@@ -47,9 +47,9 @@ const COMPANION_LINES = {
   banter: [
     ['THIMBLE', 'Posie, if we reach the main lift, we might finally see the sky again. Real light. Not these humming tubes.'],
     ['MARIGOLD', 'I remember it, Morsel. Gold over the rooftops when the whistle blew for the end of the shift. We will see it again.'],
-    ['THIMBLE', 'You hear that, partner? Posie\'s planning our escape. Again.'],
+    ['THIMBLE', 'You hear that, Bud? Posie\'s planning our escape. Again.'],
     ['MARIGOLD', 'Someone has to. You two would wander into every vent in the building.'],
-    ['THIMBLE', 'Fair. Keep those gauntlets ready, partner.']
+    ['THIMBLE', 'Fair. Keep those gauntlets ready, Bud.']
   ]
 };
 
@@ -68,7 +68,7 @@ const AREA_LINES = {
   7: [['MARIGOLD', 'The fabrication line. Mind the belts - they still run, even with nothing on them.'],
     ['THIMBLE', 'Every toy in the catalogue went down this line once. Some of them went down it twice.']],
   8: [['MARIGOLD', 'The drainage catacombs. Everything the factory wanted to forget ran down into here.'],
-    ['THIMBLE', 'Watch the gel, partner. It\'s slick, it\'s pink and it is NOT strawberry.'],
+    ['THIMBLE', 'Watch the gel, Bud. It\'s slick, it\'s pink and it is NOT strawberry.'],
     ['MARIGOLD', 'Lovey hates this place. Look at her - she has not let go of the wall once.']],
   9: [['THIMBLE', 'The sorting hub. When the intercom calls a colour, those containers move whether you\'re in the way or not.'],
     ['USHER', '(over the intercom) Sorting is a privilege. Please do not get sorted.']],
@@ -84,7 +84,7 @@ const AREA_LINES = {
   14: [['THIMBLE', 'The Ghost Line. The trains run with nobody aboard. Nobody living, anyway.'],
     ['MARIGOLD', 'The Conductors listen for footsteps. Walk softly near the tracks, and use the signal box if you must cross.']],
   15: [['MARIGOLD', 'The executive floor. I have not been up here since the day Harlan took Augustus\'s office.'],
-    ['THIMBLE', 'Empty suits walking the halls. Fitting, for management. Crouch under their lasers, partner.'],
+    ['THIMBLE', 'Empty suits walking the halls. Fitting, for management. Crouch under their lasers, Bud.'],
     ['USHER', '(over the PA) Visitors on the executive floor? How unusual. Do mind the Suits. They are very particular about appointments.']],
   16: [['THIMBLE', 'The salvage yards. Everything they couldn\'t fix, they threw out here to rot.'],
     ['MARIGOLD', 'The Scraplings are made from what was left. Keep your light on them - they hate it.'],
@@ -103,7 +103,7 @@ const DUO_LINES = [
     ['MARIGOLD', 'You miss the pudding cups. Be honest.'],
     ['THIMBLE', '...I miss the pudding cups.']],
   [['MARIGOLD', 'We tried, you know. All of us. Petitions, safety reports, all of it. Harlan filed them in the incinerator.'],
-    ['THIMBLE', 'That\'s why it hates us, partner. We wore the badge. It doesn\'t care that we were trying to stop it all.']],
+    ['THIMBLE', 'That\'s why it hates us, Bud. We wore the badge. It doesn\'t care that we were trying to stop it all.']],
   [['THIMBLE', 'Lovey! Stop patting my head, I\'m not a lamp. ...Okay, one more.'],
     ['MARIGOLD', 'She likes you, Morsel. Try not to sound so pleased about it.']],
   [['MARIGOLD', 'When we get out, I want to see a real garden. Poppies. Fields of them.'],

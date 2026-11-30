@@ -569,6 +569,24 @@ const SFX = {
   },
   cough(t) { const out = Audio.buses.sfx; for (let k = 0; k < 2; k++) { Audio.noise(t + k * 0.22, 0.14, 0.35, 900, 'bandpass', out, 1.4); Audio.tone(t + k * 0.22, 'sawtooth', 170, 110, 0.12, 0.1, out); } },
   lanternBurst(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.5); Audio.tone(t, 'sine', 300, 1800, 0.5, 0.18, out); Audio.noise(t, 0.5, 0.25, 3000, 'highpass', out); },
+  // a sound bed under a line of dialogue, per speaker (dur = how long the line runs):
+  //   the Epxirtype: a sub-bass growl, static spikes, clicks and a hydraulic hiss; Morsel: a raspy throat
+  //   fuzz; Harlan: a cold intercom hum with a click in and out; Posie: a glassy porcelain ring
+  voiceBed(t, pos, spk) {
+    const out = Audio.buses.voice, who = spk && spk.who, dur = Math.min(9, (spk && spk.dur) || 3);
+    if (who === 'SPOOLWRIGHT') {
+      Audio.tone(t, 'sine', 46, 38, dur, 0.22, out, 0.3);
+      for (let k = 0; k < Math.floor(dur * 2.5); k++) { const u = t + k * 0.4 + Math.random() * 0.3; Audio.noise(u, 0.05, 0.12, 3500, 'bandpass', out); if (k % 3 === 0) Audio.noise(u + 0.1, 0.25, 0.06, 7000, 'highpass', out); }
+      Audio.noise(t + dur * 0.5, 0.6, 0.05, 1200, 'highpass', out);
+    } else if (who === 'THIMBLE') {
+      Audio.noise(t, dur, 0.035, 320, 'bandpass', out, 2);
+    } else if (who === 'USHER') {
+      Audio.tone(t, 'square', 60, 60, dur, 0.025, out, 0.05);
+      Audio.noise(t, 0.04, 0.1, 2500, 'bandpass', out); Audio.noise(t + dur, 0.04, 0.1, 2500, 'bandpass', out);
+    } else if (who === 'MARIGOLD') {
+      Audio.ring(t, [1760, 2637, 3520], 0.9, 0.035, out);
+    }
+  },
   // a heartbeat: lub-dub, two soft low thumps (non-spatial, it is your own)
   heartbeat(t, pos, gain) {
     const out = Audio.buses.sfx, g = gain || 0.6;

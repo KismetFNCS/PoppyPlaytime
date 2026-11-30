@@ -871,7 +871,10 @@ const Dialogue = {
   },
   busy() { return !!this.current || this.queue.length > 0; },
   update(dt) {
-    if (!this.current && this.queue.length) { this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0; Voices.speak(this.current.speaker, this.current.text); }
+    if (!this.current && this.queue.length) {
+      this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0; Voices.speak(this.current.speaker, this.current.text);
+      sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055 });
+    }
     const c = this.current;
     if (c) {
       const sp = SPEAKERS[c.speaker];
