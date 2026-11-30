@@ -1102,17 +1102,15 @@ const SCULPTS = {
   // body (vinyl core, y 0 at the hips, facing -z): a small torso with two thin grabbing arms; it stands on four
   // steel blade legs (drawn separately)
   cherub_body: () => {
+    // the vinyl core under the fur: a barrel chest and a neck stalk; its four limbs (blade arms in front, blade
+    // legs behind) are drawn separately with disc joints
     const M = -1, n = [
-      { t: 'ell', c: [0, 0.27, 0], r: [0.12, 0.15, 0.11], m: M },
-      { t: 'cap', a: [0, 0.38, 0], b: [0, 0.45, 0], r: 0.05, m: M, k: 0.03 }
+      { t: 'ell', c: [0, 0.27, 0], r: [0.14, 0.17, 0.12], m: M },
+      { t: 'cap', a: [0, 0.38, 0], b: [0, 0.46, 0], r: 0.05, m: M, k: 0.03 },
+      { t: 'sph', c: [-0.15, 0.36, 0], r: 0.05, m: M, k: 0.03 },
+      { t: 'sph', c: [0.15, 0.36, 0], r: 0.05, m: M, k: 0.03 }
     ];
-    for (const sx of [-1, 1]) {
-      n.push({ t: 'sph', c: [sx * 0.12, 0.35, 0], r: 0.042, m: M, k: 0.02 });
-      n.push({ t: 'cap', a: [sx * 0.125, 0.34, 0], b: [sx * 0.19, 0.18, -0.08], r: 0.03, r2: 0.022, m: M, k: 0.02 });
-      n.push({ t: 'cap', a: [sx * 0.19, 0.18, -0.08], b: [sx * 0.17, 0.06, -0.16], r: 0.022, r2: 0.016, m: M, k: 0.01 });
-      for (let f = 0; f < 3; f++) n.push({ t: 'cap', a: [sx * 0.17, 0.06, -0.16], b: [sx * (0.15 + f * 0.02), 0.0, -0.2], r: 0.007, m: M, k: 0.004 });
-    }
-    return SDF.mesh(n, [-0.26, -0.04, -0.24], [0.26, 0.5, 0.14], 52);
+    return SDF.mesh(n, [-0.24, 0.06, -0.16], [0.24, 0.5, 0.16], 48);
   },
   // shaggy fur over the torso and a big white pleated ruff round the neck
   cherub_outfit: () => {
@@ -1125,10 +1123,12 @@ const SCULPTS = {
       const a = k / 18 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), up = k % 2 ? 0.02 : -0.01;
       n.push({ t: 'cap', a: [sa * 0.07, 0.44, ca * 0.07], b: [sa * 0.25, 0.42 + up, ca * 0.25], r: 0.035, r2: 0.006, m: MAT.porcelain, k: 0.01 });
     }
-    // shaggy tufts at the shoulders and round the hips
-    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; n.push({ t: 'cap', a: [Math.sin(a) * 0.12, k % 2 ? 0.36 : 0.1, Math.cos(a) * 0.11], b: [Math.sin(a) * 0.2, (k % 2 ? 0.36 : 0.1) - 0.08, Math.cos(a) * 0.18], r: 0.035, r2: 0.006, m: W, k: 0.01, n: [0.012, 24] }); }
+    // a big shaggy mane bristling out over the shoulders and chest, and a ragged fur fringe hanging below
+    // the hips like a mop
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, y = 0.3 + (k % 3) * 0.05; n.push({ t: 'cap', a: [Math.sin(a) * 0.12, y, Math.cos(a) * 0.1], b: [Math.sin(a) * 0.24, y - 0.04 + (k % 2) * 0.06, Math.cos(a) * 0.2], r: 0.04, r2: 0.005, m: W, k: 0.012, n: [0.014, 22] }); }
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, l = 0.12 + (k % 3) * 0.05; n.push({ t: 'cap', a: [Math.sin(a) * 0.1, 0.1, Math.cos(a) * 0.09], b: [Math.sin(a) * 0.14, 0.1 - l, Math.cos(a) * 0.12], r: 0.03, r2: 0.006, m: W, k: 0.01, n: [0.012, 24] }); }
     for (let k = 0; k < 8; k++) { const a = k * 2.3; n.push({ t: 'sph', c: [Math.sin(a) * 0.15, 0.2 + (k * 0.031) % 0.2, Math.cos(a) * 0.13], r: 0.02, m: MAT.burnt, k: 0.008 }); }
-    return SDF.mesh(n, [-0.3, -0.02, -0.3], [0.3, 0.5, 0.3], 60);
+    return SDF.mesh(n, [-0.32, -0.16, -0.32], [0.32, 0.5, 0.32], 62);
   },
   // the jester hat (sits on the head): a floppy cone striped rose, gold-orange and teal, bent over, with a bell
   cherub_hat: () => {

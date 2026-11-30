@@ -301,18 +301,28 @@ const Enemies = {
         const it = R.push(mesh, mat);
         if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, SC, SC, SC); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.86; it.tint[2] = 0.74; } else { it.tint[0] = 0.95; it.tint[1] = 0.82; it.tint[2] = 0.66; } }
       }
+      // four limbs, each with round disc joints: the ARMS reach out from the shoulders to big disc elbows and come
+      // down as long jagged blades to the floor in front; the LEGS fold back from the hips on disc knees to blade
+      // feet behind
       for (let k = 0; k < 4; k++) {
-        const sx = k < 2 ? -1 : 1, fz = k % 2 ? 0.16 : -0.14, ph = Math.sin(c.timer * 11 + k * 1.7) * (belly ? 0.12 : 0.07);
-        Cast.pt(A, c.pos, c.yaw, sx * 0.14, by + 0.24, fz * 0.6);                              // hip
-        Cast.pt(B, c.pos, c.yaw, sx * 0.5, by + 0.62 + ph, fz * 1.7 + ph);                     // knee, high and out
-        Cast.pt(X, c.pos, c.yaw, sx * 0.72, 0.0, fz * 2.8 - ph);                               // the blade tip
-        let it = R.seg('cyl', MAT.furLight, A, B, 0.04, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
-        // the long jagged blade: two offset slabs so the edge looks chipped
+        const sx = k % 2 ? 1 : -1, arm = k < 2, ph = Math.sin(c.timer * 11 + k * 1.7) * (belly ? 0.12 : 0.07);
+        if (arm) {
+          Cast.pt(A, c.pos, c.yaw, sx * 0.22, by + 0.58, -0.02);                               // shoulder
+          Cast.pt(B, c.pos, c.yaw, sx * 0.62, by + 0.66 + ph, -0.16 + ph);                     // elbow, out and high
+          Cast.pt(X, c.pos, c.yaw, sx * 0.86, 0.0, -0.55 - ph);                                // the blade's tip
+        } else {
+          Cast.pt(A, c.pos, c.yaw, sx * 0.13, by + 0.14, 0.06);                                // hip
+          Cast.pt(B, c.pos, c.yaw, sx * 0.38, by + 0.18 + ph, 0.3);                            // knee
+          Cast.pt(X, c.pos, c.yaw, sx * 0.5, 0.0, 0.58 + ph);                                  // blade foot
+        }
+        let it = R.seg('cyl', MAT.furLight, A, B, arm ? 0.045 : 0.05, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
         it = R.seg('box', MAT.steel, B, X, 0.034, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.85; }
         V3.lerp(_en.a, B, X, 0.45); _en.a[1] += 0.02;
         it = R.seg('box', MAT.steel, B, _en.a, 0.05, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.7; }
-        // round disc joints: a big one at the knee, smaller at the hip and halfway down the blade
-        for (const [P, r] of [[B, 0.085], [A, 0.05], [_en.a, 0.045]]) {
+        // shaggy fur cuffs where the blades meet the limbs
+        V3.lerp(_en.b, A, B, 0.85);
+        it = R.trs('sphereLow', MAT.furLight, _en.b[0], _en.b[1], _en.b[2], c.yaw, 0, 0, 0.08, 0.07, 0.08, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
+        for (const [P, r] of [[B, 0.09], [A, 0.055], [_en.a, 0.045]]) {
           it = R.trs('cyl', MAT.steel, P[0], P[1], P[2], c.yaw, 0, Math.PI / 2, r, 0.03, r, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.1; }
           R.trs('cyl', MAT.rubber, P[0], P[1], P[2], c.yaw, 0, Math.PI / 2, r * 0.4, 0.036, r * 0.4, false);
         }
