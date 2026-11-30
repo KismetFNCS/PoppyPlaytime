@@ -118,7 +118,7 @@ const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE
 const Game = {
   state: null, stage: 0, time: 0, muted: false, threat: 0, aimHot: false, invulnerable: false,
   menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
-  hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '',
+  hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '', talkLock: false, dialogueLock: true,
   fracture: new Float32Array([0, -100, 0, 0]), fractureAmt: 0,
   scene: null, aimHit: makeHit(), menuEye: V3.create(),
   checkpoint: {
@@ -475,6 +475,10 @@ const Game = {
     const wasHidden = !!Player.hidden;
     // cutscenes and dialogue play out in full: there is no skipping
     const broadcast = DeepWorks.broadcastLocked();
+    // context-locked dialogue: while Harlan Smithers is speaking from a screen (and nothing is hunting you)
+    // you can look around but not move or fire until he has finished
+    const dc = Dialogue.current;
+    this.talkLock = this.dialogueLock !== false && !broadcast && !!dc && dc.speaker === 'USHER' && state === STATE.GAMEPLAY_ACTIVE && this.threat < 0.3 && !Boss.active && !this.chaseActive;
     if (broadcast) {
       // the Usher's broadcast: you can't move, look away or skip it; the view settles on his screen
       Player.yaw = Player.yaw + wrapAngle(0 - Player.yaw) * Math.min(1, dt * 2);
@@ -494,13 +498,15 @@ const Game = {
     } else if (Ambush.active) {
       // pinned in place while the Spoolwright and Thimble have words
       V3.copy(Player.body.pos, Ambush.pin); V3.set(Player.body.vel, 0, 0, 0);
+    } else if (this.talkLock) {
+      Player.body.vel[0] = 0; Player.body.vel[2] = 0; Player.sprinting = false;
     } else {
       Player.update(dt);
     }
     Player.updateCamera(dt, Settings.values.reduceMotion ? 0.3 : 1);
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
-    if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast) {
+    if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
       if ((f0 || f1) && Gear.handsLost) GrabPack.showHint('No hands on the pack yet - they are in the crate by the tracks.');

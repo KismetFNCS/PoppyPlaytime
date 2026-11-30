@@ -78,7 +78,7 @@ const DeepWorks = {
     if (Admin.god) return;
     if (Game.invulnerable || !Game.isGameplay()) return;
     if (this.hurtCool <= 0) {
-      sfx('hurt'); this.hurtCool = 0.4;
+      sfx('hurt'); this.hurtCool = 0.4; Player.snapTether();
       const P = Renderer.post; P.flash = 0.3; P.flashTint[0] = 1; P.flashTint[1] = 0.35; P.flashTint[2] = 0.3;
     }
     Player.health -= amount; Player.hurtTimer = 2.2; Player.addTrauma(Math.min(0.6, amount * 0.02));

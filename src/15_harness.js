@@ -198,6 +198,7 @@ async function runAll() {
   const results = [];
   // the cherubs and the seraph are tested in their own section; keep them out of the walkthrough
   Enemies.disabled = true; Gear.gasDisabled = true;
+  Game.dialogueLock = false;   // the walkthrough moves through Harlan's lines (the lock has its own test)
   const voicesWas = Settings.values.voices; Settings.values.voices = false;
   const check = (name, pass, detail) => {
     results.push({ name, pass: !!pass, detail: detail === undefined || detail === null ? '' : String(detail) });

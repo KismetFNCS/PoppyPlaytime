@@ -155,8 +155,26 @@ const Player = {
     if (g && v > 0 && t > 0.08 && g.vibrationActuator && g.vibrationActuator.playEffect) { try { g.vibrationActuator.playEffect('dual-rumble', { duration: 120 + t * 300, strongMagnitude: Math.min(1, t * 1.4 * v), weakMagnitude: Math.min(1, t * v) }); } catch (e) { /* no rumble */ } }
   },
 
+  // any hit knocks the blue hand off its power node: the tether snaps
+  snapTether() {
+    const h = GrabPack.tetheredHand();
+    if (!h) return;
+    GrabPack.release(h, false);
+    sfx('snap', h.pos); Particles.burst(h.pos, 16, 'spark');
+    EventBus.emit(EV.CABLE_SNAP, h.pos[0], h.pos[1], h.pos[2], 0, 0);
+    GrabPack.showHint('HIT! The tether snapped - latch the node again');
+  },
+  // the heartbeat and the crimson vignette: from about 70% health down, faster and redder as it drops
+  updateHeart(dt) {
+    const low = Game.isGameplay() ? clamp((72 - this.health) / 52, 0, 1) : 0;
+    const P = Renderer.post;
+    this.beatT = (this.beatT || 0) - dt;
+    if (low > 0.02 && this.beatT <= 0) { this.beatT = 1.05 - 0.5 * low; this.beat = 1; if (typeof Audio !== 'undefined' && Audio.ctx) sfx('heartbeat', null, 0.35 + 0.65 * low); }
+    this.beat = Math.max(0, (this.beat || 0) - dt * 3.2);
+    P.hurt = damp(P.hurt, low * (0.5 + 0.5 * this.beat) + (this.hurtTimer > 1.9 ? 0.35 : 0), 10, dt);
+  },
   scald(src, dt) {
-    if (this.scaldCool <= 0) { sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
+    if (this.scaldCool <= 0) { this.snapTether(); sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
     this.health -= 55 * dt;
     this.hurtTimer = 2.2;
     // knockback away from the jet
@@ -234,6 +252,7 @@ const Player = {
     this.body.height = lerp(SCALE.playerHeight, SCALE.crouchHeight, this.crouch);
     this.scaldCool -= dt;
     if (this.hurtTimer > 0) this.hurtTimer -= dt; else this.health = Math.min(100, this.health + 12 * dt);
+    this.updateHeart(dt);
     if (!V3.finite(this.body.pos)) { V3.copy(this.body.pos, Game.checkpoint.pos); V3.set(this.body.vel, 0, 0, 0); }
     if (this.body.pos[1] < -10) { V3.copy(this.body.pos, Game.checkpoint.pos); V3.set(this.body.vel, 0, 0, 0); }
     this.updateBob(dt);

@@ -706,7 +706,7 @@ const _cast = {
 // DIALOGUE: speaker-labelled lines with typewriter text and per-character voices
 // =====================================================================================
 const SPEAKERS = {
-  MARIGOLD: { name: 'POSIE', color: '#e8c35a', pitch: 430, wobble: 0.1 },
+  MARIGOLD: { name: 'POSIE PLAYWRIGHT', color: '#e8c35a', pitch: 430, wobble: 0.1 },
   USHER: { name: 'HARLAN SMITHERS  (PA)', color: '#3fd4a8', pitch: 105, wobble: 0.04 },
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
@@ -904,16 +904,30 @@ const Pip = {
     let mood = this.moodTimer > 0 ? this.mood : 'smile';
     if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'static';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
-    else if (this.moodTimer <= 0 && (Game.threat > 0.55 || (Enemies.cherubs.length && Enemies.danger()))) mood = 'scared';
+    else if (this.moodTimer <= 0 && (Game.threat > 0.55 || (Enemies.cherubs.length && Enemies.danger()))) mood = 'threat';
     else if (state === STATE.VICTORY) mood = 'love';
+    // LOADING while a checkpoint saves or loads (instead of a cassette on the HUD)
+    else if (document.getElementById('hudVhs') && document.getElementById('hudVhs').classList.contains('on')) mood = 'loading';
+    // SONAR: something worth picking up (a hand, key, note or tape) is close by and out of sight
+    else if (this.moodTimer <= 0 && this.sonarNear()) mood = 'sonar';
     if (GrabPack.hintTimer > 0 && GrabPack.hint !== this.lastHint) { this.lastHint = GrabPack.hint; this.talk = Math.min(2.2, GrabPack.hint.length * 0.045); }
     if (GrabPack.hintTimer <= 0) this.lastHint = '';
     this.talk = Math.max(0, this.talk - dt);
-    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'happy')) mood = 'talk';
+    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'happy' || mood === 'sonar')) mood = 'talk';
     this.blink = Math.max(0, this.blink - dt * 7);
     if (gameRng() < dt * 0.3) this.blink = 1;
     this.current = mood;
     this.draw(mood);
+  },
+  sonarNear() {
+    this.sonarT = (this.sonarT || 0) - 1 / 60;
+    if (this.sonarT > 0) return this.sonarHit;
+    this.sonarT = 0.5; this.sonarHit = false;
+    if (!Game.isGameplay()) return false;
+    const e = Player.body.pos;
+    for (const p of Gear.pickups) if (!p.taken && p.sector === Streaming.current && Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]) < 9 && Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
+    if (!this.sonarHit) for (const t of Level.tapes) if (!t.collected && t.sector === Streaming.current && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) < 9 && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
+    return this.sonarHit;
   },
   setDot(x, y) { if (x >= 0 && y >= 0 && x < PIP_W && y < PIP_H) this.grid[y * PIP_W + x] = 1; },
   compose(mood) {
@@ -921,6 +935,27 @@ const Pip = {
     const t = this.time, blinkShut = this.blink > 0.5;
     const eyes = (h, gap, y0) => { for (const ex of [8 - gap, 7 + gap]) for (let y = 0; y < h; y++) this.setDot(ex, y0 + y); };
     if (mood === 'static') { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.35 ? 1 : 0; return; }
+    if (mood === 'loading') {
+      // a spinning ring of dots with a bright head, and a little progress bar underneath
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; if (((k - Math.floor(t * 12)) % 10 + 10) % 10 < 6) this.setDot(Math.round(7.5 + Math.cos(a) * 4), Math.round(4.5 + Math.sin(a) * 3.4)); }
+      for (let x = 3; x < 3 + Math.floor((t * 6) % 10); x++) this.setDot(x, 10);
+      return;
+    }
+    if (mood === 'sonar') {
+      // expanding sonar rings from the centre, with a blip
+      for (let k = 0; k < 2; k++) { const r = ((t * 4 + k * 3) % 6) + 0.5; for (let a = 0; a < 24; a++) { const q = a / 24 * Math.PI * 2; this.setDot(Math.round(7.5 + Math.cos(q) * r * 1.2), Math.round(5.5 + Math.sin(q) * r)); } }
+      this.setDot(7, 5); this.setDot(8, 5); this.setDot(7, 6); this.setDot(8, 6);
+      return;
+    }
+    if (mood === 'threat') {
+      // a flashing warning triangle with an exclamation mark
+      if (Math.sin(t * 9) < -0.2) return;
+      for (let y = 0; y < 9; y++) { this.setDot(7 - Math.floor(y * 0.8), 1 + y); this.setDot(8 + Math.floor(y * 0.8), 1 + y); }
+      for (let x = 1; x <= 14; x++) this.setDot(x, 10);
+      for (let y = 3; y <= 6; y++) { this.setDot(7, y); this.setDot(8, y); }
+      this.setDot(7, 8); this.setDot(8, 8);
+      return;
+    }
     if (mood === 'love') {
       const heart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
       for (let y = 0; y < heart.length; y++) for (let x = 0; x < 7; x++) if (heart[y][x] === '1') this.setDot(4 + x, 3 + y);
@@ -966,7 +1001,7 @@ const Pip = {
     c.fillStyle = C.pipScreen; c.beginPath(); c.ellipse(cx, cy - 2, R * 0.78, R * 0.62, 0, 0, Math.PI * 2); c.fill();
     // LED matrix
     this.compose(mood);
-    const color = mood === 'happy' || mood === 'sunny' ? C.ledHappy : mood === 'scared' || mood === 'panic' ? C.ledScared : mood === 'love' ? C.ledLove : C.led;
+    const color = mood === 'happy' || mood === 'sunny' ? C.ledHappy : mood === 'scared' || mood === 'panic' || mood === 'threat' ? C.ledScared : mood === 'love' ? C.ledLove : C.led;
     const sx = R * 1.3 / PIP_W, sy = R * 1.0 / PIP_H, ox = cx - (PIP_W - 1) * sx / 2, oy = cy - 2 - (PIP_H - 1) * sy / 2;
     const jitter = mood === 'panic' ? (Math.sin(this.time * 50) > 0 ? 1 : -1) : 0;
     for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) {

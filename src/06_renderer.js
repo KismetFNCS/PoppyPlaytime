@@ -481,6 +481,7 @@ uniform float uVhs;
 uniform float uCA;
 uniform float uFear;
 uniform float uRedWave;
+uniform float uHurt;
 uniform float uVignette;
 uniform float uFade;
 uniform float uGrain;
@@ -557,6 +558,9 @@ void main() {
   // vignette
   float vig = 1.0 - uVignette * smoothstep(0.25, 0.95, r * 1.45) - uFear * 0.25 * smoothstep(0.15, 0.8, r);
   col *= clamp(vig, 0.0, 1.0);
+  // hurt: a crimson vignette that closes in from the edges and pulses with the heartbeat
+  float hurtEdge = smoothstep(0.18, 0.9, r * 1.35);
+  col = mix(col, col * vec3(0.5, 0.06, 0.12) + vec3(0.16, 0.0, 0.035), clamp(uHurt * hurtEdge, 0.0, 0.92));
   // locker view: looking out through the door slats
   if (uSlats > 0.0) {
     float bar = smoothstep(0.42, 0.5, fract(vUv.y * 9.0 + 0.25)) * smoothstep(0.98, 0.9, fract(vUv.y * 9.0 + 0.25));
@@ -581,7 +585,7 @@ const Renderer = {
   fovDeg: 95, frustum: new Float32Array(24),
   normalMat: new Float32Array(9), identity: M4.create(), identity3: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
   stats: { draws: 0, lights: 0, tris: 0, assetDraws: 0 },
-  post: { slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
+  post: { hurt: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
   fogUpload: new Float32Array(3), ambSkyUpload: new Float32Array(3), ambGroundUpload: new Float32Array(3),
   flashColorUpload: new Float32Array(3), flashOn: true,
   particleData: null, particleCount: 0, particleVbo: null, particleVao: null,
@@ -1241,6 +1245,7 @@ const Renderer = {
     gl.uniform1f(this.u('composite', 'uCA'), cal ? 0 : LIGHTING.caBase);
     gl.uniform1f(this.u('composite', 'uFear'), cal ? 0 : P.fear);
     gl.uniform1f(this.u('composite', 'uRedWave'), cal ? 0 : P.redWave);
+    gl.uniform1f(this.u('composite', 'uHurt'), cal ? 0 : P.hurt);
     gl.uniform1f(this.u('composite', 'uVignette'), cal || Settings.values.vignette === false ? 0 : LIGHTING.vignette);
     gl.uniform1f(this.u('composite', 'uFade'), cal ? 0 : P.fade);
     const SV = Settings.values;

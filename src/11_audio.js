@@ -569,6 +569,12 @@ const SFX = {
   },
   cough(t) { const out = Audio.buses.sfx; for (let k = 0; k < 2; k++) { Audio.noise(t + k * 0.22, 0.14, 0.35, 900, 'bandpass', out, 1.4); Audio.tone(t + k * 0.22, 'sawtooth', 170, 110, 0.12, 0.1, out); } },
   lanternBurst(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.5); Audio.tone(t, 'sine', 300, 1800, 0.5, 0.18, out); Audio.noise(t, 0.5, 0.25, 3000, 'highpass', out); },
+  // a heartbeat: lub-dub, two soft low thumps (non-spatial, it is your own)
+  heartbeat(t, pos, gain) {
+    const out = Audio.buses.sfx, g = gain || 0.6;
+    Audio.tone(t, 'sine', 70, 42, 0.16, 0.9 * g, out);
+    Audio.tone(t + 0.2, 'sine', 62, 38, 0.18, 0.65 * g, out);
+  },
   thump(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.tone(t, 'sine', 120, 38, 0.35, 0.8, out); Audio.noise(t, 0.12, 0.5, 600, 'lowpass', out); },
   pin(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.ring(t, [3200, 6100], 0.18, 0.18, out); Audio.noise(t, 0.05, 0.3, 5000, 'highpass', out); },
   tether(t, pos) {

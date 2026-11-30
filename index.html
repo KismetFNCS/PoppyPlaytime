@@ -2321,6 +2321,7 @@ uniform float uVhs;
 uniform float uCA;
 uniform float uFear;
 uniform float uRedWave;
+uniform float uHurt;
 uniform float uVignette;
 uniform float uFade;
 uniform float uGrain;
@@ -2397,6 +2398,9 @@ void main() {
   // vignette
   float vig = 1.0 - uVignette * smoothstep(0.25, 0.95, r * 1.45) - uFear * 0.25 * smoothstep(0.15, 0.8, r);
   col *= clamp(vig, 0.0, 1.0);
+  // hurt: a crimson vignette that closes in from the edges and pulses with the heartbeat
+  float hurtEdge = smoothstep(0.18, 0.9, r * 1.35);
+  col = mix(col, col * vec3(0.5, 0.06, 0.12) + vec3(0.16, 0.0, 0.035), clamp(uHurt * hurtEdge, 0.0, 0.92));
   // locker view: looking out through the door slats
   if (uSlats > 0.0) {
     float bar = smoothstep(0.42, 0.5, fract(vUv.y * 9.0 + 0.25)) * smoothstep(0.98, 0.9, fract(vUv.y * 9.0 + 0.25));
@@ -2421,7 +2425,7 @@ const Renderer = {
   fovDeg: 95, frustum: new Float32Array(24),
   normalMat: new Float32Array(9), identity: M4.create(), identity3: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
   stats: { draws: 0, lights: 0, tris: 0, assetDraws: 0 },
-  post: { slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
+  post: { hurt: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
   fogUpload: new Float32Array(3), ambSkyUpload: new Float32Array(3), ambGroundUpload: new Float32Array(3),
   flashColorUpload: new Float32Array(3), flashOn: true,
   particleData: null, particleCount: 0, particleVbo: null, particleVao: null,
@@ -3081,6 +3085,7 @@ const Renderer = {
     gl.uniform1f(this.u('composite', 'uCA'), cal ? 0 : LIGHTING.caBase);
     gl.uniform1f(this.u('composite', 'uFear'), cal ? 0 : P.fear);
     gl.uniform1f(this.u('composite', 'uRedWave'), cal ? 0 : P.redWave);
+    gl.uniform1f(this.u('composite', 'uHurt'), cal ? 0 : P.hurt);
     gl.uniform1f(this.u('composite', 'uVignette'), cal || Settings.values.vignette === false ? 0 : LIGHTING.vignette);
     gl.uniform1f(this.u('composite', 'uFade'), cal ? 0 : P.fade);
     const SV = Settings.values;
@@ -6520,6 +6525,12 @@ const SFX = {
   },
   cough(t) { const out = Audio.buses.sfx; for (let k = 0; k < 2; k++) { Audio.noise(t + k * 0.22, 0.14, 0.35, 900, 'bandpass', out, 1.4); Audio.tone(t + k * 0.22, 'sawtooth', 170, 110, 0.12, 0.1, out); } },
   lanternBurst(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.5); Audio.tone(t, 'sine', 300, 1800, 0.5, 0.18, out); Audio.noise(t, 0.5, 0.25, 3000, 'highpass', out); },
+  // a heartbeat: lub-dub, two soft low thumps (non-spatial, it is your own)
+  heartbeat(t, pos, gain) {
+    const out = Audio.buses.sfx, g = gain || 0.6;
+    Audio.tone(t, 'sine', 70, 42, 0.16, 0.9 * g, out);
+    Audio.tone(t + 0.2, 'sine', 62, 38, 0.18, 0.65 * g, out);
+  },
   thump(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.tone(t, 'sine', 120, 38, 0.35, 0.8, out); Audio.noise(t, 0.12, 0.5, 600, 'lowpass', out); },
   pin(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.ring(t, [3200, 6100], 0.18, 0.18, out); Audio.noise(t, 0.05, 0.3, 5000, 'highpass', out); },
   tether(t, pos) {
@@ -6989,8 +7000,26 @@ const Player = {
     if (g && v > 0 && t > 0.08 && g.vibrationActuator && g.vibrationActuator.playEffect) { try { g.vibrationActuator.playEffect('dual-rumble', { duration: 120 + t * 300, strongMagnitude: Math.min(1, t * 1.4 * v), weakMagnitude: Math.min(1, t * v) }); } catch (e) { /* no rumble */ } }
   },
 
+  // any hit knocks the blue hand off its power node: the tether snaps
+  snapTether() {
+    const h = GrabPack.tetheredHand();
+    if (!h) return;
+    GrabPack.release(h, false);
+    sfx('snap', h.pos); Particles.burst(h.pos, 16, 'spark');
+    EventBus.emit(EV.CABLE_SNAP, h.pos[0], h.pos[1], h.pos[2], 0, 0);
+    GrabPack.showHint('HIT! The tether snapped - latch the node again');
+  },
+  // the heartbeat and the crimson vignette: from about 70% health down, faster and redder as it drops
+  updateHeart(dt) {
+    const low = Game.isGameplay() ? clamp((72 - this.health) / 52, 0, 1) : 0;
+    const P = Renderer.post;
+    this.beatT = (this.beatT || 0) - dt;
+    if (low > 0.02 && this.beatT <= 0) { this.beatT = 1.05 - 0.5 * low; this.beat = 1; if (typeof Audio !== 'undefined' && Audio.ctx) sfx('heartbeat', null, 0.35 + 0.65 * low); }
+    this.beat = Math.max(0, (this.beat || 0) - dt * 3.2);
+    P.hurt = damp(P.hurt, low * (0.5 + 0.5 * this.beat) + (this.hurtTimer > 1.9 ? 0.35 : 0), 10, dt);
+  },
   scald(src, dt) {
-    if (this.scaldCool <= 0) { sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
+    if (this.scaldCool <= 0) { this.snapTether(); sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
     this.health -= 55 * dt;
     this.hurtTimer = 2.2;
     // knockback away from the jet
@@ -7068,6 +7097,7 @@ const Player = {
     this.body.height = lerp(SCALE.playerHeight, SCALE.crouchHeight, this.crouch);
     this.scaldCool -= dt;
     if (this.hurtTimer > 0) this.hurtTimer -= dt; else this.health = Math.min(100, this.health + 12 * dt);
+    this.updateHeart(dt);
     if (!V3.finite(this.body.pos)) { V3.copy(this.body.pos, Game.checkpoint.pos); V3.set(this.body.vel, 0, 0, 0); }
     if (this.body.pos[1] < -10) { V3.copy(this.body.pos, Game.checkpoint.pos); V3.set(this.body.vel, 0, 0, 0); }
     this.updateBob(dt);
@@ -8243,7 +8273,7 @@ const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE
 const Game = {
   state: null, stage: 0, time: 0, muted: false, threat: 0, aimHot: false, invulnerable: false,
   menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
-  hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '',
+  hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '', talkLock: false, dialogueLock: true,
   fracture: new Float32Array([0, -100, 0, 0]), fractureAmt: 0,
   scene: null, aimHit: makeHit(), menuEye: V3.create(),
   checkpoint: {
@@ -8600,6 +8630,10 @@ const Game = {
     const wasHidden = !!Player.hidden;
     // cutscenes and dialogue play out in full: there is no skipping
     const broadcast = DeepWorks.broadcastLocked();
+    // context-locked dialogue: while Harlan Smithers is speaking from a screen (and nothing is hunting you)
+    // you can look around but not move or fire until he has finished
+    const dc = Dialogue.current;
+    this.talkLock = this.dialogueLock !== false && !broadcast && !!dc && dc.speaker === 'USHER' && state === STATE.GAMEPLAY_ACTIVE && this.threat < 0.3 && !Boss.active && !this.chaseActive;
     if (broadcast) {
       // the Usher's broadcast: you can't move, look away or skip it; the view settles on his screen
       Player.yaw = Player.yaw + wrapAngle(0 - Player.yaw) * Math.min(1, dt * 2);
@@ -8619,13 +8653,15 @@ const Game = {
     } else if (Ambush.active) {
       // pinned in place while the Spoolwright and Thimble have words
       V3.copy(Player.body.pos, Ambush.pin); V3.set(Player.body.vel, 0, 0, 0);
+    } else if (this.talkLock) {
+      Player.body.vel[0] = 0; Player.body.vel[2] = 0; Player.sprinting = false;
     } else {
       Player.update(dt);
     }
     Player.updateCamera(dt, Settings.values.reduceMotion ? 0.3 : 1);
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
-    if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast) {
+    if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
       if ((f0 || f1) && Gear.handsLost) GrabPack.showHint('No hands on the pack yet - they are in the crate by the tracks.');
@@ -9706,6 +9742,7 @@ async function runAll() {
   const results = [];
   // the cherubs and the seraph are tested in their own section; keep them out of the walkthrough
   Enemies.disabled = true; Gear.gasDisabled = true;
+  Game.dialogueLock = false;   // the walkthrough moves through Harlan's lines (the lock has its own test)
   const voicesWas = Settings.values.voices; Settings.values.voices = false;
   const check = (name, pass, detail) => {
     results.push({ name, pass: !!pass, detail: detail === undefined || detail === null ? '' : String(detail) });
@@ -12203,7 +12240,7 @@ const _cast = {
 // DIALOGUE: speaker-labelled lines with typewriter text and per-character voices
 // =====================================================================================
 const SPEAKERS = {
-  MARIGOLD: { name: 'POSIE', color: '#e8c35a', pitch: 430, wobble: 0.1 },
+  MARIGOLD: { name: 'POSIE PLAYWRIGHT', color: '#e8c35a', pitch: 430, wobble: 0.1 },
   USHER: { name: 'HARLAN SMITHERS  (PA)', color: '#3fd4a8', pitch: 105, wobble: 0.04 },
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
@@ -12401,16 +12438,30 @@ const Pip = {
     let mood = this.moodTimer > 0 ? this.mood : 'smile';
     if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'static';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
-    else if (this.moodTimer <= 0 && (Game.threat > 0.55 || (Enemies.cherubs.length && Enemies.danger()))) mood = 'scared';
+    else if (this.moodTimer <= 0 && (Game.threat > 0.55 || (Enemies.cherubs.length && Enemies.danger()))) mood = 'threat';
     else if (state === STATE.VICTORY) mood = 'love';
+    // LOADING while a checkpoint saves or loads (instead of a cassette on the HUD)
+    else if (document.getElementById('hudVhs') && document.getElementById('hudVhs').classList.contains('on')) mood = 'loading';
+    // SONAR: something worth picking up (a hand, key, note or tape) is close by and out of sight
+    else if (this.moodTimer <= 0 && this.sonarNear()) mood = 'sonar';
     if (GrabPack.hintTimer > 0 && GrabPack.hint !== this.lastHint) { this.lastHint = GrabPack.hint; this.talk = Math.min(2.2, GrabPack.hint.length * 0.045); }
     if (GrabPack.hintTimer <= 0) this.lastHint = '';
     this.talk = Math.max(0, this.talk - dt);
-    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'happy')) mood = 'talk';
+    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'happy' || mood === 'sonar')) mood = 'talk';
     this.blink = Math.max(0, this.blink - dt * 7);
     if (gameRng() < dt * 0.3) this.blink = 1;
     this.current = mood;
     this.draw(mood);
+  },
+  sonarNear() {
+    this.sonarT = (this.sonarT || 0) - 1 / 60;
+    if (this.sonarT > 0) return this.sonarHit;
+    this.sonarT = 0.5; this.sonarHit = false;
+    if (!Game.isGameplay()) return false;
+    const e = Player.body.pos;
+    for (const p of Gear.pickups) if (!p.taken && p.sector === Streaming.current && Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]) < 9 && Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
+    if (!this.sonarHit) for (const t of Level.tapes) if (!t.collected && t.sector === Streaming.current && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) < 9 && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
+    return this.sonarHit;
   },
   setDot(x, y) { if (x >= 0 && y >= 0 && x < PIP_W && y < PIP_H) this.grid[y * PIP_W + x] = 1; },
   compose(mood) {
@@ -12418,6 +12469,27 @@ const Pip = {
     const t = this.time, blinkShut = this.blink > 0.5;
     const eyes = (h, gap, y0) => { for (const ex of [8 - gap, 7 + gap]) for (let y = 0; y < h; y++) this.setDot(ex, y0 + y); };
     if (mood === 'static') { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.35 ? 1 : 0; return; }
+    if (mood === 'loading') {
+      // a spinning ring of dots with a bright head, and a little progress bar underneath
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; if (((k - Math.floor(t * 12)) % 10 + 10) % 10 < 6) this.setDot(Math.round(7.5 + Math.cos(a) * 4), Math.round(4.5 + Math.sin(a) * 3.4)); }
+      for (let x = 3; x < 3 + Math.floor((t * 6) % 10); x++) this.setDot(x, 10);
+      return;
+    }
+    if (mood === 'sonar') {
+      // expanding sonar rings from the centre, with a blip
+      for (let k = 0; k < 2; k++) { const r = ((t * 4 + k * 3) % 6) + 0.5; for (let a = 0; a < 24; a++) { const q = a / 24 * Math.PI * 2; this.setDot(Math.round(7.5 + Math.cos(q) * r * 1.2), Math.round(5.5 + Math.sin(q) * r)); } }
+      this.setDot(7, 5); this.setDot(8, 5); this.setDot(7, 6); this.setDot(8, 6);
+      return;
+    }
+    if (mood === 'threat') {
+      // a flashing warning triangle with an exclamation mark
+      if (Math.sin(t * 9) < -0.2) return;
+      for (let y = 0; y < 9; y++) { this.setDot(7 - Math.floor(y * 0.8), 1 + y); this.setDot(8 + Math.floor(y * 0.8), 1 + y); }
+      for (let x = 1; x <= 14; x++) this.setDot(x, 10);
+      for (let y = 3; y <= 6; y++) { this.setDot(7, y); this.setDot(8, y); }
+      this.setDot(7, 8); this.setDot(8, 8);
+      return;
+    }
     if (mood === 'love') {
       const heart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
       for (let y = 0; y < heart.length; y++) for (let x = 0; x < 7; x++) if (heart[y][x] === '1') this.setDot(4 + x, 3 + y);
@@ -12463,7 +12535,7 @@ const Pip = {
     c.fillStyle = C.pipScreen; c.beginPath(); c.ellipse(cx, cy - 2, R * 0.78, R * 0.62, 0, 0, Math.PI * 2); c.fill();
     // LED matrix
     this.compose(mood);
-    const color = mood === 'happy' || mood === 'sunny' ? C.ledHappy : mood === 'scared' || mood === 'panic' ? C.ledScared : mood === 'love' ? C.ledLove : C.led;
+    const color = mood === 'happy' || mood === 'sunny' ? C.ledHappy : mood === 'scared' || mood === 'panic' || mood === 'threat' ? C.ledScared : mood === 'love' ? C.ledLove : C.led;
     const sx = R * 1.3 / PIP_W, sy = R * 1.0 / PIP_H, ox = cx - (PIP_W - 1) * sx / 2, oy = cy - 2 - (PIP_H - 1) * sy / 2;
     const jitter = mood === 'panic' ? (Math.sin(this.time * 50) > 0 ? 1 : -1) : 0;
     for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) {
@@ -16353,7 +16425,7 @@ const DeepWorks = {
     if (Admin.god) return;
     if (Game.invulnerable || !Game.isGameplay()) return;
     if (this.hurtCool <= 0) {
-      sfx('hurt'); this.hurtCool = 0.4;
+      sfx('hurt'); this.hurtCool = 0.4; Player.snapTether();
       const P = Renderer.post; P.flash = 0.3; P.flashTint[0] = 1; P.flashTint[1] = 0.35; P.flashTint[2] = 0.3;
     }
     Player.health -= amount; Player.hurtTimer = 2.2; Player.addTrauma(Math.min(0.6, amount * 0.02));
