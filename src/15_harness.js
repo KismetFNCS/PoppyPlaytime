@@ -945,11 +945,16 @@ async function runAll() {
     check('self-destruct: the reactor goes critical and the lift door opens', !!A3t.escape && Game.stage === 16 && Level.doorById('D16').target === 1, '');
     T.setPlayerPose(0, 0, -619, 0, 0); T.step(DT, 3);
     check('escape: you reach the freight lift', !!A3t.ending && Game.stage === 17, '');
-    check('victory: ending tape plays', untilState('CINEMATIC_VHS', 1200) && VHS.tapeId === 2, T.getState());
+    T.step(DT, 30);
+    check('ending: Posie names you - Supervisor Oliver - at the lift', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => /Supervisor Oliver/.test(q.text)), A3t.ending.phase);
+    for (let i = 0; i < 4000 && A3t.ending.phase === 'betray'; i++) T.step(DT, 1);
+    check('ending: she pulls the brake - the lift leaves without you', A3t.ending.phase !== 'betray' && !Lovey.active, A3t.ending.phase);
+    check('victory: ending tape plays', untilState('CINEMATIC_VHS', 2400) && VHS.tapeId === 2, T.getState());
     tap('Escape');
     check('victory: the ending tape cannot be skipped', T.getState() === 'CINEMATIC_VHS', T.getState());
     VHS.finish(); T.step(DT, 2);
     check('victory: VICTORY screen', T.getState() === 'VICTORY', T.getState());
+    check('post-credits: Harlan\'s mainframe upload - going global', /going global/.test(document.getElementById('win').textContent), '');
     tap('Enter');
     check('victory: returns to the menu', T.getState() === 'MAIN_MENU', T.getState());
 
@@ -1162,7 +1167,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, CONDUIT, BELLOWS, ANCHOR, SPRING, MAGNET, FLARE)', Gear.cur === 0 && Gear.ownedCount() === 7 && !Gear.owned[1] && !Gear.owned[2] && !Gear.owned[3] && !Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, CONDUIT, BELLOWS, SPRING, MAGNET, FLARE) - the ANCHOR is found in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 6 && !Gear.owned[6] && !Gear.owned[1] && !Gear.owned[2] && !Gear.owned[3] && !Gear.hasMask);
       // the gas mask on the intake desk
       const mk = Gear.pickups.find(p => p.kind === 'mask');
       T.setPlayerPose(mk.pos[0], 0, mk.pos[2] + 1.4, 0, 0); T.aimAt(mk.pos[0], mk.pos[1], mk.pos[2]); T.step(DT, 2);

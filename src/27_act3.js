@@ -290,6 +290,7 @@ const Act3 = {
     L.solid(S, 9, 12, -562, 14, 12.6, -560, MAT.paint);
     this.barricade = L.solid(S, -2.4, 0, -565.6, 2.4, 3.4, -564.6, MAT.rustIron, SURFACE.METAL);
     L.lever(S, 12.4, 1.5, -558.9, 0, 1, 'S_CRANE');
+    L.crate(S, -6.0, -528.0, 0.9, 1);   // the ANCHOR hand lies on this scrap crate
     for (let z = -520; z >= -562; z -= 10) { L.light(S, -12, 10, z, LIGHTING.hazardColor, 4, 16, 0, 'cage', 0.5); L.light(S, 12, 10, z, LIGHTING.fillColor, 4, 16, z === -540 ? 3 : 0, 'cage', 0.5); }
     this.scraps = [];
     for (let i = 0; i < 14; i++) this.scraps.push({ pos: V3.create(-12 + (i % 7) * 4, 0, i < 7 ? -526 - (i % 3) * 3 : -551 - (i % 3) * 4), yaw: 0, state: 'ROAM', t: gameRng() * 3, dead: false, flee: 0 });
@@ -1055,18 +1056,72 @@ const Act3 = {
     sfx('doorSlam', Player.body.pos);
     Dialogue.clear();
   },
+  // THE ENDING, in three movements:
+  //   1. BETRAYAL at the freight lift: you collapse; Posie tells you who you really are - Supervisor Oliver, who
+  //      signed the transfer sheets - and pulls the emergency brake: the lift rises with her and Lovey while
+  //      your floor sinks into the sub-level.
+  //   2. ESCAPE (4:30): with Mr. Morsel, up through the flooded maintenance shafts, the toy recycling furnace,
+  //      and the broken intake fan (both hands on the axle, reverse it, out through the glass skylight).
+  //   3. Out into the SNOW as the factory goes up; then the ending tape and Harlan's post-credits upload.
   updateEnding(dt) {
-    const E = this.ending;
+    const E = this.ending, b = Player.body.pos;
     E.t += dt;
-    if (E.t < 2) { Renderer.post.fade = Game.fadeIn = clamp(E.t / 2, 0, 1); return; }
+    E.phase = E.phase || 'betray';
+    if (E.phase === 'betray') {
+      if (!E.said) {
+        E.said = true;
+        Dialogue.say('MARIGOLD', 'Stay down. Please... just stay down.');
+        Dialogue.say('MARIGOLD', 'I found the transfer sheets in the vault. Fourteen children sent down to Sector 06. Countersigned: Supervisor Oliver.');
+        Dialogue.say('MARIGOLD', 'That is you, Oliver. You signed us away. You just do not remember doing it.');
+        Dialogue.say('THIMBLE', 'Posie - what are you DOING? That\'s our Bud!');
+        Dialogue.say('MARIGOLD', 'Lovey. We are going up. He stays down here, with everything else he made.');
+        sfx('hurt', b); Player.addTrauma(0.5);
+      }
+      // you collapse to the floor of the lift cage
+      const c = clamp(E.t / 1.4, 0, 1);
+      V3.set(this.tmp, b[0], 0.35 + 1.25 * (1 - c), b[2]);
+      Game.applyCamera(this.tmp, Player.yaw, 0.3 * c, 0.55 * c);
+      Renderer.post.hurt = 0.5 + 0.2 * Math.sin(E.t * 5);
+      if (E.t > 5 && (!Dialogue.busy() || E.t > 45)) {
+        // she pulls the emergency brake: the lift goes up without you, and your floor drops
+        E.phase = 'sink'; E.t0 = E.t;
+        sfx('lever', b); sfx('klaxon', b); sfx('collapse', b); Player.addTrauma(0.9);
+        GrabPack.showHint('EMERGENCY BRAKE - the lift rises without you. The floor gives way.');
+        Lovey.active = false;
+      }
+      return;
+    }
+    if (E.phase === 'sink') {
+      const k = E.t - E.t0;
+      V3.set(this.tmp, b[0], 0.35 - k * 1.2, b[2]);
+      Game.applyCamera(this.tmp, Player.yaw, 0.3 - k * 0.2, 0.55);
+      Renderer.post.fade = Game.fadeIn = clamp(k / 2.5, 0, 1);
+      if (k > 2.8) { E.phase = 'escape'; E.t0 = E.t; E.seg = -1; }
+      return;
+    }
+    if (E.phase === 'escape') {
+      // the escape, told in the dark as the clock runs down from 4:30
+      Renderer.post.fade = Game.fadeIn = 1;
+      const k = E.t - E.t0, SEGS = [
+        ['FLOODED MAINTENANCE SHAFTS', 'This way, Bud - through the shafts! Duck the crane hooks, mind the pink mist!', ['steamBurst', 'ventBurst']],
+        ['TOY RECYCLING FURNACE', 'Furnace! Up the emergency ladders - don\'t touch the rails, they\'re white-hot!', ['blast', 'lanternBurst']],
+        ['BROKEN INTAKE FAN', 'The fan! Both hands on the axle - reverse it! NOW - through the skylight!', ['grind', 'shatter']]
+      ], seg = Math.min(SEGS.length - 1, Math.floor(k / 4.2));
+      const left = Math.max(12, Math.round(270 - k / (4.2 * SEGS.length) * 258));
+      GrabPack.showHint('ESCAPE  ' + Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0') + '   -   ' + SEGS[seg][0]);
+      if (seg !== E.seg) { E.seg = seg; Dialogue.say('THIMBLE', SEGS[seg][1]); for (const n of SEGS[seg][2]) sfx(n, b); Player.addTrauma(0.3); }
+      if (k > 4.2 * SEGS.length) { E.phase = 'outside'; E.t0 = E.t; Dialogue.clear(); }
+      return;
+    }
+    // out into the snow
+    const t = E.t - E.t0;
     if (!E.outside) {
       E.outside = true; Renderer.post.fade = 0; Game.fadeIn = 0;
       Game.scene.atmos = TITLE_ATMOS; Game.scene.fogDensity = TITLE_ATMOS.fogDensity;
-      Dialogue.say('MARIGOLD', '...We are outside. Look at the sky. I had forgotten the sky.');
+      sfx('shatter', b);
+      Dialogue.say('THIMBLE', 'Snow... real snow, Bud. We made it. We actually made it.');
       Dialogue.say('THIMBLE', 'There it goes. All of it. Goodbye, Merriweather.');
     }
-    // the camera on the road, the factory going up in the sunset
-    const t = E.t - 2;
     V3.set(this.tmp, 0, 1.7, 112 - Math.min(10, t * 0.6));
     Game.applyCamera(this.tmp, 0, 0.16, 0);
     Streaming.visible.fill(0); Streaming.visible[11] = 1;
@@ -1079,6 +1134,11 @@ const Act3 = {
     for (let k = 0; k < 3; k++) {
       const p = Particles.spawn(PKIND.STEAM, (gameRng() - 0.5) * 90, 10 + gameRng() * 10, 36 + gameRng() * 20);
       if (p) { V3.set(p.vel, 0.6, 3 + gameRng() * 2, 0); p.size = 3; p.grow = 3; p.max = 8; p.alpha = 0.4; V3.set(p.color, 0.12, 0.08, 0.07); }
+    }
+    // falling snow round the camera
+    for (let k = 0; k < 6; k++) {
+      const p = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 24, this.tmp[1] + 6 + gameRng() * 4, this.tmp[2] - 2 - gameRng() * 18);
+      if (p) { V3.set(p.vel, 0.4 + (gameRng() - 0.5) * 0.6, -1.4 - gameRng() * 0.6, 0); p.size = 0.05; p.grow = 0; p.max = 7; p.alpha = 0.9; V3.set(p.color, 0.95, 0.96, 1.0); }
     }
     Particles.update(dt, this.tmp);
     if (t > 11 && !E.tape) { E.tape = true; VHS.play(2, () => setState(STATE.VICTORY)); setState(STATE.CINEMATIC_VHS); }

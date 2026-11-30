@@ -156,7 +156,7 @@ const Game = {
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
     // the three hands you find on the way down: by the stage after the one they are in
-    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4 };
+    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }

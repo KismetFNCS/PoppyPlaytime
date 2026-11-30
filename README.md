@@ -18,18 +18,38 @@ Open `index.html` in a current desktop Chrome, Edge or Firefox (WebGL2 required)
 | Fire Blue hand (left) | Left mouse or Q | LB / LT | L |
 | Fire Red hand (right) | Right mouse or R | RB / RT | R |
 | Jump / interact | Space / E | A / X | JUMP / USE |
-| Flashlight / mute / pause | F / M / Esc or P | Y / – / Start | – / SND / II |
+| Flashlight / mute / pause | F / M / Esc or P | Y / – / Start | – / – / II |
+| Pause screen: inventory tabs | Q / E (up/down + Enter pick a button) | LB / RB | |
 | Debug / fidelity overlay / self-test | F1 / F2 / F9 | | `?test=1` |
 
 **Cutscenes are unskippable:** tapes, Harlan Smithers's broadcasts, the ambush, the drops between areas and
 every conversation play out in full. Subtitles sit at the bottom of the screen, and each line waits for the
 voice before it to finish, so nobody talks over anyone else.
 
-**Settings** (four tabs): **Display** - window mode, resolution, frame-rate limit, VSync, field of view (default
-90, 60-120), motion blur, film grain, brightness/gamma, camera shake. **Graphics** - quality preset, resolution
-scale, texture / shadow / VFX quality, post-processing, anti-aliasing (FXAA), VHS filter. **Audio** - master,
-music, SFX and dialogue volume, subtitles, character voices. **Controls** - sensitivity, vertical sensitivity,
-invert Y, crouch toggle, and rebindable keys for every action.
+**Clean screen:** no crosshair, objective text or cassette icon while you play; just subtitles, prompts and an
+**FPS counter** in the top right (real frame rate; toggle it under GRAPHICS). Starby's wrist screen shows
+what's going on instead: a smiley, a **loading** ring while the game saves, a flashing **threat** triangle when
+something is hunting you, and **sonar** rings when a hand, key, note or tape is close by.
+
+**Pause screen (Esc):** RESUME, RESTART CHECKPOINT, LOAD GAME, SETTINGS, MAIN MENU, QUIT GAME on the left over a
+blurred view, the current objective in the top right, and your **inventory** under it in four tabs switched with
+**Q / E**: KEYS (keys, fuses, the gas mask), VHS TAPES, NOTES (every note you've read, in full) and HANDS.
+Notes are paper sheets around the factory ([E] READ NOTE), starting with **"Caution: Red Smoke"** in the gallery.
+
+**Getting hurt:** below about 70% health a crimson vignette closes in from the edges and pulses with a heartbeat
+you can hear; any hit also knocks your blue hand off its power node and snaps the tether. While Harlan Smithers
+speaks from a screen you can look around but can't move or fire until he's finished.
+
+**Settings** (five tabs, **Q / E** to switch, **R** resets the tab, **Esc** back; the highlighted option is
+described on the right): **Controls** - camera sensitivity, vertical sensitivity, invert Y, toggle crouch, toggle
+sprint, customize keybinds; controller button icons (type A / type B), mapping (default / southpaw) and
+vibration. **Display** - window mode (fullscreen / borderless windowed / windowed), resolution, frame-rate
+limit, VSync, field of view (80-120), gamma. **Graphics** - overall preset (low to epic), resolution scale,
+anti-aliasing (FXAA; TAA/TSR aren't available in this renderer), texture / shadow / effects quality,
+post-processing, view distance, FPS counter. **Audio** - master, music, SFX and dialogue volume, character
+voices. **Interface** - language, subtitles, subtitle size, subtitle background opacity, film grain, motion blur,
+vignette, camera/UI shake. Factory defaults: fullscreen, native resolution, 60 FPS with VSync, FOV 90, everything
+EPIC, full volume.
 
 **Tapes and TVs:** every tape sits on a VCR beside a big wood-cased CRT on a cart. Press E and the tape plays on
 that set's screen while you keep moving; walk away to stop it. On some tapes Harlan Smithers
@@ -50,12 +70,21 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
 
 **Gear:**
 - **Hands.** Your left hand is blue and never changes. You start with your old hands on the wheel: **ROSE**
-  (your red right hand), **CONDUIT**, **BELLOWS**, **ANCHOR**, **SPRING** (violet jump hand), **MAGNET** and
-  **FLARE** (a finger-gun flare launcher with a double barrel, the thumb up and a little ammo display: it fires burning pellets instead of grabbing).
-  Three new hands have to be found: **THUMPER** (brass knuckle-buster, caged in the Reclamation Hall on its own
-  circuit round RELAY A), **LANTERN** (violet lamp-hand, deep in the Pressure Gallery's toxic smog - wear the
-  mask) and **STITCHER** (needle fingers, sealed in a foundry alcove behind a cracked panel - blast it with
-  BELLOWS while the Epxirtype creeps). Tap **[X]** / pad Y for the next hand; the scroll wheel no longer swaps.
+  (your red right hand), **CONDUIT** (glossy green), **BELLOWS** (silver, with a pressure gauge), **SPRING**,
+  **MAGNET** and **FLARE** (a finger-gun flare launcher: it fires burning pellets instead of grabbing).
+  Four hands have to be found, each locked away by a puzzle of its own:
+  - **THUMPER** (gold-orange, with a little face screen) hangs in a wire basket on the Reclamation Hall's crane
+    hoist. The brake is spring-loaded: two levers on the back of the fence, and they only stay down if you wrench
+    **both at once** - clamp one with each hand and drag down. Pull one alone and it springs back.
+  - **LANTERN** sits in a wax-sealed display case in the Pressure Gallery. The wax only melts while **all three
+    of the gallery's gas lamps burn together**: light them with FLARE pellets (one over the steam line, one in
+    the smog, one high over the steam lever). Each burns out after 30 seconds; bulbs on the plinth show which
+    are lit.
+  - **STITCHER** (purple, with a rose circuit board) is in the foundry safe: four dials, the **blue hand clicks
+    a dial up, the red hand clicks it down**. The combination is written in blacklight ink on the gallery wall
+    (Starby's blacklight, [B]). The safe faces the dark where the Epxirtype creeps: keep your eyes front.
+  - **ANCHOR**, the ninth hand counting the blue one, lies on a scrap crate in the Salvage Yards.
+  Tap **[X]** / pad Y for the next hand; the scroll wheel no longer swaps.
 - **Scanners** only read the hand of their colour: blue scanner = blue (left) hand, red scanner = red (right)
   hand. **Charge sockets** take a charged CONDUIT hand or a live cable.
 - **Hand wheel.** Hold **[Tab]** (or hold [X] / pad Y) to open a wheel of your hands; the camera holds still
@@ -117,6 +146,15 @@ shaft and the freight lift follows it into five more levels (sectors 6-10, each 
    and sink. Lure it onto a line and fire a hand at the track switch on the west wall: Morsel throws it and
    the next train runs down that line. Three hits, then phase 2: Posie overloads the generators, and you
    latch each exposed core and drag it out. Three cores start the containment cinematic and the ending.
+
+## The ending
+
+At the freight lift you collapse. Posie found the transfer sheets in the vault: fourteen children sent down to
+Sector 06, countersigned by **Supervisor Oliver**, and that's you. She pulls the emergency brake: the lift rises
+with her and Lovey while your floor sinks into the sub-level. With Mr. Morsel you climb out against a 4:30
+clock (the flooded maintenance shafts, the toy recycling furnace, the broken intake fan and its skylight),
+out into the snow as the factory goes up. After the ending tape, Harlan Smithers' mainframe has one more message.
+The three escape segments play as a short sequence in the dark rather than as full levels.
 
 ## Admin panel
 
@@ -186,7 +224,7 @@ At the Core Vault the containment works - until **Harlan Smithers** cracks the c
 5. **Salvage Yards**: scrap heaps and a **Scrapling** swarm (doll heads on dinosaur bodies with claws) - your flashlight scatters them, any hand pops one, two on you at once is the end. Power the cage by the chasm to free the **MAGNET** hand, then zip across the chasm on the gantry's magnet plates, then work the crane.
 6. **The Heart** - the final showdown. The Epxirtype drops in around the reactor. Pull all three reactor clamps while **Lovey** slams it back and **Morsel** shocks it with his staff; each clamp surges the reactor and stuns it. Then the **takedown**: Lovey pins it in the cradle with its core exposed - fire **both hands** into the core.
 7. **Self-destruct**: the reactor goes critical and the factory starts coming apart around you - 40 seconds to reach the freight lift.
-8. **The end**: outside on the road at golden hour, with Lovey, Posie and Morsel, you watch Merriweather Toy Works go up in flames.
+8. **The end**: Posie's betrayal at the lift, the escape with Morsel, and the snow (see *The ending* above).
 
 Hands: your **old hands** (ROSE, THUMPER, STITCHER, LANTERN) are on the wheel from the start; the new ones are hard to get. New hands (our own designs): **SPRING** (violet) (fire it at a spring pad to launch yourself up and across), **MAGNET** (locks onto magnet plates and zips you over gaps) and **FLARE** (every impact bursts into a burning flare that scatters small creatures and stuns lurkers).
 
@@ -219,11 +257,11 @@ All original designs, built to read like the genre without copying any existing 
 - **The Epxirtype** (Experiment 6-06): the chapter's later boss (it looms in the menu backdrop, but you only hear it in the ducts and over the PA until it drops in on you in the foundry). A spool-bodied machine with a long, ribbed mechanical abdomen stretching out behind it (ending in a big rear drum and a needle), the shaggy violet fur draped over its back, with an open bone ribcage full of swirling red gas that throws red light around it, red pressure canisters, and six chunky plated legs with knuckle drums, hydraulic rams and hooked blade feet. Its upper body stands high on a thin segmented spine of vertebrae and gold brackets: a skeletal frame in filthy, ragged jester's motley: ruby cloth patched with teal and orange harlequin diamonds, a tall stand-up collar (blue outside, yellow inside) with a red bow at the throat, a dagged hem of pointed tatters, pom-pom buttons, puffed, segmented motley sleeves (teal, ruby and orange pieces with orange cuff rings) leading to bone-white forearms wrapped in red cables, and ribs showing through a rip. Three stolen toy arms dangle under its chest: shaggy teal and rose fur arms with yellowish plush hands, and in the middle a smooth, solid pink arm with a darker pink hand and a blue glove-ring at the wrist. Its face is a rounded, withered and chipped porcelain mask (a raised rim, strapped on behind) frozen in a huge ear-to-ear grin with two full rows of big blocky teeth that never moves; both eye sockets are pitch black, the left one holding a single small yellow point of light. Its neck and hood hold still; only the porcelain mask moves, and never smoothly: it holds still, then snaps round inside the hood to stare at you (cocking sideways) with a dry porcelain crack - far more often while it talks. If it must look further than the mask can turn, the hood snaps round with it. It wears a ragged rose, teal and gold patchwork hood (gold trim round the face, a frayed drape down the back) with a battered harlequin top hat sewn onto its crown as one piece, the hat pieced from rose, teal and gold panels, with two long drooping tails, each ending in a tarnished brass jingle bell (a slotted ball with a hanging ring and a clapper inside) that sways and jingles softly whenever it moves. A yellow measuring tape trails behind it.
 - **Harlan Smithers**: a hooded, robed watcher on spindly black machine limbs whose face is a CRT lens showing one roving teal eye. It speaks to you over the factory PA when it appears at a vantage point in each area, then glitches out of existence if you stare at it or walk up to it.
 - **Posie**: a shattered porcelain display doll (matted raven hair, dusty wine dress with a torn hem, half her cheek broken away into a hollow head, one milky glass eye) who acts as your guide. She introduces herself near the first tape, talks you through each area, moves ahead of you through the factory while you aren't looking, and waits in the freight lift at the end. Look away and her head is already turned toward you; catch her and she ticks.
-- **Mr. Morsel**: a small (about a metre tall), soft, well-loved plush bear and your companion. Round and chubby, in auburn and chestnut fur with a pale belly, a faded slate-grey vest with brass buttons, sewn-on patches and yellow and red cross-stitched seams, chubby legs with bean-toed feet, one ear standing and one drooping, a copper thimble cap and one glass eye with a violet iris. He wears a gentle stitched smile; his mouth only opens (friendly, with small rounded teeth) while he is talking. He leans on a giant ivory sewing-needle staff with a brass eye.
+- **Mr. Morsel (Giblet)**: your small (about a metre tall) companion: a rust-orange burlap plush, patched and cross-stitched in yellow thread, with worn holes. Big ears sticking out to the sides (pink felt inside, red fur tufts and stitched rims), a red tuft on top and bushy red brows, a round grey leather eyepatch with white stitching on a strap, a big glass eye with a violet flower-button iris, a screw in his cheek, and an enormous grin full of chunky dirty-yellow square teeth. He wears a green striped vest and a leather strap across his chest with a gold smiley-coin badge, carrying a brown satchel at his hip, with mismatched patchwork gloves. His plug staff rides on his back (a baseball on top, a knurled grip wrapped in red and yellow wires, a navy battery pack strapped on with gold-orange tape, and a plug with copper prongs); he only takes it in hand to jam it into a socket.
   - You meet him at the start of the Pressure Gallery. You never speak; he talks to you anyway, following your trail with a waddle: ambient chatter, remarks when you sprint ahead, stand still looking around, bump into things or switch your flashlight off (he then lights the way with a soft warm glow), hints if you are stuck on the gallery puzzle for 45 s, and a warning before he dives into the vents when the Epxirtype prowls close (he comes back once it has gone). The Epxirtype taunts you both over the PA.
   - At the start of the foundry chase the Epxirtype drops in front of you; you are pinned while it and Morsel trade words, until Morsel slams his needle into the floor and a purple blast stuns it. At the shutter he jams the needle into a broken socket; the surge overloads, and you clamp a hand on his staff and **hold** to ground it through your pack, which raises the shutter (the high lever still works too).
   - Down in the Loom he waits with Posie, and once the Epxirtype is beaten the two of them talk about the sky.
-- **Lovey**: an original rose-pink plush ally you meet when the freight lift drops into the Deep Works, and who stays with you to the very end. About 3.4 m tall, skinny and long-limbed in shaggy rose fur, with a heart-shaped head, long floppy ears (one torn and pinned), two big round black button eyes (one cracked), pink painted lipstick over a stitched smile, a sewn heart patch, a split seam spilling stuffing, bandages, and her left arm torn off at the shoulder. She never speaks - her voice box was pulled out - so Posie and Morsel speak for her. Gentle with friends: Posie rides on her shoulder, she follows a few steps behind and pats you if you stand beside her. Fierce with anything that comes for you: she charges and swats cherubs to pieces, knocks the seraph out of the air and slams the Epxirtype back for a long stun.
+- **Lovey (Lovey Girly)**: an original plush ally you find hiding on the fabrication line (follow the blood trail from where the Epxirtype stabbed her while she was with Hugsley). About 3.4 m tall, skinny and long-limbed in shaggy lavender-rose fur, with a broad head rising into two pointed tufts, big glossy black button eyes with lashes, a huge red sausage-lipped grin with sharp little teeth, a teal bow at her throat, and gold-orange felt hands and feet. She is badly hurt: her left arm is broken and strapped across her chest in a teal star-patterned sling over a wooden splint, the fur on that arm and the right half of her face is burnt black (that eye swollen shut), her shin is stitched, and her bandages are bloody. She never speaks - her voice box was pulled out - so Posie and Morsel speak for her. Gentle with friends: Posie rides on her shoulder, she follows a few steps behind and pats you if you stand beside her. Fierce with anything that comes for you: she charges and swats cherubs to pieces, knocks the seraph out of the air and slams the Epxirtype back for a long stun.
 - **STARBY**: your pocket companion on the HUD. A cog-shaped device with an LED dot-matrix face that talks with the hints, cheers when a circuit closes, sulks when one is refused, winks at relays, panics in chases and fills with static when you're caught.
 - **The LIFELINE pack**: two big sculpted padded gloves (teal left, rose right) with stitched seams and brass cuff rings, held up in view on corrugated hoses and fired with the mouse buttons; they switch to a clenched mesh when gripping.
 

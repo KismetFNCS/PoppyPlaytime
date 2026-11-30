@@ -40,8 +40,9 @@ const HAND_TYPES = [
   { id: 'FLARE', mat: MAT.handRose, tint: [1.5, 0.6, 0.42], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
-// you start with every hand except the three you are here to find (THUMPER, STITCHER, LANTERN)
-const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'ANCHOR', 'SPRING', 'MAGNET', 'FLARE'];
+// you start with every hand except the ones you are here to find: THUMPER, STITCHER and LANTERN in the
+// first floors, and the ANCHOR - the ninth hand, counting the blue one - out in the Salvage Yards
+const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
 const PICKUP_SPOTS = [
   { kind: 'mask', sector: 0, pos: [-2.6, 0.97, 2.2] },
   // the three new hands, each locked in a vault of its own (see HandVaults):
@@ -51,6 +52,8 @@ const PICKUP_SPOTS = [
   { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
   { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
   { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
+  // the ANCHOR, the ninth hand: chained to a scrap crate in the Salvage Yards, among the scraplings
+  { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
   // Act II: your GrabPack, torn off in the drop to the station yard
   { kind: 'hand', type: 0, restore: true, sector: 6, pos: [-4.2, 0.98, -146.5] },
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
