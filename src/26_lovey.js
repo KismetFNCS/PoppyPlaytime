@@ -11,10 +11,11 @@
 const LOVEY_TINT = [2.5, 0.85, 2.1];   // rose, on the shaggy light-fur material
 // Lovey is silent; the others speak for her
 const LOVEY_MEET = [
-  ['MARIGOLD', 'Lovey! Lovey, it is us. It is only us. You are safe now.'],
+  ['MARIGOLD', 'She is alive... she is ALIVE! Lovey! Lovey, it is us. It is only us. You are safe now.'],
   ['THIMBLE', 'Easy, big girl... easy. Look at you - shaking like a loose bolt. Did it find you down here?'],
   ['MARIGOLD', 'Her arm is still gone, and she has been hiding in the dark all this time. Let me up, Lovey. Like before.'],
-  ['THIMBLE', 'There she goes. She\'s with us now, partner - and anything that wants us goes through her first.']
+  ['THIMBLE', 'There she goes. She\'s with us now, Bud - and anything that wants us goes through her first.'],
+  ['MARIGOLD', 'We will find Hugsley too, Lovey. I promise. Whatever that thing did to you both.']
 ];
 // where she is hiding when you reach the fabrication line: curled up in the far west corner behind the crates
 const LOVEY_HIDE = [-13.1, -196.6];
@@ -42,7 +43,7 @@ const Lovey = {
   meet() {
     this.reset();
     if (this.found) return;
-    Dialogue.say('MARIGOLD', 'Lovey was working this line the night the lights went out. She never came back up. She has to be here somewhere.');
+    Dialogue.say('MARIGOLD', 'Lovey came down to this line looking for Hugsley, the night the lights went out. She never came back up. She has to be here somewhere.');
   },
   // you find her, curled up and trembling
   discover() {

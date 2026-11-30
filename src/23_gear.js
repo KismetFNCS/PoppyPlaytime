@@ -41,13 +41,13 @@ const HAND_COUNT = HAND_TYPES.length;
 const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'ANCHOR', 'SPRING', 'MAGNET', 'FLARE'];
 const PICKUP_SPOTS = [
   { kind: 'mask', sector: 0, pos: [-2.6, 0.97, 2.2] },
-  // the three new hands, all hard to get:
-  //   THUMPER  caged in the reclamation hall - the cage has its own circuit, round RELAY A to the east wall
-  //   LANTERN  deep in the gallery's toxic smog, past the steam line (you need the mask)
-  //   STITCHER sealed behind a cracked panel in the foundry - blast it with BELLOWS while the Epxirtype creeps
-  { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 1.08, -14.5], lock: 'R1_CAGE' },
-  { kind: 'hand', type: 3, sector: 2, pos: [-8.6, 1.08, -46.6] },
-  { kind: 'hand', type: 2, sector: 3, pos: [4.6, 1.18, -56], lockIf: 'panel:stitch' },
+  // the three new hands, each locked in a vault of its own (see HandVaults):
+  //   THUMPER  in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
+  //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
+  //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
+  { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
+  { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
+  { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
   // Act II: your GrabPack, torn off in the drop to the station yard
   { kind: 'hand', type: 0, restore: true, sector: 6, pos: [-4.2, 0.98, -146.5] },
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
@@ -61,6 +61,8 @@ const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
   { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THEY HATE THE LIGHT.', 'KEEP IT ON THE CHERUBS.'] },
   { sector: 2, pos: [9.82, 2.1, -28.4], yaw: Math.PI / 2, lines: ['IT IS BLIND WHILE IT', 'HIDES ITS FACE. MOVE THEN.'] },
+  // the foundry safe's combination, where the foreman left it (the STITCHER vault)
+  { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['FOUNDRY SAFE:', '1   0   0   6'] },
   { sector: 3, pos: [5.82, 2.2, -60.5], yaw: Math.PI / 2, lines: ['6-06 KEEPS EVERYTHING', 'IT TAKES. EVEN ARMS.'] },
   // further down: one hidden message on every floor for the people who keep their blacklight on
   { sector: 6, pos: [13.82, 2.0, -160], yaw: Math.PI / 2, lines: ['THE OFFICE KEY IS', 'WHERE NOBODY CRAWLS.'] },
@@ -304,7 +306,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
+  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {
@@ -367,6 +369,7 @@ const Gear = {
       }
       if (!hit && Enemies.handHit(fake, o, d, step + 0.05)) hit = true;
       if (!hit && Act3.handHit(fake, o, d, step + 0.05)) hit = true;
+      if (!hit && HandVaults.pelletHit(o, d, step + 0.05, fake.pos)) hit = true;
       if (!hit && Physics.raycast(o, d, step + 0.05, LAYER.HAND, GrabPack.hit)) { V3.copy(fake.pos, GrabPack.hit.point); hit = true; }
       if (hit || P.t > 3) {
         const at = hit ? fake.pos : P.pos;

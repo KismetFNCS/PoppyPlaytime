@@ -253,7 +253,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset();
+    Gear.reset(); HandVaults.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -339,7 +339,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups();
+    Gear.syncFromPickups(); HandVaults.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -388,10 +388,7 @@ const Game = {
         GrabPack.showHint('STEAM VALVES SHUT');
         EventBus.emit(EV.STEAM, 0, 0, 0, 0, 0);
         break;
-      case 'R1_CAGE':
-        Dialogue.say('THIMBLE', 'The cage! That\'s the THUMPER in there - I knew they kept one down here.');
-        GrabPack.showHint('CAGE OPEN - the THUMPER hand');
-        break;
+      case 'HOIST': HandVaults.leverThrown(); break;
       case 'LOOM_BREAKER': Boss.breaker(); break;
       case 'R2':
         Dialogue.say('MARIGOLD', 'The foundry is where it was stitched together. Once you are in, do not stop running.');
@@ -525,7 +522,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt);
+    Gear.update(dt); HandVaults.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -854,7 +851,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);

@@ -1173,11 +1173,60 @@ async function runAll() {
       check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
       // the hands from before (THUMPER, STITCHER, LANTERN) are already on the wheel
       check('gear: THUMPER, STITCHER and LANTERN have to be found', [1, 2, 3].every(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
-      { const th = Gear.pickups.find(p => p.type === 1), st = Gear.pickups.find(p => p.type === 2);
-        check('gear: the THUMPER cage has its own circuit', Gear.locked(th), '');
-        check('gear: the STITCHER is sealed behind a cracked panel', Gear.locked(st), '');
-        Level.breakPanel(Level.namedPanels.stitch);
-        check('gear: blasting the panel frees the STITCHER', !Gear.locked(st), '');
+      { const th = Gear.pickups.find(p => p.type === 1), st = Gear.pickups.find(p => p.type === 2), ln = Gear.pickups.find(p => p.type === 3);
+        const waitDock = side => { for (let i = 0; i < 90 && GrabPack.hands[side].state !== HAND.DOCKED; i++) T.step(DT, 1); };
+        Monster.reset(); Game.invulnerable = true;
+        // THUMPER: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
+        Game.stage = 1;
+        check('vault: the THUMPER hangs out of reach in the hoist basket', Gear.locked(th) && th.pos[1] > 4, th.pos[1].toFixed(2));
+        const [la, lb] = HandVaults.levers;
+        T.setPlayerPose(-3.5, 0, -15.4, Math.PI, 0); T.step(DT, 2);
+        T.aimAt(la.pos[0], la.pos[1] + 0.05, la.pos[2] - 0.3); T.step(DT, 1);
+        T.simulateMouse(0, true);
+        for (let i = 0; i < 70; i++) { T.step(DT, 1); if (la.grab) Player.pitch -= 0.02; }
+        check('vault: one hoist lever on its own stops a third of the way (spring brake)', la.grab && !la.pulled && la.wrench <= 0.35 && /BOTH hoist levers/.test(GrabPack.hint), la.wrench.toFixed(2) + ' ' + GrabPack.hint);
+        T.simulateMouse(0, false); waitDock(0);
+        la.pulled = true; la.wrench = 1; T.step(DT, 100);
+        check('vault: a lone hoist lever springs back up', !la.pulled && !HandVaults.hoistDown, '');
+        T.aimAt(la.pos[0], la.pos[1] + 0.05, la.pos[2] - 0.3); T.step(DT, 1);
+        T.simulateMouse(0, true); for (let i = 0; i < 20 && !la.grab; i++) T.step(DT, 1);
+        T.aimAt(lb.pos[0], lb.pos[1] + 0.05, lb.pos[2] - 0.3); T.step(DT, 1);
+        T.simulateMouse(1, true); for (let i = 0; i < 20 && !lb.grab; i++) T.step(DT, 1);
+        for (let i = 0; i < 120 && !(la.pulled && lb.pulled); i++) { T.step(DT, 1); Player.pitch -= 0.015; }
+        T.simulateMouse(0, false); T.simulateMouse(1, false); T.step(DT, 4);
+        check('vault: both hoist levers wrenched together release the brake', la.pulled && lb.pulled && HandVaults.hoistDown, la.wrench.toFixed(2) + ' / ' + lb.wrench.toFixed(2));
+        T.step(DT, 260);
+        check('vault: the basket comes down and the THUMPER can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
+        waitDock(0); waitDock(1);
+        // LANTERN: three gas lamps lit with FLARE pellets, all burning together, melt the case's wax seal
+        Game.stage = 2; Gear.cur = 9; Gear.swapT = 0;
+        check('vault: the LANTERN case is wax-sealed', Gear.locked(ln), '');
+        const spots = [[-4.8, -35.6], [-2.5, -44.0], [4.8, -40.4]];
+        HandVaults.lamps.forEach((L, i) => {
+          const d = L.d; T.setPlayerPose(spots[i][0], 0, spots[i][1], 0, 0); T.step(DT, 2);
+          T.aimAt(d.x + d.nx * 0.3, d.y + 0.1, d.z + d.nz * 0.3); T.step(DT, 1); click(1); T.step(DT, 50);
+          if (i === 0) check('vault: a FLARE pellet lights a gas lamp', L.lit > 0 && L.light.enabled, L.lit.toFixed(1));
+        });
+        check('vault: all three lamps burning melt the seal', HandVaults.vitrineOpen, HandVaults.lamps.map(q => q.lit > 0 ? 1 : 0).join(''));
+        T.step(DT, 120);
+        check('vault: the case lifts and the LANTERN can be taken', !Gear.locked(ln), HandVaults.vitrineLift.toFixed(2));
+        // STITCHER: the foundry safe - blue hand clicks a dial up, red hand clicks it down, code 1-0-0-6
+        Game.stage = 3; Gear.cur = 0; Gear.swapT = 0;
+        check('vault: the STITCHER safe is locked', Gear.locked(st), '');
+        T.setPlayerPose(0.8, 0, SAFE.z + 1.4, 0, 0); T.step(DT, 2);
+        const d0 = HandVaults.dials[0], v0 = d0.v;
+        T.aimAt(d0.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(0); waitDock(0);
+        const up = d0.v === (v0 + 1) % 10;
+        T.aimAt(d0.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(1); waitDock(1);
+        check('vault: the blue hand clicks a dial up, the red hand clicks it down', up && d0.v === v0, v0 + ' -> ' + d0.v);
+        for (const d of HandVaults.dials) for (let n = 0; n < 12 && d.v !== SAFE.code[d.i]; n++) {
+          const side = (SAFE.code[d.i] - d.v + 10) % 10 <= 5 ? 0 : 1;
+          T.aimAt(d.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(side); waitDock(side);
+        }
+        check('vault: dialling 1-0-0-6 opens the safe', HandVaults.safeOpen, HandVaults.dials.map(q => q.v).join(''));
+        T.step(DT, 90);
+        check('vault: the safe door swings open and the STITCHER can be taken', !Gear.locked(st) && HandVaults.safeDoor > 0.9, HandVaults.safeDoor.toFixed(2));
+        Game.invulnerable = false;
         for (const k of [1, 2, 3]) { const pk = Gear.pickups.find(p => p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
       Gear.cur = 9;
       tap('KeyX'); T.step(DT, 30);

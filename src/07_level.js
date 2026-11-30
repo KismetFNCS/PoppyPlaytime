@@ -390,21 +390,17 @@ const Level = {
     const P2 = this.peg(1, 1.5, -17.0, true, 'RELAY B');
     this.receptacle(1, -6.5, 1.6, -23.85, 0, 1, true, [P1.id, P2.id], 'R1', 'DOOR CIRCUIT');
     this.tape(1, 9.2, 1.0, -3.1, 1);
-    // the GrabPack catalogue reel on a desk behind the fence, near the THUMPER cage
+    // the GrabPack catalogue reel on a desk behind the fence, under the THUMPER hoist
     this.desk(1, -7.2, -17.2, true); this.tape(1, -7.2, 1.0, -17.2, 6);
     this.locker(1, 11.55, -10.6, Math.PI / 2);
     this.desk(1, 9.2, -3.1, true);
     this.conveyor(1, -10.5, -3.2, -2.5, -2.2);
     this.conveyor(1, -9, -20.5, -1, -19.5);
     this.crate(1, 10.5, -8, 1.1, 2); this.crate(1, 10.6, -6.6, 1.0, 1); this.crate(1, -10.2, -15.5, 1.2, 3);
-    this.crate(1, -3.5, -14.5, 1.0, 1); this.crate(1, 6, -21.8, 1.1, 2);
+    this.crate(1, 6, -21.8, 1.1, 2);
     this.shelf(1, -11.8, -10.8, -10.9, -7.5, 3.4);
     this.shelf(1, 10.9, -22, 11.8, -16, 4.4);
     this.spoolMachine(1, -5.5, -6.5);
-    // the THUMPER cage runs on its own circuit: node -> round RELAY A -> the cage socket on the east wall
-    this.cage(1, -4.2, -15.2, -2.8, -13.8, 1.8, 'R1_CAGE');
-    this.receptacle(1, 11.85, 1.6, -13.4, -1, 0, true, [P1.id], 'R1_CAGE', 'CAGE CIRCUIT');
-    this.hazardLamp(1, 11.4, 2.6, -13.4);
     this.tank(1, 9.5, -14.5, 0.9, 3.6);
     this.pipeX(1, -12, 12, 6.2, -1.0, 0.18);
     this.pipeX(1, -12, 12, 5.9, -23.4, 0.14, MAT.copper);
@@ -435,12 +431,7 @@ const Level = {
 
     // ---------- S3: spool foundry (chase) ----------
     this.spoolMachine(3, -3.6, -58); this.spoolMachine(3, 3.4, -63.5);
-    this.crate(3, -4.5, -66, 1.2, 2); this.crate(3, 4.6, -56, 1.1, 1);
-    // STITCHER is sealed in a steel alcove behind a cracked panel: blast it open with BELLOWS
-    this.solid(3, 3.6, 0, -57.4, 6, 2.5, -57.2, MAT.rustIron, SURFACE.METAL); this.solid(3, 3.6, 0, -54.8, 6, 2.5, -54.6, MAT.rustIron, SURFACE.METAL);
-    this.solid(3, 3.6, 2.5, -57.4, 6, 2.65, -54.6, MAT.steel, SURFACE.METAL);
-    this.namedPanels.stitch = this.breakable(3, 3.45, 0, -57.2, 3.62, 2.5, -54.8);
-    this.geom(3, 3.4, 2.5, -57.45, 3.65, 2.7, -54.55, MAT.hazard);
+    this.crate(3, -4.5, -66, 1.2, 2);
     this.conveyor(3, -5.6, -77.4, -1.8, -76.4);
     this.spoolMachine(3, -3.5, -84);
     // inner shutter wall at z = -72 with a 4 m shutter
@@ -466,9 +457,10 @@ const Level = {
     // hide lockers and a second audio log in the gallery
     this.locker(2, -9.6, -41.8, -Math.PI / 2); this.locker(2, 9.6, -32.6, Math.PI / 2); this.locker(2, 4.2, -47.65, Math.PI);
     this.desk(2, -4.5, -25.4, true);
-    this.crate(2, -8.6, -46.6, 1.0, 1);   // the LANTERN hand, deep in the toxic smog
     this.tape(2, -4.5, 1.0, -25.4, 3);
     this.locker(3, 5.6, -78.2, Math.PI / 2); this.locker(3, -5.6, -60.4, -Math.PI / 2);
+    // the three hand vaults: the THUMPER hoist, the LANTERN case and its gas lamps, the STITCHER safe
+    HandVaults.build();
 
     // ---------- S5: THE LOOM (boss arena, reached by the freight lift) ----------
     for (const px of [-5.5, 5.5]) for (const pz of [-114, -125]) {

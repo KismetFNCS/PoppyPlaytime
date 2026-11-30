@@ -87,9 +87,9 @@ TAPES.push({
   people: ['varga', 'hand:THUMPER', 'hand:STITCHER', 'hand:LANTERN', 'item:mask', 'hand:FLARE'], pitch: 200,
   lines: [
     'Doctor Varga, R and D. Three new hands came off the bench this month. Staff are to keep them under lock.',
-    'The THUMPER: a brass knuckle-buster. Stuns for seconds, not moments. Caged in the hall, on its own circuit.',
-    'The STITCHER: needle fingers that pin whatever they strike. Sealed in the foundry behind a cracked panel.',
-    'The LANTERN: a violet lamp that bursts like a flashbulb. We lost it in the gallery smog. Wear a mask.',
+    'The THUMPER: a brass knuckle-buster. Stuns for seconds, not moments. It rides the hall hoist. The brake takes two hands at once.',
+    'The STITCHER: needle fingers that pin whatever they strike. It is in the foundry safe. The foreman keeps the numbers in glow-ink.',
+    'The LANTERN: a violet lamp that bursts like a flashbulb. Its case opens only while all three gallery lamps are burning.',
     'Speaking of which - the gallery masks are in the intake. The lint smog will put you on the floor in a minute.',
     'And the FLARE, for the ones who prefer to keep their distance. Two fingers on the trigger. Mind the ceiling.'
   ]
