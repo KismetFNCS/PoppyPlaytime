@@ -5,7 +5,7 @@ A fan-made, first-person survival-horror slice inspired by industrial toy-factor
 and UI element is generated in code at runtime. The game uses no engines, libraries, image files or audio files.
 
 The setting and cast are original: Merriweather Toy Works, Sector 06 "Reclamation", the **LIFELINE** (twin
-launchable gauntlets) and Experiment 6-06, **"The Epxirtype"**. It is not affiliated with any studio.
+launchable hands) and Experiment 1006, **"The Epxirtype"**. It is not affiliated with any studio.
 
 ## Play
 
@@ -15,8 +15,8 @@ Open `index.html` in a current desktop Chrome, Edge or Firefox (WebGL2 required)
 |---|---|---|---|
 | Move / sprint / crouch | WASD (arrows) / Shift / C | Left stick / L3 / B | Left stick / RUN |
 | Look | Mouse (arrow keys turn) | Right stick | Drag right half |
-| Fire TEAL hand (left) | Left mouse or Q | LB / LT | L |
-| Fire ROSE hand (right) | Right mouse or R | RB / RT | R |
+| Fire Blue hand (left) | Left mouse or Q | LB / LT | L |
+| Fire Red hand (right) | Right mouse or R | RB / RT | R |
 | Jump / interact | Space / E | A / X | JUMP / USE |
 | Flashlight / mute / pause | F / M / Esc or P | Y / – / Start | – / SND / II |
 | Debug / fidelity overlay / self-test | F1 / F2 / F9 | | `?test=1` |

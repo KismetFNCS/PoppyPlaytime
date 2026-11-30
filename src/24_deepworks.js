@@ -881,6 +881,7 @@ const DeepWorks = {
     // trains
     for (let i = this.trains.length - 1; i >= 0; i--) {
       const T = this.trains[i];
+      if (!T) continue;   // (a hit that ends phase 1 clears the line while this loop is running)
       if (T.redirect && !T.hit && Math.abs(T.x) > 14 && M.active) { const tr = Math.abs(M.pos[2] - VAULT_TRACKS[0]) < Math.abs(M.pos[2] - VAULT_TRACKS[1]) ? 0 : 1; T.track = tr; T.z = VAULT_TRACKS[tr]; }
       if (T.warn > 0) { T.warn -= dt; if (T.warn <= 0) sfx('trainHorn', V3.set(this.tmp, T.dir * -14, 2, T.z)); continue; }
       T.x += T.dir * T.speed * dt;
@@ -890,6 +891,7 @@ const DeepWorks = {
       if (Math.abs(b.pos[2] - T.z) < 1.35 + b.radius && b.pos[0] > lo - b.radius && b.pos[0] < hi + b.radius && b.pos[1] < 2.9) this.kill('HIT BY A TRAIN');
       if (!T.hit && M.active && !M.inVent && V.mode === 'P1' && Math.abs(M.pos[2] - T.z) < 1.9 && M.pos[0] > lo - 0.6 && M.pos[0] < hi + 0.6) {
         T.hit = true; this.trainHit(T);
+        if (!this.trains.length) break;
       }
       if (Math.abs(T.x) > 32) { this.trains.splice(i, 1); }
     }

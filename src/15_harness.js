@@ -438,14 +438,14 @@ async function runAll() {
 
     await breathe();
     // ---------------- hand scanner -> D0 ----------------
-    T.setPlayerPose(2.6, 0, 2.2, 0, 0); T.aimAt(2.6, 1.45, 0.05); T.step(DT, 1);
+    T.setPlayerPose(-2.6, 0, 2.2, 0, 0); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
     check('aim: crosshair goes hot on a receptacle', Game.aimHot, '');
     click(1); T.step(DT, 30);
     check('scanner: the blue scanner refuses your red hand', Level.doorById('D0').target !== 1 && /BLUE SCANNER/.test(GrabPack.hint), GrabPack.hint);
-    GrabPack.reset(); T.step(DT, 10); T.aimAt(2.6, 1.45, 0.05); T.step(DT, 1);
+    GrabPack.reset(); T.step(DT, 10); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
     click(0); T.step(DT, 30);
     check('scanner: one scanner is not enough - the gate wants both', Level.doorById('D0').target !== 1 && /ONE SCANNER/.test(GrabPack.hint), GrabPack.hint);
-    GrabPack.reset(); T.step(DT, 10); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1); click(1); T.step(DT, 30);
+    GrabPack.reset(); T.step(DT, 10); T.aimAt(2.6, 1.45, 0.05); T.step(DT, 1); click(1); T.step(DT, 30);
     check('scanner: hand opens the intake gate', Level.doorById('D0').target === 1 && T.getScore() === 1, JSON.stringify(T.doors()[0]));
     check('checkpoint: saved on stage 1', Game.checkpoint.stage === 1 && T.getSfxLog().includes('checkpoint'), Game.checkpoint.stage);
     T.step(DT, 400);

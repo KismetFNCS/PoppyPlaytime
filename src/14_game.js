@@ -905,8 +905,9 @@ const Game = {
     // barred cages over caged pickups: the bars slide up into the ceiling once the lock is powered
     for (const C of Level.cages) {
       if (!vis[C.sector]) continue;
-      const r = Level.receptacles.find(q => q.action === C.lock), open = r && r.powered;
+      const r = Level.receptacles.find(q => q.action === C.lock), dd = C.door && Level.doorById(C.door), open = (r && r.powered) || (dd && dd.target === 1);
       C.lift = damp(C.lift, open ? 1 : 0, 2, 1 / 60);
+      if (C.col) C.col.enabled = C.lift < 0.6;
       if (C.lift > 0.98) continue;
       const y0 = C.lift * C.h;
       for (let x = C.x0; x <= C.x1 + 1e-3; x += 0.2) for (const z of [C.z0, C.z1]) R.trs('box', MAT.steel, x, y0 + C.h / 2, z, 0, 0, 0, 0.035, C.h, 0.035, false);

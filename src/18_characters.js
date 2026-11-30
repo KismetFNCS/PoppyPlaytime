@@ -113,6 +113,7 @@ const Cast = {
     if (Enemies.cherubs.length) Enemies.reset();
     Dialogue.reset();
     Pip.reset();
+    this.vaultScreensOn = Game.stage >= 10;
     // the Usher's monitor: above the intake gate at the start, on a pole in the station yard in Act II
     const MO = this.monitor, yard = Game.stage === 5;
     MO.active = Game.stage === 0 || yard; MO.said = false; MO.t = 0; MO.stage = Game.stage;
@@ -129,7 +130,7 @@ const Cast = {
     this.updateMonitor(dt);
     // CRT face animation at ~15 fps
     this.screenTimer -= dt;
-    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || Streaming.visible[10])) {
+    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || (Streaming.visible[10] && this.vaultScreensOn))) {
       this.screenTimer = 1 / 15;
       this.drawScreen(Game.time);
       const gl = Renderer.gl;
@@ -481,13 +482,17 @@ const Cast = {
     // three big CRT screens high on the Core Vault walls: Harlan watches the whole fight
     if (vis[10] && this.screen) {
       const R = RenderQueue;
-      for (const [x, y, z, yaw] of [[-15.75, 6.2, -311, -Math.PI / 2], [15.75, 6.2, -311, Math.PI / 2], [0, 7.2, -329.75, Math.PI]]) {
+      // dark until Harlan cuts in (his first words in the vault, or the betrayal) - then all three flicker on
+      const c = Dialogue.current, talking = c && c.speaker === 'USHER';
+      if (talking || Act3.betrayal >= 0) this.vaultScreensOn = true;
+      // one on each side wall, one above the door you came in by
+      for (const [x, y, z, yaw] of [[-15.75, 6.2, -311, -Math.PI / 2], [15.75, 6.2, -311, Math.PI / 2], [0, 4.6, -292.35, 0]]) {
         const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
         R.trs('box', MAT.steel, x - fx * 0.25, y, z - fz * 0.25, yaw, 0, 0, 3.4, 2.6, 0.5);
         R.trs('box', MAT.rubber, x - fx * 0.02, y, z - fz * 0.02, yaw, 0, 0, 3.0, 2.25, 0.06, false);
         R.trs('cylLow', MAT.cable, x - fx * 0.3, y + 1.3, z - fz * 0.3, 0, 0, 0, 0.05, 4.5, 0.05, false);
-        M4.compose(this.monM, x + fx * 0.02, y, z + fz * 0.02, yaw, 0, 0, 2.7, 2.0, 1);
-        AssetQueue.push(this.screen, this.monM, false);
+        if (this.vaultScreensOn) { M4.compose(this.monM, x + fx * 0.02, y, z + fz * 0.02, yaw, 0, 0, 2.7, 2.0, 1); AssetQueue.push(this.screen, this.monM, false); }
+        else R.trs('box', MAT.screen, x + fx * 0.01, y, z + fz * 0.01, yaw, 0, 0, 2.7, 2.0, 0.02, false);   // a dead, dark screen
       }
     }
     if (vis[3]) this.submitSocket();

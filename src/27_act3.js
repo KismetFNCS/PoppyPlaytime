@@ -103,6 +103,7 @@ const Act3 = {
       }
     }
     L.light(S, 0, 11, -377, A3_COL.rose, 5, 16, 0, 'none', 0.7);
+    for (const z of [-342, -356, -370]) L.light(S, 0, 9.4, z, A3_COL.gold, 2.2, 9, 1, 'none', 0.5);
     // altar stage, organ pipes along the north wall, the loft (balcony) along the east wall
     L.solid(S, -10, 0, -379.9, 10, 0.8, -372, MAT.wood, SURFACE.WOOD);
     // three broad steps up to the altar from the aisle (each riser low enough to walk up)
@@ -131,7 +132,7 @@ const Act3 = {
     }
     L.geom(S, 14.18, 1.2, -345.9, 14.24, 1.28, -333.7, MAT.wood);   // handrail (low end)
     // iron bars over the way out: they lift once the pad circuit is closed
-    L.cage(S, -1.5, -379.75, 1.5, -379.55, 3.0, 'A_SPRINGCAGE');
+    L.cage(S, -1.5, -379.75, 1.5, -379.55, 3.0, 'A_SPRINGCAGE', 'D11', true);
     // the spring pad by the east wall that bounces you up into the loft
     L.geom(S, 6.8, 0, -358.1, 8.4, 0.12, -356.7, MAT.hazard);
     this.pad('spring', S, 7.6, 0.12, -357.4, [13.2, 4.3, -359], this.springs);
@@ -141,8 +142,8 @@ const Act3 = {
     this.seraph = { pos: V3.create(0, 11.5, -356), beam: V3.create(0, 0, -356), ang: 0, hold: 0, dive: 0, see: 0, light: L.light(S, 0, 0.6, -356, A3_COL.beam, 9, 6, 0, 'none', 0.9) };
     this.choirs = [[-9, -344.6], [5.5, -353.6], [-6, -362.6], [6.5, -365.6], [-12, -350.6], [3, -341.6], [-3.5, -368.6]].map(([x, z]) => ({ home: V3.create(x, 0, z), pos: V3.create(x, 0, z), stun: 0, lunge: 0, yaw: 0 }));
     // four cherubs on the ceiling, and three little ones with poppies growing out of their heads
-    this.cherubs = [0, 1, 2, 3].map(i => ({ pos: V3.create(-8 + i * 5, 15.6, -340 - i * 8), ang: i * 1.3, shriek: 0, baby: false }))
-      .concat([0, 1, 2].map(i => ({ pos: V3.create(-5 + i * 6, 15.6, -350 - i * 7), ang: i * 2.1 + 0.7, shriek: 0, baby: true })));
+    this.cherubs = [0, 1, 2, 3].map(i => ({ pos: V3.create(-8 + i * 5, 10.2, -340 - i * 8), ang: i * 1.3, shriek: 0, baby: false }))
+      .concat([[-6, -347.65], [4.5, -353.65], [-9, -359.65]].map(([x, z], i) => ({ pos: V3.create(x, 1.3, z), perch: V3.create(x, 1.3, z), ang: i * 2.1 + 0.7, shriek: 0, baby: true })));
   },
 
   // ---------- 11 SUNKEN TOYBOX ----------
@@ -327,7 +328,7 @@ const Act3 = {
     if (Game.scene && Game.scene.atmos) { Game.scene.atmos = null; Game.scene.fogDensity = LIGHTING.fogDensity; }
     this.heart = { clamps: 0, mode: 'WAIT', t: 0, hits: [false, false], hp: 6, loveyHit: false }; this.gibs = null; this.crawlers = null;
     if (this.seraph) { this.seraph.hold = 0; this.seraph.dive = 0; this.seraph.see = 0; }
-    this.swarm = 0; this.biteT = 0; this.posie = null; this.posieDone = false; this.posieSaid = false; this.morselRebel = false; for (const c of this.cherubs) { c.down = 0; c.pos[1] = 15.6; c.dead = false; }
+    this.swarm = 0; this.biteT = 0; this.posie = null; this.posieDone = false; this.posieSaid = false; this.morselRebel = false; for (const c of this.cherubs) { c.down = 0; if (c.perch) V3.copy(c.pos, c.perch); else c.pos[1] = 10.2; c.dead = false; }
     if (this.seraph) { this.seraph.weak = false; this.seraph.broken = false; if (this.seraph.light) this.seraph.light.base = 9; }
     for (const c of this.choirs) { V3.copy(c.pos, c.home); c.stun = 0; c.lunge = 0; }
     for (const p of this.puffers) { V3.copy(p.pos, p.home); p.burst = 0; }
@@ -462,48 +463,61 @@ const Act3 = {
       const c = nearest(Lovey.pos, 9);
       if (c) { Lovey.mode = 'CHARGE'; Lovey.target = { kind: 'a3cherub', c, pos: c.pos }; sfx('cherubFlee', Lovey.pos); }
     }
-    // Posie
-    const D = Cast.doll, Q = this.posie;
-    if (!Q && Lovey.active && Lovey.sector === 12 && floor.length && !this.posieDone) {
-      this.posie = { mode: 'ASK', t: 0, from: V3.create(), to: V3.create() };
-      Dialogue.say('MARIGOLD', 'Lovey - put me down! Put me DOWN, I can help!');
+    // Posie (her walking and fighting runs in updatePosie, every frame, wherever you are)
+    this.posieTargets = floor;
+  },
+  // Posie on foot: as you enter the Choir she asks Lovey to put her down; she walks with you through the chapel,
+  // smashes any cherub that comes down, and when you head on (or after a long while) Lovey lifts her back up
+  updatePosie(dt) {
+    const D = Cast.doll, Q = this.posie, b = Player.body.pos;
+    if (!Q) {
+      if (Lovey.active && !this.posieDone && Streaming.current === 12 && Game.stage === 10 && this.betrayal < 0 && b[2] < -334) {
+        this.posie = { mode: 'ASK', t: 0, from: V3.create(), to: V3.create() };
+        Dialogue.say('MARIGOLD', 'Lovey, put me down. Please - I can walk this one. I want to help.');
+        Dialogue.say('THIMBLE', 'Easy, Posie! Those cherubs scream at anything that moves.');
+        Dialogue.say('MARIGOLD', 'Then they will have to scream at me.');
+      }
       return;
     }
-    if (!Q) return;
     Q.t += dt;
     D.sector = Level.sectorAt(D.pos[0], D.pos[2]);
-    if (Q.mode === 'ASK') { if (Q.t > 0.8) { Q.mode = 'HOP'; Q.t = 0; Lovey.seat(Q.from); V3.set(Q.to, Lovey.pos[0] + Math.cos(Lovey.yaw) * 0.9, Lovey.pos[1], Lovey.pos[2] - Math.sin(Lovey.yaw) * 0.9); sfx('footstep', Q.from); } return; }
+    if (Q.mode === 'ASK') { if (Q.t > 1.2) { Q.mode = 'HOP'; Q.t = 0; Lovey.seat(Q.from); V3.set(Q.to, Lovey.pos[0] + Math.cos(Lovey.yaw) * 0.9, Lovey.pos[1], Lovey.pos[2] - Math.sin(Lovey.yaw) * 0.9); sfx('footstep', Q.from); } return; }
     if (Q.mode === 'HOP' || Q.mode === 'LIFT') {
       const k = Math.min(1, Q.t / (Q.mode === 'HOP' ? 0.55 : 0.75));
-      if (Q.mode === 'LIFT') { Lovey.seat(Q.to); }
+      if (Q.mode === 'LIFT') Lovey.seat(Q.to);
       V3.lerp(D.pos, Q.from, Q.to, k); D.pos[1] += Math.sin(k * Math.PI) * 0.7;
       if (k >= 1) {
-        if (Q.mode === 'HOP') { Q.mode = 'FIGHT'; Q.t = 0; D.vy = 0; sfx('land', D.pos); }
+        if (Q.mode === 'HOP') { Q.mode = 'DOWN'; Q.t = 0; D.vy = 0; sfx('land', D.pos); }
         else { this.posie = null; this.posieDone = true; }
       }
       return;
     }
-    if (Q.mode === 'FIGHT') {
-      const c = nearest(D.pos, 30);
+    if (Q.mode === 'DOWN') {
+      // leaving the chapel (or the level being won): back up onto Lovey's shoulder
+      if (Streaming.current !== 12 || Game.stage >= 11 && b[2] < -376) { Q.mode = 'RETURN'; Q.t = 0; return; }
+      const T = this.posieTargets || [];
+      let c = null, bd = 12; for (const k of T) { const d = Math.hypot(k.pos[0] - D.pos[0], k.pos[2] - D.pos[2]); if (d < bd && !k.dead) { bd = d; c = k; } }
       if (c) {
         const dx = c.pos[0] - D.pos[0], dz = c.pos[2] - D.pos[2], d = Math.hypot(dx, dz) || 1;
         D.yaw = Math.atan2(-dx, -dz);
         if (d > 0.6) CharPhys.move(D, D.pos, dx / d * 4.2 * dt, dz / d * 4.2 * dt, 0.22, dt);
-        else {
-          this.breakCherub(c); sfx('handHit', c.pos, SURFACE.WOOD);
-          if (!this.posieSaid) { this.posieSaid = true; Dialogue.say('MARIGOLD', 'They had this coming! Every last one of them!'); }
-        }
-        Q.t = 0;
-      } else if (Q.t > 2 && this.swarm <= 0) { Q.mode = 'RETURN'; Q.t = 0; }
+        else { this.breakCherub(c); sfx('handHit', c.pos, SURFACE.WOOD); if (!this.posieSaid) { this.posieSaid = true; Dialogue.say('MARIGOLD', 'They had this coming! Every last one of them!'); } }
+      } else {
+        // walk with you, a couple of steps behind
+        const tp = Companion.trailPoint(2.2, this.tmp3), dx = tp[0] - D.pos[0], dz = tp[2] - D.pos[2], d = Math.hypot(dx, dz);
+        const dp = Math.hypot(b[0] - D.pos[0], b[2] - D.pos[2]);
+        if (dp > 18) { V3.copy(D.pos, tp); D.vy = 0; }
+        else if (d > 0.4 && dp > 1.6) { CharPhys.move(D, D.pos, dx / d * Math.min(4, d * 2) * dt, dz / d * Math.min(4, d * 2) * dt, 0.22, dt); D.yaw = Math.atan2(-dx, -dz); }
+        else { CharPhys.move(D, D.pos, 0, 0, 0.22, dt); D.yaw = Math.atan2(-(b[0] - D.pos[0]), -(b[2] - D.pos[2])); }
+      }
       CharPhys.shove(D, D.pos, 0.22, dt);
       return;
     }
     if (Q.mode === 'RETURN') {
       const dx = Lovey.pos[0] - D.pos[0], dz = Lovey.pos[2] - D.pos[2], d = Math.hypot(dx, dz) || 1;
       D.yaw = Math.atan2(-dx, -dz);
-      if (d > 1.1) CharPhys.move(D, D.pos, dx / d * 3.2 * dt, dz / d * 3.2 * dt, 0.22, dt);
+      if (d > 1.1 && Q.t < 6) CharPhys.move(D, D.pos, dx / d * 3.6 * dt, dz / d * 3.6 * dt, 0.22, dt);
       else { Q.mode = 'LIFT'; Q.t = 0; V3.copy(Q.from, D.pos); Dialogue.say('MARIGOLD', 'Alright, alright - up I go. Thank you, Lovey.'); }
-      if (Q.t > 12) { this.posie = null; this.posieDone = true; }   // she can always just climb back up
     }
   },
   posieDown() { return !!this.posie && this.posie.mode !== 'ASK'; },
@@ -574,6 +588,7 @@ const Act3 = {
     if (!Game.isGameplay()) return;
     const sec = Streaming.current;
     if (sec === 12) this.updateCelestial(dt);
+    if (Lovey.active) this.updatePosie(dt);
     if (sec === 13 || this.drain > 0) this.updateToybox(dt, sec === 13);
     if (sec === 14) this.updateGhost(dt);
     if (sec === 15) this.updateSuite(dt);
@@ -653,8 +668,14 @@ const Act3 = {
         V3.set(this.tmp3, c.pos[0], c.pos[1] - 0.5, c.pos[2]); CharPhys.pushOut(this.tmp3, 0.3, 0.1, 0.9); c.pos[0] = this.tmp3[0]; c.pos[2] = this.tmp3[2];
         continue;
       }
-      c.pos[1] = damp(c.pos[1], 15.6, 1.5, dt);
-      c.ang += dt * 0.6; c.pos[0] = damp(c.pos[0], Math.sin(c.ang) * 12, 1.5, dt); c.pos[2] = damp(c.pos[2], -356 + Math.cos(c.ang * 0.8) * 18, 1.5, dt);
+      if (c.baby) {
+        // the little ones sit on the pew backs, poppies nodding, until the light calls them
+        c.pos[1] = damp(c.pos[1], c.perch[1], 2, dt); c.pos[0] = damp(c.pos[0], c.perch[0], 2, dt); c.pos[2] = damp(c.pos[2], c.perch[2], 2, dt); c.ang += dt * 0.3;
+      } else {
+        // the big ones crawl upside down across the rafters, low enough to see in the window light
+        c.pos[1] = damp(c.pos[1], 10.2, 1.5, dt);
+        c.ang += dt * 0.6; c.pos[0] = damp(c.pos[0], Math.sin(c.ang) * 12, 1.5, dt); c.pos[2] = damp(c.pos[2], -356 + Math.cos(c.ang * 0.8) * 18, 1.5, dt);
+      }
       c.shriek = Math.max(0, c.shriek - dt);
       const cd = Math.hypot(b[0] - c.pos[0], b[2] - c.pos[2]);
       if (!S.broken && c.shriek <= 0 && !inLoft && ((Player.sprinting && cd < 9) || (!Player.crouching && this.playerMoving() && cd < 4))) {

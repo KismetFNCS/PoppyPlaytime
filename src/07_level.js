@@ -59,7 +59,14 @@ const Level = {
     this.ducts.push({ sector, x0, z0, x1, z1 });
   },
   // a barred cage over a pickup (drawn until its lock receptacle is powered)
-  cage(sector, x0, z0, x1, z1, h, lock) { this.cages.push({ sector, x0, z0, x1, z1, h, lock, lift: 0 }); },
+  // barred cage / portcullis: lock = the receptacle that lifts it; door = (optional) a door whose opening lifts it
+  // too; solid = the bars block you while they are down
+  cage(sector, x0, z0, x1, z1, h, lock, door, solid) {
+    const C = { sector, x0, z0, x1, z1, h, lock, door: door || null, lift: 0, col: null };
+    if (solid) C.col = Physics.addBox(x0 - 0.05, 0, z0 - 0.05, x1 + 0.05, h, z1 + 0.05, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, sector);
+    this.cages.push(C);
+    return C;
+  },
 
   sector(id, name, x0, z0, x1, z1, h) {
     const s = { id, name, min: V3.create(x0, -0.5, z0), max: V3.create(x1, h + 0.5, z1), h, monsterActive: false };
@@ -364,9 +371,9 @@ const Level = {
     this.geom(0, -3.95, 0.1, 0.4, -3.85, 4.1, 7.6, MAT.grating);
     this.desk(0, -2.6, 2.2, true);   // bare: the gas mask lies on top
     this.crate(0, 2.8, 6.4, 0.9, 2);
-    this.receptacle(0, 2.6, 1.45, 0.02, 0, 1, false, [], 'D0', 'HAND SCANNER');
-    // a second, red scanner on the other side of the gate: the intake gate wants both hands
-    this.receptacle(0, -2.6, 1.45, 0.02, 0, 1, false, [], 'D0B', 'HAND SCANNER');
+    // the intake gate wants both hands: the blue scanner on the LEFT of the gate, the red one on the RIGHT
+    this.receptacle(0, -2.6, 1.45, 0.02, 0, 1, false, [], 'D0', 'HAND SCANNER').scanCol = 'blue';
+    this.receptacle(0, 2.6, 1.45, 0.02, 0, 1, false, [], 'D0B', 'HAND SCANNER').scanCol = 'red';
     this.tube(0, 0, 4.15, 3.5, true, 1);
     this.emergency(0, -3.7, 3.4, 6.5);
     this.hazardLamp(0, 2.6, 2.3, 0.3);

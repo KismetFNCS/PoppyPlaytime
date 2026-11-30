@@ -205,13 +205,23 @@ const GrabPack = {
       h.state = HAND.RETRACTING; h.retractT = 0;
       return;
     }
+    // the RED hand never goes on a power node: it is the circuit closer. Fired into a node it shorts out
+    if (kind === 'source' && h.side === 1) {
+      h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
+      sfx('overload', h.pos); sfx('deny', h.pos); Particles.burst(h.pos, 30, 'spark'); Player.addTrauma(0.3);
+      const P = Renderer.post; P.flash = 0.6; P.flashTint[0] = 1; P.flashTint[1] = 0.12; P.flashTint[2] = 0.1;
+      this.showHint('SHORT CIRCUIT! Only the BLUE hand takes a power node - the RED hand closes the circuit at the receptacle');
+      EventBus.emit(EV.DENY, h.pos[0], h.pos[1], h.pos[2], 0, 0);
+      EventBus.emit(EV.NOISE, h.pos[0], h.pos[1], h.pos[2], 14, 0);
+      return;
+    }
     if (kind === 'source') {
       const other = this.hands[1 - h.side];
       if (other.tethered) this.release(other, false);
       h.tethered = true; h.wrapCount = 0;
       this.prevPlayerXZ[0] = Player.body.pos[0]; this.prevPlayerXZ[1] = Player.body.pos[2];
       sfx('tether', h.pos);
-      this.showHint('TETHER LIVE - route the cable around the amber relays, then fire your other hand at the receptacle');
+      this.showHint('TETHER LIVE - route the blue cable around the amber relays, then fire your RED hand into the receptacle');
     } else if (kind === 'staff') {
       // clamped onto Mister Thimble's needle staff: hold to ground the overload through the pack
       this.showHint('HOLD to ground the surge through your pack');

@@ -868,7 +868,7 @@ const SCULPTS = {
     n.push({ t: 'ell', c: [0.07, 0.3, 0.11], r: [0.07, 0.045, 0.025], rot: [0, 0, -0.4], m: W, k: 0.01 });
     n.push({ t: 'sph', c: [0, 0.3, 0.115], r: 0.025, m: W, k: 0.006 });
     for (const sx of [-1, 1]) { n.push({ t: 'cap', a: [sx * 0.05, 0.24, 0.11], b: [sx * 0.08, 0.14, 0.13], r: 0.014, m: W, k: 0.005 }); n.push({ t: 'cap', a: [sx * 0.05, 0.06, -0.35], b: [sx * 0.11, 0.06, -0.35], r: 0.008, m: B }); }
-    return SDF.mesh(n, [-0.33, -0.02, -0.46], [0.33, 0.62, 0.3], 96);
+    return SDF.mesh(n, [-0.33, -0.02, -0.46], [0.33, 0.62, 0.3], 80);
   },
   // Marigold head: shattered porcelain face (a whole cheek missing, hollow socket, milky eye),
   // parted lips, matted raven hair hanging in clumps over one side
@@ -926,7 +926,7 @@ const SCULPTS = {
       n.push({ t: 'cap', a: [sx * 0.025, 0.065, -0.135], b: [sx * 0.075, 0.07, -0.125], r: 0.004, m: D });
       for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * (0.03 + k * 0.017), 0.046, -0.142], b: [sx * (0.032 + k * 0.019), 0.056, -0.149], r: 0.0025, m: D });
     }
-    return SDF.mesh(n, [-0.24, -0.26, -0.22], [0.24, 0.22, 0.24], 100);
+    return SDF.mesh(n, [-0.24, -0.26, -0.22], [0.24, 0.22, 0.24], 84);
   },
   // Mister Thimble (ally): soft, round, well-loved plush bear in auburn/chestnut fur, a slate vest with
   // brass buttons, a pale belly, sewn-on patches and cross-stitched seams, chubby legs and bean-toed feet
@@ -968,7 +968,7 @@ const SCULPTS = {
     n.push({ t: 'box', c: [-0.2, 1.255, -0.33], h: [0.04, 0.02, 0.01], rr: 0.005, rot: [0.25, -0.3, 0.2], m: MAT.lining, k: 0.003 });
     n.push({ t: 'sph', c: [0, 0.78, 0.33], r: 0.09, m: F, k: 0.04, n: [0.012, 12] });
     n.push({ t: 'cap', a: [-0.02, 0.86, -0.33], b: [0.02, 0.9, -0.33], r: 0.005, m: MAT.paint }); n.push({ t: 'cap', a: [0.02, 0.86, -0.33], b: [-0.02, 0.9, -0.33], r: 0.005, m: MAT.paint });
-    return SDF.mesh(n, [-0.62, -0.05, -0.62], [0.62, 1.62, 0.52], 104);
+    return SDF.mesh(n, [-0.62, -0.05, -0.62], [0.62, 1.62, 0.52], 88);
   },
   th_head_smile: () => sculptThimbleHead(false),
   th_head_talk: () => sculptThimbleHead(true),
@@ -1333,7 +1333,7 @@ const SCULPTS = {
     // filter grooves on the canister faces, the snout's breathing valve ring
     for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: [sx * 0.162, -0.085, -0.075], R: 0.012 + i * 0.01, r: 0.0025, rot: [0, 0, Math.PI / 2], op: 's', sm: K });
     n.push({ t: 'tor', c: [0, -0.075, -0.158], R: 0.022, r: 0.008, rot: [0, Math.PI / 2, 0], m: TE, k: 0.004 });
-    return SDF.mesh(n, [-0.19, -0.2, -0.19], [0.19, 0.17, 0.17], 80);
+    return SDF.mesh(n, [-0.19, -0.2, -0.19], [0.19, 0.17, 0.17], 64);
   },
   // LOVEY (our own rose-pink plush ally, drawn in rose-tinted shaggy fur): very tall (about 3.4 m to the top of
   // her head), skinny and long-limbed, badly hurt - her left arm torn clean off at the shoulder (a ragged
@@ -1535,7 +1535,7 @@ const SCULPTS = {
         for (const sp of [-0.06, 0, 0.06]) n.push({ t: 'cap', a: foot, b: [foot[0] + x * 0.13 + z * sp, 0.0, foot[2] + z * 0.13 - x * sp], r: 0.009, r2: 0.002, m: S });
       }
     }
-    return SDF.mesh(n, [-1.5, -0.02, -1.5], [1.5, 2.0, 1.5], 128);
+    return SDF.mesh(n, [-1.5, -0.02, -1.5], [1.5, 2.0, 1.5], 100);
   },
 
   // PUFFER: a bloated pink vinyl pufferfish sewn together from patches, two enormous bulging eyes under heavy lids,
@@ -1590,7 +1590,7 @@ const SCULPTS = {
       for (let k = 0; k < 5; k++) n.push({ t: 'tor', c: [x, -0.6 - k * 0.05, z], R: 0.016, r: 0.005, rot: [k % 2 ? Math.PI / 2 : 0, 0, 0], m: S });
       n.push({ t: 'box', c: [x, -0.88, z], h: [0.035, 0.04, 0.035], rr: 0.006, m: MAT.rustIron });
     }
-    return SDF.mesh(n, [-0.72, -0.95, -0.78], [0.72, 0.72, 0.82], 128);
+    return SDF.mesh(n, [-0.72, -0.95, -0.78], [0.72, 0.72, 0.82], 84);
   },
 
   // ANGLER head (its neck rises out of the water in stitched canvas segments): a long head of grimy stitched
@@ -1629,7 +1629,7 @@ const SCULPTS = {
     for (let i = 0; i < 4; i++) { n.push({ t: 'cap', a: LR[i], b: LR[i + 1], r: 0.018 - i * 0.002, m: S }); n.push({ t: 'sph', c: LR[i + 1], r: 0.022, m: C }); }
     n.push({ t: 'sph', c: [0, 0.4, -0.8], r: 0.06, m: MAT.lens });
     for (let k = 0; k < 4; k++) { const q = k / 4 * Math.PI * 2; n.push({ t: 'cap', a: [Math.cos(q) * 0.065, 0.46, -0.8 + Math.sin(q) * 0.065], b: [Math.cos(q) * 0.065, 0.34, -0.8 + Math.sin(q) * 0.065], r: 0.005, m: S }); }
-    return SDF.mesh(n, [-0.42, -0.4, -0.95], [0.42, 0.85, 0.55], 112);
+    return SDF.mesh(n, [-0.42, -0.4, -0.95], [0.42, 0.85, 0.55], 88);
   },
   // a segment of the Angler's neck (y 0 -> 1): a stitched canvas tube bulging between seams, a brass collar
   a3_angler_neck: () => {
@@ -1655,7 +1655,7 @@ const SCULPTS = {
     n.push({ t: 'ell', c: [-0.65, 1.07, 0.34], r: [0.05, 0.035, 0.06], m: F, k: 0.02 });
     lensCluster(n, [0, 0.8, -0.48], 0.07, C);
     wheeledLegs(n, 6, 0.4, 0.55, 1.0);
-    return SDF.mesh(n, [-1.15, -0.02, -1.15], [1.15, 1.5, 1.15], 112);
+    return SDF.mesh(n, [-1.15, -0.02, -1.15], [1.15, 1.5, 1.15], 84);
   },
   // the little leeches that latch onto you: a blob of gel with a plush scrap and a lens
   a3_leechling: () => {
@@ -1680,7 +1680,7 @@ const SCULPTS = {
     lensCluster(n, [0, 0.82, -0.44], 0.075, C);
     for (let k = 0; k < 7; k++) { const a = k * 0.9; n.push({ t: 'cap', a: [Math.sin(a) * 0.44, 0.7 + Math.cos(a) * 0.32, Math.cos(a) * 0.22], b: [Math.sin(a + 0.6) * 0.46, 0.74 + Math.cos(a + 0.6) * 0.32, Math.cos(a + 0.6) * 0.24], r: 0.014, m: MAT.wood }); }
     wheeledLegs(n, 6, 0.42, 0.55, 1.05);
-    return SDF.mesh(n, [-1.2, -0.02, -1.2], [1.2, 1.55, 1.2], 120);
+    return SDF.mesh(n, [-1.2, -0.02, -1.2], [1.2, 1.55, 1.2], 88);
   },
 
   // CONDUCTOR: the nose of a rusted green subway engine with a chrome robot torso fused out of the front - a smooth
@@ -1716,7 +1716,7 @@ const SCULPTS = {
       n.push({ t: 'cap', a: [sx * 0.85, 1.95, -1.05], b: [sx * 1.15, 1.6, -1.2], r: 0.045, m: S });
       for (let f = 0; f < 4; f++) n.push({ t: 'cap', a: [sx * 1.15, 1.6, -1.2], b: [sx * (1.2 + f * 0.03), 1.45, -1.28 + f * 0.04], r: 0.014, m: S });
     }
-    return SDF.mesh(n, [-1.45, 0, -1.45], [1.45, 3.25, 1.95], 120);
+    return SDF.mesh(n, [-1.45, 0, -1.45], [1.45, 3.25, 1.95], 76);
   },
 
   // SUIT: an empty charcoal business suit that walks on its own - a smooth glossy black egg for a head, a gold
@@ -1762,7 +1762,7 @@ const SCULPTS = {
       n.push({ t: 'ell', c: [sx * 0.11, 0.05, -0.05], r: [0.06, 0.05, 0.14], m: K, k: 0.01 });
     }
     n.push({ t: 'box', c: [-0.15, 1.45, -0.125], h: [0.035, 0.018, 0.006], m: W });
-    return SDF.mesh(n, [-0.55, -0.02, -0.3], [0.55, 2.08, 0.3], 128);
+    return SDF.mesh(n, [-0.55, -0.02, -0.3], [0.55, 2.08, 0.3], 104);
   },
 
   // SCRAPLING: a scrambling knot of salvaged toys bolted round a core of coloured gears full of camera lenses - a
@@ -1798,7 +1798,7 @@ const SCULPTS = {
       for (const sp of [-1, 1]) n.push({ t: 'cap', a: e, b: [e[0] + dx * 0.25 + sp * 0.04, e[1] - 0.06, e[2] + dz * 0.25], r: 0.01, r2: 0.003, m: S });
     }
     for (const [x, z] of [[-0.18, -0.12], [0.2, 0.15], [0.15, -0.18], [-0.2, 0.18]]) { n.push({ t: 'cap', a: [x * 0.5, 0.25, z * 0.5], b: [x, 0.08, z], r: 0.02, m: S }); n.push({ t: 'cyl', c: [x, 0.065, z], r: 0.065, h: 0.025, rr: 0.008, rot: [0, 0, Math.PI / 2], m: K }); n.push({ t: 'cyl', c: [x, 0.065, z], r: 0.03, h: 0.03, rot: [0, 0, Math.PI / 2], m: S }); }
-    return SDF.mesh(n, [-0.6, -0.02, -0.6], [0.65, 0.95, 0.5], 112);
+    return SDF.mesh(n, [-0.6, -0.02, -0.6], [0.65, 0.95, 0.5], 80);
   },
 
   // the Seraph's wing: rusted razor feathers fanned from a jointed iron spar (root at the origin, spans +x)
@@ -1844,7 +1844,7 @@ const SCULPTS = {
     // rabbit-ear antenna
     n.push({ t: 'sph', c: [0, 0.74, 0.12], r: 0.05, m: K, k: 0.02 });
     for (const sx of [-1, 1]) n.push({ t: 'cap', a: [0, 0.76, 0.12], b: [sx * 0.24, 1.12, 0.16], r: 0.007, m: S });
-    return SDF.mesh(n, [-0.5, 0, -0.38], [0.5, 1.16, 0.62], 84);
+    return SDF.mesh(n, [-0.5, 0, -0.38], [0.5, 1.16, 0.62], 64);
   },
   // a top-loading VCR: dark casing, tape slot with a flap, display window, row of buttons
   vcr: () => {
