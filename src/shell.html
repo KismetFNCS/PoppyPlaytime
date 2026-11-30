@@ -45,10 +45,24 @@
   .lvbtn.back { margin-top: 2vh; padding: 0 3vw; }
   #skipHint { position: absolute; right: 3%; bottom: 14%; padding: 6px 14px; font-size: clamp(12px, 1.9vh, 18px); letter-spacing: 0.14em; color: rgb(232,232,232); background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); display: none; }
   #skipHint b { color: var(--accent); margin-right: 6px; }
-  #settingsTabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--btnBorder); }
-  .stab { flex: 1; min-height: 40px; font: inherit; letter-spacing: 0.12em; background: transparent; color: var(--btnText); opacity: 0.55; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
-  .stab.on { opacity: 1; border-bottom-color: var(--accent); color: var(--accent); }
-  .sscroll { max-height: 58vh; overflow-y: auto; padding-right: 6px; }
+  /* settings: tab icons (Q / E), a left list of options, the highlighted option described on the right */
+  #settings { background: linear-gradient(90deg, rgba(6,6,8,0.94), rgba(6,6,8,0.8) 55%, rgba(6,6,8,0.55)); backdrop-filter: blur(10px); }
+  #settings .panel { left: 5vw; top: 6vh; transform: none; width: min(52vw, 760px); max-height: 84vh; background: none; border: 0; padding: 0; overflow: visible; }
+  #settingsHead { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; letter-spacing: 0.06em; color: rgb(214,54,96); text-shadow: 2px 2px 0 rgba(0,0,0,0.6), -1px 0 0 rgba(120,20,50,0.7); margin: 1vh 0 1.4vh; }
+  #settingsTabs { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+  #settingsTabs .qe { min-width: 28px; padding: 4px 0; text-align: center; font-weight: 800; color: rgb(20,20,22); background: rgb(230,230,230); border-radius: 4px; }
+  .stab { width: 52px; height: 44px; padding: 8px; background: transparent; color: var(--btnText); opacity: 0.5; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+  .stab svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .stab.on { opacity: 1; border-bottom-color: rgb(214,54,96); color: rgb(255,255,255); }
+  .ssub { margin: 1.6vh 0 0.6vh; font-size: clamp(12px, 1.7vh, 17px); letter-spacing: 0.16em; color: rgb(214,54,96); }
+  #settings .row { padding: 0 10px; border-left: 3px solid transparent; }
+  #settings .row.sel { background: rgba(255,255,255,0.06); border-left-color: rgb(214,54,96); }
+  #settingsDesc { position: absolute; right: 5vw; top: 22vh; width: min(32vw, 480px); }
+  #settingsDesc b { display: block; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(18px, 3.2vh, 34px); letter-spacing: 0.04em; color: rgb(214,54,96); }
+  #settingsDesc p { margin: 1.2vh 0 0; font-size: clamp(14px, 2vh, 20px); line-height: 1.45; color: rgb(220,220,224); }
+  .prompts { position: absolute; right: 3vw; bottom: 3vh; padding: 8px 16px; font-size: clamp(12px, 1.8vh, 18px); letter-spacing: 0.14em; white-space: pre; color: rgb(236,236,236); background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3); }
+  #settings #btnSettingsBack { display: none; }
+  .sscroll { max-height: 66vh; overflow-y: auto; padding-right: 6px; }
   .brow { display: grid; grid-template-columns: 1fr 10em; align-items: center; min-height: 38px; font-size: clamp(13px, 1.9vh, 20px); }
   .bkey { min-height: 32px; font: inherit; background: var(--btnFill); color: var(--btnText); border: 1px solid var(--btnBorder); cursor: pointer; }
   .bkey.wait { color: var(--accent); border-color: var(--accent); }
@@ -59,6 +73,11 @@
   .credits .k { color: var(--dimText); }
 
   /* ---------- HUD ---------- */
+  #hudFps { position: absolute; right: 1vw; top: 1vh; font: bold clamp(11px, 1.6vh, 16px) ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: rgb(236,236,236); text-shadow: 0 1px 2px #000; display: none; }
+  #hudFps.on { display: block; }
+  /* clean gameplay screen: no crosshair, objective, cassette icon or hand chips (the objective is on the pause screen) */
+  #hud .cross, #hud .objective, #hud .hand, #hudVhs.on, #hud .mute { display: none !important; }
+  @media (pointer: fine) { #hud .pausebtn { display: none; } }
   #hud .cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--hudText); box-shadow: 0 0 4px var(--void); opacity: 0.8; transition: transform 90ms ease-out, background 90ms; }
   #hud .cross.hot { transform: scale(2.2); background: var(--accent); }
   #hud .objective { position: absolute; left: 3vw; top: 4vh; max-width: 46vw; font-size: clamp(14px, 2.1vh, 22px); letter-spacing: 0.05em; color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 600ms; }
@@ -86,7 +105,8 @@
   #hud .sub { position: absolute; left: 50%; bottom: 14vh; transform: translateX(-50%); max-width: 80vw; text-align: center; font-size: clamp(14px, 2.3vh, 24px); color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 400ms; }
   #hud .dialog { position: absolute; left: 50%; bottom: 16vh; transform: translateX(-50%); width: min(66vw, 720px); text-align: center; display: none; padding: 1vh 1.4vw; background: var(--panelFill); border-left: 3px solid var(--accent); font-size: clamp(14px, 2.2vh, 23px); line-height: 1.35; color: var(--hudText); }
   #hud .dialog b { display: block; font-size: 0.72em; letter-spacing: 0.16em; margin-bottom: 0.4vh; }
-  #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,0.62); }
+  #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,var(--subBg, 0.6)); font-size: calc(clamp(14px, 2.2vh, 23px) * var(--subScale, 1)); }
+  #hud .sub { font-size: calc(clamp(14px, 2.3vh, 24px) * var(--subScale, 1)); }
   #hud .boss { position: absolute; left: 50%; top: 3vh; transform: translateX(-50%); width: min(60vw, 520px); display: none; text-align: center; color: var(--danger); font-size: clamp(14px, 1.9vh, 20px); letter-spacing: 0.2em; text-shadow: 0 0 6px var(--void); }
   #hud .boss .segs { display: flex; gap: 6px; margin-top: 0.6vh; }
   #hud .boss .segs i { flex: 1; height: 10px; background: var(--danger); border: 1px solid var(--btnBorder); }
@@ -183,7 +203,22 @@
   @keyframes shake { 25% { transform: translateX(-0.6vw); } 75% { transform: translateX(0.6vw); } }
   #chapterPage .exit { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); width: auto; padding: 0 2vw; background: none; border: 0; text-align: center; color: rgb(200,200,200); }
   /* ---- pause menu: header + left-aligned list over the frozen game ---- */
-  #pause { background: linear-gradient(90deg, rgba(6,8,10,0.86), rgba(6,8,10,0.35) 60%, rgba(6,8,10,0)); }
+  #pause { background: linear-gradient(90deg, rgba(6,8,10,0.8), rgba(6,8,10,0.3) 60%, rgba(6,8,10,0.15)); backdrop-filter: blur(12px); cursor: none; }
+  #pause * { cursor: none; }
+  #pauseSide { position: absolute; right: 3vw; top: 11vh; width: min(38vw, 560px); text-align: left; }
+  #pauseObj { font-size: clamp(14px, 2.1vh, 22px); line-height: 1.35; color: rgb(236,236,236); text-shadow: 0 1px 3px #000; }
+  #pauseObj b { display: block; font-size: 0.75em; letter-spacing: 0.2em; color: rgb(214,54,96); }
+  #inv { margin-top: 4vh; }
+  #invTabs { display: flex; align-items: center; gap: 8px; }
+  #invTabs span { padding: 5px 10px; font-size: clamp(11px, 1.6vh, 16px); letter-spacing: 0.14em; color: rgb(180,180,186); border-bottom: 2px solid transparent; }
+  #invTabs span.on { color: rgb(255,255,255); border-bottom-color: rgb(214,54,96); }
+  #invTabs .qe { padding: 2px 7px; font-weight: 800; color: rgb(20,20,22); background: rgb(230,230,230); border-radius: 4px; }
+  #invList { margin-top: 1.4vh; max-height: 52vh; overflow-y: auto; font-size: clamp(13px, 1.9vh, 19px); line-height: 1.5; color: rgb(222,222,226); }
+  #invList .it { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #invList .it i { font-style: normal; color: rgb(150,150,158); }
+  #invList .note { margin: 0 0 1.4vh; padding: 1.4vh 1.2vw; color: rgb(40,32,28); background: rgb(226,214,190); box-shadow: 0 2px 8px rgba(0,0,0,0.6); white-space: pre-wrap; font-family: 'Courier New', monospace; font-size: clamp(12px, 1.7vh, 17px); position: relative; }
+  #invList .note h4 { margin: 0 0 0.8vh; font-size: 1.1em; letter-spacing: 0.08em; }
+  #invList .note .stamp { position: absolute; right: 1vw; top: 1vh; padding: 2px 8px; border: 3px solid rgba(180,30,60,0.8); color: rgba(180,30,60,0.85); font-weight: 900; letter-spacing: 0.12em; transform: rotate(-8deg); }
   #pause .panel { left: 0; top: 0; transform: none; width: min(46vw, 620px); max-height: none; height: 100vh; padding: 9vh 0 0 0; background: none; border: 0; }
   #pause .panel h2 { margin: 0 0 0 9vw; font-size: clamp(26px, 7.5vh, 84px); color: rgb(60,200,200); letter-spacing: 0.04em; }
   #pause .prule { width: 100%; height: 3px; background: linear-gradient(90deg, rgb(60,200,200), rgba(60,200,200,0)); margin: 0.6vh 0 32vh; }
@@ -267,11 +302,13 @@
   </div>
   <div id="settings" class="screen">
     <div class="panel">
-      <h2>SETTINGS</h2>
       <div id="settingsTabs"></div>
+      <h2 id="settingsHead">CONTROLS</h2>
       <div class="sscroll"><div id="settingsRows"></div><div id="bindRows"></div></div>
       <button class="mbtn" id="btnSettingsBack" data-act="settingsBack">BACK</button>
     </div>
+    <div id="settingsDesc"><b id="settingsDescT"></b><p id="settingsDescD"></p></div>
+    <div class="prompts" id="settingsPrompts">[R] RESET TO DEFAULTS     [ESC] BACK</div>
   </div>
   <div id="credits" class="screen">
     <div class="panel credits">
@@ -291,9 +328,16 @@
       <button class="mbtn" id="btnLoadGame" data-act="loadGame">LOAD GAME</button>
       <button class="mbtn" id="btnPauseSettings" data-act="settings">SETTINGS</button>
       <button class="mbtn" id="btnMainMenu" data-act="mainmenu">MAIN MENU</button>
+      <button class="mbtn" id="btnPauseQuit" data-act="quit">QUIT GAME</button>
     </div>
+    <div id="pauseSide">
+      <div id="pauseObj"><b>OBJECTIVE</b><span id="pauseObjText"></span></div>
+      <div id="inv"><div id="invTabs"></div><div id="invList"></div></div>
+    </div>
+    <div class="prompts" id="pausePrompts">[ESC] BACK</div>
   </div>
   <div id="hud" class="screen">
+    <div id="hudFps">FPS 60</div>
     <div class="objective" id="hudObjective"><b>OBJECTIVE</b><span id="hudObjText"></span></div>
     <div class="cross" id="hudCross"></div>
     <div class="prompt" id="hudPrompt"></div>

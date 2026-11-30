@@ -59,7 +59,7 @@ const HANDLERS = {
   SETTINGS_PANEL: {
     enter() { UI.show('settings'); Input.exitLock(); Settings.buildUI(); },
     exit() { UI.hide('settings'); },
-    update(dt) { if (!Settings.capturing && (Input.justPressed.has('Escape') || Input.padJust(1))) Game.uiAction('settingsBack'); if (Game.settingsReturn === STATE.MAIN_MENU) Game.menuUpdate(dt); }
+    update(dt) { if (!Settings.capturing && (Input.justPressed.has('Escape') || Input.padJust(1))) { Game.uiAction('settingsBack'); return; } Settings.navUpdate(); if (Game.settingsReturn === STATE.MAIN_MENU) Game.menuUpdate(dt); }
   },
   CREDITS: {
     enter() { UI.show('credits'); },
@@ -80,10 +80,11 @@ const HANDLERS = {
   CHASE_SEQUENCE: { enter(prev) { Game.enterGameplay(prev); }, exit(next) { Game.exitGameplay(next); }, update(dt) { Game.simulate(dt); } },
   JUMPSCARE: { enter() { Game.beginJumpscare(); }, exit() {}, update(dt) { Game.updateJumpscare(dt); } },
   PAUSED: {
-    enter() { UI.show('pause'); Input.exitLock(); Input.releaseAll(); if (Audio.ctx) Audio.updateChase(false); },
-    exit() { UI.hide('pause'); },
+    enter() { UI.show('pause'); Input.exitLock(); Input.releaseAll(); if (Audio.ctx) Audio.updateChase(false); Inventory.pick = 0; Inventory.render(); },
+    exit() { UI.hide('pause'); Inventory.focusNote = -1; },
     update(dt) {
-      if (Input.justPressed.has('Escape') || Input.justPressed.has('KeyP') || Input.padJust(9)) Game.uiAction('resume');
+      if (Input.justPressed.has('Escape') || Input.justPressed.has('KeyP') || Input.padJust(9) || Input.padJust(1)) { Game.uiAction('resume'); return; }
+      Inventory.update();
       Audio.updateDrone(Game.threat * 0.5, true);
     }
   },
@@ -253,7 +254,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;

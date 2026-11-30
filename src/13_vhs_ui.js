@@ -460,37 +460,55 @@ const VHS = {
 const pct = v => Math.round(v * 100) + '%';
 const Settings = {
   values: Object.assign({}, SETTINGS_DEFAULT),
-  binds: {}, capturing: null, tab: 'DISPLAY',
-  tabs: ['DISPLAY', 'GRAPHICS', 'AUDIO', 'CONTROLS'],
+  binds: {}, capturing: null, tab: 'CONTROLS', row: 0, showBinds: false,
+  tabs: ['CONTROLS', 'DISPLAY', 'GRAPHICS', 'AUDIO', 'INTERFACE'],
+  // one small line-art icon per tab (screen + mouse, monitor, gear, speaker, speech bubble)
+  icons: {
+    CONTROLS: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="9" width="5" height="9" rx="2.5"/><path d="M19.5 9v3"/></svg>',
+    DISPLAY: '<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21h8M12 16v5"/></svg>',
+    GRAPHICS: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+    AUDIO: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    INTERFACE: '<svg viewBox="0 0 24 24"><path d="M3 4h18v12H9l-5 4v-4H3z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>'
+  },
   schema: [
-    { tab: 'DISPLAY', key: 'windowMode', label: 'WINDOW MODE', type: 'select', options: ['WINDOWED', 'BORDERLESS', 'FULLSCREEN'] },
-    { tab: 'DISPLAY', key: 'resolution', label: 'RESOLUTION', type: 'select', options: ['NATIVE', '2560x1440', '1920x1080', '1600x900', '1280x720', '960x540'] },
-    { tab: 'DISPLAY', key: 'fpsLimit', label: 'FRAME RATE LIMIT', type: 'select', options: ['30', '60', '120', '144', 'UNLIMITED'] },
-    { tab: 'DISPLAY', key: 'vsync', label: 'VSYNC', type: 'check' },
-    { tab: 'DISPLAY', key: 'fov', label: 'FIELD OF VIEW', type: 'range', min: SCALE.fovMin, max: SCALE.fovMax, step: 1, fmt: v => v + '°' },
-    { tab: 'DISPLAY', key: 'motionBlur', label: 'MOTION BLUR', type: 'range', min: 0, max: 1, step: 0.05, fmt: v => v > 0 ? pct(v) : 'OFF' },
-    { tab: 'DISPLAY', key: 'filmGrain', label: 'FILM GRAIN', type: 'range', min: 0, max: 1, step: 0.05, fmt: v => v > 0 ? pct(v) : 'OFF' },
-    { tab: 'DISPLAY', key: 'brightness', label: 'BRIGHTNESS / GAMMA', type: 'range', min: 0.5, max: 1.6, step: 0.02, fmt: v => v.toFixed(2) },
-    { tab: 'DISPLAY', key: 'reduceMotion', label: 'REDUCE CAMERA SHAKE', type: 'check' },
-    { tab: 'GRAPHICS', key: 'quality', label: 'QUALITY PRESET', type: 'select', options: QUALITY_ORDER },
-    { tab: 'GRAPHICS', key: 'resScale', label: 'RESOLUTION SCALE', type: 'range', min: 50, max: 100, step: 5, fmt: v => v + '%' },
-    { tab: 'GRAPHICS', key: 'textureQuality', label: 'TEXTURE QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['OFF', 'LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'vfxQuality', label: 'VFX QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'postProcessing', label: 'POST-PROCESSING', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'antiAliasing', label: 'ANTI-ALIASING', type: 'select', options: ['OFF', 'FXAA'] },
-    { tab: 'GRAPHICS', key: 'vhs', label: 'VHS FILTER', type: 'range', min: 0, max: 1.5, step: 0.05, fmt: pct },
-    { tab: 'AUDIO', key: 'master', label: 'MASTER VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'music', label: 'MUSIC VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'dialogue', label: 'DIALOGUE VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'subtitles', label: 'SUBTITLES', type: 'check' },
-    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check' },
-    { tab: 'CONTROLS', key: 'sensX', label: 'SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => v.toFixed(2) },
-    { tab: 'CONTROLS', key: 'sensY', label: 'VERTICAL SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => v.toFixed(2) },
-    { tab: 'CONTROLS', key: 'invertY', label: 'INVERT Y', type: 'check' },
-    { tab: 'CONTROLS', key: 'crouchToggle', label: 'CROUCH TOGGLE', type: 'check' }
+    { tab: 'CONTROLS', sub: 'MOUSE AND KEYBOARD', key: 'sensX', label: 'CAMERA SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => Math.round(v / 3 * 100) + '%', desc: 'How fast the camera turns with the mouse or the right stick.' },
+    { tab: 'CONTROLS', key: 'sensY', label: 'VERTICAL SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => Math.round(v / 3 * 100) + '%', desc: 'Up and down look speed. Follows camera sensitivity until you set it yourself.' },
+    { tab: 'CONTROLS', key: 'invertY', label: 'INVERT Y-AXIS', type: 'check', desc: 'Flip vertical aiming: push up to look down.' },
+    { tab: 'CONTROLS', key: 'crouchToggle', label: 'TOGGLE CROUCH', type: 'check', desc: 'Press crouch once to stay low, press again to stand. Off: hold to crouch.' },
+    { tab: 'CONTROLS', key: 'sprintToggle', label: 'TOGGLE SPRINT', type: 'check', desc: 'Press sprint once to keep running until you stop. Off: hold to sprint.' },
+    { tab: 'CONTROLS', sub: 'CONTROLLER', key: 'buttonIcons', label: 'BUTTON ICON TYPE', type: 'select', options: ['TYPE A', 'TYPE B'], desc: 'TYPE A: lettered face buttons (A B X Y). TYPE B: shape face buttons (cross, circle, square, triangle). Changes the button names in menu prompts.' },
+    { tab: 'CONTROLS', key: 'padLayout', label: 'CONTROLLER MAPPING', type: 'select', options: ['DEFAULT', 'SOUTHPAW'], desc: 'DEFAULT: move with the left stick, look with the right. SOUTHPAW: the sticks swap.' },
+    { tab: 'CONTROLS', key: 'vibration', label: 'VIBRATION', type: 'range', min: 0, max: 1, step: 0.05, fmt: v => v > 0 ? pct(v) : 'OFF', desc: 'Controller rumble strength for hits, slams and jumpscares.' },
+    { tab: 'DISPLAY', key: 'windowMode', label: 'WINDOW MODE', type: 'select', options: ['FULLSCREEN', 'BORDERLESS', 'WINDOWED'], names: { BORDERLESS: 'BORDERLESS WINDOWED' }, desc: 'Fullscreen takes the whole screen (the browser needs one click first). Borderless hides the browser bars. Windowed stays in the tab.' },
+    { tab: 'DISPLAY', key: 'resolution', label: 'RESOLUTION', type: 'select', options: ['NATIVE', '2560x1440', '1920x1080', '1600x900', '1280x720', '960x540'], desc: 'The size the game renders at before it is scaled to your window. NATIVE matches your screen.' },
+    { tab: 'DISPLAY', key: 'fpsLimit', label: 'FRAME RATE LIMIT', type: 'select', options: ['30', '60', '120', '144', 'UNLIMITED'], desc: 'The most frames per second the game will draw. A lower cap keeps laptops cool and quiet.' },
+    { tab: 'DISPLAY', key: 'vsync', label: 'VERTICAL SYNC', type: 'check', desc: 'Lock frames to your display refresh to stop tearing.' },
+    { tab: 'DISPLAY', key: 'fov', label: 'FIELD OF VIEW', type: 'range', min: 80, max: 120, step: 1, fmt: v => v + '°', desc: 'How wide you can see, from 80 to 120 degrees. Default 90.' },
+    { tab: 'DISPLAY', key: 'brightness', label: 'GAMMA', type: 'range', min: 0.5, max: 1.6, step: 0.02, fmt: v => (2.2 * v).toFixed(1), desc: 'Overall brightness. 2.2 is the intended look: the logo should be barely visible in the dark.' },
+    { tab: 'GRAPHICS', key: 'quality', label: 'OVERALL QUALITY PRESET', type: 'select', options: QUALITY_ORDER, desc: 'Sets render scale, ambient occlusion, volumetric light, bloom and the number of lights together.' },
+    { tab: 'GRAPHICS', key: 'resScale', label: 'RESOLUTION SCALE', type: 'range', min: 50, max: 100, step: 5, fmt: v => v + '%', desc: 'Renders fewer pixels and scales them up. The biggest speed-up on a slow GPU.' },
+    { tab: 'GRAPHICS', key: 'antiAliasing', label: 'ANTI-ALIASING', type: 'select', options: ['OFF', 'FXAA'], desc: 'Smooths jagged edges. FXAA is a fast post filter (temporal TAA and TSR are not available in this renderer).' },
+    { tab: 'GRAPHICS', key: 'textureQuality', label: 'TEXTURE QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Texture sharpness and filtering. LOW saves video memory.' },
+    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Flashlight shadow resolution and softness.' },
+    { tab: 'GRAPHICS', key: 'vfxQuality', label: 'EFFECTS / VFX QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Particles, sparks, steam, gel and how many small lights are drawn.' },
+    { tab: 'GRAPHICS', key: 'postProcessing', label: 'POST-PROCESSING', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Ambient occlusion, bloom and light shafts in the haze.' },
+    { tab: 'GRAPHICS', key: 'viewDistance', label: 'VIEW DISTANCE', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'How far you can see through the factory haze before it swallows everything.' },
+    { tab: 'GRAPHICS', key: 'fpsCounter', label: 'TOGGLE FPS COUNTER', type: 'check', desc: 'Shows the real frame rate in the top right corner.' },
+    { tab: 'AUDIO', key: 'master', label: 'MASTER VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Everything at once.' },
+    { tab: 'AUDIO', key: 'music', label: 'MUSIC VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'The score and the chase music.' },
+    { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Machines, footsteps, the GrabPack and everything that moves in the dark.' },
+    { tab: 'AUDIO', key: 'dialogue', label: 'DIALOGUE VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Characters, tapes and Harlan Smithers on the screens.' },
+    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check', desc: 'Spoken lines through your system voices. Off: the characters chirp and murmur instead.' },
+    { tab: 'INTERFACE', key: 'language', label: 'LANGUAGE', type: 'select', options: ['ENGLISH'], desc: 'Text and subtitle language.' },
+    { tab: 'INTERFACE', key: 'subtitles', label: 'SUBTITLES', type: 'check', desc: 'Show what everyone says, and hints, at the bottom of the screen.' },
+    { tab: 'INTERFACE', key: 'subtitleSize', label: 'SUBTITLE SIZE', type: 'select', options: ['SMALL', 'MEDIUM', 'LARGE'], desc: 'How big subtitles are.' },
+    { tab: 'INTERFACE', key: 'subtitleBg', label: 'SUBTITLE BACKGROUND OPACITY', type: 'range', min: 0, max: 1, step: 0.05, fmt: pct, desc: 'How dark the box behind subtitles is.' },
+    { tab: 'INTERFACE', key: 'filmGrain', label: 'FILM GRAIN', type: 'flag', on: 0.5, desc: 'A fine moving grain over the picture.' },
+    { tab: 'INTERFACE', key: 'motionBlur', label: 'MOTION BLUR', type: 'flag', on: 0.35, desc: 'Blur when the camera turns quickly.' },
+    { tab: 'INTERFACE', key: 'vignette', label: 'VIGNETTE', type: 'check', desc: 'Darkened screen corners.' },
+    { tab: 'INTERFACE', key: 'cameraShake', label: 'CAMERA / UI SHAKE', type: 'check', desc: 'Camera shake, head bob and screen jolts. Turn off if motion makes you uncomfortable.' }
   ],
+  tabOf(s) { return s.tabAlias || s.tab; },
   load() {
     const saved = loadJSON('settings');
     if (saved) {
@@ -498,11 +516,13 @@ const Settings = {
         const v = saved[s.key];
         if (s.type === 'range' && typeof v === 'number' && Number.isFinite(v)) this.values[s.key] = clamp(v, s.min, s.max);
         else if (s.type === 'check' && typeof v === 'boolean') this.values[s.key] = v;
+        else if (s.type === 'flag' && typeof v === 'number' && Number.isFinite(v)) this.values[s.key] = clamp(v, 0, 1);
         else if (s.type === 'select' && s.options.indexOf(v) >= 0) this.values[s.key] = v;
       }
       if (saved.binds && typeof saved.binds === 'object') for (const a of KEY_ACTIONS) if (typeof saved.binds[a[0]] === 'string') this.binds[a[0]] = saved.binds[a[0]];
     }
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saved) this.values.reduceMotion = true;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saved) this.values.cameraShake = false;
+    this.values.reduceMotion = !this.values.cameraShake;
     this.rebuildKeyMap();
   },
   save() { save('settings', JSON.stringify(Object.assign({ binds: this.binds }, this.values))); },
@@ -512,6 +532,9 @@ const Settings = {
     if (key === 'sensX' && Math.abs(this.values.sensY - (this._lastSens || 1)) < 1e-6) this.values.sensY = value;
     if (key === 'sensX') this._lastSens = value;
     if (key === 'shadowQuality') this.values.flashlightShadows = value !== 'OFF';
+    if (key === 'cameraShake') this.values.reduceMotion = !value;
+    if (key === 'reduceMotion') this.values.cameraShake = !value;
+    if (key === 'subtitleSize' || key === 'subtitleBg') this.applySubtitles();
     if (key === 'windowMode') this.applyWindow();
     this.apply();
     this.save();
@@ -521,7 +544,7 @@ const Settings = {
     const V = this.values, q = Object.assign({}, QUALITY[name] || QUALITY.HIGH);
     q.scale *= clamp(V.resScale || 100, 50, 100) / 100;
     const sh = V.shadowQuality;
-    if (sh === 'OFF' || sh === 'LOW') { q.shadow = 512; q.pcf = 1; } else if (sh === 'MEDIUM') { q.shadow = 1024; q.pcf = Math.min(q.pcf, 2); } else q.shadow = Math.max(q.shadow, 1024);
+    if (sh === 'OFF' || sh === 'LOW') { q.shadow = 512; q.pcf = 1; } else if (sh === 'MEDIUM') { q.shadow = 1024; q.pcf = Math.min(q.pcf, 2); } else if (sh === 'EPIC') { q.shadow = 2048; q.pcf = Math.max(q.pcf, 2); } else q.shadow = Math.max(q.shadow, 1024);
     if (V.postProcessing === 'LOW') { q.ssao = 0; q.aoSamples = 0; q.bloomPasses = 1; q.volSteps = 0; }
     else if (V.postProcessing === 'MEDIUM') { q.aoSamples = Math.min(q.aoSamples, 6); q.bloomPasses = Math.min(q.bloomPasses, 1); q.volSteps = Math.min(q.volSteps, 8); }
     if (V.vfxQuality === 'LOW') q.maxLights = Math.min(q.maxLights, 32); else if (V.vfxQuality === 'MEDIUM') q.maxLights = Math.min(q.maxLights, 64);
@@ -533,7 +556,52 @@ const Settings = {
     Renderer.setQuality(this.values.quality);
     Renderer.applyTextureQuality(this.values.textureQuality);
     Audio.applyVolumes();
+    this.applySubtitles();
   },
+  // subtitle size and the darkness of the box behind them
+  applySubtitles() {
+    const r = document.documentElement.style, V = this.values;
+    r.setProperty('--subScale', V.subtitleSize === 'SMALL' ? '0.82' : V.subtitleSize === 'LARGE' ? '1.3' : '1');
+    r.setProperty('--subBg', String(clamp(V.subtitleBg, 0, 1)));
+  },
+  // view distance thins or thickens the haze
+  fogScale() { const v = this.values.viewDistance; return v === 'LOW' ? 1.7 : v === 'MEDIUM' ? 1.3 : v === 'HIGH' ? 1.0 : 0.82; },
+  // reset every option on the current tab to its factory default
+  resetTab() {
+    for (const s of this.schema) if (this.tabOf(s) === this.tab) this.set(s.key, SETTINGS_DEFAULT[s.key]);
+    if (this.tab === 'CONTROLS') { this.binds = {}; this.rebuildKeyMap(); this.save(); }
+    sfx('uiBack'); this.buildUI();
+  },
+  visibleRows() { return this.schema.filter(s => this.tabOf(s) === this.tab); },
+  // keyboard / pad: Q and E switch tabs, up/down pick a row, left/right change it, R resets the tab
+  navUpdate() {
+    if (this.capturing) return;
+    const J = Input.justPressed, i = this.tabs.indexOf(this.tab), rows = this.visibleRows();
+    if (J.has('KeyQ') || Input.padJust(4)) { this.tab = this.tabs[(i + this.tabs.length - 1) % this.tabs.length]; this.row = 0; this.buildUI(); sfx('uiHover'); return; }
+    if (J.has('KeyE') || Input.padJust(5)) { this.tab = this.tabs[(i + 1) % this.tabs.length]; this.row = 0; this.buildUI(); sfx('uiHover'); return; }
+    if (J.has('KeyR') || Input.padJust(3)) { this.resetTab(); return; }
+    if (J.has('ArrowDown') || J.has('KeyS') || Input.padJust(13)) { this.row = (this.row + 1) % rows.length; this.highlight(); sfx('uiHover'); }
+    if (J.has('ArrowUp') || J.has('KeyW') || Input.padJust(12)) { this.row = (this.row + rows.length - 1) % rows.length; this.highlight(); sfx('uiHover'); }
+    const dir = (J.has('ArrowRight') || J.has('KeyD') || Input.padJust(15) ? 1 : 0) - (J.has('ArrowLeft') || J.has('KeyA') || Input.padJust(14) ? 1 : 0);
+    if (dir && rows[this.row]) this.nudge(rows[this.row], dir);
+  },
+  nudge(s, dir) {
+    const v = this.values[s.key];
+    if (s.type === 'range') this.set(s.key, clamp(Math.round((v + dir * s.step * (s.max - s.min > 5 ? 1 : 2)) / s.step) * s.step, s.min, s.max));
+    else if (s.type === 'check') this.set(s.key, !v);
+    else if (s.type === 'flag') this.set(s.key, v > 0 ? 0 : s.on);
+    else { const k = s.options.indexOf(v); this.set(s.key, s.options[(k + dir + s.options.length) % s.options.length]); }
+    sfx('uiClick'); this.buildUI();
+  },
+  highlight() {
+    const rows = document.querySelectorAll('#settingsRows .row'), vis = this.visibleRows();
+    let k = 0;
+    for (const r of rows) { if (r.style.display === 'none') continue; r.classList.toggle('sel', k === this.row); if (k === this.row) r.scrollIntoView({ block: 'nearest' }); k++; }
+    const s = vis[this.row];
+    const t = document.getElementById('settingsDescT'), d = document.getElementById('settingsDescD');
+    if (t && s) { t.textContent = s.label; d.textContent = s.desc || ''; }
+  },
+  padName(b) { const A = { a: 'A', b: 'B', x: 'X', y: 'Y' }, B = { a: '\u2715', b: '\u25cb', x: '\u25a1', y: '\u25b3' }; return (this.values.buttonIcons === 'TYPE B' ? B : A)[b]; },
   applyWindow() {
     const m = this.values.windowMode, d = document;
     try {
@@ -571,16 +639,27 @@ const Settings = {
     const tabs = document.getElementById('settingsTabs');
     if (tabs) {
       tabs.textContent = '';
+      const q = document.createElement('span'); q.className = 'qe'; q.textContent = 'Q'; tabs.appendChild(q);
       for (const t of this.tabs) {
-        const b = document.createElement('button'); b.className = 'stab' + (t === this.tab ? ' on' : ''); b.textContent = t;
-        b.addEventListener('click', () => this.setTab(t)); tabs.appendChild(b);
+        const b = document.createElement('button'); b.className = 'stab' + (t === this.tab ? ' on' : ''); b.title = t; b.setAttribute('aria-label', t);
+        b.innerHTML = this.icons[t];
+        b.addEventListener('click', () => { this.row = 0; this.setTab(t); }); tabs.appendChild(b);
       }
+      const e = document.createElement('span'); e.className = 'qe'; e.textContent = 'E'; tabs.appendChild(e);
     }
+    const head = document.getElementById('settingsHead'); if (head) head.textContent = this.tab;
+    const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g);
+    const pr = document.getElementById('settingsPrompts');
+    if (pr) pr.textContent = pads ? '(' + this.padName('y') + ') RESET TO DEFAULTS     (' + this.padName('b') + ') BACK' : '[R] RESET TO DEFAULTS     [ESC] BACK';
     const root = document.getElementById('settingsRows');
     root.textContent = '';
+    let vis = 0;
     for (const s of this.schema) {
+      const here = this.tabOf(s) === this.tab;
+      if (s.sub && here) { const h = document.createElement('div'); h.className = 'ssub'; h.textContent = s.sub; root.appendChild(h); }
       const row = document.createElement('div'); row.className = 'row';
-      if (s.tab !== this.tab) row.style.display = 'none';
+      if (!here) row.style.display = 'none';
+      const idx = here ? vis++ : -1;
       const lab = document.createElement('label'); lab.textContent = s.label; lab.htmlFor = 'set_' + s.key;
       const val = document.createElement('span'); val.className = 'val';
       let input;
@@ -588,38 +667,45 @@ const Settings = {
         input = document.createElement('input'); input.type = 'range'; input.min = s.min; input.max = s.max; input.step = s.step;
         input.value = this.values[s.key]; val.textContent = s.fmt(this.values[s.key]);
         input.addEventListener('input', () => { const v = parseFloat(input.value); this.set(s.key, v); val.textContent = s.fmt(v); });
-      } else if (s.type === 'check') {
-        input = document.createElement('input'); input.type = 'checkbox'; input.checked = !!this.values[s.key];
+      } else if (s.type === 'check' || s.type === 'flag') {
+        input = document.createElement('input'); input.type = 'checkbox'; input.checked = s.type === 'flag' ? this.values[s.key] > 0 : !!this.values[s.key];
         val.textContent = input.checked ? 'ON' : 'OFF';
-        input.addEventListener('change', () => { this.set(s.key, input.checked); val.textContent = input.checked ? 'ON' : 'OFF'; sfx('uiClick'); });
+        input.addEventListener('change', () => { this.set(s.key, s.type === 'flag' ? (input.checked ? s.on : 0) : input.checked); val.textContent = input.checked ? 'ON' : 'OFF'; sfx('uiClick'); });
       } else {
         input = document.createElement('select');
-        for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = o; input.appendChild(op); }
+        for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = (s.names && s.names[o]) || o; input.appendChild(op); }
         input.value = this.values[s.key]; val.textContent = '';
         input.addEventListener('change', () => { this.set(s.key, input.value); sfx('uiClick'); });
       }
       input.id = 'set_' + s.key;
+      row.addEventListener('mouseenter', () => { if (idx >= 0) { this.row = idx; this.highlight(); } });
       row.appendChild(lab); row.appendChild(input); row.appendChild(val);
       root.appendChild(row);
     }
-    // key bindings (controls tab)
+    // key bindings: CONTROLS > MOUSE AND KEYBOARD > CUSTOMIZE KEYBINDS opens the list
     const binds = document.getElementById('bindRows');
     if (binds) {
       binds.textContent = '';
       binds.style.display = this.tab === 'CONTROLS' ? '' : 'none';
-      const h = document.createElement('div'); h.className = 'bhead'; h.textContent = 'KEYBINDINGS  (click, then press a key - Esc cancels)'; binds.appendChild(h);
-      for (const a of KEY_ACTIONS) {
-        const r = document.createElement('div'); r.className = 'brow';
-        const l = document.createElement('span'); l.textContent = a[1];
-        const b = document.createElement('button'); b.className = 'bkey' + (this.capturing === a[0] ? ' wait' : '');
-        b.textContent = this.capturing === a[0] ? 'PRESS A KEY...' : this.keyName(this.bindOf(a[0]));
-        b.addEventListener('click', () => { this.capturing = a[0]; this.buildUI(); });
-        r.appendChild(l); r.appendChild(b); binds.appendChild(r);
+      const open = document.createElement('button'); open.className = 'bkey reset'; open.textContent = this.showBinds ? 'HIDE KEYBINDS' : 'CUSTOMIZE KEYBINDS';
+      open.addEventListener('click', () => { this.showBinds = !this.showBinds; this.buildUI(); }); binds.appendChild(open);
+      if (this.showBinds) {
+        const h = document.createElement('div'); h.className = 'bhead'; h.textContent = 'KEYBINDINGS  (click, then press a key - Esc cancels)'; binds.appendChild(h);
+        for (const a of KEY_ACTIONS) {
+          const r = document.createElement('div'); r.className = 'brow';
+          const l = document.createElement('span'); l.textContent = a[1];
+          const b = document.createElement('button'); b.className = 'bkey' + (this.capturing === a[0] ? ' wait' : '');
+          b.textContent = this.capturing === a[0] ? 'PRESS A KEY...' : this.keyName(this.bindOf(a[0]));
+          b.addEventListener('click', () => { this.capturing = a[0]; this.buildUI(); });
+          r.appendChild(l); r.appendChild(b); binds.appendChild(r);
+        }
+        const rb = document.createElement('button'); rb.className = 'bkey reset'; rb.textContent = 'RESET KEYS';
+        rb.addEventListener('click', () => this.resetBinds()); binds.appendChild(rb);
+        const mb = document.createElement('div'); mb.className = 'bhead'; mb.textContent = 'MOUSE: LEFT / RIGHT BUTTON FIRE THE BLUE (LEFT) / RED (RIGHT) HAND'; binds.appendChild(mb);
       }
-      const rb = document.createElement('button'); rb.className = 'bkey reset'; rb.textContent = 'RESET KEYS';
-      rb.addEventListener('click', () => this.resetBinds()); binds.appendChild(rb);
-      const mb = document.createElement('div'); mb.className = 'bhead'; mb.textContent = 'MOUSE: LEFT / RIGHT BUTTON FIRE THE LEFT / RIGHT HAND'; binds.appendChild(mb);
     }
+    this.row = clamp(this.row, 0, Math.max(0, vis - 1));
+    this.highlight();
   }
 };
 

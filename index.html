@@ -45,10 +45,24 @@
   .lvbtn.back { margin-top: 2vh; padding: 0 3vw; }
   #skipHint { position: absolute; right: 3%; bottom: 14%; padding: 6px 14px; font-size: clamp(12px, 1.9vh, 18px); letter-spacing: 0.14em; color: rgb(232,232,232); background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); display: none; }
   #skipHint b { color: var(--accent); margin-right: 6px; }
-  #settingsTabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid var(--btnBorder); }
-  .stab { flex: 1; min-height: 40px; font: inherit; letter-spacing: 0.12em; background: transparent; color: var(--btnText); opacity: 0.55; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
-  .stab.on { opacity: 1; border-bottom-color: var(--accent); color: var(--accent); }
-  .sscroll { max-height: 58vh; overflow-y: auto; padding-right: 6px; }
+  /* settings: tab icons (Q / E), a left list of options, the highlighted option described on the right */
+  #settings { background: linear-gradient(90deg, rgba(6,6,8,0.94), rgba(6,6,8,0.8) 55%, rgba(6,6,8,0.55)); backdrop-filter: blur(10px); }
+  #settings .panel { left: 5vw; top: 6vh; transform: none; width: min(52vw, 760px); max-height: 84vh; background: none; border: 0; padding: 0; overflow: visible; }
+  #settingsHead { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; letter-spacing: 0.06em; color: rgb(214,54,96); text-shadow: 2px 2px 0 rgba(0,0,0,0.6), -1px 0 0 rgba(120,20,50,0.7); margin: 1vh 0 1.4vh; }
+  #settingsTabs { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; }
+  #settingsTabs .qe { min-width: 28px; padding: 4px 0; text-align: center; font-weight: 800; color: rgb(20,20,22); background: rgb(230,230,230); border-radius: 4px; }
+  .stab { width: 52px; height: 44px; padding: 8px; background: transparent; color: var(--btnText); opacity: 0.5; border: 0; border-bottom: 3px solid transparent; cursor: pointer; }
+  .stab svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; }
+  .stab.on { opacity: 1; border-bottom-color: rgb(214,54,96); color: rgb(255,255,255); }
+  .ssub { margin: 1.6vh 0 0.6vh; font-size: clamp(12px, 1.7vh, 17px); letter-spacing: 0.16em; color: rgb(214,54,96); }
+  #settings .row { padding: 0 10px; border-left: 3px solid transparent; }
+  #settings .row.sel { background: rgba(255,255,255,0.06); border-left-color: rgb(214,54,96); }
+  #settingsDesc { position: absolute; right: 5vw; top: 22vh; width: min(32vw, 480px); }
+  #settingsDesc b { display: block; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(18px, 3.2vh, 34px); letter-spacing: 0.04em; color: rgb(214,54,96); }
+  #settingsDesc p { margin: 1.2vh 0 0; font-size: clamp(14px, 2vh, 20px); line-height: 1.45; color: rgb(220,220,224); }
+  .prompts { position: absolute; right: 3vw; bottom: 3vh; padding: 8px 16px; font-size: clamp(12px, 1.8vh, 18px); letter-spacing: 0.14em; white-space: pre; color: rgb(236,236,236); background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3); }
+  #settings #btnSettingsBack { display: none; }
+  .sscroll { max-height: 66vh; overflow-y: auto; padding-right: 6px; }
   .brow { display: grid; grid-template-columns: 1fr 10em; align-items: center; min-height: 38px; font-size: clamp(13px, 1.9vh, 20px); }
   .bkey { min-height: 32px; font: inherit; background: var(--btnFill); color: var(--btnText); border: 1px solid var(--btnBorder); cursor: pointer; }
   .bkey.wait { color: var(--accent); border-color: var(--accent); }
@@ -59,6 +73,11 @@
   .credits .k { color: var(--dimText); }
 
   /* ---------- HUD ---------- */
+  #hudFps { position: absolute; right: 1vw; top: 1vh; font: bold clamp(11px, 1.6vh, 16px) ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: rgb(236,236,236); text-shadow: 0 1px 2px #000; display: none; }
+  #hudFps.on { display: block; }
+  /* clean gameplay screen: no crosshair, objective, cassette icon or hand chips (the objective is on the pause screen) */
+  #hud .cross, #hud .objective, #hud .hand, #hudVhs.on, #hud .mute { display: none !important; }
+  @media (pointer: fine) { #hud .pausebtn { display: none; } }
   #hud .cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--hudText); box-shadow: 0 0 4px var(--void); opacity: 0.8; transition: transform 90ms ease-out, background 90ms; }
   #hud .cross.hot { transform: scale(2.2); background: var(--accent); }
   #hud .objective { position: absolute; left: 3vw; top: 4vh; max-width: 46vw; font-size: clamp(14px, 2.1vh, 22px); letter-spacing: 0.05em; color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 600ms; }
@@ -86,7 +105,8 @@
   #hud .sub { position: absolute; left: 50%; bottom: 14vh; transform: translateX(-50%); max-width: 80vw; text-align: center; font-size: clamp(14px, 2.3vh, 24px); color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 400ms; }
   #hud .dialog { position: absolute; left: 50%; bottom: 16vh; transform: translateX(-50%); width: min(66vw, 720px); text-align: center; display: none; padding: 1vh 1.4vw; background: var(--panelFill); border-left: 3px solid var(--accent); font-size: clamp(14px, 2.2vh, 23px); line-height: 1.35; color: var(--hudText); }
   #hud .dialog b { display: block; font-size: 0.72em; letter-spacing: 0.16em; margin-bottom: 0.4vh; }
-  #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,0.62); }
+  #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,var(--subBg, 0.6)); font-size: calc(clamp(14px, 2.2vh, 23px) * var(--subScale, 1)); }
+  #hud .sub { font-size: calc(clamp(14px, 2.3vh, 24px) * var(--subScale, 1)); }
   #hud .boss { position: absolute; left: 50%; top: 3vh; transform: translateX(-50%); width: min(60vw, 520px); display: none; text-align: center; color: var(--danger); font-size: clamp(14px, 1.9vh, 20px); letter-spacing: 0.2em; text-shadow: 0 0 6px var(--void); }
   #hud .boss .segs { display: flex; gap: 6px; margin-top: 0.6vh; }
   #hud .boss .segs i { flex: 1; height: 10px; background: var(--danger); border: 1px solid var(--btnBorder); }
@@ -183,7 +203,22 @@
   @keyframes shake { 25% { transform: translateX(-0.6vw); } 75% { transform: translateX(0.6vw); } }
   #chapterPage .exit { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); width: auto; padding: 0 2vw; background: none; border: 0; text-align: center; color: rgb(200,200,200); }
   /* ---- pause menu: header + left-aligned list over the frozen game ---- */
-  #pause { background: linear-gradient(90deg, rgba(6,8,10,0.86), rgba(6,8,10,0.35) 60%, rgba(6,8,10,0)); }
+  #pause { background: linear-gradient(90deg, rgba(6,8,10,0.8), rgba(6,8,10,0.3) 60%, rgba(6,8,10,0.15)); backdrop-filter: blur(12px); cursor: none; }
+  #pause * { cursor: none; }
+  #pauseSide { position: absolute; right: 3vw; top: 11vh; width: min(38vw, 560px); text-align: left; }
+  #pauseObj { font-size: clamp(14px, 2.1vh, 22px); line-height: 1.35; color: rgb(236,236,236); text-shadow: 0 1px 3px #000; }
+  #pauseObj b { display: block; font-size: 0.75em; letter-spacing: 0.2em; color: rgb(214,54,96); }
+  #inv { margin-top: 4vh; }
+  #invTabs { display: flex; align-items: center; gap: 8px; }
+  #invTabs span { padding: 5px 10px; font-size: clamp(11px, 1.6vh, 16px); letter-spacing: 0.14em; color: rgb(180,180,186); border-bottom: 2px solid transparent; }
+  #invTabs span.on { color: rgb(255,255,255); border-bottom-color: rgb(214,54,96); }
+  #invTabs .qe { padding: 2px 7px; font-weight: 800; color: rgb(20,20,22); background: rgb(230,230,230); border-radius: 4px; }
+  #invList { margin-top: 1.4vh; max-height: 52vh; overflow-y: auto; font-size: clamp(13px, 1.9vh, 19px); line-height: 1.5; color: rgb(222,222,226); }
+  #invList .it { padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  #invList .it i { font-style: normal; color: rgb(150,150,158); }
+  #invList .note { margin: 0 0 1.4vh; padding: 1.4vh 1.2vw; color: rgb(40,32,28); background: rgb(226,214,190); box-shadow: 0 2px 8px rgba(0,0,0,0.6); white-space: pre-wrap; font-family: 'Courier New', monospace; font-size: clamp(12px, 1.7vh, 17px); position: relative; }
+  #invList .note h4 { margin: 0 0 0.8vh; font-size: 1.1em; letter-spacing: 0.08em; }
+  #invList .note .stamp { position: absolute; right: 1vw; top: 1vh; padding: 2px 8px; border: 3px solid rgba(180,30,60,0.8); color: rgba(180,30,60,0.85); font-weight: 900; letter-spacing: 0.12em; transform: rotate(-8deg); }
   #pause .panel { left: 0; top: 0; transform: none; width: min(46vw, 620px); max-height: none; height: 100vh; padding: 9vh 0 0 0; background: none; border: 0; }
   #pause .panel h2 { margin: 0 0 0 9vw; font-size: clamp(26px, 7.5vh, 84px); color: rgb(60,200,200); letter-spacing: 0.04em; }
   #pause .prule { width: 100%; height: 3px; background: linear-gradient(90deg, rgb(60,200,200), rgba(60,200,200,0)); margin: 0.6vh 0 32vh; }
@@ -267,11 +302,13 @@
   </div>
   <div id="settings" class="screen">
     <div class="panel">
-      <h2>SETTINGS</h2>
       <div id="settingsTabs"></div>
+      <h2 id="settingsHead">CONTROLS</h2>
       <div class="sscroll"><div id="settingsRows"></div><div id="bindRows"></div></div>
       <button class="mbtn" id="btnSettingsBack" data-act="settingsBack">BACK</button>
     </div>
+    <div id="settingsDesc"><b id="settingsDescT"></b><p id="settingsDescD"></p></div>
+    <div class="prompts" id="settingsPrompts">[R] RESET TO DEFAULTS     [ESC] BACK</div>
   </div>
   <div id="credits" class="screen">
     <div class="panel credits">
@@ -291,9 +328,16 @@
       <button class="mbtn" id="btnLoadGame" data-act="loadGame">LOAD GAME</button>
       <button class="mbtn" id="btnPauseSettings" data-act="settings">SETTINGS</button>
       <button class="mbtn" id="btnMainMenu" data-act="mainmenu">MAIN MENU</button>
+      <button class="mbtn" id="btnPauseQuit" data-act="quit">QUIT GAME</button>
     </div>
+    <div id="pauseSide">
+      <div id="pauseObj"><b>OBJECTIVE</b><span id="pauseObjText"></span></div>
+      <div id="inv"><div id="invTabs"></div><div id="invList"></div></div>
+    </div>
+    <div class="prompts" id="pausePrompts">[ESC] BACK</div>
   </div>
   <div id="hud" class="screen">
+    <div id="hudFps">FPS 60</div>
     <div class="objective" id="hudObjective"><b>OBJECTIVE</b><span id="hudObjText"></span></div>
     <div class="cross" id="hudCross"></div>
     <div class="prompt" id="hudPrompt"></div>
@@ -492,9 +536,10 @@ window.addEventListener('error', function (e) {
 // ELEMENT: btnContinue..btnQuit (MAIN_MENU)  x 4.75%-27.35%, first center y 63.7%, height 5.3%, gap 0.7%
 //   Fill #2c2c2b at 0.62 alpha, hover #4a4a48, active #5c5c5a, border #bdbdbd, text #e6e6e6.
 //   Source: [SAMPLED] 1.jpg button fill (15%, 64%) = #2c2c2b; selected fill (20%, 63.5%) = #30302e; button rows 470-692.
-// ELEMENT: HUD crosshair (GAMEPLAY) center 50%, 50%, 6 px dot, #d8dde6; hot state accent #4fe3ff.
-//   Source: [ASSUMED] minimal FPS reticle.
-// ELEMENT: HUD hand chips (GAMEPLAY) bottom 3.5%, left 3% teal #2fb8b0 / right 3% rose #f4a3a8.
+// ELEMENT: clean gameplay screen - no crosshair, no objective text, no cassette icon, no hand chips (the
+//   objective lives on the pause screen). Kept hidden in the DOM: crosshair #d8dde6 / hot #4fe3ff, hand chips
+//   teal #2fb8b0 / rose #f4a3a8.
+// ELEMENT: FPS counter (GAMEPLAY) top-right corner, white monospace, toggled in GRAPHICS.
 //   Source: [ASSUMED].
 // ELEMENT: failure title "SIGNAL LOST" (FAILURE_STATE) center 50%, 42%, color #ff3b2e, chroma #ff0044 / #00e5ff.
 //   Source: [ASSUMED] VHS dropout card.
@@ -622,8 +667,7 @@ const UI_CONTRACT = [
   { name: 'btnNew', selector: '#btnNew', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 69.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
   { name: 'btnSettings', selector: '#btnSettings', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 75.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
   { name: 'btnCredits', selector: '#btnCredits', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 81.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'btnQuit', selector: '#btnQuit', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 87.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'hudCross', selector: '#hudCross', state: 'GAMEPLAY_ACTIVE', cxPct: 50, cyPct: 50, hPct: 0.6, color: '#d8dde6', tolPct: 1, bg: true }
+  { name: 'btnQuit', selector: '#btnQuit', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 87.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 }
 ];
 
 const FEEL = {
@@ -645,21 +689,26 @@ const QUALITY = {
   LOW: { scale: 0.55, ssao: 0, aoSamples: 0, volSteps: 0, shadow: 512, bloomPasses: 1, maxLights: 24, pcf: 1 },
   MEDIUM: { scale: 0.75, ssao: 1, aoSamples: 6, volSteps: 8, shadow: 1024, bloomPasses: 1, maxLights: 48, pcf: 1 },
   HIGH: { scale: 1.0, ssao: 1, aoSamples: 10, volSteps: 14, shadow: 1024, bloomPasses: 2, maxLights: 96, pcf: 2 },
-  'CINEMATIC AAA': { scale: 1.0, ssao: 1, aoSamples: 16, volSteps: 24, shadow: 2048, bloomPasses: 3, maxLights: 256, pcf: 3 }
+  EPIC: { scale: 1.0, ssao: 1, aoSamples: 16, volSteps: 24, shadow: 2048, bloomPasses: 3, maxLights: 256, pcf: 3 }
 };
-const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'CINEMATIC AAA'];
+const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'EPIC'];
 
 const SETTINGS_DEFAULT = {
-  // DISPLAY
-  windowMode: 'WINDOWED', resolution: 'NATIVE', fpsLimit: 'UNLIMITED', vsync: true, fov: 90, motionBlur: 0.0,
-  filmGrain: 0.5, brightness: 1.0, reduceMotion: false,
-  // GRAPHICS
-  quality: 'HIGH', resScale: 100, textureQuality: 'HIGH', shadowQuality: 'HIGH', vfxQuality: 'HIGH',
-  postProcessing: 'HIGH', antiAliasing: 'FXAA', vhs: 1.0, flashlightShadows: true,
-  // AUDIO
-  master: 0.8, music: 0.7, sfx: 0.9, dialogue: 0.9, subtitles: true, voices: true,
+  // factory defaults (first boot): fullscreen, native resolution, 60 FPS with VSync, FOV 90, everything EPIC,
+  // full volume, gamma 2.2 (brightness 1.0), camera shake on
   // CONTROLS
-  sensX: 1.0, sensY: 1.0, invertY: false, crouchToggle: false
+  sensX: 1.0, sensY: 1.0, invertY: false, crouchToggle: false, sprintToggle: false,
+  buttonIcons: 'TYPE A', padLayout: 'DEFAULT', vibration: 0.7,
+  // DISPLAY
+  windowMode: 'FULLSCREEN', resolution: 'NATIVE', fpsLimit: '60', vsync: true, fov: 90, brightness: 1.0,
+  // GRAPHICS
+  quality: 'EPIC', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'EPIC', shadowQuality: 'EPIC', vfxQuality: 'EPIC',
+  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true,
+  // AUDIO
+  master: 1.0, music: 1.0, sfx: 1.0, dialogue: 1.0, voices: true,
+  // INTERFACE
+  language: 'ENGLISH', subtitles: true, subtitleSize: 'MEDIUM', subtitleBg: 0.6,
+  filmGrain: 0.5, motionBlur: 0.0, vignette: true, cameraShake: true, reduceMotion: false
 };
 // Rebindable actions: id, label, default key code. Bindings remap a pressed key onto the default code the
 // game logic listens for.
@@ -2931,7 +2980,7 @@ const Renderer = {
     gl.uniform3fv(this.u('ambient', 'uAmbSky'), this.ambSkyUpload);
     gl.uniform3fv(this.u('ambient', 'uAmbGround'), this.ambGroundUpload);
     gl.uniform3fv(this.u('ambient', 'uFogColor'), this.fogUpload);
-    gl.uniform2f(this.u('ambient', 'uFog'), scene.fogDensity, LIGHTING.fogHeightFalloff);
+    gl.uniform2f(this.u('ambient', 'uFog'), scene.fogDensity * Settings.fogScale(), LIGHTING.fogHeightFalloff);
     gl.uniform3fv(this.u('ambient', 'uFlashPos'), flash.pos);
     gl.uniform3fv(this.u('ambient', 'uFlashDir'), flash.dir);
     const fc = hexToLinear(LIGHTING.flashColor, flashActive ? flash.intensity : 0);
@@ -2952,7 +3001,7 @@ const Renderer = {
     const pp = this.progs.point;
     gl.useProgram(pp);
     this.bindGBufferInputs('point');
-    gl.uniform2f(this.u('point', 'uFog'), scene.fogDensity, LIGHTING.fogHeightFalloff);
+    gl.uniform2f(this.u('point', 'uFog'), scene.fogDensity * Settings.fogScale(), LIGHTING.fogHeightFalloff);
     gl.uniform1f(this.u('point', 'uHdrEncode'), hdrEncode);
     const lights = scene.lights;
     let drawn = 0;
@@ -2981,7 +3030,7 @@ const Renderer = {
       gl.uniform3fv(this.u('particle', 'uCamRight'), this.camRight);
       gl.uniform3fv(this.u('particle', 'uCamUp'), this.camUp);
       gl.uniform3fv(this.u('particle', 'uCamPos'), this.camPos);
-      gl.uniform2f(this.u('particle', 'uFog'), scene.fogDensity, 0);
+      gl.uniform2f(this.u('particle', 'uFog'), scene.fogDensity * Settings.fogScale(), 0);
       gl.uniform1f(this.u('particle', 'uHdrEncode'), hdrEncode);
       const n = Particles.writeStream(this.particleData);
       gl.bindVertexArray(this.particleVao);
@@ -3032,7 +3081,7 @@ const Renderer = {
     gl.uniform1f(this.u('composite', 'uCA'), cal ? 0 : LIGHTING.caBase);
     gl.uniform1f(this.u('composite', 'uFear'), cal ? 0 : P.fear);
     gl.uniform1f(this.u('composite', 'uRedWave'), cal ? 0 : P.redWave);
-    gl.uniform1f(this.u('composite', 'uVignette'), cal ? 0 : LIGHTING.vignette);
+    gl.uniform1f(this.u('composite', 'uVignette'), cal || Settings.values.vignette === false ? 0 : LIGHTING.vignette);
     gl.uniform1f(this.u('composite', 'uFade'), cal ? 0 : P.fade);
     const SV = Settings.values;
     gl.uniform1f(this.u('composite', 'uGrain'), cal ? 0 : 0.036 * SV.filmGrain);
@@ -6889,6 +6938,9 @@ const Input = {
       const g = pads[i];
       if (!g || !g.connected) continue;
       P.lx = padDeadzone(g.axes[0] || 0); P.ly = padDeadzone(g.axes[1] || 0); P.rx = padDeadzone(g.axes[2] || 0); P.ry = padDeadzone(g.axes[3] || 0);
+      // SOUTHPAW mapping: look with the left stick, move with the right
+      if (Settings.values.padLayout === 'SOUTHPAW') { const a = P.lx, b = P.ly; P.lx = P.rx; P.ly = P.ry; P.rx = a; P.ry = b; }
+      this.padRef = g;
       for (let b = 0; b < 17; b++) P.buttons[b] = g.buttons[b] && (g.buttons[b].pressed || g.buttons[b].value > 0.5) ? 1 : 0;
       break;
     }
@@ -6930,7 +6982,12 @@ const Player = {
 
   horizontalSpeed() { return Math.hypot(this.body.vel[0], this.body.vel[2]); },
   addRecoil(side) { this.recoilPitch += 0.022; this.recoilRoll += side === 0 ? 0.012 : -0.012; },
-  addTrauma(t) { this.trauma = Math.min(1, this.trauma + t); },
+  addTrauma(t) {
+    this.trauma = Math.min(1, this.trauma + t);
+    // controller rumble, scaled by the VIBRATION setting
+    const g = Input.padRef, v = Settings.values.vibration;
+    if (g && v > 0 && t > 0.08 && g.vibrationActuator && g.vibrationActuator.playEffect) { try { g.vibrationActuator.playEffect('dual-rumble', { duration: 120 + t * 300, strongMagnitude: Math.min(1, t * 1.4 * v), weakMagnitude: Math.min(1, t * v) }); } catch (e) { /* no rumble */ } }
+  },
 
   scald(src, dt) {
     if (this.scaldCool <= 0) { sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
@@ -6987,7 +7044,11 @@ const Player = {
       if (Input.justPressed.has('KeyC') || Input.justPressed.has('ControlLeft') || Input.padJust(1)) this.crouchLatched = !this.crouchLatched;
       this.crouching = !!this.crouchLatched;
     } else { this.crouchLatched = false; this.crouching = !!(K.KeyC || K.ControlLeft || P.buttons[1]); }
-    const wantSprint = !this.crouching && (K.ShiftLeft || K.ShiftRight || P.buttons[10] || Input.touchRun) && fz < -0.3;
+    // TOGGLE SPRINT: one press keeps you running until you stop or crouch
+    const sprintKey = !!(K.ShiftLeft || K.ShiftRight || P.buttons[10] || Input.touchRun);
+    if (Settings.values.sprintToggle) { if (sprintKey && !this.sprintKeyWas) this.sprintLatch = !this.sprintLatch; if (il < 0.1 || this.crouching) this.sprintLatch = false; }
+    this.sprintKeyWas = sprintKey;
+    const wantSprint = !this.crouching && (Settings.values.sprintToggle ? this.sprintLatch : sprintKey) && fz < -0.3;
     this.sprinting = wantSprint && il > 0.1;
     const speed = (this.crouching ? FEEL.crouchSpeed : this.sprinting ? FEEL.sprintSpeed : FEEL.walkSpeed) * this.speedMul;
     // world wish velocity
@@ -7612,37 +7673,55 @@ const VHS = {
 const pct = v => Math.round(v * 100) + '%';
 const Settings = {
   values: Object.assign({}, SETTINGS_DEFAULT),
-  binds: {}, capturing: null, tab: 'DISPLAY',
-  tabs: ['DISPLAY', 'GRAPHICS', 'AUDIO', 'CONTROLS'],
+  binds: {}, capturing: null, tab: 'CONTROLS', row: 0, showBinds: false,
+  tabs: ['CONTROLS', 'DISPLAY', 'GRAPHICS', 'AUDIO', 'INTERFACE'],
+  // one small line-art icon per tab (screen + mouse, monitor, gear, speaker, speech bubble)
+  icons: {
+    CONTROLS: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="9" width="5" height="9" rx="2.5"/><path d="M19.5 9v3"/></svg>',
+    DISPLAY: '<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21h8M12 16v5"/></svg>',
+    GRAPHICS: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
+    AUDIO: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    INTERFACE: '<svg viewBox="0 0 24 24"><path d="M3 4h18v12H9l-5 4v-4H3z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>'
+  },
   schema: [
-    { tab: 'DISPLAY', key: 'windowMode', label: 'WINDOW MODE', type: 'select', options: ['WINDOWED', 'BORDERLESS', 'FULLSCREEN'] },
-    { tab: 'DISPLAY', key: 'resolution', label: 'RESOLUTION', type: 'select', options: ['NATIVE', '2560x1440', '1920x1080', '1600x900', '1280x720', '960x540'] },
-    { tab: 'DISPLAY', key: 'fpsLimit', label: 'FRAME RATE LIMIT', type: 'select', options: ['30', '60', '120', '144', 'UNLIMITED'] },
-    { tab: 'DISPLAY', key: 'vsync', label: 'VSYNC', type: 'check' },
-    { tab: 'DISPLAY', key: 'fov', label: 'FIELD OF VIEW', type: 'range', min: SCALE.fovMin, max: SCALE.fovMax, step: 1, fmt: v => v + '°' },
-    { tab: 'DISPLAY', key: 'motionBlur', label: 'MOTION BLUR', type: 'range', min: 0, max: 1, step: 0.05, fmt: v => v > 0 ? pct(v) : 'OFF' },
-    { tab: 'DISPLAY', key: 'filmGrain', label: 'FILM GRAIN', type: 'range', min: 0, max: 1, step: 0.05, fmt: v => v > 0 ? pct(v) : 'OFF' },
-    { tab: 'DISPLAY', key: 'brightness', label: 'BRIGHTNESS / GAMMA', type: 'range', min: 0.5, max: 1.6, step: 0.02, fmt: v => v.toFixed(2) },
-    { tab: 'DISPLAY', key: 'reduceMotion', label: 'REDUCE CAMERA SHAKE', type: 'check' },
-    { tab: 'GRAPHICS', key: 'quality', label: 'QUALITY PRESET', type: 'select', options: QUALITY_ORDER },
-    { tab: 'GRAPHICS', key: 'resScale', label: 'RESOLUTION SCALE', type: 'range', min: 50, max: 100, step: 5, fmt: v => v + '%' },
-    { tab: 'GRAPHICS', key: 'textureQuality', label: 'TEXTURE QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['OFF', 'LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'vfxQuality', label: 'VFX QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'postProcessing', label: 'POST-PROCESSING', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH'] },
-    { tab: 'GRAPHICS', key: 'antiAliasing', label: 'ANTI-ALIASING', type: 'select', options: ['OFF', 'FXAA'] },
-    { tab: 'GRAPHICS', key: 'vhs', label: 'VHS FILTER', type: 'range', min: 0, max: 1.5, step: 0.05, fmt: pct },
-    { tab: 'AUDIO', key: 'master', label: 'MASTER VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'music', label: 'MUSIC VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'dialogue', label: 'DIALOGUE VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: pct },
-    { tab: 'AUDIO', key: 'subtitles', label: 'SUBTITLES', type: 'check' },
-    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check' },
-    { tab: 'CONTROLS', key: 'sensX', label: 'SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => v.toFixed(2) },
-    { tab: 'CONTROLS', key: 'sensY', label: 'VERTICAL SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => v.toFixed(2) },
-    { tab: 'CONTROLS', key: 'invertY', label: 'INVERT Y', type: 'check' },
-    { tab: 'CONTROLS', key: 'crouchToggle', label: 'CROUCH TOGGLE', type: 'check' }
+    { tab: 'CONTROLS', sub: 'MOUSE AND KEYBOARD', key: 'sensX', label: 'CAMERA SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => Math.round(v / 3 * 100) + '%', desc: 'How fast the camera turns with the mouse or the right stick.' },
+    { tab: 'CONTROLS', key: 'sensY', label: 'VERTICAL SENSITIVITY', type: 'range', min: 0.2, max: 3, step: 0.05, fmt: v => Math.round(v / 3 * 100) + '%', desc: 'Up and down look speed. Follows camera sensitivity until you set it yourself.' },
+    { tab: 'CONTROLS', key: 'invertY', label: 'INVERT Y-AXIS', type: 'check', desc: 'Flip vertical aiming: push up to look down.' },
+    { tab: 'CONTROLS', key: 'crouchToggle', label: 'TOGGLE CROUCH', type: 'check', desc: 'Press crouch once to stay low, press again to stand. Off: hold to crouch.' },
+    { tab: 'CONTROLS', key: 'sprintToggle', label: 'TOGGLE SPRINT', type: 'check', desc: 'Press sprint once to keep running until you stop. Off: hold to sprint.' },
+    { tab: 'CONTROLS', sub: 'CONTROLLER', key: 'buttonIcons', label: 'BUTTON ICON TYPE', type: 'select', options: ['TYPE A', 'TYPE B'], desc: 'TYPE A: lettered face buttons (A B X Y). TYPE B: shape face buttons (cross, circle, square, triangle). Changes the button names in menu prompts.' },
+    { tab: 'CONTROLS', key: 'padLayout', label: 'CONTROLLER MAPPING', type: 'select', options: ['DEFAULT', 'SOUTHPAW'], desc: 'DEFAULT: move with the left stick, look with the right. SOUTHPAW: the sticks swap.' },
+    { tab: 'CONTROLS', key: 'vibration', label: 'VIBRATION', type: 'range', min: 0, max: 1, step: 0.05, fmt: v => v > 0 ? pct(v) : 'OFF', desc: 'Controller rumble strength for hits, slams and jumpscares.' },
+    { tab: 'DISPLAY', key: 'windowMode', label: 'WINDOW MODE', type: 'select', options: ['FULLSCREEN', 'BORDERLESS', 'WINDOWED'], names: { BORDERLESS: 'BORDERLESS WINDOWED' }, desc: 'Fullscreen takes the whole screen (the browser needs one click first). Borderless hides the browser bars. Windowed stays in the tab.' },
+    { tab: 'DISPLAY', key: 'resolution', label: 'RESOLUTION', type: 'select', options: ['NATIVE', '2560x1440', '1920x1080', '1600x900', '1280x720', '960x540'], desc: 'The size the game renders at before it is scaled to your window. NATIVE matches your screen.' },
+    { tab: 'DISPLAY', key: 'fpsLimit', label: 'FRAME RATE LIMIT', type: 'select', options: ['30', '60', '120', '144', 'UNLIMITED'], desc: 'The most frames per second the game will draw. A lower cap keeps laptops cool and quiet.' },
+    { tab: 'DISPLAY', key: 'vsync', label: 'VERTICAL SYNC', type: 'check', desc: 'Lock frames to your display refresh to stop tearing.' },
+    { tab: 'DISPLAY', key: 'fov', label: 'FIELD OF VIEW', type: 'range', min: 80, max: 120, step: 1, fmt: v => v + '°', desc: 'How wide you can see, from 80 to 120 degrees. Default 90.' },
+    { tab: 'DISPLAY', key: 'brightness', label: 'GAMMA', type: 'range', min: 0.5, max: 1.6, step: 0.02, fmt: v => (2.2 * v).toFixed(1), desc: 'Overall brightness. 2.2 is the intended look: the logo should be barely visible in the dark.' },
+    { tab: 'GRAPHICS', key: 'quality', label: 'OVERALL QUALITY PRESET', type: 'select', options: QUALITY_ORDER, desc: 'Sets render scale, ambient occlusion, volumetric light, bloom and the number of lights together.' },
+    { tab: 'GRAPHICS', key: 'resScale', label: 'RESOLUTION SCALE', type: 'range', min: 50, max: 100, step: 5, fmt: v => v + '%', desc: 'Renders fewer pixels and scales them up. The biggest speed-up on a slow GPU.' },
+    { tab: 'GRAPHICS', key: 'antiAliasing', label: 'ANTI-ALIASING', type: 'select', options: ['OFF', 'FXAA'], desc: 'Smooths jagged edges. FXAA is a fast post filter (temporal TAA and TSR are not available in this renderer).' },
+    { tab: 'GRAPHICS', key: 'textureQuality', label: 'TEXTURE QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Texture sharpness and filtering. LOW saves video memory.' },
+    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Flashlight shadow resolution and softness.' },
+    { tab: 'GRAPHICS', key: 'vfxQuality', label: 'EFFECTS / VFX QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Particles, sparks, steam, gel and how many small lights are drawn.' },
+    { tab: 'GRAPHICS', key: 'postProcessing', label: 'POST-PROCESSING', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Ambient occlusion, bloom and light shafts in the haze.' },
+    { tab: 'GRAPHICS', key: 'viewDistance', label: 'VIEW DISTANCE', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'How far you can see through the factory haze before it swallows everything.' },
+    { tab: 'GRAPHICS', key: 'fpsCounter', label: 'TOGGLE FPS COUNTER', type: 'check', desc: 'Shows the real frame rate in the top right corner.' },
+    { tab: 'AUDIO', key: 'master', label: 'MASTER VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Everything at once.' },
+    { tab: 'AUDIO', key: 'music', label: 'MUSIC VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'The score and the chase music.' },
+    { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Machines, footsteps, the GrabPack and everything that moves in the dark.' },
+    { tab: 'AUDIO', key: 'dialogue', label: 'DIALOGUE VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Characters, tapes and Harlan Smithers on the screens.' },
+    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check', desc: 'Spoken lines through your system voices. Off: the characters chirp and murmur instead.' },
+    { tab: 'INTERFACE', key: 'language', label: 'LANGUAGE', type: 'select', options: ['ENGLISH'], desc: 'Text and subtitle language.' },
+    { tab: 'INTERFACE', key: 'subtitles', label: 'SUBTITLES', type: 'check', desc: 'Show what everyone says, and hints, at the bottom of the screen.' },
+    { tab: 'INTERFACE', key: 'subtitleSize', label: 'SUBTITLE SIZE', type: 'select', options: ['SMALL', 'MEDIUM', 'LARGE'], desc: 'How big subtitles are.' },
+    { tab: 'INTERFACE', key: 'subtitleBg', label: 'SUBTITLE BACKGROUND OPACITY', type: 'range', min: 0, max: 1, step: 0.05, fmt: pct, desc: 'How dark the box behind subtitles is.' },
+    { tab: 'INTERFACE', key: 'filmGrain', label: 'FILM GRAIN', type: 'flag', on: 0.5, desc: 'A fine moving grain over the picture.' },
+    { tab: 'INTERFACE', key: 'motionBlur', label: 'MOTION BLUR', type: 'flag', on: 0.35, desc: 'Blur when the camera turns quickly.' },
+    { tab: 'INTERFACE', key: 'vignette', label: 'VIGNETTE', type: 'check', desc: 'Darkened screen corners.' },
+    { tab: 'INTERFACE', key: 'cameraShake', label: 'CAMERA / UI SHAKE', type: 'check', desc: 'Camera shake, head bob and screen jolts. Turn off if motion makes you uncomfortable.' }
   ],
+  tabOf(s) { return s.tabAlias || s.tab; },
   load() {
     const saved = loadJSON('settings');
     if (saved) {
@@ -7650,11 +7729,13 @@ const Settings = {
         const v = saved[s.key];
         if (s.type === 'range' && typeof v === 'number' && Number.isFinite(v)) this.values[s.key] = clamp(v, s.min, s.max);
         else if (s.type === 'check' && typeof v === 'boolean') this.values[s.key] = v;
+        else if (s.type === 'flag' && typeof v === 'number' && Number.isFinite(v)) this.values[s.key] = clamp(v, 0, 1);
         else if (s.type === 'select' && s.options.indexOf(v) >= 0) this.values[s.key] = v;
       }
       if (saved.binds && typeof saved.binds === 'object') for (const a of KEY_ACTIONS) if (typeof saved.binds[a[0]] === 'string') this.binds[a[0]] = saved.binds[a[0]];
     }
-    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saved) this.values.reduceMotion = true;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saved) this.values.cameraShake = false;
+    this.values.reduceMotion = !this.values.cameraShake;
     this.rebuildKeyMap();
   },
   save() { save('settings', JSON.stringify(Object.assign({ binds: this.binds }, this.values))); },
@@ -7664,6 +7745,9 @@ const Settings = {
     if (key === 'sensX' && Math.abs(this.values.sensY - (this._lastSens || 1)) < 1e-6) this.values.sensY = value;
     if (key === 'sensX') this._lastSens = value;
     if (key === 'shadowQuality') this.values.flashlightShadows = value !== 'OFF';
+    if (key === 'cameraShake') this.values.reduceMotion = !value;
+    if (key === 'reduceMotion') this.values.cameraShake = !value;
+    if (key === 'subtitleSize' || key === 'subtitleBg') this.applySubtitles();
     if (key === 'windowMode') this.applyWindow();
     this.apply();
     this.save();
@@ -7673,7 +7757,7 @@ const Settings = {
     const V = this.values, q = Object.assign({}, QUALITY[name] || QUALITY.HIGH);
     q.scale *= clamp(V.resScale || 100, 50, 100) / 100;
     const sh = V.shadowQuality;
-    if (sh === 'OFF' || sh === 'LOW') { q.shadow = 512; q.pcf = 1; } else if (sh === 'MEDIUM') { q.shadow = 1024; q.pcf = Math.min(q.pcf, 2); } else q.shadow = Math.max(q.shadow, 1024);
+    if (sh === 'OFF' || sh === 'LOW') { q.shadow = 512; q.pcf = 1; } else if (sh === 'MEDIUM') { q.shadow = 1024; q.pcf = Math.min(q.pcf, 2); } else if (sh === 'EPIC') { q.shadow = 2048; q.pcf = Math.max(q.pcf, 2); } else q.shadow = Math.max(q.shadow, 1024);
     if (V.postProcessing === 'LOW') { q.ssao = 0; q.aoSamples = 0; q.bloomPasses = 1; q.volSteps = 0; }
     else if (V.postProcessing === 'MEDIUM') { q.aoSamples = Math.min(q.aoSamples, 6); q.bloomPasses = Math.min(q.bloomPasses, 1); q.volSteps = Math.min(q.volSteps, 8); }
     if (V.vfxQuality === 'LOW') q.maxLights = Math.min(q.maxLights, 32); else if (V.vfxQuality === 'MEDIUM') q.maxLights = Math.min(q.maxLights, 64);
@@ -7685,7 +7769,52 @@ const Settings = {
     Renderer.setQuality(this.values.quality);
     Renderer.applyTextureQuality(this.values.textureQuality);
     Audio.applyVolumes();
+    this.applySubtitles();
   },
+  // subtitle size and the darkness of the box behind them
+  applySubtitles() {
+    const r = document.documentElement.style, V = this.values;
+    r.setProperty('--subScale', V.subtitleSize === 'SMALL' ? '0.82' : V.subtitleSize === 'LARGE' ? '1.3' : '1');
+    r.setProperty('--subBg', String(clamp(V.subtitleBg, 0, 1)));
+  },
+  // view distance thins or thickens the haze
+  fogScale() { const v = this.values.viewDistance; return v === 'LOW' ? 1.7 : v === 'MEDIUM' ? 1.3 : v === 'HIGH' ? 1.0 : 0.82; },
+  // reset every option on the current tab to its factory default
+  resetTab() {
+    for (const s of this.schema) if (this.tabOf(s) === this.tab) this.set(s.key, SETTINGS_DEFAULT[s.key]);
+    if (this.tab === 'CONTROLS') { this.binds = {}; this.rebuildKeyMap(); this.save(); }
+    sfx('uiBack'); this.buildUI();
+  },
+  visibleRows() { return this.schema.filter(s => this.tabOf(s) === this.tab); },
+  // keyboard / pad: Q and E switch tabs, up/down pick a row, left/right change it, R resets the tab
+  navUpdate() {
+    if (this.capturing) return;
+    const J = Input.justPressed, i = this.tabs.indexOf(this.tab), rows = this.visibleRows();
+    if (J.has('KeyQ') || Input.padJust(4)) { this.tab = this.tabs[(i + this.tabs.length - 1) % this.tabs.length]; this.row = 0; this.buildUI(); sfx('uiHover'); return; }
+    if (J.has('KeyE') || Input.padJust(5)) { this.tab = this.tabs[(i + 1) % this.tabs.length]; this.row = 0; this.buildUI(); sfx('uiHover'); return; }
+    if (J.has('KeyR') || Input.padJust(3)) { this.resetTab(); return; }
+    if (J.has('ArrowDown') || J.has('KeyS') || Input.padJust(13)) { this.row = (this.row + 1) % rows.length; this.highlight(); sfx('uiHover'); }
+    if (J.has('ArrowUp') || J.has('KeyW') || Input.padJust(12)) { this.row = (this.row + rows.length - 1) % rows.length; this.highlight(); sfx('uiHover'); }
+    const dir = (J.has('ArrowRight') || J.has('KeyD') || Input.padJust(15) ? 1 : 0) - (J.has('ArrowLeft') || J.has('KeyA') || Input.padJust(14) ? 1 : 0);
+    if (dir && rows[this.row]) this.nudge(rows[this.row], dir);
+  },
+  nudge(s, dir) {
+    const v = this.values[s.key];
+    if (s.type === 'range') this.set(s.key, clamp(Math.round((v + dir * s.step * (s.max - s.min > 5 ? 1 : 2)) / s.step) * s.step, s.min, s.max));
+    else if (s.type === 'check') this.set(s.key, !v);
+    else if (s.type === 'flag') this.set(s.key, v > 0 ? 0 : s.on);
+    else { const k = s.options.indexOf(v); this.set(s.key, s.options[(k + dir + s.options.length) % s.options.length]); }
+    sfx('uiClick'); this.buildUI();
+  },
+  highlight() {
+    const rows = document.querySelectorAll('#settingsRows .row'), vis = this.visibleRows();
+    let k = 0;
+    for (const r of rows) { if (r.style.display === 'none') continue; r.classList.toggle('sel', k === this.row); if (k === this.row) r.scrollIntoView({ block: 'nearest' }); k++; }
+    const s = vis[this.row];
+    const t = document.getElementById('settingsDescT'), d = document.getElementById('settingsDescD');
+    if (t && s) { t.textContent = s.label; d.textContent = s.desc || ''; }
+  },
+  padName(b) { const A = { a: 'A', b: 'B', x: 'X', y: 'Y' }, B = { a: '\u2715', b: '\u25cb', x: '\u25a1', y: '\u25b3' }; return (this.values.buttonIcons === 'TYPE B' ? B : A)[b]; },
   applyWindow() {
     const m = this.values.windowMode, d = document;
     try {
@@ -7723,16 +7852,27 @@ const Settings = {
     const tabs = document.getElementById('settingsTabs');
     if (tabs) {
       tabs.textContent = '';
+      const q = document.createElement('span'); q.className = 'qe'; q.textContent = 'Q'; tabs.appendChild(q);
       for (const t of this.tabs) {
-        const b = document.createElement('button'); b.className = 'stab' + (t === this.tab ? ' on' : ''); b.textContent = t;
-        b.addEventListener('click', () => this.setTab(t)); tabs.appendChild(b);
+        const b = document.createElement('button'); b.className = 'stab' + (t === this.tab ? ' on' : ''); b.title = t; b.setAttribute('aria-label', t);
+        b.innerHTML = this.icons[t];
+        b.addEventListener('click', () => { this.row = 0; this.setTab(t); }); tabs.appendChild(b);
       }
+      const e = document.createElement('span'); e.className = 'qe'; e.textContent = 'E'; tabs.appendChild(e);
     }
+    const head = document.getElementById('settingsHead'); if (head) head.textContent = this.tab;
+    const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g);
+    const pr = document.getElementById('settingsPrompts');
+    if (pr) pr.textContent = pads ? '(' + this.padName('y') + ') RESET TO DEFAULTS     (' + this.padName('b') + ') BACK' : '[R] RESET TO DEFAULTS     [ESC] BACK';
     const root = document.getElementById('settingsRows');
     root.textContent = '';
+    let vis = 0;
     for (const s of this.schema) {
+      const here = this.tabOf(s) === this.tab;
+      if (s.sub && here) { const h = document.createElement('div'); h.className = 'ssub'; h.textContent = s.sub; root.appendChild(h); }
       const row = document.createElement('div'); row.className = 'row';
-      if (s.tab !== this.tab) row.style.display = 'none';
+      if (!here) row.style.display = 'none';
+      const idx = here ? vis++ : -1;
       const lab = document.createElement('label'); lab.textContent = s.label; lab.htmlFor = 'set_' + s.key;
       const val = document.createElement('span'); val.className = 'val';
       let input;
@@ -7740,38 +7880,45 @@ const Settings = {
         input = document.createElement('input'); input.type = 'range'; input.min = s.min; input.max = s.max; input.step = s.step;
         input.value = this.values[s.key]; val.textContent = s.fmt(this.values[s.key]);
         input.addEventListener('input', () => { const v = parseFloat(input.value); this.set(s.key, v); val.textContent = s.fmt(v); });
-      } else if (s.type === 'check') {
-        input = document.createElement('input'); input.type = 'checkbox'; input.checked = !!this.values[s.key];
+      } else if (s.type === 'check' || s.type === 'flag') {
+        input = document.createElement('input'); input.type = 'checkbox'; input.checked = s.type === 'flag' ? this.values[s.key] > 0 : !!this.values[s.key];
         val.textContent = input.checked ? 'ON' : 'OFF';
-        input.addEventListener('change', () => { this.set(s.key, input.checked); val.textContent = input.checked ? 'ON' : 'OFF'; sfx('uiClick'); });
+        input.addEventListener('change', () => { this.set(s.key, s.type === 'flag' ? (input.checked ? s.on : 0) : input.checked); val.textContent = input.checked ? 'ON' : 'OFF'; sfx('uiClick'); });
       } else {
         input = document.createElement('select');
-        for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = o; input.appendChild(op); }
+        for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = (s.names && s.names[o]) || o; input.appendChild(op); }
         input.value = this.values[s.key]; val.textContent = '';
         input.addEventListener('change', () => { this.set(s.key, input.value); sfx('uiClick'); });
       }
       input.id = 'set_' + s.key;
+      row.addEventListener('mouseenter', () => { if (idx >= 0) { this.row = idx; this.highlight(); } });
       row.appendChild(lab); row.appendChild(input); row.appendChild(val);
       root.appendChild(row);
     }
-    // key bindings (controls tab)
+    // key bindings: CONTROLS > MOUSE AND KEYBOARD > CUSTOMIZE KEYBINDS opens the list
     const binds = document.getElementById('bindRows');
     if (binds) {
       binds.textContent = '';
       binds.style.display = this.tab === 'CONTROLS' ? '' : 'none';
-      const h = document.createElement('div'); h.className = 'bhead'; h.textContent = 'KEYBINDINGS  (click, then press a key - Esc cancels)'; binds.appendChild(h);
-      for (const a of KEY_ACTIONS) {
-        const r = document.createElement('div'); r.className = 'brow';
-        const l = document.createElement('span'); l.textContent = a[1];
-        const b = document.createElement('button'); b.className = 'bkey' + (this.capturing === a[0] ? ' wait' : '');
-        b.textContent = this.capturing === a[0] ? 'PRESS A KEY...' : this.keyName(this.bindOf(a[0]));
-        b.addEventListener('click', () => { this.capturing = a[0]; this.buildUI(); });
-        r.appendChild(l); r.appendChild(b); binds.appendChild(r);
+      const open = document.createElement('button'); open.className = 'bkey reset'; open.textContent = this.showBinds ? 'HIDE KEYBINDS' : 'CUSTOMIZE KEYBINDS';
+      open.addEventListener('click', () => { this.showBinds = !this.showBinds; this.buildUI(); }); binds.appendChild(open);
+      if (this.showBinds) {
+        const h = document.createElement('div'); h.className = 'bhead'; h.textContent = 'KEYBINDINGS  (click, then press a key - Esc cancels)'; binds.appendChild(h);
+        for (const a of KEY_ACTIONS) {
+          const r = document.createElement('div'); r.className = 'brow';
+          const l = document.createElement('span'); l.textContent = a[1];
+          const b = document.createElement('button'); b.className = 'bkey' + (this.capturing === a[0] ? ' wait' : '');
+          b.textContent = this.capturing === a[0] ? 'PRESS A KEY...' : this.keyName(this.bindOf(a[0]));
+          b.addEventListener('click', () => { this.capturing = a[0]; this.buildUI(); });
+          r.appendChild(l); r.appendChild(b); binds.appendChild(r);
+        }
+        const rb = document.createElement('button'); rb.className = 'bkey reset'; rb.textContent = 'RESET KEYS';
+        rb.addEventListener('click', () => this.resetBinds()); binds.appendChild(rb);
+        const mb = document.createElement('div'); mb.className = 'bhead'; mb.textContent = 'MOUSE: LEFT / RIGHT BUTTON FIRE THE BLUE (LEFT) / RED (RIGHT) HAND'; binds.appendChild(mb);
       }
-      const rb = document.createElement('button'); rb.className = 'bkey reset'; rb.textContent = 'RESET KEYS';
-      rb.addEventListener('click', () => this.resetBinds()); binds.appendChild(rb);
-      const mb = document.createElement('div'); mb.className = 'bhead'; mb.textContent = 'MOUSE: LEFT / RIGHT BUTTON FIRE THE LEFT / RIGHT HAND'; binds.appendChild(mb);
     }
+    this.row = clamp(this.row, 0, Math.max(0, vis - 1));
+    this.highlight();
   }
 };
 
@@ -8037,7 +8184,7 @@ const HANDLERS = {
   SETTINGS_PANEL: {
     enter() { UI.show('settings'); Input.exitLock(); Settings.buildUI(); },
     exit() { UI.hide('settings'); },
-    update(dt) { if (!Settings.capturing && (Input.justPressed.has('Escape') || Input.padJust(1))) Game.uiAction('settingsBack'); if (Game.settingsReturn === STATE.MAIN_MENU) Game.menuUpdate(dt); }
+    update(dt) { if (!Settings.capturing && (Input.justPressed.has('Escape') || Input.padJust(1))) { Game.uiAction('settingsBack'); return; } Settings.navUpdate(); if (Game.settingsReturn === STATE.MAIN_MENU) Game.menuUpdate(dt); }
   },
   CREDITS: {
     enter() { UI.show('credits'); },
@@ -8058,10 +8205,11 @@ const HANDLERS = {
   CHASE_SEQUENCE: { enter(prev) { Game.enterGameplay(prev); }, exit(next) { Game.exitGameplay(next); }, update(dt) { Game.simulate(dt); } },
   JUMPSCARE: { enter() { Game.beginJumpscare(); }, exit() {}, update(dt) { Game.updateJumpscare(dt); } },
   PAUSED: {
-    enter() { UI.show('pause'); Input.exitLock(); Input.releaseAll(); if (Audio.ctx) Audio.updateChase(false); },
-    exit() { UI.hide('pause'); },
+    enter() { UI.show('pause'); Input.exitLock(); Input.releaseAll(); if (Audio.ctx) Audio.updateChase(false); Inventory.pick = 0; Inventory.render(); },
+    exit() { UI.hide('pause'); Inventory.focusNote = -1; },
     update(dt) {
-      if (Input.justPressed.has('Escape') || Input.justPressed.has('KeyP') || Input.padJust(9)) Game.uiAction('resume');
+      if (Input.justPressed.has('Escape') || Input.justPressed.has('KeyP') || Input.padJust(9) || Input.padJust(1)) { Game.uiAction('resume'); return; }
+      Inventory.update();
       Audio.updateDrone(Game.threat * 0.5, true);
     }
   },
@@ -8231,7 +8379,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -9642,7 +9790,10 @@ async function runAll() {
     // the full settings spec: tabs, display/graphics/audio/controls options and key rebinding
     const wantKeys = ['windowMode', 'resolution', 'fpsLimit', 'vsync', 'fov', 'motionBlur', 'filmGrain', 'brightness', 'resScale', 'textureQuality', 'shadowQuality', 'vfxQuality', 'postProcessing', 'antiAliasing', 'master', 'music', 'sfx', 'dialogue', 'subtitles', 'sensX', 'invertY', 'crouchToggle'];
     check('settings: every option from the spec has a control', wantKeys.every(k => document.getElementById('set_' + k)), wantKeys.filter(k => !document.getElementById('set_' + k)).join(','));
-    check('settings: four tabs (display, graphics, audio, controls)', document.querySelectorAll('#settingsTabs .stab').length === 4, '');
+    check('settings: five tabs (controls, display, graphics, audio, interface)', document.querySelectorAll('#settingsTabs .stab').length === 5, '');
+    { const t0 = Settings.tab; tap('KeyE'); const t1 = Settings.tab; tap('KeyQ'); check('settings: Q / E switch tabs', t1 !== t0 && Settings.tab === t0, t0 + ' -> ' + t1);
+      Settings.set('fov', 110); Settings.tab = 'DISPLAY'; tap('KeyR'); check('settings: [R] resets the tab to its defaults', Settings.values.fov === 90, Settings.values.fov); Settings.tab = t0; Settings.buildUI(); }
+    check('settings: factory defaults (60 FPS cap, VSync on, FOV 90, EPIC, full volume)', SETTINGS_DEFAULT.fpsLimit === '60' && SETTINGS_DEFAULT.vsync && SETTINGS_DEFAULT.quality === 'EPIC' && SETTINGS_DEFAULT.master === 1, '');
     check('settings: default FOV is 90', SETTINGS_DEFAULT.fov === 90, SETTINGS_DEFAULT.fov);
     Settings.set('resScale', 50); T.step(DT, 1);
     const halfW = Renderer.rw; Settings.set('resScale', 100); T.step(DT, 1);
@@ -11253,11 +11404,23 @@ function scheduleFrame() {
   if (Settings.values.vsync || document.hidden) requestAnimationFrame(frame);
   else setTimeout(() => frame(performance.now()), 0);
 }
+// the FPS counter (top right, GRAPHICS > TOGGLE FPS COUNTER): real frames drawn, refreshed twice a second
+let fpsFrames = 0, fpsAt = 0, fpsEl = null, fpsShown = '';
+function countFps(now) {
+  fpsFrames++;
+  if (now - fpsAt < 500) return;
+  const fps = Math.round(fpsFrames * 1000 / (now - fpsAt)); fpsFrames = 0; fpsAt = now;
+  fpsEl = fpsEl || document.getElementById('hudFps');
+  if (!fpsEl) return;
+  const txt = Settings.values.fpsCounter ? 'FPS ' + fps : '';
+  if (txt !== fpsShown) { fpsShown = txt; fpsEl.textContent = txt; fpsEl.classList.toggle('on', !!txt); }
+}
 function frame(now) {
   scheduleFrame();
   const budget = Settings.frameBudget();
   if (budget > 0 && now - lastFrameAt < budget - 1) return;
   lastFrameAt = now;
+  countFps(now);
   let dt = (now - lastT) / 1000;
   lastT = now;
   if (dt > 0.1) dt = 0.1;
@@ -15482,7 +15645,13 @@ const PICKUP_SPOTS = [
   // fuses: three gate fuse boxes stand empty until you find a fuse somewhere on that floor
   { kind: 'key', key: 'FUSE_G', label: 'FUSE', sector: 2, pos: [-6.5, 1.08, -33] },
   { kind: 'key', key: 'FUSE_Y', label: 'FUSE', sector: 6, pos: [13.4, 1.0, -141.6] },
-  { kind: 'key', key: 'FUSE_F', label: 'FUSE', sector: 7, pos: [12.5, 1.08, -179.5] }
+  { kind: 'key', key: 'FUSE_F', label: 'FUSE', sector: 7, pos: [12.5, 1.08, -179.5] },
+  // readable notes (see NOTES in the inventory module): flat paper sheets on walls, desks and floors
+  { kind: 'note', note: 0, sector: 2, pos: [-9.86, 1.55, -38.4], wall: [1, 0] },
+  { kind: 'note', note: 1, sector: 1, pos: [-6.6, 0.97, -16.9] },
+  { kind: 'note', note: 2, sector: 7, pos: [-4.6, 0.03, -177.4] },
+  { kind: 'note', note: 3, sector: 10, pos: [2.2, 0.03, -294.2] },
+  { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] }
 ];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
@@ -15512,7 +15681,7 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
-    this.pickups = PICKUP_SPOTS.map(p => ({ kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
     if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 2.4, false);
@@ -15536,7 +15705,7 @@ const Gear = {
   // after a checkpoint restore: what you own follows from which pickups are gone
   syncFromPickups() {
     this.starters(); this.hasMask = false;
-    for (const p of this.pickups) if (p.taken) { if (p.kind === 'mask') this.hasMask = true; else this.owned[p.type] = 1; }
+    for (const p of this.pickups) if (p.taken) { if (p.kind === 'mask') this.hasMask = true; else if (p.kind === 'hand') this.owned[p.type] = 1; }
     if (!this.owned[this.cur]) this.cur = 0;
     if (!this.hasMask) this.maskOn = false;
   },
@@ -15747,9 +15916,10 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
+  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
   take(p) {
     p.taken = true;
+    if (p.kind === 'note') { Inventory.readNote(p.note); return; }
     sfx('pickup');
     if (p.kind === 'key') {
       GrabPack.showHint(p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate' : 'FOUND: ' + p.label + ' - it opens a locked door somewhere');
@@ -15914,6 +16084,20 @@ const Gear = {
     for (const p of this.pickups) {
       if (p.taken || !vis[p.sector]) continue;
       const bob = Math.sin(t * 2 + p.pos[0]) * 0.03;
+      if (p.kind === 'note') {
+        // a sheet of aged paper: pinned flat to a wall, or lying on a desk / the floor, with a few ruled lines
+        const w = p.wall, P = p.pos, yaw = w ? Math.atan2(w[0], w[1]) : 0.35 + p.note;
+        const sheet = w ? R.trs('box', MAT.porcelain, P[0], P[1], P[2], yaw, 0, 0, 0.21, 0.29, 0.004) : R.trs('box', MAT.porcelain, P[0], P[1], P[2], yaw, 0, 0, 0.21, 0.004, 0.29);
+        if (sheet) { sheet.tint[0] = 1.25; sheet.tint[1] = 1.12; sheet.tint[2] = 0.86; }
+        for (let k = 0; k < 5; k++) {
+          const off = 0.09 - k * 0.04, c = Math.cos(yaw), sn = Math.sin(yaw);
+          const ln = w ? R.trs('box', MAT.rubber, P[0] + w[0] * 0.004, P[1] + off, P[2] + w[1] * 0.004, yaw, 0, 0, 0.15, 0.006, 0.002, false)
+            : R.trs('box', MAT.rubber, P[0] + sn * off, P[1] + 0.003, P[2] + c * off, yaw, 0, 0, 0.15, 0.002, 0.006, false);
+          if (ln) { ln.tint[0] = 0.5; ln.tint[1] = 0.45; ln.tint[2] = 0.4; }
+        }
+        if (w) R.trs('sphereLow', MAT.paint, P[0] + w[0] * 0.01, P[1] + 0.12, P[2] + w[1] * 0.01, 0, 0, 0, 0.012, 0.012, 0.012, false);
+        continue;
+      }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {
         // a big ceramic cartridge fuse with copper end caps, turning slowly
         const ky = t * 1.2, y = p.pos[1] + 0.1 + bob, cx = Math.cos(ky) * 0.09, cz = -Math.sin(ky) * 0.09;
@@ -19631,6 +19815,81 @@ const HandVaults = {
     R.trs('sphereLow', MAT.furBlue, x - 0.45, 0.04, z + 0.4, 0, 0, 0, 0.1, 0.04, 0.08);
     V3.set(this.tmp, x + 0.2, 0.02, z + 0.5); V3.set(this.tmp2, x + 0.75, 0.03, z + 0.62); R.seg('cyl', MAT.steel, this.tmp, this.tmp2, 0.012);
     for (const [dx, dz, r, rot] of this.trail) red(R.trs('cyl', MAT.gel, dx, 0.005, dz, rot, 0, 0, r * 1.4, 0.003, r, false));
+  }
+};
+
+// ===== module: 31_inventory.js =====
+// =====================================================================================
+// INVENTORY + NOTES: the pause screen shows the objective (top right) and four inventory tabs, switched with
+// Q / E: KEYS (keys, fuses, the gas mask), VHS TAPES, NOTES (paper you have read) and HANDS.
+// Notes are paper pickups in the world ([E] READ NOTE): reading one opens the pause screen on that note.
+// =====================================================================================
+const NOTES = [
+  { title: 'CAUTION: RED SMOKE', stamp: 'RECEIVED', text: 'To all Pressure Gallery staff:\n\nThe red smoke at the back of the gallery is NOT steam. It is lint, dye and something from the drains we cannot name.\n\nMasks are kept in the intake. Put one on BEFORE you go in. If you start coughing, you have already stayed too long.\n\n- Floor Safety Office' },
+  { title: 'INTAKE CARD: EXPERIMENT 1006', stamp: 'ACTIVE', text: 'Subject: 1006 (the floor staff call it "the jester").\nStatus: uncooperative. Repaired itself overnight. Again.\n\nIt hums when it is pleased. If you hear it humming, leave the floor.\nIt keeps what it takes. Even arms.' },
+  { title: 'MEMO: TRANSFER REQUEST', stamp: 'DENIED', text: 'Request from: Lovey (Line 7)\nRequest: move Hugsley to Line 7 so the two of them can work together again.\n\nDecision: DENIED. Experiment 1006 does not tolerate company on its floors. Keep them apart.\n\n- H. Smithers' },
+  { title: 'TRANSFER SHEET 06-114', stamp: 'APPROVED', text: 'Children transferred to Sector 06 for "extended play testing": 14.\n\nAuthorised: H. Smithers, Director.\nCountersigned: Supervisor O______\n\n(The rest of the name has been torn away. The handwriting looks familiar.)' },
+  { title: 'NEGATION COMPOUND - BLUEPRINT, PAGE 1', stamp: 'CLASSIFIED', text: 'Purpose: strip the compound out of a bonded host. The gel is what lets 1006 heal. The negation compound stops it.\n\nDelivery: a needle long enough to reach the core. The Grand Stitchery needles will do.\n\nWarning: without the gel it is only cloth and wire. Anything it ever hurt will know that.' }
+];
+const INV_TABS = ['KEYS', 'VHS TAPES', 'NOTES', 'HANDS'];
+
+const Inventory = {
+  tab: 0, pick: 0, focusNote: -1,
+  reset() { this.tab = 0; this.focusNote = -1; },
+  // [E] on a note: open the pause screen straight onto it
+  readNote(id) {
+    sfx('pickup');
+    this.tab = 2; this.focusNote = id;
+    GrabPack.showHint('NOTE: ' + NOTES[id].title + '  (kept in your inventory - pause to read it again)');
+    if (Game.isGameplay()) Game.uiAction('pause');
+  },
+  // pause-screen input: Q / E cycle the tabs, up / down move through the buttons, Enter picks one
+  update() {
+    const J = Input.justPressed;
+    if (J.has('KeyQ') || Input.padJust(4)) { this.tab = (this.tab + INV_TABS.length - 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
+    if (J.has('KeyE') || Input.padJust(5)) { this.tab = (this.tab + 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
+    const btns = document.querySelectorAll('#pause .mbtn');
+    let mv = 0;
+    if (J.has('ArrowDown') || J.has('KeyS') || Input.padJust(13)) mv = 1;
+    if (J.has('ArrowUp') || J.has('KeyW') || Input.padJust(12)) mv = -1;
+    if (mv) { this.pick = (this.pick + mv + btns.length) % btns.length; sfx('uiHover'); }
+    for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('sel', i === this.pick);
+    if ((J.has('Enter') || J.has('Space') || Input.padJust(0)) && btns[this.pick]) { sfx('uiClick'); Game.uiAction(btns[this.pick].getAttribute('data-act')); }
+  },
+  render() {
+    const ob = document.getElementById('pauseObjText'); if (ob) ob.textContent = UI.objective || '';
+    const pr = document.getElementById('pausePrompts');
+    if (pr) { const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g); pr.textContent = pads ? '(' + Settings.padName('b') + ') BACK' : '[ESC] BACK'; }
+    const tabs = document.getElementById('invTabs'), list = document.getElementById('invList');
+    if (!tabs || !list) return;
+    tabs.innerHTML = '<span class="qe">Q</span>' + INV_TABS.map((t, i) => '<span class="' + (i === this.tab ? 'on' : '') + '">' + t + '</span>').join('') + '<span class="qe">E</span>';
+    list.textContent = '';
+    const item = (name, sub) => { const d = document.createElement('div'); d.className = 'it'; d.textContent = name; if (sub) { const i = document.createElement('i'); i.textContent = '  -  ' + sub; d.appendChild(i); } list.appendChild(d); };
+    const T = INV_TABS[this.tab];
+    if (T === 'KEYS') {
+      if (Gear.hasMask) item('GAS MASK', '[G] to put it on or take it off');
+      let fuses = 0;
+      for (const p of Gear.pickups) if (p.kind === 'key' && p.taken) { if (p.key.indexOf('FUSE') === 0) fuses++; else item(p.label, 'opens a locked door'); }
+      if (fuses) item('FUSES x ' + fuses, 'each one fits a gate fuse box');
+      if (!list.children.length) item('NOTHING YET');
+    } else if (T === 'VHS TAPES') {
+      for (const t of Level.tapes) if (t.collected && TAPES[t.tapeId]) item(TAPES[t.tapeId].title, TAPES[t.tapeId].label || '');
+      if (!list.children.length) item('NO TAPES FOUND YET');
+    } else if (T === 'NOTES') {
+      const got = Gear.pickups.filter(p => p.kind === 'note' && p.taken).map(p => p.note);
+      const order = this.focusNote >= 0 ? [this.focusNote].concat(got.filter(n => n !== this.focusNote)) : got;
+      for (const n of order) {
+        const N = NOTES[n], d = document.createElement('div'); d.className = 'note';
+        const h = document.createElement('h4'); h.textContent = N.title; d.appendChild(h);
+        const st = document.createElement('span'); st.className = 'stamp'; st.textContent = N.stamp; d.appendChild(st);
+        d.appendChild(document.createTextNode(N.text));
+        list.appendChild(d);
+      }
+      if (!list.children.length) item('NO NOTES READ YET');
+    } else {
+      item('BLUE HAND (LEFT)', 'always on your left arm: grabs, carries power from the nodes');
+      for (let i = 0; i < HAND_COUNT; i++) if (Gear.owned[i]) item(HAND_TYPES[i].id + (i === Gear.cur ? '  (ON YOUR RIGHT ARM)' : ''), HAND_TYPES[i].desc || (i === 0 ? 'the red hand: closes circuits at receptacles' : ''));
+    }
   }
 };
 </script>

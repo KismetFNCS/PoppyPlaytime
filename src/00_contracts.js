@@ -139,9 +139,10 @@
 // ELEMENT: btnContinue..btnQuit (MAIN_MENU)  x 4.75%-27.35%, first center y 63.7%, height 5.3%, gap 0.7%
 //   Fill #2c2c2b at 0.62 alpha, hover #4a4a48, active #5c5c5a, border #bdbdbd, text #e6e6e6.
 //   Source: [SAMPLED] 1.jpg button fill (15%, 64%) = #2c2c2b; selected fill (20%, 63.5%) = #30302e; button rows 470-692.
-// ELEMENT: HUD crosshair (GAMEPLAY) center 50%, 50%, 6 px dot, #d8dde6; hot state accent #4fe3ff.
-//   Source: [ASSUMED] minimal FPS reticle.
-// ELEMENT: HUD hand chips (GAMEPLAY) bottom 3.5%, left 3% teal #2fb8b0 / right 3% rose #f4a3a8.
+// ELEMENT: clean gameplay screen - no crosshair, no objective text, no cassette icon, no hand chips (the
+//   objective lives on the pause screen). Kept hidden in the DOM: crosshair #d8dde6 / hot #4fe3ff, hand chips
+//   teal #2fb8b0 / rose #f4a3a8.
+// ELEMENT: FPS counter (GAMEPLAY) top-right corner, white monospace, toggled in GRAPHICS.
 //   Source: [ASSUMED].
 // ELEMENT: failure title "SIGNAL LOST" (FAILURE_STATE) center 50%, 42%, color #ff3b2e, chroma #ff0044 / #00e5ff.
 //   Source: [ASSUMED] VHS dropout card.
@@ -269,8 +270,7 @@ const UI_CONTRACT = [
   { name: 'btnNew', selector: '#btnNew', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 69.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
   { name: 'btnSettings', selector: '#btnSettings', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 75.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
   { name: 'btnCredits', selector: '#btnCredits', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 81.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'btnQuit', selector: '#btnQuit', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 87.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'hudCross', selector: '#hudCross', state: 'GAMEPLAY_ACTIVE', cxPct: 50, cyPct: 50, hPct: 0.6, color: '#d8dde6', tolPct: 1, bg: true }
+  { name: 'btnQuit', selector: '#btnQuit', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 87.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 }
 ];
 
 const FEEL = {
@@ -292,21 +292,26 @@ const QUALITY = {
   LOW: { scale: 0.55, ssao: 0, aoSamples: 0, volSteps: 0, shadow: 512, bloomPasses: 1, maxLights: 24, pcf: 1 },
   MEDIUM: { scale: 0.75, ssao: 1, aoSamples: 6, volSteps: 8, shadow: 1024, bloomPasses: 1, maxLights: 48, pcf: 1 },
   HIGH: { scale: 1.0, ssao: 1, aoSamples: 10, volSteps: 14, shadow: 1024, bloomPasses: 2, maxLights: 96, pcf: 2 },
-  'CINEMATIC AAA': { scale: 1.0, ssao: 1, aoSamples: 16, volSteps: 24, shadow: 2048, bloomPasses: 3, maxLights: 256, pcf: 3 }
+  EPIC: { scale: 1.0, ssao: 1, aoSamples: 16, volSteps: 24, shadow: 2048, bloomPasses: 3, maxLights: 256, pcf: 3 }
 };
-const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'CINEMATIC AAA'];
+const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'EPIC'];
 
 const SETTINGS_DEFAULT = {
-  // DISPLAY
-  windowMode: 'WINDOWED', resolution: 'NATIVE', fpsLimit: 'UNLIMITED', vsync: true, fov: 90, motionBlur: 0.0,
-  filmGrain: 0.5, brightness: 1.0, reduceMotion: false,
-  // GRAPHICS
-  quality: 'HIGH', resScale: 100, textureQuality: 'HIGH', shadowQuality: 'HIGH', vfxQuality: 'HIGH',
-  postProcessing: 'HIGH', antiAliasing: 'FXAA', vhs: 1.0, flashlightShadows: true,
-  // AUDIO
-  master: 0.8, music: 0.7, sfx: 0.9, dialogue: 0.9, subtitles: true, voices: true,
+  // factory defaults (first boot): fullscreen, native resolution, 60 FPS with VSync, FOV 90, everything EPIC,
+  // full volume, gamma 2.2 (brightness 1.0), camera shake on
   // CONTROLS
-  sensX: 1.0, sensY: 1.0, invertY: false, crouchToggle: false
+  sensX: 1.0, sensY: 1.0, invertY: false, crouchToggle: false, sprintToggle: false,
+  buttonIcons: 'TYPE A', padLayout: 'DEFAULT', vibration: 0.7,
+  // DISPLAY
+  windowMode: 'FULLSCREEN', resolution: 'NATIVE', fpsLimit: '60', vsync: true, fov: 90, brightness: 1.0,
+  // GRAPHICS
+  quality: 'EPIC', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'EPIC', shadowQuality: 'EPIC', vfxQuality: 'EPIC',
+  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true,
+  // AUDIO
+  master: 1.0, music: 1.0, sfx: 1.0, dialogue: 1.0, voices: true,
+  // INTERFACE
+  language: 'ENGLISH', subtitles: true, subtitleSize: 'MEDIUM', subtitleBg: 0.6,
+  filmGrain: 0.5, motionBlur: 0.0, vignette: true, cameraShake: true, reduceMotion: false
 };
 // Rebindable actions: id, label, default key code. Bindings remap a pressed key onto the default code the
 // game logic listens for.

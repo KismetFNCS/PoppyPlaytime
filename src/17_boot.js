@@ -35,11 +35,23 @@ function scheduleFrame() {
   if (Settings.values.vsync || document.hidden) requestAnimationFrame(frame);
   else setTimeout(() => frame(performance.now()), 0);
 }
+// the FPS counter (top right, GRAPHICS > TOGGLE FPS COUNTER): real frames drawn, refreshed twice a second
+let fpsFrames = 0, fpsAt = 0, fpsEl = null, fpsShown = '';
+function countFps(now) {
+  fpsFrames++;
+  if (now - fpsAt < 500) return;
+  const fps = Math.round(fpsFrames * 1000 / (now - fpsAt)); fpsFrames = 0; fpsAt = now;
+  fpsEl = fpsEl || document.getElementById('hudFps');
+  if (!fpsEl) return;
+  const txt = Settings.values.fpsCounter ? 'FPS ' + fps : '';
+  if (txt !== fpsShown) { fpsShown = txt; fpsEl.textContent = txt; fpsEl.classList.toggle('on', !!txt); }
+}
 function frame(now) {
   scheduleFrame();
   const budget = Settings.frameBudget();
   if (budget > 0 && now - lastFrameAt < budget - 1) return;
   lastFrameAt = now;
+  countFps(now);
   let dt = (now - lastT) / 1000;
   lastT = now;
   if (dt > 0.1) dt = 0.1;

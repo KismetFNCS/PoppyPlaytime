@@ -282,7 +282,10 @@ async function runAll() {
     // the full settings spec: tabs, display/graphics/audio/controls options and key rebinding
     const wantKeys = ['windowMode', 'resolution', 'fpsLimit', 'vsync', 'fov', 'motionBlur', 'filmGrain', 'brightness', 'resScale', 'textureQuality', 'shadowQuality', 'vfxQuality', 'postProcessing', 'antiAliasing', 'master', 'music', 'sfx', 'dialogue', 'subtitles', 'sensX', 'invertY', 'crouchToggle'];
     check('settings: every option from the spec has a control', wantKeys.every(k => document.getElementById('set_' + k)), wantKeys.filter(k => !document.getElementById('set_' + k)).join(','));
-    check('settings: four tabs (display, graphics, audio, controls)', document.querySelectorAll('#settingsTabs .stab').length === 4, '');
+    check('settings: five tabs (controls, display, graphics, audio, interface)', document.querySelectorAll('#settingsTabs .stab').length === 5, '');
+    { const t0 = Settings.tab; tap('KeyE'); const t1 = Settings.tab; tap('KeyQ'); check('settings: Q / E switch tabs', t1 !== t0 && Settings.tab === t0, t0 + ' -> ' + t1);
+      Settings.set('fov', 110); Settings.tab = 'DISPLAY'; tap('KeyR'); check('settings: [R] resets the tab to its defaults', Settings.values.fov === 90, Settings.values.fov); Settings.tab = t0; Settings.buildUI(); }
+    check('settings: factory defaults (60 FPS cap, VSync on, FOV 90, EPIC, full volume)', SETTINGS_DEFAULT.fpsLimit === '60' && SETTINGS_DEFAULT.vsync && SETTINGS_DEFAULT.quality === 'EPIC' && SETTINGS_DEFAULT.master === 1, '');
     check('settings: default FOV is 90', SETTINGS_DEFAULT.fov === 90, SETTINGS_DEFAULT.fov);
     Settings.set('resScale', 50); T.step(DT, 1);
     const halfW = Renderer.rw; Settings.set('resScale', 100); T.step(DT, 1);

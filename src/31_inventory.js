@@ -1,0 +1,73 @@
+// =====================================================================================
+// INVENTORY + NOTES: the pause screen shows the objective (top right) and four inventory tabs, switched with
+// Q / E: KEYS (keys, fuses, the gas mask), VHS TAPES, NOTES (paper you have read) and HANDS.
+// Notes are paper pickups in the world ([E] READ NOTE): reading one opens the pause screen on that note.
+// =====================================================================================
+const NOTES = [
+  { title: 'CAUTION: RED SMOKE', stamp: 'RECEIVED', text: 'To all Pressure Gallery staff:\n\nThe red smoke at the back of the gallery is NOT steam. It is lint, dye and something from the drains we cannot name.\n\nMasks are kept in the intake. Put one on BEFORE you go in. If you start coughing, you have already stayed too long.\n\n- Floor Safety Office' },
+  { title: 'INTAKE CARD: EXPERIMENT 1006', stamp: 'ACTIVE', text: 'Subject: 1006 (the floor staff call it "the jester").\nStatus: uncooperative. Repaired itself overnight. Again.\n\nIt hums when it is pleased. If you hear it humming, leave the floor.\nIt keeps what it takes. Even arms.' },
+  { title: 'MEMO: TRANSFER REQUEST', stamp: 'DENIED', text: 'Request from: Lovey (Line 7)\nRequest: move Hugsley to Line 7 so the two of them can work together again.\n\nDecision: DENIED. Experiment 1006 does not tolerate company on its floors. Keep them apart.\n\n- H. Smithers' },
+  { title: 'TRANSFER SHEET 06-114', stamp: 'APPROVED', text: 'Children transferred to Sector 06 for "extended play testing": 14.\n\nAuthorised: H. Smithers, Director.\nCountersigned: Supervisor O______\n\n(The rest of the name has been torn away. The handwriting looks familiar.)' },
+  { title: 'NEGATION COMPOUND - BLUEPRINT, PAGE 1', stamp: 'CLASSIFIED', text: 'Purpose: strip the compound out of a bonded host. The gel is what lets 1006 heal. The negation compound stops it.\n\nDelivery: a needle long enough to reach the core. The Grand Stitchery needles will do.\n\nWarning: without the gel it is only cloth and wire. Anything it ever hurt will know that.' }
+];
+const INV_TABS = ['KEYS', 'VHS TAPES', 'NOTES', 'HANDS'];
+
+const Inventory = {
+  tab: 0, pick: 0, focusNote: -1,
+  reset() { this.tab = 0; this.focusNote = -1; },
+  // [E] on a note: open the pause screen straight onto it
+  readNote(id) {
+    sfx('pickup');
+    this.tab = 2; this.focusNote = id;
+    GrabPack.showHint('NOTE: ' + NOTES[id].title + '  (kept in your inventory - pause to read it again)');
+    if (Game.isGameplay()) Game.uiAction('pause');
+  },
+  // pause-screen input: Q / E cycle the tabs, up / down move through the buttons, Enter picks one
+  update() {
+    const J = Input.justPressed;
+    if (J.has('KeyQ') || Input.padJust(4)) { this.tab = (this.tab + INV_TABS.length - 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
+    if (J.has('KeyE') || Input.padJust(5)) { this.tab = (this.tab + 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
+    const btns = document.querySelectorAll('#pause .mbtn');
+    let mv = 0;
+    if (J.has('ArrowDown') || J.has('KeyS') || Input.padJust(13)) mv = 1;
+    if (J.has('ArrowUp') || J.has('KeyW') || Input.padJust(12)) mv = -1;
+    if (mv) { this.pick = (this.pick + mv + btns.length) % btns.length; sfx('uiHover'); }
+    for (let i = 0; i < btns.length; i++) btns[i].classList.toggle('sel', i === this.pick);
+    if ((J.has('Enter') || J.has('Space') || Input.padJust(0)) && btns[this.pick]) { sfx('uiClick'); Game.uiAction(btns[this.pick].getAttribute('data-act')); }
+  },
+  render() {
+    const ob = document.getElementById('pauseObjText'); if (ob) ob.textContent = UI.objective || '';
+    const pr = document.getElementById('pausePrompts');
+    if (pr) { const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g); pr.textContent = pads ? '(' + Settings.padName('b') + ') BACK' : '[ESC] BACK'; }
+    const tabs = document.getElementById('invTabs'), list = document.getElementById('invList');
+    if (!tabs || !list) return;
+    tabs.innerHTML = '<span class="qe">Q</span>' + INV_TABS.map((t, i) => '<span class="' + (i === this.tab ? 'on' : '') + '">' + t + '</span>').join('') + '<span class="qe">E</span>';
+    list.textContent = '';
+    const item = (name, sub) => { const d = document.createElement('div'); d.className = 'it'; d.textContent = name; if (sub) { const i = document.createElement('i'); i.textContent = '  -  ' + sub; d.appendChild(i); } list.appendChild(d); };
+    const T = INV_TABS[this.tab];
+    if (T === 'KEYS') {
+      if (Gear.hasMask) item('GAS MASK', '[G] to put it on or take it off');
+      let fuses = 0;
+      for (const p of Gear.pickups) if (p.kind === 'key' && p.taken) { if (p.key.indexOf('FUSE') === 0) fuses++; else item(p.label, 'opens a locked door'); }
+      if (fuses) item('FUSES x ' + fuses, 'each one fits a gate fuse box');
+      if (!list.children.length) item('NOTHING YET');
+    } else if (T === 'VHS TAPES') {
+      for (const t of Level.tapes) if (t.collected && TAPES[t.tapeId]) item(TAPES[t.tapeId].title, TAPES[t.tapeId].label || '');
+      if (!list.children.length) item('NO TAPES FOUND YET');
+    } else if (T === 'NOTES') {
+      const got = Gear.pickups.filter(p => p.kind === 'note' && p.taken).map(p => p.note);
+      const order = this.focusNote >= 0 ? [this.focusNote].concat(got.filter(n => n !== this.focusNote)) : got;
+      for (const n of order) {
+        const N = NOTES[n], d = document.createElement('div'); d.className = 'note';
+        const h = document.createElement('h4'); h.textContent = N.title; d.appendChild(h);
+        const st = document.createElement('span'); st.className = 'stamp'; st.textContent = N.stamp; d.appendChild(st);
+        d.appendChild(document.createTextNode(N.text));
+        list.appendChild(d);
+      }
+      if (!list.children.length) item('NO NOTES READ YET');
+    } else {
+      item('BLUE HAND (LEFT)', 'always on your left arm: grabs, carries power from the nodes');
+      for (let i = 0; i < HAND_COUNT; i++) if (Gear.owned[i]) item(HAND_TYPES[i].id + (i === Gear.cur ? '  (ON YOUR RIGHT ARM)' : ''), HAND_TYPES[i].desc || (i === 0 ? 'the red hand: closes circuits at receptacles' : ''));
+    }
+  }
+};

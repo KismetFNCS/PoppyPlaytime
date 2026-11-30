@@ -104,6 +104,9 @@ const Input = {
       const g = pads[i];
       if (!g || !g.connected) continue;
       P.lx = padDeadzone(g.axes[0] || 0); P.ly = padDeadzone(g.axes[1] || 0); P.rx = padDeadzone(g.axes[2] || 0); P.ry = padDeadzone(g.axes[3] || 0);
+      // SOUTHPAW mapping: look with the left stick, move with the right
+      if (Settings.values.padLayout === 'SOUTHPAW') { const a = P.lx, b = P.ly; P.lx = P.rx; P.ly = P.ry; P.rx = a; P.ry = b; }
+      this.padRef = g;
       for (let b = 0; b < 17; b++) P.buttons[b] = g.buttons[b] && (g.buttons[b].pressed || g.buttons[b].value > 0.5) ? 1 : 0;
       break;
     }
@@ -145,7 +148,12 @@ const Player = {
 
   horizontalSpeed() { return Math.hypot(this.body.vel[0], this.body.vel[2]); },
   addRecoil(side) { this.recoilPitch += 0.022; this.recoilRoll += side === 0 ? 0.012 : -0.012; },
-  addTrauma(t) { this.trauma = Math.min(1, this.trauma + t); },
+  addTrauma(t) {
+    this.trauma = Math.min(1, this.trauma + t);
+    // controller rumble, scaled by the VIBRATION setting
+    const g = Input.padRef, v = Settings.values.vibration;
+    if (g && v > 0 && t > 0.08 && g.vibrationActuator && g.vibrationActuator.playEffect) { try { g.vibrationActuator.playEffect('dual-rumble', { duration: 120 + t * 300, strongMagnitude: Math.min(1, t * 1.4 * v), weakMagnitude: Math.min(1, t * v) }); } catch (e) { /* no rumble */ } }
+  },
 
   scald(src, dt) {
     if (this.scaldCool <= 0) { sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
@@ -202,7 +210,11 @@ const Player = {
       if (Input.justPressed.has('KeyC') || Input.justPressed.has('ControlLeft') || Input.padJust(1)) this.crouchLatched = !this.crouchLatched;
       this.crouching = !!this.crouchLatched;
     } else { this.crouchLatched = false; this.crouching = !!(K.KeyC || K.ControlLeft || P.buttons[1]); }
-    const wantSprint = !this.crouching && (K.ShiftLeft || K.ShiftRight || P.buttons[10] || Input.touchRun) && fz < -0.3;
+    // TOGGLE SPRINT: one press keeps you running until you stop or crouch
+    const sprintKey = !!(K.ShiftLeft || K.ShiftRight || P.buttons[10] || Input.touchRun);
+    if (Settings.values.sprintToggle) { if (sprintKey && !this.sprintKeyWas) this.sprintLatch = !this.sprintLatch; if (il < 0.1 || this.crouching) this.sprintLatch = false; }
+    this.sprintKeyWas = sprintKey;
+    const wantSprint = !this.crouching && (Settings.values.sprintToggle ? this.sprintLatch : sprintKey) && fz < -0.3;
     this.sprinting = wantSprint && il > 0.1;
     const speed = (this.crouching ? FEEL.crouchSpeed : this.sprinting ? FEEL.sprintSpeed : FEEL.walkSpeed) * this.speedMul;
     // world wish velocity

@@ -1140,7 +1140,7 @@ const Renderer = {
     gl.uniform3fv(this.u('ambient', 'uAmbSky'), this.ambSkyUpload);
     gl.uniform3fv(this.u('ambient', 'uAmbGround'), this.ambGroundUpload);
     gl.uniform3fv(this.u('ambient', 'uFogColor'), this.fogUpload);
-    gl.uniform2f(this.u('ambient', 'uFog'), scene.fogDensity, LIGHTING.fogHeightFalloff);
+    gl.uniform2f(this.u('ambient', 'uFog'), scene.fogDensity * Settings.fogScale(), LIGHTING.fogHeightFalloff);
     gl.uniform3fv(this.u('ambient', 'uFlashPos'), flash.pos);
     gl.uniform3fv(this.u('ambient', 'uFlashDir'), flash.dir);
     const fc = hexToLinear(LIGHTING.flashColor, flashActive ? flash.intensity : 0);
@@ -1161,7 +1161,7 @@ const Renderer = {
     const pp = this.progs.point;
     gl.useProgram(pp);
     this.bindGBufferInputs('point');
-    gl.uniform2f(this.u('point', 'uFog'), scene.fogDensity, LIGHTING.fogHeightFalloff);
+    gl.uniform2f(this.u('point', 'uFog'), scene.fogDensity * Settings.fogScale(), LIGHTING.fogHeightFalloff);
     gl.uniform1f(this.u('point', 'uHdrEncode'), hdrEncode);
     const lights = scene.lights;
     let drawn = 0;
@@ -1190,7 +1190,7 @@ const Renderer = {
       gl.uniform3fv(this.u('particle', 'uCamRight'), this.camRight);
       gl.uniform3fv(this.u('particle', 'uCamUp'), this.camUp);
       gl.uniform3fv(this.u('particle', 'uCamPos'), this.camPos);
-      gl.uniform2f(this.u('particle', 'uFog'), scene.fogDensity, 0);
+      gl.uniform2f(this.u('particle', 'uFog'), scene.fogDensity * Settings.fogScale(), 0);
       gl.uniform1f(this.u('particle', 'uHdrEncode'), hdrEncode);
       const n = Particles.writeStream(this.particleData);
       gl.bindVertexArray(this.particleVao);
@@ -1241,7 +1241,7 @@ const Renderer = {
     gl.uniform1f(this.u('composite', 'uCA'), cal ? 0 : LIGHTING.caBase);
     gl.uniform1f(this.u('composite', 'uFear'), cal ? 0 : P.fear);
     gl.uniform1f(this.u('composite', 'uRedWave'), cal ? 0 : P.redWave);
-    gl.uniform1f(this.u('composite', 'uVignette'), cal ? 0 : LIGHTING.vignette);
+    gl.uniform1f(this.u('composite', 'uVignette'), cal || Settings.values.vignette === false ? 0 : LIGHTING.vignette);
     gl.uniform1f(this.u('composite', 'uFade'), cal ? 0 : P.fade);
     const SV = Settings.values;
     gl.uniform1f(this.u('composite', 'uGrain'), cal ? 0 : 0.036 * SV.filmGrain);

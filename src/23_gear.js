@@ -55,7 +55,13 @@ const PICKUP_SPOTS = [
   // fuses: three gate fuse boxes stand empty until you find a fuse somewhere on that floor
   { kind: 'key', key: 'FUSE_G', label: 'FUSE', sector: 2, pos: [-6.5, 1.08, -33] },
   { kind: 'key', key: 'FUSE_Y', label: 'FUSE', sector: 6, pos: [13.4, 1.0, -141.6] },
-  { kind: 'key', key: 'FUSE_F', label: 'FUSE', sector: 7, pos: [12.5, 1.08, -179.5] }
+  { kind: 'key', key: 'FUSE_F', label: 'FUSE', sector: 7, pos: [12.5, 1.08, -179.5] },
+  // readable notes (see NOTES in the inventory module): flat paper sheets on walls, desks and floors
+  { kind: 'note', note: 0, sector: 2, pos: [-9.86, 1.55, -38.4], wall: [1, 0] },
+  { kind: 'note', note: 1, sector: 1, pos: [-6.6, 0.97, -16.9] },
+  { kind: 'note', note: 2, sector: 7, pos: [-4.6, 0.03, -177.4] },
+  { kind: 'note', note: 3, sector: 10, pos: [2.2, 0.03, -294.2] },
+  { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] }
 ];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
@@ -85,7 +91,7 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
-    this.pickups = PICKUP_SPOTS.map(p => ({ kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
     if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 2.4, false);
@@ -109,7 +115,7 @@ const Gear = {
   // after a checkpoint restore: what you own follows from which pickups are gone
   syncFromPickups() {
     this.starters(); this.hasMask = false;
-    for (const p of this.pickups) if (p.taken) { if (p.kind === 'mask') this.hasMask = true; else this.owned[p.type] = 1; }
+    for (const p of this.pickups) if (p.taken) { if (p.kind === 'mask') this.hasMask = true; else if (p.kind === 'hand') this.owned[p.type] = 1; }
     if (!this.owned[this.cur]) this.cur = 0;
     if (!this.hasMask) this.maskOn = false;
   },
@@ -320,9 +326,10 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
+  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
   take(p) {
     p.taken = true;
+    if (p.kind === 'note') { Inventory.readNote(p.note); return; }
     sfx('pickup');
     if (p.kind === 'key') {
       GrabPack.showHint(p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate' : 'FOUND: ' + p.label + ' - it opens a locked door somewhere');
@@ -487,6 +494,20 @@ const Gear = {
     for (const p of this.pickups) {
       if (p.taken || !vis[p.sector]) continue;
       const bob = Math.sin(t * 2 + p.pos[0]) * 0.03;
+      if (p.kind === 'note') {
+        // a sheet of aged paper: pinned flat to a wall, or lying on a desk / the floor, with a few ruled lines
+        const w = p.wall, P = p.pos, yaw = w ? Math.atan2(w[0], w[1]) : 0.35 + p.note;
+        const sheet = w ? R.trs('box', MAT.porcelain, P[0], P[1], P[2], yaw, 0, 0, 0.21, 0.29, 0.004) : R.trs('box', MAT.porcelain, P[0], P[1], P[2], yaw, 0, 0, 0.21, 0.004, 0.29);
+        if (sheet) { sheet.tint[0] = 1.25; sheet.tint[1] = 1.12; sheet.tint[2] = 0.86; }
+        for (let k = 0; k < 5; k++) {
+          const off = 0.09 - k * 0.04, c = Math.cos(yaw), sn = Math.sin(yaw);
+          const ln = w ? R.trs('box', MAT.rubber, P[0] + w[0] * 0.004, P[1] + off, P[2] + w[1] * 0.004, yaw, 0, 0, 0.15, 0.006, 0.002, false)
+            : R.trs('box', MAT.rubber, P[0] + sn * off, P[1] + 0.003, P[2] + c * off, yaw, 0, 0, 0.15, 0.002, 0.006, false);
+          if (ln) { ln.tint[0] = 0.5; ln.tint[1] = 0.45; ln.tint[2] = 0.4; }
+        }
+        if (w) R.trs('sphereLow', MAT.paint, P[0] + w[0] * 0.01, P[1] + 0.12, P[2] + w[1] * 0.01, 0, 0, 0, 0.012, 0.012, 0.012, false);
+        continue;
+      }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {
         // a big ceramic cartridge fuse with copper end caps, turning slowly
         const ky = t * 1.2, y = p.pos[1] + 0.1 + bob, cx = Math.cos(ky) * 0.09, cz = -Math.sin(ky) * 0.09;
