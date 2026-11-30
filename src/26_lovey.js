@@ -8,7 +8,7 @@
 //   knocks the seraph out of the air and slams the Epxirtype back (a long stun, then a cooldown).
 //   Colour: rose #d77a90 - the rose felt material, dulled with grime.
 // =====================================================================================
-const LOVEY_TINT = [2.6, 0.72, 1.9];   // magenta-rose, on the shaggy light-fur material
+const LOVEY_TINT = [1.15, 1.0, 1.12];   // a touch of light on her own magenta fur material (MAT.furMagenta)
 // Lovey is silent; the others speak for her
 const LOVEY_MEET = [
   ['MARIGOLD', 'She is alive... she is ALIVE! Lovey! Lovey, it is us. It is only us. You are safe now.'],
@@ -185,9 +185,9 @@ const Lovey = {
     const R = RenderQueue, x = LOVEY_HIDE[0], z = LOVEY_HIDE[1], sh = Math.sin(this.shake * 31) * 0.012;
     const tint = it => { if (it) { it.tint[0] = LOVEY_TINT[0]; it.tint[1] = LOVEY_TINT[1]; it.tint[2] = LOVEY_TINT[2]; } return it; };
     // curled up against the wall: knees drawn up, body hunched forward, head buried, her arm around her legs
-    tint(R.trs('lv_body', MAT.furLight, x + sh, 0, z, Math.PI / 2, 0.55, sh * 3, 1, 0.55, 1));
-    tint(R.trs('lv_head', MAT.furLight, x - 0.5 + sh, 1.55, z, Math.PI / 2, 0.9, 0.2, 1.1, 1.1, 1.1));
-    if (Sculpt.ready('lv_arm')) tint(R.trs('lv_arm', MAT.furLight, x - 0.2, 1.5, z - 0.35, Math.PI / 2, 1.2, 0.4, 1, 0.75, 1));
+    tint(R.trs('lv_body', MAT.furMagenta, x + sh, 0, z, Math.PI / 2, 0.55, sh * 3, 1, 0.55, 1));
+    tint(R.trs('lv_head', MAT.furMagenta, x - 0.5 + sh, 1.55, z, Math.PI / 2, 0.9, 0.2, 1.1, 1.1, 1.1));
+    if (Sculpt.ready('lv_arm')) tint(R.trs('lv_arm', MAT.furMagenta, x - 0.2, 1.5, z - 0.35, Math.PI / 2, 1.2, 0.4, 1, 0.75, 1));
   },
   submit(vis) {
     if (!this.found) { this.submitHiding(vis); return; }
@@ -197,7 +197,7 @@ const Lovey = {
     const lean = walk * 0.06 + (this.swingT > 0 ? 0.2 : 0) - (this.hurtT > 0 ? Math.sin(Math.min(1, this.hurtT / 1.6) * Math.PI) * 0.45 : 0);
     // she limps: every other step dips lower and the hurt leg drags
     const bob = (Math.abs(sw) * 0.06 - (sw < 0 ? Math.abs(sw) * 0.07 : 0)) * walk;
-    tint(R.trs('lv_body', MAT.furLight, P[0], P[1] + bob, P[2], yaw, lean, (sw * 0.035 + (sw < 0 ? 0.04 : 0)) * walk, 1, 1, 1));
+    tint(R.trs('lv_body', MAT.furMagenta, P[0], P[1] + bob, P[2], yaw, lean, (sw * 0.035 + (sw < 0 ? 0.04 : 0)) * walk, 1, 1, 1));
     // local point helper: (x right, y up, z back) -> world
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const pt = (o, x, y, z) => { o[0] = P[0] + x * c + z * s; o[1] = P[1] + y + bob; o[2] = P[2] - x * s + z * c; return o; };
@@ -210,14 +210,14 @@ const Lovey = {
     const stared = V3.dot(this.tmp2, Renderer.camFwd) / (V3.len(this.tmp2) || 1) > 0.93 && V3.len(this.tmp2) < 7;
     this.shy = damp(this.shy || 0, stared ? 1 : 0, stared ? 3 : 0.8, 1 / 60);
     const hy = yaw + toYou * (1 - this.shy) - this.shy * 0.75;
-    tint(R.trs('lv_head', MAT.furLight, this.head[0], this.head[1], this.head[2], hy, 0.18 + lean * 0.4 + this.shy * 0.35, 0.16 + this.shy * 0.12, 1.15, 1.15, 1.15));
+    tint(R.trs('lv_head', MAT.furMagenta, this.head[0], this.head[1], this.head[2], hy, 0.18 + lean * 0.4 + this.shy * 0.35, 0.16 + this.shy * 0.12, 1.5, 1.5, 1.5));
     // her one long arm swings as she walks and comes up high for a swat
     if (Sculpt.ready('lv_arm')) {
       pt(this.shoulder, 0.38, 2.74, 0);
       const swing = this.swingT > 0 ? -2.5 * Math.sin(this.swingT / 0.6 * Math.PI) : sw * 0.3 * walk;
-      tint(R.trs('lv_arm', MAT.furLight, this.shoulder[0], this.shoulder[1], this.shoulder[2], yaw, swing, -0.08, 1, 1, 1));
+      tint(R.trs('lv_arm', MAT.furMagenta, this.shoulder[0], this.shoulder[1], this.shoulder[2], yaw, swing, -0.08, 1, 1, 1));
       // her yellow plush hand with a worn black patch on the palm
-      if (Sculpt.ready('lv_hand')) { const h = R.trs('lv_hand', MAT.furLight, this.shoulder[0], this.shoulder[1], this.shoulder[2], yaw, swing, -0.08, 1, 1, 1); if (h) { h.tint[0] = 2.2; h.tint[1] = 0.42; h.tint[2] = 0.48; } }
+      if (Sculpt.ready('lv_hand')) { const h = R.trs('lv_hand', MAT.paint, this.shoulder[0], this.shoulder[1], this.shoulder[2], yaw, swing, -0.08, 1, 1, 1); if (h) { h.tint[0] = 1.0; h.tint[1] = 0.95; h.tint[2] = 0.8; } }
     }
   }
 };

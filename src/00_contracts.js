@@ -238,8 +238,11 @@ const MATERIALS = [
   { name: 'clothTeal', base: '#2c5f6e', rough: 0.9, metal: 0.0, tile: 2.5, emis: '#000000', emisStr: 0 },
   { name: 'gel', base: '#a83a52', rough: 0.08, metal: 0.0, tile: 1.2, emis: '#000000', emisStr: 0 },
   // MATERIAL 26: Morsel's worn orange-brown plush fur #a2582c   MATERIAL 27: his faded green striped vest #45603a
+  // MATERIAL 28: Lovey's shaggy lavender-rose fur #c0629e (so her red lips, white eye rims and bandages keep
+  //   their own colours instead of being tinted)
   { name: 'furTan', base: '#a2582c', rough: 0.95, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },
-  { name: 'clothGreen', base: '#45603a', rough: 0.92, metal: 0.0, tile: 2.5, emis: '#000000', emisStr: 0 }
+  { name: 'clothGreen', base: '#45603a', rough: 0.92, metal: 0.0, tile: 2.5, emis: '#000000', emisStr: 0 },
+  { name: 'furMagenta', base: '#c0629e', rough: 0.96, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

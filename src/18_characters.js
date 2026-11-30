@@ -625,6 +625,39 @@ const Cast = {
     const it = R.trs('sphereLow', MAT.screen, sk[0] + 0.12, sk[1] + 0.15, sk[2] + 0.03, 0, 0, 0, 0.025, 0.025, 0.02, false);
     if (it) { const on = P.plugState >= 2 && P.plugState !== 3; it.emis[0] = on ? 0.5 * P.eyeGlow : 0.9; it.emis[1] = on ? 0.08 : 0.05; it.emis[2] = on ? 1.0 * P.eyeGlow : 0.03; }
   },
+  // Morsel's plug staff (from top to plug end): a scuffed baseball on top, a dark collar, a knurled steel grip,
+  // red and yellow wires wrapped round it and running down to a navy battery pack strapped on with gold-orange
+  // tape, a grey lower shaft, and a black plug with two copper prongs at the bottom
+  drawStaff(top, tip, S) {
+    const R = RenderQueue, A = _cast.a || (_cast.a = V3.create()), B = _cast.b || (_cast.b = V3.create()), d = _cast.d || (_cast.d = V3.create()), side = _cast.s || (_cast.s = V3.create());
+    V3.sub(d, tip, top); const L = V3.len(d) || 1; V3.scale(d, d, 1 / L);
+    // a sideways vector (for the battery pack and the prongs)
+    side[0] = d[2]; side[1] = 0; side[2] = -d[0]; if (Math.hypot(side[0], side[2]) < 0.2) V3.set(side, 1, 0, 0); V3.normalize(side, side);
+    const at = (t, out, off) => { V3.addScaled(out, top, d, t * L); if (off) V3.addScaled(out, out, side, off); return out; };
+    const seg = (mesh, mat, t0, t1, r, col, off) => { at(t0, A, off); at(t1, B, off); const it = R.seg(mesh, mat, A, B, r); if (it && col) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; } return it; };
+    // the baseball, with a red stitched seam round it
+    at(-0.01, A);
+    let it = R.trs('sphere', MAT.porcelain, A[0], A[1], A[2], 0, 0, 0, 0.085 * S, 0.085 * S, 0.085 * S);
+    if (it) { it.tint[0] = 1.25; it.tint[1] = 1.2; it.tint[2] = 1.1; }
+    for (const tilt of [0.5, -0.5]) { V3.set(B, Math.sin(tilt), 0.3, Math.cos(tilt)); V3.normalize(B, B); const sm = R.push('torus', MAT.clothWine, false); if (sm) { ringMatrix(sm.model, A, B, 0.083 * S); sm.model[4] *= 0.25; sm.model[5] *= 0.25; sm.model[6] *= 0.25; sm.tint[0] = 2.2; sm.tint[1] = 0.4; sm.tint[2] = 0.4; } }
+    seg('cyl', MAT.rubber, 0.03, 0.07, 0.04 * S);
+    // the knurled grip: dark steel with tight ridges
+    seg('cyl', MAT.steel, 0.07, 0.34, 0.032 * S, [0.45, 0.45, 0.5]);
+    for (let k = 0; k < 9; k++) { at(0.09 + k * 0.028, A); const r = R.push('torus', MAT.steel, false); if (r) { ringMatrix(r.model, A, d, 0.034 * S); r.model[4] *= 0.3; r.model[5] *= 0.3; r.model[6] *= 0.3; r.tint[0] = r.tint[1] = r.tint[2] = 0.4; } }
+    // wires wrapped round below the grip, then running down to the battery
+    for (const [t, col] of [[0.35, [2.0, 0.25, 0.2]], [0.37, [2.0, 1.6, 0.25]], [0.39, [2.0, 0.25, 0.2]]]) { at(t, A); const w = R.push('torus', MAT.rubber, false); if (w) { ringMatrix(w.model, A, d, 0.036 * S); w.model[4] *= 0.4; w.model[5] *= 0.4; w.model[6] *= 0.4; w.tint[0] = col[0]; w.tint[1] = col[1]; w.tint[2] = col[2]; } }
+    seg('cylLow', MAT.rubber, 0.3, 0.46, 0.008 * S, [2.0, 0.25, 0.2], 0.045 * S);
+    seg('cylLow', MAT.rubber, 0.32, 0.47, 0.008 * S, [2.0, 1.6, 0.25], 0.055 * S);
+    // the shaft runs on through the battery pack
+    seg('cyl', MAT.steel, 0.34, 0.86, 0.026 * S, [0.85, 0.86, 0.9]);
+    // the battery pack: a navy box strapped to the shaft with gold-orange tape
+    seg('box', MAT.rubber, 0.42, 0.62, 0.075 * S, [0.4, 0.55, 1.1], 0.04 * S);
+    for (const t of [0.46, 0.58]) seg('box', MAT.paint, t, t + 0.025, 0.08 * S, [1.3, 1.0, 0.4], 0.035 * S);
+    // the plug: a black rubber body, a copper collar and two flat copper prongs
+    seg('cyl', MAT.rubber, 0.86, 0.96, 0.042 * S);
+    seg('cyl', MAT.copper, 0.85, 0.87, 0.045 * S, [1.4, 1.0, 0.5]);
+    for (const o of [-0.016, 0.016]) seg('box', MAT.copper, 0.96, 1.04, 0.01 * S, [1.5, 1.1, 0.5], o * S);
+  },
   submitPlush() {
     const P = this.plush, R = RenderQueue, p = P.pos, yaw = P.yaw, S = PLUSH_SCALE;
     const a = this.tmp, b = this.tmp2, st = this.staff, sk = this.plushSocket;
@@ -635,10 +668,14 @@ const Cast = {
     this.pt(a, p, yaw, 0, bob * S, 0);
     let it = R.push('th_body', MAT.burnt);
     if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.06 * P.walk, waddle, S, S, S);
-    // arms: left holds the staff, right hangs relaxed and waves when he greets you
+    // his staff is slung across his back; it only comes into his left paw when he plugs it into something
+    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0;
+    // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
+    // waves when he greets you
     for (const sx of [-1, 1]) {
       this.pt(a, p, yaw, sx * 0.42 * S, 1.33 * S + bob * S, 0);
-      if (sx < 0) V3.copy(b, st.paw);
+      if (sx < 0 && inHand) V3.copy(b, st.paw);
+      else if (sx < 0) this.pt(b, p, yaw, -0.6 * S, 0.62 * S + bob * S, (-0.06 + Math.sin(P.phase) * 0.1 * P.walk) * S);
       else {
         const w = Math.min(1, P.wave * 3), sw = Math.sin(Game.time * 9) * 0.12 * w;
         this.pt(b, p, yaw, (0.62 - w * 0.05 + sw) * S, (0.6 + w * 1.15) * S, (-0.12 - w * 0.2) * S);
@@ -650,23 +687,25 @@ const Cast = {
       it = R.push('th_arm', MAT.burnt);
       if (it) M4.segment(it.model, a, b, S * 0.85);
     }
-    // the needle staff: a giant ivory sewing needle with a steel point and a brass eye threaded with copper wire
-    const n = st.dir;
-    V3.set(a, st.tip[0] - n[0] * 0.24 * S, st.tip[1] - n[1] * 0.24 * S, st.tip[2] - n[2] * 0.24 * S);
-    R.seg('cyl', MAT.porcelain, a, st.top, 0.04 * S);
-    R.seg('cone', MAT.steel, a, st.tip, 0.04 * S);
-    V3.set(b, st.top[0] + n[0] * 0.12 * S, st.top[1] + n[1] * 0.12 * S, st.top[2] + n[2] * 0.12 * S);
-    let ex = n[2], ez = -n[0], el = Math.hypot(ex, ez);
-    if (el < 0.2) { ex = Math.cos(yaw); ez = -Math.sin(yaw); el = 1; }
-    V3.set(this.local, ex / el, 0, ez / el);
-    it = R.push('torus', MAT.copper);
-    if (it) ringMatrix(it.model, b, this.local, 0.085 * S);
-    V3.set(a, b[0] + n[0] * 0.05, b[1] + n[1] * 0.05, b[2] + n[2] * 0.05);
-    R.seg('cylLow', MAT.copper, a, st.paw, 0.006);
-    // paw wrap of leather where he grips it
-    V3.set(a, st.paw[0] - n[0] * 0.09, st.paw[1] - n[1] * 0.09, st.paw[2] - n[2] * 0.09);
-    V3.set(b, st.paw[0] + n[0] * 0.09, st.paw[1] + n[1] * 0.09, st.paw[2] + n[2] * 0.09);
-    R.seg('cyl', MAT.rubber, a, b, 0.05 * S);
+    if (inHand) {
+      this.drawStaff(st.top, st.tip, S);
+      // a leather wrap where he grips it
+      const n = st.dir;
+      V3.set(a, st.paw[0] - n[0] * 0.09, st.paw[1] - n[1] * 0.09, st.paw[2] - n[2] * 0.09);
+      V3.set(b, st.paw[0] + n[0] * 0.09, st.paw[1] + n[1] * 0.09, st.paw[2] + n[2] * 0.09);
+      R.seg('cyl', MAT.rubber, a, b, 0.05 * S);
+    } else {
+      // on his back: the baseball over his right shoulder, the plug down by his left hip, held by two
+      // leather loops on a strap
+      const top = this.staffTop || (this.staffTop = V3.create()), tip = this.staffTip || (this.staffTip = V3.create());
+      this.pt(top, p, yaw, 0.34 * S, (1.92 + bob) * S, 0.26 * S);
+      this.pt(tip, p, yaw, -0.3 * S, (0.42 + bob) * S, 0.27 * S);
+      this.drawStaff(top, tip, S);
+      for (const t of [0.3, 0.68]) {
+        V3.lerp(a, top, tip, t); V3.sub(b, tip, top); V3.normalize(b, b);
+        const lp = R.push('torus', MAT.clothWine); if (lp) { ringMatrix(lp.model, a, b, 0.05 * S); lp.tint[0] = 0.7; lp.tint[1] = 0.45; lp.tint[2] = 0.3; }
+      }
+    }
     if ((P.plugState === 2 || P.plugState === 4) && Math.sin(Game.time * 23) > 0.6) {
       it = R.trs('sphereLow', MAT.screen, sk[0], sk[1], sk[2] + 0.05, 0, 0, 0, 0.05, 0.05, 0.05, false);
       if (it) { it.emis[0] = 0.8; it.emis[1] = 0.5; it.emis[2] = 1.6; }

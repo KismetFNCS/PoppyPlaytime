@@ -6,10 +6,12 @@
 // doors and every puzzle object. Built once, deterministically, after the levels.
 //   Poster palette: cream #efe3c4, faded rose #b8466a, teal #2a8f88, ink #1b1b1f.
 // =====================================================================================
+// how many Posie Gel pools (and wall runs) each floor gets
+const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12: 3, 14: 3, 15: 1, 16: 4, 17: 8 };
 const Dressing = {
-  gels: [], posters: [], assets: null,
+  gels: [], drips: [], posters: [], assets: null,
   build(L) {
-    this.gels.length = 0; this.posters.length = 0;
+    this.gels.length = 0; this.drips.length = 0; this.posters.length = 0;
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     // keep-outs: doors, levers, receptacles, sources, pegs, tapes, lockers, vents, pickups
@@ -71,30 +73,49 @@ const Dressing = {
         L.builders[S].cylinder(cx, cz, 0, 0.95, 0.32, 12, MAT.rustIron);
         L.geom(S, cx - 0.5, 0, cz - 0.15, cx - 0.05, 0.45, cz + 0.3, MAT.wood);
       }
-      // pools of Posie Gel seeping from the walls (Deep Works and the upper wings)
-      if (S >= 6 && S !== 11 && S !== 13) for (let k = 0; k < 3; k++) {
+      // Posie Gel everywhere, but how much depends on the floor: a trace in the clean upper floors and the
+      // Executive Suite, more the deeper you go, the drains thick with it, the Heart drowning in it. Pools on
+      // the floor by the walls, and runs of it oozing down the walls from the pipes.
+      const dens = GEL_DENSITY[S] || 0;
+      for (let k = 0; k < dens; k++) {
         const side = rnd() < 0.5 ? -1 : 1, gx = side < 0 ? x0 + 0.9 + rnd() : x1 - 0.9 - rnd(), gz = z0 + 2 + rnd() * (z1 - z0 - 4);
-        if (clear(gx, gz)) this.gels.push({ sector: S, x: gx, z: gz, r: 0.6 + rnd() * 0.7, ph: rnd() * 6 });
+        if (clear(gx, gz)) this.gels.push({ sector: S, x: gx, z: gz, r: 0.5 + rnd() * 0.8 + dens * 0.03, ph: rnd() * 6 });
+        if (rnd() < 0.6) { const wz = z0 + 1.5 + rnd() * (z1 - z0 - 3); if (clear(side < 0 ? x0 : x1, wz)) this.drips.push({ sector: S, x: side < 0 ? x0 + 0.13 : x1 - 0.13, z: wz, top: Math.min(h - 0.6, 2.2 + rnd() * 2.5), w: 0.12 + rnd() * 0.2, ph: rnd() * 6, side }); }
       }
     }
   },
   // a sloppy, chunky pile of Posie Gel: a wet glossy base pool, heaped lumps, and bubbles swelling and popping,
   // rose with orange streaks
   gelPile(R, x, z, r, ph, t) {
-    let it = R.trs('sphere', MAT.gel, x, 0, z, ph, 0, 0, r * 1.35, 0.05, r, false);
-    if (it) { it.tint[0] = 1.0; it.tint[1] = 0.85; it.tint[2] = 0.85; }
+    let it = R.trs('sphere', MAT.gel, x, 0, z, ph, 0, 0, r * 1.45, 0.035, r * 1.1, false);
+    if (it) { it.tint[0] = 1.2; it.tint[1] = 0.6; it.tint[2] = 0.3; }        // the thin orange-amber rim
+    it = R.trs('sphere', MAT.gel, x, 0.005, z, ph, 0, 0, r * 1.3, 0.06, r, false);
+    if (it) { it.tint[0] = 0.62; it.tint[1] = 0.16; it.tint[2] = 0.28; }      // the dark wine body
     for (let k = 0; k < 7; k++) {
       const a = ph * 3 + k * 2.4, d = r * (0.2 + (k % 3) * 0.25), lx = x + Math.cos(a) * d, lz = z + Math.sin(a) * d * 0.8;
       const s = r * (0.28 - (k % 3) * 0.05), h = s * (0.5 + 0.08 * Math.sin(t * 1.3 + k + ph));
       it = R.trs('sphere', MAT.gel, lx, h * 0.3, lz, a, 0, 0, s, h, s * 0.9, false);
-      if (it) { const o = k % 3 === 1; it.tint[0] = o ? 1.25 : 0.95; it.tint[1] = o ? 1.25 : 0.8; it.tint[2] = o ? 0.6 : 0.9; }
+      if (it) { const o = k % 3 === 1; it.tint[0] = o ? 0.85 : 0.6; it.tint[1] = o ? 0.25 : 0.15; it.tint[2] = o ? 0.32 : 0.27; }
     }
     for (let k = 0; k < 3; k++) {
       const bp = (t * 0.5 + k * 0.33 + ph) % 1, br = Math.sin(bp * Math.PI) * r * 0.14;
       const a = ph + k * 2.1, bx = x + Math.cos(a) * r * 0.5, bz = z + Math.sin(a) * r * 0.4;
       it = R.trs('sphereLow', MAT.gel, bx, 0.06 + br * 0.4, bz, 0, 0, 0, br, br, br, false);
-      if (it) { it.tint[0] = 1.1; it.tint[1] = 0.95; it.tint[2] = 0.95; }
+      if (it) { it.tint[0] = 0.75; it.tint[1] = 0.22; it.tint[2] = 0.32; }
     }
+  },
+  // gel oozing down a wall from a pipe: a thick glossy run that sags and swells, pooling at the bottom
+  gelDrip(R, d, t) {
+    const sag = 0.5 + 0.5 * Math.sin(t * 0.7 + d.ph);
+    let it = R.trs('sphere', MAT.gel, d.x, d.top * 0.5, d.z, 0, 0, 0, 0.04, d.top * 0.5, d.w, false);
+    if (it) { it.tint[0] = 0.6; it.tint[1] = 0.15; it.tint[2] = 0.27; }
+    for (let k = 0; k < 3; k++) {
+      const y = d.top * (0.25 + k * 0.28) - sag * 0.1, w = d.w * (0.5 + 0.3 * ((k + 1) % 2));
+      it = R.trs('sphereLow', MAT.gel, d.x - d.side * 0.02, y, d.z + (k - 1) * d.w * 0.3, 0, 0, 0, 0.05, 0.09 + sag * 0.05, w * 0.6, false);
+      if (it) { it.tint[0] = 0.75; it.tint[1] = 0.2; it.tint[2] = 0.3; }
+    }
+    it = R.trs('sphere', MAT.gel, d.x - d.side * 0.15, 0, d.z, 0, 0, 0, 0.28, 0.04, d.w * 1.6, false);
+    if (it) { it.tint[0] = 0.62; it.tint[1] = 0.16; it.tint[2] = 0.28; }
   },
   posterCanvas(kind) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 176;
@@ -132,6 +153,7 @@ const Dressing = {
       if (!vis[g.sector]) continue;
       Dressing.gelPile(R, g.x, g.z, g.r, g.ph, t);
     }
+    for (const d of this.drips) if (vis[d.sector]) Dressing.gelDrip(R, d, t);
   }
 };
 const _dr = { m: M4.create() };
