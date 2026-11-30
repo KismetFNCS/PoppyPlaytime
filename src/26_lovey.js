@@ -8,7 +8,7 @@
 //   knocks the seraph out of the air and slams the Epxirtype back (a long stun, then a cooldown).
 //   Colour: rose #d77a90 - the rose felt material, dulled with grime.
 // =====================================================================================
-const LOVEY_TINT = [2.5, 0.85, 2.1];   // rose, on the shaggy light-fur material
+const LOVEY_TINT = [2.6, 0.72, 1.9];   // magenta-rose, on the shaggy light-fur material
 // Lovey is silent; the others speak for her
 const LOVEY_MEET = [
   ['MARIGOLD', 'She is alive... she is ALIVE! Lovey! Lovey, it is us. It is only us. You are safe now.'],
@@ -217,7 +217,7 @@ const Lovey = {
       const swing = this.swingT > 0 ? -2.5 * Math.sin(this.swingT / 0.6 * Math.PI) : sw * 0.3 * walk;
       tint(R.trs('lv_arm', MAT.furLight, this.shoulder[0], this.shoulder[1], this.shoulder[2], yaw, swing, -0.08, 1, 1, 1));
       // her yellow plush hand with a worn black patch on the palm
-      if (Sculpt.ready('lv_hand')) { const h = R.trs('lv_hand', MAT.furLight, this.shoulder[0], this.shoulder[1], this.shoulder[2], yaw, swing, -0.08, 1, 1, 1); if (h) { h.tint[0] = 2.3; h.tint[1] = 1.95; h.tint[2] = 0.45; } }
+      if (Sculpt.ready('lv_hand')) { const h = R.trs('lv_hand', MAT.furLight, this.shoulder[0], this.shoulder[1], this.shoulder[2], yaw, swing, -0.08, 1, 1, 1); if (h) { h.tint[0] = 2.2; h.tint[1] = 0.42; h.tint[2] = 0.48; } }
     }
   }
 };

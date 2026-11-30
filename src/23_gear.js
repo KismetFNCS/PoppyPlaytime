@@ -554,11 +554,16 @@ const Gear = {
     if (!it) return;
     if (basis) it.model.set(basis); else M4.compose(it.model, x, y, z, yaw, 0, 0, sc, sc, sc);
     for (const sx of [-1, 1]) {
-      V3.set(this.tmp, sx * 0.052, 0.035, -0.083); M4.transformPoint(this.tmp, it.model, this.tmp);
+      V3.set(this.tmp, sx * 0.056, 0.038, -0.088); M4.transformPoint(this.tmp, it.model, this.tmp);
       const g = R.push('sphere', MAT.screen, false);
       if (g) { g.model.set(it.model); g.model[12] = this.tmp[0]; g.model[13] = this.tmp[1]; g.model[14] = this.tmp[2];
-        for (let k = 0; k < 3; k++) { g.model[k] *= 0.034; g.model[4 + k] *= 0.034; g.model[8 + k] *= 0.012; }
-        g.tint[0] = 0.75; g.tint[1] = 0.8; g.tint[2] = 0.82; g.emis[0] = 0.05; g.emis[1] = 0.06; g.emis[2] = 0.06; }
+        for (let k = 0; k < 3; k++) { g.model[k] *= 0.041; g.model[4 + k] *= 0.041; g.model[8 + k] *= 0.014; }
+        g.tint[0] = 0.85; g.tint[1] = 0.88; g.tint[2] = 0.9; g.emis[0] = 0.09; g.emis[1] = 0.1; g.emis[2] = 0.11; }
+      // the dark reflection band across each fogged lens
+      V3.set(this.tmp, sx * 0.056, 0.034, -0.104); M4.transformPoint(this.tmp, it.model, this.tmp);
+      const band = R.push('box', MAT.rubber, false);
+      if (band) { band.model.set(it.model); band.model[12] = this.tmp[0]; band.model[13] = this.tmp[1]; band.model[14] = this.tmp[2];
+        for (let k = 0; k < 3; k++) { band.model[k] *= 0.07; band.model[4 + k] *= 0.012; band.model[8 + k] *= 0.004; } }
     }
   },
   // your GrabPack in the crate at the start: the pack with its cable drum, both hoses and both hands
