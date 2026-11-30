@@ -129,11 +129,6 @@ const Dressing = {
     c.fillStyle = gold; c.beginPath(); c.ellipse(22, 90, 34, 70, 0.2, 0, 7); c.fill();
     c.fillStyle = teal; c.beginPath(); c.ellipse(96, 30, 50, 34, -0.3, 0, 7); c.fill();
     c.fillStyle = rose; c.beginPath(); c.ellipse(18, 160, 30, 34, 0, 0, 7); c.fill();
-    // the hand-lettered warning, rose letters outlined in cream
-    c.textAlign = 'left'; c.lineJoin = 'round';
-    for (const [t, y, sz] of [['WATCH YOUR', 20, 13], ['TIME AROUND', 36, 12], ['CHERUBS!', 56, 18]]) {
-      c.font = 'bold ' + sz + 'px Impact, sans-serif'; c.lineWidth = 3; c.strokeStyle = cream; c.strokeText(t, 7, y); c.fillStyle = rose; c.fillText(t, 7, y);
-    }
     // the ruff: white pleats fanned round under the face
     c.save(); c.translate(70, 128);
     for (let k = 0; k < 14; k++) { const a = Math.PI * 0.15 + k / 13 * Math.PI * 0.95; c.fillStyle = k % 2 ? 'rgb(236,232,222)' : 'rgb(206,200,190)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 46, Math.sin(a) * 34); c.lineTo(Math.cos(a + 0.24) * 46, Math.sin(a + 0.24) * 34); c.closePath(); c.fill(); c.strokeStyle = ink; c.lineWidth = 0.8; c.stroke(); }
@@ -154,7 +149,7 @@ const Dressing = {
     c.fillStyle = rose; c.beginPath(); c.arc(47, 110, 2.5, 0, 7); c.arc(92, 106, 2.5, 0, 7); c.fill();
     c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(84, 84); c.lineTo(88, 92); c.lineTo(85, 97); c.stroke();
     // the striped jester hat flopping over, with a ball on the tip
-    c.save(); c.translate(64, 84); c.rotate(-0.5);
+    c.save(); c.translate(74, 86); c.rotate(0.55);
     const stripes = [rose, gold, teal, rose, gold];
     for (let i = 0; i < 5; i++) { c.fillStyle = stripes[i]; c.beginPath(); c.moveTo(-22 + i * 3, -i * 9); c.lineTo(22 - i * 3, -i * 9); c.lineTo(19 - i * 3, -(i + 1) * 9); c.lineTo(-19 + i * 3, -(i + 1) * 9); c.closePath(); c.fill(); c.strokeStyle = ink; c.lineWidth = 1; c.stroke(); }
     c.fillStyle = 'rgb(236,232,222)'; c.beginPath(); c.arc(0, -50, 6, 0, 7); c.fill(); c.stroke();
@@ -164,6 +159,11 @@ const Dressing = {
     c.fillStyle = gold; c.beginPath(); c.arc(101, 143, 4, 0, 7); c.arc(119, 143, 4, 0, 7); c.fill(); c.stroke();
     c.beginPath(); c.moveTo(110, 158); c.lineTo(110, 148); c.moveTo(110, 158); c.lineTo(117, 160); c.stroke();
     c.strokeStyle = rose; c.beginPath(); c.arc(110, 160, 7, 0.3, Math.PI - 0.3); c.stroke();
+    // the hand-lettered warning (drawn last, so it stays on top), rose letters outlined in cream
+    c.textAlign = 'left'; c.lineJoin = 'round';
+    for (const [t, y, sz] of [['WATCH YOUR', 20, 13], ['TIME AROUND', 36, 12], ['CHERUBS!', 56, 18]]) {
+      c.font = 'bold ' + sz + 'px Impact, sans-serif'; c.lineWidth = 3; c.strokeStyle = cream; c.strokeText(t, 7, y); c.fillStyle = rose; c.fillText(t, 7, y);
+    }
     // fading and speckled grime
     for (let k = 0; k < 420; k++) { c.fillStyle = 'rgba(40,34,30,' + (0.08 + Math.random() * 0.18) + ')'; c.fillRect(Math.random() * 128, Math.random() * 176, 1, 1); }
     c.fillStyle = 'rgba(230,220,200,0.12)'; c.fillRect(0, 0, 128, 176);
