@@ -15,8 +15,11 @@
 const SWAP_TIME = 0.6;
 const HAND_TYPES = [
   { id: 'ROSE', mat: MAT.handRose, tint: [0.6, 0.44, 0.44], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
-  { id: 'THUMPER', mat: MAT.copper, tint: [0.95, 0.8, 0.6], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes cherubs' },
-  { id: 'STITCHER', mat: MAT.steel, tint: [1.15, 1.15, 1.2], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
+  // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand):
+  //   THUMPER gold-orange with a little face screen and a round wrist socket; STITCHER purple and mechanical
+  //   with a rose circuit board on the back; CONDUIT glossy green; BELLOWS silver steel with a green gauge
+  { id: 'THUMPER', mat: MAT.porcelain, tint: [1.15, 0.72, 0.16], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes cherubs' },
+  { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.handRose, tint: [0.62, 0.48, 1.35], glow: [0.3, 0.1, 0.8], stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
   //   CONDUIT   copper coil hand: touch a live power node and it holds the charge for 20 s - fire it into a
@@ -24,8 +27,8 @@ const HAND_TYPES = [
   //   BELLOWS   pneumatic air-blast hand: shatters cracked panels and blows enemies back (catacomb alcove)
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
-  { id: 'CONDUIT', mat: MAT.copper, tint: [0.75, 0.95, 1.05], glow: null, stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
-  { id: 'BELLOWS', mat: MAT.steel, tint: [1.15, 1.0, 0.85], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
+  { id: 'CONDUIT', mat: MAT.porcelain, tint: [0.3, 0.9, 0.38], glow: [0.01, 0.12, 0.03], stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
+  { id: 'BELLOWS', mat: MAT.steel, tint: [1.7, 1.7, 1.78], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: [0.15, 0.02, 0.0], stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)

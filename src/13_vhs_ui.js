@@ -97,8 +97,8 @@ TAPES.push({
 
 // showcase footage on a tape: one of the hands, an item, or a creature, filmed on the R&D bench
 const SHOW_HANDS = {
-  ROSE: [214, 120, 132], THUMPER: [206, 156, 74], STITCHER: [188, 190, 198], LANTERN: [150, 110, 230], CONDUIT: [190, 120, 70],
-  BELLOWS: [170, 170, 160], ANCHOR: [140, 80, 60], SPRING: [150, 80, 220], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
+  ROSE: [214, 120, 132], THUMPER: [232, 160, 40], STITCHER: [130, 80, 180], LANTERN: [150, 110, 230], CONDUIT: [90, 200, 110],
+  BELLOWS: [190, 192, 198], ANCHOR: [140, 80, 60], SPRING: [150, 80, 220], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
 };
 function drawShowcase(c, x, y, w, h, what, t) {
   const [kind, id] = what.split(':');

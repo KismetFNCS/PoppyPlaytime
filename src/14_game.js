@@ -1207,10 +1207,49 @@ const Game = {
     const clamp = R.push('torus', MAT.copper, false);
     if (clamp) { ringMatrix(clamp.model, b, _g.c, 0.03); clamp.tint[3] = 0.08; if (h.tethered) { clamp.emis[0] = 0.1 * h.energized; clamp.emis[1] = 0.5 * h.energized; clamp.emis[2] = 0.7 * h.energized; } }
   },
+  // per-hand details in glove space (x across the hand, y out of the back of the hand, z toward the fingers)
+  handFittings(id, model, r, u, f, s, lift) {
+    const R = RenderQueue;
+    const put = (mesh, mat, lx, ly, lz, sx, sy, sz, col, emis) => {
+      V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, model, _g.e);
+      const q = R.push(mesh, mat, false);
+      if (!q) return null;
+      basisMatrix(q.model, _g.p2, r, u, f, sx * s, sy * s, sz * s);   // cylinders and rings lie flat on the back of the hand
+      if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; }
+      if (emis) { q.emis[0] = emis[0]; q.emis[1] = emis[1]; q.emis[2] = emis[2]; }
+      q.tint[3] = lift;
+      return q;
+    };
+    // (the back of the padded glove sits at about y 0.04)
+    if (id === 'THUMPER') {
+      // a little square face screen on the back of the hand (a smiley in dark LEDs) and a round socket by the wrist
+      put('box', MAT.rubber, 0, 0.043, 0.012, 0.036, 0.008, 0.032);
+      put('box', MAT.screen, 0, 0.0475, 0.012, 0.03, 0.002, 0.026, null, [1.1, 1.15, 1.0]);
+      for (const ex of [-0.007, 0.007]) put('box', MAT.rubber, ex, 0.049, 0.018, 0.004, 0.0012, 0.005);
+      put('box', MAT.rubber, 0, 0.049, 0.005, 0.014, 0.0012, 0.003);
+      put('cyl', MAT.rubber, 0, 0.041, -0.04, 0.022, 0.006, 0.022, [0.5, 0.5, 0.5]);
+      put('cyl', MAT.steel, 0, 0.045, -0.04, 0.014, 0.004, 0.014, [0.7, 0.7, 0.72]);
+    } else if (id === 'STITCHER') {
+      // a rose circuit board on the back: glowing traces and two chips
+      put('box', MAT.rubber, 0, 0.042, 0.0, 0.044, 0.004, 0.056, [0.45, 0.32, 0.55]);
+      for (const [x, z, w, d] of [[-0.013, 0.0, 0.0025, 0.044], [0.0, 0.011, 0.0025, 0.032], [0.013, -0.004, 0.0025, 0.04], [0.0, -0.017, 0.028, 0.0025], [0.006, 0.02, 0.015, 0.0025]]) put('box', MAT.screen, x, 0.0448, z, w, 0.0012, d, null, [1.8, 0.3, 0.8]);
+      for (const [x, z] of [[-0.008, 0.014], [0.008, -0.013]]) put('box', MAT.steel, x, 0.0455, z, 0.009, 0.003, 0.009);
+    } else if (id === 'BELLOWS') {
+      // a round pressure gauge on the back: brass rim, white face, a green arc and a red needle
+      put('cyl', MAT.copper, 0, 0.043, 0.0, 0.026, 0.004, 0.026, [1.4, 1.05, 0.45]);
+      put('cyl', MAT.porcelain, 0, 0.0478, 0.0, 0.021, 0.001, 0.021, [1.35, 1.35, 1.3]);
+      for (let k = 0; k < 5; k++) { const a = -0.9 + k * 0.45; put('box', MAT.screen, Math.sin(a) * 0.015, 0.0494, Math.cos(a) * 0.015, 0.0045, 0.001, 0.0025, null, [0.2, 2.0, 0.3]); }
+      const a = -0.6 + 0.3 * Math.sin(Game.time * 2);
+      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.05, Math.cos(a) * 0.007, 0.0018, 0.001, 0.015, [1.8, 0.1, 0.1]);
+    } else if (id === 'CONDUIT') {
+      // glossy green with a faint inner glow along the back of the fingers
+      for (const x of [-0.034, -0.012, 0.01, 0.031]) put('box', MAT.screen, x, 0.03, 0.085, 0.004, 0.002, 0.03, null, [0.1, 0.9, 0.22]);
+    }
+  },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel) {
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.handTeal : HT.mat;
     // withered, grimy gloves: darker than new
-    const tr = side === 0 ? 0.38 : HT.tint[0], tg = side === 0 ? 0.5 : HT.tint[1], tb = side === 0 ? 1.0 : HT.tint[2];   // the left hand: a worn, dirty blue
+    const tr = side === 0 ? 0.3 : HT.tint[0], tg = side === 0 ? 0.46 : HT.tint[1], tb = side === 0 ? 1.2 : HT.tint[2];   // the left hand: always a worn, plain blue
     // right-handed basis (r = up x f) so back-face culling keeps the outside of the glove
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
@@ -1245,6 +1284,8 @@ const Game = {
           disp(-0.0555, 0.042, -0.055, 0.002, 0.016, 0.012, ready);
           disp(-0.0555, 0.018, -0.055, 0.002, 0.008, 0.008, ready * (0.6 + 0.4 * Math.sin(Game.time * 6)));
         }
+        // the hand-specific fittings on the back of the right glove
+        if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift);
         // a charged CONDUIT glows cyan, flickering as the charge runs down
         if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.15 * p; it.emis[1] += 0.9 * p; it.emis[2] += 1.3 * p; }
       }
