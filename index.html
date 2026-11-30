@@ -12189,7 +12189,7 @@ const Cast = {
     const dx = this.local[0] / reach * e, dy = -(1 - e) + this.local[1] / reach * e, dz = this.local[2] / reach * e;
     const dl = Math.hypot(dx, dy, dz) || 1;
     V3.set(st.dir, dx / dl, dy / dl, dz / dl);
-    const below = 0.78 * S * (1 - e) + reach * e, LEN = 1.95 * S;
+    const below = 0.6 * S * (1 - e) + reach * e, LEN = 1.4 * S;
     V3.set(st.tip, st.paw[0] + st.dir[0] * below, st.paw[1] + st.dir[1] * below, st.paw[2] + st.dir[2] * below);
     V3.set(st.top, st.tip[0] - st.dir[0] * LEN, st.tip[1] - st.dir[1] * LEN, st.tip[2] - st.dir[2] * LEN);
   },
@@ -12244,7 +12244,7 @@ const Cast = {
     const bob = Math.sin(Game.time * 1.6) * 0.012 + Math.abs(Math.sin(P.phase)) * 0.045 * P.walk;
     const waddle = Math.sin(P.phase) * 0.11 * P.walk;
     this.pt(a, p, yaw, 0, bob * S, 0);
-    let it = R.push('th_body', MAT.burnt);
+    let it = R.push('th_body', MAT.furTan);
     if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.06 * P.walk, waddle, S, S, S);
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
     const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0;
@@ -12262,7 +12262,7 @@ const Cast = {
       V3.set(this.local, b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       const k = 1 / 0.9;
       b[0] = a[0] + this.local[0] * k; b[1] = a[1] + this.local[1] * k; b[2] = a[2] + this.local[2] * k;
-      it = R.push('th_arm', MAT.burnt);
+      it = R.push('th_arm', MAT.furTan);
       if (it) M4.segment(it.model, a, b, S * 0.85);
     }
     if (inHand) {
@@ -12276,8 +12276,8 @@ const Cast = {
       // on his back: the baseball over his right shoulder, the plug down by his left hip, held by two
       // leather loops on a strap
       const top = this.staffTop || (this.staffTop = V3.create()), tip = this.staffTip || (this.staffTip = V3.create());
-      this.pt(top, p, yaw, 0.34 * S, (1.92 + bob) * S, 0.26 * S);
-      this.pt(tip, p, yaw, -0.3 * S, (0.42 + bob) * S, 0.27 * S);
+      this.pt(top, p, yaw, 0.3 * S, (1.6 + bob) * S, 0.47 * S);
+      this.pt(tip, p, yaw, -0.2 * S, (0.68 + bob) * S, 0.43 * S);
       this.drawStaff(top, tip, S);
       for (const t of [0.3, 0.68]) {
         V3.lerp(a, top, tip, t); V3.sub(b, tip, top); V3.normalize(b, b);
@@ -12293,25 +12293,26 @@ const Cast = {
     const mesh = P.talking && Sculpt.ready('th_head_talk') ? 'th_head_talk' : 'th_head_smile';
     this.pt(a, p, yaw, 0.04 * S, (1.71 + bob) * S, -0.02 * S);
     M4.compose(this.m, a[0], a[1], a[2], hy, 0.06, -0.14 + Math.sin(Game.time * 1.1) * 0.03, S * 1.08, S, S);
-    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.burnt) : null;
+    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null;
     if (it) it.model.set(this.m);
-    // a realistic glass eye: white ball, a violet iris (no glow), a dark pupil and a glint
+    // his glass eye (on the open side, opposite the patch): a big cream eyeball bulging out of the socket, a
+    // bright violet four-petal flower button for an iris with a darker centre, and a glint
     const TL = (x, y, z) => { V3.set(this.local, x, y, z); return M4.transformPoint(b, this.m, this.local); };
-    TL(0.12, 0.06, -0.255);
-    R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.055, 0.055, 0.04, false);
-    // a big violet iris sitting proud of the eyeball, with a darker violet flower-shaped pupil
-    TL(0.12, 0.06, -0.293);
-    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.037, 0.037, 0.008, false);
-    if (it) { it.tint[0] = 0.75; it.tint[1] = 0.25; it.tint[2] = 1.35; }
+    const EX = -0.12;
+    TL(EX, 0.07, -0.275);
+    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.062, 0.062, 0.042, false);
+    if (it) { it.tint[0] = 1.15; it.tint[1] = 1.1; it.tint[2] = 0.95; }
     for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI / 2 + 0.4; TL(0.12 + Math.cos(a) * 0.008, 0.06 + Math.sin(a) * 0.008, -0.3);
-      const pe = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.009, 0.009, 0.003, false); if (pe) { pe.tint[0] = 0.32; pe.tint[1] = 0.06; pe.tint[2] = 0.55; }
+      const a = k * Math.PI / 2 + 0.3; TL(EX + Math.cos(a) * 0.017, 0.07 + Math.sin(a) * 0.017, -0.321);
+      const pe = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.019, 0.019, 0.008, false);
+      if (pe) { pe.tint[0] = 0.85; pe.tint[1] = 0.12; pe.tint[2] = 1.6; pe.emis[0] = 0.18; pe.emis[1] = 0.02; pe.emis[2] = 0.35; }
     }
-    TL(0.12, 0.06, -0.302);
-    R.trs('sphereLow', MAT.rubber, b[0], b[1], b[2], hy, 0, 0, 0.006, 0.006, 0.003, false);
-    TL(0.106, 0.077, -0.304);
-    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], 0, 0, 0, 0.006, 0.006, 0.003, false);
-    if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
+    TL(EX, 0.07, -0.33);
+    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.011, 0.011, 0.005, false);
+    if (it) { it.tint[0] = 0.4; it.tint[1] = 0.05; it.tint[2] = 0.7; }
+    TL(EX - 0.026, 0.098, -0.322);
+    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], 0, 0, 0, 0.007, 0.007, 0.004, false);
+    if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.7; }
   }
 };
 const _cast = {
@@ -12956,76 +12957,80 @@ function sculptFlareGun(mirror) {
 // Mister Thimble's head. open=false: a gentle closed, stitched smile; open=true: the same smile parted
 // into a friendly open mouth (warm lining, small rounded teeth, a tongue) used while he speaks.
 function sculptThimbleHead(open) {
-  const F = MAT.burnt, R = MAT.lining, W = MAT.furLight, D = MAT.rubber, C = MAT.copper, T = MAT.porcelain, n = [
-    { t: 'ell', c: [0, 0, 0], r: [0.34, 0.3, 0.3], m: F, n: [0.014, 9] },
-    { t: 'sph', c: [-0.17, -0.06, -0.17], r: 0.11, m: F, k: 0.08 },
-    { t: 'sph', c: [0.17, -0.06, -0.17], r: 0.11, m: F, k: 0.08 },
-    { t: 'ell', c: [0, -0.1, -0.235], r: [0.2, 0.14, 0.13], m: W, k: 0.07, n: [0.006, 26] },
-    { t: 'ell', c: [0, -0.02, -0.36], r: [0.055, 0.04, 0.034], m: D, k: 0.015 },
-    { t: 'sph', c: [0.12, 0.06, -0.29], r: 0.052, op: 's', k: 0.015, sm: D },
-    // a thick pad of black bandage over the other eye
-    { t: 'ell', c: [-0.13, 0.075, -0.275], r: [0.085, 0.07, 0.035], rot: [0.35, 0, 0.3], m: D, k: 0.02, n: [0.004, 70] }
+  // after the Giblet reference: a wide, rust-orange burlap head with big bulging cheeks, huge side ears (pink
+  // felt inside, red fur tufts and yellow stitches round the rims), a red tuft on top and bushy red brows, a round
+  // grey leather eyepatch with white stitching on a strap (over the eye on his +x side), a big glassy eye on
+  // the other side (the violet flower iris is drawn on top), a screw in his cheek, and an enormous grin full of
+  // chunky dirty-yellow square teeth. Patched, cross-stitched in yellow, with worn holes.
+  const F = MAT.furTan, R = MAT.lining, D = MAT.rubber, Y = MAT.paint, P = MAT.handRose, T = MAT.porcelain, G = MAT.vest, n = [
+    { t: 'ell', c: [0, 0.02, 0], r: [0.36, 0.3, 0.3], m: F, n: [0.012, 9] },
+    { t: 'sph', c: [-0.18, -0.08, -0.17], r: 0.14, m: F, k: 0.09 },
+    { t: 'sph', c: [0.18, -0.08, -0.17], r: 0.14, m: F, k: 0.09 },
+    { t: 'ell', c: [0, -0.12, -0.22], r: [0.25, 0.15, 0.15], m: F, k: 0.08, n: [0.008, 20] },
+    // the eye socket for the glass eye (on the -x side)
+    { t: 'sph', c: [-0.12, 0.07, -0.29], r: 0.06, op: 's', k: 0.015, sm: D },
+    // the eyepatch: a round grey leather disc on the +x side
+    { t: 'cyl', c: [0.135, 0.07, -0.285], r: 0.098, h: 0.012, rot: [0.35, Math.PI / 2, 0], rr: 0.008, m: G, k: 0.012, n: [0.002, 80] }
   ];
-  // the bandage wraps diagonally round the whole head: low over the left eye, up over the top on the right
+  // white stitching round the patch's rim, and its strap running up over the brow and round the head
+  for (let i = 0; i < 14; i++) {
+    const a = i / 14 * Math.PI * 2, cx = 0.135 + Math.cos(a) * 0.082 * 0.94, cy = 0.07 + Math.sin(a) * 0.082, cz = -0.302 - Math.cos(a) * 0.03;
+    n.push({ t: 'cap', a: [cx - Math.sin(a) * 0.009, cy + Math.cos(a) * 0.009, cz], b: [cx + Math.sin(a) * 0.009, cy - Math.cos(a) * 0.009, cz], r: 0.004, m: T });
+  }
   {
     const pts = [];
-    for (let i = 0; i <= 18; i++) {
-      const a = -Math.PI + i / 18 * Math.PI * 2;
-      const y = 0.27 - 0.22 * Math.cos(a + 2.3), k = Math.sqrt(Math.max(0.04, 1 - (y / 0.31) ** 2));
-      pts.push([Math.cos(a) * 0.355 * k, y, Math.sin(a) * 0.315 * k]);
+    for (let i = 0; i <= 16; i++) {
+      const a = -Math.PI / 2 + i / 16 * Math.PI * 2;
+      const y = 0.17 + 0.09 * Math.sin(a + 0.9), k = Math.sqrt(Math.max(0.05, 1 - (y / 0.32) ** 2));
+      pts.push([Math.cos(a) * 0.365 * k, y, Math.sin(a) * 0.31 * k]);
     }
-    for (let i = 0; i < pts.length - 1; i++) n.push({ t: 'cap', a: pts[i], b: pts[i + 1], r: 0.032, m: D, k: 0.012, n: [0.003, 60] });
-    n.push({ t: 'cap', a: [-0.2, 0.1, 0.24], b: [-0.26, -0.12, 0.3], r: 0.022, r2: 0.012, m: D, k: 0.01 });
+    for (let i = 0; i < pts.length - 1; i++) n.push({ t: 'cap', a: pts[i], b: pts[i + 1], r: 0.014, m: D, k: 0.005 });
   }
-  // a scruffy tuft of reddish hair sprouting from the top of the head
+  // bushy red brows and the red tuft on top
+  n.push({ t: 'cap', a: [-0.2, 0.15, -0.25], b: [-0.05, 0.17, -0.29], r: 0.03, r2: 0.022, m: R, k: 0.02, n: [0.01, 40] });
+  n.push({ t: 'cap', a: [0.06, 0.19, -0.27], b: [0.22, 0.2, -0.22], r: 0.028, r2: 0.02, m: R, k: 0.02, n: [0.01, 40] });
   for (let i = 0; i < 9; i++) {
-    const a = i * 2.4, l = 0.13 + (i % 3) * 0.05;
-    n.push({ t: 'cap', a: [0.02 + Math.cos(a) * 0.03, 0.27, 0.03 + Math.sin(a) * 0.03], b: [0.02 + Math.cos(a) * 0.09, 0.27 + l, 0.06 + Math.sin(a) * 0.07], r: 0.026, r2: 0.006, m: MAT.lining, k: 0.012, n: [0.006, 60] });
+    const a = i * 2.4, l = 0.14 + (i % 3) * 0.06;
+    n.push({ t: 'cap', a: [Math.cos(a) * 0.03, 0.28, 0.02 + Math.sin(a) * 0.03], b: [Math.cos(a) * 0.1, 0.28 + l, 0.05 + Math.sin(a) * 0.08], r: 0.026, r2: 0.006, m: R, k: 0.012, n: [0.006, 60] });
   }
-  // the smile follows the muzzle surface, corners lifting gently
-  const arc = k => {
-    const a = k * 0.17;
-    return [Math.sin(a) * 0.15, -0.14 + a * a * 0.11, -0.345 + (1 - Math.cos(a)) * 0.2, a];
-  };
-  if (!open) {
-    // a soft groove with a dark thread sewn along it, little dimples at the corners
-    for (let k = -4; k <= 4; k++) {
-      const [x, y, z] = arc(k);
-      n.push({ t: 'sph', c: [x, y, z], r: 0.017, op: 's', k: 0.008, sm: D });
-      if (k < 4) {
-        const [x2, y2, z2] = arc(k + 1);
-        n.push({ t: 'cap', a: [x, y, z + 0.006], b: [x2, y2, z2 + 0.006], r: 0.0075, m: D, k: 0.003 });
-      }
-      if (k % 2 === 0) n.push({ t: 'cap', a: [x, y + 0.026, z - 0.004], b: [x, y - 0.026, z - 0.004], r: 0.005, m: D, k: 0.002 });
-    }
-    for (const sx of [-1, 1]) {
-      const [x, y, z] = arc(sx * 4.6);
-      n.push({ t: 'sph', c: [x, y + 0.012, z], r: 0.014, op: 's', k: 0.01, sm: D });
-    }
-  } else {
-    for (let k = -3; k <= 3; k++) {
-      const [x, y, z] = arc(k);
-      const depth = 1 - Math.abs(k) / 4;
-      n.push({ t: 'ell', c: [x, y - 0.012 * depth, z + 0.01], r: [0.04, 0.012 + 0.03 * depth, 0.06], op: 's', k: 0.014, sm: R });
-    }
-    for (let k = -2; k <= 2; k++) {
-      const [x, y, z, a] = arc(k);
-      n.push({ t: 'box', c: [x, y + 0.005, z + 0.02], h: [0.015, 0.012, 0.01], rr: 0.006, rot: [a, 0, 0], m: T, k: 0.003 });
-    }
-    n.push({ t: 'ell', c: [0, -0.175, -0.3], r: [0.06, 0.02, 0.04], m: R, k: 0.01 });
+  // the screw in his cheek, under the glass eye
+  n.push({ t: 'cyl', c: [-0.06, -0.01, -0.33], r: 0.016, h: 0.006, rot: [0.3, Math.PI / 2, 0], m: MAT.steel, k: 0.003 });
+  n.push({ t: 'box', c: [-0.06, -0.01, -0.338], h: [0.013, 0.003, 0.004], rot: [0, 0, 0.6], op: 's', sm: D });
+  // the grin: a huge crescent from cheek to cheek, wider when he talks
+  const arc = k => { const a = k * 0.2; return [Math.sin(a) * 0.23, -0.13 + a * a * 0.1, -0.35 + (1 - Math.cos(a)) * 0.26, a]; };
+  const open1 = open ? 1.35 : 1;
+  for (let k = -4; k <= 4; k++) {
+    const [x, y, z] = arc(k), depth = 1 - Math.abs(k) / 5;
+    n.push({ t: 'ell', c: [x, y - 0.01 * depth, z + 0.02], r: [0.045, (0.02 + 0.045 * depth) * open1, 0.07], op: 's', k: 0.012, sm: D });
   }
-  // right ear stands up, left ear droops; soft rounded rims
-  n.push({ t: 'ell', c: [0.24, 0.3, 0.02], r: [0.1, 0.14, 0.06], rot: [0, 0, -0.25], m: F, k: 0.05, n: [0.006, 45] });
-  n.push({ t: 'ell', c: [0.245, 0.31, -0.035], r: [0.065, 0.095, 0.03], rot: [0, 0, -0.25], op: 's', k: 0.02, sm: W });
-  n.push({ t: 'ell', c: [-0.34, 0.16, 0.02], r: [0.14, 0.085, 0.06], rot: [0, 0, 0.55], m: F, k: 0.05, n: [0.006, 45] });
-  n.push({ t: 'ell', c: [-0.345, 0.155, -0.035], r: [0.095, 0.055, 0.03], rot: [0, 0, 0.55], op: 's', k: 0.02, sm: W });
-  n.push({ t: 'box', c: [0.13, 0.21, -0.2], h: [0.06, 0.05, 0.012], rr: 0.012, rot: [-0.9, -0.3, -0.3], m: MAT.clothWine, k: 0.006 });
-  const X = (cx, cy, cz, sz, m) => {
-    n.push({ t: 'cap', a: [cx - sz, cy - sz, cz], b: [cx + sz, cy + sz, cz], r: 0.0045, m, k: 0.002 });
-    n.push({ t: 'cap', a: [cx - sz, cy + sz, cz], b: [cx + sz, cy - sz, cz], r: 0.0045, m, k: 0.002 });
-  };
-  for (let i = 0; i < 5; i++) X(-0.2 + i * 0.1, 0.27 - Math.abs(i - 2) * 0.03, -0.17 + Math.abs(i - 2) * 0.04, 0.012, i % 2 ? MAT.paint : R);
-  return SDF.mesh(n, [-0.52, -0.36, -0.42], [0.42, 0.62, 0.4], 80);
+  // chunky dirty-yellow square teeth, uneven and gappy: a top row and a bottom row
+  for (let k = -3; k <= 3; k++) {
+    const [x, y, z, a] = arc(k + (k % 2 ? 0.1 : 0)), depth = 1 - Math.abs(k) / 5;
+    if (k !== 2) n.push({ t: 'box', c: [x, y + 0.035 * depth * open1 - 0.006, z + 0.012], h: [0.021, 0.019 + (k % 3 === 0 ? 0.005 : 0), 0.012], rr: 0.004, rot: [0, a * 0.8, 0], m: Y, k: 0.002 });
+    if (k > -3 && k < 3 && k !== -1) n.push({ t: 'box', c: [x + 0.01, y - 0.04 * depth * open1 + 0.006, z + 0.012], h: [0.02, 0.016, 0.012], rr: 0.004, rot: [0, a * 0.8, 0], m: Y, k: 0.002 });
+  }
+  // stitched lips: yellow stitches along the top and bottom of the grin
+  for (let k = -4; k <= 4; k += 2) { const [x, y, z] = arc(k), d = 1 - Math.abs(k) / 5; n.push({ t: 'cap', a: [x, y + 0.06 * d * open1 + 0.012, z - 0.012], b: [x, y + 0.06 * d * open1 - 0.01, z - 0.012], r: 0.005, m: Y }); n.push({ t: 'cap', a: [x, y - 0.065 * d * open1 - 0.012, z - 0.01], b: [x, y - 0.065 * d * open1 + 0.01, z - 0.01], r: 0.005, m: Y }); }
+  // big ears out to the sides: the +x one sticking straight out, the -x one up and out; pink felt inside,
+  // red fur tufts and yellow stitches round the rims
+  for (const [cx, cy, rz, rx, ry] of [[0.44, 0.14, -0.12, 0.2, 0.12], [-0.38, 0.32, 0.65, 0.18, 0.12]]) {
+    const sx = Math.sign(cx);
+    n.push({ t: 'ell', c: [cx, cy, 0.02], r: [rx, ry, 0.05], rot: [0, 0, rz], m: F, k: 0.06, n: [0.008, 30] });
+    n.push({ t: 'ell', c: [cx + sx * 0.01, cy, -0.022], r: [rx * 0.72, ry * 0.68, 0.022], rot: [0, 0, rz], m: P, k: 0.012, n: [0.004, 40] });
+    for (let i = 0; i < 7; i++) {
+      const a = i / 7 * Math.PI * 2, ex = cx + Math.cos(a) * rx * 0.95 * Math.cos(rz) - Math.sin(a) * ry * 0.95 * Math.sin(rz), ey = cy + Math.cos(a) * rx * 0.95 * Math.sin(rz) + Math.sin(a) * ry * 0.95 * Math.cos(rz);
+      if (i % 2) n.push({ t: 'cap', a: [ex, ey, 0.0], b: [ex + Math.cos(a) * 0.05, ey + Math.sin(a) * 0.05, 0.01], r: 0.016, r2: 0.004, m: R, k: 0.006, n: [0.006, 60] });
+      else n.push({ t: 'cap', a: [ex - Math.sin(a) * 0.012, ey + Math.cos(a) * 0.012, -0.03], b: [ex + Math.sin(a) * 0.012, ey - Math.cos(a) * 0.012, -0.03], r: 0.005, m: Y });
+    }
+  }
+  // yellow cross-stitches over the seams, a sewn-on patch, and worn holes
+  const X = (cx, cy, cz, sz) => { n.push({ t: 'cap', a: [cx - sz, cy - sz, cz], b: [cx + sz, cy + sz, cz], r: 0.0045, m: Y, k: 0.002 }); n.push({ t: 'cap', a: [cx - sz, cy + sz, cz], b: [cx + sz, cy - sz, cz], r: 0.0045, m: Y, k: 0.002 }); };
+  for (let i = 0; i < 6; i++) X(-0.24 + i * 0.095, 0.27 - Math.abs(i - 2.5) * 0.03, -0.15 + Math.abs(i - 2.5) * 0.035, 0.012);
+  for (let i = 0; i < 4; i++) X(0.3 - i * 0.02, -0.02 - i * 0.06, -0.2 - i * 0.02, 0.011);
+  for (let i = 0; i < 3; i++) X(-0.31 + i * 0.02, -0.06 - i * 0.06, -0.19 - i * 0.02, 0.011);
+  n.push({ t: 'box', c: [0.02, 0.24, -0.22], h: [0.055, 0.045, 0.01], rr: 0.01, rot: [-0.9, 0.1, 0.2], m: MAT.clothWine, k: 0.006 });
+  for (const [x, y, z] of [[0.22, -0.16, -0.24], [-0.26, 0.04, -0.22], [0.12, 0.25, -0.18]]) n.push({ t: 'sph', c: [x, y, z], r: 0.016, op: 's', k: 0.004, sm: D });
+  return SDF.mesh(n, [-0.62, -0.38, -0.44], [0.68, 0.66, 0.4], 84);
 }
 
 // Battered harlequin top hat nodes (base at y 0); sewn onto the crown of the Spoolwright's hood (sp_hood)
@@ -13579,7 +13584,7 @@ const SCULPTS = {
   // Mister Thimble (ally): soft, round, well-loved plush bear in auburn/chestnut fur, a slate vest with
   // brass buttons, a pale belly, sewn-on patches and cross-stitched seams, chubby legs and bean-toed feet
   th_body: () => {
-    const F = MAT.burnt, R = MAT.lining, W = MAT.furLight, D = MAT.rubber, V = MAT.vest, n = [
+    const F = MAT.furTan, R = MAT.lining, W = MAT.furTan, D = MAT.rubber, V = MAT.clothGreen, n = [
       { t: 'ell', c: [0, 1.0, 0], r: [0.41, 0.5, 0.34], m: F, n: [0.018, 9] },
       { t: 'ell', c: [0, 0.92, -0.17], r: [0.27, 0.32, 0.16], m: W, k: 0.08, n: [0.008, 30] },
       { t: 'ell', c: [0, 1.08, 0], r: [0.43, 0.41, 0.36], m: V, k: 0.01, n: [0.006, 30] },
@@ -13604,17 +13609,45 @@ const SCULPTS = {
     for (const sx of [-1, 1]) {
       n.push({ t: 'ell', c: [sx * 0.2, 0.62, 0], r: [0.19, 0.2, 0.19], m: F, k: 0.1, n: [0.012, 10] });
       n.push({ t: 'cap', a: [sx * 0.21, 0.5, 0], b: [sx * 0.23, 0.18, -0.02], r: 0.155, r2: 0.14, m: F, k: 0.08, n: [0.012, 10] });
-      n.push({ t: 'ell', c: [sx * 0.24, 0.1, -0.1], r: [0.16, 0.11, 0.23], m: F, k: 0.07 });
-      n.push({ t: 'ell', c: [sx * 0.24, 0.11, -0.31], r: [0.11, 0.075, 0.03], m: W, k: 0.02 });
-      for (const t of [-1, 0, 1]) n.push({ t: 'sph', c: [sx * 0.24 + t * 0.055, 0.15, -0.325], r: 0.03, m: W, k: 0.01 });
+      n.push({ t: 'ell', c: [sx * 0.24, 0.1, -0.1], r: [0.17, 0.11, 0.24], m: MAT.burnt, k: 0.07, n: [0.005, 30] });
+      for (const t of [-1, 0, 1]) n.push({ t: 'cap', a: [sx * 0.24 + t * 0.055, 0.2, -0.24], b: [sx * 0.24 + t * 0.055, 0.12, -0.33], r: 0.005, m: MAT.paint });
       n.push({ t: 'cap', a: [sx * 0.4, 0.55, -0.02], b: [sx * 0.42, 0.68, -0.02], r: 0.004, m: MAT.paint, k: 0.002 });
     }
-    // a wine bow tie at his collar, a vest pocket with a folded rag, a little round tail and a stitched belly button
-    n.push({ t: 'sph', c: [0, 1.46, -0.3], r: 0.035, m: MAT.clothWine, k: 0.006 });
-    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.065, 1.46, -0.3], r: [0.055, 0.04, 0.02], rot: [0, 0, sx * 0.25], m: MAT.clothWine, k: 0.008, n: [0.003, 60] });
+    // grey stripes running down the green vest
+    for (let i = -3; i <= 3; i++) {
+      const x = i * 0.1 + (i > 0 ? 0.03 : i < 0 ? -0.03 : 0);
+      if (Math.abs(x) < 0.08) continue;
+      for (let j = 0; j < 6; j++) {
+        const y0 = 0.75 + j * 0.12, y1 = y0 + 0.12;
+        const z0 = -0.362 * Math.sqrt(Math.max(0.02, 1 - (x / 0.43) ** 2 - ((y0 - 1.08) / 0.41) ** 2)), z1 = -0.362 * Math.sqrt(Math.max(0.02, 1 - (x / 0.43) ** 2 - ((y1 - 1.08) / 0.41) ** 2));
+        n.push({ t: 'cap', a: [x, y0, z0], b: [x, y1, z1], r: 0.008, m: MAT.vest, k: 0.002 });
+      }
+    }
+    // a dark grey neckerchief knotted at the collar, with red fur tufts poking out round the neck
+    n.push({ t: 'tor', c: [0, 1.5, -0.02], R: 0.2, r: 0.04, m: MAT.vest, k: 0.02, n: [0.004, 40] });
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; n.push({ t: 'cap', a: [Math.cos(a) * 0.2, 1.52, Math.sin(a) * 0.2], b: [Math.cos(a) * 0.27, 1.5, Math.sin(a) * 0.26], r: 0.025, r2: 0.006, m: R, k: 0.008 }); }
+    // the satchel strap: a worn leather belt from the +x shoulder down across the chest to the -x hip, a big
+    // gold coin badge with a smiley face pinned on it, and a brown leather satchel hanging at the hip
+    for (let i = 0; i < 8; i++) {
+      const t0 = i / 8, t1 = (i + 1) / 8, P0 = [0.3 - t0 * 0.7, 1.46 - t0 * 0.7], P1 = [0.3 - t1 * 0.7, 1.46 - t1 * 0.7];
+      const zf = (x, y) => -0.375 * Math.sqrt(Math.max(0.05, 1 - (x / 0.45) ** 2 - ((y - 1.08) / 0.43) ** 2));
+      n.push({ t: 'cap', a: [P0[0], P0[1], zf(P0[0], P0[1])], b: [P1[0], P1[1], zf(P1[0], P1[1])], r: 0.028, m: MAT.burnt, k: 0.006 });
+    }
+    n.push({ t: 'cyl', c: [0.13, 1.28, -0.37], r: 0.06, h: 0.014, rot: [0.25, Math.PI / 2, 0], m: MAT.copper, k: 0.004 });
+    for (const ex of [-0.018, 0.018]) n.push({ t: 'sph', c: [0.13 + ex, 1.295, -0.385], r: 0.008, m: D });
+    n.push({ t: 'tor', c: [0.13, 1.272, -0.384], R: 0.022, r: 0.005, rot: [0, Math.PI / 2, 0], m: D });
+    n.push({ t: 'box', c: [-0.43, 0.8, -0.02], h: [0.06, 0.13, 0.16], rr: 0.035, m: MAT.burnt, k: 0.02, n: [0.004, 40] });
+    n.push({ t: 'box', c: [-0.45, 0.88, -0.02], h: [0.05, 0.06, 0.165], rr: 0.03, m: MAT.burnt, k: 0.01 });
+    n.push({ t: 'box', c: [-0.5, 0.82, -0.02], h: [0.008, 0.02, 0.025], m: MAT.copper, k: 0.002 });
+    n.push({ t: 'cap', a: [-0.38, 0.92, -0.12], b: [-0.42, 1.2, 0.18], r: 0.024, m: MAT.burnt, k: 0.006 });
     n.push({ t: 'box', c: [-0.2, 1.2, -0.33], h: [0.065, 0.05, 0.012], rr: 0.008, rot: [0.25, -0.3, 0], m: V, k: 0.006 });
     n.push({ t: 'box', c: [-0.2, 1.255, -0.33], h: [0.04, 0.02, 0.01], rr: 0.005, rot: [0.25, -0.3, 0.2], m: MAT.lining, k: 0.003 });
     n.push({ t: 'sph', c: [0, 0.78, 0.33], r: 0.09, m: F, k: 0.04, n: [0.012, 12] });
+    for (const [x, y, z] of [[0.3, 0.5, -0.12], [-0.28, 0.42, -0.14], [0.22, 0.25, -0.17], [-0.2, 0.2, -0.16], [0.36, 1.2, 0.2], [-0.35, 1.0, 0.24]]) {
+      n.push({ t: 'cap', a: [x - 0.014, y - 0.014, z], b: [x + 0.014, y + 0.014, z], r: 0.005, m: MAT.paint, k: 0.002 });
+      n.push({ t: 'cap', a: [x - 0.014, y + 0.014, z], b: [x + 0.014, y - 0.014, z], r: 0.005, m: MAT.paint, k: 0.002 });
+    }
+    for (const [x, y, z] of [[0.33, 0.62, -0.1], [-0.12, 0.3, -0.18]]) n.push({ t: 'sph', c: [x, y, z], r: 0.022, op: 's', k: 0.006, sm: D });
     n.push({ t: 'cap', a: [-0.02, 0.86, -0.33], b: [0.02, 0.9, -0.33], r: 0.005, m: MAT.paint }); n.push({ t: 'cap', a: [0.02, 0.86, -0.33], b: [-0.02, 0.9, -0.33], r: 0.005, m: MAT.paint });
     return SDF.mesh(n, [-0.62, -0.05, -0.62], [0.62, 1.62, 0.52], 88);
   },
@@ -13623,7 +13656,7 @@ const SCULPTS = {
   // Mister Thimble's arm: soft fur sleeve, round paw with a pale pad
   th_arm: () => {
     const n = [
-      { t: 'cap', a: [0, 0.04, 0], b: [0, 0.78, 0], r: 0.125, r2: 0.105, m: MAT.burnt, n: [0.012, 12] },
+      { t: 'cap', a: [0, 0.04, 0], b: [0, 0.78, 0], r: 0.125, r2: 0.105, m: MAT.furTan, n: [0.012, 12] },
       // a patched, mismatched work glove: grey-green palm, mustard, maroon and teal patches, stitched fingers
       { t: 'ell', c: [0, 0.9, -0.01], r: [0.15, 0.14, 0.12], m: MAT.vest, k: 0.06, n: [0.004, 40] },
       { t: 'tor', c: [0, 0.78, 0], R: 0.12, r: 0.03, m: MAT.paint, k: 0.02 },
@@ -13658,74 +13691,77 @@ const SCULPTS = {
     ];
     return SDF.mesh(n, [-0.35, -0.4, -0.35], [0.35, 0.55, 0.6], 52);
   },
-  // CHERUB CHEEKS ---------------------------------------------------------------------------------------
-  // head (head centre at origin, facing -z): a big round vinyl baby head with puffy cheeks, a little nose,
-  // shallow eye sockets, a round "O" mouth bored straight through, and a hole in the soft spot for the stem
+  // CHERUB (our fan design) -----------------------------------------------------------------------------
+  // head (head centre at origin, facing -z): a pale, cracked mask of a face with two black HEART-shaped eye
+  // holes, a huge black grin from cheek to cheek and a red tongue lolling out over the lower lip
   cherub_head: () => {
     const M = -1, D = MAT.rubber, n = [
-      { t: 'ell', c: [0, 0, 0], r: [0.2, 0.2, 0.19], m: M, n: [0.002, 30] },
-      { t: 'sph', c: [-0.09, -0.065, -0.125], r: 0.07, m: M, k: 0.05 },
-      { t: 'sph', c: [0.09, -0.065, -0.125], r: 0.07, m: M, k: 0.05 },
-      { t: 'sph', c: [0, -0.015, -0.195], r: 0.018, m: M, k: 0.02 },
-      { t: 'ell', c: [-0.19, -0.01, 0.01], r: [0.025, 0.045, 0.035], m: M, k: 0.02 },
-      { t: 'ell', c: [0.19, -0.01, 0.01], r: [0.025, 0.045, 0.035], m: M, k: 0.02 },
-      { t: 'sph', c: [-0.075, 0.035, -0.205], r: 0.058, op: 's', k: 0.02, sm: M },
-      { t: 'sph', c: [0.075, 0.035, -0.205], r: 0.058, op: 's', k: 0.02, sm: M },
-      { t: 'tor', c: [0, -0.098, -0.17], R: 0.04, r: 0.013, rot: [0, Math.PI / 2, 0], m: M, k: 0.012 },
-      { t: 'cap', a: [0, -0.098, -0.25], b: [0, -0.098, -0.05], r: 0.034, op: 's', k: 0.006, sm: D },
+      { t: 'ell', c: [0, 0, 0], r: [0.2, 0.21, 0.19], m: M, n: [0.002, 30] },
+      { t: 'ell', c: [0, -0.06, -0.06], r: [0.17, 0.13, 0.15], m: M, k: 0.05 },
       { t: 'sph', c: [0, 0.2, 0.0], r: 0.022, op: 's', k: 0.008, sm: D },
       // hairline cracks
-      { t: 'cap', a: [0.06, 0.18, -0.08], b: [0.13, 0.06, -0.14], r: 0.004, op: 's', sm: D, n: [0.003, 70] },
-      { t: 'cap', a: [-0.15, 0.1, -0.1], b: [-0.18, -0.05, -0.06], r: 0.004, op: 's', sm: D, n: [0.003, 70] }
+      { t: 'cap', a: [0.06, 0.19, -0.08], b: [0.13, 0.07, -0.15], r: 0.004, op: 's', sm: D, n: [0.003, 70] },
+      { t: 'cap', a: [-0.15, 0.11, -0.1], b: [-0.18, -0.04, -0.07], r: 0.004, op: 's', sm: D, n: [0.003, 70] }
     ];
-    // painted-on eyelashes above each socket
-    for (const sx of [-1, 1]) for (let k = 0; k < 4; k++) {
-      const x = sx * (0.045 + k * 0.022);
-      n.push({ t: 'cap', a: [x, 0.085, -0.19], b: [x + sx * 0.012, 0.11, -0.2], r: 0.004, m: D, k: 0.002 });
+    // heart-shaped eye holes: two lobes over a point
+    for (const sx of [-1, 1]) {
+      const ex = sx * 0.072;
+      n.push({ t: 'sph', c: [ex - 0.017, 0.06, -0.185], r: 0.026, op: 's', k: 0.004, sm: D });
+      n.push({ t: 'sph', c: [ex + 0.017, 0.06, -0.185], r: 0.026, op: 's', k: 0.004, sm: D });
+      n.push({ t: 'cap', a: [ex, 0.05, -0.19], b: [ex, 0.005, -0.192], r: 0.03, r2: 0.004, op: 's', k: 0.004, sm: D });
     }
+    // the grin: a wide black crescent, deepest in the middle
+    const g = [[-0.13, -0.035], [-0.075, -0.095], [0, -0.115], [0.075, -0.095], [0.13, -0.035]];
+    for (let i = 0; i + 1 < g.length; i++) n.push({ t: 'cap', a: [g[i][0], g[i][1], -0.19], b: [g[i + 1][0], g[i + 1][1], -0.19], r: 0.03 - Math.abs(i - 1.5) * 0.006, op: 's', k: 0.008, sm: D });
+    // the tongue lolling out over the lower lip
+    n.push({ t: 'ell', c: [0.035, -0.135, -0.2], r: [0.036, 0.055, 0.016], rot: [0, 0, 0.25], m: MAT.lining, k: 0.01 });
+    n.push({ t: 'cap', a: [0.035, -0.11, -0.214], b: [0.045, -0.165, -0.212], r: 0.003, m: D });
+    // little red blush marks under the eyes
+    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.12, -0.01, -0.165], r: 0.012, m: MAT.lining, k: 0.004 });
     return SDF.mesh(n, [-0.26, -0.24, -0.26], [0.26, 0.24, 0.24], 60);
   },
-  // body (feet at y 0, facing -z): a small bloated vinyl torso with stubby ball-jointed limbs
+  // body (vinyl core, y 0 at the hips, facing -z): a small torso with two thin grabbing arms; it stands on four
+  // steel blade legs (drawn separately)
   cherub_body: () => {
     const M = -1, n = [
       { t: 'ell', c: [0, 0.27, 0], r: [0.12, 0.15, 0.11], m: M },
       { t: 'cap', a: [0, 0.38, 0], b: [0, 0.45, 0], r: 0.05, m: M, k: 0.03 }
     ];
     for (const sx of [-1, 1]) {
-      n.push({ t: 'sph', c: [sx * 0.065, 0.15, 0], r: 0.055, m: M, k: 0.03 });
-      n.push({ t: 'cap', a: [sx * 0.065, 0.14, 0], b: [sx * 0.072, 0.04, -0.01], r: 0.05, r2: 0.045, m: M, k: 0.03 });
-      n.push({ t: 'ell', c: [sx * 0.075, 0.025, -0.04], r: [0.045, 0.03, 0.065], m: M, k: 0.02 });
       n.push({ t: 'sph', c: [sx * 0.12, 0.35, 0], r: 0.042, m: M, k: 0.02 });
-      n.push({ t: 'cap', a: [sx * 0.125, 0.34, 0], b: [sx * 0.165, 0.2, -0.04], r: 0.036, r2: 0.03, m: M, k: 0.02 });
-      n.push({ t: 'sph', c: [sx * 0.17, 0.18, -0.05], r: 0.034, m: M, k: 0.02 });
+      n.push({ t: 'cap', a: [sx * 0.125, 0.34, 0], b: [sx * 0.19, 0.18, -0.08], r: 0.03, r2: 0.022, m: M, k: 0.02 });
+      n.push({ t: 'cap', a: [sx * 0.19, 0.18, -0.08], b: [sx * 0.17, 0.06, -0.16], r: 0.022, r2: 0.016, m: M, k: 0.01 });
+      for (let f = 0; f < 3; f++) n.push({ t: 'cap', a: [sx * 0.17, 0.06, -0.16], b: [sx * (0.15 + f * 0.02), 0.0, -0.2], r: 0.007, m: M, k: 0.004 });
     }
-    return SDF.mesh(n, [-0.24, -0.02, -0.14], [0.24, 0.5, 0.14], 52);
+    return SDF.mesh(n, [-0.26, -0.04, -0.24], [0.26, 0.5, 0.14], 52);
   },
-  // tattered sailor outfit over the body: white shirt and shorts, a blue sailor collar and tie, rips
+  // shaggy fur over the torso and a big white pleated ruff round the neck
   cherub_outfit: () => {
-    const W = MAT.furLight, B = MAT.furBlue, D = MAT.rubber, n = [
-      { t: 'ell', c: [0, 0.29, 0], r: [0.142, 0.135, 0.128], m: W, n: [0.008, 22] },
-      { t: 'box', c: [0, 0.14, 0], h: [0.3, 0.07, 0.3], op: 's', k: 0.01, sm: W, n: [0.03, 18] },
-      { t: 'ell', c: [0, 0.17, 0], r: [0.135, 0.075, 0.122], m: W, k: 0.02, n: [0.008, 22] },
-      { t: 'box', c: [0, 0.075, 0], h: [0.3, 0.05, 0.3], op: 's', k: 0.01, sm: W, n: [0.025, 20] },
-      { t: 'box', c: [0, 0.39, 0.085], h: [0.125, 0.055, 0.014], rr: 0.01, rot: [0, -0.35, 0], m: B, k: 0.01 },
-      { t: 'box', c: [0, 0.37, -0.11], h: [0.1, 0.035, 0.012], rr: 0.01, rot: [0, 0.55, 0], m: B, k: 0.01 },
-      { t: 'box', c: [0, 0.31, -0.13], h: [0.022, 0.05, 0.01], rot: [0, 0.1, 0.25], m: B, k: 0.006 },
-      { t: 'box', c: [0.012, 0.3, -0.132], h: [0.022, 0.05, 0.01], rot: [0, 0.1, -0.25], m: B, k: 0.006 },
-      { t: 'sph', c: [0.1, 0.24, -0.09], r: 0.03, op: 's', k: 0.005, sm: D, n: [0.01, 60] },
-      { t: 'sph', c: [-0.11, 0.18, -0.06], r: 0.025, op: 's', k: 0.005, sm: D, n: [0.01, 60] }
+    const W = MAT.furLight, n = [
+      { t: 'ell', c: [0, 0.27, 0], r: [0.15, 0.17, 0.135], m: W, n: [0.014, 18] },
+      { t: 'ell', c: [0, 0.13, 0], r: [0.13, 0.09, 0.12], m: W, k: 0.04, n: [0.016, 16] }
     ];
-    for (let k = 0; k < 8; k++) { const a = k * 2.3; n.push({ t: 'sph', c: [Math.sin(a) * 0.14, 0.2 + (k * 0.031) % 0.2, Math.cos(a) * 0.12], r: 0.02, m: MAT.burnt, k: 0.008 }); }
-    return SDF.mesh(n, [-0.2, 0.06, -0.18], [0.2, 0.46, 0.18], 52);
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2;
+      n.push({ t: 'ell', c: [Math.sin(a) * 0.12, 0.43 + (k % 2) * 0.012, Math.cos(a) * 0.12], r: [0.03, 0.022, 0.07], rot: [a, 0, 0], m: MAT.porcelain, k: 0.012 });
+    }
+    for (let k = 0; k < 8; k++) { const a = k * 2.3; n.push({ t: 'sph', c: [Math.sin(a) * 0.15, 0.2 + (k * 0.031) % 0.2, Math.cos(a) * 0.13], r: 0.02, m: MAT.burnt, k: 0.008 }); }
+    return SDF.mesh(n, [-0.24, 0.02, -0.24], [0.24, 0.5, 0.24], 56);
   },
-  // little sailor cap (sits on the head)
+  // the jester hat (sits on the head): a floppy cone striped rose, gold-orange and teal, bent over, with a bell
   cherub_hat: () => {
-    const W = MAT.furLight, B = MAT.furBlue, n = [
-      { t: 'cyl', c: [0, 0.035, 0], r: 0.085, h: 0.035, rr: 0.012, m: W, n: [0.004, 30] },
-      { t: 'tor', c: [0, 0.012, 0], R: 0.092, r: 0.024, m: W, k: 0.01 },
-      { t: 'cyl', c: [0, 0.03, 0], r: 0.088, h: 0.008, rr: 0.003, m: B, k: 0.003 }
+    const cols = [MAT.handRose, MAT.paint, MAT.handTeal], n = [
+      { t: 'tor', c: [0, 0.012, 0], R: 0.12, r: 0.026, m: MAT.porcelain, n: [0.004, 30] }
     ];
-    return SDF.mesh(n, [-0.13, -0.03, -0.13], [0.13, 0.09, 0.13], 40);
+    let px = 0, py = 0.02, pz = 0, r = 0.13;
+    for (let i = 0; i < 7; i++) {
+      const a = i / 6, nx = Math.sin(a * 1.6) * 0.16, ny = 0.02 + Math.sin(Math.min(1, a * 1.4) * 1.4) * 0.26, nz = 0.02 * i;
+      n.push({ t: 'cap', a: [px, py, pz], b: [nx, ny, nz], r, r2: r * 0.78, m: cols[i % 3], k: 0.012 });
+      px = nx; py = ny; pz = nz; r *= 0.78;
+    }
+    n.push({ t: 'sph', c: [px + 0.02, py - 0.03, pz], r: 0.035, m: MAT.copper, k: 0.005 });
+    n.push({ t: 'cap', a: [px - 0.005, py - 0.035, pz - 0.035], b: [px + 0.045, py - 0.035, pz - 0.035], r: 0.004, op: 's', sm: MAT.rubber });
+    return SDF.mesh(n, [-0.18, -0.03, -0.16], [0.26, 0.34, 0.22], 48);
   },
   // SERAPHIM SAM ----------------------------------------------------------------------------------------
   // cracked porcelain angel face in a dark hood (head origin, facing -z), dark tear streaks
@@ -14009,11 +14045,24 @@ const SCULPTS = {
       { t: 'ell', c: [0.27, 2.15, -0.04], r: [0.07, 0.15, 0.07], op: 's', k: 0.02, sm: W }
     ];
     for (let i = 0; i < 9; i++) n.push({ t: 'sph', c: [0.27 + (i % 3) * 0.022, 2.04 + i * 0.024, -0.06 + ((i * 5) % 3) * 0.025], r: 0.035 + (i % 2) * 0.01, m: W, k: 0.02, n: [0.012, 50] });
-    // the left arm is gone: a ragged stump at the shoulder, white stuffing spilling out, bound in bandages
-    n.push({ t: 'cap', a: [-0.36, 2.74, 0], b: [-0.47, 2.62, 0.01], r: 0.1, r2: 0.09, m: F, k: 0.05, n: [0.02, 30] });
-    for (let i = 0; i < 8; i++) n.push({ t: 'sph', c: [-0.5 - (i % 3) * 0.018, 2.58 - (i * 0.023) % 0.1, -0.04 + (i % 4) * 0.025], r: 0.028 + (i % 2) * 0.01, m: W, k: 0.015, n: [0.012, 50] });
-    for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: [-0.4 - i * 0.022, 2.7 - i * 0.025, 0], R: 0.1, r: 0.016, rot: [0, 0, 0.9 + i * 0.12], m: W, k: 0.006, n: [0.004, 50] });
-    n.push({ t: 'cap', a: [-0.47, 2.6, -0.06], b: [-0.5, 2.25, -0.08], r: 0.02, r2: 0.012, m: W, k: 0.004, n: [0.004, 40] });   // a loose bandage end
+    // her left arm is broken: bent up across her chest in a teal sling patterned with gold-orange stars, a
+    // wooden splint bound under the forearm, the fur on the whole arm burnt black and singed
+    const BU = MAT.hairDark, TL = MAT.clothTeal;
+    n.push({ t: 'cap', a: [-0.36, 2.74, 0], b: [-0.4, 2.24, -0.06], r: 0.09, r2: 0.08, m: BU, k: 0.05, n: [0.02, 24] });
+    n.push({ t: 'sph', c: [-0.4, 2.22, -0.07], r: 0.085, m: BU, k: 0.03, n: [0.02, 24] });
+    n.push({ t: 'cap', a: [-0.4, 2.22, -0.07], b: [0.08, 2.32, -0.28], r: 0.08, r2: 0.07, m: BU, k: 0.03, n: [0.02, 24] });
+    n.push({ t: 'ell', c: [0.16, 2.33, -0.3], r: [0.09, 0.06, 0.08], m: MAT.paint, k: 0.02, n: [0.004, 40] });   // the felt hand
+    for (let f = 0; f < 3; f++) n.push({ t: 'cap', a: [0.2, 2.35 - f * 0.02, -0.36], b: [0.24, 2.35 - f * 0.02, -0.33], r: 0.004, m: MAT.rubber });
+    // the splint: a wooden board bound under the forearm with two wraps of bandage
+    n.push({ t: 'box', c: [-0.15, 2.2, -0.2], h: [0.26, 0.012, 0.055], rot: [-0.62, 0, -0.2], m: MAT.wood, k: 0.004 });
+    for (const t of [0.3, 0.7]) n.push({ t: 'tor', c: [-0.4 + t * 0.48, 2.22 + t * 0.1, -0.07 - t * 0.21], R: 0.085, r: 0.014, rot: [-0.62, 0, 1.37], m: W, k: 0.005, n: [0.004, 50] });
+    // the sling: a cloth cradle under the forearm, tied up round her neck
+    n.push({ t: 'ell', c: [-0.13, 2.2, -0.21], r: [0.3, 0.1, 0.09], rot: [-0.62, 0, -0.2], m: TL, k: 0.03, n: [0.004, 40] });
+    n.push({ t: 'cap', a: [0.1, 2.3, -0.3], b: [0.12, 2.88, -0.1], r: 0.03, r2: 0.025, m: TL, k: 0.02 });
+    n.push({ t: 'cap', a: [-0.38, 2.22, -0.14], b: [-0.12, 2.9, -0.08], r: 0.03, r2: 0.025, m: TL, k: 0.02 });
+    for (let k = 0; k < 7; k++) n.push({ t: 'sph', c: [-0.35 + k * 0.07, 2.16 + k * 0.02, -0.3 + k * 0.012], r: 0.012, m: MAT.paint, k: 0.002 });
+    // singed, charred patches spreading onto her side and shoulder
+    for (const [x, y, z, r] of [[-0.3, 2.55, -0.12, 0.08], [-0.26, 2.3, 0.1, 0.07], [-0.2, 1.9, -0.15, 0.06], [-0.1, 2.7, 0.15, 0.06]]) n.push({ t: 'sph', c: [x, y, z], r, m: BU, k: 0.03, n: [0.015, 30] });
     // a bandage wrapped round her middle
     for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: [0, 1.78 + i * 0.07, 0.02], R: 0.235 - Math.abs(i - 1.5) * 0.01, r: 0.018, rot: [0.08 * (i % 2 ? 1 : -1), 0, 0.06 * (i - 1.5)], m: W, k: 0.006, n: [0.004, 50] });
     // stitches round the heart and down the front seam
@@ -14026,6 +14075,7 @@ const SCULPTS = {
       for (let tz = 0; tz < 3; tz++) n.push({ t: 'cap', a: [sx * 0.15 - 0.05 + tz * 0.05, 0.13, -0.36], b: [sx * 0.15 - 0.05 + tz * 0.05, 0.12, -0.44], r: 0.005, m: MAT.rubber });
       n.push({ t: 'ell', c: [sx * 0.145, 0.86, -0.08], r: [0.075, 0.07, 0.025], m: sx < 0 ? C : L, k: 0.01, n: [0.004, 60] });
     }
+    for (let i = 0; i < 7; i++) { const y = 0.3 + i * 0.07, x = 0.15 + Math.sin(i * 1.3) * 0.02; n.push({ t: 'cap', a: [x - 0.025, y, -0.08], b: [x + 0.025, y + 0.02, -0.08], r: 0.005, m: MAT.rubber }); if (i) n.push({ t: 'cap', a: [0.15 + Math.sin((i - 1) * 1.3) * 0.02, y - 0.06, -0.085], b: [x, y, -0.085], r: 0.004, m: MAT.lining }); }
     for (let i = 0; i < 8; i++) n.push({ t: 'tor', c: [-0.145, 0.3 + i * 0.075, 0.01], R: 0.095, r: 0.016, rot: [i * 0.3, 0.12 * (i % 2 ? 1 : -1), 0], m: W, k: 0.006, n: [0.004, 50] });
     // a stitched seam round the neck, and dark speckles through the fur
     for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; n.push({ t: 'cap', a: [Math.cos(a) * 0.085, 2.88, Math.sin(a) * 0.085], b: [Math.cos(a) * 0.085, 2.95, Math.sin(a) * 0.085], r: 0.006, m: MAT.rubber }); }
@@ -14063,15 +14113,18 @@ const SCULPTS = {
       { t: 'ell', c: [0, 0.14, -0.04], r: [0.2, 0.15, 0.16], m: F, k: 0.1, n: [0.01, 18] },
       { t: 'cap', a: [0, 0.12, 0.02], b: [0, -0.02, 0.02], r: 0.11, r2: 0.075, m: F, k: 0.08 },
       // the two pointed tufts at the top corners
-      { t: 'cap', a: [-0.17, 0.42, 0.0], b: [-0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: F, k: 0.08, n: [0.014, 20] },
+      { t: 'cap', a: [-0.17, 0.42, 0.0], b: [-0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: MAT.hairDark, k: 0.08, n: [0.02, 20] },
       { t: 'cap', a: [0.17, 0.42, 0.0], b: [0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: F, k: 0.08, n: [0.014, 20] },
       // big round glossy eyes: a white rim round a huge wet black button
       { t: 'sph', c: [-0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
       { t: 'sph', c: [0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
-      { t: 'sph', c: [-0.075, 0.335, -0.19], r: 0.048, m: MAT.screen },
+      // the burnt side of her face: charred, crusted fur over the right half, that eye swollen shut
+      { t: 'ell', c: [-0.17, 0.33, -0.06], r: [0.15, 0.26, 0.15], m: MAT.hairDark, k: 0.03, n: [0.016, 18] },
+      { t: 'ell', c: [-0.075, 0.335, -0.2], r: [0.062, 0.05, 0.03], m: MAT.hairDark, k: 0.015, n: [0.01, 30] },
+      { t: 'cap', a: [-0.12, 0.33, -0.232], b: [-0.03, 0.34, -0.232], r: 0.006, op: 's', sm: MAT.rubber },
       { t: 'sph', c: [0.075, 0.335, -0.19], r: 0.048, m: MAT.screen }
     ];
-    for (const ex of [-0.075, 0.075]) {
+    for (const ex of [0.075]) {
       n.push({ t: 'sph', c: [ex - 0.016, 0.352, -0.234], r: 0.009, m: W });
       // three lashes flicking up off the top of each eye
       for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.45 + (ex < 0 ? -0.15 : 0.15); n.push({ t: 'cap', a: [ex + Math.sin(a) * 0.055, 0.34 + Math.cos(a) * 0.055, -0.205], b: [ex + Math.sin(a) * 0.085, 0.34 + Math.cos(a) * 0.088, -0.2], r: 0.006, m: K }); }
@@ -15500,8 +15553,8 @@ const Enemies = {
     const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-      V3.set(this.tmp, c.pos[0], 0.45, c.pos[2]);
-      if (test(this.tmp, 0.32)) {
+      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.3 : 0.8, c.pos[2]);
+      if (test(this.tmp, 0.42)) {
         V3.copy(h.pos, this.tmp);
         if (type === 'THUMPER') { c.dead = true; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); }
         else { c.state = 'FLEE'; c.timer = 0; sfx('handHit', this.tmp, SURFACE.METAL); sfx('cherubFlee', this.tmp); }
@@ -15554,77 +15607,57 @@ const Enemies = {
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !vis[c.sector]) continue;
       const belly = c.state === 'FLEE';
-      // body + sailor outfit (flat on its belly when it flees, limbs juddering)
-      const pitch = belly ? 1.35 : 0, roll = belly ? Math.sin(c.timer * 30) * 0.3 : 0;
-      const by = belly ? 0.14 : 0;
+      // it stands on four steel blade legs (spider-like, round disc joints at the knees); fleeing, it drops flat
+      // and scuttles on its belly, the legs splayed and juddering
+      const lift = belly ? 0.06 : 0.34, pitch = belly ? 1.35 : 0, roll = belly ? Math.sin(c.timer * 30) * 0.3 : 0;
+      const by = belly ? 0.14 : lift;
       for (const [mesh, mat, tint] of [['cherub_body', MAT.porcelain, true], ['cherub_outfit', MAT.furLight, false]]) {
         if (!Sculpt.ready(mesh)) continue;
         const it = R.push(mesh, mat);
-        if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, 1.35, 1.35, 1.35); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.8; it.tint[2] = 0.68; } }
+        if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, 1.35, 1.35, 1.35); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.86; it.tint[2] = 0.74; } else { it.tint[0] = 0.95; it.tint[1] = 0.82; it.tint[2] = 0.66; } }
       }
-      // the head: big vinyl sphere, snapped round to face you when it screams
+      for (let k = 0; k < 4; k++) {
+        const sx = k < 2 ? -1 : 1, fz = k % 2 ? 0.14 : -0.12, ph = Math.sin(c.timer * 11 + k * 1.7) * (belly ? 0.12 : 0.07);
+        Cast.pt(A, c.pos, c.yaw, sx * 0.12, by + 0.2, fz * 0.6);                               // hip
+        Cast.pt(B, c.pos, c.yaw, sx * 0.42, by + 0.48 + ph, fz * 1.6 + ph);                    // knee, high and out
+        Cast.pt(X, c.pos, c.yaw, sx * 0.6, 0.0, fz * 2.6 - ph);                                // the blade tip
+        let it = R.seg('cyl', MAT.furLight, A, B, 0.032, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
+        it = R.seg('box', MAT.steel, B, X, 0.03, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.85; }
+        // the round disc joint at the knee, and a little one at the hip
+        it = R.trs('cyl', MAT.steel, B[0], B[1], B[2], c.yaw, 0, Math.PI / 2, 0.07, 0.03, 0.07, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.1; }
+        R.trs('cyl', MAT.rubber, B[0], B[1], B[2], c.yaw, 0, Math.PI / 2, 0.03, 0.035, 0.03, false);
+        R.trs('cyl', MAT.steel, A[0], A[1], A[2], c.yaw, 0, Math.PI / 2, 0.04, 0.025, 0.04, false);
+      }
+      // the head, snapped round to face you when it screams
       const hy = c.yaw + c.head;
-      if (belly) Cast.pt(A, V3.set(B, c.pos[0], 0, c.pos[2]), c.yaw, 0, 0.24, -0.72); else Cast.pt(A, c.pos, c.yaw, 0, 0.84, 0);
+      if (belly) Cast.pt(A, V3.set(B, c.pos[0], 0, c.pos[2]), c.yaw, 0, 0.24, -0.72); else Cast.pt(A, c.pos, c.yaw, 0, 0.84 + lift, 0);
       const hp = belly ? -0.6 : 0;
       M4.compose(this.m, A[0], A[1], A[2], hy, hp, 0, 1.35, 1.35, 1.35);
       let it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
-      if (it) { it.model.set(this.m); it.tint[0] = 1.0; it.tint[1] = 0.8; it.tint[2] = 0.68; }
+      if (it) { it.model.set(this.m); it.tint[0] = 1.05; it.tint[1] = 0.95; it.tint[2] = 0.86; }
       const L = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
-      // glassy blue eyes with a hard specular glint
+      // a tiny glint deep in each heart-shaped eye hole, and acid tears running from them
       for (const sx of [-1, 1]) {
-        const e = L(sx * 0.075, 0.035, -0.165);
-        it = R.trs('sphere', MAT.porcelain, e[0], e[1], e[2], hy, hp, 0, 0.074, 0.074, 0.05);
-        const ir = L(sx * 0.075, 0.032, -0.205);
-        it = R.trs('sphere', MAT.screen, ir[0], ir[1], ir[2], hy, hp, 0, 0.044, 0.044, 0.016);
-        if (it) { it.tint[0] = 0.12; it.tint[1] = 0.35; it.tint[2] = 0.9; it.emis[0] = 0.04; it.emis[1] = 0.14; it.emis[2] = 0.4; }
-        const pu = L(sx * 0.075, 0.032, -0.215);
-        R.trs('sphereLow', MAT.rubber, pu[0], pu[1], pu[2], hy, hp, 0, 0.018, 0.018, 0.006, false);
-        const gl = L(sx * 0.075 - 0.012, 0.05, -0.222);
-        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.008, 0.008, 0.008, false);
-        if (it) { it.emis[0] = 1.8; it.emis[1] = 1.8; it.emis[2] = 1.8; }
-        // acid resin tears from the inner corners down to the jaw
-        V3.copy(_en.a, L(sx * 0.045, 0.0, -0.205)); V3.copy(_en.b, L(sx * 0.06, -0.08, -0.19)); V3.copy(_en.c, L(sx * 0.065, -0.17, -0.13));
+        const gl = L(sx * 0.072, 0.045, -0.17);
+        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.006, 0.006, 0.006, false);
+        if (it) { it.emis[0] = 1.6; it.emis[1] = 1.4; it.emis[2] = 1.2; }
+        V3.copy(_en.a, L(sx * 0.072, 0.0, -0.195)); V3.copy(_en.b, L(sx * 0.08, -0.06, -0.19)); V3.copy(_en.c, L(sx * 0.09, -0.15, -0.14));
         for (const [p0, p1] of [[_en.a, _en.b], [_en.b, _en.c]]) {
-          it = R.seg('cylLow', MAT.screen, p0, p1, 0.011, false);
+          it = R.seg('cylLow', MAT.screen, p0, p1, 0.008, false);
           if (it) { it.tint[0] = 0.6; it.tint[1] = 0.8; it.tint[2] = 0.15; it.emis[0] = 0.32; it.emis[1] = 0.5; it.emis[2] = 0.06; }
         }
       }
-      // the round mouth: split wider when it screams, copper grinder teeth spiralling inside
-      const mo = L(0, -0.098, -0.2);
-      it = R.trs('sphereLow', MAT.rubber, mo[0], mo[1], mo[2], hy, hp, 0, 0.036 + c.split * 0.025, 0.036 + c.split * 0.03, 0.01, false);
-      for (let k = 0; k < 8; k++) {
-        const a = k / 8 * Math.PI * 2 + c.gears;
-        V3.copy(_en.a, L(Math.cos(a) * 0.03, -0.098 + Math.sin(a) * 0.03, -0.17)); V3.copy(_en.b, L(Math.cos(a) * 0.008, -0.098 + Math.sin(a) * 0.008, -0.18));
-        R.seg('cone', MAT.copper, _en.a, _en.b, 0.008, false);
-      }
       if (c.split > 0.05) {
-        // the face cracking open like an eggshell
+        // the face cracking open like an eggshell when it screams
         V3.copy(_en.a, L(0, 0.19, -0.08)); V3.copy(_en.b, L(0, -0.06, -0.205));
         it = R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.004 + c.split * 0.006, false);
       }
-      // sailor cap and the poppy on its pulsing, fleshy stem
+      // the jester hat, cocked to one side, its bell swinging
       if (Sculpt.ready('cherub_hat')) {
-        const hp2 = L(-0.07, 0.15, 0.02);
+        const hp2 = L(-0.02, 0.15, 0.02);
         it = R.push('cherub_hat', MAT.furLight);
-        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, 0.35, 1.35, 1.35, 1.35);
+        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, 0.3 + Math.sin(t * 3 + c.home[0]) * 0.06, 1.35, 1.35, 1.35);
       }
-      const pulse = 1 + 0.25 * Math.sin(t * 5 + c.home[0]);
-      let prev = V3.copy(_en.a, L(0, 0.19, 0));
-      const pts = [[0.02, 0.29, 0.01], [0.05, 0.38, 0.0], [0.04, 0.47, -0.02], [0.06, 0.53, -0.03]];
-      for (const q of pts) {
-        V3.copy(_en.b, L(q[0], q[1], q[2]));
-        it = R.seg('cylLow', MAT.handTeal, prev, _en.b, 0.012 * pulse, false);
-        if (it) { it.tint[0] = 0.35; it.tint[1] = 1.0; it.tint[2] = 0.3; }
-        V3.copy(prev, _en.b);
-      }
-      for (let k = 0; k < 5; k++) {
-        const a = k / 5 * Math.PI * 2;
-        const pp = L(0.06 + Math.cos(a) * 0.07, 0.56 + Math.sin(a) * 0.012, -0.03 + Math.sin(a) * 0.07);
-        it = R.trs('sphere', MAT.lining, pp[0], pp[1], pp[2], hy + a, 0.3, 0, 0.085, 0.026, 0.065);
-        if (it) { it.tint[0] = 2.6; it.tint[1] = 0.45; it.tint[2] = 0.45; it.emis[0] = 0.22; it.emis[1] = 0.01; it.emis[2] = 0.01; }
-      }
-      const pc = L(0.06, 0.575, -0.03);
-      R.trs('sphereLow', MAT.rubber, pc[0], pc[1], pc[2], 0, 0, 0, 0.018, 0.012, 0.018);
     }
     // ---- Seraphim Sam ----
     const S = this.seraph;

@@ -238,8 +238,8 @@ const Enemies = {
     const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-      V3.set(this.tmp, c.pos[0], 0.45, c.pos[2]);
-      if (test(this.tmp, 0.32)) {
+      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.3 : 0.8, c.pos[2]);
+      if (test(this.tmp, 0.42)) {
         V3.copy(h.pos, this.tmp);
         if (type === 'THUMPER') { c.dead = true; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); }
         else { c.state = 'FLEE'; c.timer = 0; sfx('handHit', this.tmp, SURFACE.METAL); sfx('cherubFlee', this.tmp); }
@@ -292,77 +292,57 @@ const Enemies = {
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !vis[c.sector]) continue;
       const belly = c.state === 'FLEE';
-      // body + sailor outfit (flat on its belly when it flees, limbs juddering)
-      const pitch = belly ? 1.35 : 0, roll = belly ? Math.sin(c.timer * 30) * 0.3 : 0;
-      const by = belly ? 0.14 : 0;
+      // it stands on four steel blade legs (spider-like, round disc joints at the knees); fleeing, it drops flat
+      // and scuttles on its belly, the legs splayed and juddering
+      const lift = belly ? 0.06 : 0.34, pitch = belly ? 1.35 : 0, roll = belly ? Math.sin(c.timer * 30) * 0.3 : 0;
+      const by = belly ? 0.14 : lift;
       for (const [mesh, mat, tint] of [['cherub_body', MAT.porcelain, true], ['cherub_outfit', MAT.furLight, false]]) {
         if (!Sculpt.ready(mesh)) continue;
         const it = R.push(mesh, mat);
-        if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, 1.35, 1.35, 1.35); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.8; it.tint[2] = 0.68; } }
+        if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, 1.35, 1.35, 1.35); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.86; it.tint[2] = 0.74; } else { it.tint[0] = 0.95; it.tint[1] = 0.82; it.tint[2] = 0.66; } }
       }
-      // the head: big vinyl sphere, snapped round to face you when it screams
+      for (let k = 0; k < 4; k++) {
+        const sx = k < 2 ? -1 : 1, fz = k % 2 ? 0.14 : -0.12, ph = Math.sin(c.timer * 11 + k * 1.7) * (belly ? 0.12 : 0.07);
+        Cast.pt(A, c.pos, c.yaw, sx * 0.12, by + 0.2, fz * 0.6);                               // hip
+        Cast.pt(B, c.pos, c.yaw, sx * 0.42, by + 0.48 + ph, fz * 1.6 + ph);                    // knee, high and out
+        Cast.pt(X, c.pos, c.yaw, sx * 0.6, 0.0, fz * 2.6 - ph);                                // the blade tip
+        let it = R.seg('cyl', MAT.furLight, A, B, 0.032, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
+        it = R.seg('box', MAT.steel, B, X, 0.03, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.85; }
+        // the round disc joint at the knee, and a little one at the hip
+        it = R.trs('cyl', MAT.steel, B[0], B[1], B[2], c.yaw, 0, Math.PI / 2, 0.07, 0.03, 0.07, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.1; }
+        R.trs('cyl', MAT.rubber, B[0], B[1], B[2], c.yaw, 0, Math.PI / 2, 0.03, 0.035, 0.03, false);
+        R.trs('cyl', MAT.steel, A[0], A[1], A[2], c.yaw, 0, Math.PI / 2, 0.04, 0.025, 0.04, false);
+      }
+      // the head, snapped round to face you when it screams
       const hy = c.yaw + c.head;
-      if (belly) Cast.pt(A, V3.set(B, c.pos[0], 0, c.pos[2]), c.yaw, 0, 0.24, -0.72); else Cast.pt(A, c.pos, c.yaw, 0, 0.84, 0);
+      if (belly) Cast.pt(A, V3.set(B, c.pos[0], 0, c.pos[2]), c.yaw, 0, 0.24, -0.72); else Cast.pt(A, c.pos, c.yaw, 0, 0.84 + lift, 0);
       const hp = belly ? -0.6 : 0;
       M4.compose(this.m, A[0], A[1], A[2], hy, hp, 0, 1.35, 1.35, 1.35);
       let it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
-      if (it) { it.model.set(this.m); it.tint[0] = 1.0; it.tint[1] = 0.8; it.tint[2] = 0.68; }
+      if (it) { it.model.set(this.m); it.tint[0] = 1.05; it.tint[1] = 0.95; it.tint[2] = 0.86; }
       const L = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
-      // glassy blue eyes with a hard specular glint
+      // a tiny glint deep in each heart-shaped eye hole, and acid tears running from them
       for (const sx of [-1, 1]) {
-        const e = L(sx * 0.075, 0.035, -0.165);
-        it = R.trs('sphere', MAT.porcelain, e[0], e[1], e[2], hy, hp, 0, 0.074, 0.074, 0.05);
-        const ir = L(sx * 0.075, 0.032, -0.205);
-        it = R.trs('sphere', MAT.screen, ir[0], ir[1], ir[2], hy, hp, 0, 0.044, 0.044, 0.016);
-        if (it) { it.tint[0] = 0.12; it.tint[1] = 0.35; it.tint[2] = 0.9; it.emis[0] = 0.04; it.emis[1] = 0.14; it.emis[2] = 0.4; }
-        const pu = L(sx * 0.075, 0.032, -0.215);
-        R.trs('sphereLow', MAT.rubber, pu[0], pu[1], pu[2], hy, hp, 0, 0.018, 0.018, 0.006, false);
-        const gl = L(sx * 0.075 - 0.012, 0.05, -0.222);
-        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.008, 0.008, 0.008, false);
-        if (it) { it.emis[0] = 1.8; it.emis[1] = 1.8; it.emis[2] = 1.8; }
-        // acid resin tears from the inner corners down to the jaw
-        V3.copy(_en.a, L(sx * 0.045, 0.0, -0.205)); V3.copy(_en.b, L(sx * 0.06, -0.08, -0.19)); V3.copy(_en.c, L(sx * 0.065, -0.17, -0.13));
+        const gl = L(sx * 0.072, 0.045, -0.17);
+        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.006, 0.006, 0.006, false);
+        if (it) { it.emis[0] = 1.6; it.emis[1] = 1.4; it.emis[2] = 1.2; }
+        V3.copy(_en.a, L(sx * 0.072, 0.0, -0.195)); V3.copy(_en.b, L(sx * 0.08, -0.06, -0.19)); V3.copy(_en.c, L(sx * 0.09, -0.15, -0.14));
         for (const [p0, p1] of [[_en.a, _en.b], [_en.b, _en.c]]) {
-          it = R.seg('cylLow', MAT.screen, p0, p1, 0.011, false);
+          it = R.seg('cylLow', MAT.screen, p0, p1, 0.008, false);
           if (it) { it.tint[0] = 0.6; it.tint[1] = 0.8; it.tint[2] = 0.15; it.emis[0] = 0.32; it.emis[1] = 0.5; it.emis[2] = 0.06; }
         }
       }
-      // the round mouth: split wider when it screams, copper grinder teeth spiralling inside
-      const mo = L(0, -0.098, -0.2);
-      it = R.trs('sphereLow', MAT.rubber, mo[0], mo[1], mo[2], hy, hp, 0, 0.036 + c.split * 0.025, 0.036 + c.split * 0.03, 0.01, false);
-      for (let k = 0; k < 8; k++) {
-        const a = k / 8 * Math.PI * 2 + c.gears;
-        V3.copy(_en.a, L(Math.cos(a) * 0.03, -0.098 + Math.sin(a) * 0.03, -0.17)); V3.copy(_en.b, L(Math.cos(a) * 0.008, -0.098 + Math.sin(a) * 0.008, -0.18));
-        R.seg('cone', MAT.copper, _en.a, _en.b, 0.008, false);
-      }
       if (c.split > 0.05) {
-        // the face cracking open like an eggshell
+        // the face cracking open like an eggshell when it screams
         V3.copy(_en.a, L(0, 0.19, -0.08)); V3.copy(_en.b, L(0, -0.06, -0.205));
         it = R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.004 + c.split * 0.006, false);
       }
-      // sailor cap and the poppy on its pulsing, fleshy stem
+      // the jester hat, cocked to one side, its bell swinging
       if (Sculpt.ready('cherub_hat')) {
-        const hp2 = L(-0.07, 0.15, 0.02);
+        const hp2 = L(-0.02, 0.15, 0.02);
         it = R.push('cherub_hat', MAT.furLight);
-        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, 0.35, 1.35, 1.35, 1.35);
+        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, 0.3 + Math.sin(t * 3 + c.home[0]) * 0.06, 1.35, 1.35, 1.35);
       }
-      const pulse = 1 + 0.25 * Math.sin(t * 5 + c.home[0]);
-      let prev = V3.copy(_en.a, L(0, 0.19, 0));
-      const pts = [[0.02, 0.29, 0.01], [0.05, 0.38, 0.0], [0.04, 0.47, -0.02], [0.06, 0.53, -0.03]];
-      for (const q of pts) {
-        V3.copy(_en.b, L(q[0], q[1], q[2]));
-        it = R.seg('cylLow', MAT.handTeal, prev, _en.b, 0.012 * pulse, false);
-        if (it) { it.tint[0] = 0.35; it.tint[1] = 1.0; it.tint[2] = 0.3; }
-        V3.copy(prev, _en.b);
-      }
-      for (let k = 0; k < 5; k++) {
-        const a = k / 5 * Math.PI * 2;
-        const pp = L(0.06 + Math.cos(a) * 0.07, 0.56 + Math.sin(a) * 0.012, -0.03 + Math.sin(a) * 0.07);
-        it = R.trs('sphere', MAT.lining, pp[0], pp[1], pp[2], hy + a, 0.3, 0, 0.085, 0.026, 0.065);
-        if (it) { it.tint[0] = 2.6; it.tint[1] = 0.45; it.tint[2] = 0.45; it.emis[0] = 0.22; it.emis[1] = 0.01; it.emis[2] = 0.01; }
-      }
-      const pc = L(0.06, 0.575, -0.03);
-      R.trs('sphereLow', MAT.rubber, pc[0], pc[1], pc[2], 0, 0, 0, 0.018, 0.012, 0.018);
     }
     // ---- Seraphim Sam ----
     const S = this.seraph;

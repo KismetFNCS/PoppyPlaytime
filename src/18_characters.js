@@ -611,7 +611,7 @@ const Cast = {
     const dx = this.local[0] / reach * e, dy = -(1 - e) + this.local[1] / reach * e, dz = this.local[2] / reach * e;
     const dl = Math.hypot(dx, dy, dz) || 1;
     V3.set(st.dir, dx / dl, dy / dl, dz / dl);
-    const below = 0.78 * S * (1 - e) + reach * e, LEN = 1.95 * S;
+    const below = 0.6 * S * (1 - e) + reach * e, LEN = 1.4 * S;
     V3.set(st.tip, st.paw[0] + st.dir[0] * below, st.paw[1] + st.dir[1] * below, st.paw[2] + st.dir[2] * below);
     V3.set(st.top, st.tip[0] - st.dir[0] * LEN, st.tip[1] - st.dir[1] * LEN, st.tip[2] - st.dir[2] * LEN);
   },
@@ -666,7 +666,7 @@ const Cast = {
     const bob = Math.sin(Game.time * 1.6) * 0.012 + Math.abs(Math.sin(P.phase)) * 0.045 * P.walk;
     const waddle = Math.sin(P.phase) * 0.11 * P.walk;
     this.pt(a, p, yaw, 0, bob * S, 0);
-    let it = R.push('th_body', MAT.burnt);
+    let it = R.push('th_body', MAT.furTan);
     if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.06 * P.walk, waddle, S, S, S);
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
     const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0;
@@ -684,7 +684,7 @@ const Cast = {
       V3.set(this.local, b[0] - a[0], b[1] - a[1], b[2] - a[2]);
       const k = 1 / 0.9;
       b[0] = a[0] + this.local[0] * k; b[1] = a[1] + this.local[1] * k; b[2] = a[2] + this.local[2] * k;
-      it = R.push('th_arm', MAT.burnt);
+      it = R.push('th_arm', MAT.furTan);
       if (it) M4.segment(it.model, a, b, S * 0.85);
     }
     if (inHand) {
@@ -698,8 +698,8 @@ const Cast = {
       // on his back: the baseball over his right shoulder, the plug down by his left hip, held by two
       // leather loops on a strap
       const top = this.staffTop || (this.staffTop = V3.create()), tip = this.staffTip || (this.staffTip = V3.create());
-      this.pt(top, p, yaw, 0.34 * S, (1.92 + bob) * S, 0.26 * S);
-      this.pt(tip, p, yaw, -0.3 * S, (0.42 + bob) * S, 0.27 * S);
+      this.pt(top, p, yaw, 0.3 * S, (1.6 + bob) * S, 0.47 * S);
+      this.pt(tip, p, yaw, -0.2 * S, (0.68 + bob) * S, 0.43 * S);
       this.drawStaff(top, tip, S);
       for (const t of [0.3, 0.68]) {
         V3.lerp(a, top, tip, t); V3.sub(b, tip, top); V3.normalize(b, b);
@@ -715,25 +715,26 @@ const Cast = {
     const mesh = P.talking && Sculpt.ready('th_head_talk') ? 'th_head_talk' : 'th_head_smile';
     this.pt(a, p, yaw, 0.04 * S, (1.71 + bob) * S, -0.02 * S);
     M4.compose(this.m, a[0], a[1], a[2], hy, 0.06, -0.14 + Math.sin(Game.time * 1.1) * 0.03, S * 1.08, S, S);
-    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.burnt) : null;
+    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null;
     if (it) it.model.set(this.m);
-    // a realistic glass eye: white ball, a violet iris (no glow), a dark pupil and a glint
+    // his glass eye (on the open side, opposite the patch): a big cream eyeball bulging out of the socket, a
+    // bright violet four-petal flower button for an iris with a darker centre, and a glint
     const TL = (x, y, z) => { V3.set(this.local, x, y, z); return M4.transformPoint(b, this.m, this.local); };
-    TL(0.12, 0.06, -0.255);
-    R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.055, 0.055, 0.04, false);
-    // a big violet iris sitting proud of the eyeball, with a darker violet flower-shaped pupil
-    TL(0.12, 0.06, -0.293);
-    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.037, 0.037, 0.008, false);
-    if (it) { it.tint[0] = 0.75; it.tint[1] = 0.25; it.tint[2] = 1.35; }
+    const EX = -0.12;
+    TL(EX, 0.07, -0.275);
+    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.062, 0.062, 0.042, false);
+    if (it) { it.tint[0] = 1.15; it.tint[1] = 1.1; it.tint[2] = 0.95; }
     for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI / 2 + 0.4; TL(0.12 + Math.cos(a) * 0.008, 0.06 + Math.sin(a) * 0.008, -0.3);
-      const pe = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.009, 0.009, 0.003, false); if (pe) { pe.tint[0] = 0.32; pe.tint[1] = 0.06; pe.tint[2] = 0.55; }
+      const a = k * Math.PI / 2 + 0.3; TL(EX + Math.cos(a) * 0.017, 0.07 + Math.sin(a) * 0.017, -0.321);
+      const pe = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.019, 0.019, 0.008, false);
+      if (pe) { pe.tint[0] = 0.85; pe.tint[1] = 0.12; pe.tint[2] = 1.6; pe.emis[0] = 0.18; pe.emis[1] = 0.02; pe.emis[2] = 0.35; }
     }
-    TL(0.12, 0.06, -0.302);
-    R.trs('sphereLow', MAT.rubber, b[0], b[1], b[2], hy, 0, 0, 0.006, 0.006, 0.003, false);
-    TL(0.106, 0.077, -0.304);
-    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], 0, 0, 0, 0.006, 0.006, 0.003, false);
-    if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
+    TL(EX, 0.07, -0.33);
+    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.011, 0.011, 0.005, false);
+    if (it) { it.tint[0] = 0.4; it.tint[1] = 0.05; it.tint[2] = 0.7; }
+    TL(EX - 0.026, 0.098, -0.322);
+    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], 0, 0, 0, 0.007, 0.007, 0.004, false);
+    if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.7; }
   }
 };
 const _cast = {
