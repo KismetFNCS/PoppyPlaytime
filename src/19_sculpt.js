@@ -320,22 +320,29 @@ function sculptThimbleHead(open) {
     { t: 'ell', c: [0, -0.12, -0.22], r: [0.25, 0.15, 0.15], m: F, k: 0.08, n: [0.008, 20] },
     // the eye socket for the glass eye (on the -x side)
     { t: 'sph', c: [-0.12, 0.07, -0.29], r: 0.06, op: 's', k: 0.015, sm: D },
-    // the eyepatch: a round grey leather disc on the +x side
-    { t: 'cyl', c: [0.135, 0.07, -0.285], r: 0.098, h: 0.012, rot: [0.35, Math.PI / 2, 0], rr: 0.008, m: G, k: 0.012, n: [0.002, 80] }
+    // the eyepatch: a round, slightly domed grey leather cup over the eye on the +x side
+    { t: 'ell', c: [0.135, 0.075, -0.272], r: [0.1, 0.098, 0.04], rot: [0.0, -0.42, 0], m: G, k: 0.012, n: [0.002, 80] }
   ];
-  // white stitching round the patch's rim, and its strap running up over the brow and round the head
-  for (let i = 0; i < 14; i++) {
-    const a = i / 14 * Math.PI * 2, cx = 0.135 + Math.cos(a) * 0.082 * 0.94, cy = 0.07 + Math.sin(a) * 0.082, cz = -0.302 - Math.cos(a) * 0.03;
-    n.push({ t: 'cap', a: [cx - Math.sin(a) * 0.009, cy + Math.cos(a) * 0.009, cz], b: [cx + Math.sin(a) * 0.009, cy - Math.cos(a) * 0.009, cz], r: 0.004, m: T });
+  // white stitching round the patch's rim
+  for (let i = 0; i < 16; i++) {
+    const a = i / 16 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), lx = ca * 0.084, ly = sa * 0.082;
+    const cx = 0.135 + lx * Math.cos(0.42), cz = -0.31 - lx * Math.sin(0.42) * -1 + 0.012, cy = 0.075 + ly;
+    n.push({ t: 'cap', a: [cx - sa * 0.008, cy + ca * 0.008, cz], b: [cx + sa * 0.008, cy - ca * 0.008, cz], r: 0.0042, m: T });
   }
+  // the strap: from the patch's outer edge back round the side of the head above the ear, and from its top
+  // edge up over the crown, both meeting at the back of the head (it never crosses the other eye)
   {
-    const pts = [];
-    for (let i = 0; i <= 16; i++) {
-      const a = -Math.PI / 2 + i / 16 * Math.PI * 2;
-      const y = 0.17 + 0.09 * Math.sin(a + 0.9), k = Math.sqrt(Math.max(0.05, 1 - (y / 0.32) ** 2));
-      pts.push([Math.cos(a) * 0.365 * k, y, Math.sin(a) * 0.31 * k]);
+    const surf = (dx, dy, dz) => { const t = 1 / Math.sqrt((dx / 0.36) ** 2 + (dy / 0.3) ** 2 + (dz / 0.3) ** 2); return [dx * t * 1.03, 0.02 + dy * t * 1.03, dz * t * 1.03]; };
+    const runs = [
+      [[0.95, 0.12, -0.55], [1, 0.25, -0.1], [0.75, 0.35, 0.55], [0.1, 0.4, 1]],
+      [[0.45, 0.6, -0.75], [0.3, 0.95, -0.25], [0.12, 0.9, 0.35], [0.1, 0.4, 1]]
+    ];
+    for (const run of runs) {
+      const pts = [];
+      for (let i = 0; i + 1 < run.length; i++) for (let k = 0; k < 4; k++) { const t = k / 4, d = run[i].map((v, j) => v + (run[i + 1][j] - v) * t); pts.push(surf(d[0], d[1], d[2])); }
+      pts.push(surf(...run[run.length - 1]));
+      for (let i = 0; i + 1 < pts.length; i++) n.push({ t: 'cap', a: pts[i], b: pts[i + 1], r: 0.013, m: D, k: 0.004 });
     }
-    for (let i = 0; i < pts.length - 1; i++) n.push({ t: 'cap', a: pts[i], b: pts[i + 1], r: 0.014, m: D, k: 0.005 });
   }
   // bushy red brows and the red tuft on top
   n.push({ t: 'cap', a: [-0.2, 0.15, -0.25], b: [-0.05, 0.17, -0.29], r: 0.03, r2: 0.022, m: R, k: 0.02, n: [0.01, 40] });
@@ -347,21 +354,37 @@ function sculptThimbleHead(open) {
   // the screw in his cheek, under the glass eye
   n.push({ t: 'cyl', c: [-0.06, -0.01, -0.33], r: 0.016, h: 0.006, rot: [0.3, Math.PI / 2, 0], m: MAT.steel, k: 0.003 });
   n.push({ t: 'box', c: [-0.06, -0.01, -0.338], h: [0.013, 0.003, 0.004], rot: [0, 0, 0.6], op: 's', sm: D });
-  // the grin: a huge crescent from cheek to cheek, wider when he talks
-  const arc = k => { const a = k * 0.2; return [Math.sin(a) * 0.23, -0.13 + a * a * 0.1, -0.35 + (1 - Math.cos(a)) * 0.26, a]; };
-  const open1 = open ? 1.35 : 1;
-  for (let k = -4; k <= 4; k++) {
-    const [x, y, z] = arc(k), depth = 1 - Math.abs(k) / 5;
-    n.push({ t: 'ell', c: [x, y - 0.01 * depth, z + 0.02], r: [0.045, (0.02 + 0.045 * depth) * open1, 0.07], op: 's', k: 0.012, sm: D });
+  // the mouth: a wide stitched grin that stays shut (lips pressed together along a seam) until he talks; then
+  // it splits open into a huge crescent full of chunky dirty-yellow square teeth
+  // the arc rides on the muzzle's front surface (corners lifting up into the cheeks)
+  const zS = (x, y) => -0.222 - 0.15 * Math.sqrt(Math.max(0.05, 1 - (x / 0.25) ** 2 - ((y + 0.12) / 0.15) ** 2));
+  const arc = k => { const a = k * 0.2, x = Math.sin(a) * 0.22, y = -0.13 + a * a * 0.12; return [x, y, zS(x, y), a]; };
+  if (!open) {
+    for (let k = -4; k <= 4; k++) {
+      const [x, y, z] = arc(k);
+      // raised lips either side of a deep dark seam, yellow stitches across it
+      n.push({ t: 'sph', c: [x, y + 0.02, z - 0.006], r: 0.017, m: F, k: 0.012 });
+      n.push({ t: 'sph', c: [x, y - 0.02, z - 0.006], r: 0.017, m: F, k: 0.012 });
+      n.push({ t: 'sph', c: [x, y, z - 0.008], r: 0.013, op: 's', k: 0.004, sm: D });
+      if (k < 4) { const [x2, y2, z2] = arc(k + 1); n.push({ t: 'cap', a: [x, y, z + 0.001], b: [x2, y2, z2 + 0.001], r: 0.008, m: D, k: 0.003 }); }
+      n.push({ t: 'cap', a: [x, y + 0.03, z - 0.016], b: [x, y - 0.03, z - 0.016], r: 0.0055, m: Y, k: 0.002 });
+    }
+    // the corners dimple up into his cheeks, and the tips of two big front teeth just show over the seam
+    for (const sx of [-1, 1]) { const [x, y, z] = arc(sx * 4.6); n.push({ t: 'sph', c: [x, y + 0.012, z], r: 0.016, op: 's', k: 0.01, sm: D }); }
+    for (const sx of [-1, 1]) n.push({ t: 'box', c: [sx * 0.026, -0.143, zS(sx * 0.026, -0.143) - 0.008], h: [0.02, 0.012, 0.008], rr: 0.004, m: Y, k: 0.002 });
+  } else {
+    for (let k = -4; k <= 4; k++) {
+      const [x, y, z] = arc(k), depth = 1 - Math.abs(k) / 5;
+      n.push({ t: 'ell', c: [x, y - 0.012 * depth, z + 0.03], r: [0.05, 0.032 + 0.06 * depth, 0.07], op: 's', k: 0.012, sm: D });
+    }
+    // a row of big square teeth along the top, a smaller gappy row along the bottom
+    for (let k = -3; k <= 3; k++) {
+      const [x, y, z, a] = arc(k), depth = 1 - Math.abs(k) / 5;
+      n.push({ t: 'box', c: [x, y + 0.058 * depth - 0.014, z + 0.012], h: [0.026, 0.024 + (k % 2 ? 0.004 : 0), 0.014], rr: 0.004, rot: [0, a * 0.9, (k % 3) * 0.04], m: Y, k: 0.002 });
+      if (k > -3 && k < 3 && k !== 1) n.push({ t: 'box', c: [x + 0.006, y - 0.072 * depth + 0.016, z + 0.012], h: [0.022, 0.02, 0.013], rr: 0.004, rot: [0, a * 0.9, -(k % 2) * 0.05], m: Y, k: 0.002 });
+    }
+    for (let k = -4; k <= 4; k += 2) { const [x, y, z] = arc(k), d = 1 - Math.abs(k) / 5; n.push({ t: 'cap', a: [x, y + 0.09 * d + 0.012, z - 0.012], b: [x, y + 0.09 * d - 0.01, z - 0.012], r: 0.005, m: Y }); n.push({ t: 'cap', a: [x, y - 0.09 * d - 0.012, z - 0.01], b: [x, y - 0.09 * d + 0.01, z - 0.01], r: 0.005, m: Y }); }
   }
-  // chunky dirty-yellow square teeth, uneven and gappy: a top row and a bottom row
-  for (let k = -3; k <= 3; k++) {
-    const [x, y, z, a] = arc(k + (k % 2 ? 0.1 : 0)), depth = 1 - Math.abs(k) / 5;
-    if (k !== 2) n.push({ t: 'box', c: [x, y + 0.035 * depth * open1 - 0.006, z + 0.012], h: [0.021, 0.019 + (k % 3 === 0 ? 0.005 : 0), 0.012], rr: 0.004, rot: [0, a * 0.8, 0], m: Y, k: 0.002 });
-    if (k > -3 && k < 3 && k !== -1) n.push({ t: 'box', c: [x + 0.01, y - 0.04 * depth * open1 + 0.006, z + 0.012], h: [0.02, 0.016, 0.012], rr: 0.004, rot: [0, a * 0.8, 0], m: Y, k: 0.002 });
-  }
-  // stitched lips: yellow stitches along the top and bottom of the grin
-  for (let k = -4; k <= 4; k += 2) { const [x, y, z] = arc(k), d = 1 - Math.abs(k) / 5; n.push({ t: 'cap', a: [x, y + 0.06 * d * open1 + 0.012, z - 0.012], b: [x, y + 0.06 * d * open1 - 0.01, z - 0.012], r: 0.005, m: Y }); n.push({ t: 'cap', a: [x, y - 0.065 * d * open1 - 0.012, z - 0.01], b: [x, y - 0.065 * d * open1 + 0.01, z - 0.01], r: 0.005, m: Y }); }
   // big ears out to the sides: the +x one sticking straight out, the -x one up and out; pink felt inside,
   // red fur tufts and yellow stitches round the rims
   for (const [cx, cy, rz, rx, ry] of [[0.44, 0.14, -0.12, 0.2, 0.12], [-0.38, 0.32, 0.65, 0.18, 0.12]]) {
@@ -1069,7 +1092,12 @@ const SCULPTS = {
     n.push({ t: 'cap', a: [0.035, -0.11, -0.214], b: [0.045, -0.165, -0.212], r: 0.003, m: D });
     // little red blush marks under the eyes
     for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.12, -0.01, -0.165], r: 0.012, m: MAT.lining, k: 0.004 });
-    return SDF.mesh(n, [-0.26, -0.24, -0.26], [0.26, 0.24, 0.24], 60);
+    // long shaggy fur flaps hanging down either side of the face, like a ragged jester's hood
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.02], b: [sx * 0.24, -0.2, 0.0], r: 0.075, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
+      for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, -0.02 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, -0.02 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
+    }
+    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 64);
   },
   // body (vinyl core, y 0 at the hips, facing -z): a small torso with two thin grabbing arms; it stands on four
   // steel blade legs (drawn separately)
@@ -1092,12 +1120,15 @@ const SCULPTS = {
       { t: 'ell', c: [0, 0.27, 0], r: [0.15, 0.17, 0.135], m: W, n: [0.014, 18] },
       { t: 'ell', c: [0, 0.13, 0], r: [0.13, 0.09, 0.12], m: W, k: 0.04, n: [0.016, 16] }
     ];
-    for (let k = 0; k < 16; k++) {
-      const a = k / 16 * Math.PI * 2;
-      n.push({ t: 'ell', c: [Math.sin(a) * 0.12, 0.43 + (k % 2) * 0.012, Math.cos(a) * 0.12], r: [0.03, 0.022, 0.07], rot: [a, 0, 0], m: MAT.porcelain, k: 0.012 });
+    // a big spiky pleated ruff: pointed white pleats fanning out round the neck
+    for (let k = 0; k < 18; k++) {
+      const a = k / 18 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), up = k % 2 ? 0.02 : -0.01;
+      n.push({ t: 'cap', a: [sa * 0.07, 0.44, ca * 0.07], b: [sa * 0.25, 0.42 + up, ca * 0.25], r: 0.035, r2: 0.006, m: MAT.porcelain, k: 0.01 });
     }
+    // shaggy tufts at the shoulders and round the hips
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; n.push({ t: 'cap', a: [Math.sin(a) * 0.12, k % 2 ? 0.36 : 0.1, Math.cos(a) * 0.11], b: [Math.sin(a) * 0.2, (k % 2 ? 0.36 : 0.1) - 0.08, Math.cos(a) * 0.18], r: 0.035, r2: 0.006, m: W, k: 0.01, n: [0.012, 24] }); }
     for (let k = 0; k < 8; k++) { const a = k * 2.3; n.push({ t: 'sph', c: [Math.sin(a) * 0.15, 0.2 + (k * 0.031) % 0.2, Math.cos(a) * 0.13], r: 0.02, m: MAT.burnt, k: 0.008 }); }
-    return SDF.mesh(n, [-0.24, 0.02, -0.24], [0.24, 0.5, 0.24], 56);
+    return SDF.mesh(n, [-0.3, -0.02, -0.3], [0.3, 0.5, 0.3], 60);
   },
   // the jester hat (sits on the head): a floppy cone striped rose, gold-orange and teal, bent over, with a bell
   cherub_hat: () => {
@@ -1110,8 +1141,7 @@ const SCULPTS = {
       n.push({ t: 'cap', a: [px, py, pz], b: [nx, ny, nz], r, r2: r * 0.78, m: cols[i % 3], k: 0.012 });
       px = nx; py = ny; pz = nz; r *= 0.78;
     }
-    n.push({ t: 'sph', c: [px + 0.02, py - 0.03, pz], r: 0.035, m: MAT.copper, k: 0.005 });
-    n.push({ t: 'cap', a: [px - 0.005, py - 0.035, pz - 0.035], b: [px + 0.045, py - 0.035, pz - 0.035], r: 0.004, op: 's', sm: MAT.rubber });
+    n.push({ t: 'sph', c: [px + 0.02, py - 0.02, pz], r: 0.04, m: MAT.porcelain, k: 0.005 });
     return SDF.mesh(n, [-0.18, -0.03, -0.16], [0.26, 0.34, 0.22], 48);
   },
   // SERAPHIM SAM ----------------------------------------------------------------------------------------

@@ -8,6 +8,8 @@
 // =====================================================================================
 // how many Posie Gel pools (and wall runs) each floor gets
 const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12: 3, 14: 3, 15: 1, 16: 4, 17: 8 };
+// the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
+const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
   gels: [], drips: [], posters: [], assets: null,
   build(L) {
@@ -73,6 +75,8 @@ const Dressing = {
         L.builders[S].cylinder(cx, cz, 0, 0.95, 0.32, 12, MAT.rustIron);
         L.geom(S, cx - 0.5, 0, cz - 0.15, cx - 0.05, 0.45, cz + 0.3, MAT.wood);
       }
+      // a cherub warning poster on the floors they haunt
+      if ([1, 2, 3, 12].includes(S)) for (let z = z0 + 3; z < z1 - 2; z += 1.3) { if (clear(x0 + 0.12, z)) { this.posters.push({ sector: S, x: x0 + 0.07, y: 1.85, z, yaw: -Math.PI / 2, kind: CHERUB_POSTER }); break; } }
       // Posie Gel everywhere, but how much depends on the floor: a trace in the clean upper floors and the
       // Executive Suite, more the deeper you go, the drains thick with it, the Heart drowning in it. Pools on
       // the floor by the walls, and runs of it oozing down the walls from the pipes.
@@ -117,9 +121,57 @@ const Dressing = {
     it = R.trs('sphere', MAT.gel, d.x - d.side * 0.15, 0, d.z, 0, 0, 0, 0.28, 0.04, d.w * 1.6, false);
     if (it) { it.tint[0] = 0.62; it.tint[1] = 0.16; it.tint[2] = 0.28; }
   },
+  // a faded, speckled print: colour blobs, the hand-lettered warning, the cherub's grinning face with heart eyes,
+  // its tongue out, a pleated ruff and a striped jester hat, and an alarm clock in the corner
+  cherubPoster(c) {
+    const ink = 'rgb(24,20,22)', rose = 'rgb(196,52,84)', gold = 'rgb(226,168,52)', teal = 'rgb(52,150,150)', cream = 'rgb(226,214,192)';
+    c.fillStyle = 'rgb(214,200,176)'; c.fillRect(0, 0, 128, 176);
+    c.fillStyle = gold; c.beginPath(); c.ellipse(22, 90, 34, 70, 0.2, 0, 7); c.fill();
+    c.fillStyle = teal; c.beginPath(); c.ellipse(96, 30, 50, 34, -0.3, 0, 7); c.fill();
+    c.fillStyle = rose; c.beginPath(); c.ellipse(18, 160, 30, 34, 0, 0, 7); c.fill();
+    // the hand-lettered warning, rose letters outlined in cream
+    c.textAlign = 'left'; c.lineJoin = 'round';
+    for (const [t, y, sz] of [['WATCH YOUR', 20, 13], ['TIME AROUND', 36, 12], ['CHERUBS!', 56, 18]]) {
+      c.font = 'bold ' + sz + 'px Impact, sans-serif'; c.lineWidth = 3; c.strokeStyle = cream; c.strokeText(t, 7, y); c.fillStyle = rose; c.fillText(t, 7, y);
+    }
+    // the ruff: white pleats fanned round under the face
+    c.save(); c.translate(70, 128);
+    for (let k = 0; k < 14; k++) { const a = Math.PI * 0.15 + k / 13 * Math.PI * 0.95; c.fillStyle = k % 2 ? 'rgb(236,232,222)' : 'rgb(206,200,190)'; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 46, Math.sin(a) * 34); c.lineTo(Math.cos(a + 0.24) * 46, Math.sin(a + 0.24) * 34); c.closePath(); c.fill(); c.strokeStyle = ink; c.lineWidth = 0.8; c.stroke(); }
+    c.restore();
+    // the face: a pale round mask
+    c.fillStyle = cream; c.strokeStyle = ink; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(70, 112, 30, 32, -0.15, 0, 7); c.fill(); c.stroke();
+    // heart-shaped eyes with a glint
+    const heart = (x, y, s) => { c.beginPath(); c.moveTo(x, y + s * 0.9); c.bezierCurveTo(x - s * 1.4, y - s * 0.1, x - s * 0.7, y - s * 1.1, x, y - s * 0.35); c.bezierCurveTo(x + s * 0.7, y - s * 1.1, x + s * 1.4, y - s * 0.1, x, y + s * 0.9); c.fill(); };
+    c.fillStyle = ink; heart(58, 104, 9); heart(80, 100, 9);
+    c.fillStyle = 'rgb(240,240,240)'; c.beginPath(); c.arc(55, 100, 2.2, 0, 7); c.arc(77, 96, 2.2, 0, 7); c.fill();
+    // a little heart nose and the huge black grin with the tongue lolling out
+    c.fillStyle = ink; heart(68, 115, 3.5);
+    c.beginPath(); c.moveTo(48, 118); c.quadraticCurveTo(70, 150, 94, 112); c.quadraticCurveTo(74, 132, 48, 118); c.fill();
+    c.fillStyle = rose; c.beginPath(); c.ellipse(58, 134, 8, 13, 0.5, 0, 7); c.fill(); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke();
+    c.beginPath(); c.moveTo(56, 128); c.lineTo(60, 141); c.stroke();
+    // blush marks and a crack
+    c.fillStyle = rose; c.beginPath(); c.arc(47, 110, 2.5, 0, 7); c.arc(92, 106, 2.5, 0, 7); c.fill();
+    c.strokeStyle = ink; c.lineWidth = 0.8; c.beginPath(); c.moveTo(84, 84); c.lineTo(88, 92); c.lineTo(85, 97); c.stroke();
+    // the striped jester hat flopping over, with a ball on the tip
+    c.save(); c.translate(64, 84); c.rotate(-0.5);
+    const stripes = [rose, gold, teal, rose, gold];
+    for (let i = 0; i < 5; i++) { c.fillStyle = stripes[i]; c.beginPath(); c.moveTo(-22 + i * 3, -i * 9); c.lineTo(22 - i * 3, -i * 9); c.lineTo(19 - i * 3, -(i + 1) * 9); c.lineTo(-19 + i * 3, -(i + 1) * 9); c.closePath(); c.fill(); c.strokeStyle = ink; c.lineWidth = 1; c.stroke(); }
+    c.fillStyle = 'rgb(236,232,222)'; c.beginPath(); c.arc(0, -50, 6, 0, 7); c.fill(); c.stroke();
+    c.restore();
+    // an alarm clock grinning in the corner
+    c.fillStyle = 'rgb(206,200,190)'; c.strokeStyle = ink; c.lineWidth = 1.5; c.beginPath(); c.arc(110, 158, 14, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = gold; c.beginPath(); c.arc(101, 143, 4, 0, 7); c.arc(119, 143, 4, 0, 7); c.fill(); c.stroke();
+    c.beginPath(); c.moveTo(110, 158); c.lineTo(110, 148); c.moveTo(110, 158); c.lineTo(117, 160); c.stroke();
+    c.strokeStyle = rose; c.beginPath(); c.arc(110, 160, 7, 0.3, Math.PI - 0.3); c.stroke();
+    // fading and speckled grime
+    for (let k = 0; k < 420; k++) { c.fillStyle = 'rgba(40,34,30,' + (0.08 + Math.random() * 0.18) + ')'; c.fillRect(Math.random() * 128, Math.random() * 176, 1, 1); }
+    c.fillStyle = 'rgba(230,220,200,0.12)'; c.fillRect(0, 0, 128, 176);
+  },
   posterCanvas(kind) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 176;
     const c = cv.getContext('2d');
+    if (kind === CHERUB_POSTER) { this.cherubPoster(c); return cv; }
     c.fillStyle = 'rgb(214,200,168)'; c.fillRect(0, 0, 128, 176);
     const ink = 'rgb(27,27,31)', rose = 'rgb(184,70,106)', teal = 'rgb(42,143,136)';
     c.textAlign = 'center';
@@ -143,7 +195,7 @@ const Dressing = {
   },
   submit(vis) {
     const R = RenderQueue, t = Game.time;
-    if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) { this.assets = [...Array(3 + MISSING_KIDS.length).keys()].map(k => { const a = Gear.canvasQuad(this.posterCanvas(k), 'poster' + k, 0, false); a.materials[0].rough = 0.9; return a; }); }
+    if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) { this.assets = [...Array(CHERUB_POSTER + 1).keys()].map(k => { const a = Gear.canvasQuad(this.posterCanvas(k), 'poster' + k, 0, false); a.materials[0].rough = 0.9; return a; }); }
     if (this.assets) for (const p of this.posters) {
       if (!vis[p.sector]) continue;
       M4.compose(_dr.m, p.x, p.y, p.z, p.yaw, 0, 0, 0.62, 0.85, 1);

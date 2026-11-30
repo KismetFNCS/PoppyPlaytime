@@ -238,8 +238,8 @@ const Enemies = {
     const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.3 : 0.8, c.pos[2]);
-      if (test(this.tmp, 0.42)) {
+      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.3 : 1.0, c.pos[2]);
+      if (test(this.tmp, 0.5)) {
         V3.copy(h.pos, this.tmp);
         if (type === 'THUMPER') { c.dead = true; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); }
         else { c.state = 'FLEE'; c.timer = 0; sfx('handHit', this.tmp, SURFACE.METAL); sfx('cherubFlee', this.tmp); }
@@ -294,30 +294,46 @@ const Enemies = {
       const belly = c.state === 'FLEE';
       // it stands on four steel blade legs (spider-like, round disc joints at the knees); fleeing, it drops flat
       // and scuttles on its belly, the legs splayed and juddering
-      const lift = belly ? 0.06 : 0.34, pitch = belly ? 1.35 : 0, roll = belly ? Math.sin(c.timer * 30) * 0.3 : 0;
+      const lift = belly ? 0.06 : 0.5, pitch = belly ? 1.35 : 0, roll = belly ? Math.sin(c.timer * 30) * 0.3 : 0, SC = 1.6;
       const by = belly ? 0.14 : lift;
       for (const [mesh, mat, tint] of [['cherub_body', MAT.porcelain, true], ['cherub_outfit', MAT.furLight, false]]) {
         if (!Sculpt.ready(mesh)) continue;
         const it = R.push(mesh, mat);
-        if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, 1.35, 1.35, 1.35); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.86; it.tint[2] = 0.74; } else { it.tint[0] = 0.95; it.tint[1] = 0.82; it.tint[2] = 0.66; } }
+        if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, SC, SC, SC); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.86; it.tint[2] = 0.74; } else { it.tint[0] = 0.95; it.tint[1] = 0.82; it.tint[2] = 0.66; } }
       }
       for (let k = 0; k < 4; k++) {
-        const sx = k < 2 ? -1 : 1, fz = k % 2 ? 0.14 : -0.12, ph = Math.sin(c.timer * 11 + k * 1.7) * (belly ? 0.12 : 0.07);
-        Cast.pt(A, c.pos, c.yaw, sx * 0.12, by + 0.2, fz * 0.6);                               // hip
-        Cast.pt(B, c.pos, c.yaw, sx * 0.42, by + 0.48 + ph, fz * 1.6 + ph);                    // knee, high and out
-        Cast.pt(X, c.pos, c.yaw, sx * 0.6, 0.0, fz * 2.6 - ph);                                // the blade tip
-        let it = R.seg('cyl', MAT.furLight, A, B, 0.032, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
-        it = R.seg('box', MAT.steel, B, X, 0.03, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.85; }
-        // the round disc joint at the knee, and a little one at the hip
-        it = R.trs('cyl', MAT.steel, B[0], B[1], B[2], c.yaw, 0, Math.PI / 2, 0.07, 0.03, 0.07, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.1; }
-        R.trs('cyl', MAT.rubber, B[0], B[1], B[2], c.yaw, 0, Math.PI / 2, 0.03, 0.035, 0.03, false);
-        R.trs('cyl', MAT.steel, A[0], A[1], A[2], c.yaw, 0, Math.PI / 2, 0.04, 0.025, 0.04, false);
+        const sx = k < 2 ? -1 : 1, fz = k % 2 ? 0.16 : -0.14, ph = Math.sin(c.timer * 11 + k * 1.7) * (belly ? 0.12 : 0.07);
+        Cast.pt(A, c.pos, c.yaw, sx * 0.14, by + 0.24, fz * 0.6);                              // hip
+        Cast.pt(B, c.pos, c.yaw, sx * 0.5, by + 0.62 + ph, fz * 1.7 + ph);                     // knee, high and out
+        Cast.pt(X, c.pos, c.yaw, sx * 0.72, 0.0, fz * 2.8 - ph);                               // the blade tip
+        let it = R.seg('cyl', MAT.furLight, A, B, 0.04, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
+        // the long jagged blade: two offset slabs so the edge looks chipped
+        it = R.seg('box', MAT.steel, B, X, 0.034, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.85; }
+        V3.lerp(_en.a, B, X, 0.45); _en.a[1] += 0.02;
+        it = R.seg('box', MAT.steel, B, _en.a, 0.05, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.7; }
+        // round disc joints: a big one at the knee, smaller at the hip and halfway down the blade
+        for (const [P, r] of [[B, 0.085], [A, 0.05], [_en.a, 0.045]]) {
+          it = R.trs('cyl', MAT.steel, P[0], P[1], P[2], c.yaw, 0, Math.PI / 2, r, 0.03, r, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.1; }
+          R.trs('cyl', MAT.rubber, P[0], P[1], P[2], c.yaw, 0, Math.PI / 2, r * 0.4, 0.036, r * 0.4, false);
+        }
+      }
+      // a clock-face pendulum swinging on its chest under the ruff
+      if (!belly) {
+        const sw = Math.sin(t * 3 + c.home[2]) * 0.25;
+        Cast.pt(A, c.pos, c.yaw, 0, by + 0.66, -0.2);
+        Cast.pt(B, c.pos, c.yaw, Math.sin(sw) * 0.2, by + 0.66 - Math.cos(sw) * 0.2, -0.24);
+        R.seg('cylLow', MAT.copper, A, B, 0.008, false);
+        let it = R.trs('cyl', MAT.copper, B[0], B[1], B[2], c.yaw, Math.PI / 2, 0, 0.07, 0.015, 0.07, false); if (it) { it.tint[0] = 1.4; it.tint[1] = 1.05; it.tint[2] = 0.45; }
+        it = R.trs('cyl', MAT.porcelain, B[0], B[1], B[2] , c.yaw, Math.PI / 2, 0, 0.055, 0.018, 0.055, false);
+        Cast.pt(X, c.pos, c.yaw, Math.sin(sw) * 0.2, by + 0.66 - Math.cos(sw) * 0.2, -0.262);
+        R.trs('box', MAT.rubber, X[0], X[1] + 0.02, X[2], c.yaw, 0, 0, 0.006, 0.04, 0.004, false);
+        R.trs('box', MAT.rubber, X[0] + 0.012, X[1], X[2], c.yaw, 0, 0.9, 0.006, 0.03, 0.004, false);
       }
       // the head, snapped round to face you when it screams
       const hy = c.yaw + c.head;
-      if (belly) Cast.pt(A, V3.set(B, c.pos[0], 0, c.pos[2]), c.yaw, 0, 0.24, -0.72); else Cast.pt(A, c.pos, c.yaw, 0, 0.84 + lift, 0);
+      if (belly) Cast.pt(A, V3.set(B, c.pos[0], 0, c.pos[2]), c.yaw, 0, 0.24, -0.72); else Cast.pt(A, c.pos, c.yaw, 0, 0.98 + lift, 0);
       const hp = belly ? -0.6 : 0;
-      M4.compose(this.m, A[0], A[1], A[2], hy, hp, 0, 1.35, 1.35, 1.35);
+      M4.compose(this.m, A[0], A[1], A[2], hy, hp, 0, SC, SC, SC);
       let it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
       if (it) { it.model.set(this.m); it.tint[0] = 1.05; it.tint[1] = 0.95; it.tint[2] = 0.86; }
       const L = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
@@ -341,7 +357,7 @@ const Enemies = {
       if (Sculpt.ready('cherub_hat')) {
         const hp2 = L(-0.02, 0.15, 0.02);
         it = R.push('cherub_hat', MAT.furLight);
-        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, 0.3 + Math.sin(t * 3 + c.home[0]) * 0.06, 1.35, 1.35, 1.35);
+        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, 0.3 + Math.sin(t * 3 + c.home[0]) * 0.06, SC, SC, SC);
       }
     }
     // ---- Seraphim Sam ----

@@ -722,18 +722,18 @@ const Cast = {
     const TL = (x, y, z) => { V3.set(this.local, x, y, z); return M4.transformPoint(b, this.m, this.local); };
     const EX = -0.12;
     // (positions are in head units, scaled by S with the head; sizes are in metres)
-    TL(EX, 0.07, -0.278);
-    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.046, 0.046, 0.032, false);
+    TL(EX, 0.075, -0.285);
+    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.056, 0.056, 0.04, false);
     if (it) { it.tint[0] = 1.15; it.tint[1] = 1.1; it.tint[2] = 0.95; }
     for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI / 2 + 0.3; TL(EX + Math.cos(a) * 0.022, 0.07 + Math.sin(a) * 0.022, -0.331);
-      const pe = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.0135, 0.0135, 0.005, false);
+      const a = k * Math.PI / 2 + 0.3; TL(EX + Math.cos(a) * 0.026, 0.075 + Math.sin(a) * 0.026, -0.348);
+      const pe = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.016, 0.016, 0.006, false);
       if (pe) { pe.tint[0] = 0.85; pe.tint[1] = 0.12; pe.tint[2] = 1.6; pe.emis[0] = 0.18; pe.emis[1] = 0.02; pe.emis[2] = 0.35; }
     }
-    TL(EX, 0.07, -0.337);
+    TL(EX, 0.075, -0.354);
     it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.008, 0.008, 0.004, false);
     if (it) { it.tint[0] = 0.4; it.tint[1] = 0.05; it.tint[2] = 0.7; }
-    TL(EX - 0.032, 0.102, -0.33);
+    TL(EX - 0.038, 0.11, -0.345);
     it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], 0, 0, 0, 0.007, 0.007, 0.004, false);
     if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.7; }
   }
