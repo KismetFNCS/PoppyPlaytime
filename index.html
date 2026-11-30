@@ -414,11 +414,11 @@ window.addEventListener('error', function (e) {
 //     Source: [ASSUMED] incandescent warm white, contrasts the cool fluorescent fill seen in 1.jpg.
 //   Intensity: 24 (irradiance at 1 m, inverse-square), range 26 m, cone outer 27 deg / inner 18 deg
 //     Source: [ASSUMED] tuned so a 25%-albedo wall at 6 m reads near mid-gray after ACES.
-// FILL LIGHTS (fluorescent tubes, point lights, unshadowed)
-//   Color: #a9bcd8
+// FILL LIGHTS (fluorescent tubes, point lights, unshadowed) - shifted to industrial teal: #8fcfc8
+//   Color (original): #a9bcd8
 //     Source: [ESTIMATED] hue of the far corridor light in 1.jpg, sampled #5c687a at (82%, 30%), normalized up to a lamp emission.
-// EMERGENCY LIGHTS (rotating/pulsing red point lights)
-//   Color: #ff3b2e
+// EMERGENCY LIGHTS (rotating/pulsing red point lights) - shifted to deep rose: #ff3468
+//   Color (original): #ff3b2e
 //     Source: [ESTIMATED] saturated red family of 3.jpg (#630302 dominant cluster 13%) brightened to emission.
 // HAZARD / NEON LIGHTS
 //   Color: #ffb030
@@ -594,8 +594,8 @@ function hexToLinear(h, scale) {
 const LIGHTING = {
   flashColor: '#ffe2b8', flashIntensity: 24.0, flashRange: 26.0, flashOuterDeg: 27.0, flashInnerDeg: 18.0,
   flashOffset: [-0.24, -0.3, 0.3],
-  fillColor: '#a9bcd8',
-  emergencyColor: '#ff3b2e',
+  fillColor: '#8fcfc8',
+  emergencyColor: '#ff3468',
   hazardColor: '#ffb030',
   ambientSky: '#1d0e13', ambientGround: '#0c1114', ambientIntensity: 6.0,
   fogColor: '#06090e', fogDensity: 0.045, fogHeightFalloff: 0.18,
@@ -9314,7 +9314,10 @@ const Game = {
           V3.normalize(_g.e, _g.e);
           V3.addScaled(_g.hp, h.pos, nrm, 0.035);
           V3.addScaled(_g.hp, _g.hp, _g.e, -0.03);
-          this.drawHand(_g.hp, _g.e, nrm, s, h.grip, 1.15 * (1 + 0.08 * Math.max(0, 1 - h.latchTime * 8)), true, h, false);
+          // on a scanner or a power node the hand lies flat, palm pressed to the plate; anywhere else it clamps
+          const flat = h.latchKind === 'receptacle' || h.latchKind === 'source';
+          if (flat) V3.addScaled(_g.hp, _g.hp, nrm, -0.012);
+          this.drawHand(_g.hp, _g.e, nrm, s, flat ? 0.03 : h.grip, 1.15 * (1 + 0.08 * Math.max(0, 1 - h.latchTime * 8)), true, h, false);
         } else {
           V3.copy(_g.e, h.dir);
           if (V3.len(_g.e) < 0.5) V3.copy(_g.e, fwd);
@@ -16215,7 +16218,8 @@ const Gear = {
     for (const zz of GAS_ZONES) {
       if (!Streaming.visible[zz.sector] || gameRng() > dt * 14) continue;
       V3.set(this.tmp, zz.x0 + gameRng() * (zz.x1 - zz.x0), 0.3 + gameRng() * 1.6, zz.z0 + gameRng() * (zz.z1 - zz.z0));
-      Particles.burst(this.tmp, 2, 'steam');
+      // dense rose-red smog
+      for (let k = 0; k < 2; k++) { const q = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 0.6, this.tmp[1], this.tmp[2] + (gameRng() - 0.5) * 0.6); if (q) { q.size = 0.9; q.grow = 1.4; q.max = 4; q.alpha = 0.45; V3.set(q.color, 0.75, 0.16, 0.26); } }
     }
   },
 

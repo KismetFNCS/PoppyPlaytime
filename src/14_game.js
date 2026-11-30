@@ -1156,7 +1156,10 @@ const Game = {
           V3.normalize(_g.e, _g.e);
           V3.addScaled(_g.hp, h.pos, nrm, 0.035);
           V3.addScaled(_g.hp, _g.hp, _g.e, -0.03);
-          this.drawHand(_g.hp, _g.e, nrm, s, h.grip, 1.15 * (1 + 0.08 * Math.max(0, 1 - h.latchTime * 8)), true, h, false);
+          // on a scanner or a power node the hand lies flat, palm pressed to the plate; anywhere else it clamps
+          const flat = h.latchKind === 'receptacle' || h.latchKind === 'source';
+          if (flat) V3.addScaled(_g.hp, _g.hp, nrm, -0.012);
+          this.drawHand(_g.hp, _g.e, nrm, s, flat ? 0.03 : h.grip, 1.15 * (1 + 0.08 * Math.max(0, 1 - h.latchTime * 8)), true, h, false);
         } else {
           V3.copy(_g.e, h.dir);
           if (V3.len(_g.e) < 0.5) V3.copy(_g.e, fwd);

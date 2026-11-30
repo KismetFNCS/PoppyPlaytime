@@ -422,7 +422,8 @@ const Gear = {
     for (const zz of GAS_ZONES) {
       if (!Streaming.visible[zz.sector] || gameRng() > dt * 14) continue;
       V3.set(this.tmp, zz.x0 + gameRng() * (zz.x1 - zz.x0), 0.3 + gameRng() * 1.6, zz.z0 + gameRng() * (zz.z1 - zz.z0));
-      Particles.burst(this.tmp, 2, 'steam');
+      // dense rose-red smog
+      for (let k = 0; k < 2; k++) { const q = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 0.6, this.tmp[1], this.tmp[2] + (gameRng() - 0.5) * 0.6); if (q) { q.size = 0.9; q.grow = 1.4; q.max = 4; q.alpha = 0.45; V3.set(q.color, 0.75, 0.16, 0.26); } }
     }
   },
 

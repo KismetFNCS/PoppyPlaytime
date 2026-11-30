@@ -17,11 +17,11 @@
 //     Source: [ASSUMED] incandescent warm white, contrasts the cool fluorescent fill seen in 1.jpg.
 //   Intensity: 24 (irradiance at 1 m, inverse-square), range 26 m, cone outer 27 deg / inner 18 deg
 //     Source: [ASSUMED] tuned so a 25%-albedo wall at 6 m reads near mid-gray after ACES.
-// FILL LIGHTS (fluorescent tubes, point lights, unshadowed)
-//   Color: #a9bcd8
+// FILL LIGHTS (fluorescent tubes, point lights, unshadowed) - shifted to industrial teal: #8fcfc8
+//   Color (original): #a9bcd8
 //     Source: [ESTIMATED] hue of the far corridor light in 1.jpg, sampled #5c687a at (82%, 30%), normalized up to a lamp emission.
-// EMERGENCY LIGHTS (rotating/pulsing red point lights)
-//   Color: #ff3b2e
+// EMERGENCY LIGHTS (rotating/pulsing red point lights) - shifted to deep rose: #ff3468
+//   Color (original): #ff3b2e
 //     Source: [ESTIMATED] saturated red family of 3.jpg (#630302 dominant cluster 13%) brightened to emission.
 // HAZARD / NEON LIGHTS
 //   Color: #ffb030
@@ -197,8 +197,8 @@ function hexToLinear(h, scale) {
 const LIGHTING = {
   flashColor: '#ffe2b8', flashIntensity: 24.0, flashRange: 26.0, flashOuterDeg: 27.0, flashInnerDeg: 18.0,
   flashOffset: [-0.24, -0.3, 0.3],
-  fillColor: '#a9bcd8',
-  emergencyColor: '#ff3b2e',
+  fillColor: '#8fcfc8',
+  emergencyColor: '#ff3468',
   hazardColor: '#ffb030',
   ambientSky: '#1d0e13', ambientGround: '#0c1114', ambientIntensity: 6.0,
   fogColor: '#06090e', fogDensity: 0.045, fogHeightFalloff: 0.18,
