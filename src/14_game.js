@@ -254,7 +254,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -513,6 +513,7 @@ const Game = {
     CableCar.update(usePressed && !Player.interactTarget, dt);
     Phones.update(usePressed && !Player.interactTarget && !CableCar.target, dt);
     Chum.update(dt);
+    Banter.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
@@ -1147,21 +1148,23 @@ const Game = {
         }
         // the GrabPack launcher under each hand: a thick steel barrel with copper bands, a rubber grip and a
         // muzzle collar at the cuff; the corrugated hose runs from the pack into its back end
-        V3.addScaled(_g.b, _g.hp, _g.hf, gunHeld ? -0.42 : -0.5);
-        if (gunHeld) V3.addScaled(_g.b, _g.b, _g.hu, -0.045);
+        // the cuff end of the launcher, and its back end down in the bottom corner of the view: the pipe runs
+        // diagonally up out of the corner into the wrist and pushes the hand out in front of you
         V3.addScaled(_g.p1, _g.hp, _g.hf, gunHeld ? -0.06 : -0.1);
         if (gunHeld) V3.addScaled(_g.p1, _g.p1, _g.hu, -0.025);
+        V3.scale(_g.d, _g.hf, -0.75); V3.addScaled(_g.d, _g.d, right, side * 0.55); V3.addScaled(_g.d, _g.d, fwd, -0.38); V3.normalize(_g.d, _g.d);
+        V3.addScaled(_g.b, _g.p1, _g.d, 0.5);
         this.drawHose(_g.a, _g.b, up, h);
-        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.04, false);
-        if (ext) { ext.tint[0] = ext.tint[1] = ext.tint[2] = 0.85; }
+        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.046, false);
+        if (ext) { ext.tint[0] = 0.42; ext.tint[1] = 0.36; ext.tint[2] = 0.34; }
         V3.sub(_g.d, _g.p1, _g.b); V3.normalize(_g.d, _g.d);
-        for (const [k, rr, mt] of [[0.12, 0.044, MAT.copper], [0.3, 0.044, MAT.copper], [0.5, 0.044, MAT.copper], [0.72, 0.043, MAT.rubber], [0.8, 0.043, MAT.rubber], [0.99, 0.048, MAT.steel]]) {
+        for (const [k, rr, mt] of [[0.15, 0.05, MAT.copper], [0.32, 0.05, MAT.rustIron], [0.5, 0.05, MAT.copper], [0.66, 0.05, MAT.rustIron], [0.8, 0.049, MAT.rubber], [0.99, 0.054, MAT.steel]]) {
           V3.lerp(_g.p2, _g.b, _g.p1, k);
           const er = R.push('torus', mt, false);
           if (er) { ringMatrix(er.model, _g.p2, _g.d, rr); er.model[4] *= 1.6; er.model[5] *= 1.6; er.model[6] *= 1.6; }
         }
         V3.lerp(_g.p2, _g.b, _g.p1, 0.6);
-        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.043, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.6; }
+        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.049, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.5; }
         // a cable clamp and a small pressure pipe running along the barrel
         V3.addScaled(_g.p2, _g.b, _g.hu, 0.05); V3.addScaled(_g.e, _g.p1, _g.hu, 0.045);
         const pp = R.seg('cylLow', MAT.copper, _g.p2, _g.e, 0.009, false); if (pp) { pp.tint[0] = 1.3; pp.tint[1] = 0.85; pp.tint[2] = 0.45; }
@@ -1178,11 +1181,12 @@ const Game = {
         if (s === 0) {
           // Starby lies on top of the left launcher just below the wrist, tipped back so its screen looks up at
           // you, half off the bottom-left of the view
-          V3.copy(_g.p2, cam.eye);
-          V3.addScaled(_g.p2, _g.p2, right, -0.255 + Player.swayX * 0.6); V3.addScaled(_g.p2, _g.p2, up, -0.3 - Player.swayY * 0.6 - h.recoil * 0.02); V3.addScaled(_g.p2, _g.p2, fwd, 0.5);
-          V3.scale(_g.e, fwd, -0.72); V3.addScaled(_g.e, _g.e, up, 0.62); V3.addScaled(_g.e, _g.e, right, 0.18); V3.normalize(_g.e, _g.e);
-          V3.scale(_g.d, right, 0.97); V3.addScaled(_g.d, _g.d, up, -0.24); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.2);
+          // Starby is strapped across the back of the left wrist, small, its screen toward you, tipped back a
+          // little and turned so its top point leans to the right (like a watch face you glance down at)
+          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.05); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.065); V3.addScaled(_g.p2, _g.p2, right, -0.025);
+          V3.scale(_g.e, _g.hu, 0.85); V3.addScaled(_g.e, _g.e, up, 0.42); V3.normalize(_g.e, _g.e);
+          V3.scale(_g.d, right, 0.96); V3.addScaled(_g.d, _g.d, up, 0.27); V3.normalize(_g.d, _g.d);
+          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.0);
         }
       } else {
         V3.copy(_g.b, m);
@@ -1345,7 +1349,7 @@ const Game = {
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
           // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
           const X0 = 0.0535, dz = -0.052, dy = 0.04;
-          for (const [yy, zz, sy, sz] of [[0.012, 0, 0.0018, 0.009], [0.006, -0.005, 0.009, 0.0018], [0, 0, 0.0018, 0.009], [-0.006, 0.005, 0.009, 0.0018], [-0.012, 0, 0.0018, 0.009]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
+          for (const [yy, zz, sy, sz] of [[0.012, 0, 0.0018, 0.009], [0.006, 0.005, 0.009, 0.0018], [0, 0, 0.0018, 0.009], [-0.006, -0.005, 0.009, 0.0018], [-0.012, 0, 0.0018, 0.009]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
           disp(X0, 0.015, -0.036, 0.0015, 0.008, 0.008, ready * (0.6 + 0.4 * Math.sin(Game.time * 6)));
         }
         // the hand-specific fittings on the back of the right glove

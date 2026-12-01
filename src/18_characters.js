@@ -1135,8 +1135,9 @@ const Pip = {
     c.fillStyle = 'rgba(255,255,255,0.05)';
     for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (!this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 1.2, oy + y * sy - 1.2, 2.4, 2.4);
     // lit dots: chunky, with a soft glow round each so the face reads from arm's length
-    c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 6;
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter * 2, oy + y * sy, sx * 0.48, 0, Math.PI * 2); c.fill(); }
+    // (fat dots that merge into bold strokes, so the face still reads when the screen is small on your wrist)
+    c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 10;
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter * 2, oy + y * sy, sx * 0.78, 0, Math.PI * 2); c.fill(); }
     c.shadowBlur = 0;
     // a soft glare across the glass
     c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(92, 68, 60, 22, -0.4, 0, Math.PI * 2); c.fill();

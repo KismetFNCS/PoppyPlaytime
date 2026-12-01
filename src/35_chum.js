@@ -25,6 +25,7 @@ const Chum = {
   build(L) {
     const p = this.pos, yaw = CHUM_SPOT.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
     Physics.addBox(p[0] - 0.55, 0, p[2] - 0.55, p[0] + 0.55, 2.4, p[2] + 0.55, LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, CHUM_SPOT.sector);
+    L.light(CHUM_SPOT.sector, p[0] + fx * 1.4, 3.4, p[2] + fz * 1.4, LIGHTING.fillColor, 2.6, 6, 1, 'bulb', 0.3);   // a lamp over him
     // his belly works as a hiding place (drawn here, not as a steel locker)
     this.locker = { id: L.lockers.length, sector: CHUM_SPOT.sector, pos: V3.create(p[0], 0, p[2]), yaw, front: V3.create(p[0] + fx * 1.0, 0, p[2] + fz * 1.0), door: 0, doorTarget: 0, occupied: false, chum: true };
     L.lockers.push(this.locker);
@@ -51,12 +52,12 @@ const Chum = {
     // inside him: the Epxirtype comes and talks to him through his fur
     if (inside) {
       this.epxT += dt;
-      if (this.epxT > 3 && !Dialogue.busy()) { this.epxT = -14; Dialogue.say('SPOOLWRIGHT', CHUM_EPX[this.epxN++ % CHUM_EPX.length]); sfx('monsterSniff', this.locker.front); Player.addTrauma(0.12); }
+      if (this.epxT > 3 && (!Dialogue.busy() || this.epxT > 7)) { this.epxT = -14; Dialogue.say('SPOOLWRIGHT', CHUM_EPX[this.epxN++ % CHUM_EPX.length]); sfx('monsterSniff', this.locker.front); Player.addTrauma(0.12); }
     } else this.epxT = Math.min(this.epxT, 0) + dt * 0.2;
   },
   submit(vis) {
     if (!vis[CHUM_SPOT.sector]) return;
-    const R = RenderQueue, t = Game.time, p = this.pos, yaw = CHUM_SPOT.yaw, RED = [1.5, 0.3, 0.36], YEL = [1.15, 0.95, 0.25];
+    const R = RenderQueue, t = Game.time, p = this.pos, yaw = CHUM_SPOT.yaw, RED = [1.6, 0.3, 0.38], YEL = [1.7, 1.4, 0.3];
     const breathe = 1 + Math.sin(t * 1.6) * 0.012, sway = Math.sin(t * 0.9) * 0.02;
     M4.compose(this.m, p[0], 0, p[2], yaw, 0, sway, breathe, 1 / breathe, breathe);
     const L = (x, y, z, o) => { V3.set(_ch.l, x, y, z); return M4.transformPoint(o, this.m, _ch.l); };
@@ -66,12 +67,12 @@ const Chum = {
     if (it) { it.model.set(this.m); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
     // the pink gum rim and a ring of long curved fangs round the mouth, pointing in
     L(0, 1.0, -0.38, _ch.a); V3.set(_ch.f, -Math.sin(yaw), 0, -Math.cos(yaw));
-    const gum = R.push('torus', MAT.handRose, false); if (gum) { ringMatrix(gum.model, _ch.a, _ch.f, 0.31); gum.model[0] *= 1.0; gum.model[4] *= 0.25; gum.model[5] *= 0.25; gum.model[6] *= 0.25; for (let k = 8; k < 11; k++) gum.model[k] *= 1.0; gum.tint[0] = 1.3; gum.tint[1] = 0.55; gum.tint[2] = 0.6; }
+    const gum = R.push('torus', MAT.handRose, false); if (gum) { ringMatrix(gum.model, _ch.a, _ch.f, 0.3); gum.model[4] *= 0.16; gum.model[5] *= 0.16; gum.model[6] *= 0.16; for (let k = 8; k < 11; k++) gum.model[k] *= 1.42; gum.tint[0] = 1.3; gum.tint[1] = 0.55; gum.tint[2] = 0.6; }
     for (let k = 0; k < 16; k++) {
       const a = k / 16 * Math.PI * 2, rx = Math.cos(a) * 0.29, ry = Math.sin(a) * 0.41, top = Math.sin(a) > 0;
-      const len = (top ? 0.13 : 0.09) * (0.75 + 0.25 * Math.abs(Math.cos(k * 1.3)));
-      L(rx, 1.0 + ry, -0.36, _ch.a); L(rx * (1 - len * 2.6), 1.0 + ry * (1 - len * 2.2), -0.32 - len * 0.35, _ch.b);
-      const tt = R.seg('cone', MAT.porcelain, _ch.a, _ch.b, 0.022, false); if (tt) { tt.tint[0] = 1.15; tt.tint[1] = 1.05; tt.tint[2] = 0.8; }
+      const len = (top ? 0.2 : 0.14) * (0.75 + 0.25 * Math.abs(Math.cos(k * 1.3)));
+      L(rx, 1.0 + ry, -0.37, _ch.a); L(rx * (1 - len * 2.4), 1.0 + ry * (1 - len * 1.9), -0.36 - len * 0.25, _ch.b);
+      const tt = R.seg('cone', MAT.porcelain, _ch.a, _ch.b, 0.034, false); if (tt) { tt.tint[0] = 1.15; tt.tint[1] = 1.05; tt.tint[2] = 0.8; }
     }
     // the yellow belly flap, hinged at the bottom of the mouth: up and closed, or dropped forward and open
     L(0, 0.56, -0.4, _ch.a);

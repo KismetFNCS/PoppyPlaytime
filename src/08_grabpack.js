@@ -57,8 +57,8 @@ const GrabPack = {
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
       V3.addScaled(m, m, Renderer.camRight, x);
-      V3.addScaled(m, m, Renderer.camUp, -0.215);
-      V3.addScaled(m, m, Renderer.camFwd, 0.58);
+      V3.addScaled(m, m, Renderer.camUp, -0.17);
+      V3.addScaled(m, m, Renderer.camFwd, 0.64);
     }
   },
 

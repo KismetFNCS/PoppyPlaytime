@@ -195,8 +195,15 @@ const Audio = {
   //   suite      "After Hours"          a crooked lounge: walking bass, soft keys (Executive Suite)
   //   salvage    "Scrap Waltz"          a limping 3/4 of metal hits and a bowed saw (Salvage Yards)
   //   heart      "The Heart Beats"      a huge slow pulse with rising strings     (the Heart)
+  //   gallery    "Tick-Tock Gallery"    a dry watch tick, a falling music-box line, a cello drone (Pressure Gallery)
+  //   foundry    "Spool and Anvil"      heavy slow anvil pulse, brass swells, muted plucks   (Spool Foundry)
+  //   catacombs  "The Guts"             drips, a deep drone, a far-off choir, a slow heartbeat (Drainage Catacombs)
+  //   hub        "Sorting Song"         a clockwork ostinato, woodblock, a bassoon-like tune  (Sorting Hub)
+  //   ride       "Over the Tracks"      a gentle music-box waltz while you ride the cable car
   areaTheme() {
     const s = Streaming.current;
+    if (typeof CableCar !== 'undefined' && CableCar.cars.some(c => c.moving && CableCar.inside(c))) return 'ride';
+    if (s === 2) return 'gallery'; if (s === 3) return 'foundry'; if (s === 8) return 'catacombs'; if (s === 9) return 'hub';
     if (s <= 3) return 'factory'; if (s === 6) return 'yard'; if (s === 10) return 'vault';
     if (s >= 7 && s <= 9) return 'works'; if (s === 12) return 'chapel'; if (s === 13) return 'toybox';
     if (s === 14) return 'ghost'; if (s === 15) return 'suite'; if (s === 16) return 'salvage'; if (s >= 17) return 'heart';
@@ -206,6 +213,42 @@ const Audio = {
     const th = this.areaTheme(), warp = Math.sin(bar * 0.7) * 12;
     switch (th) {
       case 'factory': return this.calmStep(t, i, bar, v);
+      case 'gallery': {
+        if (i % 4 === 0) this.noise(t, 0.012, (i % 8 ? 0.05 : 0.07) * v, i % 8 ? 2600 : 4200, 'bandpass', this.buses.music, 6);
+        if (bar % 2 === 0 && i % 2 === 0 && i < 12) { const MB = [659.3, 587.3, 523.3, 493.9, 440, 415.3]; this.note(t, 'sine', MB[i >> 1], 0.9, 0.02 * v, 5000, 0.002, warp * 2 - 25, true); }
+        if (i === 0 && bar % 2 === 0) this.note(t, 'sawtooth', 55, 6.5, 0.035 * v, 260, 2, warp, true);
+        return;
+      }
+      case 'foundry': {
+        if (i === 0 || i === 8) this.kick(t, 0.3 * v);
+        if (i === 4 && bar % 2) this.metalHit(t, 0.16 * v, 0.55);
+        if (i === 0 && bar % 4 === 0) for (const m of [1, 1.5]) this.note(t, 'sawtooth', 82.4 * m, 5, 0.03 * v, 600, 1.8, warp, true);
+        if (i % 4 === 2) { const P = [164.8, 196, 164.8, 146.8]; this.note(t, 'triangle', P[(bar + (i >> 2)) % 4], 0.25, 0.03 * v, 900, 0.004, 0, false); }
+        if (i === 0) this.note(t, 'sine', 41.2, 3.6, 0.05 * v, 200, 0.5, 0, false);
+        return;
+      }
+      case 'catacombs': {
+        if (gameRng() < 0.06) this.note(t, 'sine', 1400 + gameRng() * 1200, 0.07, 0.02 * v, 9000, 0.001, 0, true);
+        if (i === 0 && bar % 2 === 0) this.note(t, 'sine', 49, 7, 0.06 * v, 300, 2.5, warp, true);
+        if (i === 0 && bar % 4 === 2) for (const f of [293.7, 349.2, 440]) { const o = this.note(t, 'sine', f, 4.5, 0.012 * v, 2400, 1.6, warp, true); o.detune.setValueAtTime(-15, t); o.detune.linearRampToValueAtTime(15, t + 4); }
+        if (bar % 2 === 1 && (i === 0 || i === 3)) this.kick(t, (i ? 0.12 : 0.2) * v);
+        return;
+      }
+      case 'hub': {
+        const OST = [196, 246.9, 293.7, 246.9, 220, 261.6, 329.6, 261.6];
+        if (i % 2 === 0) this.note(t, 'triangle', OST[((bar * 8) + (i >> 1)) % 8], 0.18, 0.028 * v, 1800, 0.003, warp, false);
+        if (i % 4 === 2) this.noise(t, 0.025, 0.06 * v, 1600, 'bandpass', this.buses.music, 8);
+        if (i === 0 && bar % 2 === 1) { const T = [392, 349.2, 329.6, 293.7]; this.note(t, 'square', T[(bar >> 1) % 4] * 0.5, 1.6, 0.016 * v, 700, 0.06, warp - 10, true); }
+        if (i === 0) this.note(t, 'sine', 98, 1.8, 0.035 * v, 400, 0.05, 0, false);
+        return;
+      }
+      case 'ride': {
+        const beat = i % 12;
+        if (beat === 0) this.note(t, 'sine', 130.8, 0.9, 0.04 * v, 800, 0.01, 0, false);
+        if (beat === 4 || beat === 8) for (const f of [261.6, 329.6, 392]) this.note(t, 'sine', f * 2, 0.4, 0.012 * v, 6000, 0.002, warp, true);
+        if (beat === 0 && (bar % 2 === 0)) { const M = [784, 698.5, 659.3, 587.3]; this.note(t, 'sine', M[(bar >> 1) % 4], 1.4, 0.02 * v, 7000, 0.003, warp * 2, true); }
+        return;
+      }
       case 'yard': {
         if (i === 0 && bar % 2 === 0) for (const m of [1, 1.26, 1.5]) this.note(t, 'triangle', 98 * m * ([1, 0.89, 1.12, 1][(bar >> 1) % 4]), 5, 0.03 * v, 700, 1.2, warp, true);
         if (i % 8 === 0) { this.noise(t, 0.04, 0.05 * v, 2200, 'bandpass', this.buses.music); this.noise(t + 0.09, 0.04, 0.04 * v, 2000, 'bandpass', this.buses.music); }
@@ -270,7 +313,7 @@ const Audio = {
   // walking: soft plucked bass on the beat while you move (louder when you sprint), in the area's key
   walkAmt: 0,
   walkStep(t, i, bar, v) {
-    const ROOT = { factory: 110, yard: 98, works: 110, vault: 73.4, chapel: 146.8, toybox: 130.8, ghost: 73.4, suite: 98, salvage: 110, heart: 110 }[this.areaTheme()] || 110;
+    const ROOT = { factory: 110, yard: 98, works: 110, vault: 73.4, chapel: 146.8, toybox: 130.8, ghost: 73.4, suite: 98, salvage: 110, heart: 110, gallery: 110, foundry: 82.4, catacombs: 98, hub: 98, ride: 130.8 }[this.areaTheme()] || 110;
     if (i % 4 === 0) this.note(t, 'triangle', ROOT * [1, 1.5, 1.19, 1.5][(i >> 2) % 4], 0.35, 0.05 * v, 800, 0.004, 0, false);
     if (i % 8 === 6) this.note(t, 'sine', ROOT * 4 * [1, 1.19][bar % 2], 0.25, 0.012 * v, 3000, 0.004, 0, true);
   },

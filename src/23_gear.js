@@ -667,17 +667,18 @@ const Gear = {
     // STARBY's yellow casing: a thick round body with five rounded star points (flattened cones, a soft bulb at
     // each tip) - the same build as the old round casing, just star-shaped
     V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);
-    col(R.seg('cyl', MAT.paint, _gear.a, _gear.b, 0.05 * S, false));
+    col(R.seg('cyl', MAT.paint, _gear.a, _gear.b, 0.052 * S, false));
     for (let k = 0; k < 5; k++) {
       const a = Math.PI / 2 + k * Math.PI * 2 / 5;
       V3.scale(_gear.d, up, Math.sin(a)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(a));   // out along the point
       V3.cross(_gear.c, _gear.d, toCam);                                                          // across the point
-      V3.addScaled(this.tmp, pos, _gear.d, 0.03 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      // a chunky, puffy point: a wide flattened cone that ends in a broad rounded tip (no ball on the end)
+      V3.addScaled(this.tmp, pos, _gear.d, 0.028 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
       const it = R.push('cone', MAT.paint, false);
-      if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.036 * S, 0.06 * S, 0.0105 * S); col(it); }
-      V3.addScaled(this.tmp, pos, _gear.d, 0.083 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.042 * S, 0.062 * S, 0.012 * S); col(it); }
+      V3.addScaled(this.tmp, pos, _gear.d, 0.068 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
       const tip = R.push('sphereLow', MAT.paint, false);
-      if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.011 * S, 0.011 * S, 0.008 * S); col(tip); }
+      if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.017 * S, 0.016 * S, 0.0105 * S); col(tip); }
     }
     // the speaker grille: a little triangle of holes in the lower-left point
     for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
