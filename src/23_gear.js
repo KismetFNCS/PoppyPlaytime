@@ -693,7 +693,7 @@ const Gear = {
       V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
       basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.07 * S, 0.07 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
-      if (q) q.tint[3] = 0.1;
+      if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }   // dark glass: only the lit dots show
     }
     V3.addScaled(_gear.c, pos, toCam, 0.013 * S);
     let it = R.push('torus', MAT.steel, false);

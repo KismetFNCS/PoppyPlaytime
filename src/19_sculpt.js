@@ -974,7 +974,7 @@ const SCULPTS = {
     for (let k = 0; k < 5; k++) { const x = -0.12 + k * 0.06; n.push({ t: 'cap', a: [x, 0.2, -0.06], b: [x * 1.2, 0.05, 0.2], r: 0.016, m: NB, k: 0.03 }); }
     return SDF.mesh(n, [-0.27, -0.24, -0.27], [0.27, 0.29, 0.34], 66);
   },
-  // ...and the cloak itself: a high collar, a shoulder cape falling past her knees in soft vertical folds, open down
+  // and the cloak itself: a high collar, a shoulder cape falling past her knees in soft vertical folds, open down
   // the front in a widening V over her dress, pewter buttons down both edges and a ragged hem (origin at her seat)
   mg_cape: () => {
     const NB = -1, P = MAT.steel, n = [

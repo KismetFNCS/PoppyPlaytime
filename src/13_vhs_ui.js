@@ -872,6 +872,7 @@ const UI = {
   updateHud(dt) {
     const H = this.lastHud, E = this.el;
     this.objectiveTimer -= dt;
+    if (this.vhsT > 0) { this.vhsT -= dt; if (this.vhsT <= 0) { const v = document.getElementById('hudVhs'); if (v) v.classList.remove('on'); } }
     const objOn = this.objectiveTimer > 0 || Game.state === STATE.PAUSED;
     if (H.obj !== this.objective) { E.hudObjText.textContent = this.objective; H.obj = this.objective; }
     const op = objOn ? '1' : '0.25';
@@ -935,8 +936,11 @@ const UI = {
     if (!el) return;
     if (tx) tx.textContent = text;
     el.classList.add('on');
+    // it goes off after 2.4 s of game time (updateHud counts it down); the wall-clock timer is only a backstop
+    // for when the game is not updating (menus), so it never sticks on Starby's screen as "loading"
+    this.vhsT = 2.4;
     clearTimeout(this.vhsTimer);
-    this.vhsTimer = setTimeout(() => el.classList.remove('on'), 2400);
+    this.vhsTimer = setTimeout(() => { this.vhsT = 0; el.classList.remove('on'); }, 8000);
   },
   setMuteLabel() { const b = this.el.btnMute; b.textContent = Game.muted ? 'SOUND OFF' : 'SOUND ON'; b.classList.toggle('off', Game.muted); b.setAttribute('aria-label', Game.muted ? 'Turn sound on' : 'Turn sound off'); }
 };

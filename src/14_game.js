@@ -116,6 +116,7 @@ function setState(next) {
 const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE, STATE.CHASE_SEQUENCE]);
 
 const Game = {
+  lampPos: V3.create(), lampSet: false,
   state: null, stage: 0, time: 0, muted: false, threat: 0, aimHot: false, invulnerable: false,
   menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
   hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '', talkLock: false, dialogueLock: true,
@@ -879,6 +880,7 @@ const Game = {
     Chum.submit(vis);
     if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
     if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
+    this.lampSet = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
     CableMesh.build();
@@ -898,7 +900,8 @@ const Game = {
       if (state === STATE.JUMPSCARE) sc.flash.intensity *= noise1(this.jumpTimer * 45) > 0.1 ? 0.28 : 0.04;
       // PIP's lamp: white, or ultraviolet in blacklight mode
       if (Gear.blacklight) { sc.flash.tint[0] = 0.42; sc.flash.tint[1] = 0.16; sc.flash.tint[2] = 1.25; sc.flash.intensity *= 0.6; } else { sc.flash.tint[0] = 1; sc.flash.tint[1] = 1; sc.flash.tint[2] = 1; }
-      V3.copy(sc.flash.pos, Player.flashPos);
+      // the beam comes from Starby's lamp on your left wrist (or from the shoulder when he isn't drawn)
+      V3.copy(sc.flash.pos, this.lampSet ? this.lampPos : Player.flashPos);
       V3.copy(sc.flash.dir, Player.flashDir);
     }
     sc.shadows = Settings.values.flashlightShadows;
@@ -1124,93 +1127,29 @@ const Game = {
       const h = GrabPack.hands[s];
       const m = GrabPack.muzzle[s];
       const side = s === 0 ? -1 : 1;
-      // corrugated hose from the pack (below the frame) to the launcher collar
-      V3.copy(_g.a, cam.eye);
-      V3.addScaled(_g.a, _g.a, right, side * 0.33 + Player.swayX);
-      V3.addScaled(_g.a, _g.a, up, -0.42 - Player.swayY);
-      V3.addScaled(_g.a, _g.a, fwd, 0.24);
-      if (h.state === HAND.DOCKED) {
-        // docked: raised, fingers up and slightly forward, backs of the gloves toward the camera
-        V3.copy(_g.hp, m);
-        V3.addScaled(_g.hp, _g.hp, right, Player.swayX * 0.5);
-        V3.addScaled(_g.hp, _g.hp, up, -Player.swayY * 0.5 - h.recoil * 0.03);
-        V3.addScaled(_g.hp, _g.hp, fwd, h.recoil * 0.05 + 0.07);
-        // the launcher pipes push the hands out a little from the pack so the hoses show
-        V3.addScaled(_g.hp, _g.hp, right, side * 0.04); V3.addScaled(_g.hp, _g.hp, up, 0.05);
-        V3.scale(_g.hf, fwd, 0.3); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, -side * 0.12); V3.normalize(_g.hf, _g.hf);
-        V3.scale(_g.hu, fwd, -1);
-        // the FLARE is held like a gun: barrels pointing ahead, thumb up (worked out first, so its launcher
-        // barrel and cable plug into the back of the gun instead of into thin air)
-        const gunHeld = s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
-        if (gunHeld) {
-          V3.scale(_g.hf, fwd, 0.97); V3.addScaled(_g.hf, _g.hf, up, 0.12); V3.addScaled(_g.hf, _g.hf, right, -0.18); V3.normalize(_g.hf, _g.hf);
-          V3.copy(_g.hu, up);
-        }
-        // the GrabPack launcher under each hand: a thick steel barrel with copper bands, a rubber grip and a
-        // muzzle collar at the cuff; the corrugated hose runs from the pack into its back end
-        // the GrabPack arm under each hand, like the real pack: a painted launcher barrel plugged into the wrist
-        // (the back of the FLARE gun, or the glove's cuff), then a thick ribbed black hose running straight down
-        // out of the bottom of the view to the pack - the pipe that holds the hand out in front of you
-        // (the FLARE's socket is the round port at the back of the gun; its pipe carries on straight back from
-        // it like a forearm, down toward the corner)
-        if (gunHeld) { V3.addScaled(_g.p1, _g.hp, _g.hf, -0.142); V3.addScaled(_g.p1, _g.p1, _g.hu, -0.012); }
-        else V3.addScaled(_g.p1, _g.hp, _g.hf, -0.1);
-        if (gunHeld) { V3.scale(_g.d, _g.hf, -0.62); V3.addScaled(_g.d, _g.d, up, -0.62); V3.addScaled(_g.d, _g.d, right, 0.22); }
-        else { V3.scale(_g.d, up, -0.9); V3.addScaled(_g.d, _g.d, fwd, -0.3); V3.addScaled(_g.d, _g.d, right, side * 0.12); }
-        V3.normalize(_g.d, _g.d);
-        // the connector: an orange ring sits flush on the hand's socket, and for the FLARE a short straight steel
-        // coupling runs out of the port in line with the gun before the pipe bends away, so it joins cleanly
-        { const oc = R.push('torus', MAT.paintMetal, false); V3.scale(_g.e, gunHeld ? _g.hf : _g.d, gunHeld ? -1 : 1);
-          if (oc) { V3.addScaled(_g.p0, _g.p1, _g.e, gunHeld ? -0.006 : 0); ringMatrix(oc.model, _g.p0, _g.e, gunHeld ? 0.047 : 0.054); oc.model[4] *= 2.2; oc.model[5] *= 2.2; oc.model[6] *= 2.2; oc.tint[0] = 1.0; oc.tint[1] = 0.45; oc.tint[2] = 0.06; } }
-        if (gunHeld) {
-          V3.addScaled(_g.e, _g.p1, _g.hf, -0.07);
-          const cp = R.seg('cyl', MAT.steel, _g.e, _g.p1, 0.034, false); if (cp) { cp.tint[0] = cp.tint[1] = cp.tint[2] = 0.75; }
-          V3.copy(_g.p1, _g.e);
-          const oc2 = R.push('torus', MAT.paintMetal, false); if (oc2) { ringMatrix(oc2.model, _g.p1, _g.d, 0.047); oc2.model[4] *= 1.2; oc2.model[5] *= 1.2; oc2.model[6] *= 1.2; oc2.tint[0] = 0.95; oc2.tint[1] = 0.42; oc2.tint[2] = 0.08; }
-        }
-        V3.addScaled(_g.p2, _g.p1, _g.d, 0.2);       // end of the launcher barrel
-        V3.addScaled(_g.b, _g.p1, _g.d, 0.8);        // the hose runs on down, out of view
-        { const br = R.seg('cyl', MAT.paintMetal, _g.p2, _g.p1, 0.045, false); if (br) { br.tint[0] = 0.74; br.tint[1] = 0.34; br.tint[2] = 0.08; } }
-        for (const [k, rr, mt, c] of [[0.0, 0.05, MAT.steel, 0.7], [0.3, 0.049, MAT.steel, 0.55], [0.55, 0.049, MAT.steel, 0.55], [0.97, 0.052, MAT.steel, 0.7]]) {
-          V3.lerp(_g.e, _g.p1, _g.p2, k);
-          const er = R.push('torus', mt, false);
-          if (er) { ringMatrix(er.model, _g.e, _g.d, rr); er.model[4] *= 0.5; er.model[5] *= 0.5; er.model[6] *= 0.5; er.tint[0] = er.tint[1] = er.tint[2] = c; }
-        }
-        { V3.lerp(_g.e, _g.p1, _g.p2, 0.42); const gp = R.seg('cyl', MAT.steel, _g.e, _g.p2, 0.0465, false); if (gp) { gp.tint[0] = gp.tint[1] = gp.tint[2] = 0.45; } }
-        { const ho = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.036, false); if (ho) { ho.tint[0] = ho.tint[1] = ho.tint[2] = 0.35; } }
-        for (let k = 0; k < 14; k++) {
-          V3.lerp(_g.e, _g.p2, _g.b, 0.03 + k * 0.045);
-          const rb = R.push('torus', MAT.rubber, false);
-          if (rb) { ringMatrix(rb.model, _g.e, _g.d, 0.037); rb.model[4] *= 0.35; rb.model[5] *= 0.35; rb.model[6] *= 0.35; rb.tint[0] = rb.tint[1] = rb.tint[2] = 0.3; }
-        }
-        // a socket collar where the hand plugs in (a fat steel ring with bolts), a hazard band round the barrel
-        { const cl = R.push('torus', MAT.steel, false); if (cl) { ringMatrix(cl.model, _g.p1, _g.d, 0.056); cl.model[4] *= 0.9; cl.model[5] *= 0.9; cl.model[6] *= 0.9; cl.tint[0] = cl.tint[1] = cl.tint[2] = 0.9; } }
-        V3.cross(_g.c, _g.d, fwd); if (V3.len(_g.c) < 0.1) V3.cross(_g.c, _g.d, up); V3.normalize(_g.c, _g.c);   // across the pipe
-        V3.cross(_g.u, _g.c, _g.d); V3.normalize(_g.u, _g.u);                                                     // the pipe's other side axis
-        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; V3.addScaled(_g.e, _g.p1, _g.c, Math.cos(a) * 0.056); V3.addScaled(_g.e, _g.e, _g.u, Math.sin(a) * 0.056); R.trs('sphereLow', MAT.steel, _g.e[0], _g.e[1], _g.e[2], 0, 0, 0, 0.007, 0.007, 0.007, false); }
-        { V3.lerp(_g.e, _g.p1, _g.p2, 0.78); const hz = R.push('torus', MAT.hazard, false); if (hz) { ringMatrix(hz.model, _g.e, _g.d, 0.047); hz.model[4] *= 1.6; hz.model[5] *= 1.6; hz.model[6] *= 1.6; } }
-        // wires run down the outside of the pipe: red, yellow and black, held on by clamps, into a little junction
-        // box with a status lamp on the side of the barrel
-        const WIRES = [[0.9, MAT.lining, [1.2, 0.2, 0.18]], [1.35, MAT.paint, [1.3, 1.1, 0.25]], [1.8, MAT.cable, [0.5, 0.5, 0.5]]];
-        // (the left arm keeps its wires round the back, out from under Starby)
-        for (const [ang0, wm, wc] of WIRES) {
-          const ang = s === 0 ? ang0 + Math.PI : ang0;
-          const ox = Math.cos(ang * side) * 0.058, oy = Math.sin(ang * side) * 0.058;
-          let prev = null;
-          for (const k of [0.02, 0.35, 0.7, 1.0, 2.2, 4.0]) {
-            V3.addScaled(_g.e, _g.p1, _g.d, 0.2 * k); V3.addScaled(_g.e, _g.e, _g.c, ox * (k > 1 ? 0.8 : 1)); V3.addScaled(_g.e, _g.e, _g.u, oy * (k > 1 ? 0.8 : 1));
-            if (prev) { const w = R.seg('cylLow', wm, prev, _g.e, 0.0065, false); if (w) { w.tint[0] = wc[0]; w.tint[1] = wc[1]; w.tint[2] = wc[2]; } }
-            prev = prev || V3.create(); V3.copy(prev, _g.e);
-          }
-        }
-        for (const k of [0.45, 1.6, 3.0]) { V3.addScaled(_g.e, _g.p1, _g.d, 0.2 * k); const cp = R.push('torus', MAT.steel, false); if (cp) { ringMatrix(cp.model, _g.e, _g.d, k > 1 ? 0.05 : 0.062); cp.model[4] *= 0.5; cp.model[5] *= 0.5; cp.model[6] *= 0.5; cp.tint[0] = cp.tint[1] = cp.tint[2] = 0.75; } }
-        // remember where Starby sits on the left barrel (the hose helper below reuses the scratch vectors)
-        if (s === 0) { _g.sb = _g.sb || V3.create(); V3.lerp(_g.sb, _g.p1, _g.p2, 0.5); }
-        if (s === 1) { V3.lerp(_g.e, _g.p1, _g.p2, 0.5); V3.addScaled(_g.e, _g.e, _g.c, -side * 0.06); const jb = R.push('box', MAT.paintMetal, false); if (jb) { basisMatrix(jb.model, _g.e, _g.c, _g.d, _g.u, 0.035, 0.06, 0.03); jb.tint[0] = 0.35; jb.tint[1] = 0.36; jb.tint[2] = 0.38; }
-          V3.addScaled(_g.e, _g.e, _g.c, -side * 0.018); const ld = R.trs('sphereLow', MAT.screen, _g.e[0], _g.e[1], _g.e[2], 0, 0, 0, 0.005, 0.005, 0.005, false);
-          if (ld) { const on = Math.sin(Game.time * 3 + s) > 0 ? 1 : 0.2; ld.emis[0] = 0.2 * on; ld.emis[1] = 1.6 * on; ld.emis[2] = 0.3 * on; } }
-        // (the hose helper reuses the scratch vectors, so it goes last)
-        this.drawHose(_g.a, _g.b, up, h);
+      // ---- the GrabPack arm: ONE straight launcher pipe running from the bottom of the view up into the wrist,
+      // in line with the hand like a forearm (no bends, no sagging hose). Its rest pose is worked out first and
+      // the arm is drawn in every state; while a hand is out, its cable pays out of the end of this pipe.
+      const docked = h.state === HAND.DOCKED;
+      V3.copy(_g.hp, m);
+      V3.addScaled(_g.hp, _g.hp, right, Player.swayX * 0.5 + side * 0.04);
+      V3.addScaled(_g.hp, _g.hp, up, -Player.swayY * 0.5 - h.recoil * 0.03 + 0.085);
+      V3.addScaled(_g.hp, _g.hp, fwd, h.recoil * 0.05 + 0.07);
+      // docked: raised, fingers up and leaning in a little, backs of the gloves toward the camera
+      V3.scale(_g.hf, fwd, 0.42); V3.addScaled(_g.hf, _g.hf, up, 0.86); V3.addScaled(_g.hf, _g.hf, right, -side * 0.34); V3.normalize(_g.hf, _g.hf);
+      V3.scale(_g.hu, fwd, -1);
+      // the FLARE is held like a gun: barrel ahead and a little in and up, thumb up, so its pipe runs straight
+      // back out of the round port at the back of the gun toward the bottom-right corner
+      const gunHeld = docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
+      if (gunHeld) { V3.scale(_g.hf, fwd, 0.9); V3.addScaled(_g.hf, _g.hf, up, 0.2); V3.addScaled(_g.hf, _g.hf, right, -0.3); V3.normalize(_g.hf, _g.hf); V3.copy(_g.hu, up); }
+      // the hand's own frame (as drawHand builds it) to find the socket: the glove's cuff end, or the gun's port
+      V3.cross(_g.r, _g.hu, _g.hf); V3.normalize(_g.r, _g.r); V3.cross(_g.u, _g.hf, _g.r); V3.normalize(_g.u, _g.u);
+      V3.addScaled(_g.port, _g.hp, _g.hf, -(gunHeld ? 0.142 : 0.126) * VM_SCALE[2]);
+      V3.addScaled(_g.port, _g.port, _g.u, (gunHeld ? -0.012 : 0) * VM_SCALE[1]);
+      this.drawArm(_g.port, _g.hf, s, gunHeld);
+      // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
+      if (s === 0) this.drawStarby(_g.port, _g.hf, cam.eye, right, up, fwd);
+      if (docked) {
         // swapping the right hand: it drops out of view and comes back as the new one
         if (s === 1 && Gear.swapT > 0) {
           // swap: the old hand spins like a wheel as it drops, then the new one rises back into place
@@ -1220,27 +1159,14 @@ const Game = {
           V3.cross(_g.e, fwd, _g.hf);
           V3.scale(_g.hf, _g.hf, Math.cos(spin)); V3.addScaled(_g.hf, _g.hf, _g.e, Math.sin(spin)); V3.normalize(_g.hf, _g.hf);
         }
-        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true);
-        if (s === 0) {
-          // Starby lies on top of the left launcher just below the wrist, tipped back so its screen looks up at
-          // you, half off the bottom-left of the view
-          // Starby is strapped across the back of the left wrist, small, its screen toward you, tipped back a
-          // little and turned so its top point leans to the right (like a watch face you glance down at)
-          // (it lies on the forearm pipe just below the wrist, tipped back so its screen faces up at you)
-          // (it sits on the camera side of the left launcher barrel, its screen turned up toward your eye)
-          V3.sub(_g.e, cam.eye, _g.sb); V3.normalize(_g.e, _g.e);
-          V3.addScaled(_g.p2, _g.sb, _g.e, 0.068); V3.addScaled(_g.p2, _g.p2, right, 0.012);
-          V3.addScaled(_g.e, _g.e, up, 0.15); V3.normalize(_g.e, _g.e);
-          V3.scale(_g.d, right, 0.97); V3.addScaled(_g.d, _g.d, up, 0.22); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 0.78);
-        }
+        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true, VM_SCALE);
       } else {
         V3.copy(_g.b, m);
         // on a power node or a scanner the hand goes all the way onto it: snap it onto the dome / plate face
         // (their grab boxes stand proud of the visible parts), and run the cable to it
         const onPlate = h.state === HAND.LATCHED && (h.latchKind === 'receptacle' || h.latchKind === 'source') && h.latchRef && h.latchRef.n;
         if (onPlate) { const P = h.latchRef, dd = h.latchKind === 'source' ? 0.34 : 0.09; V3.set(_g.b, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd); }
-        this.drawHose(_g.a, _g.b, up, h);
+        this.drawHose(_g.port, _g.b, up, h);
         // out in the world: flying -> along velocity; latched -> palm pressed into the surface
         if (h.state === HAND.LATCHED) {
           // clamped: back of the hand out of the surface, fingers laid along it and curled shut around the edge
@@ -1285,6 +1211,74 @@ const Game = {
       Gear.cur = keep;
     }
   },
+  // One GrabPack arm: everything lies on a single straight line from the hand's socket P back along -hf (the
+  // forearm), so nothing bends. From the hand: an orange connector ring flush on the socket, a steel coupling,
+  // the painted launcher barrel with steel bands, a bolted collar and a hazard band, then the thick ribbed
+  // black hose carrying straight on out of the bottom of the view. Wires run along the outside in clamps.
+  drawArm(P, hf, s, gun) {
+    const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp, side = s === 0 ? -1 : 1;
+    V3.scale(A.d, hf, -1);
+    V3.cross(A.c, A.d, fwd); if (V3.len(A.c) < 0.1) V3.cross(A.c, A.d, up); V3.normalize(A.c, A.c);   // across the pipe
+    V3.cross(A.u, A.c, A.d); V3.normalize(A.u, A.u);                                                 // its other side axis
+    const at = (k, o) => V3.addScaled(o, P, A.d, k);
+    const paint = (q, c) => { if (q && c) { q.tint[0] = c[0]; q.tint[1] = c[1]; q.tint[2] = c[2]; } return q; };
+    const ring = (mat, k, rad, thick, c) => { at(k, A.e); const q = R.push('torus', mat, false); if (q) { ringMatrix(q.model, A.e, A.d, rad); q.model[4] *= thick; q.model[5] *= thick; q.model[6] *= thick; paint(q, c); } return q; };
+    const tube = (k0, k1, mat, rad, c, mesh) => { at(k0, A.a); at(k1, A.b); return paint(R.seg(mesh || 'cyl', mat, A.a, A.b, rad, false), c); };
+    const RB = gun ? 0.043 : 0.05;                       // barrel radius: as wide as the wrist it plugs into
+    const ORANGE = [1.0, 0.3, 0.02], STEEL = [0.8, 0.8, 0.82], L = s === 0;   // (the left arm keeps a clear stretch for Starby)
+    // the orange connector ring sits flush on the socket, a steel coupling collar right behind it
+    ring(MAT.paintMetal, 0.006, RB + 0.004, 1.7, ORANGE);
+    tube(0.0, 0.045, MAT.steel, RB - 0.002, STEEL);
+    ring(MAT.steel, 0.045, RB + 0.002, 0.7, [0.9, 0.9, 0.92]);
+    // the launcher barrel, painted and worn, banded with steel; a darker rubber grip sleeve at its far end
+    tube(0.045, 0.3, MAT.paintMetal, RB, [0.74, 0.34, 0.08]);
+    for (const [k, c] of (L ? [[0.2, 0.55], [0.3, 0.7]] : [[0.11, 0.6], [0.2, 0.55], [0.3, 0.7]])) ring(MAT.steel, k, RB + 0.002, 0.5, [c, c, c]);
+    tube(0.21, 0.3, MAT.steel, RB + 0.0015, [0.42, 0.42, 0.44]);
+    ring(MAT.hazard, L ? 0.175 : 0.07, RB + 0.001, 1.4);
+    // bolts round the coupling
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; at(0.024, A.e); V3.addScaled(A.e, A.e, A.c, Math.cos(a) * (RB - 0.001)); V3.addScaled(A.e, A.e, A.u, Math.sin(a) * (RB - 0.001)); R.trs('sphereLow', MAT.steel, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.0065, 0.0065, 0.0065, false); }
+    // the thick ribbed black hose carries straight on down, out of view
+    tube(0.3, 1.0, MAT.rubber, RB * 0.8, [0.35, 0.35, 0.35]);
+    for (let k = 0; k < 16; k++) ring(MAT.rubber, 0.32 + k * 0.042, RB * 0.82, 0.35, [0.3, 0.3, 0.3]);
+    // wires: red, yellow and black, laid straight along the outside of the pipe and held by clamps (the left
+    // arm keeps them round the back, out from under Starby)
+    for (const [ang0, wm, wc] of [[0.9, MAT.lining, [1.2, 0.2, 0.18]], [1.35, MAT.paint, [1.3, 1.1, 0.25]], [1.8, MAT.cable, [0.5, 0.5, 0.5]]]) {
+      const ang = (s === 0 ? ang0 + Math.PI : ang0) * side, rr = RB + 0.008;
+      at(0.05, A.a); V3.addScaled(A.a, A.a, A.c, Math.cos(ang) * rr); V3.addScaled(A.a, A.a, A.u, Math.sin(ang) * rr);
+      V3.addScaled(A.b, A.a, A.d, 0.95);
+      paint(R.seg('cylLow', wm, A.a, A.b, 0.0065, false), wc);
+    }
+    for (const k of (L ? [0.26, 0.5, 0.8] : [0.09, 0.26, 0.5, 0.8])) ring(MAT.steel, k, RB + (k > 0.3 ? -0.002 : 0.012), 0.45, [0.75, 0.75, 0.75]);
+    // the right arm carries a little junction box with a status lamp on the outside of the barrel
+    if (s === 1) {
+      at(0.17, A.e); V3.addScaled(A.e, A.e, A.c, -side * (RB + 0.012));
+      const jb = R.push('box', MAT.paintMetal, false); if (jb) { basisMatrix(jb.model, A.e, A.c, A.d, A.u, 0.03, 0.055, 0.028); paint(jb, [0.35, 0.36, 0.38]); }
+      V3.addScaled(A.e, A.e, A.c, -side * 0.016);
+      const ld = R.trs('sphereLow', MAT.screen, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.005, 0.005, 0.005, false);
+      if (ld) { const on = Math.sin(Game.time * 3) > 0 ? 1 : 0.2; ld.emis[0] = 0.2 * on; ld.emis[1] = 1.6 * on; ld.emis[2] = 0.3 * on; }
+    }
+  },
+  // Starby, strapped onto the left arm just behind the wrist: small, his screen turned toward your eye, top
+  // point toward the hand. He is the flashlight, so the lamp is moved onto him (in front of him, so his own
+  // body never sits in its blinding first few centimetres).
+  drawStarby(P, hf, eye, right, up, fwd) {
+    const A = _arm, S = 0.62, R = RenderQueue;
+    V3.scale(A.d, hf, -1);
+    V3.addScaled(A.s, P, A.d, 0.082); V3.addScaled(A.s, A.s, right, 0.014);   // just down the barrel from the wrist
+    V3.sub(A.n, eye, A.s); V3.addScaled(A.n, A.n, A.d, -V3.dot(A.n, A.d)); V3.normalize(A.n, A.n);   // toward you, across the pipe
+    V3.addScaled(A.s, A.s, A.n, 0.062 + 0.014 * S);                    // sitting on a mount on the pipe's surface
+    // a rubber strap round the barrel under him, and a steel mount plate
+    V3.addScaled(A.a, A.s, A.n, -0.03); V3.addScaled(A.b, A.s, A.n, -0.006);
+    { const q = R.seg('cyl', MAT.steel, A.a, A.b, 0.022, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; } }
+    // a steel clamp band round the barrel just behind him (it sits behind his casing, never across the screen)
+    { V3.addScaled(A.e, A.s, A.n, -(0.062 + 0.014 * S)); V3.addScaled(A.e, A.e, A.d, 0.045); const q = R.push('torus', MAT.steel, false); if (q) { ringMatrix(q.model, A.e, A.d, 0.054); q.model[4] *= 0.6; q.model[5] *= 0.6; q.model[6] *= 0.6; q.tint[0] = q.tint[1] = q.tint[2] = 0.6; } }
+    V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
+    V3.scale(A.b, right, 0.97); V3.addScaled(A.b, A.b, up, 0.24); V3.normalize(A.b, A.b);
+    Gear.submitPip(A.s, hf, A.e, A.b, S);
+    // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
+    V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.03); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.12);
+    this.lampSet = true;
+  },
   // ribbed rubber hose with steel clamp rings, sagging slightly between its ends
   drawHose(a, b, up, h) {
     const R = RenderQueue, N = 7;
@@ -1312,7 +1306,8 @@ const Game = {
       V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, model, _g.e);
       const q = R.push(mesh, mat, false);
       if (!q) return null;
-      basisMatrix(q.model, _g.p2, r, u, f, sx * s, sy * s, sz * s);   // cylinders and rings lie flat on the back of the hand
+      const V = _g.vs || VM_ONE;
+      basisMatrix(q.model, _g.p2, r, u, f, sx * s * V[0], sy * s * V[1], sz * s * V[2]);   // cylinders and rings lie flat on the back of the hand
       if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; }
       if (emis) { q.emis[0] = emis[0]; q.emis[1] = emis[1]; q.emis[2] = emis[2]; }
       q.tint[3] = lift;
@@ -1358,8 +1353,9 @@ const Game = {
       sock(-0.042, 0.018, [0.9, 0.85, 0.8]);
     }
   },
-  drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel) {
+  drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel, vs) {
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.paintMetal : HT.mat;
+    const V = vs || VM_ONE; _g.vs = V;   // per-axis scale (the first-person hands are a little wider)
     // withered, grimy gloves: darker than new
     const tr = side === 0 ? 0.14 : HT.tint[0], tg = side === 0 ? 0.24 : HT.tint[1], tb = side === 0 ? 0.72 : HT.tint[2];   // the left hand: always a worn, plain blue
     // right-handed basis (r = up x f) so back-face culling keeps the outside of the glove
@@ -1372,7 +1368,7 @@ const Game = {
     // custom gauntlet models: one per side, or a single model shared by both
     const custom = Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
     if (custom) {
-      basisMatrix(_g.m, pos, r, u, f, s, s, s);
+      basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
       if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } }
       return;
@@ -1385,13 +1381,13 @@ const Game = {
     if (Sculpt.ready(gm)) {
       const it = R.push(gm, mat, shadow);
       if (it) {
-        basisMatrix(it.model, pos, r, u, f, s, s, s); it.tint[0] = tr; it.tint[1] = tg; it.tint[2] = tb; it.tint[3] = lift;
+        basisMatrix(it.model, pos, r, u, f, s * V[0], s * V[1], s * V[2]); it.tint[0] = tr; it.tint[1] = tg; it.tint[2] = tb; it.tint[3] = lift;
         // the steel knuckle linkage and rubber fingertip caps, drawn untinted so the steel stays steel
         if (!gun && Sculpt.ready(gm + '_st')) { const st = R.push(gm + '_st', MAT.steel, shadow); if (st) { st.model.set(it.model); st.tint[0] = st.tint[1] = st.tint[2] = 1.3; st.tint[3] = lift * 0.6; } }
         it.emis[0] = 0.12 * glow; it.emis[1] = 0.5 * glow; it.emis[2] = 0.8 * glow;
         // the FLARE's ammo readout: a green digit block and a round indicator glowing on the side display
         if (gun) {
-          const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s, sy * s, sz * s); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
+          const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s * V[0], sy * s * V[1], sz * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
           // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
           const X0 = 0.0535, dz = -0.052, dy = 0.04;
@@ -1466,8 +1462,11 @@ const Game = {
     if (cards) ChapterCards.capture();
   }
 };
+// the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
+const VM_SCALE = [1.22, 1.1, 1.12], VM_ONE = [1, 1, 1];
+const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
 const _g = {
-  v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
+  port: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
   idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle)
 };
