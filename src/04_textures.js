@@ -343,20 +343,23 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.8 + glue * 0.6;
     },
-    // enamel-painted steel: a faint orange-peel in the paint, fine scratches and chipped edges showing bright
-    // bare metal, a little grime settling in the low spots; glossy where the paint is whole
+    // weathered enamel-painted steel: orange-peel in the paint, chipped and scraped edges showing bare metal,
+    // rust blooming out of the chips, scratches, grime packed into the low spots and a dull, worn sheen
     paintedMetal(s, t, out) {
       const peel = TexSynth.fbm(s, t, 48, 2, 501);
       const wear = TexSynth.fbm(s, t, 6, 4, 502);
-      const chip = smoothstep(0.7, 0.76, wear);
-      const scratch = TexSynth.fbmA(s * 0.3, t, 4, 180, 2, 503) > 0.86 ? 1 : 0;
-      const grime = smoothstep(0.55, 0.8, TexSynth.fbm(s, t, 9, 3, 504));
-      let g = (0.9 + peel * 0.04) * (1 - grime * 0.18);
-      if (chip || scratch) g = 1.12;
-      out[0] = g; out[1] = g; out[2] = chip || scratch ? g * 1.02 : g;
-      out[3] = 0.5 + peel * 0.03 - chip * 0.08 - scratch * 0.03;
+      const chip = smoothstep(0.64, 0.7, wear);
+      const rust = smoothstep(0.58, 0.66, wear) * smoothstep(0.45, 0.7, TexSynth.fbm(s, t, 22, 3, 505)) * (1 - chip);
+      const scratch = TexSynth.fbmA(s * 0.3, t, 4, 180, 2, 503) > 0.84 ? 1 : 0;
+      const grime = smoothstep(0.45, 0.8, TexSynth.fbm(s, t, 9, 3, 504));
+      const streak = smoothstep(0.6, 0.85, TexSynth.fbmA(s * 6, t * 0.6, 3, 2, 2, 506));
+      let r = (0.9 + peel * 0.04) * (1 - grime * 0.32) * (1 - streak * 0.12), g = r, bl = r;
+      if (chip || scratch) { r = 1.08; g = 1.05; bl = 1.0; }
+      r = lerp(r, 0.62, rust); g = lerp(g, 0.38, rust); bl = lerp(bl, 0.22, rust);
+      out[0] = r; out[1] = g; out[2] = bl;
+      out[3] = 0.5 + peel * 0.03 - chip * 0.1 - scratch * 0.04 + rust * 0.03;
       out[4] = 1;
-      out[5] = 0.8 + grime * 0.5 + (chip || scratch ? 0.3 : 0);
+      out[5] = 0.85 + grime * 0.6 + streak * 0.2 + (chip || scratch ? 0.35 : 0) + rust * 0.9;
     },
     // moulded plastic: almost smooth, a faint swirl from the mould, a few light scuffs; very glossy
     plastic(s, t, out) {
@@ -380,11 +383,11 @@ const TexSynth = {
 
   // Material index -> recipe name and normal strength. Order matches MATERIALS.
   layerPlan: [
-    ['concrete', 3.0], ['rustIron', 4.0], ['hazard', 2.0], ['grating', 6.0], ['porcelainAged', 3.0], ['furMatted', 5.0],
-    ['furMatted', 5.0], ['steelGrime', 2.5], ['glove', 3.0], ['glove', 3.0], ['cable', 3.0], ['wood', 3.0],
+    ['concrete', 3.0], ['rustIron', 4.0], ['hazard', 2.0], ['grating', 6.0], ['porcelainAged', 3.5], ['furMatted', 6.5],
+    ['furMatted', 6.5], ['steelGrime', 2.5], ['glove', 3.0], ['glove', 3.0], ['cable', 3.0], ['wood', 3.0],
     ['paint', 2.5], ['copper', 2.0], ['lens', 1.0], ['rubber', 1.5],
     ['furMatted', 4.0], ['clothRot', 3.5], ['glass', 0.5], ['furMatted', 5.0], ['furMatted', 4.5], ['clothRot', 3.5], ['lining', 3.0], ['clothRot', 3.0], ['clothRot', 3.0], ['gelBlobs', 4.0], ['furMatted', 4.5], ['clothRot', 3.0], ['furMatted', 5.0],
-    ['paintedMetal', 1.2], ['plastic', 0.6]
+    ['paintedMetal', 1.2], ['plastic', 0.6], ['clothRot', 2.5], ['furMatted', 3.5]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.

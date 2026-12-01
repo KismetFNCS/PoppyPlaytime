@@ -65,14 +65,25 @@ const Chum = {
     if (it) { it.model.set(this.m); it.tint[0] = RED[0]; it.tint[1] = RED[1]; it.tint[2] = RED[2]; }
     it = Sculpt.ready('chum_tan') ? R.push('chum_tan', MAT.furTan) : null;
     if (it) { it.model.set(this.m); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
-    // the pink gum rim and a ring of long curved fangs round the mouth, pointing in
-    L(0, 1.0, -0.38, _ch.a); V3.set(_ch.f, -Math.sin(yaw), 0, -Math.cos(yaw));
-    const gum = R.push('torus', MAT.handRose, false); if (gum) { ringMatrix(gum.model, _ch.a, _ch.f, 0.3); gum.model[4] *= 0.16; gum.model[5] *= 0.16; gum.model[6] *= 0.16; for (let k = 8; k < 11; k++) gum.model[k] *= 1.42; gum.tint[0] = 1.3; gum.tint[1] = 0.55; gum.tint[2] = 0.6; }
-    for (let k = 0; k < 16; k++) {
-      const a = k / 16 * Math.PI * 2, rx = Math.cos(a) * 0.29, ry = Math.sin(a) * 0.41, top = Math.sin(a) > 0;
-      const len = (top ? 0.2 : 0.14) * (0.75 + 0.25 * Math.abs(Math.cos(k * 1.3)));
-      L(rx, 1.0 + ry, -0.37, _ch.a); L(rx * (1 - len * 2.4), 1.0 + ry * (1 - len * 1.9), -0.36 - len * 0.25, _ch.b);
-      const tt = R.seg('cone', MAT.porcelain, _ch.a, _ch.b, 0.034, false); if (tt) { tt.tint[0] = 1.15; tt.tint[1] = 1.05; tt.tint[2] = 0.8; }
+    // inside the mouth: wet, glossy flesh - a pink gum rim, ridged rings of dark red throat going down into the
+    // dark, a fleshy floor, and long curved fangs of mixed sizes all round, the longest at the top
+    V3.set(_ch.f, -Math.sin(yaw), 0, -Math.cos(yaw));
+    const ring = (z, rad, ry, col, thick) => { L(0, 1.0, z, _ch.a); const r = R.push('torus', MAT.gel, false); if (r) { ringMatrix(r.model, _ch.a, _ch.f, rad); r.model[4] *= thick; r.model[5] *= thick; r.model[6] *= thick; for (let k = 8; k < 11; k++) r.model[k] *= ry; r.tint[0] = col[0]; r.tint[1] = col[1]; r.tint[2] = col[2]; } };
+    ring(-0.38, 0.3, 1.42, [1.05, 0.42, 0.45], 0.17);
+    for (let k = 0; k < 5; k++) ring(-0.32 + k * 0.07, 0.25 - k * 0.035, 1.38, [0.55 - k * 0.07, 0.07, 0.09], 0.22);
+    L(0, 1.0, 0.04, _ch.a); it = R.trs('sphere', MAT.gel, _ch.a[0], _ch.a[1], _ch.a[2], yaw, 0, 0, 0.14, 0.2, 0.06, false); if (it) { it.tint[0] = 0.16; it.tint[1] = 0.01; it.tint[2] = 0.03; }
+    L(0, 0.7, -0.2, _ch.a); it = R.trs('sphere', MAT.gel, _ch.a[0], _ch.a[1], _ch.a[2], yaw, 0.3, 0, 0.2, 0.08, 0.2, false); if (it) { it.tint[0] = 0.75; it.tint[1] = 0.16; it.tint[2] = 0.18; }
+    for (let k = 0; k < 20; k++) {
+      const a = k / 20 * Math.PI * 2, rx = Math.cos(a) * 0.29, ry = Math.sin(a) * 0.41, top = Math.sin(a) > 0.2, bottom = Math.sin(a) < -0.5;
+      if (bottom && k % 2) continue;
+      const len = (top ? 0.2 : bottom ? 0.08 : 0.11) * (0.6 + 0.4 * Math.abs(Math.sin(k * 2.3)));
+      // a fang in two parts: out of the gum, then curving in toward the throat
+      L(rx, 1.0 + ry, -0.37, _ch.a);
+      L(rx * (1 - len * 1.4), 1.0 + ry * (1 - len * 1.1), -0.43, _ch.b);
+      L(rx * (1 - len * 2.7), 1.0 + ry * (1 - len * 2.3), -0.36, _ch.c);
+      const w = top ? 0.036 : 0.026;
+      let tt = R.seg('cyl', MAT.porcelain, _ch.a, _ch.b, w * 0.85, false); if (tt) { tt.tint[0] = 1.1; tt.tint[1] = 1.0; tt.tint[2] = 0.74; }
+      tt = R.seg('cone', MAT.porcelain, _ch.b, _ch.c, w * 0.85, false); if (tt) { tt.tint[0] = 1.15; tt.tint[1] = 1.05; tt.tint[2] = 0.8; }
     }
     // the yellow belly flap, hinged at the bottom of the mouth: up and closed, or dropped forward and open
     L(0, 0.56, -0.4, _ch.a);

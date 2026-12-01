@@ -725,8 +725,12 @@ const MATERIALS = [
   { name: 'furMagenta', base: '#c0629e', rough: 0.96, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },
   // Source: [ASSUMED] two neutral, near-white bases that are tinted per use: paintMetal (#e8e4de, enamel-painted
   // steel for the GrabPack hands and launchers) and plastic (#f4f1ea, glossy moulded plastic for Starby and toys)
-  { name: 'paintMetal', base: '#e8e4de', rough: 0.34, metal: 0.5, tile: 2.0, emis: '#000000', emisStr: 0 },
-  { name: 'plastic', base: '#f4f1ea', rough: 0.24, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 }
+  { name: 'paintMetal', base: '#e8e4de', rough: 0.42, metal: 0.3, tile: 2.0, emis: '#000000', emisStr: 0 },
+  { name: 'plastic', base: '#f4f1ea', rough: 0.24, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] Posie's new cloth and hair: clothCream (#d6ccb8, an old cream cotton for her dress and
+  // stripes) and hairRed (#7a2416, a dark auburn-red doll's hair)
+  { name: 'clothCream', base: '#d6ccb8', rough: 0.88, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },
+  { name: 'hairRed', base: '#7a2416', rough: 0.6, metal: 0.0, tile: 4.0, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;
@@ -1733,20 +1737,23 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.8 + glue * 0.6;
     },
-    // enamel-painted steel: a faint orange-peel in the paint, fine scratches and chipped edges showing bright
-    // bare metal, a little grime settling in the low spots; glossy where the paint is whole
+    // weathered enamel-painted steel: orange-peel in the paint, chipped and scraped edges showing bare metal,
+    // rust blooming out of the chips, scratches, grime packed into the low spots and a dull, worn sheen
     paintedMetal(s, t, out) {
       const peel = TexSynth.fbm(s, t, 48, 2, 501);
       const wear = TexSynth.fbm(s, t, 6, 4, 502);
-      const chip = smoothstep(0.7, 0.76, wear);
-      const scratch = TexSynth.fbmA(s * 0.3, t, 4, 180, 2, 503) > 0.86 ? 1 : 0;
-      const grime = smoothstep(0.55, 0.8, TexSynth.fbm(s, t, 9, 3, 504));
-      let g = (0.9 + peel * 0.04) * (1 - grime * 0.18);
-      if (chip || scratch) g = 1.12;
-      out[0] = g; out[1] = g; out[2] = chip || scratch ? g * 1.02 : g;
-      out[3] = 0.5 + peel * 0.03 - chip * 0.08 - scratch * 0.03;
+      const chip = smoothstep(0.64, 0.7, wear);
+      const rust = smoothstep(0.58, 0.66, wear) * smoothstep(0.45, 0.7, TexSynth.fbm(s, t, 22, 3, 505)) * (1 - chip);
+      const scratch = TexSynth.fbmA(s * 0.3, t, 4, 180, 2, 503) > 0.84 ? 1 : 0;
+      const grime = smoothstep(0.45, 0.8, TexSynth.fbm(s, t, 9, 3, 504));
+      const streak = smoothstep(0.6, 0.85, TexSynth.fbmA(s * 6, t * 0.6, 3, 2, 2, 506));
+      let r = (0.9 + peel * 0.04) * (1 - grime * 0.32) * (1 - streak * 0.12), g = r, bl = r;
+      if (chip || scratch) { r = 1.08; g = 1.05; bl = 1.0; }
+      r = lerp(r, 0.62, rust); g = lerp(g, 0.38, rust); bl = lerp(bl, 0.22, rust);
+      out[0] = r; out[1] = g; out[2] = bl;
+      out[3] = 0.5 + peel * 0.03 - chip * 0.1 - scratch * 0.04 + rust * 0.03;
       out[4] = 1;
-      out[5] = 0.8 + grime * 0.5 + (chip || scratch ? 0.3 : 0);
+      out[5] = 0.85 + grime * 0.6 + streak * 0.2 + (chip || scratch ? 0.35 : 0) + rust * 0.9;
     },
     // moulded plastic: almost smooth, a faint swirl from the mould, a few light scuffs; very glossy
     plastic(s, t, out) {
@@ -1770,11 +1777,11 @@ const TexSynth = {
 
   // Material index -> recipe name and normal strength. Order matches MATERIALS.
   layerPlan: [
-    ['concrete', 3.0], ['rustIron', 4.0], ['hazard', 2.0], ['grating', 6.0], ['porcelainAged', 3.0], ['furMatted', 5.0],
-    ['furMatted', 5.0], ['steelGrime', 2.5], ['glove', 3.0], ['glove', 3.0], ['cable', 3.0], ['wood', 3.0],
+    ['concrete', 3.0], ['rustIron', 4.0], ['hazard', 2.0], ['grating', 6.0], ['porcelainAged', 3.5], ['furMatted', 6.5],
+    ['furMatted', 6.5], ['steelGrime', 2.5], ['glove', 3.0], ['glove', 3.0], ['cable', 3.0], ['wood', 3.0],
     ['paint', 2.5], ['copper', 2.0], ['lens', 1.0], ['rubber', 1.5],
     ['furMatted', 4.0], ['clothRot', 3.5], ['glass', 0.5], ['furMatted', 5.0], ['furMatted', 4.5], ['clothRot', 3.5], ['lining', 3.0], ['clothRot', 3.0], ['clothRot', 3.0], ['gelBlobs', 4.0], ['furMatted', 4.5], ['clothRot', 3.0], ['furMatted', 5.0],
-    ['paintedMetal', 1.2], ['plastic', 0.6]
+    ['paintedMetal', 1.2], ['plastic', 0.6], ['clothRot', 2.5], ['furMatted', 3.5]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.
@@ -1998,9 +2005,9 @@ void main() {
 const FS_GBUF = SHADER_COMMON + `
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
-uniform vec4 uMatA[32];
-uniform vec4 uMatB[32];
-uniform vec3 uMatE[32];
+uniform vec4 uMatA[48];
+uniform vec4 uMatB[48];
+uniform vec3 uMatE[48];
 uniform mat3 uNormalMat;
 uniform vec4 uTint;
 uniform vec3 uEmisAdd;
@@ -2795,7 +2802,8 @@ const Renderer = {
   },
   uploadMaterialUniforms() {
     const gl = this.gl, p = this.progs.gbuf;
-    const A = new Float32Array(128), B = new Float32Array(128), E = new Float32Array(96);
+    // (sized for up to 48 materials, matching the shader's uMatA/uMatB/uMatE arrays)
+    const A = new Float32Array(48 * 4), B = new Float32Array(48 * 4), E = new Float32Array(48 * 3);
     for (let i = 0; i < MATERIALS.length; i++) {
       const m = MATERIALS[i], base = hexToLinear(m.base), em = hexToLinear(m.emis);
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;
@@ -9729,12 +9737,16 @@ const Game = {
         // the GrabPack arm under each hand, like the real pack: a painted launcher barrel plugged into the wrist
         // (the back of the FLARE gun, or the glove's cuff), then a thick ribbed black hose running straight down
         // out of the bottom of the view to the pack - the pipe that holds the hand out in front of you
-        if (gunHeld) { V3.addScaled(_g.p1, _g.hp, _g.hf, -0.15); V3.addScaled(_g.p1, _g.p1, _g.hu, -0.015); }
+        // (the FLARE's socket is the round port at the back of the gun; its pipe carries on straight back from
+        // it like a forearm, down toward the corner)
+        if (gunHeld) { V3.addScaled(_g.p1, _g.hp, _g.hf, -0.142); V3.addScaled(_g.p1, _g.p1, _g.hu, -0.012); }
         else V3.addScaled(_g.p1, _g.hp, _g.hf, -0.1);
-        V3.scale(_g.d, up, -0.9); V3.addScaled(_g.d, _g.d, fwd, -0.3); V3.addScaled(_g.d, _g.d, right, side * 0.12); V3.normalize(_g.d, _g.d);
+        if (gunHeld) { V3.scale(_g.d, _g.hf, -0.62); V3.addScaled(_g.d, _g.d, up, -0.62); V3.addScaled(_g.d, _g.d, right, 0.22); }
+        else { V3.scale(_g.d, up, -0.9); V3.addScaled(_g.d, _g.d, fwd, -0.3); V3.addScaled(_g.d, _g.d, right, side * 0.12); }
+        V3.normalize(_g.d, _g.d);
         V3.addScaled(_g.p2, _g.p1, _g.d, 0.2);       // end of the launcher barrel
         V3.addScaled(_g.b, _g.p1, _g.d, 0.8);        // the hose runs on down, out of view
-        { const br = R.seg('cyl', MAT.paintMetal, _g.p2, _g.p1, 0.045, false); if (br) { br.tint[0] = 0.92; br.tint[1] = 0.45; br.tint[2] = 0.1; } }
+        { const br = R.seg('cyl', MAT.paintMetal, _g.p2, _g.p1, 0.045, false); if (br) { br.tint[0] = 0.74; br.tint[1] = 0.34; br.tint[2] = 0.08; } }
         for (const [k, rr, mt, c] of [[0.0, 0.05, MAT.steel, 0.7], [0.3, 0.049, MAT.steel, 0.55], [0.55, 0.049, MAT.steel, 0.55], [0.97, 0.052, MAT.steel, 0.7]]) {
           V3.lerp(_g.e, _g.p1, _g.p2, k);
           const er = R.push('torus', mt, false);
@@ -9747,6 +9759,30 @@ const Game = {
           const rb = R.push('torus', MAT.rubber, false);
           if (rb) { ringMatrix(rb.model, _g.e, _g.d, 0.037); rb.model[4] *= 0.35; rb.model[5] *= 0.35; rb.model[6] *= 0.35; rb.tint[0] = rb.tint[1] = rb.tint[2] = 0.3; }
         }
+        // a socket collar where the hand plugs in (a fat steel ring with bolts), a hazard band round the barrel
+        { const cl = R.push('torus', MAT.steel, false); if (cl) { ringMatrix(cl.model, _g.p1, _g.d, 0.056); cl.model[4] *= 0.9; cl.model[5] *= 0.9; cl.model[6] *= 0.9; cl.tint[0] = cl.tint[1] = cl.tint[2] = 0.9; } }
+        V3.cross(_g.c, _g.d, fwd); if (V3.len(_g.c) < 0.1) V3.cross(_g.c, _g.d, up); V3.normalize(_g.c, _g.c);   // across the pipe
+        V3.cross(_g.u, _g.c, _g.d); V3.normalize(_g.u, _g.u);                                                     // the pipe's other side axis
+        for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; V3.addScaled(_g.e, _g.p1, _g.c, Math.cos(a) * 0.056); V3.addScaled(_g.e, _g.e, _g.u, Math.sin(a) * 0.056); R.trs('sphereLow', MAT.steel, _g.e[0], _g.e[1], _g.e[2], 0, 0, 0, 0.007, 0.007, 0.007, false); }
+        { V3.lerp(_g.e, _g.p1, _g.p2, 0.78); const hz = R.push('torus', MAT.hazard, false); if (hz) { ringMatrix(hz.model, _g.e, _g.d, 0.047); hz.model[4] *= 1.6; hz.model[5] *= 1.6; hz.model[6] *= 1.6; } }
+        // wires run down the outside of the pipe: red, yellow and black, held on by clamps, into a little junction
+        // box with a status lamp on the side of the barrel
+        const WIRES = [[0.9, MAT.lining, [1.2, 0.2, 0.18]], [1.35, MAT.paint, [1.3, 1.1, 0.25]], [1.8, MAT.cable, [0.5, 0.5, 0.5]]];
+        for (const [ang, wm, wc] of WIRES) {
+          const ox = Math.cos(ang * side) * 0.058, oy = Math.sin(ang * side) * 0.058;
+          let prev = null;
+          for (const k of [0.02, 0.35, 0.7, 1.0, 2.2, 4.0]) {
+            V3.addScaled(_g.e, _g.p1, _g.d, 0.2 * k); V3.addScaled(_g.e, _g.e, _g.c, ox * (k > 1 ? 0.8 : 1)); V3.addScaled(_g.e, _g.e, _g.u, oy * (k > 1 ? 0.8 : 1));
+            if (prev) { const w = R.seg('cylLow', wm, prev, _g.e, 0.0065, false); if (w) { w.tint[0] = wc[0]; w.tint[1] = wc[1]; w.tint[2] = wc[2]; } }
+            prev = prev || V3.create(); V3.copy(prev, _g.e);
+          }
+        }
+        for (const k of [0.45, 1.6, 3.0]) { V3.addScaled(_g.e, _g.p1, _g.d, 0.2 * k); const cp = R.push('torus', MAT.steel, false); if (cp) { ringMatrix(cp.model, _g.e, _g.d, k > 1 ? 0.05 : 0.062); cp.model[4] *= 0.5; cp.model[5] *= 0.5; cp.model[6] *= 0.5; cp.tint[0] = cp.tint[1] = cp.tint[2] = 0.75; } }
+        // remember where Starby sits on the left barrel (the hose helper below reuses the scratch vectors)
+        if (s === 0) { _g.sb = _g.sb || V3.create(); V3.lerp(_g.sb, _g.p1, _g.p2, 0.5); }
+        if (s === 1) { V3.lerp(_g.e, _g.p1, _g.p2, 0.5); V3.addScaled(_g.e, _g.e, _g.c, -side * 0.06); const jb = R.push('box', MAT.paintMetal, false); if (jb) { basisMatrix(jb.model, _g.e, _g.c, _g.d, _g.u, 0.035, 0.06, 0.03); jb.tint[0] = 0.35; jb.tint[1] = 0.36; jb.tint[2] = 0.38; }
+          V3.addScaled(_g.e, _g.e, _g.c, -side * 0.018); const ld = R.trs('sphereLow', MAT.screen, _g.e[0], _g.e[1], _g.e[2], 0, 0, 0, 0.005, 0.005, 0.005, false);
+          if (ld) { const on = Math.sin(Game.time * 3 + s) > 0 ? 1 : 0.2; ld.emis[0] = 0.2 * on; ld.emis[1] = 1.6 * on; ld.emis[2] = 0.3 * on; } }
         // (the hose helper reuses the scratch vectors, so it goes last)
         this.drawHose(_g.a, _g.b, up, h);
         // swapping the right hand: it drops out of view and comes back as the new one
@@ -9765,10 +9801,12 @@ const Game = {
           // Starby is strapped across the back of the left wrist, small, its screen toward you, tipped back a
           // little and turned so its top point leans to the right (like a watch face you glance down at)
           // (it lies on the forearm pipe just below the wrist, tipped back so its screen faces up at you)
-          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.16); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.06); V3.addScaled(_g.p2, _g.p2, right, -0.02);
-          V3.scale(_g.e, _g.hu, 0.62); V3.addScaled(_g.e, _g.e, up, 0.7); V3.normalize(_g.e, _g.e);
+          // (it sits on the camera side of the left launcher barrel, its screen turned up toward your eye)
+          V3.sub(_g.e, cam.eye, _g.sb); V3.normalize(_g.e, _g.e);
+          V3.addScaled(_g.p2, _g.sb, _g.e, 0.068); V3.addScaled(_g.p2, _g.p2, right, 0.012);
+          V3.addScaled(_g.e, _g.e, up, 0.15); V3.normalize(_g.e, _g.e);
           V3.scale(_g.d, right, 0.97); V3.addScaled(_g.d, _g.d, up, 0.22); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.2);
+          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 0.78);
         }
       } else {
         V3.copy(_g.b, m);
@@ -12654,9 +12692,12 @@ const Cast = {
     const D = this.doll, R = RenderQueue, p = D.pos, yaw = D.yaw;
     const a = this.tmp, b = this.tmp2;
     if (!Sculpt.ready('mg_body')) return;
-    // sculpted seated body (dress, pinafore, ruffled petticoat, porcelain limbs, shoes)
-    let it = R.push('mg_body', MAT.paint);
-    if (it) { M4.compose(it.model, p[0], p[1], p[2], yaw, 0, 0, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.84; it.tint[2] = 0.84; }
+    // two looks: down in the Deep Works she hides under a navy hooded cape over a cream frilled dress; everywhere
+    // else her red curls are out and she wears the navy bodice and red-striped skirt
+    const hooded = Game.stage >= 5 && Game.stage <= 10;
+    let it = R.push(hooded && Sculpt.ready('mg_body2') ? 'mg_body2' : 'mg_body', MAT.paint);
+    if (it) M4.compose(it.model, p[0], p[1], p[2], yaw, 0, 0, 1, 1, 1);
+    if (hooded && Sculpt.ready('mg_cape')) { it = R.push('mg_cape', MAT.furBlue); if (it) { M4.compose(it.model, p[0], p[1], p[2], yaw, 0, 0, 1, 1, 1); it.tint[0] = 0.85; it.tint[1] = 0.92; it.tint[2] = 1.15; } }
     // her gold-orange wind-up key between the shoulder blades, turning slowly
     this.pt(a, p, yaw, 0, 0.4, 0.13);
     M4.compose(this.m, a[0], a[1], a[2], yaw, Math.PI / 2, Game.time * 0.8, 1, 1, 1);
@@ -12669,7 +12710,9 @@ const Cast = {
     this.pt(a, p, yaw, 0, 0.7, 0.03);
     M4.compose(this.m, a[0], a[1], a[2], hy, hp, 0.08, 1.24, 1.24, 1.24);
     it = R.push('mg_head', MAT.porcelain);
-    if (it) it.model.set(this.m);
+    if (it) { it.model.set(this.m); it.tint[0] = 1.12; it.tint[1] = 1.1; it.tint[2] = 1.08; }
+    if (hooded) { if (Sculpt.ready('mg_hood')) { it = R.push('mg_hood', MAT.furBlue); if (it) { it.model.set(this.m); it.tint[0] = 0.85; it.tint[1] = 0.92; it.tint[2] = 1.15; } } }
+    else if (Sculpt.ready('mg_hair')) { it = R.push('mg_hair', MAT.hairRed); if (it) { it.model.set(this.m); it.tint[0] = 2.1; it.tint[1] = 1.15; it.tint[2] = 1.0; } }
     // her LEFT eye: a realistic glass doll eye - white, a painted teal iris (no glow), a dark pupil and a
     // hard glint; the lid closes on blinks. The RIGHT socket stays an empty black void.
     const bl = 1 - D.blink * 0.9;
@@ -12678,7 +12721,7 @@ const Cast = {
     R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, hp, 0.08, 0.034, 0.034 * bl, 0.026, false);
     EL(-0.05, 0.013, -0.132);
     it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, hp, 0.08, 0.02, 0.02 * bl, 0.006, false);
-    if (it) { it.tint[0] = 0.22; it.tint[1] = 0.7; it.tint[2] = 0.68; }   // painted teal iris, no glow
+    if (it) { it.tint[0] = 0.25; it.tint[1] = 0.45; it.tint[2] = 0.95; }   // a painted blue glass iris
     V3.copy(D.eyePos, b);
     EL(-0.05, 0.013, -0.137);
     R.trs('sphereLow', MAT.rubber, b[0], b[1], b[2], hy, hp, 0.08, 0.008, 0.008 * bl, 0.003, false);
@@ -14096,20 +14139,33 @@ const SCULPTS = {
     return SDF.mesh(n, [-0.9, -0.75, -0.75], [0.9, 0.95, 3.0], 88);
   },
   // Marigold seated body: dusty wine dress with a torn hem, grimy pinafore, cracked porcelain limbs
+  // POSIE (unhooded): a slim porcelain doll in a navy-blue bodice with little buttons, a bell skirt of faded
+  // cream cotton with red stripes, a torn pink sash knotted at the waist, porcelain arms and legs (one knee
+  // cracked open) and black shoes. (Origin at her seat, facing -z.)
   mg_body: () => {
-    // Posie: a dusty teal dress with an ivory lace pinafore
-    const Y = MAT.handTeal, W = MAT.furLight, P = MAT.porcelain, B = MAT.rubber, n = [
-      { t: 'ell', c: [0, 0.13, 0.02], r: [0.26, 0.15, 0.25], m: Y, n: [0.01, 34] },
-      { t: 'tor', c: [0, 0.035, 0.02], R: 0.24, r: 0.035, m: Y, k: 0.02, n: [0.016, 48] },
-      { t: 'box', c: [0, 0.0, 0.0], h: [0.4, 0.03, 0.4], op: 's', k: 0.01, sm: Y, n: [0.03, 22] },
-      { t: 'ell', c: [0, 0.35, 0.03], r: [0.1, 0.15, 0.08], m: Y, k: 0.06 },
-      { t: 'box', c: [0, 0.3, -0.045], h: [0.075, 0.13, 0.012], rr: 0.01, m: W, k: 0.01, n: [0.004, 60] },
-      { t: 'ell', c: [0, 0.16, -0.17], r: [0.13, 0.1, 0.04], m: W, k: 0.03, n: [0.006, 50] },
-      { t: 'tor', c: [0, 0.49, 0.03], R: 0.045, r: 0.016, m: W, k: 0.01 },
+    const NB = MAT.furBlue, CR = MAT.clothCream, RS = MAT.lining, P = MAT.porcelain, B = MAT.rubber, PK = MAT.handRose, n = [
+      { t: 'ell', c: [0, 0.14, 0.02], r: [0.27, 0.16, 0.26], m: CR, n: [0.008, 34] },
+      { t: 'box', c: [0, 0.0, 0.0], h: [0.4, 0.03, 0.4], op: 's', k: 0.01, sm: CR, n: [0.02, 22] },
+      { t: 'ell', c: [0, 0.35, 0.03], r: [0.1, 0.15, 0.08], m: NB, k: 0.05, n: [0.003, 60] },
+      { t: 'tor', c: [0, 0.27, 0.03], R: 0.085, r: 0.022, m: PK, k: 0.01, n: [0.006, 60] },
+      { t: 'ell', c: [0.06, 0.24, -0.08], r: [0.04, 0.06, 0.012], rot: [0.2, 0, 0.5], m: PK, k: 0.006, n: [0.004, 70] },
+      { t: 'tor', c: [0, 0.49, 0.03], R: 0.045, r: 0.016, m: CR, k: 0.01 },
       { t: 'cap', a: [0, 0.48, 0.03], b: [0, 0.57, 0.03], r: 0.023, m: P, k: 0.01 }
     ];
+    // red stripes running down the skirt
+    // (each stripe follows the curve of the skirt in short pieces, sitting just on its surface)
+    const RX = y => Math.sqrt(Math.max(0, 1 - ((y - 0.14) / 0.16) ** 2)), YS = [0.285, 0.24, 0.19, 0.13, 0.08, 0.04];
+    for (let k = 0; k < 18; k++) {
+      const a = k / 18 * Math.PI * 2;
+      for (let i = 0; i < YS.length - 1; i++) {
+        const y0 = YS[i], y1 = YS[i + 1], r0 = RX(y0) + 0.03, r1 = RX(y1) + 0.03;
+        n.push({ t: 'cap', a: [Math.cos(a) * 0.27 * r0, y0, 0.02 + Math.sin(a) * 0.26 * r0], b: [Math.cos(a) * 0.27 * r1, y1, 0.02 + Math.sin(a) * 0.26 * r1], r: 0.012, m: RS, k: 0.004 });
+      }
+    }
+    // the buttons down the bodice, puffed blue sleeves, porcelain arms and hands, legs and shoes
+    for (let i = 0; i < 4; i++) n.push({ t: 'sph', c: [0, 0.44 - i * 0.045, -0.052], r: 0.008, m: P, k: 0.002 });
     for (const sx of [-1, 1]) {
-      n.push({ t: 'ell', c: [sx * 0.115, 0.45, 0.03], r: [0.055, 0.045, 0.05], m: Y, k: 0.03, n: [0.006, 50] });
+      n.push({ t: 'ell', c: [sx * 0.12, 0.46, 0.03], r: [0.06, 0.05, 0.055], m: NB, k: 0.02, n: [0.004, 50] });
       n.push({ t: 'cap', a: [sx * 0.12, 0.43, 0.03], b: [sx * 0.135, 0.3, -0.04], r: 0.023, m: P, k: 0.015 });
       n.push({ t: 'cap', a: [sx * 0.135, 0.3, -0.04], b: [sx * 0.1, 0.22, -0.13], r: 0.02, m: P, k: 0.015 });
       n.push({ t: 'sph', c: [sx * 0.095, 0.21, -0.145], r: 0.026, m: P, k: 0.01 });
@@ -14117,30 +14173,77 @@ const SCULPTS = {
       n.push({ t: 'cap', a: [sx * 0.07, 0.07, -0.08], b: [sx * 0.08, 0.05, -0.32], r: 0.031, r2: 0.026, m: P, k: 0.02 });
       n.push({ t: 'ell', c: [sx * 0.08, 0.045, -0.37], r: [0.036, 0.03, 0.056], m: B, k: 0.012 });
     }
-    // a cracked-off knee showing the hollow inside
     n.push({ t: 'sph', c: [0.085, 0.085, -0.2], r: 0.022, op: 's', k: 0.004, sm: B, n: [0.006, 80] });
-    // a round lace collar, three little pearl buttons down the pinafore, puffed shoulders, a scalloped lace hem,
-    // a big sash bow at the back and the straps of her shoes
-    n.push({ t: 'ell', c: [0, 0.475, 0.02], r: [0.1, 0.022, 0.085], m: W, k: 0.01, n: [0.003, 70] });
-    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.045, 0.47, -0.055], r: [0.05, 0.012, 0.035], rot: [0, sx * 0.4, 0], m: W, k: 0.006 });
-    for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [0, 0.4 - i * 0.055, -0.06], r: 0.011, m: P, k: 0.002 });
-    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.12, 0.47, 0.03], r: [0.06, 0.05, 0.055], m: Y, k: 0.02, n: [0.004, 50] });
-    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.26, 0.03, 0.02 + Math.sin(a) * 0.25], r: 0.028, m: W, k: 0.01 }); }
-    n.push({ t: 'ell', c: [-0.07, 0.3, 0.11], r: [0.07, 0.045, 0.025], rot: [0, 0, 0.4], m: W, k: 0.01 });
-    n.push({ t: 'ell', c: [0.07, 0.3, 0.11], r: [0.07, 0.045, 0.025], rot: [0, 0, -0.4], m: W, k: 0.01 });
-    n.push({ t: 'sph', c: [0, 0.3, 0.115], r: 0.025, m: W, k: 0.006 });
-    for (const sx of [-1, 1]) { n.push({ t: 'cap', a: [sx * 0.05, 0.24, 0.11], b: [sx * 0.08, 0.14, 0.13], r: 0.014, m: W, k: 0.005 }); n.push({ t: 'cap', a: [sx * 0.05, 0.06, -0.35], b: [sx * 0.11, 0.06, -0.35], r: 0.008, m: B }); }
-    return SDF.mesh(n, [-0.33, -0.02, -0.46], [0.33, 0.62, 0.3], 80);
+    // a ragged, scalloped hem
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.27, 0.035, 0.02 + Math.sin(a) * 0.26], r: 0.026, m: CR, k: 0.01, n: [0.006, 50] }); }
+    return SDF.mesh(n, [-0.33, -0.02, -0.46], [0.33, 0.62, 0.3], 84);
+  },
+  // POSIE (hooded): under the cape, a cream cotton dress with a frilled hem and a long blue ribbon down the front
+  mg_body2: () => {
+    const CR = MAT.clothCream, NB = MAT.furBlue, P = MAT.porcelain, B = MAT.rubber, n = [
+      { t: 'ell', c: [0, 0.14, 0.02], r: [0.26, 0.16, 0.25], m: CR, n: [0.008, 34] },
+      { t: 'box', c: [0, 0.0, 0.0], h: [0.4, 0.03, 0.4], op: 's', k: 0.01, sm: CR, n: [0.02, 22] },
+      { t: 'ell', c: [0, 0.35, 0.03], r: [0.1, 0.15, 0.08], m: CR, k: 0.05 },
+      { t: 'cap', a: [0, 0.46, -0.06], b: [0.01, 0.12, -0.255], r: 0.014, m: NB, k: 0.006 },
+      { t: 'cap', a: [0.01, 0.12, -0.255], b: [0.04, 0.03, -0.27], r: 0.013, m: NB, k: 0.006 },
+      { t: 'cap', a: [0, 0.48, 0.03], b: [0, 0.57, 0.03], r: 0.023, m: P, k: 0.01 }
+    ];
+    for (const [y, rr] of [[0.035, 0.27], [0.1, 0.25]]) for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; n.push({ t: 'ell', c: [Math.cos(a) * rr, y, 0.02 + Math.sin(a) * rr * 0.97], r: [0.032, 0.03, 0.02], rot: [-a, 0, 0], m: CR, k: 0.012, n: [0.004, 60] }); }
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'cap', a: [sx * 0.07, 0.07, -0.08], b: [sx * 0.08, 0.05, -0.32], r: 0.031, r2: 0.026, m: P, k: 0.02 });
+      n.push({ t: 'ell', c: [sx * 0.08, 0.045, -0.37], r: [0.036, 0.03, 0.056], m: B, k: 0.012 });
+      n.push({ t: 'cap', a: [sx * 0.13, 0.4, -0.02], b: [sx * 0.1, 0.24, -0.14], r: 0.02, m: P, k: 0.015 });
+      n.push({ t: 'sph', c: [sx * 0.095, 0.22, -0.155], r: 0.025, m: P, k: 0.01 });
+    }
+    return SDF.mesh(n, [-0.33, -0.02, -0.46], [0.33, 0.62, 0.3], 76);
+  },
+  // her navy hood: deep, round the head (origin at the head's centre, face toward -z), its brim folding forward
+  mg_hood: () => {
+    const NB = -1, n = [
+      { t: 'ell', c: [0, 0.03, 0.02], r: [0.22, 0.23, 0.22], m: NB, n: [0.006, 30] },
+      { t: 'ell', c: [0, 0.0, 0.0], r: [0.185, 0.2, 0.19], op: 's', k: 0.01, sm: NB },
+      { t: 'ell', c: [0.01, -0.03, -0.17], r: [0.13, 0.15, 0.14], op: 's', k: 0.03, sm: NB },
+      { t: 'tor', c: [0.01, 0.0, -0.13], R: 0.14, r: 0.025, rot: [0, Math.PI / 2 - 0.2, 0], m: NB, k: 0.03, n: [0.005, 40] },
+      { t: 'cap', a: [-0.1, 0.17, -0.12], b: [0.12, 0.16, -0.13], r: 0.035, m: NB, k: 0.04 }
+    ];
+    return SDF.mesh(n, [-0.27, -0.24, -0.27], [0.27, 0.29, 0.27], 64);
+  },
+  // and the cape, falling from her shoulders past her knees, open at the front over the dress, with a row of
+  // pewter buttons down each edge (origin at her seat)
+  mg_cape: () => {
+    const NB = -1, P = MAT.steel, n = [
+      { t: 'cap', a: [0, 0.6, 0.03], b: [0, 0.06, 0.04], r: 0.11, r2: 0.3, m: NB, n: [0.008, 26] },
+      { t: 'cap', a: [0, 0.62, 0.03], b: [0, 0.04, 0.04], r: 0.09, r2: 0.28, op: 's', k: 0.005, sm: NB },
+      { t: 'box', c: [0, 0.22, -0.3], h: [0.1, 0.2, 0.2], rot: [0, 0.25, 0], op: 's', k: 0.02, sm: NB },
+      { t: 'box', c: [0, -0.05, 0], h: [0.5, 0.05, 0.5], op: 's', sm: NB }
+    ];
+    for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) { const y = 0.52 - i * 0.075, rr = 0.11 + (0.6 - y) / 0.54 * 0.19; n.push({ t: 'sph', c: [sx * (0.1 + (0.52 - y) * 0.12), y, 0.03 - rr * 0.92], r: 0.011, m: P, k: 0.002 }); }
+    return SDF.mesh(n, [-0.36, 0.0, -0.36], [0.36, 0.7, 0.36], 64);
+  },
+  // her hair, as its own piece (the hood hides it): big curly auburn-red ringlets heaped over her LEFT side and
+  // down the back, thinning to a few strands over the broken right temple (same origin as the head)
+  mg_hair: () => {
+    const H = -1, n = [];
+    let seed = 7; const r = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    for (let i = 0; i < 70; i++) {
+      const ang = Math.PI * 0.15 + r() * Math.PI * 1.55, side = Math.sin(ang);
+      const keep = side > -0.2 ? 1 : 0.35;
+      if (r() > keep) continue;
+      const y = 0.16 - r() * 0.3 * (side > 0 ? 1.1 : 0.6), rad = 0.155 + r() * 0.04 + (side > 0 ? 0.03 : 0);
+      const cx = -side * rad, cz = -Math.cos(ang) * rad * 0.95 + 0.03;
+      n.push({ t: 'tor', c: [cx, y, cz], R: 0.022 + r() * 0.012, r: 0.011, rot: [r() * 3, r() * 3, r() * 3], m: H, k: 0.012, n: [0.004, 90] });
+    }
+    n.push({ t: 'ell', c: [-0.02, 0.07, 0.04], r: [0.165, 0.12, 0.155], m: H, n: [0.01, 40] });
+    n.push({ t: 'ell', c: [0.02, -0.03, -0.12], r: [0.14, 0.14, 0.09], op: 's', k: 0.02, sm: H });
+    return SDF.mesh(n, [-0.29, -0.24, -0.26], [0.24, 0.26, 0.28], 72);
   },
   // Marigold head: shattered porcelain face (a whole cheek missing, hollow socket, milky eye),
   // parted lips, matted raven hair hanging in clumps over one side
   mg_head: () => {
     // Posie: the RIGHT side of the skull is shattered inward (clockwork shows through, drawn in submitDoll),
     // the right socket is a hollow black void, the left keeps a glowing teal glass eye; rose yarn hair
-    const P = MAT.porcelain, H = MAT.lining, D = MAT.rubber;
+    const P = MAT.porcelain, D = MAT.rubber;
     const n = [
-      { t: 'ell', c: [0, 0.035, 0.03], r: [0.16, 0.155, 0.155], m: H, n: [0.008, 50] },
-      { t: 'ell', c: [0.02, -0.03, -0.12], r: [0.14, 0.14, 0.09], op: 's', k: 0.02, sm: H },
       { t: 'ell', c: [0, 0, 0], r: [0.14, 0.155, 0.135], m: P },
       { t: 'ell', c: [0.07, -0.05, -0.085], r: [0.05, 0.045, 0.045], m: P, k: 0.05 },
       { t: 'ell', c: [-0.07, -0.05, -0.085], r: [0.05, 0.045, 0.045], m: P, k: 0.05 },
@@ -14157,33 +14260,27 @@ const SCULPTS = {
     for (const c of cr) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.004, op: 's', sm: D, n: [0.003, 120] });
     // matted clumps of hair hanging down the back and over the right side of the face
     // pink painted lipstick on a small porcelain mouth: a cupid's-bow upper lip and a fuller lower lip
-    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.012, -0.064, -0.131], r: [0.02, 0.0095, 0.012], rot: [0, 0, sx * -0.25], m: MAT.handRose, k: 0.004 });
-    n.push({ t: 'ell', c: [0, -0.081, -0.129], r: [0.029, 0.013, 0.013], m: MAT.handRose, k: 0.004 });
+    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.012, -0.064, -0.131], r: [0.02, 0.0095, 0.012], rot: [0, 0, sx * -0.25], m: MAT.lining, k: 0.004 });
+    n.push({ t: 'ell', c: [0, -0.081, -0.129], r: [0.029, 0.013, 0.013], m: MAT.lining, k: 0.004 });
     // rose-red rouge painted on both cheeks
     for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.078, -0.042, -0.122], r: [0.03, 0.021, 0.008], rot: [sx * 0.55, 0, 0], m: MAT.lining, k: 0.006, n: [0.0015, 90] });
     // porcelain ears; the left one has a chip knocked out of its rim
     for (const s of [-1, 1]) n.push({ t: 'ell', c: [s * 0.142, -0.005, 0.005], r: [0.022, 0.045, 0.03], m: P, k: 0.012 });
     n.push({ t: 'box', c: [0.165, 0.03, -0.005], h: [0.02, 0.02, 0.025], rot: [0.3, 0.2, 0.6], op: 's', k: 0.002, sm: D, n: [0.004, 90] });
-    // a patch of hair torn out at the side, leaving scraped bare porcelain (clumps 3-5 are missing)
-    for (let r = 0; r < 14; r++) {
-      if (r >= 3 && r <= 5) continue;
-      const ang = Math.PI * 0.2 + (r / 13) * Math.PI * 1.6;
-      const bx = Math.sin(ang) * 0.15, bz = -Math.cos(ang) * 0.14 + 0.03;
-      const len = 0.16 + ((r * 37) % 7) * 0.025;
-      n.push({ t: 'cap', a: [bx, 0.06, bz], b: [bx * 1.12 + Math.sin(r) * 0.015, 0.06 - len, bz * 1.1 + 0.02], r: 0.03, r2: 0.012, m: H, k: 0.025, n: [0.006, 70] });
-    }
-    n.push({ t: 'cap', a: [0.08, 0.1, -0.12], b: [0.1, -0.08, -0.15], r: 0.022, r2: 0.01, m: H, k: 0.02, n: [0.004, 80] });
+    // a web of fine red cracks spreading across the face from the break
+    const WEB = [[0.0, 0.13, -0.09, -0.06, 0.04, -0.135], [-0.02, 0.07, -0.13, -0.09, 0.08, -0.11], [-0.03, -0.01, -0.14, -0.1, -0.06, -0.11], [0.0, -0.04, -0.14, -0.05, -0.11, -0.12],
+      [-0.06, 0.04, -0.13, -0.12, 0.0, -0.08], [-0.05, 0.11, -0.1, -0.11, 0.1, -0.06], [0.02, 0.03, -0.14, 0.0, -0.09, -0.13], [-0.08, -0.03, -0.12, -0.12, -0.08, -0.07],
+      [0.03, 0.1, -0.12, 0.06, 0.15, -0.07], [-0.04, 0.15, -0.07, 0.03, 0.17, -0.03], [-0.09, 0.07, -0.1, -0.13, 0.12, -0.03], [0.01, -0.1, -0.12, -0.06, -0.13, -0.09]];
+    for (const c of WEB) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.0028, op: 's', sm: MAT.lining, n: [0.003, 130] });
     // mirror the whole sculpt so the damage sits on her right side (+x)
     for (const k of n) {
       for (const f of ['c', 'a', 'b']) if (k[f]) k[f] = [-k[f][0], k[f][1], k[f][2]];
       if (k.rot) k.rot = [k.rot[0], -k.rot[1], -k.rot[2]];
     }
     // a bigger, deeper break into the right temple
-    n.push({ t: 'ell', c: [0.11, 0.05, -0.05], r: [0.05, 0.07, 0.07], op: 's', k: 0.004, sm: D, n: [0.02, 60] });
-    // a faded teal ribbon bow on the left side of her hair, thin painted brows and lashes
-    n.push({ t: 'ell', c: [-0.1, 0.16, -0.02], r: [0.05, 0.03, 0.02], rot: [0, 0.3, 0.5], m: MAT.handTeal, k: 0.006 });
-    n.push({ t: 'ell', c: [-0.15, 0.12, 0.0], r: [0.05, 0.03, 0.02], rot: [0, 0.6, -0.4], m: MAT.handTeal, k: 0.006 });
-    n.push({ t: 'sph', c: [-0.125, 0.14, -0.012], r: 0.018, m: MAT.handTeal, k: 0.004 });
+    n.push({ t: 'ell', c: [0.11, 0.05, -0.05], r: [0.05, 0.07, 0.07], op: 's', k: 0.004, sm: MAT.burnt, n: [0.02, 60] });
+    n.push({ t: 'ell', c: [0.055, 0.015, -0.115], r: [0.05, 0.045, 0.04], op: 's', k: 0.004, sm: MAT.burnt, n: [0.012, 70] });
+    // thin painted brows and lashes
     for (const sx of [-1, 1]) {
       n.push({ t: 'cap', a: [sx * 0.025, 0.065, -0.135], b: [sx * 0.075, 0.07, -0.125], r: 0.004, m: D });
       for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * (0.03 + k * 0.017), 0.046, -0.142], b: [sx * (0.032 + k * 0.019), 0.056, -0.149], r: 0.0025, m: D });
@@ -21916,14 +22013,25 @@ const Chum = {
     if (it) { it.model.set(this.m); it.tint[0] = RED[0]; it.tint[1] = RED[1]; it.tint[2] = RED[2]; }
     it = Sculpt.ready('chum_tan') ? R.push('chum_tan', MAT.furTan) : null;
     if (it) { it.model.set(this.m); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
-    // the pink gum rim and a ring of long curved fangs round the mouth, pointing in
-    L(0, 1.0, -0.38, _ch.a); V3.set(_ch.f, -Math.sin(yaw), 0, -Math.cos(yaw));
-    const gum = R.push('torus', MAT.handRose, false); if (gum) { ringMatrix(gum.model, _ch.a, _ch.f, 0.3); gum.model[4] *= 0.16; gum.model[5] *= 0.16; gum.model[6] *= 0.16; for (let k = 8; k < 11; k++) gum.model[k] *= 1.42; gum.tint[0] = 1.3; gum.tint[1] = 0.55; gum.tint[2] = 0.6; }
-    for (let k = 0; k < 16; k++) {
-      const a = k / 16 * Math.PI * 2, rx = Math.cos(a) * 0.29, ry = Math.sin(a) * 0.41, top = Math.sin(a) > 0;
-      const len = (top ? 0.2 : 0.14) * (0.75 + 0.25 * Math.abs(Math.cos(k * 1.3)));
-      L(rx, 1.0 + ry, -0.37, _ch.a); L(rx * (1 - len * 2.4), 1.0 + ry * (1 - len * 1.9), -0.36 - len * 0.25, _ch.b);
-      const tt = R.seg('cone', MAT.porcelain, _ch.a, _ch.b, 0.034, false); if (tt) { tt.tint[0] = 1.15; tt.tint[1] = 1.05; tt.tint[2] = 0.8; }
+    // inside the mouth: wet, glossy flesh - a pink gum rim, ridged rings of dark red throat going down into the
+    // dark, a fleshy floor, and long curved fangs of mixed sizes all round, the longest at the top
+    V3.set(_ch.f, -Math.sin(yaw), 0, -Math.cos(yaw));
+    const ring = (z, rad, ry, col, thick) => { L(0, 1.0, z, _ch.a); const r = R.push('torus', MAT.gel, false); if (r) { ringMatrix(r.model, _ch.a, _ch.f, rad); r.model[4] *= thick; r.model[5] *= thick; r.model[6] *= thick; for (let k = 8; k < 11; k++) r.model[k] *= ry; r.tint[0] = col[0]; r.tint[1] = col[1]; r.tint[2] = col[2]; } };
+    ring(-0.38, 0.3, 1.42, [1.05, 0.42, 0.45], 0.17);
+    for (let k = 0; k < 5; k++) ring(-0.32 + k * 0.07, 0.25 - k * 0.035, 1.38, [0.55 - k * 0.07, 0.07, 0.09], 0.22);
+    L(0, 1.0, 0.04, _ch.a); it = R.trs('sphere', MAT.gel, _ch.a[0], _ch.a[1], _ch.a[2], yaw, 0, 0, 0.14, 0.2, 0.06, false); if (it) { it.tint[0] = 0.16; it.tint[1] = 0.01; it.tint[2] = 0.03; }
+    L(0, 0.7, -0.2, _ch.a); it = R.trs('sphere', MAT.gel, _ch.a[0], _ch.a[1], _ch.a[2], yaw, 0.3, 0, 0.2, 0.08, 0.2, false); if (it) { it.tint[0] = 0.75; it.tint[1] = 0.16; it.tint[2] = 0.18; }
+    for (let k = 0; k < 20; k++) {
+      const a = k / 20 * Math.PI * 2, rx = Math.cos(a) * 0.29, ry = Math.sin(a) * 0.41, top = Math.sin(a) > 0.2, bottom = Math.sin(a) < -0.5;
+      if (bottom && k % 2) continue;
+      const len = (top ? 0.2 : bottom ? 0.08 : 0.11) * (0.6 + 0.4 * Math.abs(Math.sin(k * 2.3)));
+      // a fang in two parts: out of the gum, then curving in toward the throat
+      L(rx, 1.0 + ry, -0.37, _ch.a);
+      L(rx * (1 - len * 1.4), 1.0 + ry * (1 - len * 1.1), -0.43, _ch.b);
+      L(rx * (1 - len * 2.7), 1.0 + ry * (1 - len * 2.3), -0.36, _ch.c);
+      const w = top ? 0.036 : 0.026;
+      let tt = R.seg('cyl', MAT.porcelain, _ch.a, _ch.b, w * 0.85, false); if (tt) { tt.tint[0] = 1.1; tt.tint[1] = 1.0; tt.tint[2] = 0.74; }
+      tt = R.seg('cone', MAT.porcelain, _ch.b, _ch.c, w * 0.85, false); if (tt) { tt.tint[0] = 1.15; tt.tint[1] = 1.05; tt.tint[2] = 0.8; }
     }
     // the yellow belly flap, hinged at the bottom of the mouth: up and closed, or dropped forward and open
     L(0, 0.56, -0.4, _ch.a);

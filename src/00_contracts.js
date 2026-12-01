@@ -245,8 +245,12 @@ const MATERIALS = [
   { name: 'furMagenta', base: '#c0629e', rough: 0.96, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },
   // Source: [ASSUMED] two neutral, near-white bases that are tinted per use: paintMetal (#e8e4de, enamel-painted
   // steel for the GrabPack hands and launchers) and plastic (#f4f1ea, glossy moulded plastic for Starby and toys)
-  { name: 'paintMetal', base: '#e8e4de', rough: 0.34, metal: 0.5, tile: 2.0, emis: '#000000', emisStr: 0 },
-  { name: 'plastic', base: '#f4f1ea', rough: 0.24, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 }
+  { name: 'paintMetal', base: '#e8e4de', rough: 0.42, metal: 0.3, tile: 2.0, emis: '#000000', emisStr: 0 },
+  { name: 'plastic', base: '#f4f1ea', rough: 0.24, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] Posie's new cloth and hair: clothCream (#d6ccb8, an old cream cotton for her dress and
+  // stripes) and hairRed (#7a2416, a dark auburn-red doll's hair)
+  { name: 'clothCream', base: '#d6ccb8', rough: 0.88, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },
+  { name: 'hairRed', base: '#7a2416', rough: 0.6, metal: 0.0, tile: 4.0, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;
