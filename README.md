@@ -95,9 +95,32 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
 - **Hand wheel.** Hold **[Tab]** (or hold [X] / pad Y) to open a wheel of your hands; the camera holds still
   while you aim at a slot with the mouse or stick (or press 1-4), and releasing equips it. The old hand spins
   like a wheel as it drops out of view, then the new one rises into place. A quick tap of [X] still cycles.
-- **STARBY** is a chunky orange wrist device on the teal glove, with a black glass LED screen, an antenna and a lamp. Its LED face warns you (worried when something is close,
-  starry-eyed for finds), its front lamp is your flashlight, and **[B]** switches it to a blacklight that reveals
-  three messages painted in invisible ink.
+- **STARBY** is a chunky yellow star strapped small across the back of your left wrist: a round black screen
+  in a grey bezel, two little buttons, a speaker grille, a thin antenna and a lamp on the top point. Its dotted
+  LED face: a smile (safe), a soft smile (a puzzle solved), a dotted ring (saving), starry eyes (a find), a sun
+  (flashlight on), a spooked grid mouth (a scare), a grimace (danger), a frown (a mistake), a green battery
+  (carrying power), violet sunglasses (blacklight on) and, near the Epxirtype's tracking monitors, a dark,
+  twitching hacked face with static. Its lamp is your flashlight, and **[B]** switches it to a blacklight that
+  reveals messages painted in invisible ink.
+- **The hands** sit out in front of you on the GrabPack's thick launcher pipes, which run up out of the bottom
+  corners of the view into the cuffs. All in solid paint (no glow): the left hand is always plain blue; on the
+  right, ROSE, a grey-steel THUMPER with a green gauge, a purple STITCHER with a circuit board, a yellow LANTERN
+  with a little face plate, a maroon CONDUIT with a green circuit board, a green BELLOWS, a red SPRING, the
+  MAGNET, the ANCHOR, and the orange FLARE gun (one fat barrel, a curled fist, a green ammo screen, plugged into
+  its launcher pipe).
+- **The Epxirtype's eyes:** rows of monitors in the station yard, the fabrication line, the sorting hub and the
+  core vault show one big eye each: shut (a blue crescent), waking (a blue iris), tracking (a red eye in red
+  static) or synced (a white ring on every screen while it hunts). A tracking bank close to you hacks Starby,
+  talks through the screens and sharpens the hunt. Smash a screen with a hand to blind it.
+- **Wall phones** ring as you pass; [E] answers. Eight calls: an old freight driver's message, Harlan in the
+  records office, a child on the toy line, Chuckles breathing down the line, the Epxirtype in Posie's voice, a
+  taped-over safety message, the infirmary file on Lovey, and Harlan on how Supervisor Oliver was sorted.
+- **Every room** has a big duct near the ceiling, pipe runs on brackets, grey conduit with junction boxes and
+  switch boxes, and cables sagging across the ceiling.
+- **Area dialogue:** the first time you enter each area your friends (or Harlan, or something in the walls)
+  have something to say, and while you explore quietly there's another exchange every minute or so.
+- **Music:** every area has its own theme, including Tick-Tock Gallery, Spool and Anvil, The Guts (catacombs),
+  Sorting Song (hub) and a music-box waltz while you ride the cable car.
 - **Gas mask.** Take it from the intake-lift desk and put it on or off with **[G]**: you see through two lens
   windows, hear your breath rasp through the filters and watch it fog. The back corner of the Pressure Gallery
   is full of toxic lint smog that chokes you without it.
@@ -110,8 +133,10 @@ and a stalker then slinks back into the vents. Only in the Loom boss fight can i
 **The opening.** A new game starts in the **Station Yard** under the main office, facing Harlan Smithers's old desk
 computer (his eye watches you from the CRT). His briefing locks your movement until he has finished. Your
 hands are in a crate by the tracks (until you take them the triggers do nothing); Morsel is already with you,
-Posie waits on the platform; then loop the yard-gate circuit and the freight lift takes you down into the
-Intake, where a second monitor picks up the story. After the Loom, the lift keeps going to the Fabrication Line.
+and you have to **find Posie**: she is hiding up on a high platform by the north-west wall and calls down to you
+until you reach her (the catwalk stairs by the bench, across the bridge over the tracks, then the **cable car**
+from the west landing up to her platform, where Chuckles' tape waits on a desk). Then loop the yard-gate
+circuit and the freight lift takes you down into the Intake, where a second monitor picks up the story. After the Loom, the lift keeps going to the Fabrication Line.
 
 **Menus.** The game opens on a 3D factory exterior at dusk (PLAY / LOAD / SETTINGS / QUIT), then a six-chapter
 select where only Chapter 6 can be played, then the Chapter 6 screen with the Epxirtype behind it. The pause
@@ -283,7 +308,13 @@ All original designs, built to read like the genre without copying any existing 
   - At the start of the foundry chase the Epxirtype drops in front of you; you are pinned while it and Morsel trade words, until Morsel slams his needle into the floor and a purple blast stuns it. At the shutter he jams the needle into a broken socket; the surge overloads, and you clamp a hand on his staff and **hold** to ground it through your pack, which raises the shutter (the high lever still works too).
   - Down in the Loom he waits with Posie, and once the Epxirtype is beaten the two of them talk about the sky.
 - **Lovey (Lovey Girly)**: an original plush ally you find hiding on the fabrication line (follow the blood trail from where the Epxirtype stabbed her while she was with Hugsley). About 3.4 m tall, skinny and long-limbed in shaggy lavender-rose fur, with a broad head rising into two pointed tufts, big glossy black button eyes with lashes, a huge red sausage-lipped grin with sharp little teeth, a teal bow at her throat, and gold-orange felt hands and feet. She is badly hurt: her left arm is broken and strapped across her chest in a teal star-patterned sling over a wooden splint, the fur on that arm and the right half of her face is burnt black (that eye swollen shut), her shin is stitched, and her bandages are bloody. She never speaks - her voice box was pulled out - so Posie and Morsel speak for her. Gentle with friends: Posie rides on her shoulder, she follows a few steps behind and pats you if you stand beside her. Fierce with anything that comes for you: she charges and swats the cherub to pieces, knocks the seraph out of the air and slams the Epxirtype back for a long stun.
-- **STARBY**: your pocket companion on the HUD. A cog-shaped device with an LED dot-matrix face that talks with the hints, cheers when a circuit closes, sulks when one is refused, winks at relays, panics in chases and fills with static when you're caught.
+- **Chumley**: a big, silent, original plush in the Sorting Hub's entry hall: tall shaggy red fur, a tall head
+  with two huge glossy eyes under heavy pink lids, long arms with yellow hands, yellow feet, and a belly that is
+  a mouth - an oval maw with a pink gum rim and a ring of long fangs, normally covered by a yellow fur flap. He
+  never speaks (Morsel and Starby talk about him). In an emergency, [E] at his belly: the flap drops, his arms
+  scoop you in and it closes over you. It works like a locker the Epxirtype can never open; instead it comes
+  and talks to him while you hide.
+- **STARBY**: your pocket companion on your wrist. A yellow star with an LED dot-matrix face that talks with the hints, cheers when a circuit closes, sulks when one is refused, winks at relays, panics in chases and fills with static when you're caught.
 - **The LIFELINE pack**: two big sculpted padded gloves (teal left, rose right) with stitched seams and brass cuff rings, held up in view on corrugated hoses and fired with the mouse buttons; they switch to a clenched mesh when gripping.
 
 The supporting characters and the Epxirtype's mask, hood and torso are sculpted: each is described as smoothly blended shapes with carved details (eye sockets, grins, teeth, cracks, ringlets, stitches), and turned into a single smooth, multi-material mesh while the game loads (`src/19_sculpt.js`).
@@ -337,6 +368,11 @@ src/21_companion.js Morsel's companion chatter and reactions, the foundry ambush
 src/18_characters.js  Harlan Smithers, Posie, Mr. Morsel and the STARBY HUD companion
 src/16_assets.js    .glb loader, model slots, assets/ folder manifest
 src/17_boot.js      main loop, error resilience, resize/DPI, input wiring
+src/32_watchers.js  the Epxirtype's eye monitors (shut / waking / tracking / synced; hack Starby; smashable)
+src/33_cablecar.js  cable cars (the station yard car up to Posie's high platform)
+src/34_phones.js    ringing wall phones and their calls
+src/35_chum.js      Chumley, the silent plush whose belly-mouth hides you
+src/36_banter.js    area-entry conversations and idle banter for every area
 assets/             your .glb models + assets.json manifest (see assets/README.md)
 tools/build.mjs     concatenates src/ into index.html
 tools/static_check.py  structural/static checks on the built file
