@@ -15,27 +15,28 @@
 const SWAP_TIME = 0.6;
 const HAND_TYPES = [
   { id: 'ROSE', mat: MAT.handRose, tint: [0.6, 0.44, 0.44], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
-  // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand):
-  //   THUMPER gold-orange with a little face screen and a round wrist socket; STITCHER purple and mechanical
-  //   with a rose circuit board on the back; CONDUIT glossy green; BELLOWS silver steel with a green gauge
-  { id: 'THUMPER', mat: MAT.porcelain, tint: [1.15, 0.72, 0.16], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
+  // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
+  //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
+  //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
+  //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
+  { id: 'THUMPER', mat: MAT.steel, tint: [1.05, 1.05, 1.08], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
   { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
-  { id: 'LANTERN', mat: MAT.handRose, tint: [0.62, 0.48, 1.35], glow: [0.3, 0.1, 0.8], stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
+  { id: 'LANTERN', mat: MAT.porcelain, tint: [1.12, 0.8, 0.22], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
   //   CONDUIT   copper coil hand: touch a live power node and it holds the charge for 20 s - fire it into a
   //             CHARGE SOCKET to power it without a cable (found behind a cracked panel in the sorting hub)
   //   BELLOWS   pneumatic air-blast hand: shatters cracked panels and blows enemies back (catacomb alcove)
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
-  { id: 'CONDUIT', mat: MAT.porcelain, tint: [0.3, 0.9, 0.38], glow: [0.01, 0.12, 0.03], stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
-  { id: 'BELLOWS', mat: MAT.steel, tint: [1.7, 1.7, 1.78], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
-  { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: [0.15, 0.02, 0.0], stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
+  { id: 'CONDUIT', mat: MAT.porcelain, tint: [0.55, 0.13, 0.14], glow: null, stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
+  { id: 'BELLOWS', mat: MAT.porcelain, tint: [0.3, 0.78, 0.34], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
+  { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)
   //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps (Salvage Yards)
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
   //           and stuns lurkers (Sunken Toybox)
-  { id: 'SPRING', mat: MAT.handRose, tint: [0.62, 0.32, 1.25], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
+  { id: 'SPRING', mat: MAT.porcelain, tint: [0.9, 0.2, 0.18], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.steel, tint: [1.3, 0.6, 0.55], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
   { id: 'FLARE', mat: MAT.handRose, tint: [1.5, 0.6, 0.42], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
@@ -657,42 +658,38 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, O = [1.35, 0.78, 0.32];
-    // the hand's axes are not exactly perpendicular; build a clean orthonormal frame so the screen sits flat
-    // against the casing instead of slicing through it
+    const R = RenderQueue, YEL = [1.08, 0.92, 0.42];
+    // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
     const up = V3.cross(_gear.u, toCam, right);
-    // the round orange casing: a thick disc with eight soft rounded lobes
-    V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);
-    let it = R.seg('cyl', MAT.paint, _gear.a, _gear.b, 0.05 * S, false);
-    if (it) { it.tint[0] = O[0]; it.tint[1] = O[1]; it.tint[2] = O[2]; it.tint[3] = 0.08; }
-    for (let k = 0; k < 8; k++) {
-      const a = k / 8 * Math.PI * 2 + Math.PI / 8;
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * 0.05 * S); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * 0.05 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.003 * S);
-      it = R.trs('sphereLow', MAT.paint, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.014 * S, 0.014 * S, 0.014 * S, false);
-      if (it) { it.tint[0] = O[0]; it.tint[1] = O[1]; it.tint[2] = O[2]; it.tint[3] = 0.08; }
-    }
-    // the screen: an opaque glass panel just in front of the casing, its corners hidden behind a thick dark
-    // bezel ring, so it always reads as a clean round screen
+    // STARBY: the yellow star casing (its sculpt faces -z; mirrored x keeps the basis right-handed)
+    V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);
+    let it = Sculpt.ready('starby') ? R.push('starby', MAT.paint, false) : null;
+    if (it) { basisMatrix(it.model, pos, _gear.d, up, this.tmp, S, S, S * 0.85); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
+    // the round black screen in its grey bezel
     if (this.pipAsset) {
-      V3.addScaled(_gear.c, pos, toCam, 0.0095 * S);
-      V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.066 * S, 0.066 * S, 1);
+      V3.addScaled(_gear.c, pos, toCam, 0.0225 * S);
+      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.068 * S, 0.068 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
       if (q) q.tint[3] = 0.1;
     }
-    V3.addScaled(_gear.c, pos, toCam, 0.0115 * S);
-    it = R.push('torus', MAT.rubber, false);
-    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.04 * S); it.model[4] *= 0.5; it.model[5] *= 0.5; it.model[6] *= 0.5; }
-    // antenna, and the front lamp that is your flashlight
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.05 * S); V3.addScaled(_gear.c, _gear.c, right, 0.025 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.04 * S);
-    R.seg('cylLow', MAT.rubber, _gear.c, _gear.d, 0.004 * S, false);
-    it = R.trs('sphereLow', MAT.screen, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.008 * S, 0.008 * S, 0.008 * S, false);
-    if (it) { it.emis[0] = 2.5; it.emis[1] = 0.3; it.emis[2] = 0.2; }
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, -0.046 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
-    it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.007 * S, 0.005 * S, false);
+    V3.addScaled(_gear.c, pos, toCam, 0.0215 * S);
+    it = R.push('torus', MAT.steel, false);
+    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.0375 * S); it.model[4] *= 0.7; it.model[5] *= 0.7; it.model[6] *= 0.7; it.tint[0] = it.tint[1] = it.tint[2] = 0.75; }
+    // two buttons (green, orange) on its upper-right point, and the thin antenna behind it
+    for (const [ox, oy, col] of [[0.034, 0.03, [0.35, 0.95, 0.35]], [0.044, 0.018, [1.4, 0.45, 0.25]]]) {
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.016 * S);
+      it = R.trs('sphereLow', MAT.paint, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
+      if (it) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; }
+    }
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.03 * S); V3.addScaled(_gear.c, _gear.c, right, 0.028 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.075 * S); V3.addScaled(_gear.d, _gear.d, right, 0.02 * S);
+    it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.0028 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
+    R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0055 * S, false);
+    // the lamp on its top point: your flashlight (white, or violet with the blacklight on)
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.066 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.006 * S);
+    it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.006 * S, 0.006 * S, false);
     if (it) { const on = (Player.flashOn ? 1 : 0.05) * 0.6; if (this.blacklight) { it.emis[0] = 1.2 * on; it.emis[1] = 0.3 * on; it.emis[2] = 2.6 * on; } else { it.emis[0] = 2.6 * on; it.emis[1] = 2.4 * on; it.emis[2] = 2.0 * on; } }
   }
 };

@@ -52,12 +52,13 @@ const GrabPack = {
   // Muzzle positions follow the camera (view-model space -> world)
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
-      const x = s === 0 ? -0.25 : 0.25;
+      // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view
+      const x = s === 0 ? -0.3 : 0.3;
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
       V3.addScaled(m, m, Renderer.camRight, x);
-      V3.addScaled(m, m, Renderer.camUp, -0.21);
-      V3.addScaled(m, m, Renderer.camFwd, 0.45);
+      V3.addScaled(m, m, Renderer.camUp, -0.235);
+      V3.addScaled(m, m, Renderer.camFwd, 0.47);
     }
   },
 
@@ -160,7 +161,8 @@ const GrabPack = {
         h.state = HAND.RETRACTING; h.retractT = 0;
         return;
       }
-      // cherubs and the seraph
+      // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
+      if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); h.state = HAND.RETRACTING; return; }
       if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {

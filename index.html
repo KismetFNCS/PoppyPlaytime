@@ -2427,13 +2427,14 @@ vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59
 vec3 sampleHdr(vec2 uv) { return (texture(uHdr, uv).rgb + texture(uBloom, uv).rgb * uBloomStrength) * uHdrDecode; }
 void main() {
   vec2 uv = vUv;
-  // VHS tracking: per-line jitter, a rolling distortion band and head-switching noise at the bottom
+  // VHS tracking, kept gentle so edges never tear into zigzags during play: a faint per-line shimmer, a soft
+  // rolling band that only brightens (no sideways sawtooth), and head-switching noise in the bottom 1.5%
   float line = floor(uv.y * 240.0);
-  float jitter = (hash(line + floor(uTime * 30.0) * 13.0) - 0.5) * 0.0025 * uVhs;
+  float jitter = (hash(line + floor(uTime * 12.0) * 13.0) - 0.5) * 0.0006 * uVhs;
   float bandY = fract(uTime * 0.07);
   float band = exp(-pow((uv.y - bandY) * 38.0, 2.0)) * uVhs;
-  float headSwitch = smoothstep(0.035, 0.0, uv.y) * uVhs;
-  uv.x += jitter + band * 0.012 * sin(uv.y * 400.0 + uTime * 20.0) + headSwitch * (hash(line + uTime) - 0.5) * 0.06;
+  float headSwitch = smoothstep(0.015, 0.0, uv.y) * uVhs;
+  uv.x += jitter + band * 0.0015 + headSwitch * (hash(line + uTime) - 0.5) * 0.03;
   // jumpscare shock wave: radial refraction ring travelling outward
   vec2 dc = uv - 0.5;
   float r = length(dc);
@@ -3818,6 +3819,7 @@ const Level = {
     TitleScene.build(this);
     Act3.build(this);
     Dressing.build(this);
+    Watchers.build(this);
 
     this.finishBatches();
     Physics.buildBVH();
@@ -4046,12 +4048,13 @@ const GrabPack = {
   // Muzzle positions follow the camera (view-model space -> world)
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
-      const x = s === 0 ? -0.25 : 0.25;
+      // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view
+      const x = s === 0 ? -0.3 : 0.3;
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
       V3.addScaled(m, m, Renderer.camRight, x);
-      V3.addScaled(m, m, Renderer.camUp, -0.21);
-      V3.addScaled(m, m, Renderer.camFwd, 0.45);
+      V3.addScaled(m, m, Renderer.camUp, -0.235);
+      V3.addScaled(m, m, Renderer.camFwd, 0.47);
     }
   },
 
@@ -4154,7 +4157,8 @@ const GrabPack = {
         h.state = HAND.RETRACTING; h.retractT = 0;
         return;
       }
-      // cherubs and the seraph
+      // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
+      if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); h.state = HAND.RETRACTING; return; }
       if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {
@@ -8619,7 +8623,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -8872,6 +8876,7 @@ const Game = {
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
+    Watchers.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
@@ -9229,6 +9234,7 @@ const Game = {
     Boss.submit(vis);
     Act3.submit(vis);
     Dressing.submit(vis);
+    Watchers.submit(vis);
     if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
     if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
@@ -9490,22 +9496,31 @@ const Game = {
         // the launcher pipes push the hands out a little from the pack so the hoses show
         V3.addScaled(_g.hp, _g.hp, right, side * 0.04); V3.addScaled(_g.hp, _g.hp, up, 0.05);
         V3.scale(_g.hf, fwd, 0.3); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, -side * 0.12); V3.normalize(_g.hf, _g.hf);
-        // hose runs from the pack into the bottom of the cuff
-        V3.addScaled(_g.b, _g.hp, _g.hf, -0.26);
-        this.drawHose(_g.a, _g.b, up, h);
-        // a steel extension pipe from the hose clamp up into the cuff
-        V3.addScaled(_g.p1, _g.hp, _g.hf, -0.11);
-        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.017, false);
-        if (ext) ext.tint[3] = 0.08;
-        V3.lerp(_g.p2, _g.b, _g.p1, 0.5);
-        const er = R.push('torus', MAT.copper, false);
-        if (er) { ringMatrix(er.model, _g.p2, _g.hf, 0.021); er.tint[3] = 0.08; }
         V3.scale(_g.hu, fwd, -1);
-        // the FLARE is held like a gun: barrels pointing ahead, thumb up
-        if (s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun')) {
+        // the FLARE is held like a gun: barrels pointing ahead, thumb up (worked out first, so its launcher
+        // barrel and cable plug into the back of the gun instead of into thin air)
+        const gunHeld = s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
+        if (gunHeld) {
           V3.scale(_g.hf, fwd, 0.97); V3.addScaled(_g.hf, _g.hf, up, 0.12); V3.addScaled(_g.hf, _g.hf, right, -0.18); V3.normalize(_g.hf, _g.hf);
           V3.copy(_g.hu, up);
         }
+        // the GrabPack launcher under each hand: a thick steel barrel with copper bands, a rubber grip and a
+        // muzzle collar at the cuff; the corrugated hose runs from the pack into its back end
+        V3.addScaled(_g.b, _g.hp, _g.hf, gunHeld ? -0.34 : -0.4);
+        if (gunHeld) V3.addScaled(_g.b, _g.b, _g.hu, -0.045);
+        V3.addScaled(_g.p1, _g.hp, _g.hf, gunHeld ? -0.06 : -0.1);
+        if (gunHeld) V3.addScaled(_g.p1, _g.p1, _g.hu, -0.025);
+        this.drawHose(_g.a, _g.b, up, h);
+        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.034, false);
+        if (ext) { ext.tint[0] = ext.tint[1] = ext.tint[2] = 0.85; }
+        V3.sub(_g.d, _g.p1, _g.b); V3.normalize(_g.d, _g.d);
+        for (const [k, rr, mt] of [[0.18, 0.038, MAT.copper], [0.45, 0.038, MAT.copper], [0.72, 0.037, MAT.rubber], [0.8, 0.037, MAT.rubber], [0.99, 0.042, MAT.steel]]) {
+          V3.lerp(_g.p2, _g.b, _g.p1, k);
+          const er = R.push('torus', mt, false);
+          if (er) { ringMatrix(er.model, _g.p2, _g.d, rr); er.model[4] *= 1.6; er.model[5] *= 1.6; er.model[6] *= 1.6; }
+        }
+        V3.lerp(_g.p2, _g.b, _g.p1, 0.6);
+        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.037, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.6; }
         // swapping the right hand: it drops out of view and comes back as the new one
         if (s === 1 && Gear.swapT > 0) {
           // swap: the old hand spins like a wheel as it drops, then the new one rises back into place
@@ -9517,25 +9532,29 @@ const Game = {
         }
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true);
         if (s === 0) {
-          // PIP strapped to the wrist, facing you
-          // Starby sits down on the wrist cuff (not on the back of the hand), facing you
-          // bigger and lower on the wrist, pushed out toward you so the whole face is readable
-          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.045); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.065); V3.addScaled(_g.p2, _g.p2, right, -0.03);
-          V3.cross(_g.d, _g.hf, _g.hu); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.hu, _g.d, 1.2);
+          // Starby lies on top of the left launcher just below the wrist, tipped back so its screen looks up at
+          // you, half off the bottom-left of the view
+          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.24); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.055); V3.addScaled(_g.p2, _g.p2, right, 0.035);
+          V3.scale(_g.e, fwd, -0.55); V3.addScaled(_g.e, _g.e, up, 0.8); V3.addScaled(_g.e, _g.e, right, 0.22); V3.normalize(_g.e, _g.e);
+          V3.scale(_g.d, right, 0.94); V3.addScaled(_g.d, _g.d, up, -0.34); V3.normalize(_g.d, _g.d);
+          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.35);
         }
       } else {
         V3.copy(_g.b, m);
+        // on a power node or a scanner the hand goes all the way onto it: snap it onto the dome / plate face
+        // (their grab boxes stand proud of the visible parts), and run the cable to it
+        const onPlate = h.state === HAND.LATCHED && (h.latchKind === 'receptacle' || h.latchKind === 'source') && h.latchRef && h.latchRef.n;
+        if (onPlate) { const P = h.latchRef, dd = h.latchKind === 'source' ? 0.34 : 0.09; V3.set(_g.b, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd); }
         this.drawHose(_g.a, _g.b, up, h);
         // out in the world: flying -> along velocity; latched -> palm pressed into the surface
         if (h.state === HAND.LATCHED) {
           // clamped: back of the hand out of the surface, fingers laid along it and curled shut around the edge
-          const nrm = h.latchNormal;
+          const nrm = onPlate ? h.latchRef.n : h.latchNormal;
           if (Math.abs(nrm[1]) < 0.7) V3.set(_g.e, 0, 1, 0); else V3.copy(_g.e, Math.abs(h.dir[1]) < 0.95 ? h.dir : fwd);
           V3.addScaled(_g.e, _g.e, nrm, -V3.dot(_g.e, nrm));
           if (V3.len(_g.e) < 0.1) V3.copy(_g.e, right);
           V3.normalize(_g.e, _g.e);
-          V3.addScaled(_g.hp, h.pos, nrm, 0.035);
+          V3.addScaled(_g.hp, onPlate ? _g.b : h.pos, nrm, 0.035);
           V3.addScaled(_g.hp, _g.hp, _g.e, -0.03);
           // on a scanner or a power node the hand lies flat, palm pressed to the plate; anywhere else it clamps
           const flat = h.latchKind === 'receptacle' || h.latchKind === 'source';
@@ -9604,42 +9623,57 @@ const Game = {
       q.tint[3] = lift;
       return q;
     };
-    // (the back of the padded glove sits at about y 0.04)
+    // (the back of the padded glove sits at about y 0.04); everything is painted, nothing glows
+    const sock = (z, rr, col) => { put('cyl', MAT.rubber, 0, 0.041, z, rr, 0.006, rr, [0.45, 0.45, 0.45]); put('torus', MAT.copper, 0, 0.046, z, rr * 0.8, 0.004, rr * 0.8, col || [1.3, 0.85, 0.45]); put('cyl', MAT.steel, 0, 0.046, z, rr * 0.45, 0.003, rr * 0.45, [0.5, 0.5, 0.52]); };
     if (id === 'THUMPER') {
-      // a little square face screen on the back of the hand (a smiley in dark LEDs) and a round socket by the wrist
-      put('box', MAT.rubber, 0, 0.043, 0.012, 0.036, 0.008, 0.032);
-      put('box', MAT.screen, 0, 0.0475, 0.012, 0.03, 0.002, 0.026, null, [1.1, 1.15, 1.0]);
-      for (const ex of [-0.007, 0.007]) put('box', MAT.rubber, ex, 0.049, 0.018, 0.004, 0.0012, 0.005);
-      put('box', MAT.rubber, 0, 0.049, 0.005, 0.014, 0.0012, 0.003);
-      put('cyl', MAT.rubber, 0, 0.041, -0.04, 0.022, 0.006, 0.022, [0.5, 0.5, 0.5]);
-      put('cyl', MAT.steel, 0, 0.045, -0.04, 0.014, 0.004, 0.014, [0.7, 0.7, 0.72]);
+      // grey steel: riveted knuckle plates, a big round gauge with a green face and a needle, a wrist socket
+      put('box', MAT.steel, 0, 0.044, 0.045, 0.06, 0.008, 0.016, [0.8, 0.8, 0.84]);
+      for (const x of [-0.024, -0.008, 0.008, 0.024]) put('sphereLow', MAT.steel, x, 0.049, 0.045, 0.0035, 0.0035, 0.0035, [1.3, 1.3, 1.3]);
+      put('cyl', MAT.steel, 0, 0.044, 0.006, 0.026, 0.008, 0.026, [0.65, 0.65, 0.68]);
+      put('cyl', MAT.paint, 0, 0.0505, 0.006, 0.02, 0.0015, 0.02, [0.35, 0.75, 0.3]);
+      const a = -0.5 + 0.25 * Math.sin(Game.time * 1.7);
+      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0525, 0.006 + Math.cos(a) * 0.007, 0.0016, 0.001, 0.014, [0.2, 0.2, 0.2]);
+      sock(-0.042, 0.02);
     } else if (id === 'STITCHER') {
-      // a rose circuit board on the back: glowing traces and two chips
-      put('box', MAT.rubber, 0, 0.042, 0.0, 0.044, 0.004, 0.056, [0.45, 0.32, 0.55]);
-      for (const [x, z, w, d] of [[-0.013, 0.0, 0.0025, 0.044], [0.0, 0.011, 0.0025, 0.032], [0.013, -0.004, 0.0025, 0.04], [0.0, -0.017, 0.028, 0.0025], [0.006, 0.02, 0.015, 0.0025]]) put('box', MAT.screen, x, 0.0448, z, w, 0.0012, d, null, [1.8, 0.3, 0.8]);
+      // purple, mechanical: a circuit board on the back with rose traces and two chips
+      put('box', MAT.rubber, 0, 0.042, 0.0, 0.044, 0.004, 0.056, [0.42, 0.3, 0.52]);
+      for (const [x, z, w, d] of [[-0.013, 0.0, 0.0025, 0.044], [0.0, 0.011, 0.0025, 0.032], [0.013, -0.004, 0.0025, 0.04], [0.0, -0.017, 0.028, 0.0025], [0.006, 0.02, 0.015, 0.0025]]) put('box', MAT.paint, x, 0.0448, z, w, 0.0012, d, [1.3, 0.45, 0.75]);
       for (const [x, z] of [[-0.008, 0.014], [0.008, -0.013]]) put('box', MAT.steel, x, 0.0455, z, 0.009, 0.003, 0.009);
-    } else if (id === 'BELLOWS') {
-      // a round pressure gauge on the back: brass rim, white face, a green arc and a red needle
-      put('cyl', MAT.copper, 0, 0.043, 0.0, 0.026, 0.004, 0.026, [1.4, 1.05, 0.45]);
-      put('cyl', MAT.porcelain, 0, 0.0478, 0.0, 0.021, 0.001, 0.021, [1.35, 1.35, 1.3]);
-      for (let k = 0; k < 5; k++) { const a = -0.9 + k * 0.45; put('box', MAT.screen, Math.sin(a) * 0.015, 0.0494, Math.cos(a) * 0.015, 0.0045, 0.001, 0.0025, null, [0.2, 2.0, 0.3]); }
-      const a = -0.6 + 0.3 * Math.sin(Game.time * 2);
-      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.05, Math.cos(a) * 0.007, 0.0018, 0.001, 0.015, [1.8, 0.1, 0.1]);
+      sock(-0.045, 0.018);
+    } else if (id === 'LANTERN') {
+      // mustard yellow with a little face plate on the back (a white screen with a calm face) and a wrist socket
+      put('box', MAT.steel, 0, 0.043, 0.01, 0.034, 0.006, 0.036, [0.55, 0.55, 0.58]);
+      put('box', MAT.porcelain, 0, 0.0465, 0.01, 0.028, 0.002, 0.03, [1.15, 1.15, 1.1]);
+      for (const ex of [-0.007, 0.007]) put('box', MAT.rubber, ex, 0.0482, 0.016, 0.0035, 0.0008, 0.0035);
+      put('box', MAT.rubber, 0, 0.0482, 0.004, 0.011, 0.0008, 0.0022);
+      sock(-0.04, 0.022);
     } else if (id === 'CONDUIT') {
-      // glossy green with a faint inner glow along the back of the fingers
-      for (const x of [-0.034, -0.012, 0.01, 0.031]) put('box', MAT.screen, x, 0.03, 0.085, 0.004, 0.002, 0.03, null, [0.1, 0.9, 0.22]);
+      // maroon, mechanical: a green circuit board with copper traces and chips, a little gauge and a big
+      // copper-ringed socket at the wrist
+      put('box', MAT.paint, 0, 0.0425, 0.012, 0.042, 0.004, 0.044, [0.2, 0.62, 0.3]);
+      for (const [x, z, w, d] of [[-0.012, 0.012, 0.002, 0.036], [0.012, 0.012, 0.002, 0.036], [0.0, 0.026, 0.026, 0.002], [0.0, 0.0, 0.026, 0.002]]) put('box', MAT.copper, x, 0.045, z, w, 0.001, d, [1.4, 0.95, 0.5]);
+      for (const [x, z] of [[-0.005, 0.018], [0.006, 0.006]]) put('box', MAT.rubber, x, 0.0455, z, 0.008, 0.003, 0.008, [0.25, 0.25, 0.25]);
+      put('cyl', MAT.porcelain, 0.016, 0.046, -0.016, 0.008, 0.002, 0.008, [1.2, 1.2, 1.15]);
+      sock(-0.04, 0.026);
+    } else if (id === 'BELLOWS') {
+      // plain glossy green, a small vent grille by the wrist
+      for (const x of [-0.01, 0, 0.01]) put('box', MAT.rubber, x, 0.043, -0.03, 0.003, 0.002, 0.02, [0.2, 0.3, 0.2]);
+    } else if (id === 'SPRING') {
+      // the classic red hand: just a socket at the wrist
+      sock(-0.042, 0.018, [0.9, 0.85, 0.8]);
     }
   },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel) {
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.handTeal : HT.mat;
     // withered, grimy gloves: darker than new
-    const tr = side === 0 ? 0.3 : HT.tint[0], tg = side === 0 ? 0.46 : HT.tint[1], tb = side === 0 ? 1.2 : HT.tint[2];   // the left hand: always a worn, plain blue
+    const tr = side === 0 ? 0.24 : HT.tint[0], tg = side === 0 ? 0.38 : HT.tint[1], tb = side === 0 ? 0.98 : HT.tint[2];   // the left hand: always a worn, plain blue
     // right-handed basis (r = up x f) so back-face culling keeps the outside of the glove
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
     const r = _g.r, u = _g.u, s = scale;
-    const glow = h.tethered ? h.energized : 0;
-    const lift = viewModel ? 0.1 : 0;
+    // solid painted colours: no self-lit glow on the gloves (only a faint cue while one carries power)
+    const glow = h.tethered ? h.energized * 0.25 : 0;
+    const lift = 0;
     // custom gauntlet models: one per side, or a single model shared by both
     const custom = Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
     if (custom) {
@@ -9660,7 +9694,6 @@ const Game = {
         // the steel knuckle linkage and rubber fingertip caps, drawn untinted so the steel stays steel
         if (!gun && Sculpt.ready(gm + '_st')) { const st = R.push(gm + '_st', MAT.steel, shadow); if (st) { st.model.set(it.model); st.tint[0] = st.tint[1] = st.tint[2] = 1.3; st.tint[3] = lift * 0.6; } }
         it.emis[0] = 0.12 * glow; it.emis[1] = 0.5 * glow; it.emis[2] = 0.8 * glow;
-        if (side === 1 && HT.glow) { const p = 0.7 + 0.3 * Math.sin(Game.time * 3); it.emis[0] += HT.glow[0] * p; it.emis[1] += HT.glow[1] * p; it.emis[2] += HT.glow[2] * p; }
         // the FLARE's ammo readout: a green digit block and a round indicator glowing on the side display
         if (gun) {
           const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s, sy * s, sz * s); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
@@ -9671,7 +9704,7 @@ const Game = {
         // the hand-specific fittings on the back of the right glove
         if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift);
         // a charged CONDUIT glows cyan, flickering as the charge runs down
-        if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.15 * p; it.emis[1] += 0.9 * p; it.emis[2] += 1.3 * p; }
+        if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.03 * p; it.emis[1] += 0.18 * p; it.emis[2] += 0.26 * p; }
       }
       return;
     }
@@ -10764,7 +10797,7 @@ async function runAll() {
     T.setPlayerPose(0, 0, -619, 0, 0); T.step(DT, 3);
     check('escape: you reach the freight lift', !!A3t.ending && Game.stage === 17, '');
     T.step(DT, 30);
-    check('ending: Posie names you - Supervisor Oliver - at the lift', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => /Supervisor Oliver/.test(q.text)), A3t.ending.phase);
+    check('ending: Posie names Oliver (the prototype) and you (Rich Loveitz) at the lift', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => /Supervisor Oliver/.test(q.text)) && Dialogue.queue.some(q => /Loveitz/.test(q.text)), A3t.ending.phase);
     for (let i = 0; i < 4000 && A3t.ending.phase === 'betray'; i++) T.step(DT, 1);
     check('ending: she pulls the brake - the lift leaves without you', A3t.ending.phase !== 'betray' && !Lovey.active, A3t.ending.phase);
     check('victory: ending tape plays', untilState('CINEMATIC_VHS', 2400) && VHS.tapeId === 2, T.getState());
@@ -10850,7 +10883,9 @@ async function runAll() {
       check('doll: porcelain tick when you catch it', T.getSfxLog().includes('dollTick') && !Cast.doll.snapped, '');
       // PIP expressions follow events
       EventBus.emit(EV.POWER_ON, 0, 0, 0, 0, 0); T.step(DT, 2);
-      check('pip: cheers on POWER_ON', Pip.current === 'happy', Pip.current);
+      check('pip: soft smile on POWER_ON', Pip.current === 'soft', Pip.current);
+      { const keep = Player.flashOn; Pip.moodTimer = 0; Player.flashOn = !keep; T.step(DT, 1); Player.flashOn = true; Pip.lastFlash = false; Pip.moodTimer = 0; T.step(DT, 2);
+        check('pip: the sun face when the flashlight goes on', Pip.current === 'sunny', Pip.current); Player.flashOn = keep; Pip.lastFlash = keep; Pip.moodTimer = 0; }
       EventBus.emit(EV.DENY, 0, 0, 0, 0, 0); T.step(DT, 2);
       check('pip: sad on a refused circuit', Pip.current === 'sad', Pip.current);
       Pip.moodTimer = 0; GrabPack.showHint('Test hint for the companion'); T.step(DT, 2);
@@ -12751,7 +12786,7 @@ const USHER_LINES = [
 // =====================================================================================
 // PIP: HUD companion with an LED dot-matrix face (16 x 12 LEDs)
 // =====================================================================================
-const PIP_W = 16, PIP_H = 12;
+const PIP_W = 32, PIP_H = 24;   // Starby's dotted LED matrix (fine dots, like a pixel display)
 const Pip = {
   canvas: null, ctx: null, mood: 'smile', moodTimer: 0, blink: 0, talk: 0, time: 0, lastHint: '', grid: new Uint8Array(PIP_W * PIP_H),
   init() {
@@ -12760,11 +12795,14 @@ const Pip = {
     // the LED face shown on PIP's device on the teal glove: just the round screen, transparent outside
     this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 128; this.faceCanvas.height = 128;
     this.faceCtx = this.faceCanvas.getContext('2d');
-    EventBus.on(EV.POWER_ON, () => this.react('happy', 3));
+    // the face set: smile (safe), soft (puzzle done), boot (dotted ring: saving / starting up), stars (a find),
+    // sunny (flashlight on), spooked (a scare), grimace (danger), sad (a mistake), battery (carrying power,
+    // green), uv (blacklight sunglasses, violet), hacked (the Epxirtype's monitors have taken it over)
+    EventBus.on(EV.POWER_ON, () => this.react('soft', 3));
     EventBus.on(EV.DENY, () => this.react('sad', 2));
     EventBus.on(EV.RELAY_LINK, () => this.react('wink', 1.2));
-    EventBus.on(EV.CHECKPOINT, () => this.react('sunny', 2.5));
-    EventBus.on(EV.CABLE_SNAP, () => this.react('surprised', 1.5));
+    EventBus.on(EV.CHECKPOINT, () => this.react('boot', 2.5));
+    EventBus.on(EV.CABLE_SNAP, () => this.react('spooked', 1.5));
   },
   reset() { this.mood = 'smile'; this.moodTimer = 0; this.talk = 0; this.lastHint = ''; },
   react(mood, secs) { this.mood = mood; this.moodTimer = secs; if (mood !== 'scared') sfx('pipChirp'); },
@@ -12774,10 +12812,17 @@ const Pip = {
     this.time += dt;
     this.moodTimer -= dt;
     let mood = this.moodTimer > 0 ? this.mood : 'smile';
+    // flashlight just switched on: the sun face for a moment
+    if (Player.flashOn !== this.lastFlash) { if (Player.flashOn && this.lastFlash !== undefined && this.moodTimer <= 0) { this.mood = 'sunny'; this.moodTimer = 1.4; mood = 'sunny'; } this.lastFlash = Player.flashOn; }
+    const carrying = GrabPack.hands.some(h => h.tethered && h.energized > 0.05) || (typeof Gear !== 'undefined' && Gear.charge > 0);
     if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'static';
+    else if (typeof Watchers !== 'undefined' && Watchers.hack > 0.5) mood = 'hacked';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
-    else if (this.moodTimer <= 0 && (Game.threat > 0.55 || (Enemies.cherubs.length && Enemies.danger()))) mood = 'threat';
+    else if (this.moodTimer <= 0 && Enemies.cherubs.length && Enemies.danger()) mood = 'spooked';
+    else if (this.moodTimer <= 0 && Game.threat > 0.55) mood = 'grimace';
     else if (state === STATE.VICTORY) mood = 'love';
+    else if (this.moodTimer <= 0 && typeof Gear !== 'undefined' && Gear.blacklight) mood = 'uv';
+    else if (this.moodTimer <= 0 && carrying) mood = 'battery';
     // LOADING while a checkpoint saves or loads (instead of a cassette on the HUD)
     else if (document.getElementById('hudVhs') && document.getElementById('hudVhs').classList.contains('on')) mood = 'loading';
     // SONAR: something worth picking up (a hand, key, note or tape) is close by and out of sight
@@ -12785,7 +12830,7 @@ const Pip = {
     if (GrabPack.hintTimer > 0 && GrabPack.hint !== this.lastHint) { this.lastHint = GrabPack.hint; this.talk = Math.min(2.2, GrabPack.hint.length * 0.045); }
     if (GrabPack.hintTimer <= 0) this.lastHint = '';
     this.talk = Math.max(0, this.talk - dt);
-    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'happy' || mood === 'sonar')) mood = 'talk';
+    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'soft' || mood === 'sonar' || mood === 'battery' || mood === 'boot')) mood = 'talk';
     this.blink = Math.max(0, this.blink - dt * 7);
     if (gameRng() < dt * 0.3) this.blink = 1;
     this.current = mood;
@@ -12801,99 +12846,147 @@ const Pip = {
     if (!this.sonarHit) for (const t of Level.tapes) if (!t.collected && t.sector === Streaming.current && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) < 9 && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
     return this.sonarHit;
   },
-  setDot(x, y) { if (x >= 0 && y >= 0 && x < PIP_W && y < PIP_H) this.grid[y * PIP_W + x] = 1; },
+  setDot(x, y) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < PIP_W && y < PIP_H) this.grid[y * PIP_W + x] = 1; },
+  // drawing helpers on the 32 x 24 dot grid
+  dline(x0, y0, x1, y1) { const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) this.setDot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); },
+  darc(cx, cy, rx, ry, a0, a1, n, skip) { for (let i = 0; i <= n; i++) { if (skip && i % skip) continue; const a = a0 + (a1 - a0) * i / n; this.setDot(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); } },
+  dbox(x0, y0, x1, y1) { this.dline(x0, y0, x1, y0); this.dline(x0, y1, x1, y1); this.dline(x0, y0, x0, y1); this.dline(x1, y0, x1, y1); },
   compose(mood) {
     const g = this.grid; g.fill(0);
-    const t = this.time, blinkShut = this.blink > 0.5;
-    const eyes = (h, gap, y0) => { for (const ex of [8 - gap, 7 + gap]) for (let y = 0; y < h; y++) this.setDot(ex, y0 + y); };
+    if (mood === 'happy') mood = 'soft'; else if (mood === 'scared') mood = 'spooked';
+    const t = this.time, blinkShut = this.blink > 0.5, CX = 15.5;
+    // tally-mark eyes: two vertical lines of dots
+    const eyes = (h, y0, w) => { for (const ex of [11, 20]) for (let y = 0; y < h; y++) for (let k = 0; k < (w || 1); k++) this.setDot(ex + k - (w > 1 ? 0.5 : 0), y0 + y); };
+    const smile = (x0, x1, y0, depth) => { for (let x = x0; x <= x1; x++) { const u = (x - (x0 + x1) / 2) / ((x1 - x0) / 2); this.setDot(x, y0 + depth * (1 - u * u)); } };
     if (mood === 'static') { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.35 ? 1 : 0; return; }
-    if (mood === 'loading') {
-      // a spinning ring of dots with a bright head, and a little progress bar underneath
-      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; if (((k - Math.floor(t * 12)) % 10 + 10) % 10 < 6) this.setDot(Math.round(7.5 + Math.cos(a) * 4), Math.round(4.5 + Math.sin(a) * 3.4)); }
-      for (let x = 3; x < 3 + Math.floor((t * 6) % 10); x++) this.setDot(x, 10);
+    if (mood === 'hacked') {
+      // taken over: almost black, the ghost of its eyes twitching about, corrupted lines and noise
+      if (gameRng() < 0.08) { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.25 ? 1 : 0; return; }
+      const jx = Math.round((gameRng() - 0.5) * 4), jy = Math.round((gameRng() - 0.5) * 2);
+      if (gameRng() < 0.7) { for (const ex of [11 + jx, 20 + jx]) for (let y = 6; y < 11; y += 2) this.setDot(ex, y + jy); }
+      for (let k = 0; k < 14; k++) this.setDot(Math.floor(gameRng() * PIP_W), Math.floor(gameRng() * PIP_H));
+      if (gameRng() < 0.3) { const y = Math.floor(gameRng() * PIP_H); for (let x = 0; x < PIP_W; x += 2) this.setDot(x, y); }
+      return;
+    }
+    if (mood === 'loading' || mood === 'boot') {
+      // a faint dotted ring round the face (a bright head spins round it while loading) and a soft smile
+      for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, lit = mood === 'boot' ? k % 2 === 0 : (((k - Math.floor(t * 30)) % 36) + 36) % 36 < 14; if (lit) this.setDot(CX + Math.cos(a) * 13, 11.5 + Math.sin(a) * 10.5); }
+      if (mood === 'boot') { eyes(4, 7); smile(11, 20, 14, 2); }
+      else for (let x = 9; x < 9 + Math.floor((t * 8) % 14); x++) this.setDot(x, 12);
       return;
     }
     if (mood === 'sonar') {
-      // expanding sonar rings from the centre, with a blip
-      for (let k = 0; k < 2; k++) { const r = ((t * 4 + k * 3) % 6) + 0.5; for (let a = 0; a < 24; a++) { const q = a / 24 * Math.PI * 2; this.setDot(Math.round(7.5 + Math.cos(q) * r * 1.2), Math.round(5.5 + Math.sin(q) * r)); } }
-      this.setDot(7, 5); this.setDot(8, 5); this.setDot(7, 6); this.setDot(8, 6);
-      return;
-    }
-    if (mood === 'threat') {
-      // a flashing warning triangle with an exclamation mark
-      if (Math.sin(t * 9) < -0.2) return;
-      for (let y = 0; y < 9; y++) { this.setDot(7 - Math.floor(y * 0.8), 1 + y); this.setDot(8 + Math.floor(y * 0.8), 1 + y); }
-      for (let x = 1; x <= 14; x++) this.setDot(x, 10);
-      for (let y = 3; y <= 6; y++) { this.setDot(7, y); this.setDot(8, y); }
-      this.setDot(7, 8); this.setDot(8, 8);
+      for (let k = 0; k < 2; k++) { const r = ((t * 8 + k * 6) % 12) + 1; this.darc(CX, 11.5, r * 1.2, r, 0, Math.PI * 2, 40, 2); }
+      for (const [x, y] of [[15, 11], [16, 11], [15, 12], [16, 12]]) this.setDot(x, y);
       return;
     }
     if (mood === 'love') {
       const heart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
-      for (let y = 0; y < heart.length; y++) for (let x = 0; x < 7; x++) if (heart[y][x] === '1') this.setDot(4 + x, 3 + y);
+      for (let y = 0; y < heart.length; y++) for (let x = 0; x < 7; x++) if (heart[y][x] === '1') for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) this.setDot(9 + x * 2 + a, 5 + y * 2 + b);
       return;
     }
-    if (mood === 'stars') {
-      // starry eyes: a secret or a new find
-      for (const [ex, ey] of [[4, 3], [11, 3]]) { this.setDot(ex, ey - 2); this.setDot(ex, ey + 2); this.setDot(ex - 2, ey); this.setDot(ex + 2, ey); this.setDot(ex, ey); this.setDot(ex - 1, ey - 1); this.setDot(ex + 1, ey + 1); this.setDot(ex + 1, ey - 1); this.setDot(ex - 1, ey + 1); }
-      for (let x = 4; x <= 11; x++) { this.setDot(x, 8); if (x > 4 && x < 11) this.setDot(x, 9); }
+    if (mood === 'uv') {
+      // blacklight on: dark violet sunglasses and a cool little smile
+      for (const x0 of [6, 17]) { for (let y = 5; y <= 9; y++) for (let x = x0; x <= x0 + 8; x++) if (!((y === 5 || y === 9) && (x === x0 || x === x0 + 8))) this.setDot(x, y); }
+      this.dline(14, 6, 17, 6); this.dline(3, 6, 6, 6); this.dline(25, 6, 28, 6);
+      smile(11, 21, 15, 2);
+      return;
+    }
+    if (mood === 'battery') {
+      // carrying power: a green battery grin filling and draining as the charge pulses
+      eyes(5, 4);
+      this.dbox(8, 13, 23, 19); this.dline(24, 15, 24, 17);
+      const lvl = Math.floor(((t * 3) % 1) * 5) + 1;
+      for (let k = 0; k < lvl; k++) for (let y = 15; y <= 17; y++) { this.setDot(10 + k * 3, y); this.setDot(11 + k * 3, y); }
       return;
     }
     if (mood === 'sunny') {
-      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + t; this.setDot(Math.round(7.5 + Math.cos(a) * 6.5), Math.round(5.5 + Math.sin(a) * 5)); }
+      // the flashlight face: bar eyes over a round sun ringed with little rays
+      eyes(5, 4);
+      this.darc(CX, 16, 3, 3, 0, Math.PI * 2, 16);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + t * 0.8; this.setDot(CX + Math.cos(a) * 5, 16 + Math.sin(a) * 4.6); this.setDot(CX + Math.cos(a) * 6.4, 16 + Math.sin(a) * 5.8); }
+      return;
     }
-    if (blinkShut && mood !== 'panic' && mood !== 'surprised') { for (const ex of [4, 11]) { this.setDot(ex - 1, 4); this.setDot(ex, 4); this.setDot(ex + 1, 4); } }
-    else if (mood === 'wink') { for (let y = 2; y < 5; y++) this.setDot(4, y); this.setDot(10, 4); this.setDot(11, 4); this.setDot(12, 4); }
-    else if (mood === 'scared' || mood === 'panic' || mood === 'surprised') { for (const ex of [4, 11]) { this.setDot(ex, 2); this.setDot(ex - 1, 3); this.setDot(ex + 1, 3); this.setDot(ex, 4); } }
-    else if (mood === 'sad') { this.setDot(3, 3); this.setDot(4, 3); this.setDot(5, 4); this.setDot(10, 4); this.setDot(11, 3); this.setDot(12, 3); for (const ex of [4, 11]) this.setDot(ex, 5); }
-    else eyes(3, 4, 2);
-    // mouths
-    if (mood === 'smile' || mood === 'wink' || mood === 'sunny') { for (let x = 4; x <= 11; x++) this.setDot(x, x === 4 || x === 11 ? 7 : 8); }
-    else if (mood === 'happy') { for (let x = 3; x <= 12; x++) { this.setDot(x, 7); if (x > 3 && x < 12) this.setDot(x, 8); if (x > 4 && x < 11) this.setDot(x, 9); } }
-    else if (mood === 'talk') { const o = Math.abs(Math.sin(t * 16)) > 0.5; for (let x = 5; x <= 10; x++) { this.setDot(x, 7); if (o) this.setDot(x, 9); } if (o) { this.setDot(4, 8); this.setDot(11, 8); } }
-    else if (mood === 'sad') { for (let x = 5; x <= 10; x++) this.setDot(x, x === 5 || x === 10 ? 9 : 8); }
-    else if (mood === 'scared') { for (let x = 4; x <= 11; x++) this.setDot(x, 8 + ((x + Math.floor(t * 6)) % 2)); }
-    else if (mood === 'panic') { for (let x = 4; x <= 11; x++) { this.setDot(x, 7); this.setDot(x, 10); } for (let x = 4; x <= 11; x += 2) { this.setDot(x, 8); this.setDot(x, 9); } }
-    else if (mood === 'surprised') { this.setDot(7, 8); this.setDot(8, 8); this.setDot(6, 9); this.setDot(9, 9); this.setDot(7, 10); this.setDot(8, 10); }
+    if (mood === 'stars') {
+      // starry-eyed: bright double bars with sparkles, and a wide dots-and-dashes grin
+      eyes(8, 3, 2);
+      for (const [x, y] of [[8, 3], [23, 3], [8, 11], [23, 11]]) { this.setDot(x, y); this.setDot(x - 1, y); this.setDot(x + 1, y); this.setDot(x, y - 1); this.setDot(x, y + 1); }
+      for (let x = 7; x <= 24; x++) { const u = (x - CX) / 8.5; if (x % 3 !== 0) this.setDot(x, 14 + 4 * (1 - u * u)); }
+      this.dline(9, 14, 22, 14);
+      return;
+    }
+    if (mood === 'spooked' || mood === 'surprised') {
+      // overload: four little stress dashes, wide eyes, a big grid mouth frozen open
+      for (const [x, y] of [[5, 4], [8, 2], [23, 2], [26, 4]]) { this.setDot(x, y); this.setDot(x + (x < 16 ? -1 : 1), y - 1); }
+      eyes(6, 4);
+      this.dbox(9, 13, 22, 20);
+      for (let x = 11; x < 22; x += 2) this.dline(x, 14, x, 19);
+      this.dline(10, 16.5, 21, 16.5);
+      return;
+    }
+    if (mood === 'grimace' || mood === 'threat' || mood === 'panic') {
+      // danger: eyes angled down toward the middle over a tight brick-pattern grit
+      this.dline(8, 5, 12, 8); this.dline(8, 6, 12, 9); this.dline(23, 5, 19, 8); this.dline(23, 6, 19, 9);
+      this.dbox(8, 14, 23, 18);
+      this.dline(9, 16, 22, 16);
+      for (let x = 11; x < 23; x += 3) this.dline(x, 14, x, 16);
+      for (let x = 9.5; x < 23; x += 3) this.dline(x, 16, x, 18);
+      return;
+    }
+    if (mood === 'sad') {
+      // a mistake: eye lines tilted down and out, an upside-down arc
+      this.dline(12, 5, 10, 10); this.dline(19, 5, 21, 10);
+      for (let x = 10; x <= 21; x++) { const u = (x - CX) / 5.5; this.setDot(x, 19 - 3 * (1 - u * u)); }
+      return;
+    }
+    // smile / soft / wink / talk
+    if (blinkShut) { this.dline(9, 8, 13, 8); this.dline(18, 8, 22, 8); }
+    else if (mood === 'soft') { this.dline(9, 8, 13, 7); this.dline(18, 7, 22, 8); }
+    else if (mood === 'wink') { for (let y = 5; y <= 10; y++) this.setDot(11, y); this.dline(18, 8, 22, 8); }
+    else eyes(6, 4);
+    if (mood === 'soft') smile(12, 19, 14, 2);
+    else if (mood === 'talk') { const o = Math.abs(Math.sin(t * 16)); if (o > 0.4) this.darc(CX, 16, 4, 1 + o * 2.4, 0, Math.PI * 2, 22); else this.dline(11, 16, 20, 16); }
+    else smile(8, 23, 14, 3.4);
   },
   draw(mood) {
-    const c = this.ctx, W = this.canvas.width, H = this.canvas.height, C = CAST_COLORS;
+    const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
     c.clearRect(0, 0, W, H);
-    const cx = W / 2, cy = H / 2 + 4, R = W * 0.4;
-    // cog-shaped casing with an antenna and a speaker grille
-    c.fillStyle = C.antenna; c.beginPath(); c.arc(cx + R * 0.55, cy - R * 1.12, 4, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = C.pipShade; c.lineWidth = 3; c.beginPath(); c.moveTo(cx + R * 0.45, cy - R * 0.8); c.lineTo(cx + R * 0.55, cy - R * 1.1); c.stroke();
-    c.fillStyle = C.pipShade;
-    for (let k = 0; k < 10; k++) { c.save(); c.translate(cx, cy + 3); c.rotate(k / 10 * Math.PI * 2); c.fillRect(-7, -R - 6, 14, 12); c.restore(); }
-    c.fillStyle = C.pipCase;
-    for (let k = 0; k < 10; k++) { c.save(); c.translate(cx, cy); c.rotate(k / 10 * Math.PI * 2); c.fillRect(-6, -R - 6, 12, 12); c.restore(); }
-    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
-    c.fillStyle = C.pipShade;
-    for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(cx - R * 0.55 + (k % 3) * 6, cy + R * 0.62 + Math.floor(k / 3) * 6, 1.6, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = C.pipScreen; c.beginPath(); c.ellipse(cx, cy - 2, R * 0.78, R * 0.62, 0, 0, Math.PI * 2); c.fill();
-    // LED matrix
+    const cx = W / 2, cy = H / 2 + 4, R = W * 0.46;
+    // the yellow star casing with an antenna, two buttons and a speaker grille, and the round black screen
+    c.strokeStyle = 'rgb(60,60,62)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx + R * 0.45, cy - R * 0.55); c.lineTo(cx + R * 0.62, cy - R * 1.05); c.stroke();
+    c.fillStyle = 'rgb(236,192,40)'; c.strokeStyle = 'rgb(170,120,20)'; c.lineWidth = 3; c.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * 0.52 : R; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgb(110,200,90)'; c.beginPath(); c.arc(cx + R * 0.36, cy - R * 0.36, 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(230,90,60)'; c.beginPath(); c.arc(cx + R * 0.47, cy - R * 0.26, 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(150,100,20)'; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(cx - R * 0.5 + (k % 3) * 5 + Math.floor(k / 3) * 2.5, cy + R * 0.5 + Math.floor(k / 3) * 5, 1.4, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(120,122,126)'; c.beginPath(); c.arc(cx, cy, R * 0.47, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(8,9,10)'; c.beginPath(); c.arc(cx, cy, R * 0.41, 0, Math.PI * 2); c.fill();
     this.compose(mood);
-    const color = mood === 'happy' || mood === 'sunny' ? C.ledHappy : mood === 'scared' || mood === 'panic' || mood === 'threat' ? C.ledScared : mood === 'love' ? C.ledLove : C.led;
-    const sx = R * 1.3 / PIP_W, sy = R * 1.0 / PIP_H, ox = cx - (PIP_W - 1) * sx / 2, oy = cy - 2 - (PIP_H - 1) * sy / 2;
+    const color = this.moodColor(mood);
+    const sx = R * 0.7 / PIP_W, sy = R * 0.56 / PIP_H, ox = cx - (PIP_W - 1) * sx / 2, oy = cy - (PIP_H - 1) * sy / 2;
     const jitter = mood === 'panic' ? (Math.sin(this.time * 50) > 0 ? 1 : -1) : 0;
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) {
-      const on = this.grid[y * PIP_W + x];
-      c.fillStyle = on ? color : 'rgba(255,255,255,0.05)';
-      c.fillRect(ox + x * sx - 1.2 + jitter, oy + y * sy - 1.2, on ? 2.6 : 1.6, on ? 2.6 : 1.6);
-    }
+    c.fillStyle = color;
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 0.6 + jitter, oy + y * sy - 0.6, 1.3, 1.3);
     this.drawFace(color, jitter);
+  },
+  // white dots normally; green for the battery, violet for the blacklight shades, a sick red when hacked
+  moodColor(mood) {
+    if (mood === 'battery') return 'rgb(120,255,120)';
+    if (mood === 'uv') return 'rgb(196,120,255)';
+    if (mood === 'hacked') return gameRng() < 0.5 ? 'rgb(255,70,70)' : 'rgb(140,30,30)';
+    if (mood === 'love') return 'rgb(255,120,170)';
+    return 'rgb(236,242,240)';
   },
   drawFace(color, jitter) {
     const c = this.faceCtx; if (!c) return;
-    // an opaque dark glass screen (fills the whole texture)
-    c.fillStyle = 'rgba(10,12,14,1)'; c.fillRect(0, 0, 128, 128);
-    const sx = 106 / PIP_W, sy = 86 / PIP_H, ox = 64 - (PIP_W - 1) * sx / 2, oy = 64 - (PIP_H - 1) * sy / 2;
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) {
-      const on = this.grid[y * PIP_W + x];
-      if (!on) continue;
-      c.fillStyle = color;
-      c.beginPath(); c.arc(ox + x * sx + jitter, oy + y * sy, sx * 0.5, 0, Math.PI * 2); c.fill();
-    }
+    // an opaque black glass screen (fills the whole texture) with a faint grid of unlit dots, then the lit ones
+    c.fillStyle = 'rgba(6,7,8,1)'; c.fillRect(0, 0, 128, 128);
+    const sx = 104 / PIP_W, sy = 84 / PIP_H, ox = 64 - (PIP_W - 1) * sx / 2, oy = 64 - (PIP_H - 1) * sy / 2;
+    c.fillStyle = 'rgba(255,255,255,0.045)';
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (!this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 0.7, oy + y * sy - 0.7, 1.4, 1.4);
+    c.fillStyle = color;
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter, oy + y * sy, sx * 0.42, 0, Math.PI * 2); c.fill(); }
     // a soft glare across the glass
     c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(46, 34, 30, 11, -0.4, 0, Math.PI * 2); c.fill();
   }
@@ -14056,6 +14149,26 @@ const SCULPTS = {
     }
     for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
     return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
+  },
+  // STARBY: a chunky, puffy five-point star (unit ~0.15 m across), front face toward -z. A raised round bezel
+  // seat for the screen in the middle, and a triangle of speaker holes in its lower point on the +x side
+  // (the wearer's lower left once it is mirrored onto the wrist)
+  starby: () => {
+    const Y = -1, n = [
+      { t: 'cyl', c: [0, 0, 0], r: 0.046, h: 0.017, rr: 0.012, rot: [0, Math.PI / 2, 0], m: Y, k: 0.012 },
+      { t: 'cyl', c: [0, 0, -0.012], r: 0.04, h: 0.008, rr: 0.004, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.004 }
+    ];
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI / 2 + k * Math.PI * 2 / 5;
+      n.push({ t: 'cap', a: [0, 0, 0], b: [Math.cos(a) * 0.072, Math.sin(a) * 0.072, 0.002], r: 0.03, r2: 0.012, m: Y, k: 0.014, n: [0.0015, 70] });
+    }
+    // the speaker grille in the lower point on +x (angle -54 degrees)
+    const ga = -Math.PI * 0.3, gx = Math.cos(ga), gy = Math.sin(ga);
+    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
+      const d = 0.042 + i * 0.008, o = (j - i / 2) * 0.008;
+      n.push({ t: 'sph', c: [gx * d - gy * o, gy * d + gx * o, -0.018], r: 0.0028, op: 's', sm: MAT.rubber });
+    }
+    return SDF.mesh(n, [-0.09, -0.085, -0.04], [0.09, 0.09, 0.04], 72);
   },
   // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
   // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines
@@ -15696,6 +15809,8 @@ const CHERUB_LINES = {
   broken: '(a roar breaking into static) YOU... BROKE... MY... CLOCK...'
 };
 const cherubLine = k => { const L = CHERUB_LINES[k]; return L[Math.floor(gameRng() * L.length) % L.length]; };
+// Chuckles' size: everything about his body is scaled by this (his head rides about 2.85 m up)
+const CHERUB_K = 1.6;
 const SERAPH_PATH = [[0, -28.5], [5.4, -31], [6.2, -40], [0.5, -42.5], [-5.2, -40.5], [-6, -33.5]];
 const SERAPH_PROWL_Y = 2.65;
 const SERAPH_LINES = {
@@ -15939,8 +16054,8 @@ const Enemies = {
     const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.75 : 1.3, c.pos[2]);
-      if (test(this.tmp, 0.6)) {
+      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 1.0 : 2.6, c.pos[2]);
+      if (test(this.tmp, 0.95) || (V3.set(this.tmp2, c.pos[0], c.state === 'FLEE' ? 0.5 : 1.5, c.pos[2]), test(this.tmp2, 0.9))) {
         V3.copy(h.pos, this.tmp);
         if (type === 'THUMPER') { c.dead = true; c.deadT = 0; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); Dialogue.say('CHERUB', CHERUB_LINES.broken); }
         else { c.state = 'FLEE'; c.timer = 0; sfx('handHit', this.tmp, SURFACE.METAL); sfx('cherubFlee', this.tmp); }
@@ -16014,32 +16129,32 @@ const Enemies = {
   },
   // his pocket watch hanging from his glove at G on a gold chain, swinging like a pendulum (angle from 'ph',
   // amplitude amp); a cream face with numerals, a gold case and bow, and hands that run BACKWARDS
-  pocketWatch(R, G, sy, ph, amp, t) {
-    const s = Math.sin(ph) * amp, fx = -Math.sin(sy), fz = -Math.cos(sy), rx = Math.cos(sy), rz = -Math.sin(sy);
-    const LC = 0.3, dx = fx * Math.sin(s), dy = -Math.cos(s), dz = fz * Math.sin(s);
+  pocketWatch(R, G, sy, ph, amp, t, ws) {
+    const W0 = ws || 1, s = Math.sin(ph) * amp, fx = -Math.sin(sy), fz = -Math.cos(sy), rx = Math.cos(sy), rz = -Math.sin(sy);
+    const LC = 0.3 * W0, dx = fx * Math.sin(s), dy = -Math.cos(s), dz = fz * Math.sin(s);
     const bow = _en.p1, W = _en.p2, nf = _en.nf, up = _en.up;
     V3.set(bow, G[0] + dx * LC, G[1] + dy * LC, G[2] + dz * LC);
-    V3.set(W, G[0] + dx * (LC + 0.13), G[1] + dy * (LC + 0.13), G[2] + dz * (LC + 0.13));
+    V3.set(W, G[0] + dx * (LC + 0.13 * W0), G[1] + dy * (LC + 0.13 * W0), G[2] + dz * (LC + 0.13 * W0));
     V3.set(up, -dx, -dy, -dz);
     V3.set(nf, fx * Math.cos(s), Math.sin(s), fz * Math.cos(s));
     const GOLD = [1.6, 1.2, 0.42];
-    let it = R.seg('cylLow', MAT.copper, G, bow, 0.007, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
-    V3.set(_en.a, W[0] - nf[0] * 0.025, W[1] - nf[1] * 0.025, W[2] - nf[2] * 0.025); V3.set(_en.b, W[0] + nf[0] * 0.012, W[1] + nf[1] * 0.012, W[2] + nf[2] * 0.012);
-    it = R.seg('cyl', MAT.copper, _en.a, _en.b, 0.115, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
-    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, nf, 0.112); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = GOLD[0] * 1.1; it.tint[1] = GOLD[1] * 1.1; it.tint[2] = GOLD[2]; }
-    V3.set(_en.a, W[0] + up[0] * 0.11, W[1] + up[1] * 0.11, W[2] + up[2] * 0.11);
-    it = R.seg('cylLow', MAT.copper, _en.a, bow, 0.02, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    let it = R.seg('cylLow', MAT.copper, G, bow, 0.007 * W0, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    V3.set(_en.a, W[0] - nf[0] * 0.025 * W0, W[1] - nf[1] * 0.025 * W0, W[2] - nf[2] * 0.025 * W0); V3.set(_en.b, W[0] + nf[0] * 0.012 * W0, W[1] + nf[1] * 0.012 * W0, W[2] + nf[2] * 0.012 * W0);
+    it = R.seg('cyl', MAT.copper, _en.a, _en.b, 0.115 * W0, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, nf, 0.112 * W0); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = GOLD[0] * 1.1; it.tint[1] = GOLD[1] * 1.1; it.tint[2] = GOLD[2]; }
+    V3.set(_en.a, W[0] + up[0] * 0.11 * W0, W[1] + up[1] * 0.11 * W0, W[2] + up[2] * 0.11 * W0);
+    it = R.seg('cylLow', MAT.copper, _en.a, bow, 0.02 * W0, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
     V3.set(_en.c, rx, 0, rz);
-    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, bow, _en.c, 0.028); it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, bow, _en.c, 0.028 * W0); it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
     // the face (a printed card under the glass)
     if (!this.watchFace && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) this.watchFace = Gear.canvasQuad(this.watchCanvas(), 'cherub-watch', 0, true);
     if (this.watchFace) {
-      M4.compose(this.m2, W[0] + nf[0] * 0.014, W[1] + nf[1] * 0.014, W[2] + nf[2] * 0.014, sy, s, 0, 0.2, 0.2, 1);
+      M4.compose(this.m2, W[0] + nf[0] * 0.014 * W0, W[1] + nf[1] * 0.014 * W0, W[2] + nf[2] * 0.014 * W0, sy, s, 0, 0.2 * W0, 0.2 * W0, 1);
       const q = AssetQueue.push(this.watchFace, this.m2, false); if (q) { q.tint[0] = 1.05; q.tint[1] = 1.0; q.tint[2] = 0.92; }
     }
     // the hands, running backwards
-    V3.set(_en.a, W[0] + nf[0] * 0.02, W[1] + nf[1] * 0.02, W[2] + nf[2] * 0.02);
-    for (const [ang, len, wd] of [[-t * 1.4, 0.08, 0.009], [-t * 0.12 + 1.1, 0.055, 0.013]]) {
+    V3.set(_en.a, W[0] + nf[0] * 0.02 * W0, W[1] + nf[1] * 0.02 * W0, W[2] + nf[2] * 0.02 * W0);
+    for (const [ang, len, wd] of [[-t * 1.4, 0.08 * W0, 0.009 * W0], [-t * 0.12 + 1.1, 0.055 * W0, 0.013 * W0]]) {
       const ca = Math.cos(ang), sa = Math.sin(ang);
       V3.set(_en.b, _en.a[0] + (up[0] * ca + rx * sa) * len, _en.a[1] + up[1] * ca * len, _en.a[2] + (up[2] * ca + rz * sa) * len);
       R.segBox(MAT.rubber, _en.a, _en.b, wd, false);
@@ -16075,7 +16190,8 @@ const Enemies = {
       // crawled, each on a pair of thick jointed mechanical legs; one real arm (white glove, pocket watch) and a
       // big bladed leg he uses as his other arm. The jester head rides up front on a ribbed neck above a pleated
       // ruff. Poster colours: beige plush, cream face, red / yellow / blue stripes, grey steel, gold.
-      const NSEG = 8, SP = 0.52, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
+      // he is huge: almost as tall as the Epxirtype - big segments carried high on long jointed legs
+      const K = CHERUB_K, NSEG = 8, SP = 0.52 * K, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
       if (!c.trail) c.trail = [];
       const tr = c.trail;
       if (!tr.length || Math.hypot(c.pos[0] - tr[0][0], c.pos[2] - tr[0][1]) > 0.12) { tr.unshift([c.pos[0], c.pos[2]]); if (tr.length > 70) tr.pop(); }
@@ -16090,37 +16206,37 @@ const Enemies = {
         out[0] = px - fwdX * left; out[1] = pz - fwdZ * left; return out;
       };
       const segs = this.segPts || (this.segPts = Array.from({ length: NSEG + 1 }, () => [0, 0]));
-      for (let k = 0; k <= NSEG; k++) along(0.35 + k * SP, segs[k]);
-      const bodyY = belly ? 0.32 : 0.62, moving = c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.3, alert = c.state === 'ALERT' ? 1 : 0;
+      for (let k = 0; k <= NSEG; k++) along(0.35 * K + k * SP, segs[k]);
+      const bodyY = belly ? 0.5 : 1.45, moving = c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.3, alert = c.state === 'ALERT' ? 1 : 0;
       const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue], H = _en.h, F = _en.f, BD = _en.n;
       for (let k = 0; k < NSEG; k++) {
         const p0 = segs[k], p1 = segs[k + 1], sy = Math.atan2(-(p0[0] - p1[0]), -(p0[1] - p1[1]));
-        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.03 * moving + (k === 0 ? 0.12 : 0) - k * 0.01;
-        const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, 1, 1, 1) : null;
+        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.05 * moving + (k === 0 ? 0.2 : 0) - k * 0.03;
+        const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, K, K, K) : null;
         if (it) { it.tint[0] = BEIGE[0]; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
         // a row of steel spines down his back, raking backwards
-        for (const [dz, h] of [[-0.08, 0.26], [0.1, 0.2]]) {
-          V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2, p0[1] - Math.cos(sy) * dz);
+        for (const [dz, h] of [[-0.08 * K, 0.26 * K], [0.1 * K, 0.2 * K]]) {
+          V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2 * K, p0[1] - Math.cos(sy) * dz);
           V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
-          const sp = R.seg('cone', MAT.steel, A, B, 0.035, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
+          const sp = R.seg('cone', MAT.steel, A, B, 0.035 * K, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
         }
         // a coloured stripe round each segment, cycling red, yellow and blue like the poster
         V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
-        V3.set(B, p0[0] + A[0] * 0.17, y + 0.02, p0[1] + A[2] * 0.17);
-        const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
+        V3.set(B, p0[0] + A[0] * 0.17 * K, y + 0.02 * K, p0[1] + A[2] * 0.17 * K);
+        const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25 * K); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
         // his legs (not on the first segment: that one carries the arms). Thick jointed machines: the foot steps
         // forward and lifts in a wave down the body, and the knee works out where it has to bend
         if (k === 0) continue;
         for (const sx of [-1, 1]) {
           const rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx, ph = t * 8 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0);
-          const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.2 * moving, lift = Math.max(0, Math.cos(ph)) * 0.13 * moving;
-          V3.set(H, p0[0] + rx * 0.3, y - 0.02, p0[1] + rz * 0.3);
+          const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.35 * moving, lift = Math.max(0, Math.cos(ph)) * 0.22 * moving;
+          V3.set(H, p0[0] + rx * 0.3 * K, y - 0.02, p0[1] + rz * 0.3 * K);
           // front legs reach forward, back legs trail behind: a spider's splay
-          const splay = step + (NSEG / 2 - k) * 0.09;
-          V3.set(F, p0[0] + rx * 1.15 + fx * splay, lift, p0[1] + rz * 1.15 + fz * splay);
+          const splay = step + (NSEG / 2 - k) * 0.16;
+          V3.set(F, p0[0] + rx * 1.9 + fx * splay, lift, p0[1] + rz * 1.9 + fz * splay);
           V3.set(BD, rx * 0.25, 1, rz * 0.25);
-          this.mechLeg(R, H, F, BD, 0.78, 0.86, 1, sy);
-          const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05, H[2], sy, 0, 0, 0.1, 0.08, 0.1, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
+          this.mechLeg(R, H, F, BD, 1.45, 1.6, 1.45, sy);
+          const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05 * K, H[2], sy, 0, 0, 0.1 * K, 0.08 * K, 0.1 * K, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
         }
       }
       // his arms, on the front segment
@@ -16129,38 +16245,38 @@ const Enemies = {
         const rx = Math.cos(sy), rz = -Math.sin(sy), fx = -Math.sin(sy), fz = -Math.cos(sy), bob = Math.sin(t * 1.6 + c.home[0]) * 0.04;
         // LEFT: one of his legs, grown long and used as an arm - a big jointed limb ending in a jagged blade. He
         // leans on it like a crutch, and raises it over you when he wakes
-        V3.set(H, p0[0] - rx * 0.3, bodyY + 0.4, p0[1] - rz * 0.3);
-        if (alert) V3.set(F, p0[0] - rx * 0.55 + fx * 1.05, bodyY + 1.75, p0[1] - rz * 0.55 + fz * 1.05);
-        else V3.set(F, p0[0] - rx * 0.8 + fx * 1.1, 0, p0[1] - rz * 0.8 + fz * 1.1);
+        V3.set(H, p0[0] - rx * 0.3 * K, bodyY + 0.4 * K, p0[1] - rz * 0.3 * K);
+        if (alert) V3.set(F, p0[0] - rx * 0.9 + fx * 1.7, bodyY + 2.6, p0[1] - rz * 0.9 + fz * 1.7);
+        else V3.set(F, p0[0] - rx * 1.3 + fx * 1.8, 0, p0[1] - rz * 1.3 + fz * 1.8);
         V3.set(BD, -rx * 0.6 - fx * 0.3, 1, -rz * 0.6 - fz * 0.3);
-        this.mechLeg(R, H, F, BD, 0.85, 1.05, 1.35, sy);
+        this.mechLeg(R, H, F, BD, 1.6, 2.0, 1.9, sy);
         // RIGHT: his one real arm - furry, disc-jointed, in a white cartoon glove, holding up his pocket watch on
         // its chain so it swings in front of you
-        V3.set(A, p0[0] + rx * 0.3, bodyY + 0.4, p0[1] + rz * 0.3);
-        V3.set(B, p0[0] + rx * 0.72 + fx * 0.15, bodyY + 0.62 + alert * 0.3 + bob, p0[1] + rz * 0.72 + fz * 0.15);
-        V3.set(X, p0[0] + rx * 0.5 + fx * (0.62 + alert * 0.2), bodyY + 1.0 + alert * 0.55 + bob, p0[1] + rz * 0.5 + fz * (0.62 + alert * 0.2));
-        for (const [P0, P1, r] of [[A, B, 0.075], [B, X, 0.065]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
-        for (const [P, r] of [[A, 0.1], [B, 0.1]]) this.jointDisc(R, P, sy, r);
-        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.11, 0.1, 0.11, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
+        V3.set(A, p0[0] + rx * 0.3 * K, bodyY + 0.4 * K, p0[1] + rz * 0.3 * K);
+        V3.set(B, p0[0] + rx * 1.15 + fx * 0.25, bodyY + 0.95 + alert * 0.45 + bob, p0[1] + rz * 1.15 + fz * 0.25);
+        V3.set(X, p0[0] + rx * 0.8 + fx * (1.0 + alert * 0.3), bodyY + 1.55 + alert * 0.8 + bob, p0[1] + rz * 0.8 + fz * (1.0 + alert * 0.3));
+        for (const [P0, P1, r] of [[A, B, 0.11], [B, X, 0.095]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
+        for (const [P, r] of [[A, 0.15], [B, 0.15]]) this.jointDisc(R, P, sy, r);
+        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.16, 0.14, 0.16, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
         // the glove: palm down, fingers forward, curled round the chain
         const gp = -0.35 - alert * 0.2;
-        M4.compose(this.m, X[0], X[1], X[2], sy, gp, 0, 1.15, 1.15, 1.15);
+        M4.compose(this.m, X[0], X[1], X[2], sy, gp, 0, 1.7, 1.7, 1.7);
         const gl = Sculpt.ready('cherub_glove') ? R.push('cherub_glove', MAT.porcelain) : null;
         if (gl) { gl.model.set(this.m); gl.tint[0] = 1.12; gl.tint[1] = 1.1; gl.tint[2] = 1.06; }
         V3.set(_en.l, -0.01, -0.13, -0.22); M4.transformPoint(_en.g, this.m, _en.l);
-        this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + c.home[0], 0.42 + alert * 0.25, t);
+        this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + c.home[0], 0.42 + alert * 0.25, t, 1.5);
       }
       // the ribbed neck rising from the first segment, with a shaggy mane round its base
       const hy = c.yaw + c.head, hp = belly ? -0.3 : 0;
-      const headY = belly ? 0.75 : 1.3;
-      V3.set(A, segs[0][0], bodyY + 0.2, segs[0][1]);
-      V3.set(B, c.pos[0] + fwdX * 0.1, headY - 0.3, c.pos[2] + fwdZ * 0.1);
-      let it = R.seg('cyl', MAT.steel, A, B, 0.07, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
-      for (let r = 0; r < 4; r++) { V3.lerp(X, A, B, 0.15 + r * 0.22); V3.sub(_en.c, B, A); V3.normalize(_en.c, _en.c); const rg = R.push('torus', MAT.steel, false); if (rg) { ringMatrix(rg.model, X, _en.c, 0.085); rg.model[4] *= 0.5; rg.model[5] *= 0.5; rg.model[6] *= 0.5; } }
-      for (let m = 0; m < 8; m++) { const a = m / 8 * Math.PI * 2; const fu = R.trs('sphereLow', MAT.furLight, A[0] + Math.cos(a) * 0.16, A[1] + 0.06, A[2] + Math.sin(a) * 0.16, a, 0.6, 0, 0.1, 0.13, 0.07, false); if (fu) { fu.tint[0] = BEIGE[0]; fu.tint[1] = BEIGE[1]; fu.tint[2] = BEIGE[2]; } }
+      const headY = belly ? 1.0 : 2.85;
+      V3.set(A, segs[0][0], bodyY + 0.3 * K, segs[0][1]);
+      V3.set(B, c.pos[0] + fwdX * 0.2, headY - 0.4, c.pos[2] + fwdZ * 0.2);
+      let it = R.seg('cyl', MAT.steel, A, B, 0.1, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+      for (let r = 0; r < 6; r++) { V3.lerp(X, A, B, 0.1 + r * 0.16); V3.sub(_en.c, B, A); V3.normalize(_en.c, _en.c); const rg = R.push('torus', MAT.steel, false); if (rg) { ringMatrix(rg.model, X, _en.c, 0.125); rg.model[4] *= 0.5; rg.model[5] *= 0.5; rg.model[6] *= 0.5; } }
+      for (let m = 0; m < 8; m++) { const a = m / 8 * Math.PI * 2; const fu = R.trs('sphereLow', MAT.furLight, A[0] + Math.cos(a) * 0.26, A[1] + 0.08, A[2] + Math.sin(a) * 0.26, a, 0.6, 0, 0.16, 0.2, 0.11, false); if (fu) { fu.tint[0] = BEIGE[0]; fu.tint[1] = BEIGE[1]; fu.tint[2] = BEIGE[2]; } }
       // the head: the vintage poster face, its pleated ruff beneath and its jester cap on top
-      V3.set(A, c.pos[0] + fwdX * 0.12, headY, c.pos[2] + fwdZ * 0.12);
-      const HS = 2.0;
+      V3.set(A, c.pos[0] + fwdX * 0.22, headY, c.pos[2] + fwdZ * 0.22);
+      const HS = 2.7;
       M4.compose(this.m, A[0], A[1], A[2], hy, hp, Math.sin(t * 1.3 + c.home[0]) * 0.08, HS, HS, HS);
       it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
       if (it) { it.model.set(this.m); it.tint[0] = 1.08; it.tint[1] = 1.0; it.tint[2] = 0.9; }
@@ -16319,27 +16435,28 @@ const _en = { l: V3.create(), o: V3.create(), a: V3.create(), b: V3.create(), c:
 const SWAP_TIME = 0.6;
 const HAND_TYPES = [
   { id: 'ROSE', mat: MAT.handRose, tint: [0.6, 0.44, 0.44], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
-  // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand):
-  //   THUMPER gold-orange with a little face screen and a round wrist socket; STITCHER purple and mechanical
-  //   with a rose circuit board on the back; CONDUIT glossy green; BELLOWS silver steel with a green gauge
-  { id: 'THUMPER', mat: MAT.porcelain, tint: [1.15, 0.72, 0.16], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
+  // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
+  //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
+  //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
+  //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
+  { id: 'THUMPER', mat: MAT.steel, tint: [1.05, 1.05, 1.08], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
   { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
-  { id: 'LANTERN', mat: MAT.handRose, tint: [0.62, 0.48, 1.35], glow: [0.3, 0.1, 0.8], stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
+  { id: 'LANTERN', mat: MAT.porcelain, tint: [1.12, 0.8, 0.22], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
   //   CONDUIT   copper coil hand: touch a live power node and it holds the charge for 20 s - fire it into a
   //             CHARGE SOCKET to power it without a cable (found behind a cracked panel in the sorting hub)
   //   BELLOWS   pneumatic air-blast hand: shatters cracked panels and blows enemies back (catacomb alcove)
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
-  { id: 'CONDUIT', mat: MAT.porcelain, tint: [0.3, 0.9, 0.38], glow: [0.01, 0.12, 0.03], stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
-  { id: 'BELLOWS', mat: MAT.steel, tint: [1.7, 1.7, 1.78], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
-  { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: [0.15, 0.02, 0.0], stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
+  { id: 'CONDUIT', mat: MAT.porcelain, tint: [0.55, 0.13, 0.14], glow: null, stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
+  { id: 'BELLOWS', mat: MAT.porcelain, tint: [0.3, 0.78, 0.34], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
+  { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)
   //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps (Salvage Yards)
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
   //           and stuns lurkers (Sunken Toybox)
-  { id: 'SPRING', mat: MAT.handRose, tint: [0.62, 0.32, 1.25], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
+  { id: 'SPRING', mat: MAT.porcelain, tint: [0.9, 0.2, 0.18], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.steel, tint: [1.3, 0.6, 0.55], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
   { id: 'FLARE', mat: MAT.handRose, tint: [1.5, 0.6, 0.42], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
@@ -16961,42 +17078,38 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, O = [1.35, 0.78, 0.32];
-    // the hand's axes are not exactly perpendicular; build a clean orthonormal frame so the screen sits flat
-    // against the casing instead of slicing through it
+    const R = RenderQueue, YEL = [1.08, 0.92, 0.42];
+    // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
     const up = V3.cross(_gear.u, toCam, right);
-    // the round orange casing: a thick disc with eight soft rounded lobes
-    V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);
-    let it = R.seg('cyl', MAT.paint, _gear.a, _gear.b, 0.05 * S, false);
-    if (it) { it.tint[0] = O[0]; it.tint[1] = O[1]; it.tint[2] = O[2]; it.tint[3] = 0.08; }
-    for (let k = 0; k < 8; k++) {
-      const a = k / 8 * Math.PI * 2 + Math.PI / 8;
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * 0.05 * S); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * 0.05 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.003 * S);
-      it = R.trs('sphereLow', MAT.paint, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.014 * S, 0.014 * S, 0.014 * S, false);
-      if (it) { it.tint[0] = O[0]; it.tint[1] = O[1]; it.tint[2] = O[2]; it.tint[3] = 0.08; }
-    }
-    // the screen: an opaque glass panel just in front of the casing, its corners hidden behind a thick dark
-    // bezel ring, so it always reads as a clean round screen
+    // STARBY: the yellow star casing (its sculpt faces -z; mirrored x keeps the basis right-handed)
+    V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);
+    let it = Sculpt.ready('starby') ? R.push('starby', MAT.paint, false) : null;
+    if (it) { basisMatrix(it.model, pos, _gear.d, up, this.tmp, S, S, S * 0.85); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
+    // the round black screen in its grey bezel
     if (this.pipAsset) {
-      V3.addScaled(_gear.c, pos, toCam, 0.0095 * S);
-      V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.066 * S, 0.066 * S, 1);
+      V3.addScaled(_gear.c, pos, toCam, 0.0225 * S);
+      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.068 * S, 0.068 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
       if (q) q.tint[3] = 0.1;
     }
-    V3.addScaled(_gear.c, pos, toCam, 0.0115 * S);
-    it = R.push('torus', MAT.rubber, false);
-    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.04 * S); it.model[4] *= 0.5; it.model[5] *= 0.5; it.model[6] *= 0.5; }
-    // antenna, and the front lamp that is your flashlight
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.05 * S); V3.addScaled(_gear.c, _gear.c, right, 0.025 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.04 * S);
-    R.seg('cylLow', MAT.rubber, _gear.c, _gear.d, 0.004 * S, false);
-    it = R.trs('sphereLow', MAT.screen, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.008 * S, 0.008 * S, 0.008 * S, false);
-    if (it) { it.emis[0] = 2.5; it.emis[1] = 0.3; it.emis[2] = 0.2; }
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, -0.046 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
-    it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.007 * S, 0.005 * S, false);
+    V3.addScaled(_gear.c, pos, toCam, 0.0215 * S);
+    it = R.push('torus', MAT.steel, false);
+    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.0375 * S); it.model[4] *= 0.7; it.model[5] *= 0.7; it.model[6] *= 0.7; it.tint[0] = it.tint[1] = it.tint[2] = 0.75; }
+    // two buttons (green, orange) on its upper-right point, and the thin antenna behind it
+    for (const [ox, oy, col] of [[0.034, 0.03, [0.35, 0.95, 0.35]], [0.044, 0.018, [1.4, 0.45, 0.25]]]) {
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.016 * S);
+      it = R.trs('sphereLow', MAT.paint, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
+      if (it) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; }
+    }
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.03 * S); V3.addScaled(_gear.c, _gear.c, right, 0.028 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.075 * S); V3.addScaled(_gear.d, _gear.d, right, 0.02 * S);
+    it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.0028 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
+    R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0055 * S, false);
+    // the lamp on its top point: your flashlight (white, or violet with the blacklight on)
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.066 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.006 * S);
+    it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.006 * S, 0.006 * S, false);
     if (it) { const on = (Player.flashOn ? 1 : 0.05) * 0.6; if (this.blacklight) { it.emis[0] = 1.2 * on; it.emis[1] = 0.3 * on; it.emis[2] = 2.6 * on; } else { it.emis[0] = 2.6 * on; it.emis[1] = 2.4 * on; it.emis[2] = 2.0 * on; } }
   }
 };
@@ -19770,9 +19883,10 @@ const Act3 = {
     Dialogue.clear();
   },
   // THE ENDING, in three movements:
-  //   1. BETRAYAL at the freight lift: you collapse; Posie tells you who you really are - Supervisor Oliver, who
-  //      signed the transfer sheets - and pulls the emergency brake: the lift rises with her and Lovey while
-  //      your floor sinks into the sub-level.
+  //   1. BETRAYAL at the freight lift: you collapse; Posie tells you what she found - the transfer sheets were
+  //      countersigned by Supervisor Oliver (the man they turned into the Epxirtype), and the children were
+  //      escorted down by R. Loveitz: you, Rich. She pulls the emergency brake: the lift rises with her and Lovey
+  //      while your floor sinks into the sub-level.
   //   2. ESCAPE (4:30): with Mr. Morsel, up through the flooded maintenance shafts, the toy recycling furnace,
   //      and the broken intake fan (both hands on the axle, reverse it, out through the glass skylight).
   //   3. Out into the SNOW as the factory goes up; then the ending tape and Harlan's post-credits upload.
@@ -19785,9 +19899,10 @@ const Act3 = {
         E.said = true;
         Dialogue.say('MARIGOLD', 'Stay down. Please... just stay down.');
         Dialogue.say('MARIGOLD', 'I found the transfer sheets in the vault. Fourteen children sent down to Sector 06. Countersigned: Supervisor Oliver.');
-        Dialogue.say('MARIGOLD', 'That is you, Oliver. You signed us away. You just do not remember doing it.');
-        Dialogue.say('THIMBLE', 'Posie - what are you DOING? That\'s our Bud!');
-        Dialogue.say('MARIGOLD', 'Lovey. We are going up. He stays down here, with everything else he made.');
+        Dialogue.say('MARIGOLD', 'Oliver. The prototype. That thing in the vault was a man once - he signed us away, and then they made him into IT.');
+        Dialogue.say('MARIGOLD', 'And the man who walked us down to him? "Escorted by R. Loveitz." That is you, Rich. You held my hand all the way down.');
+        Dialogue.say('THIMBLE', 'Posie - what are you DOING? That\'s our Bud! That\'s RICH!');
+        Dialogue.say('MARIGOLD', 'Lovey. We are going up. He stays down here, with everything else he helped make.');
         sfx('hurt', b); Player.addTrauma(0.5);
       }
       // you collapse to the floor of the lift cage
@@ -20049,9 +20164,9 @@ const Dressing = {
   gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null,
   build(L) {
     this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
-    // life-size cardboard cutouts of the cherub, propped up where you walk in (facing the doorway); each has a
-    // thin collider so you bump into it
-    for (const [S, x, z, yaw] of [[1, 2.7, -2.1, Math.PI - 0.25], [2, 4.4, -26.4, Math.PI + 0.3]]) {
+    // ONE life-size cardboard cutout of Chuckles (with its PRESS HERE button), propped up in the Sorting Hub's
+    // entry hall facing the door - well into the game, not at the start; a thin collider so you bump into it
+    for (const [S, x, z, yaw] of [[9, 5.6, -258.2, Math.PI - 0.3]]) {
       const cx = x, cz = z, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       this.cutouts.push({ sector: S, x: cx, z: cz, yaw, lean: 0.06 });
       Physics.addBox(cx - 0.65 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.65 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.65 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.65 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
@@ -20919,7 +21034,7 @@ const NOTES = [
   { title: 'CAUTION: RED SMOKE', stamp: 'RECEIVED', text: 'To all Pressure Gallery staff:\n\nThe red smoke at the back of the gallery is NOT steam. It is lint, dye and something from the drains we cannot name.\n\nMasks are kept in the intake. Put one on BEFORE you go in. If you start coughing, you have already stayed too long.\n\n- Floor Safety Office' },
   { title: 'INTAKE CARD: EXPERIMENT 1006', stamp: 'ACTIVE', text: 'Subject: 1006 (the floor staff call it "the jester").\nStatus: uncooperative. Repaired itself overnight. Again.\n\nIt hums when it is pleased. If you hear it humming, leave the floor.\nIt keeps what it takes. Even arms.' },
   { title: 'MEMO: TRANSFER REQUEST', stamp: 'DENIED', text: 'Request from: Lovey (Line 7)\nRequest: move Hugsley to Line 7 so the two of them can work together again.\n\nDecision: DENIED. Experiment 1006 does not tolerate company on its floors. Keep them apart.\n\n- H. Smithers' },
-  { title: 'TRANSFER SHEET 06-114', stamp: 'APPROVED', text: 'Children transferred to Sector 06 for "extended play testing": 14.\n\nAuthorised: H. Smithers, Director.\nCountersigned: Supervisor O______\n\n(The rest of the name has been torn away. The handwriting looks familiar.)' },
+  { title: 'TRANSFER SHEET 06-114', stamp: 'APPROVED', text: 'Children transferred to Sector 06 for "extended play testing": 14.\n\nAuthorised: H. Smithers, Director.\nCountersigned: Supervisor O______\nEscorted to the lift by: Floor Supervisor R. L______\n\n(The rest of both names has been torn away. The second handwriting looks familiar.)' },
   { title: 'NEGATION COMPOUND - BLUEPRINT, PAGE 1', stamp: 'CLASSIFIED', text: 'Purpose: strip the compound out of a bonded host. The gel is what lets 1006 heal. The negation compound stops it.\n\nDelivery: a needle long enough to reach the core. The Grand Stitchery needles will do.\n\nWarning: without the gel it is only cloth and wire. Anything it ever hurt will know that.' },
   { title: 'SHIFT LOG - RECORDS OFFICE', stamp: 'NIGHT SHIFT', text: 'Night 3. The sets switched themselves on at 2 AM. All of them. The same tape on every screen, even the ones with no VCR.\n\nNight 4. Mr. Smithers says it is a wiring fault. Do not unplug anything.\n\nNight 5. I unplugged one. It kept playing.\n\nIf you are reading this up on the roof: stay off the catwalks after lights-out.' },
   { title: 'MAINTENANCE: DUCT 6-E', stamp: 'DO NOT OPEN', text: 'Crews keep reporting a ticking inside the east duct. Like a pocket watch.\n\nWe opened the grate once. Nothing in there but a gold chain and a lot of beige fur.\n\nIf you hear ticking in a vent, close the grate and walk away. Do not knock. It knocks back.' }
@@ -20985,6 +21100,157 @@ const Inventory = {
     }
   }
 };
+
+// ===== module: 32_watchers.js =====
+// =====================================================================================
+// THE EPXIRTYPE'S EYES: rows of monitors it watches you through. Every screen shows one big eye:
+//   SHUT     a thin blue crescent, the eye closed (nobody is looking)
+//   WAKING   it opens: a dilating blue iris in a field of static (you have been noticed)
+//   TRACKING a crimson eye ringed with red static (it is watching you right now)
+//   SYNCED   every screen in the room a clean white ring at once (it owns this part of the grid - during
+//            its hunts and the boss fight)
+// Stand in front of a bank and it wakes, then tracks you. While a tracking or synced screen is close by,
+// it reaches through the wiring into STARBY: the face goes dark and twitches, static crackles, and it can
+// tell the Epxirtype where you are. Smash a screen with a hand to blind it.
+// =====================================================================================
+// sector, x, y, z, facing yaw (0 = screens face -z), count, spacing, scale
+const WATCH_BANKS = [
+  [6, -6.0, 5.2, -140.12, 0, 7, 2.0, 1.0],        // station yard: over the arrival lift
+  [7, -3.0, 4.2, -215.85, Math.PI, 4, 2.0, 1.0],  // fabrication line: above the far door
+  [9, -13.88, 4.4, -268, -Math.PI / 2, 5, 1.8, 1.0],  // sorting hub: west wall
+  [10, -8.0, 7.0, -329.85, Math.PI, 9, 2.0, 1.5]  // core vault: the big wall it hunts you from
+];
+const WATCH_LINES = [
+  '(from every screen, softly) ...there you are, Rich.',
+  '(the screens flicker, all at once) Smile for me. You always smiled for the children.',
+  '(a stolen voice from the monitors) I can see you. I can always see you down here.',
+  '(the eyes turn to follow you) Keep walking, Rich. I want to watch you choose a door.'
+];
+const Watchers = {
+  banks: [], hack: 0, assets: null, lineCool: 0, saidN: 0, seenT: 0, tmp: V3.create(), m: M4.create(),
+  build() {
+    this.banks.length = 0;
+    for (const [sector, x, y, z, yaw, count, sp, sc] of WATCH_BANKS) {
+      const rx = Math.cos(yaw), rz = -Math.sin(yaw), mons = [];
+      for (let i = 0; i < count; i++) mons.push({ pos: V3.create(x + rx * sp * i, y + (i % 2) * 0.12 * sc, z + rz * sp * i), broken: false, phase: i * 0.37 });
+      this.banks.push({ sector, yaw, sc, mons, watch: 0, state: 0, fx: -Math.sin(yaw), fz: -Math.cos(yaw) });
+    }
+  },
+  reset() { for (const b of this.banks) { b.watch = 0; b.state = 0; for (const m of b.mons) m.broken = false; } this.hack = 0; this.lineCool = 0; this.saidN = 0; this.seenT = 0; },
+  update(dt) {
+    if (!Game.isGameplay()) { this.hack = Math.max(0, this.hack - dt * 2); return; }
+    const eye = Player.eyePos, hunting = Game.chaseActive || Boss.active || (typeof DeepWorks !== 'undefined' && DeepWorks.vault && DeepWorks.vault.active) || (typeof Monster !== 'undefined' && Monster.state === MSTATE.LINE_OF_SIGHT_CHASE);
+    let reach = 0;
+    this.lineCool -= dt;
+    for (const b of this.banks) {
+      if (b.sector !== Streaming.current) { b.watch = 0; b.state = 0; continue; }
+      // can any working screen of this bank see you?
+      let best = 1e9;
+      for (const m of b.mons) {
+        if (m.broken) continue;
+        const dx = eye[0] - m.pos[0], dz = eye[2] - m.pos[2], d = Math.hypot(dx, dz);
+        if (d < 18 && (dx * b.fx + dz * b.fz) / (d || 1) > 0.2) best = Math.min(best, d);
+      }
+      const sees = best < 18 && !Player.hidden;
+      b.watch = sees ? Math.min(6, b.watch + dt) : Math.max(0, b.watch - dt * 1.5);
+      b.state = hunting && b.mons.some(m => !m.broken) ? 3 : b.watch > 2.4 ? 2 : b.watch > 0.6 ? 1 : 0;
+      if (b.state >= 2 && best < 13) reach = 1;
+      // tracking you for long enough: it speaks through the screens, and its attention sharpens the hunt
+      if (b.state === 2 && b.watch > 4 && this.lineCool <= 0 && !Dialogue.busy()) {
+        this.lineCool = 40; Dialogue.say('SPOOLWRIGHT', WATCH_LINES[this.saidN++ % WATCH_LINES.length]); sfx('usherGlitch');
+        Game.threat = Math.min(1, Game.threat + 0.15);
+      }
+    }
+    // the hijack: Starby goes dark and crackles while a tracking screen is close
+    this.hack = reach ? Math.min(1, this.hack + dt * 1.6) : Math.max(0, this.hack - dt * 0.8);
+    if (this.hack > 0.5) { this.seenT -= dt; if (this.seenT <= 0) { this.seenT = 0.7 + gameRng() * 0.8; sfx('usherGlitch'); } }
+  },
+  // the four eye pictures, drawn once each (portrait monitor screens)
+  eyeCanvas(st) {
+    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160;
+    const c = cv.getContext('2d'), W = 128, H = 160, cx = 64, cy = 80;
+    const bg = st === 3 ? 'rgb(226,228,236)' : st === 2 ? 'rgb(18,6,8)' : 'rgb(16,16,70)';
+    c.fillStyle = bg; c.fillRect(0, 0, W, H);
+    // static
+    if (st !== 3) for (let i = 0; i < 1400; i++) { const v = Math.random(); c.fillStyle = st === 2 ? 'rgba(255,40,40,' + (v * 0.22).toFixed(3) + ')' : 'rgba(120,130,255,' + (v * 0.25).toFixed(3) + ')'; c.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
+    if (st === 0) {
+      // shut: a glowing blue crescent
+      c.strokeStyle = 'rgb(150,170,255)'; c.lineWidth = 7; c.lineCap = 'round';
+      c.beginPath(); c.arc(cx, cy - 18, 30, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
+      c.strokeStyle = 'rgba(150,170,255,0.25)'; c.lineWidth = 16; c.beginPath(); c.arc(cx, cy - 18, 30, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
+    } else if (st === 1) {
+      // waking: an almond eye with a big blue iris and a pupil, swirls of static round it
+      c.strokeStyle = 'rgba(140,150,255,0.5)'; c.lineWidth = 2; for (let r = 40; r < 70; r += 8) { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke(); }
+      c.fillStyle = 'rgb(236,238,250)'; c.beginPath(); c.moveTo(cx - 46, cy); c.quadraticCurveTo(cx, cy - 36, cx + 46, cy); c.quadraticCurveTo(cx, cy + 36, cx - 46, cy); c.fill();
+      c.fillStyle = 'rgb(60,80,230)'; c.beginPath(); c.arc(cx, cy, 19, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgb(12,12,30)'; c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgb(255,255,255)'; c.beginPath(); c.arc(cx - 6, cy - 6, 3, 0, Math.PI * 2); c.fill();
+    } else if (st === 2) {
+      // tracking: a crimson eye in jagged red rings of static
+      for (let r = 26; r < 74; r += 7) { c.strokeStyle = 'rgba(255,40,40,' + (0.9 - r / 90).toFixed(2) + ')'; c.lineWidth = 3; c.beginPath(); for (let a = 0; a <= 64; a++) { const q = a / 64 * Math.PI * 2, rr = r + (Math.random() - 0.5) * 6; c.lineTo(cx + Math.cos(q) * rr, cy + Math.sin(q) * rr); } c.stroke(); }
+      c.fillStyle = 'rgb(240,40,40)'; c.beginPath(); c.arc(cx, cy, 20, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgb(20,0,0)'; c.beginPath(); c.arc(cx, cy, 9, 0, Math.PI * 2); c.fill();
+    } else {
+      // synced: a clean solid white ring on pale glass, no static at all
+      c.strokeStyle = 'rgb(255,255,255)'; c.lineWidth = 14; c.beginPath(); c.arc(cx, cy, 30, 0, Math.PI * 2); c.stroke();
+      c.strokeStyle = 'rgb(150,155,190)'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, 40, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = 'rgb(70,72,110)'; c.beginPath(); c.arc(cx, cy, 10, 0, Math.PI * 2); c.fill();
+    }
+    // scanlines
+    c.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
+    return cv;
+  },
+  submit(vis) {
+    const R = RenderQueue, t = Game.time;
+    if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) this.assets = [0, 1, 2, 3].map(k => Gear.canvasQuad(this.eyeCanvas(k), 'watch-eye-' + k, 1.6, false));
+    for (const b of this.banks) {
+      if (!vis[b.sector]) continue;
+      const sc = b.sc, rx = Math.cos(b.yaw), rz = -Math.sin(b.yaw);
+      // the rail they hang from
+      const m0 = b.mons[0].pos, m1 = b.mons[b.mons.length - 1].pos;
+      V3.set(_wt.a, m0[0] - rx * 0.6 - b.fx * 0.05, m0[1] + 0.52 * sc, m0[2] - rz * 0.6 - b.fz * 0.05); V3.set(_wt.b, m1[0] + rx * 0.6 - b.fx * 0.05, m0[1] + 0.52 * sc, m1[2] + rz * 0.6 - b.fz * 0.05);
+      R.segBox(MAT.steel, _wt.a, _wt.b, 0.06);
+      for (const m of b.mons) {
+        const p = m.pos;
+        // bracket, a chunky dark housing, and the screen
+        V3.set(_wt.a, p[0] - b.fx * 0.05, m0[1] + 0.52 * sc, p[2] - b.fz * 0.05); V3.set(_wt.b, p[0] - b.fx * 0.05, p[1] + 0.38 * sc, p[2] - b.fz * 0.05);
+        R.seg('cylLow', MAT.steel, _wt.a, _wt.b, 0.02);
+        let it = R.trs('box', MAT.rubber, p[0] - b.fx * 0.06 * sc, p[1], p[2] - b.fz * 0.06 * sc, b.yaw, 0, 0, 0.58 * sc, 0.72 * sc, 0.16 * sc); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
+        if (m.broken) {
+          it = R.trs('box', MAT.screen, p[0] + b.fx * 0.025 * sc, p[1], p[2] + b.fz * 0.025 * sc, b.yaw, 0, 0, 0.48 * sc, 0.6 * sc, 0.01, false);
+          if (it && Math.sin(t * 23 + m.phase * 9) > 0.92) { it.emis[0] = 0.8; it.emis[1] = 0.6; it.emis[2] = 0.4; }
+          continue;
+        }
+        // each screen lags its neighbours a little as the state changes, so the eyes ripple along the row
+        let st = b.state; if (st === 1 && Math.sin(t * 2 + m.phase * 4) > 0.6) st = 0;
+        if (this.assets) {
+          M4.compose(this.m, p[0] + b.fx * 0.025 * sc, p[1], p[2] + b.fz * 0.025 * sc, b.yaw, 0, 0, 0.48 * sc, 0.6 * sc, 1);
+          const q = AssetQueue.push(this.assets[st], this.m, false);
+          if (q) { const k = st === 2 ? 0.75 + 0.25 * Math.sin(t * 9 + m.phase) : 0.85 + 0.15 * Math.sin(t * 31 + m.phase * 7); q.tint[0] = q.tint[1] = q.tint[2] = k; }
+        }
+      }
+    }
+  },
+  // smash a screen with a hand: it goes dark for good
+  handHit(h, o, d, len) {
+    for (const b of this.banks) {
+      if (b.sector !== Streaming.current) continue;
+      for (const m of b.mons) {
+        if (m.broken) continue;
+        const px = m.pos[0] - o[0], py = m.pos[1] - o[1], pz = m.pos[2] - o[2];
+        const tt = clamp(px * d[0] + py * d[1] + pz * d[2], 0, len);
+        const qx = px - d[0] * tt, qy = py - d[1] * tt, qz = pz - d[2] * tt, r = 0.38 * b.sc;
+        if (qx * qx + qy * qy + qz * qz > r * r) continue;
+        m.broken = true; V3.copy(h.pos, m.pos);
+        sfx('shatter', m.pos); Particles.burst(m.pos, 26, 'spark'); Particles.burst(m.pos, 12, 'debris');
+        if (b.mons.every(q => q.broken)) GrabPack.showHint('THAT BANK IS BLIND NOW - it cannot watch you here');
+        return true;
+      }
+    }
+    return false;
+  }
+};
+const _wt = { a: V3.create(), b: V3.create() };
 </script>
 <div id="gasOverlay"></div>
 <div id="maskOverlay"><svg viewBox="0 0 1000 563" preserveAspectRatio="none" aria-hidden="true"><defs>

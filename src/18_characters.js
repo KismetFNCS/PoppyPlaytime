@@ -931,7 +931,7 @@ const USHER_LINES = [
 // =====================================================================================
 // PIP: HUD companion with an LED dot-matrix face (16 x 12 LEDs)
 // =====================================================================================
-const PIP_W = 16, PIP_H = 12;
+const PIP_W = 32, PIP_H = 24;   // Starby's dotted LED matrix (fine dots, like a pixel display)
 const Pip = {
   canvas: null, ctx: null, mood: 'smile', moodTimer: 0, blink: 0, talk: 0, time: 0, lastHint: '', grid: new Uint8Array(PIP_W * PIP_H),
   init() {
@@ -940,11 +940,14 @@ const Pip = {
     // the LED face shown on PIP's device on the teal glove: just the round screen, transparent outside
     this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 128; this.faceCanvas.height = 128;
     this.faceCtx = this.faceCanvas.getContext('2d');
-    EventBus.on(EV.POWER_ON, () => this.react('happy', 3));
+    // the face set: smile (safe), soft (puzzle done), boot (dotted ring: saving / starting up), stars (a find),
+    // sunny (flashlight on), spooked (a scare), grimace (danger), sad (a mistake), battery (carrying power,
+    // green), uv (blacklight sunglasses, violet), hacked (the Epxirtype's monitors have taken it over)
+    EventBus.on(EV.POWER_ON, () => this.react('soft', 3));
     EventBus.on(EV.DENY, () => this.react('sad', 2));
     EventBus.on(EV.RELAY_LINK, () => this.react('wink', 1.2));
-    EventBus.on(EV.CHECKPOINT, () => this.react('sunny', 2.5));
-    EventBus.on(EV.CABLE_SNAP, () => this.react('surprised', 1.5));
+    EventBus.on(EV.CHECKPOINT, () => this.react('boot', 2.5));
+    EventBus.on(EV.CABLE_SNAP, () => this.react('spooked', 1.5));
   },
   reset() { this.mood = 'smile'; this.moodTimer = 0; this.talk = 0; this.lastHint = ''; },
   react(mood, secs) { this.mood = mood; this.moodTimer = secs; if (mood !== 'scared') sfx('pipChirp'); },
@@ -954,10 +957,17 @@ const Pip = {
     this.time += dt;
     this.moodTimer -= dt;
     let mood = this.moodTimer > 0 ? this.mood : 'smile';
+    // flashlight just switched on: the sun face for a moment
+    if (Player.flashOn !== this.lastFlash) { if (Player.flashOn && this.lastFlash !== undefined && this.moodTimer <= 0) { this.mood = 'sunny'; this.moodTimer = 1.4; mood = 'sunny'; } this.lastFlash = Player.flashOn; }
+    const carrying = GrabPack.hands.some(h => h.tethered && h.energized > 0.05) || (typeof Gear !== 'undefined' && Gear.charge > 0);
     if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'static';
+    else if (typeof Watchers !== 'undefined' && Watchers.hack > 0.5) mood = 'hacked';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
-    else if (this.moodTimer <= 0 && (Game.threat > 0.55 || (Enemies.cherubs.length && Enemies.danger()))) mood = 'threat';
+    else if (this.moodTimer <= 0 && Enemies.cherubs.length && Enemies.danger()) mood = 'spooked';
+    else if (this.moodTimer <= 0 && Game.threat > 0.55) mood = 'grimace';
     else if (state === STATE.VICTORY) mood = 'love';
+    else if (this.moodTimer <= 0 && typeof Gear !== 'undefined' && Gear.blacklight) mood = 'uv';
+    else if (this.moodTimer <= 0 && carrying) mood = 'battery';
     // LOADING while a checkpoint saves or loads (instead of a cassette on the HUD)
     else if (document.getElementById('hudVhs') && document.getElementById('hudVhs').classList.contains('on')) mood = 'loading';
     // SONAR: something worth picking up (a hand, key, note or tape) is close by and out of sight
@@ -965,7 +975,7 @@ const Pip = {
     if (GrabPack.hintTimer > 0 && GrabPack.hint !== this.lastHint) { this.lastHint = GrabPack.hint; this.talk = Math.min(2.2, GrabPack.hint.length * 0.045); }
     if (GrabPack.hintTimer <= 0) this.lastHint = '';
     this.talk = Math.max(0, this.talk - dt);
-    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'happy' || mood === 'sonar')) mood = 'talk';
+    if (this.talk > 0 && (mood === 'smile' || mood === 'sad' || mood === 'soft' || mood === 'sonar' || mood === 'battery' || mood === 'boot')) mood = 'talk';
     this.blink = Math.max(0, this.blink - dt * 7);
     if (gameRng() < dt * 0.3) this.blink = 1;
     this.current = mood;
@@ -981,99 +991,147 @@ const Pip = {
     if (!this.sonarHit) for (const t of Level.tapes) if (!t.collected && t.sector === Streaming.current && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) < 9 && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
     return this.sonarHit;
   },
-  setDot(x, y) { if (x >= 0 && y >= 0 && x < PIP_W && y < PIP_H) this.grid[y * PIP_W + x] = 1; },
+  setDot(x, y) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < PIP_W && y < PIP_H) this.grid[y * PIP_W + x] = 1; },
+  // drawing helpers on the 32 x 24 dot grid
+  dline(x0, y0, x1, y1) { const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)))); for (let i = 0; i <= n; i++) this.setDot(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n); },
+  darc(cx, cy, rx, ry, a0, a1, n, skip) { for (let i = 0; i <= n; i++) { if (skip && i % skip) continue; const a = a0 + (a1 - a0) * i / n; this.setDot(cx + Math.cos(a) * rx, cy + Math.sin(a) * ry); } },
+  dbox(x0, y0, x1, y1) { this.dline(x0, y0, x1, y0); this.dline(x0, y1, x1, y1); this.dline(x0, y0, x0, y1); this.dline(x1, y0, x1, y1); },
   compose(mood) {
     const g = this.grid; g.fill(0);
-    const t = this.time, blinkShut = this.blink > 0.5;
-    const eyes = (h, gap, y0) => { for (const ex of [8 - gap, 7 + gap]) for (let y = 0; y < h; y++) this.setDot(ex, y0 + y); };
+    if (mood === 'happy') mood = 'soft'; else if (mood === 'scared') mood = 'spooked';
+    const t = this.time, blinkShut = this.blink > 0.5, CX = 15.5;
+    // tally-mark eyes: two vertical lines of dots
+    const eyes = (h, y0, w) => { for (const ex of [11, 20]) for (let y = 0; y < h; y++) for (let k = 0; k < (w || 1); k++) this.setDot(ex + k - (w > 1 ? 0.5 : 0), y0 + y); };
+    const smile = (x0, x1, y0, depth) => { for (let x = x0; x <= x1; x++) { const u = (x - (x0 + x1) / 2) / ((x1 - x0) / 2); this.setDot(x, y0 + depth * (1 - u * u)); } };
     if (mood === 'static') { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.35 ? 1 : 0; return; }
-    if (mood === 'loading') {
-      // a spinning ring of dots with a bright head, and a little progress bar underneath
-      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; if (((k - Math.floor(t * 12)) % 10 + 10) % 10 < 6) this.setDot(Math.round(7.5 + Math.cos(a) * 4), Math.round(4.5 + Math.sin(a) * 3.4)); }
-      for (let x = 3; x < 3 + Math.floor((t * 6) % 10); x++) this.setDot(x, 10);
+    if (mood === 'hacked') {
+      // taken over: almost black, the ghost of its eyes twitching about, corrupted lines and noise
+      if (gameRng() < 0.08) { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.25 ? 1 : 0; return; }
+      const jx = Math.round((gameRng() - 0.5) * 4), jy = Math.round((gameRng() - 0.5) * 2);
+      if (gameRng() < 0.7) { for (const ex of [11 + jx, 20 + jx]) for (let y = 6; y < 11; y += 2) this.setDot(ex, y + jy); }
+      for (let k = 0; k < 14; k++) this.setDot(Math.floor(gameRng() * PIP_W), Math.floor(gameRng() * PIP_H));
+      if (gameRng() < 0.3) { const y = Math.floor(gameRng() * PIP_H); for (let x = 0; x < PIP_W; x += 2) this.setDot(x, y); }
+      return;
+    }
+    if (mood === 'loading' || mood === 'boot') {
+      // a faint dotted ring round the face (a bright head spins round it while loading) and a soft smile
+      for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, lit = mood === 'boot' ? k % 2 === 0 : (((k - Math.floor(t * 30)) % 36) + 36) % 36 < 14; if (lit) this.setDot(CX + Math.cos(a) * 13, 11.5 + Math.sin(a) * 10.5); }
+      if (mood === 'boot') { eyes(4, 7); smile(11, 20, 14, 2); }
+      else for (let x = 9; x < 9 + Math.floor((t * 8) % 14); x++) this.setDot(x, 12);
       return;
     }
     if (mood === 'sonar') {
-      // expanding sonar rings from the centre, with a blip
-      for (let k = 0; k < 2; k++) { const r = ((t * 4 + k * 3) % 6) + 0.5; for (let a = 0; a < 24; a++) { const q = a / 24 * Math.PI * 2; this.setDot(Math.round(7.5 + Math.cos(q) * r * 1.2), Math.round(5.5 + Math.sin(q) * r)); } }
-      this.setDot(7, 5); this.setDot(8, 5); this.setDot(7, 6); this.setDot(8, 6);
-      return;
-    }
-    if (mood === 'threat') {
-      // a flashing warning triangle with an exclamation mark
-      if (Math.sin(t * 9) < -0.2) return;
-      for (let y = 0; y < 9; y++) { this.setDot(7 - Math.floor(y * 0.8), 1 + y); this.setDot(8 + Math.floor(y * 0.8), 1 + y); }
-      for (let x = 1; x <= 14; x++) this.setDot(x, 10);
-      for (let y = 3; y <= 6; y++) { this.setDot(7, y); this.setDot(8, y); }
-      this.setDot(7, 8); this.setDot(8, 8);
+      for (let k = 0; k < 2; k++) { const r = ((t * 8 + k * 6) % 12) + 1; this.darc(CX, 11.5, r * 1.2, r, 0, Math.PI * 2, 40, 2); }
+      for (const [x, y] of [[15, 11], [16, 11], [15, 12], [16, 12]]) this.setDot(x, y);
       return;
     }
     if (mood === 'love') {
       const heart = ['0110110', '1111111', '1111111', '0111110', '0011100', '0001000'];
-      for (let y = 0; y < heart.length; y++) for (let x = 0; x < 7; x++) if (heart[y][x] === '1') this.setDot(4 + x, 3 + y);
+      for (let y = 0; y < heart.length; y++) for (let x = 0; x < 7; x++) if (heart[y][x] === '1') for (let a = 0; a < 2; a++) for (let b = 0; b < 2; b++) this.setDot(9 + x * 2 + a, 5 + y * 2 + b);
       return;
     }
-    if (mood === 'stars') {
-      // starry eyes: a secret or a new find
-      for (const [ex, ey] of [[4, 3], [11, 3]]) { this.setDot(ex, ey - 2); this.setDot(ex, ey + 2); this.setDot(ex - 2, ey); this.setDot(ex + 2, ey); this.setDot(ex, ey); this.setDot(ex - 1, ey - 1); this.setDot(ex + 1, ey + 1); this.setDot(ex + 1, ey - 1); this.setDot(ex - 1, ey + 1); }
-      for (let x = 4; x <= 11; x++) { this.setDot(x, 8); if (x > 4 && x < 11) this.setDot(x, 9); }
+    if (mood === 'uv') {
+      // blacklight on: dark violet sunglasses and a cool little smile
+      for (const x0 of [6, 17]) { for (let y = 5; y <= 9; y++) for (let x = x0; x <= x0 + 8; x++) if (!((y === 5 || y === 9) && (x === x0 || x === x0 + 8))) this.setDot(x, y); }
+      this.dline(14, 6, 17, 6); this.dline(3, 6, 6, 6); this.dline(25, 6, 28, 6);
+      smile(11, 21, 15, 2);
+      return;
+    }
+    if (mood === 'battery') {
+      // carrying power: a green battery grin filling and draining as the charge pulses
+      eyes(5, 4);
+      this.dbox(8, 13, 23, 19); this.dline(24, 15, 24, 17);
+      const lvl = Math.floor(((t * 3) % 1) * 5) + 1;
+      for (let k = 0; k < lvl; k++) for (let y = 15; y <= 17; y++) { this.setDot(10 + k * 3, y); this.setDot(11 + k * 3, y); }
       return;
     }
     if (mood === 'sunny') {
-      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + t; this.setDot(Math.round(7.5 + Math.cos(a) * 6.5), Math.round(5.5 + Math.sin(a) * 5)); }
+      // the flashlight face: bar eyes over a round sun ringed with little rays
+      eyes(5, 4);
+      this.darc(CX, 16, 3, 3, 0, Math.PI * 2, 16);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + t * 0.8; this.setDot(CX + Math.cos(a) * 5, 16 + Math.sin(a) * 4.6); this.setDot(CX + Math.cos(a) * 6.4, 16 + Math.sin(a) * 5.8); }
+      return;
     }
-    if (blinkShut && mood !== 'panic' && mood !== 'surprised') { for (const ex of [4, 11]) { this.setDot(ex - 1, 4); this.setDot(ex, 4); this.setDot(ex + 1, 4); } }
-    else if (mood === 'wink') { for (let y = 2; y < 5; y++) this.setDot(4, y); this.setDot(10, 4); this.setDot(11, 4); this.setDot(12, 4); }
-    else if (mood === 'scared' || mood === 'panic' || mood === 'surprised') { for (const ex of [4, 11]) { this.setDot(ex, 2); this.setDot(ex - 1, 3); this.setDot(ex + 1, 3); this.setDot(ex, 4); } }
-    else if (mood === 'sad') { this.setDot(3, 3); this.setDot(4, 3); this.setDot(5, 4); this.setDot(10, 4); this.setDot(11, 3); this.setDot(12, 3); for (const ex of [4, 11]) this.setDot(ex, 5); }
-    else eyes(3, 4, 2);
-    // mouths
-    if (mood === 'smile' || mood === 'wink' || mood === 'sunny') { for (let x = 4; x <= 11; x++) this.setDot(x, x === 4 || x === 11 ? 7 : 8); }
-    else if (mood === 'happy') { for (let x = 3; x <= 12; x++) { this.setDot(x, 7); if (x > 3 && x < 12) this.setDot(x, 8); if (x > 4 && x < 11) this.setDot(x, 9); } }
-    else if (mood === 'talk') { const o = Math.abs(Math.sin(t * 16)) > 0.5; for (let x = 5; x <= 10; x++) { this.setDot(x, 7); if (o) this.setDot(x, 9); } if (o) { this.setDot(4, 8); this.setDot(11, 8); } }
-    else if (mood === 'sad') { for (let x = 5; x <= 10; x++) this.setDot(x, x === 5 || x === 10 ? 9 : 8); }
-    else if (mood === 'scared') { for (let x = 4; x <= 11; x++) this.setDot(x, 8 + ((x + Math.floor(t * 6)) % 2)); }
-    else if (mood === 'panic') { for (let x = 4; x <= 11; x++) { this.setDot(x, 7); this.setDot(x, 10); } for (let x = 4; x <= 11; x += 2) { this.setDot(x, 8); this.setDot(x, 9); } }
-    else if (mood === 'surprised') { this.setDot(7, 8); this.setDot(8, 8); this.setDot(6, 9); this.setDot(9, 9); this.setDot(7, 10); this.setDot(8, 10); }
+    if (mood === 'stars') {
+      // starry-eyed: bright double bars with sparkles, and a wide dots-and-dashes grin
+      eyes(8, 3, 2);
+      for (const [x, y] of [[8, 3], [23, 3], [8, 11], [23, 11]]) { this.setDot(x, y); this.setDot(x - 1, y); this.setDot(x + 1, y); this.setDot(x, y - 1); this.setDot(x, y + 1); }
+      for (let x = 7; x <= 24; x++) { const u = (x - CX) / 8.5; if (x % 3 !== 0) this.setDot(x, 14 + 4 * (1 - u * u)); }
+      this.dline(9, 14, 22, 14);
+      return;
+    }
+    if (mood === 'spooked' || mood === 'surprised') {
+      // overload: four little stress dashes, wide eyes, a big grid mouth frozen open
+      for (const [x, y] of [[5, 4], [8, 2], [23, 2], [26, 4]]) { this.setDot(x, y); this.setDot(x + (x < 16 ? -1 : 1), y - 1); }
+      eyes(6, 4);
+      this.dbox(9, 13, 22, 20);
+      for (let x = 11; x < 22; x += 2) this.dline(x, 14, x, 19);
+      this.dline(10, 16.5, 21, 16.5);
+      return;
+    }
+    if (mood === 'grimace' || mood === 'threat' || mood === 'panic') {
+      // danger: eyes angled down toward the middle over a tight brick-pattern grit
+      this.dline(8, 5, 12, 8); this.dline(8, 6, 12, 9); this.dline(23, 5, 19, 8); this.dline(23, 6, 19, 9);
+      this.dbox(8, 14, 23, 18);
+      this.dline(9, 16, 22, 16);
+      for (let x = 11; x < 23; x += 3) this.dline(x, 14, x, 16);
+      for (let x = 9.5; x < 23; x += 3) this.dline(x, 16, x, 18);
+      return;
+    }
+    if (mood === 'sad') {
+      // a mistake: eye lines tilted down and out, an upside-down arc
+      this.dline(12, 5, 10, 10); this.dline(19, 5, 21, 10);
+      for (let x = 10; x <= 21; x++) { const u = (x - CX) / 5.5; this.setDot(x, 19 - 3 * (1 - u * u)); }
+      return;
+    }
+    // smile / soft / wink / talk
+    if (blinkShut) { this.dline(9, 8, 13, 8); this.dline(18, 8, 22, 8); }
+    else if (mood === 'soft') { this.dline(9, 8, 13, 7); this.dline(18, 7, 22, 8); }
+    else if (mood === 'wink') { for (let y = 5; y <= 10; y++) this.setDot(11, y); this.dline(18, 8, 22, 8); }
+    else eyes(6, 4);
+    if (mood === 'soft') smile(12, 19, 14, 2);
+    else if (mood === 'talk') { const o = Math.abs(Math.sin(t * 16)); if (o > 0.4) this.darc(CX, 16, 4, 1 + o * 2.4, 0, Math.PI * 2, 22); else this.dline(11, 16, 20, 16); }
+    else smile(8, 23, 14, 3.4);
   },
   draw(mood) {
-    const c = this.ctx, W = this.canvas.width, H = this.canvas.height, C = CAST_COLORS;
+    const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
     c.clearRect(0, 0, W, H);
-    const cx = W / 2, cy = H / 2 + 4, R = W * 0.4;
-    // cog-shaped casing with an antenna and a speaker grille
-    c.fillStyle = C.antenna; c.beginPath(); c.arc(cx + R * 0.55, cy - R * 1.12, 4, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = C.pipShade; c.lineWidth = 3; c.beginPath(); c.moveTo(cx + R * 0.45, cy - R * 0.8); c.lineTo(cx + R * 0.55, cy - R * 1.1); c.stroke();
-    c.fillStyle = C.pipShade;
-    for (let k = 0; k < 10; k++) { c.save(); c.translate(cx, cy + 3); c.rotate(k / 10 * Math.PI * 2); c.fillRect(-7, -R - 6, 14, 12); c.restore(); }
-    c.fillStyle = C.pipCase;
-    for (let k = 0; k < 10; k++) { c.save(); c.translate(cx, cy); c.rotate(k / 10 * Math.PI * 2); c.fillRect(-6, -R - 6, 12, 12); c.restore(); }
-    c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.fill();
-    c.fillStyle = C.pipShade;
-    for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(cx - R * 0.55 + (k % 3) * 6, cy + R * 0.62 + Math.floor(k / 3) * 6, 1.6, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = C.pipScreen; c.beginPath(); c.ellipse(cx, cy - 2, R * 0.78, R * 0.62, 0, 0, Math.PI * 2); c.fill();
-    // LED matrix
+    const cx = W / 2, cy = H / 2 + 4, R = W * 0.46;
+    // the yellow star casing with an antenna, two buttons and a speaker grille, and the round black screen
+    c.strokeStyle = 'rgb(60,60,62)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx + R * 0.45, cy - R * 0.55); c.lineTo(cx + R * 0.62, cy - R * 1.05); c.stroke();
+    c.fillStyle = 'rgb(236,192,40)'; c.strokeStyle = 'rgb(170,120,20)'; c.lineWidth = 3; c.beginPath();
+    for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * 0.52 : R; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
+    c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = 'rgb(110,200,90)'; c.beginPath(); c.arc(cx + R * 0.36, cy - R * 0.36, 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(230,90,60)'; c.beginPath(); c.arc(cx + R * 0.47, cy - R * 0.26, 3, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(150,100,20)'; for (let k = 0; k < 6; k++) { c.beginPath(); c.arc(cx - R * 0.5 + (k % 3) * 5 + Math.floor(k / 3) * 2.5, cy + R * 0.5 + Math.floor(k / 3) * 5, 1.4, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(120,122,126)'; c.beginPath(); c.arc(cx, cy, R * 0.47, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(8,9,10)'; c.beginPath(); c.arc(cx, cy, R * 0.41, 0, Math.PI * 2); c.fill();
     this.compose(mood);
-    const color = mood === 'happy' || mood === 'sunny' ? C.ledHappy : mood === 'scared' || mood === 'panic' || mood === 'threat' ? C.ledScared : mood === 'love' ? C.ledLove : C.led;
-    const sx = R * 1.3 / PIP_W, sy = R * 1.0 / PIP_H, ox = cx - (PIP_W - 1) * sx / 2, oy = cy - 2 - (PIP_H - 1) * sy / 2;
+    const color = this.moodColor(mood);
+    const sx = R * 0.7 / PIP_W, sy = R * 0.56 / PIP_H, ox = cx - (PIP_W - 1) * sx / 2, oy = cy - (PIP_H - 1) * sy / 2;
     const jitter = mood === 'panic' ? (Math.sin(this.time * 50) > 0 ? 1 : -1) : 0;
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) {
-      const on = this.grid[y * PIP_W + x];
-      c.fillStyle = on ? color : 'rgba(255,255,255,0.05)';
-      c.fillRect(ox + x * sx - 1.2 + jitter, oy + y * sy - 1.2, on ? 2.6 : 1.6, on ? 2.6 : 1.6);
-    }
+    c.fillStyle = color;
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 0.6 + jitter, oy + y * sy - 0.6, 1.3, 1.3);
     this.drawFace(color, jitter);
+  },
+  // white dots normally; green for the battery, violet for the blacklight shades, a sick red when hacked
+  moodColor(mood) {
+    if (mood === 'battery') return 'rgb(120,255,120)';
+    if (mood === 'uv') return 'rgb(196,120,255)';
+    if (mood === 'hacked') return gameRng() < 0.5 ? 'rgb(255,70,70)' : 'rgb(140,30,30)';
+    if (mood === 'love') return 'rgb(255,120,170)';
+    return 'rgb(236,242,240)';
   },
   drawFace(color, jitter) {
     const c = this.faceCtx; if (!c) return;
-    // an opaque dark glass screen (fills the whole texture)
-    c.fillStyle = 'rgba(10,12,14,1)'; c.fillRect(0, 0, 128, 128);
-    const sx = 106 / PIP_W, sy = 86 / PIP_H, ox = 64 - (PIP_W - 1) * sx / 2, oy = 64 - (PIP_H - 1) * sy / 2;
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) {
-      const on = this.grid[y * PIP_W + x];
-      if (!on) continue;
-      c.fillStyle = color;
-      c.beginPath(); c.arc(ox + x * sx + jitter, oy + y * sy, sx * 0.5, 0, Math.PI * 2); c.fill();
-    }
+    // an opaque black glass screen (fills the whole texture) with a faint grid of unlit dots, then the lit ones
+    c.fillStyle = 'rgba(6,7,8,1)'; c.fillRect(0, 0, 128, 128);
+    const sx = 104 / PIP_W, sy = 84 / PIP_H, ox = 64 - (PIP_W - 1) * sx / 2, oy = 64 - (PIP_H - 1) * sy / 2;
+    c.fillStyle = 'rgba(255,255,255,0.045)';
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (!this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 0.7, oy + y * sy - 0.7, 1.4, 1.4);
+    c.fillStyle = color;
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter, oy + y * sy, sx * 0.42, 0, Math.PI * 2); c.fill(); }
     // a soft glare across the glass
     c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(46, 34, 30, 11, -0.4, 0, Math.PI * 2); c.fill();
   }

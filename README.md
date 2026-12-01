@@ -154,8 +154,9 @@ shaft and the freight lift follows it into five more levels (sectors 6-10, each 
 
 ## The ending
 
-At the freight lift you collapse. Posie found the transfer sheets in the vault: fourteen children sent down to
-Sector 06, countersigned by **Supervisor Oliver**, and that's you. She pulls the emergency brake: the lift rises
+You play **Richard "Rich" Loveitz**. At the freight lift you collapse. Posie found the transfer sheets in the
+vault: fourteen children sent down to Sector 06, countersigned by **Supervisor Oliver** (the man they turned into
+the Epxirtype, the prototype) and escorted down to him by R. Loveitz: you. She pulls the emergency brake: the lift rises
 with her and Lovey while your floor sinks into the sub-level. With Mr. Morsel you climb out against a 4:30
 clock (the flooded maintenance shafts, the toy recycling furnace, the broken intake fan and its skylight),
 out into the snow as the factory goes up. After the ending tape, Harlan Smithers' mainframe has one more message.

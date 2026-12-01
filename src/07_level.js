@@ -547,6 +547,7 @@ const Level = {
     TitleScene.build(this);
     Act3.build(this);
     Dressing.build(this);
+    Watchers.build(this);
 
     this.finishBatches();
     Physics.buildBVH();

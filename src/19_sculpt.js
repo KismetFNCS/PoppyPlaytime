@@ -1154,6 +1154,26 @@ const SCULPTS = {
     for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
     return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
   },
+  // STARBY: a chunky, puffy five-point star (unit ~0.15 m across), front face toward -z. A raised round bezel
+  // seat for the screen in the middle, and a triangle of speaker holes in its lower point on the +x side
+  // (the wearer's lower left once it is mirrored onto the wrist)
+  starby: () => {
+    const Y = -1, n = [
+      { t: 'cyl', c: [0, 0, 0], r: 0.046, h: 0.017, rr: 0.012, rot: [0, Math.PI / 2, 0], m: Y, k: 0.012 },
+      { t: 'cyl', c: [0, 0, -0.012], r: 0.04, h: 0.008, rr: 0.004, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.004 }
+    ];
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI / 2 + k * Math.PI * 2 / 5;
+      n.push({ t: 'cap', a: [0, 0, 0], b: [Math.cos(a) * 0.072, Math.sin(a) * 0.072, 0.002], r: 0.03, r2: 0.012, m: Y, k: 0.014, n: [0.0015, 70] });
+    }
+    // the speaker grille in the lower point on +x (angle -54 degrees)
+    const ga = -Math.PI * 0.3, gx = Math.cos(ga), gy = Math.sin(ga);
+    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
+      const d = 0.042 + i * 0.008, o = (j - i / 2) * 0.008;
+      n.push({ t: 'sph', c: [gx * d - gy * o, gy * d + gx * o, -0.018], r: 0.0028, op: 's', sm: MAT.rubber });
+    }
+    return SDF.mesh(n, [-0.09, -0.085, -0.04], [0.09, 0.09, 0.04], 72);
+  },
   // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
   // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines
   cherub_glove: () => {

@@ -1057,9 +1057,10 @@ const Act3 = {
     Dialogue.clear();
   },
   // THE ENDING, in three movements:
-  //   1. BETRAYAL at the freight lift: you collapse; Posie tells you who you really are - Supervisor Oliver, who
-  //      signed the transfer sheets - and pulls the emergency brake: the lift rises with her and Lovey while
-  //      your floor sinks into the sub-level.
+  //   1. BETRAYAL at the freight lift: you collapse; Posie tells you what she found - the transfer sheets were
+  //      countersigned by Supervisor Oliver (the man they turned into the Epxirtype), and the children were
+  //      escorted down by R. Loveitz: you, Rich. She pulls the emergency brake: the lift rises with her and Lovey
+  //      while your floor sinks into the sub-level.
   //   2. ESCAPE (4:30): with Mr. Morsel, up through the flooded maintenance shafts, the toy recycling furnace,
   //      and the broken intake fan (both hands on the axle, reverse it, out through the glass skylight).
   //   3. Out into the SNOW as the factory goes up; then the ending tape and Harlan's post-credits upload.
@@ -1072,9 +1073,10 @@ const Act3 = {
         E.said = true;
         Dialogue.say('MARIGOLD', 'Stay down. Please... just stay down.');
         Dialogue.say('MARIGOLD', 'I found the transfer sheets in the vault. Fourteen children sent down to Sector 06. Countersigned: Supervisor Oliver.');
-        Dialogue.say('MARIGOLD', 'That is you, Oliver. You signed us away. You just do not remember doing it.');
-        Dialogue.say('THIMBLE', 'Posie - what are you DOING? That\'s our Bud!');
-        Dialogue.say('MARIGOLD', 'Lovey. We are going up. He stays down here, with everything else he made.');
+        Dialogue.say('MARIGOLD', 'Oliver. The prototype. That thing in the vault was a man once - he signed us away, and then they made him into IT.');
+        Dialogue.say('MARIGOLD', 'And the man who walked us down to him? "Escorted by R. Loveitz." That is you, Rich. You held my hand all the way down.');
+        Dialogue.say('THIMBLE', 'Posie - what are you DOING? That\'s our Bud! That\'s RICH!');
+        Dialogue.say('MARIGOLD', 'Lovey. We are going up. He stays down here, with everything else he helped make.');
         sfx('hurt', b); Player.addTrauma(0.5);
       }
       // you collapse to the floor of the lift cage

@@ -53,6 +53,8 @@ const CHERUB_LINES = {
   broken: '(a roar breaking into static) YOU... BROKE... MY... CLOCK...'
 };
 const cherubLine = k => { const L = CHERUB_LINES[k]; return L[Math.floor(gameRng() * L.length) % L.length]; };
+// Chuckles' size: everything about his body is scaled by this (his head rides about 2.85 m up)
+const CHERUB_K = 1.6;
 const SERAPH_PATH = [[0, -28.5], [5.4, -31], [6.2, -40], [0.5, -42.5], [-5.2, -40.5], [-6, -33.5]];
 const SERAPH_PROWL_Y = 2.65;
 const SERAPH_LINES = {
@@ -296,8 +298,8 @@ const Enemies = {
     const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.75 : 1.3, c.pos[2]);
-      if (test(this.tmp, 0.6)) {
+      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 1.0 : 2.6, c.pos[2]);
+      if (test(this.tmp, 0.95) || (V3.set(this.tmp2, c.pos[0], c.state === 'FLEE' ? 0.5 : 1.5, c.pos[2]), test(this.tmp2, 0.9))) {
         V3.copy(h.pos, this.tmp);
         if (type === 'THUMPER') { c.dead = true; c.deadT = 0; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); Dialogue.say('CHERUB', CHERUB_LINES.broken); }
         else { c.state = 'FLEE'; c.timer = 0; sfx('handHit', this.tmp, SURFACE.METAL); sfx('cherubFlee', this.tmp); }
@@ -371,32 +373,32 @@ const Enemies = {
   },
   // his pocket watch hanging from his glove at G on a gold chain, swinging like a pendulum (angle from 'ph',
   // amplitude amp); a cream face with numerals, a gold case and bow, and hands that run BACKWARDS
-  pocketWatch(R, G, sy, ph, amp, t) {
-    const s = Math.sin(ph) * amp, fx = -Math.sin(sy), fz = -Math.cos(sy), rx = Math.cos(sy), rz = -Math.sin(sy);
-    const LC = 0.3, dx = fx * Math.sin(s), dy = -Math.cos(s), dz = fz * Math.sin(s);
+  pocketWatch(R, G, sy, ph, amp, t, ws) {
+    const W0 = ws || 1, s = Math.sin(ph) * amp, fx = -Math.sin(sy), fz = -Math.cos(sy), rx = Math.cos(sy), rz = -Math.sin(sy);
+    const LC = 0.3 * W0, dx = fx * Math.sin(s), dy = -Math.cos(s), dz = fz * Math.sin(s);
     const bow = _en.p1, W = _en.p2, nf = _en.nf, up = _en.up;
     V3.set(bow, G[0] + dx * LC, G[1] + dy * LC, G[2] + dz * LC);
-    V3.set(W, G[0] + dx * (LC + 0.13), G[1] + dy * (LC + 0.13), G[2] + dz * (LC + 0.13));
+    V3.set(W, G[0] + dx * (LC + 0.13 * W0), G[1] + dy * (LC + 0.13 * W0), G[2] + dz * (LC + 0.13 * W0));
     V3.set(up, -dx, -dy, -dz);
     V3.set(nf, fx * Math.cos(s), Math.sin(s), fz * Math.cos(s));
     const GOLD = [1.6, 1.2, 0.42];
-    let it = R.seg('cylLow', MAT.copper, G, bow, 0.007, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
-    V3.set(_en.a, W[0] - nf[0] * 0.025, W[1] - nf[1] * 0.025, W[2] - nf[2] * 0.025); V3.set(_en.b, W[0] + nf[0] * 0.012, W[1] + nf[1] * 0.012, W[2] + nf[2] * 0.012);
-    it = R.seg('cyl', MAT.copper, _en.a, _en.b, 0.115, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
-    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, nf, 0.112); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = GOLD[0] * 1.1; it.tint[1] = GOLD[1] * 1.1; it.tint[2] = GOLD[2]; }
-    V3.set(_en.a, W[0] + up[0] * 0.11, W[1] + up[1] * 0.11, W[2] + up[2] * 0.11);
-    it = R.seg('cylLow', MAT.copper, _en.a, bow, 0.02, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    let it = R.seg('cylLow', MAT.copper, G, bow, 0.007 * W0, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    V3.set(_en.a, W[0] - nf[0] * 0.025 * W0, W[1] - nf[1] * 0.025 * W0, W[2] - nf[2] * 0.025 * W0); V3.set(_en.b, W[0] + nf[0] * 0.012 * W0, W[1] + nf[1] * 0.012 * W0, W[2] + nf[2] * 0.012 * W0);
+    it = R.seg('cyl', MAT.copper, _en.a, _en.b, 0.115 * W0, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, nf, 0.112 * W0); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = GOLD[0] * 1.1; it.tint[1] = GOLD[1] * 1.1; it.tint[2] = GOLD[2]; }
+    V3.set(_en.a, W[0] + up[0] * 0.11 * W0, W[1] + up[1] * 0.11 * W0, W[2] + up[2] * 0.11 * W0);
+    it = R.seg('cylLow', MAT.copper, _en.a, bow, 0.02 * W0, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
     V3.set(_en.c, rx, 0, rz);
-    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, bow, _en.c, 0.028); it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, bow, _en.c, 0.028 * W0); it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
     // the face (a printed card under the glass)
     if (!this.watchFace && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) this.watchFace = Gear.canvasQuad(this.watchCanvas(), 'cherub-watch', 0, true);
     if (this.watchFace) {
-      M4.compose(this.m2, W[0] + nf[0] * 0.014, W[1] + nf[1] * 0.014, W[2] + nf[2] * 0.014, sy, s, 0, 0.2, 0.2, 1);
+      M4.compose(this.m2, W[0] + nf[0] * 0.014 * W0, W[1] + nf[1] * 0.014 * W0, W[2] + nf[2] * 0.014 * W0, sy, s, 0, 0.2 * W0, 0.2 * W0, 1);
       const q = AssetQueue.push(this.watchFace, this.m2, false); if (q) { q.tint[0] = 1.05; q.tint[1] = 1.0; q.tint[2] = 0.92; }
     }
     // the hands, running backwards
-    V3.set(_en.a, W[0] + nf[0] * 0.02, W[1] + nf[1] * 0.02, W[2] + nf[2] * 0.02);
-    for (const [ang, len, wd] of [[-t * 1.4, 0.08, 0.009], [-t * 0.12 + 1.1, 0.055, 0.013]]) {
+    V3.set(_en.a, W[0] + nf[0] * 0.02 * W0, W[1] + nf[1] * 0.02 * W0, W[2] + nf[2] * 0.02 * W0);
+    for (const [ang, len, wd] of [[-t * 1.4, 0.08 * W0, 0.009 * W0], [-t * 0.12 + 1.1, 0.055 * W0, 0.013 * W0]]) {
       const ca = Math.cos(ang), sa = Math.sin(ang);
       V3.set(_en.b, _en.a[0] + (up[0] * ca + rx * sa) * len, _en.a[1] + up[1] * ca * len, _en.a[2] + (up[2] * ca + rz * sa) * len);
       R.segBox(MAT.rubber, _en.a, _en.b, wd, false);
@@ -432,7 +434,8 @@ const Enemies = {
       // crawled, each on a pair of thick jointed mechanical legs; one real arm (white glove, pocket watch) and a
       // big bladed leg he uses as his other arm. The jester head rides up front on a ribbed neck above a pleated
       // ruff. Poster colours: beige plush, cream face, red / yellow / blue stripes, grey steel, gold.
-      const NSEG = 8, SP = 0.52, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
+      // he is huge: almost as tall as the Epxirtype - big segments carried high on long jointed legs
+      const K = CHERUB_K, NSEG = 8, SP = 0.52 * K, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
       if (!c.trail) c.trail = [];
       const tr = c.trail;
       if (!tr.length || Math.hypot(c.pos[0] - tr[0][0], c.pos[2] - tr[0][1]) > 0.12) { tr.unshift([c.pos[0], c.pos[2]]); if (tr.length > 70) tr.pop(); }
@@ -447,37 +450,37 @@ const Enemies = {
         out[0] = px - fwdX * left; out[1] = pz - fwdZ * left; return out;
       };
       const segs = this.segPts || (this.segPts = Array.from({ length: NSEG + 1 }, () => [0, 0]));
-      for (let k = 0; k <= NSEG; k++) along(0.35 + k * SP, segs[k]);
-      const bodyY = belly ? 0.32 : 0.62, moving = c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.3, alert = c.state === 'ALERT' ? 1 : 0;
+      for (let k = 0; k <= NSEG; k++) along(0.35 * K + k * SP, segs[k]);
+      const bodyY = belly ? 0.5 : 1.45, moving = c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.3, alert = c.state === 'ALERT' ? 1 : 0;
       const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue], H = _en.h, F = _en.f, BD = _en.n;
       for (let k = 0; k < NSEG; k++) {
         const p0 = segs[k], p1 = segs[k + 1], sy = Math.atan2(-(p0[0] - p1[0]), -(p0[1] - p1[1]));
-        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.03 * moving + (k === 0 ? 0.12 : 0) - k * 0.01;
-        const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, 1, 1, 1) : null;
+        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.05 * moving + (k === 0 ? 0.2 : 0) - k * 0.03;
+        const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, K, K, K) : null;
         if (it) { it.tint[0] = BEIGE[0]; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
         // a row of steel spines down his back, raking backwards
-        for (const [dz, h] of [[-0.08, 0.26], [0.1, 0.2]]) {
-          V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2, p0[1] - Math.cos(sy) * dz);
+        for (const [dz, h] of [[-0.08 * K, 0.26 * K], [0.1 * K, 0.2 * K]]) {
+          V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2 * K, p0[1] - Math.cos(sy) * dz);
           V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
-          const sp = R.seg('cone', MAT.steel, A, B, 0.035, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
+          const sp = R.seg('cone', MAT.steel, A, B, 0.035 * K, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
         }
         // a coloured stripe round each segment, cycling red, yellow and blue like the poster
         V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
-        V3.set(B, p0[0] + A[0] * 0.17, y + 0.02, p0[1] + A[2] * 0.17);
-        const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
+        V3.set(B, p0[0] + A[0] * 0.17 * K, y + 0.02 * K, p0[1] + A[2] * 0.17 * K);
+        const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25 * K); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
         // his legs (not on the first segment: that one carries the arms). Thick jointed machines: the foot steps
         // forward and lifts in a wave down the body, and the knee works out where it has to bend
         if (k === 0) continue;
         for (const sx of [-1, 1]) {
           const rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx, ph = t * 8 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0);
-          const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.2 * moving, lift = Math.max(0, Math.cos(ph)) * 0.13 * moving;
-          V3.set(H, p0[0] + rx * 0.3, y - 0.02, p0[1] + rz * 0.3);
+          const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.35 * moving, lift = Math.max(0, Math.cos(ph)) * 0.22 * moving;
+          V3.set(H, p0[0] + rx * 0.3 * K, y - 0.02, p0[1] + rz * 0.3 * K);
           // front legs reach forward, back legs trail behind: a spider's splay
-          const splay = step + (NSEG / 2 - k) * 0.09;
-          V3.set(F, p0[0] + rx * 1.15 + fx * splay, lift, p0[1] + rz * 1.15 + fz * splay);
+          const splay = step + (NSEG / 2 - k) * 0.16;
+          V3.set(F, p0[0] + rx * 1.9 + fx * splay, lift, p0[1] + rz * 1.9 + fz * splay);
           V3.set(BD, rx * 0.25, 1, rz * 0.25);
-          this.mechLeg(R, H, F, BD, 0.78, 0.86, 1, sy);
-          const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05, H[2], sy, 0, 0, 0.1, 0.08, 0.1, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
+          this.mechLeg(R, H, F, BD, 1.45, 1.6, 1.45, sy);
+          const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05 * K, H[2], sy, 0, 0, 0.1 * K, 0.08 * K, 0.1 * K, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
         }
       }
       // his arms, on the front segment
@@ -486,38 +489,38 @@ const Enemies = {
         const rx = Math.cos(sy), rz = -Math.sin(sy), fx = -Math.sin(sy), fz = -Math.cos(sy), bob = Math.sin(t * 1.6 + c.home[0]) * 0.04;
         // LEFT: one of his legs, grown long and used as an arm - a big jointed limb ending in a jagged blade. He
         // leans on it like a crutch, and raises it over you when he wakes
-        V3.set(H, p0[0] - rx * 0.3, bodyY + 0.4, p0[1] - rz * 0.3);
-        if (alert) V3.set(F, p0[0] - rx * 0.55 + fx * 1.05, bodyY + 1.75, p0[1] - rz * 0.55 + fz * 1.05);
-        else V3.set(F, p0[0] - rx * 0.8 + fx * 1.1, 0, p0[1] - rz * 0.8 + fz * 1.1);
+        V3.set(H, p0[0] - rx * 0.3 * K, bodyY + 0.4 * K, p0[1] - rz * 0.3 * K);
+        if (alert) V3.set(F, p0[0] - rx * 0.9 + fx * 1.7, bodyY + 2.6, p0[1] - rz * 0.9 + fz * 1.7);
+        else V3.set(F, p0[0] - rx * 1.3 + fx * 1.8, 0, p0[1] - rz * 1.3 + fz * 1.8);
         V3.set(BD, -rx * 0.6 - fx * 0.3, 1, -rz * 0.6 - fz * 0.3);
-        this.mechLeg(R, H, F, BD, 0.85, 1.05, 1.35, sy);
+        this.mechLeg(R, H, F, BD, 1.6, 2.0, 1.9, sy);
         // RIGHT: his one real arm - furry, disc-jointed, in a white cartoon glove, holding up his pocket watch on
         // its chain so it swings in front of you
-        V3.set(A, p0[0] + rx * 0.3, bodyY + 0.4, p0[1] + rz * 0.3);
-        V3.set(B, p0[0] + rx * 0.72 + fx * 0.15, bodyY + 0.62 + alert * 0.3 + bob, p0[1] + rz * 0.72 + fz * 0.15);
-        V3.set(X, p0[0] + rx * 0.5 + fx * (0.62 + alert * 0.2), bodyY + 1.0 + alert * 0.55 + bob, p0[1] + rz * 0.5 + fz * (0.62 + alert * 0.2));
-        for (const [P0, P1, r] of [[A, B, 0.075], [B, X, 0.065]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
-        for (const [P, r] of [[A, 0.1], [B, 0.1]]) this.jointDisc(R, P, sy, r);
-        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.11, 0.1, 0.11, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
+        V3.set(A, p0[0] + rx * 0.3 * K, bodyY + 0.4 * K, p0[1] + rz * 0.3 * K);
+        V3.set(B, p0[0] + rx * 1.15 + fx * 0.25, bodyY + 0.95 + alert * 0.45 + bob, p0[1] + rz * 1.15 + fz * 0.25);
+        V3.set(X, p0[0] + rx * 0.8 + fx * (1.0 + alert * 0.3), bodyY + 1.55 + alert * 0.8 + bob, p0[1] + rz * 0.8 + fz * (1.0 + alert * 0.3));
+        for (const [P0, P1, r] of [[A, B, 0.11], [B, X, 0.095]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
+        for (const [P, r] of [[A, 0.15], [B, 0.15]]) this.jointDisc(R, P, sy, r);
+        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.16, 0.14, 0.16, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
         // the glove: palm down, fingers forward, curled round the chain
         const gp = -0.35 - alert * 0.2;
-        M4.compose(this.m, X[0], X[1], X[2], sy, gp, 0, 1.15, 1.15, 1.15);
+        M4.compose(this.m, X[0], X[1], X[2], sy, gp, 0, 1.7, 1.7, 1.7);
         const gl = Sculpt.ready('cherub_glove') ? R.push('cherub_glove', MAT.porcelain) : null;
         if (gl) { gl.model.set(this.m); gl.tint[0] = 1.12; gl.tint[1] = 1.1; gl.tint[2] = 1.06; }
         V3.set(_en.l, -0.01, -0.13, -0.22); M4.transformPoint(_en.g, this.m, _en.l);
-        this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + c.home[0], 0.42 + alert * 0.25, t);
+        this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + c.home[0], 0.42 + alert * 0.25, t, 1.5);
       }
       // the ribbed neck rising from the first segment, with a shaggy mane round its base
       const hy = c.yaw + c.head, hp = belly ? -0.3 : 0;
-      const headY = belly ? 0.75 : 1.3;
-      V3.set(A, segs[0][0], bodyY + 0.2, segs[0][1]);
-      V3.set(B, c.pos[0] + fwdX * 0.1, headY - 0.3, c.pos[2] + fwdZ * 0.1);
-      let it = R.seg('cyl', MAT.steel, A, B, 0.07, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
-      for (let r = 0; r < 4; r++) { V3.lerp(X, A, B, 0.15 + r * 0.22); V3.sub(_en.c, B, A); V3.normalize(_en.c, _en.c); const rg = R.push('torus', MAT.steel, false); if (rg) { ringMatrix(rg.model, X, _en.c, 0.085); rg.model[4] *= 0.5; rg.model[5] *= 0.5; rg.model[6] *= 0.5; } }
-      for (let m = 0; m < 8; m++) { const a = m / 8 * Math.PI * 2; const fu = R.trs('sphereLow', MAT.furLight, A[0] + Math.cos(a) * 0.16, A[1] + 0.06, A[2] + Math.sin(a) * 0.16, a, 0.6, 0, 0.1, 0.13, 0.07, false); if (fu) { fu.tint[0] = BEIGE[0]; fu.tint[1] = BEIGE[1]; fu.tint[2] = BEIGE[2]; } }
+      const headY = belly ? 1.0 : 2.85;
+      V3.set(A, segs[0][0], bodyY + 0.3 * K, segs[0][1]);
+      V3.set(B, c.pos[0] + fwdX * 0.2, headY - 0.4, c.pos[2] + fwdZ * 0.2);
+      let it = R.seg('cyl', MAT.steel, A, B, 0.1, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+      for (let r = 0; r < 6; r++) { V3.lerp(X, A, B, 0.1 + r * 0.16); V3.sub(_en.c, B, A); V3.normalize(_en.c, _en.c); const rg = R.push('torus', MAT.steel, false); if (rg) { ringMatrix(rg.model, X, _en.c, 0.125); rg.model[4] *= 0.5; rg.model[5] *= 0.5; rg.model[6] *= 0.5; } }
+      for (let m = 0; m < 8; m++) { const a = m / 8 * Math.PI * 2; const fu = R.trs('sphereLow', MAT.furLight, A[0] + Math.cos(a) * 0.26, A[1] + 0.08, A[2] + Math.sin(a) * 0.26, a, 0.6, 0, 0.16, 0.2, 0.11, false); if (fu) { fu.tint[0] = BEIGE[0]; fu.tint[1] = BEIGE[1]; fu.tint[2] = BEIGE[2]; } }
       // the head: the vintage poster face, its pleated ruff beneath and its jester cap on top
-      V3.set(A, c.pos[0] + fwdX * 0.12, headY, c.pos[2] + fwdZ * 0.12);
-      const HS = 2.0;
+      V3.set(A, c.pos[0] + fwdX * 0.22, headY, c.pos[2] + fwdZ * 0.22);
+      const HS = 2.7;
       M4.compose(this.m, A[0], A[1], A[2], hy, hp, Math.sin(t * 1.3 + c.home[0]) * 0.08, HS, HS, HS);
       it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
       if (it) { it.model.set(this.m); it.tint[0] = 1.08; it.tint[1] = 1.0; it.tint[2] = 0.9; }

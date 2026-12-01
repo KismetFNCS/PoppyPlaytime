@@ -254,7 +254,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -507,6 +507,7 @@ const Game = {
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
+    Watchers.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
@@ -864,6 +865,7 @@ const Game = {
     Boss.submit(vis);
     Act3.submit(vis);
     Dressing.submit(vis);
+    Watchers.submit(vis);
     if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
     if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
@@ -1125,22 +1127,31 @@ const Game = {
         // the launcher pipes push the hands out a little from the pack so the hoses show
         V3.addScaled(_g.hp, _g.hp, right, side * 0.04); V3.addScaled(_g.hp, _g.hp, up, 0.05);
         V3.scale(_g.hf, fwd, 0.3); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, -side * 0.12); V3.normalize(_g.hf, _g.hf);
-        // hose runs from the pack into the bottom of the cuff
-        V3.addScaled(_g.b, _g.hp, _g.hf, -0.26);
-        this.drawHose(_g.a, _g.b, up, h);
-        // a steel extension pipe from the hose clamp up into the cuff
-        V3.addScaled(_g.p1, _g.hp, _g.hf, -0.11);
-        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.017, false);
-        if (ext) ext.tint[3] = 0.08;
-        V3.lerp(_g.p2, _g.b, _g.p1, 0.5);
-        const er = R.push('torus', MAT.copper, false);
-        if (er) { ringMatrix(er.model, _g.p2, _g.hf, 0.021); er.tint[3] = 0.08; }
         V3.scale(_g.hu, fwd, -1);
-        // the FLARE is held like a gun: barrels pointing ahead, thumb up
-        if (s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun')) {
+        // the FLARE is held like a gun: barrels pointing ahead, thumb up (worked out first, so its launcher
+        // barrel and cable plug into the back of the gun instead of into thin air)
+        const gunHeld = s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
+        if (gunHeld) {
           V3.scale(_g.hf, fwd, 0.97); V3.addScaled(_g.hf, _g.hf, up, 0.12); V3.addScaled(_g.hf, _g.hf, right, -0.18); V3.normalize(_g.hf, _g.hf);
           V3.copy(_g.hu, up);
         }
+        // the GrabPack launcher under each hand: a thick steel barrel with copper bands, a rubber grip and a
+        // muzzle collar at the cuff; the corrugated hose runs from the pack into its back end
+        V3.addScaled(_g.b, _g.hp, _g.hf, gunHeld ? -0.34 : -0.4);
+        if (gunHeld) V3.addScaled(_g.b, _g.b, _g.hu, -0.045);
+        V3.addScaled(_g.p1, _g.hp, _g.hf, gunHeld ? -0.06 : -0.1);
+        if (gunHeld) V3.addScaled(_g.p1, _g.p1, _g.hu, -0.025);
+        this.drawHose(_g.a, _g.b, up, h);
+        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.034, false);
+        if (ext) { ext.tint[0] = ext.tint[1] = ext.tint[2] = 0.85; }
+        V3.sub(_g.d, _g.p1, _g.b); V3.normalize(_g.d, _g.d);
+        for (const [k, rr, mt] of [[0.18, 0.038, MAT.copper], [0.45, 0.038, MAT.copper], [0.72, 0.037, MAT.rubber], [0.8, 0.037, MAT.rubber], [0.99, 0.042, MAT.steel]]) {
+          V3.lerp(_g.p2, _g.b, _g.p1, k);
+          const er = R.push('torus', mt, false);
+          if (er) { ringMatrix(er.model, _g.p2, _g.d, rr); er.model[4] *= 1.6; er.model[5] *= 1.6; er.model[6] *= 1.6; }
+        }
+        V3.lerp(_g.p2, _g.b, _g.p1, 0.6);
+        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.037, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.6; }
         // swapping the right hand: it drops out of view and comes back as the new one
         if (s === 1 && Gear.swapT > 0) {
           // swap: the old hand spins like a wheel as it drops, then the new one rises back into place
@@ -1152,25 +1163,29 @@ const Game = {
         }
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true);
         if (s === 0) {
-          // PIP strapped to the wrist, facing you
-          // Starby sits down on the wrist cuff (not on the back of the hand), facing you
-          // bigger and lower on the wrist, pushed out toward you so the whole face is readable
-          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.045); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.065); V3.addScaled(_g.p2, _g.p2, right, -0.03);
-          V3.cross(_g.d, _g.hf, _g.hu); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.hu, _g.d, 1.2);
+          // Starby lies on top of the left launcher just below the wrist, tipped back so its screen looks up at
+          // you, half off the bottom-left of the view
+          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.24); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.055); V3.addScaled(_g.p2, _g.p2, right, 0.035);
+          V3.scale(_g.e, fwd, -0.55); V3.addScaled(_g.e, _g.e, up, 0.8); V3.addScaled(_g.e, _g.e, right, 0.22); V3.normalize(_g.e, _g.e);
+          V3.scale(_g.d, right, 0.94); V3.addScaled(_g.d, _g.d, up, -0.34); V3.normalize(_g.d, _g.d);
+          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.35);
         }
       } else {
         V3.copy(_g.b, m);
+        // on a power node or a scanner the hand goes all the way onto it: snap it onto the dome / plate face
+        // (their grab boxes stand proud of the visible parts), and run the cable to it
+        const onPlate = h.state === HAND.LATCHED && (h.latchKind === 'receptacle' || h.latchKind === 'source') && h.latchRef && h.latchRef.n;
+        if (onPlate) { const P = h.latchRef, dd = h.latchKind === 'source' ? 0.34 : 0.09; V3.set(_g.b, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd); }
         this.drawHose(_g.a, _g.b, up, h);
         // out in the world: flying -> along velocity; latched -> palm pressed into the surface
         if (h.state === HAND.LATCHED) {
           // clamped: back of the hand out of the surface, fingers laid along it and curled shut around the edge
-          const nrm = h.latchNormal;
+          const nrm = onPlate ? h.latchRef.n : h.latchNormal;
           if (Math.abs(nrm[1]) < 0.7) V3.set(_g.e, 0, 1, 0); else V3.copy(_g.e, Math.abs(h.dir[1]) < 0.95 ? h.dir : fwd);
           V3.addScaled(_g.e, _g.e, nrm, -V3.dot(_g.e, nrm));
           if (V3.len(_g.e) < 0.1) V3.copy(_g.e, right);
           V3.normalize(_g.e, _g.e);
-          V3.addScaled(_g.hp, h.pos, nrm, 0.035);
+          V3.addScaled(_g.hp, onPlate ? _g.b : h.pos, nrm, 0.035);
           V3.addScaled(_g.hp, _g.hp, _g.e, -0.03);
           // on a scanner or a power node the hand lies flat, palm pressed to the plate; anywhere else it clamps
           const flat = h.latchKind === 'receptacle' || h.latchKind === 'source';
@@ -1239,42 +1254,57 @@ const Game = {
       q.tint[3] = lift;
       return q;
     };
-    // (the back of the padded glove sits at about y 0.04)
+    // (the back of the padded glove sits at about y 0.04); everything is painted, nothing glows
+    const sock = (z, rr, col) => { put('cyl', MAT.rubber, 0, 0.041, z, rr, 0.006, rr, [0.45, 0.45, 0.45]); put('torus', MAT.copper, 0, 0.046, z, rr * 0.8, 0.004, rr * 0.8, col || [1.3, 0.85, 0.45]); put('cyl', MAT.steel, 0, 0.046, z, rr * 0.45, 0.003, rr * 0.45, [0.5, 0.5, 0.52]); };
     if (id === 'THUMPER') {
-      // a little square face screen on the back of the hand (a smiley in dark LEDs) and a round socket by the wrist
-      put('box', MAT.rubber, 0, 0.043, 0.012, 0.036, 0.008, 0.032);
-      put('box', MAT.screen, 0, 0.0475, 0.012, 0.03, 0.002, 0.026, null, [1.1, 1.15, 1.0]);
-      for (const ex of [-0.007, 0.007]) put('box', MAT.rubber, ex, 0.049, 0.018, 0.004, 0.0012, 0.005);
-      put('box', MAT.rubber, 0, 0.049, 0.005, 0.014, 0.0012, 0.003);
-      put('cyl', MAT.rubber, 0, 0.041, -0.04, 0.022, 0.006, 0.022, [0.5, 0.5, 0.5]);
-      put('cyl', MAT.steel, 0, 0.045, -0.04, 0.014, 0.004, 0.014, [0.7, 0.7, 0.72]);
+      // grey steel: riveted knuckle plates, a big round gauge with a green face and a needle, a wrist socket
+      put('box', MAT.steel, 0, 0.044, 0.045, 0.06, 0.008, 0.016, [0.8, 0.8, 0.84]);
+      for (const x of [-0.024, -0.008, 0.008, 0.024]) put('sphereLow', MAT.steel, x, 0.049, 0.045, 0.0035, 0.0035, 0.0035, [1.3, 1.3, 1.3]);
+      put('cyl', MAT.steel, 0, 0.044, 0.006, 0.026, 0.008, 0.026, [0.65, 0.65, 0.68]);
+      put('cyl', MAT.paint, 0, 0.0505, 0.006, 0.02, 0.0015, 0.02, [0.35, 0.75, 0.3]);
+      const a = -0.5 + 0.25 * Math.sin(Game.time * 1.7);
+      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0525, 0.006 + Math.cos(a) * 0.007, 0.0016, 0.001, 0.014, [0.2, 0.2, 0.2]);
+      sock(-0.042, 0.02);
     } else if (id === 'STITCHER') {
-      // a rose circuit board on the back: glowing traces and two chips
-      put('box', MAT.rubber, 0, 0.042, 0.0, 0.044, 0.004, 0.056, [0.45, 0.32, 0.55]);
-      for (const [x, z, w, d] of [[-0.013, 0.0, 0.0025, 0.044], [0.0, 0.011, 0.0025, 0.032], [0.013, -0.004, 0.0025, 0.04], [0.0, -0.017, 0.028, 0.0025], [0.006, 0.02, 0.015, 0.0025]]) put('box', MAT.screen, x, 0.0448, z, w, 0.0012, d, null, [1.8, 0.3, 0.8]);
+      // purple, mechanical: a circuit board on the back with rose traces and two chips
+      put('box', MAT.rubber, 0, 0.042, 0.0, 0.044, 0.004, 0.056, [0.42, 0.3, 0.52]);
+      for (const [x, z, w, d] of [[-0.013, 0.0, 0.0025, 0.044], [0.0, 0.011, 0.0025, 0.032], [0.013, -0.004, 0.0025, 0.04], [0.0, -0.017, 0.028, 0.0025], [0.006, 0.02, 0.015, 0.0025]]) put('box', MAT.paint, x, 0.0448, z, w, 0.0012, d, [1.3, 0.45, 0.75]);
       for (const [x, z] of [[-0.008, 0.014], [0.008, -0.013]]) put('box', MAT.steel, x, 0.0455, z, 0.009, 0.003, 0.009);
-    } else if (id === 'BELLOWS') {
-      // a round pressure gauge on the back: brass rim, white face, a green arc and a red needle
-      put('cyl', MAT.copper, 0, 0.043, 0.0, 0.026, 0.004, 0.026, [1.4, 1.05, 0.45]);
-      put('cyl', MAT.porcelain, 0, 0.0478, 0.0, 0.021, 0.001, 0.021, [1.35, 1.35, 1.3]);
-      for (let k = 0; k < 5; k++) { const a = -0.9 + k * 0.45; put('box', MAT.screen, Math.sin(a) * 0.015, 0.0494, Math.cos(a) * 0.015, 0.0045, 0.001, 0.0025, null, [0.2, 2.0, 0.3]); }
-      const a = -0.6 + 0.3 * Math.sin(Game.time * 2);
-      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.05, Math.cos(a) * 0.007, 0.0018, 0.001, 0.015, [1.8, 0.1, 0.1]);
+      sock(-0.045, 0.018);
+    } else if (id === 'LANTERN') {
+      // mustard yellow with a little face plate on the back (a white screen with a calm face) and a wrist socket
+      put('box', MAT.steel, 0, 0.043, 0.01, 0.034, 0.006, 0.036, [0.55, 0.55, 0.58]);
+      put('box', MAT.porcelain, 0, 0.0465, 0.01, 0.028, 0.002, 0.03, [1.15, 1.15, 1.1]);
+      for (const ex of [-0.007, 0.007]) put('box', MAT.rubber, ex, 0.0482, 0.016, 0.0035, 0.0008, 0.0035);
+      put('box', MAT.rubber, 0, 0.0482, 0.004, 0.011, 0.0008, 0.0022);
+      sock(-0.04, 0.022);
     } else if (id === 'CONDUIT') {
-      // glossy green with a faint inner glow along the back of the fingers
-      for (const x of [-0.034, -0.012, 0.01, 0.031]) put('box', MAT.screen, x, 0.03, 0.085, 0.004, 0.002, 0.03, null, [0.1, 0.9, 0.22]);
+      // maroon, mechanical: a green circuit board with copper traces and chips, a little gauge and a big
+      // copper-ringed socket at the wrist
+      put('box', MAT.paint, 0, 0.0425, 0.012, 0.042, 0.004, 0.044, [0.2, 0.62, 0.3]);
+      for (const [x, z, w, d] of [[-0.012, 0.012, 0.002, 0.036], [0.012, 0.012, 0.002, 0.036], [0.0, 0.026, 0.026, 0.002], [0.0, 0.0, 0.026, 0.002]]) put('box', MAT.copper, x, 0.045, z, w, 0.001, d, [1.4, 0.95, 0.5]);
+      for (const [x, z] of [[-0.005, 0.018], [0.006, 0.006]]) put('box', MAT.rubber, x, 0.0455, z, 0.008, 0.003, 0.008, [0.25, 0.25, 0.25]);
+      put('cyl', MAT.porcelain, 0.016, 0.046, -0.016, 0.008, 0.002, 0.008, [1.2, 1.2, 1.15]);
+      sock(-0.04, 0.026);
+    } else if (id === 'BELLOWS') {
+      // plain glossy green, a small vent grille by the wrist
+      for (const x of [-0.01, 0, 0.01]) put('box', MAT.rubber, x, 0.043, -0.03, 0.003, 0.002, 0.02, [0.2, 0.3, 0.2]);
+    } else if (id === 'SPRING') {
+      // the classic red hand: just a socket at the wrist
+      sock(-0.042, 0.018, [0.9, 0.85, 0.8]);
     }
   },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel) {
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.handTeal : HT.mat;
     // withered, grimy gloves: darker than new
-    const tr = side === 0 ? 0.3 : HT.tint[0], tg = side === 0 ? 0.46 : HT.tint[1], tb = side === 0 ? 1.2 : HT.tint[2];   // the left hand: always a worn, plain blue
+    const tr = side === 0 ? 0.24 : HT.tint[0], tg = side === 0 ? 0.38 : HT.tint[1], tb = side === 0 ? 0.98 : HT.tint[2];   // the left hand: always a worn, plain blue
     // right-handed basis (r = up x f) so back-face culling keeps the outside of the glove
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
     const r = _g.r, u = _g.u, s = scale;
-    const glow = h.tethered ? h.energized : 0;
-    const lift = viewModel ? 0.1 : 0;
+    // solid painted colours: no self-lit glow on the gloves (only a faint cue while one carries power)
+    const glow = h.tethered ? h.energized * 0.25 : 0;
+    const lift = 0;
     // custom gauntlet models: one per side, or a single model shared by both
     const custom = Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
     if (custom) {
@@ -1295,7 +1325,6 @@ const Game = {
         // the steel knuckle linkage and rubber fingertip caps, drawn untinted so the steel stays steel
         if (!gun && Sculpt.ready(gm + '_st')) { const st = R.push(gm + '_st', MAT.steel, shadow); if (st) { st.model.set(it.model); st.tint[0] = st.tint[1] = st.tint[2] = 1.3; st.tint[3] = lift * 0.6; } }
         it.emis[0] = 0.12 * glow; it.emis[1] = 0.5 * glow; it.emis[2] = 0.8 * glow;
-        if (side === 1 && HT.glow) { const p = 0.7 + 0.3 * Math.sin(Game.time * 3); it.emis[0] += HT.glow[0] * p; it.emis[1] += HT.glow[1] * p; it.emis[2] += HT.glow[2] * p; }
         // the FLARE's ammo readout: a green digit block and a round indicator glowing on the side display
         if (gun) {
           const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s, sy * s, sz * s); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
@@ -1306,7 +1335,7 @@ const Game = {
         // the hand-specific fittings on the back of the right glove
         if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift);
         // a charged CONDUIT glows cyan, flickering as the charge runs down
-        if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.15 * p; it.emis[1] += 0.9 * p; it.emis[2] += 1.3 * p; }
+        if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.03 * p; it.emis[1] += 0.18 * p; it.emis[2] += 0.26 * p; }
       }
       return;
     }

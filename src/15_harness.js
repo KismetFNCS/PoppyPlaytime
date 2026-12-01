@@ -947,7 +947,7 @@ async function runAll() {
     T.setPlayerPose(0, 0, -619, 0, 0); T.step(DT, 3);
     check('escape: you reach the freight lift', !!A3t.ending && Game.stage === 17, '');
     T.step(DT, 30);
-    check('ending: Posie names you - Supervisor Oliver - at the lift', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => /Supervisor Oliver/.test(q.text)), A3t.ending.phase);
+    check('ending: Posie names Oliver (the prototype) and you (Rich Loveitz) at the lift', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => /Supervisor Oliver/.test(q.text)) && Dialogue.queue.some(q => /Loveitz/.test(q.text)), A3t.ending.phase);
     for (let i = 0; i < 4000 && A3t.ending.phase === 'betray'; i++) T.step(DT, 1);
     check('ending: she pulls the brake - the lift leaves without you', A3t.ending.phase !== 'betray' && !Lovey.active, A3t.ending.phase);
     check('victory: ending tape plays', untilState('CINEMATIC_VHS', 2400) && VHS.tapeId === 2, T.getState());
@@ -1033,7 +1033,9 @@ async function runAll() {
       check('doll: porcelain tick when you catch it', T.getSfxLog().includes('dollTick') && !Cast.doll.snapped, '');
       // PIP expressions follow events
       EventBus.emit(EV.POWER_ON, 0, 0, 0, 0, 0); T.step(DT, 2);
-      check('pip: cheers on POWER_ON', Pip.current === 'happy', Pip.current);
+      check('pip: soft smile on POWER_ON', Pip.current === 'soft', Pip.current);
+      { const keep = Player.flashOn; Pip.moodTimer = 0; Player.flashOn = !keep; T.step(DT, 1); Player.flashOn = true; Pip.lastFlash = false; Pip.moodTimer = 0; T.step(DT, 2);
+        check('pip: the sun face when the flashlight goes on', Pip.current === 'sunny', Pip.current); Player.flashOn = keep; Pip.lastFlash = keep; Pip.moodTimer = 0; }
       EventBus.emit(EV.DENY, 0, 0, 0, 0, 0); T.step(DT, 2);
       check('pip: sad on a refused circuit', Pip.current === 'sad', Pip.current);
       Pip.moodTimer = 0; GrabPack.showHint('Test hint for the companion'); T.step(DT, 2);

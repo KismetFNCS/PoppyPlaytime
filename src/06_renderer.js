@@ -501,13 +501,14 @@ vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59
 vec3 sampleHdr(vec2 uv) { return (texture(uHdr, uv).rgb + texture(uBloom, uv).rgb * uBloomStrength) * uHdrDecode; }
 void main() {
   vec2 uv = vUv;
-  // VHS tracking: per-line jitter, a rolling distortion band and head-switching noise at the bottom
+  // VHS tracking, kept gentle so edges never tear into zigzags during play: a faint per-line shimmer, a soft
+  // rolling band that only brightens (no sideways sawtooth), and head-switching noise in the bottom 1.5%
   float line = floor(uv.y * 240.0);
-  float jitter = (hash(line + floor(uTime * 30.0) * 13.0) - 0.5) * 0.0025 * uVhs;
+  float jitter = (hash(line + floor(uTime * 12.0) * 13.0) - 0.5) * 0.0006 * uVhs;
   float bandY = fract(uTime * 0.07);
   float band = exp(-pow((uv.y - bandY) * 38.0, 2.0)) * uVhs;
-  float headSwitch = smoothstep(0.035, 0.0, uv.y) * uVhs;
-  uv.x += jitter + band * 0.012 * sin(uv.y * 400.0 + uTime * 20.0) + headSwitch * (hash(line + uTime) - 0.5) * 0.06;
+  float headSwitch = smoothstep(0.015, 0.0, uv.y) * uVhs;
+  uv.x += jitter + band * 0.0015 + headSwitch * (hash(line + uTime) - 0.5) * 0.03;
   // jumpscare shock wave: radial refraction ring travelling outward
   vec2 dc = uv - 0.5;
   float r = length(dc);
