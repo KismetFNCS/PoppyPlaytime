@@ -1040,7 +1040,9 @@ const Game = {
       // the shelf, its front lip, two diagonal braces and the plates bolted to the wall
       const cx = M.wx + nx * M.depth / 2 + rx * 0.05, cz = M.wz + nz * M.depth / 2 + rz * 0.05;
       R.trs('box', MAT.steel, cx, y - 0.03, cz, ty, 0, 0, M.width, 0.06, M.depth);
-      R.trs('box', MAT.hazard, cx + nx * M.depth / 2, y - 0.01, cz + nz * M.depth / 2, ty, 0, 0, M.width, 0.1, 0.03, false);
+      R.trs('box', MAT.hazard, cx + nx * M.depth / 2, y - 0.03, cz + nz * M.depth / 2, ty, 0, 0, M.width, 0.07, 0.03, false);
+      // the VCR's riser box
+      R.trs('box', MAT.wood, M.vcr[0], y + M.riser / 2, M.vcr[2], ty, 0, 0, 0.62, M.riser, 0.5);
       for (const sd of [-1, 1]) {
         const ox = rx * sd * (M.width / 2 - 0.2), oz = rz * sd * (M.width / 2 - 0.2);
         V3.set(_g.p0, M.wx + ox + nx * 0.04, y - 0.8, M.wz + oz + nz * 0.04); V3.set(_g.p1, M.wx + ox + nx * M.depth * 0.85, y - 0.07, M.wz + oz + nz * M.depth * 0.85);
@@ -1060,7 +1062,7 @@ const Game = {
         const sc2 = R.trs('box', MAT.screen, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 0.01, false);
         if (sc2) { const n = 0.12 + 0.08 * noise1(t * 40 + x); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
       }
-      const vx = M.vcr[0], vz = M.vcr[2], tsy = y;
+      const vx = M.vcr[0], vz = M.vcr[2], tsy = M.vcr[1];
       if (Sculpt.ready('vcr')) { const v = R.trs('vcr', MAT.rubber, vx, tsy, vz, ty, 0, 0, 1.15, 1.15, 1.15); if (v) { v.tint[0] = v.tint[1] = v.tint[2] = 1.6; } }
       // the VCR's clock blinks 12:00 (green while a tape plays)
       const lx = vx + rx * 0.16 + nx * 0.2, lz = vz + rz * 0.16 + nz * 0.2;

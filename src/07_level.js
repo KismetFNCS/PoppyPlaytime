@@ -579,9 +579,11 @@ const Level = {
     // local frame on the wall: right = (cos yaw, -sin yaw), out = n
     const rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw);
     m.tv = [m.wx + m.nx * (0.62 * SC + 0.06) + rx * 0.42, m.y, m.wz + m.nz * (0.62 * SC + 0.06) + rz * 0.42];
-    m.vcr = [m.wx + m.nx * 0.4 - rx * (0.5 * SC + 0.32), m.y, m.wz + m.nz * 0.4 - rz * (0.5 * SC + 0.32)];
+    // the VCR sits up on a little riser at the front of the shelf, right beside the set, so you see the tape
+    m.riser = 0.26;
+    m.vcr = [m.wx + m.nx * 0.85 - rx * (0.5 * SC + 0.32), m.y + m.riser, m.wz + m.nz * 0.85 - rz * (0.5 * SC + 0.32)];
     m.depth = 1.0 * SC + 0.14; m.width = 1.0 * SC + 1.25;
-    V3.set(t.pos, m.vcr[0], m.y + 0.13, m.vcr[2]);
+    V3.set(t.pos, m.vcr[0], m.vcr[1] + 0.15, m.vcr[2]);
     if (t.light) V3.set(t.light.pos, m.vcr[0] + m.nx * 0.5, m.y + 0.6, m.vcr[2] + m.nz * 0.5);
     t.mount = m;
     return m;
