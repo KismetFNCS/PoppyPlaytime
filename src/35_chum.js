@@ -10,7 +10,7 @@ const CHUM_SPOT = { sector: 9, x: 11.4, z: -259.2, yaw: Math.PI / 2 };
 const CHUM_MEET = [
   ['THIMBLE', 'CHUMLEY! Oh, you big beautiful lump! Bud - this is Chumley. He doesn\'t talk. He never did.'],
   ['THIMBLE', 'But if anything big comes this way, get close to him. His belly opens up. Teeth all round, I know, I KNOW... but nothing gets you in there.'],
-  ['PIP', '(quietly) He is waving at you. I think. It is hard to tell with the arms.']
+  ['THIMBLE', '(quietly) He\'s waving at you. I think. It\'s hard to tell with the arms.']
 ];
 // the Epxirtype talking to Chumley while you hide inside him (it knows; it cannot get in)
 const CHUM_EPX = [

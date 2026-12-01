@@ -56,15 +56,15 @@ const COMPANION_LINES = {
 // arriving somewhere for the first time: the whole group talks it over (Lovey never speaks - the others speak
 // for her), Harlan cuts in over the PA, the Epxirtype hisses from the dark, Starby chirps
 const AREA_LINES = {
-  0: [['PIP', 'Beep! Intake lift. Hands on, scanner ahead. Blue scanner, blue hand - I don\'t make the rules!'],
+  0: [['THIMBLE', 'Intake lift. Scanner ahead - the blue scanner wants your blue hand. I don\'t make the rules!'],
     ['USHER', '(over the PA) Good morning, staff. Please keep your hands inside the lift until it has fully stopped. Ha.']],
   2: [['THIMBLE', 'The Pressure Gallery. We used to eat lunch on those pipes before the steam got angry.'],
-    ['PIP', 'Warning! Lint smog in the back corner. Mask on before you breathe that, partner.']],
+    ['THIMBLE', 'Lint smog in the back corner. Mask on before you breathe that, bud.']],
   3: [['THIMBLE', 'The Spool Foundry... this is where it was put together. I swore I\'d never set foot in here again.'],
     ['SPOOLWRIGHT', '(somewhere in the dark, very softly) Home again, home again. Do come closer.']],
   6: [['MARIGOLD', 'The station yard. The last place any of us saw daylight. It smells of rain and rust.'],
     ['THIMBLE', 'And look who left the lights on for us. Harlan never did pay the power bill on time.'],
-    ['PIP', 'Your hands are in the crate by the tracks! Go get them - I\'m lonely on this wrist!']],
+    ['THIMBLE', 'Your hands are in the crate by the tracks! Go get them - Starby looks lonely on that wrist.']],
   7: [['MARIGOLD', 'The fabrication line. Mind the belts - they still run, even with nothing on them.'],
     ['THIMBLE', 'Every toy in the catalogue went down this line once. Some of them went down it twice.']],
   8: [['MARIGOLD', 'The drainage catacombs. Everything the factory wanted to forget ran down into here.'],
@@ -80,7 +80,7 @@ const AREA_LINES = {
     ['MARIGOLD', 'Run the circuit past the pews. It powers the pad, lifts the bars, and - if we are lucky - fries its lamp.']],
   13: [['MARIGOLD', 'The Sunken Toybox. Lovey and I used to sort the plush down here before the pipes burst.'],
     ['THIMBLE', 'The Puffers float when they\'re calm. Don\'t rush them - they pop into rose gas, and that gas burns.'],
-    ['PIP', 'Leeches in the water! Stay on the blocks! A flare scares them off!']],
+    ['THIMBLE', 'Leeches in the water! Stay on the blocks - a flare scares them off!']],
   14: [['THIMBLE', 'The Ghost Line. The trains run with nobody aboard. Nobody living, anyway.'],
     ['MARIGOLD', 'The Conductors listen for footsteps. Walk softly near the tracks, and use the signal box if you must cross.']],
   15: [['MARIGOLD', 'The executive floor. I have not been up here since the day Harlan took Augustus\'s office.'],

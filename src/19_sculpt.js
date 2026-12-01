@@ -192,63 +192,64 @@ const SN_EDGES = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7,
 // LIFELINE glove (right hand; thumb on -x, fingers along +z, back of the hand +y). Surface material -1
 // means "use the per-draw material", so one mesh serves the teal and rose hands. grip 0 = open, 1 = fist.
 function sculptGlove(mirror, grip, steel) {
-  // chunky, padded work-glove proportions: a broad palm, thick segmented fingers with black rubber joints
-  // showing in the grooves between segments, and dark rubber fingertip caps (no brass anywhere)
-  const G = -1, B = MAT.rubber, st = [], n = [
-    { t: 'box', c: [0, 0, 0], h: [0.062, 0.027, 0.06], rr: 0.024, m: G, n: [0.0012, 110] },
-    { t: 'ell', c: [0, 0.016, -0.01], r: [0.058, 0.02, 0.05], m: G, k: 0.022 },
-    { t: 'cap', a: [-0.05, 0.01, 0.058], b: [0.052, 0.01, 0.056], r: 0.023, m: G, k: 0.016 },
-    { t: 'cap', a: [0, 0.027, -0.07], b: [0, 0.027, 0.0], r: 0.004, op: 's', sm: B },
-    { t: 'cyl', c: [0, 0, -0.09], r: 0.052, h: 0.04, rr: 0.014, rot: [0, Math.PI / 2, 0], m: G, k: 0.022 },
-    { t: 'tor', c: [0, 0, -0.112], R: 0.052, r: 0.01, rot: [0, Math.PI / 2, 0], m: B, k: 0.004 },
-    { t: 'tor', c: [0, 0, -0.068], R: 0.053, r: 0.008, rot: [0, Math.PI / 2, 0], m: B, k: 0.004 }
+  // a rigid mechanical toy hand: a flat, thick palm plate with softly rounded edges and a slightly flared,
+  // rounded wrist end; four fingers of chunky block segments with dark hinge gaps between them (a steel pin
+  // end shows on each side of every hinge); a two-segment thumb; a round cable port on the back by the wrist
+  // and two screws at the wrist corners. (x across the hand, y out of the back, z toward the fingers; the
+  // back of the plate sits at about y 0.038 so the per-hand fittings sit on it)
+  const G = -1, B = MAT.rubber, S = MAT.steel, st = [], n = [
+    { t: 'box', c: [0, 0.012, -0.004], h: [0.068, 0.026, 0.074], rr: 0.017, m: G },
+    { t: 'box', c: [0, 0.01, -0.09], h: [0.054, 0.026, 0.024], rr: 0.018, m: G, k: 0.02 },
+    // a round wrist cuff, the same size as the launcher pipe it plugs into
+    { t: 'cyl', c: [0, 0.008, -0.12], r: 0.043, h: 0.022, rr: 0.01, rot: [0, Math.PI / 2, 0], m: G, k: 0.018 },
+    // the knuckle ridge across the top of the palm
+    { t: 'cap', a: [-0.052, 0.012, 0.066], b: [0.052, 0.012, 0.066], r: 0.02, m: G, k: 0.012 },
+    // the cable port on the back by the wrist: a raised ring with a dark socket
+    { t: 'tor', c: [0, 0.039, -0.082], R: 0.012, r: 0.0042, m: G, k: 0.003 },
+    { t: 'cyl', c: [0, 0.04, -0.082], r: 0.0085, h: 0.008, op: 's', k: 0.001, sm: B }
   ];
+  // screws at the two wrist corners (steel)
+  for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.042, 0.035, -0.096], r: 0.0048, m: S, k: 0.001 });
+  // a finger segment: a rounded block from a to b, oriented by the finger's splay and curl
+  const seg = (a, b, w, t, rr, yaw, pitch) => {
+    const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
+    n.push({ t: 'box', c, h: [w / 2, t / 2, L / 2], rr, rot: [yaw, pitch, 0], m: G });
+  };
+  // a hinge: a dark pin across the gap, with a steel pin end on each side
+  const hinge = (p, w, yaw, pitch) => {
+    n.push({ t: 'cyl', c: p, r: 0.0068, h: w * 0.42, rot: [yaw, pitch, Math.PI / 2], m: B });
+    const cx = Math.cos(yaw) * w * 0.5, cz = -Math.sin(yaw) * w * 0.5;
+    for (const sd of [-1, 1]) st.push({ t: 'cyl', c: [p[0] + sd * cx, p[1], p[2] + sd * cz], r: 0.0052, h: 0.0022, rot: [yaw, pitch, Math.PI / 2], m: S });
+  };
   for (let i = 0; i < 4; i++) {
-    const L = HAND_FINGERS[i];
-    let x = (-0.046 + i * 0.0305) * mirror, y = 0.006, z = 0.066, ang = 0;
-    const splay = (i - 1.5) * 0.09 * (1 - grip) * mirror;
+    // wide, flat block fingers that fill the width of the palm, with only a hairline between them
+    const L = HAND_FINGERS[i], w = 0.0325 - (i === 3 ? 0.003 : 0), th = 0.031 - (i === 3 ? 0.002 : 0);
+    let x = (-0.0515 + i * 0.0343) * mirror, y = 0.012, z = 0.074, ang = 0;
+    const yaw = (i - 1.5) * 0.08 * (1 - grip) * mirror;
     for (let j = 0; j < 3; j++) {
       ang += grip * (j === 0 ? 1.1 : 1.25);
-      const len = L[j] * 1.12, r = 0.0198 - j * 0.0012;
-      const dx = Math.sin(splay) * Math.cos(ang), dy = -Math.sin(ang), dz = Math.cos(splay) * Math.cos(ang);
-      const nx = x + dx * len, ny = y + dy * len, nz = z + dz * len, g = 0.0045;
-      // the black rubber joint fills the knuckle; the padded segment stops short of it so a dark groove rings
-      // each knuckle (one signed-distance field, so nothing can flicker through)
-      n.push({ t: 'sph', c: [x, y, z], r: r - 0.0015, m: B });
-      n.push({ t: 'cap', a: [x + dx * g, y + dy * g, z + dz * g], b: [nx - dx * g, ny - dy * g, nz - dz * g], r: r, m: G });
-      // a dark steel tendon rod standing clear of the back of the segment (separate mesh)
-      const uy = Math.cos(ang), uz = Math.sin(ang), o = r + 0.0065;
-      st.push({ t: 'cap', a: [x, y + uy * o, z + uz * o], b: [nx, ny + uy * o, nz + uz * o], r: 0.0042, m: MAT.steel, k: 0.002 });
-      st.push({ t: 'sph', c: [x, y + uy * o, z + uz * o], r: 0.0065, m: B, k: 0.002 });
-      st.push({ t: 'cap', a: [x, y + uy * (r - 0.002), z + uz * (r - 0.002)], b: [x, y + uy * o, z + uz * o], r: 0.003, m: B, k: 0.002 });
-      x = nx; y = ny; z = nz;
+      const len = L[j] * 1.32, gap = 0.007;
+      const dx = Math.sin(yaw) * Math.cos(ang), dy = -Math.sin(ang), dz = Math.cos(yaw) * Math.cos(ang);
+      hinge([x, y, z], w, yaw, ang - (j === 0 ? grip * 0.55 : grip * 0.62));
+      const a = [x + dx * gap, y + dy * gap, z + dz * gap], b = [x + dx * len, y + dy * len, z + dz * len];
+      seg(a, b, w * (1 - j * 0.03), th * (1 - j * 0.04), j === 2 ? 0.0095 : 0.0065, yaw, ang);
+      x = b[0]; y = b[1]; z = b[2];
     }
-    // dark rubber fingertip cap
-    n.push({ t: 'sph', c: [x, y, z], r: 0.0172, m: B, k: 0.004 });
   }
-  // thick thumb: swings from the side toward the palm as the grip closes, with its own black joint and tip
-  const tx0 = -0.06 * mirror, tdx = (-0.72 + grip * 0.55) * mirror, tdz = 0.62 + grip * 0.1, tdy = -0.1 - grip * 0.45;
-  const tl = Math.hypot(tdx, tdy, tdz);
-  let ax = tx0, ay = -0.004, az = 0.0;
+  // the thumb: two blocks swinging from the side of the palm toward it as the grip closes
+  const tdx = (-0.72 + grip * 0.55) * mirror, tdz = 0.62 + grip * 0.1, tdy = -0.1 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
+  let ax = -0.052 * mirror, ay = 0.008, az = -0.018;
   for (let j = 0; j < 2; j++) {
-    const len = j === 0 ? 0.046 : 0.038, r = 0.022 - j * 0.0015;
-    const bx = ax + tdx / tl * len + (j ? grip * 0.02 * mirror : 0), by = ay + tdy / tl * len, bz = az + tdz / tl * len;
-    const ux = (bx - ax) / len, uy = (by - ay) / len, uz = (bz - az) / len, g = 0.005;
-    if (j) n.push({ t: 'sph', c: [ax, ay, az], r: r - 0.0015, m: B });
-    n.push({ t: 'cap', a: [ax + ux * g * j, ay + uy * g * j, az + uz * g * j], b: [bx - ux * g, by - uy * g, bz - uz * g], r: r, m: G, k: j ? 0 : 0.014 });
-    ax = bx; ay = by; az = bz;
+    const len = j === 0 ? 0.062 : 0.045, ux = tdx / tl, uy = tdy / tl, uz = tdz / tl;
+    const yaw = Math.atan2(ux, uz), pitch = Math.asin(-uy), gap = j ? 0.0075 : 0;
+    if (j) hinge([ax, ay, az], 0.03, yaw, pitch);
+    const a = [ax + ux * gap, ay + uy * gap, az + uz * gap], b = [ax + ux * len + (j ? grip * 0.02 * mirror : 0), ay + uy * len, az + uz * len];
+    seg(a, b, 0.034, 0.032, j ? 0.0095 : 0.0075, yaw, pitch);
+    if (!j) n[n.length - 1].k = 0.022;
+    ax = b[0]; ay = b[1]; az = b[2];
   }
-  n.push({ t: 'sph', c: [ax, ay, az], r: 0.0185, m: B, k: 0.004 });
-  // a dark back plate with black bolts, and twin black wrist pistons
-  n.push({ t: 'box', c: [0, 0.037, 0.0], h: [0.04, 0.006, 0.04], rr: 0.006, m: G, k: 0.008 });
-  for (const sx of [-1, 1]) for (const sz of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.031, 0.043, sz * 0.031], r: 0.006, m: MAT.steel, k: 0.002 });
-  for (const sx of [-1, 1]) {
-    n.push({ t: 'cap', a: [sx * 0.05, 0.036, -0.12], b: [sx * 0.044, 0.036, -0.04], r: 0.009, m: MAT.steel, k: 0.006 });
-    n.push({ t: 'cap', a: [sx * 0.05, 0.036, -0.12], b: [sx * 0.05, 0.036, -0.08], r: 0.013, m: B, k: 0.006 });
-  }
-  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.055, Math.sin(a) * 0.055, -0.09], r: 0.0075, m: B, k: 0.003 }); }
-  if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.14], [0.18, 0.09, 0.25], 84);
-  return SDF.mesh(n, [-0.18, -0.15, -0.14], [0.18, 0.09, 0.25], 88);
+  if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
+  return SDF.mesh(n, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
 }
 
 // FLARE hand: a "finger gun". The index and middle fingers are fused into a double flare barrel pointing
@@ -260,15 +261,22 @@ function sculptGlove(mirror, grip, steel) {
 function sculptFlareGun(mirror) {
   const G = -1, K = MAT.rubber, S = MAT.steel, X = Math.PI / 2, m = mirror, n = [
     // the hand: a chunky rounded block, palm facing in, back of the hand facing out
-    { t: 'box', c: [0, -0.005, -0.012], h: [0.046, 0.066, 0.07], rr: 0.032, m: G, n: [0.0012, 90] },
-    { t: 'ell', c: [m * 0.012, 0.02, -0.03], r: [0.045, 0.06, 0.06], m: G, k: 0.03 },
+    { t: 'box', c: [0, -0.005, -0.012], h: [0.046, 0.066, 0.07], rr: 0.024, m: G, n: [0.0009, 90] },
+    { t: 'ell', c: [m * 0.012, 0.02, -0.03], r: [0.045, 0.06, 0.06], m: G, k: 0.018 },
     // wrist: a short cuff stepping down to the round cable socket at the back
     { t: 'cyl', c: [0, -0.012, -0.095], r: 0.047, h: 0.03, rr: 0.012, rot: [0, X, 0], m: G, k: 0.02 },
     { t: 'cyl', c: [0, -0.012, -0.128], r: 0.036, h: 0.012, rr: 0.006, rot: [0, X, 0], m: G, k: 0.008 },
     { t: 'tor', c: [0, -0.012, -0.14], R: 0.022, r: 0.006, rot: [0, X, 0], m: G, k: 0.003 },
     { t: 'cyl', c: [0, -0.012, -0.142], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
     // ONE fat barrel over the index finger: a step at the knuckle, two grooves and a hollow muzzle
-    { t: 'cyl', c: [0, 0.028, 0.1], r: 0.036, h: 0.11, rr: 0.009, rot: [0, X, 0], m: G, k: 0.016 },
+    { t: 'cyl', c: [0, 0.028, 0.1], r: 0.036, h: 0.11, rr: 0.006, rot: [0, X, 0], m: G, k: 0.01 },
+    // a flat sighting rail along the top of the barrel with a front post and a notched rear sight
+    { t: 'box', c: [0, 0.064, 0.105], h: [0.011, 0.006, 0.095], rr: 0.003, m: G, k: 0.006 },
+    { t: 'box', c: [0, 0.073, 0.19], h: [0.004, 0.006, 0.006], rr: 0.002, m: G, k: 0.002 },
+    { t: 'box', c: [0, 0.073, 0.02], h: [0.011, 0.006, 0.005], rr: 0.002, m: G, k: 0.002 },
+    { t: 'box', c: [0, 0.078, 0.02], h: [0.003, 0.004, 0.007], op: 's', sm: K },
+    // a raised lip round the muzzle
+    { t: 'tor', c: [0, 0.028, 0.208], R: 0.031, r: 0.0055, rot: [0, X, 0], m: G, k: 0.003 },
     { t: 'cyl', c: [0, 0.028, 0.008], r: 0.04, h: 0.022, rr: 0.009, rot: [0, X, 0], m: G, k: 0.012 },
     { t: 'tor', c: [0, 0.028, 0.17], R: 0.036, r: 0.0035, rot: [0, X, 0], op: 's', sm: K },
     { t: 'tor', c: [0, 0.028, 0.055], R: 0.036, r: 0.0028, rot: [0, X, 0], op: 's', sm: K },
@@ -519,6 +527,35 @@ function plushShark(n, c, r, yaw) {
   for (const sx of [-1, 1]) n.push({ t: 'sph', c: at(sx * r * 0.55, r * 0.15, -r * 0.75), r: r * 0.1, m: MAT.screen });
 }
 
+// STARBY's casing: one chunky moulded-plastic star (a rounded disc with the five notches carved out, so the
+// edges stay soft and the faces flat), a round well in the front for the screen with a thick dark bezel, a
+// mounting boss on the back. Front is +z, the top point is +y. (Buttons, antenna, speaker dots and the screen
+// itself are drawn live on top.)
+function sculptStarbyCase() {
+  const Y = -1, D = MAT.rubber, X = Math.PI / 2;
+  const RT = 0.104, RI = 0.049, RO = 0.091, T = 0.017;   // tip line, inner corner and rim radii; half thickness
+  const n = [{ t: 'cyl', c: [0, 0, 0], r: RO, h: T, rr: 0.0095, rot: [0, X, 0], m: Y }];
+  // carve each notch with two blocks laid along its two edges (a notch is wider than a right angle, so a block
+  // on one edge never reaches the next point)
+  const P = k => { const a = Math.PI / 2 + k * Math.PI * 2 / 5; return [Math.cos(a) * RT, Math.sin(a) * RT]; };
+  for (let k = 0; k < 5; k++) {
+    const a = Math.PI / 2 + (k + 0.5) * Math.PI * 2 / 5, v = [Math.cos(a) * RI, Math.sin(a) * RI];
+    const t0 = P(k), t1 = P(k + 1);
+    for (const [ta, tb] of [[t0, t1], [t1, t0]]) {
+      let ex = ta[0] - v[0], ey = ta[1] - v[1]; const el = Math.hypot(ex, ey); ex /= el; ey /= el;
+      let px = -ey, py = ex; if (px * (tb[0] - v[0]) + py * (tb[1] - v[1]) < 0) { px = -px; py = -py; }
+      const L = 0.1, W = 0.06;
+      n.push({ t: 'box', c: [v[0] + ex * L / 2 + px * W / 2, v[1] + ey * L / 2 + py * W / 2, 0], h: [L / 2, W / 2, 0.05], rot: [0, 0, Math.atan2(ey, ex)], op: 's', k: 0.006, sm: Y });
+    }
+  }
+  // the screen well and its raised dark bezel
+  n.push({ t: 'cyl', c: [0, -0.002, T], r: 0.037, h: 0.0045, rot: [0, X, 0], op: 's', k: 0.002, sm: D });
+  n.push({ t: 'tor', c: [0, -0.002, T - 0.0005], R: 0.0405, r: 0.0046, rot: [0, X, 0], m: D, k: 0.002 });
+  // the mounting boss on the back
+  n.push({ t: 'cyl', c: [0, -0.004, -T], r: 0.028, h: 0.006, rr: 0.002, rot: [0, X, 0], m: Y, k: 0.004 });
+  return SDF.mesh(n, [-0.1, -0.1, -0.03], [0.1, 0.1, 0.03], 88);
+}
+
 // ---------- character models ----------
 const SCULPTS = {
   glove_R_open: () => sculptGlove(1, 0.04),
@@ -530,6 +567,7 @@ const SCULPTS = {
   glove_L_open_st: () => sculptGlove(-1, 0.04, true),
   glove_L_grip_st: () => sculptGlove(-1, 0.95, true),
   flare_gun: () => sculptFlareGun(-1),
+  starby_case: () => sculptStarbyCase(),
   // the Epxirtype's hand: a grimy, shield-shaped steel back plate pointed toward the wrist, with bolts, wire
   // slots and a knuckle bar across the front that the finger rods hinge from (x lateral, y back, z to fingers)
   sp_palm: () => {
@@ -913,16 +951,18 @@ const SCULPTS = {
       { t: 'sph', c: [0.05, 0.013, -0.125], r: 0.035, op: 's', k: 0.008, sm: D },
       { t: 'ell', c: [0, -0.072, -0.126], r: [0.026, 0.012, 0.02], op: 's', k: 0.004, sm: D },
       // shattered left cheek and temple: a jagged hole into the hollow head
-      { t: 'box', c: [-0.1, 0.03, -0.09], h: [0.06, 0.08, 0.06], rot: [0.4, 0.5, 0.7], op: 's', k: 0.003, sm: D, n: [0.02, 55] },
+      { t: 'box', c: [-0.11, 0.04, -0.075], h: [0.04, 0.05, 0.04], rot: [0.4, 0.5, 0.7], op: 's', k: 0.002, sm: D, n: [0.012, 70] },
       { t: 'ell', c: [0, 0, 0], r: [0.125, 0.14, 0.12], op: 's', k: 0.0, sm: D }
     ];
     // crack lines radiating from the hole
     const cr = [[-0.06, 0.09, -0.12, 0.02, 0.13, -0.11], [-0.04, -0.02, -0.13, 0.03, -0.09, -0.12], [-0.07, 0.11, -0.1, -0.03, 0.15, -0.03], [-0.02, 0.04, -0.14, 0.05, 0.08, -0.13]];
-    for (const c of cr) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.004, op: 's', sm: D, n: [0.003, 120] });
+    for (const c of cr) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.0026, op: 's', sm: D, n: [0.0015, 140] });
     // matted clumps of hair hanging down the back and over the right side of the face
     // pink painted lipstick on a small porcelain mouth: a cupid's-bow upper lip and a fuller lower lip
-    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.012, -0.064, -0.131], r: [0.02, 0.0095, 0.012], rot: [0, 0, sx * -0.25], m: MAT.handRose, k: 0.004 });
-    n.push({ t: 'ell', c: [0, -0.081, -0.129], r: [0.029, 0.013, 0.013], m: MAT.handRose, k: 0.004 });
+    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.01, -0.066, -0.132], r: [0.015, 0.0065, 0.008], rot: [0, 0, sx * -0.3], m: MAT.lining, k: 0.002 });
+    n.push({ t: 'ell', c: [0, -0.079, -0.131], r: [0.021, 0.0085, 0.009], m: MAT.lining, k: 0.002 });
+    // the parting between her lips
+    n.push({ t: 'cap', a: [-0.019, -0.0725, -0.142], b: [0.019, -0.0725, -0.142], r: 0.0022, op: 's', sm: D });
     // rose-red rouge painted on both cheeks
     for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.078, -0.042, -0.122], r: [0.03, 0.021, 0.008], rot: [sx * 0.55, 0, 0], m: MAT.lining, k: 0.006, n: [0.0015, 90] });
     // porcelain ears; the left one has a chip knocked out of its rim
@@ -941,14 +981,14 @@ const SCULPTS = {
     const WEB = [[0.0, 0.13, -0.09, -0.06, 0.04, -0.135], [-0.02, 0.07, -0.13, -0.09, 0.08, -0.11], [-0.03, -0.01, -0.14, -0.1, -0.06, -0.11], [0.0, -0.04, -0.14, -0.05, -0.11, -0.12],
       [-0.06, 0.04, -0.13, -0.12, 0.0, -0.08], [-0.05, 0.11, -0.1, -0.11, 0.1, -0.06], [0.02, 0.03, -0.14, 0.0, -0.09, -0.13], [-0.08, -0.03, -0.12, -0.12, -0.08, -0.07],
       [0.03, 0.1, -0.12, 0.06, 0.15, -0.07], [0.01, -0.1, -0.12, -0.06, -0.13, -0.09]];
-    for (const c of WEB) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.0026, op: 's', sm: MAT.lining, n: [0.003, 130] });
+    for (const c of WEB) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.0018, op: 's', sm: MAT.lining, n: [0.0012, 150] });
     // mirror the whole sculpt so the damage sits on her right side (+x)
     for (const k of n) {
       for (const f of ['c', 'a', 'b']) if (k[f]) k[f] = [-k[f][0], k[f][1], k[f][2]];
       if (k.rot) k.rot = [k.rot[0], -k.rot[1], -k.rot[2]];
     }
     // a bigger, deeper break into the right temple
-    n.push({ t: 'ell', c: [0.11, 0.05, -0.05], r: [0.05, 0.07, 0.07], op: 's', k: 0.004, sm: D, n: [0.02, 60] });
+    n.push({ t: 'ell', c: [0.12, 0.06, -0.04], r: [0.035, 0.05, 0.05], op: 's', k: 0.003, sm: D, n: [0.012, 70] });
     // a faded teal ribbon bow on the left side of her hair, thin painted brows and lashes
     n.push({ t: 'ell', c: [-0.1, 0.16, -0.02], r: [0.05, 0.03, 0.02], rot: [0, 0.3, 0.5], m: MAT.handTeal, k: 0.006 });
     n.push({ t: 'ell', c: [-0.15, 0.12, 0.0], r: [0.05, 0.03, 0.02], rot: [0, 0.6, -0.4], m: MAT.handTeal, k: 0.006 });
@@ -957,7 +997,7 @@ const SCULPTS = {
       n.push({ t: 'cap', a: [sx * 0.025, 0.065, -0.135], b: [sx * 0.075, 0.07, -0.125], r: 0.004, m: D });
       for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * (0.03 + k * 0.017), 0.046, -0.142], b: [sx * (0.032 + k * 0.019), 0.056, -0.149], r: 0.0025, m: D });
     }
-    return SDF.mesh(n, [-0.24, -0.26, -0.22], [0.24, 0.22, 0.24], 84);
+    return SDF.mesh(n, [-0.24, -0.26, -0.22], [0.24, 0.22, 0.24], 110);
   },
   // her navy hooded cloak (Deep Works only): a deep hood with a pointed back and a dark lining, its brim folded
   // forward (origin at the head's centre, face toward -z)...
@@ -977,20 +1017,31 @@ const SCULPTS = {
   // and the cloak itself: a high collar, a shoulder cape falling past her knees in soft vertical folds, open down
   // the front in a widening V over her dress, pewter buttons down both edges and a ragged hem (origin at her seat)
   mg_cape: () => {
-    const NB = -1, P = MAT.steel, n = [
-      { t: 'cap', a: [0, 0.6, 0.03], b: [0, 0.05, 0.04], r: 0.11, r2: 0.31, m: NB, n: [0.006, 26] },
-      { t: 'cap', a: [0, 0.64, 0.03], b: [0, 0.02, 0.04], r: 0.092, r2: 0.29, op: 's', k: 0.004, sm: MAT.canvas },
-      { t: 'tor', c: [0, 0.56, 0.03], R: 0.1, r: 0.03, m: NB, k: 0.02 },
-      { t: 'box', c: [0, -0.05, 0], h: [0.5, 0.06, 0.5], op: 's', sm: NB }
-    ];
-    // the front opening: two slanted cuts meeting at the collar, so the V widens toward the hem
-    for (const sx of [-1, 1]) n.push({ t: 'box', c: [sx * 0.1, 0.2, -0.28], h: [0.1, 0.42, 0.2], rot: [0, 0, sx * 0.3], op: 's', k: 0.015, sm: MAT.canvas });
-    // vertical folds round the back and sides
-    for (let k = 0; k < 11; k++) { const a = Math.PI * 0.3 + k / 10 * Math.PI * 1.4; n.push({ t: 'cap', a: [Math.cos(a) * 0.115, 0.5, 0.03 + Math.sin(a) * 0.115], b: [Math.cos(a) * 0.295, 0.08, 0.04 + Math.sin(a) * 0.295], r: 0.008, r2: 0.016, m: NB, k: 0.03, n: [0.003, 40] }); }
-    // a ragged hem
-    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.31, 0.05, 0.04 + Math.sin(a) * 0.31], r: 0.035 + (k % 3) * 0.008, op: 's', k: 0.01, sm: NB }); }
-    for (const sx of [-1, 1]) for (let i = 0; i < 6; i++) { const y = 0.5 - i * 0.075, rr = 0.11 + (0.6 - y) / 0.55 * 0.2, xo = sx * (0.05 + (0.55 - y) * 0.32); n.push({ t: 'sph', c: [xo, y, 0.03 - Math.sqrt(Math.max(0.0001, rr * rr - xo * xo)) * 0.98], r: 0.011, m: P, k: 0.002 }); }
-    return SDF.mesh(n, [-0.37, 0.0, -0.37], [0.37, 0.7, 0.37], 70);
+    // one continuous bell of heavy cloth, wide enough to clear her dress all the way down (nothing pokes
+    // through), open down the front in a V that widens toward the hem; folds are ridges laid ON the shell
+    const NB = -1, P = MAT.steel, IN = MAT.canvas, n = [];
+    const rOut = y => 0.125 + (0.6 - y) / 0.58 * 0.235, rIn = y => rOut(y) - 0.022;   // radius at height y
+    n.push({ t: 'cap', a: [0, 0.6, 0.03], b: [0, 0.02, 0.04], r: rOut(0.6), r2: rOut(0.02), m: NB, n: [0.004, 26] });
+    n.push({ t: 'cap', a: [0, 0.64, 0.03], b: [0, -0.02, 0.04], r: rIn(0.64), r2: rIn(-0.02), op: 's', k: 0.004, sm: IN });
+    n.push({ t: 'tor', c: [0, 0.57, 0.03], R: 0.112, r: 0.032, m: NB, k: 0.02 });
+    n.push({ t: 'box', c: [0, -0.06, 0], h: [0.6, 0.07, 0.6], op: 's', sm: NB });
+    // the front: closed, with only a narrow buttoned gap down the middle (barely wider at the hem)
+    n.push({ t: 'cap', a: [0, 0.5, 0.03 - rOut(0.5)], b: [0, 0.0, 0.04 - rOut(0.0)], r: 0.008, r2: 0.022, op: 's', k: 0.004, sm: IN });
+    // soft vertical folds round the sides and back, half sunk into the shell (none across the opening)
+    for (let k = 0; k < 13; k++) {
+      const a = Math.PI * 1.5 + 0.3 + k / 12 * (Math.PI * 2 - 0.6);
+      const top = 0.5, bot = 0.06, rt = rOut(top) - 0.006, rb = rOut(bot) - 0.008;
+      n.push({ t: 'cap', a: [Math.cos(a) * rt, top, 0.03 + Math.sin(a) * rt], b: [Math.cos(a) * rb, bot, 0.04 + Math.sin(a) * rb], r: 0.01, r2: 0.022, m: NB, k: 0.025, n: [0.002, 40] });
+    }
+    // a frayed hem: shallow bites out of the bottom edge
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, rr = rOut(0.02); n.push({ t: 'sph', c: [Math.cos(a) * rr, 0.02, 0.04 + Math.sin(a) * rr], r: 0.026 + (k % 3) * 0.008, op: 's', k: 0.008, sm: NB }); }
+    // pewter buttons down both edges of the opening
+    for (const sx of [-1, 1]) for (let i = 0; i < 7; i++) {
+      const y = 0.52 - i * 0.07, half = 0.008 + (0.5 - y) / 0.5 * 0.014 + 0.013, ro = rOut(y);
+      const x = sx * Math.min(half, ro * 0.9), z = 0.035 - Math.sqrt(Math.max(0.0001, ro * ro - x * x));
+      n.push({ t: 'sph', c: [x, y, z], r: 0.011, m: P, k: 0.002 });
+    }
+    return SDF.mesh(n, [-0.42, -0.02, -0.42], [0.42, 0.7, 0.42], 74);
   },
   // Mister Thimble (ally): soft, round, well-loved plush bear in auburn/chestnut fur, a slate vest with
   // brass buttons, a pale belly, sewn-on patches and cross-stitched seams, chubby legs and bean-toed feet

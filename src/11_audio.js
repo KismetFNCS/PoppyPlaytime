@@ -987,6 +987,14 @@ const SFX = {
     Audio.noise(t, 0.03, 0.15, 3000, 'highpass', out);
   },
   pipChirp(t) { Audio.tone(t, 'square', 1180, 1560, 0.05, 0.05, Audio.buses.ui); Audio.tone(t + 0.06, 'square', 1560, 1320, 0.05, 0.04, Audio.buses.ui); },
+  // STARBY never speaks: he whirrs his little servos, clicks his relays and beeps how he feels
+  pipWhir(t) { const o = Audio.buses.ui; Audio.tone(t, 'sawtooth', 220, 340, 0.18, 0.025, o, 0.05); Audio.noise(t, 0.16, 0.03, 1800, 'bandpass', o, 3); Audio.tone(t + 0.19, 'square', 2400, 2400, 0.012, 0.03, o); },
+  pipHappy(t) { const o = Audio.buses.ui; for (let k = 0; k < 3; k++) Audio.tone(t + k * 0.07, 'square', 900 + k * 260, 1150 + k * 300, 0.05, 0.045, o); Audio.tone(t + 0.24, 'triangle', 1700, 2100, 0.08, 0.04, o); },
+  pipSad(t) { const o = Audio.buses.ui; Audio.tone(t, 'triangle', 880, 420, 0.55, 0.05, o, 0.25); Audio.tone(t + 0.05, 'sine', 660, 300, 0.6, 0.03, o, 0.3); Audio.noise(t + 0.5, 0.12, 0.02, 900, 'lowpass', o); },
+  pipInsulted(t) { const o = Audio.buses.ui; Audio.tone(t, 'square', 700, 640, 0.14, 0.04, o); Audio.tone(t + 0.16, 'square', 600, 520, 0.14, 0.04, o); Audio.tone(t + 0.32, 'triangle', 520, 240, 0.6, 0.05, o, 0.35); Audio.noise(t + 0.3, 0.3, 0.025, 2400, 'bandpass', o, 2); },
+  pipAngry(t) { const o = Audio.buses.ui; for (let k = 0; k < 4; k++) Audio.tone(t + k * 0.06, 'square', 190, 170, 0.05, 0.05, o); Audio.noise(t, 0.26, 0.04, 3200, 'highpass', o); },
+  pipScared(t) { const o = Audio.buses.ui; for (let k = 0; k < 5; k++) Audio.tone(t + k * 0.045 + (k % 2) * 0.01, 'square', 1500 + (k % 2) * 400, 1500 + (k % 2) * 400, 0.025, 0.035, o); },
+  pipCurious(t) { const o = Audio.buses.ui; Audio.tone(t, 'square', 700, 1500, 0.16, 0.04, o); Audio.tone(t + 0.2, 'square', 1500, 1500, 0.03, 0.03, o); },
   tapeGlitch(t) { Audio.noise(t, 0.12, 0.2, 2500, 'bandpass', Audio.buses.voice, 0.8); }
 };
 // Minimum re-trigger interval per sound (seconds) to avoid voice pile-ups.

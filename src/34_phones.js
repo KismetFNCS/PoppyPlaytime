@@ -46,7 +46,7 @@ const PHONE_CALLS = {
     ['SPOOLWRIGHT', '(in Posie\'s voice) Rich? Rich, it\'s me. I\'m hurt. I\'m in the foundry. Please come quickly.'],
     ['SPOOLWRIGHT', '(the voice slips and deepens) ...She sounds like that when she is frightened. I listened very carefully.'],
     ['SPOOLWRIGHT', '(in Mr. Morsel\'s voice) Bud? Don\'t go in there, Bud! (then its own) ...Too late.'],
-    ['PIP', 'That wasn\'t them. That was IT. It can copy anyone it has ever heard.']
+    ['THIMBLE', 'That wasn\'t them. That was IT. It can copy anyone it has ever heard.']
   ],
   safety: [
     ['STAFF', '(a recorded safety message) Attention, Fabrication Line staff. The end stampers do not stop for limbs.'],
@@ -91,6 +91,7 @@ const Phones = {
       this.target = p;
       if (use) {
         p.answered = true; sfx('phonePickup', p.pos);
+        if (p.call === 'records') Game.revealName('phone');
         for (const [sp, line] of PHONE_CALLS[p.call]) Dialogue.say(sp, line);
       }
     }

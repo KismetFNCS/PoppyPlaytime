@@ -209,25 +209,25 @@ const HandVaults = {
     if (st === 1 && !owned('THUMPER') && (b[2] < -12.4 || Math.hypot(b[0] - HOIST.x, b[2] - HOIST.z) < 9)) say('THUMPER', [
       ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a THUMPER hand in it. Brass knuckles. Hits like a dropped piano.'],
       ['THIMBLE', 'The brake\'s spring-loaded. Two levers on the back of that fence - both down at the same time, one in each hand. Hold \'em and haul.'],
-      ['PIP', 'Blue hand on one, red hand on the other, then pull down! I believe in you!']]);
+      ['THIMBLE', 'Blue hand on one, red hand on the other, then pull down! I believe in you!']]);
     if (st === 2 && !owned('LANTERN') && b[2] < -26) say('LANTERN', [
       ['MARIGOLD', 'That case on the plinth holds a LANTERN hand. Wax-sealed. The curators only ever opened it when all three gallery lamps were burning.'],
       ['THIMBLE', 'Three old gas lamps, and you\'ve got a hand that shoots fire. Light \'em fast, Bud - down here they don\'t burn for long.'],
-      ['PIP', 'One by the steam, one in the smog, one way up high. Hot hot hot!']]);
+      ['THIMBLE', 'One by the steam, one in the smog, one way up high. Hot hot hot!']]);
     if (st === 3 && !owned('STITCHER') && Math.hypot(b[0] - 0.8, b[2] - SAFE.z) < 4.2) {
       say('STITCHER', [
         ['THIMBLE', '(whispering) That safe... the STITCHER\'s in there. Blue hand turns a dial up, red hand turns it down. Four numbers.'],
         ['THIMBLE', '(whispering) And keep your eyes front, Bud. The safe faces the dark. It only moves when you look away.']]);
-      if (!this.codeKnown()) say('STITCHERcode', [['PIP', '(tiny voice) The fella who ran this floor wrote his numbers in glow-ink. Blacklight on [B] - try the gallery walls!']]);
+      if (!this.codeKnown()) say('STITCHERcode', [['THIMBLE', 'The fella who ran this floor wrote his numbers in glow-ink. Turn Starby\'s blacklight on [B] - try the gallery walls!']]);
     }
     if (st === 2 && this.codeKnown()) say('code', [
-      ['PIP', 'Glow-ink! FOUNDRY SAFE... one, zero, zero, six!'],
+      ['THIMBLE', 'Glow-ink! FOUNDRY SAFE... one, zero, zero, six!'],
       ['MARIGOLD', 'One thousand and six. That was its number, before it had a name. Experiment 1006.']]);
     if (st === 7 && !Lovey.found && Math.hypot(b[0] - STAB_SITE[0], b[2] - STAB_SITE[1]) < 3.2) say('stab', [
       ['MARIGOLD', 'I remember... Lovey was here. She was with Hugsley when the Epxirtype stabbed her.'],
       ['MARIGOLD', 'Why did it do this...? She just wanted to be reunited with him...'],
       ['THIMBLE', 'Hugsley. Big blue fella, arms like ladders, hugs like a bear trap. Nobody\'s seen him since that night, Bud.'],
-      ['PIP', 'Beep... there\'s blood on the floor. A lot of it. And it goes that way, into the dark.'],
+      ['THIMBLE', '...There\'s blood on the floor. A lot of it. And it goes that way, into the dark.'],
       ['MARIGOLD', 'Then she got up and walked away from here. She could still be alive. Follow it - quietly. If she is hiding, she is frightened.']]);
   },
   codeKnown() { const i = UV_SECRETS.findIndex(s => s.lines[0] === 'FOUNDRY SAFE:'); return i >= 0 && !!Gear.secretsFound[i]; },

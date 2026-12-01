@@ -72,7 +72,9 @@ const PICKUP_SPOTS = [
   { kind: 'note', note: 3, sector: 10, pos: [2.2, 0.03, -294.2] },
   { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] },
   { kind: 'note', note: 5, sector: 6, pos: [11.4, CW_ROOF, -143.6] },
-  { kind: 'note', note: 6, sector: 6, pos: [13.35, 0.03, -165.3] }
+  { kind: 'note', note: 6, sector: 6, pos: [13.35, 0.03, -165.3] },
+  // your own personnel file, on the records-office desk
+  { kind: 'note', note: 7, sector: 6, pos: [11.85, 0.98, -145.75] }
 ];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
@@ -105,7 +107,7 @@ const Gear = {
     this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
-    if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 1.2, false);
+    if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 1.2, true);
     // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
     // in red and in blue, each idle (bar part lit) and accepted (bar full)
     this.scanAssets = {};
@@ -230,6 +232,12 @@ const Gear = {
     }
     // (the scroll wheel no longer swaps hands: one notch of a free-spinning wheel fired off several swaps)
     Input.wheel = 0;
+    // number keys equip a hand straight away (1 = the first slot on the wheel), when you have it
+    if (!this.wheelOpen && !this.handsLost && Game.isGameplay()) for (let k = 0; k < HAND_COUNT && k < 9; k++) {
+      if (!J.has('Digit' + (k + 1))) continue;
+      if (!this.owned[k]) GrabPack.showHint('You have not found the ' + HAND_TYPES[k].id + ' hand yet');
+      else if (k !== (this.swapT > 0 ? this.swapTo : this.cur)) this.equip(k);
+    }
     if (dir) this.cycle(dir);
     if (this.swapT > 0) {
       this.swapT -= dt;
@@ -340,7 +348,7 @@ const Gear = {
   promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
   take(p) {
     p.taken = true;
-    if (p.kind === 'note') { Inventory.readNote(p.note); return; }
+    if (p.kind === 'note') { Inventory.readNote(p.note); if (p.note === 7) Game.revealName('file'); return; }
     sfx('pickup');
     if (p.kind === 'key') {
       GrabPack.showHint(p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate' : 'FOUND: ' + p.label + ' - it opens a locked door somewhere');
@@ -658,12 +666,47 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, Y = [0.66, 0.42, 0.06];
+    const R = RenderQueue, Y = [0.74, 0.47, 0.07];
     // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
     const up = V3.cross(_gear.u, toCam, right);
     const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; } return it; };
+    const at = (x, y, z, o) => { V3.copy(o, pos); V3.addScaled(o, o, right, x * S); V3.addScaled(o, o, up, y * S); V3.addScaled(o, o, toCam, z * S); return o; };
+    if (Sculpt.ready('starby_case')) {
+      // the moulded star casing (one piece), glossy yellow plastic
+      const it = col(R.push('starby_case', MAT.plastic, false));
+      if (it) basisMatrix(it.model, pos, right, up, toCam, S, S, S);
+      // the screen: dark glass in the well, clipped to a circle
+      if (this.pipAsset) {
+        at(0, -0.002, 0.0148, _gear.c);   // 2 mm proud of the well floor, so the two never fight
+        V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
+        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.08 * S, 0.08 * S, 1);
+        const q = AssetQueue.push(this.pipAsset, this.m, false);
+        if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
+      }
+      // the speaker: a little triangle of holes in the lower-left point
+      for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) {
+        const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = 0.05 + i * 0.0075, o = (j - i / 2) * 0.0075;
+        at(Math.cos(a) * d - Math.sin(a) * o, Math.sin(a) * d + Math.cos(a) * o, 0.0166, _gear.c);
+        R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0026 * S, 0.0026 * S, 0.0026 * S, false);
+      }
+      // two buttons on the upper-right point: green and red
+      for (const [ox, oy, c] of [[0.05, 0.034, [0.3, 1.0, 0.3]], [0.064, 0.02, [1.3, 0.22, 0.12]]]) {
+        at(ox, oy, 0.016, _gear.c); at(ox, oy, 0.021, _gear.d);
+        const b = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0056 * S, false); if (b) { b.tint[0] = c[0]; b.tint[1] = c[1]; b.tint[2] = c[2]; }
+      }
+      // the antenna: a thin steel whip out of the top-right edge with a black ball tip
+      at(0.026, 0.07, -0.004, _gear.c); at(0.044, 0.158, -0.008, _gear.d);
+      let a = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.0026 * S, false); if (a) { a.tint[0] = a.tint[1] = a.tint[2] = 0.7; }
+      at(0.026, 0.068, -0.004, _gear.c); R.trs('cyl', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.006 * S, 0.006 * S, 0.006 * S, false);
+      R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0055 * S, false);
+      // the lamp: a small clear lens on the top point's edge (he is the flashlight)
+      at(0, 0.086, 0.0, _gear.c);
+      a = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.008 * S, 0.006 * S, 0.008 * S, false);
+      if (a) { const on = (Player.flashOn ? 1 : 0.05) * 0.25; if (this.blacklight) { a.emis[0] = 1.2 * on; a.emis[1] = 0.3 * on; a.emis[2] = 2.6 * on; } else { a.emis[0] = 2.6 * on; a.emis[1] = 2.4 * on; a.emis[2] = 2.0 * on; } }
+      return;
+    }
     // STARBY's yellow casing: a thick round body with five rounded star points (flattened cones, a soft bulb at
     // each tip) - the same build as the old round casing, just star-shaped
     V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);

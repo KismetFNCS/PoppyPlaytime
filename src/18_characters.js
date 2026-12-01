@@ -24,9 +24,14 @@ const CAST_COLORS = {
 const PLUSH_SCALE = 0.62;
 
 // The Usher's opening briefing on the monitor above the intake gate
+// (if you have not found out your name by the time you reach the Intake, Harlan tells you)
+const USHER_NAME_LINES = [
+  'Welcome back, Mr. Loveitz. ...Oh. You did not know? How sad. Richard Loveitz. Rich, to your friends. You had so few.',
+  'You wrote that name on every form in this building. I kept them all.'
+];
 const USHER_MONITOR_LINES = [
   'Down you came. Welcome to Sector Six. Reclamation. Everything that broke in this factory was brought here to stay broken.',
-  'There\'s a hand scanner beside the gate. Press a palm to it. It is the only thing in this building that still says hello.',
+  'There\'s a hand scanner beside the gate. You know what to do with it. You always did.',
   'And if you hear bells... keep walking. Whatever you do, don\'t go looking for them. I\'ll be watching. I\'m always watching.'
 ];
 
@@ -45,7 +50,7 @@ const Cast = {
   plushSocket: V3.create(-2.75, 0.62, -71.7), staff: { tip: V3.create(), top: V3.create(), paw: V3.create(), dir: V3.create() },
   screen: null, screenCanvas: null, screenCtx: null, screenTimer: 0,
   // the big flickering monitor above the intake gate: the Usher's opening briefing
-  monitor: { active: true, said: false, t: 0, flick: 0, stage: 0, x: 0, y: 3.42, z: 0.45, sector: 0, sc: 1, computer: false }, monM: M4.create(),
+  monitor: { active: true, said: false, on: true, onT: 0, t: 0, flick: 0, stage: 0, x: 0, y: 3.42, z: 0.45, sector: 0, sc: 1, computer: false }, monM: M4.create(),
   tmp: V3.create(), tmp2: V3.create(), m: M4.create(), m2: M4.create(), local: V3.create(),
 
   // Usher vantage points per stage: [x, z, facing yaw]
@@ -117,6 +122,8 @@ const Cast = {
     // the Usher's monitor: above the intake gate at the start, on a pole in the station yard in Act II
     const MO = this.monitor, yard = Game.stage === 5;
     MO.active = Game.stage === 0 || yard; MO.said = false; MO.t = 0; MO.stage = Game.stage;
+    // the Intake's screen is dark when you arrive: it flicks on once you walk in off the lift
+    MO.on = yard; MO.onT = yard ? 1 : 0;
     MO.x = 0; MO.y = yard ? 1.36 : 3.42; MO.z = yard ? -145.62 : 0.45; MO.sector = yard ? 6 : 0; MO.sc = yard ? 0.42 : 1; MO.computer = yard;
   },
 
@@ -370,10 +377,19 @@ const Cast = {
     const M = this.monitor, U = this.usher;
     if (!M.active) return;
     if (Game.stage !== M.stage) { M.active = false; return; }
+    if (!M.on) {
+      // dark until you step off the lift and in towards it
+      if (Game.isGameplay() && Player.body.pos[2] < 4.0) { M.on = true; M.onT = 0; M.t = 0; sfx('usherGlitch', V3.set(_cMouse.pts[0], M.x, M.y, M.z)); }
+      return;
+    }
+    M.onT = Math.min(1, M.onT + dt * 1.4);
     M.t += dt;
-    if (!M.said && M.t > 1.2 && Game.isGameplay()) {
+    if (!M.said && M.t > (M.stage === 0 ? 1.4 : 1.2) && Game.isGameplay()) {
       M.said = true;
+      // at the Intake he says your name, if you have not learned it yet
+      if (M.stage === 0 && !Game.nameKnown) { for (const line of USHER_NAME_LINES) Dialogue.say('USHER', line); Game.revealName('usher'); }
       for (const line of M.stage === 5 ? USHER_YARD_LINES : USHER_MONITOR_LINES) Dialogue.say('USHER', line);
+      if (M.stage === 5) Dialogue.say('THIMBLE', '(after the screen goes quiet) Don\'t listen to him, Starby. You\'re not a novelty. You\'re a light. A good one.');
     }
     // its eye follows you around the lift; the picture tears now and then
     if (U.state === 'HIDDEN') {
@@ -420,17 +436,40 @@ const Cast = {
       AssetQueue.push(this.screen, this.monM, false);
       return;
     }
-    R.trs('box', MAT.steel, x, y, z, 0, -0.12, 0, 2.0, 1.25, 0.26, false);
-    R.trs('box', MAT.rubber, x, y, z + 0.12, 0, -0.12, 0, 1.84, 1.1, 0.04, false);
-    R.trs('cylLow', MAT.cable, x - 0.8, y + 0.62, z - 0.05, 0, 0, 0, 0.02, 0.2, 0.02, false);
-    R.trs('cylLow', MAT.cable, x + 0.8, y + 0.62, z - 0.05, 0, 0, 0, 0.02, 0.2, 0.02, false);
-    M4.compose(this.monM, x, y - 0.02, z + 0.145 * s, Math.PI, 0.12, 0, 1.7 * s, 1.0 * s, 1);
+    // a big old CRT hung over the gate on chains, tipped down toward you: a deep steel cabinet, a thick
+    // rubber bezel round the glass, and the picture set flush in the bezel (housing and glass share one
+    // frame, so the picture can never sink into the cabinet), 4:3 like the tape it plays
+    const a = 0.16, ca = Math.cos(a), sa = Math.sin(a), M = _mon;
+    V3.set(M.r, 1, 0, 0); V3.set(M.u, 0, ca, sa); V3.set(M.n, 0, -sa, ca);           // across, up, out toward you
+    const at = (dx, dy, dz, o) => V3.set(o, x + M.r[0] * dx + M.u[0] * dy + M.n[0] * dz, y + M.u[1] * dy + M.n[1] * dz, z + M.u[2] * dy + M.n[2] * dz);
+    const box = (mat, dx, dy, dz, sx, sy, sz, k) => { at(dx, dy, dz, M.p); const it = R.push('box', mat, false); if (it) { basisMatrix(it.model, M.p, M.r, M.u, M.n, sx, sy, sz); if (k) { it.tint[0] = it.tint[1] = it.tint[2] = k; } } return it; };
+    box(MAT.steel, 0, 0, -0.1, 1.95 * s, 1.55 * s, 0.7 * s, 0.75);                    // the cabinet
+    box(MAT.steel, 0, 0.02, -0.55 * s, 1.3 * s, 1.05 * s, 0.5 * s, 0.6);              // the tube's back
+    for (const [dx, dy, sx, sy] of [[0, 0.68, 1.9, 0.18], [0, -0.68, 1.9, 0.18], [-0.88, 0, 0.16, 1.2], [0.88, 0, 0.16, 1.2]]) box(MAT.rubber, dx * s, dy * s, 0.26 * s, sx * s, sy * s, 0.06, 0.5);   // the bezel
+    box(MAT.rubber, 0.78 * s, -0.7 * s, 0.27 * s, 0.1 * s, 0.05 * s, 0.02, 0.9);       // the power lamp's housing
+    const lamp = box(MAT.screen, 0.78 * s, -0.7 * s, 0.285 * s, 0.05 * s, 0.025 * s, 0.01);
+    if (lamp) { const on = MO.on ? 1 : 0.15; lamp.emis[0] = 0.3 * on; lamp.emis[1] = 1.8 * on; lamp.emis[2] = 0.4 * on; }
+    // chains up to the ceiling from the cabinet's top corners
+    for (const dx of [-0.75, 0.75]) { at(dx * s, 0.78 * s, -0.1, M.p); V3.set(M.q, M.p[0], M.p[1] + 1.2, M.p[2] - 0.1); R.seg('cylLow', MAT.steel, M.p, M.q, 0.018, false); }
+    // the picture, flush in the bezel: the quad faces -z in its own space, so it is laid on (-across, up, -out)
+    at(0, 0, 0.29 * s, M.p); V3.scale(M.q, M.r, -1); V3.scale(M.w, M.n, -1);
+    basisMatrix(this.monM, M.p, M.q, M.u, M.w, 1.6 * s, 1.2 * s, 1);
     AssetQueue.push(this.screen, this.monM, false);
   },
 
   // ---------- CRT face ----------
   drawScreen(t) {
-    const c = this.screenCtx, W = 128, H = 96, U = this.usher, C = CAST_COLORS;
+    const c = this.screenCtx, W = 128, H = 96, U = this.usher, C = CAST_COLORS, MO = this.monitor;
+    // a dead screen (the Intake before you walk in): black glass; then the switch-on - a white line that
+    // opens into rolling static before his face settles
+    if (MO.active && !MO.on && Game.stage === MO.stage) { c.fillStyle = 'rgb(4,5,6)'; c.fillRect(0, 0, W, H); return; }
+    if (MO.active && MO.onT < 0.55 && Game.stage === MO.stage) {
+      c.fillStyle = 'rgb(4,5,6)'; c.fillRect(0, 0, W, H);
+      const k = MO.onT / 0.55, h = Math.max(1, k * k * H);
+      c.fillStyle = 'rgb(230,235,240)'; c.fillRect(0, (H - h) / 2, W, Math.min(h, 2 + k * 6));
+      for (let i = 0; i < 160 * k; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgb(200,205,210)' : 'rgb(40,42,46)'; c.fillRect(gameRng() * W, (H - h) / 2 + gameRng() * h, 2 + gameRng() * 5, 1); }
+      return;
+    }
     c.fillStyle = C.screenBg; c.fillRect(0, 0, W, H);
     if (U.glitch > 0.05) {
       for (let i = 0; i < 260; i++) { c.fillStyle = gameRng() < 0.5 ? C.static : C.pupil; c.fillRect(gameRng() * W, gameRng() * H, 2 + gameRng() * 6, 1 + gameRng() * 2); }
@@ -782,7 +821,16 @@ const VOICE_PROFILES = {
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
 // the Epxirtype speaks in stolen voices, hopping between them mid-sentence
-const MIMIC_CAST = ['MARIGOLD', 'THIMBLE', 'USHER', 'PIP', 'SPOOLWRIGHT', 'CHERUB'];
+const MIMIC_CAST = ['MARIGOLD', 'THIMBLE', 'USHER', 'SPOOLWRIGHT', 'CHERUB'];
+// a line that is about Starby, and is not kind to him
+const STARBY_ADDRESSED = /starby|that star|your star|the star|little light|night-?light|glow-?stick|plastic star/i;
+const STARBY_KIND = /not a novelty|don't listen|i'm sorry|best light|a good one/i;
+const STARBY_INSULT = /useless|stupid|dumb|cheap|junk|broken|novelty|toy|shut up|annoying|nightlight|bulb|piece of|trash|batteries not/i;
+// before you find out who you are, nobody uses your name
+function nameless(speaker, text) {
+  const who = speaker === 'USHER' || speaker === 'STAFF' ? 'employee' : speaker === 'THIMBLE' ? 'bud' : speaker === 'SPOOLWRIGHT' || speaker === 'CHERUB' ? 'little worker' : 'friend';
+  return text.replace(/\bMr\.? Loveitz\b/g, speaker === 'USHER' ? 'employee' : who).replace(/\bR\. Loveitz\b/g, 'R. L-something').replace(/\bRichard\b/g, who).replace(/\bRich\b/g, who);
+}
 const VOICE_MALE = /david|mark|guy|ryan|christopher|eric|daniel|george|brian|andrew|davis|tony|fred|alex|tom|james|william|liam|oliver|thomas|arthur|male|man\b/i;
 const VOICE_FEMALE = /zira|aria|jenny|sonia|libby|michelle|samantha|karen|moira|tessa|victoria|emma|ava|ana\b|susan|hazel|serena|kate|fiona|joanna|salli|kimberly|ivy|female|woman/i;
 const Voices = {
@@ -868,6 +916,9 @@ const Dialogue = {
   init() { this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText'); },
   // the same line is never queued twice in a row, and the queue is long enough for a whole scene
   say(speaker, text) {
+    // STARBY does not talk: he feels it, and his screen and his servos show it
+    if (speaker === 'PIP') { if (typeof Pip !== 'undefined') Pip.emote(text); return; }
+    if (typeof Game !== 'undefined' && !Game.nameKnown) text = nameless(speaker, text);
     const last = this.queue.length ? this.queue[this.queue.length - 1] : this.current;
     if (last && last.speaker === speaker && last.text === text) return;
     if (this.queue.length < 40) this.queue.push({ speaker, text });
@@ -888,6 +939,8 @@ const Dialogue = {
   update(dt) {
     if (!this.current && this.queue.length) {
       this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0; Voices.speak(this.current.speaker, this.current.text);
+      // a line about Starby: a kind one cheers him up, a rude one makes him droop (as it is said, not before)
+      if (typeof Pip !== 'undefined' && STARBY_ADDRESSED.test(this.current.text)) { if (STARBY_KIND.test(this.current.text)) Pip.react('soft', 2.5); else if (STARBY_INSULT.test(this.current.text)) Pip.insulted(); }
       sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055, loud: LOUD_LINE.test(this.current.text) });
     }
     const c = this.current;
@@ -957,12 +1010,42 @@ const Pip = {
     EventBus.on(EV.CABLE_SNAP, () => this.react('spooked', 1.5));
   },
   reset() { this.mood = 'smile'; this.moodTimer = 0; this.talk = 0; this.lastHint = ''; },
-  react(mood, secs) { this.mood = mood; this.moodTimer = secs; if (mood !== 'scared') sfx('pipChirp'); },
+  react(mood, secs) { this.mood = mood; this.moodTimer = secs; this.sound(mood); },
+  // his mechanical voice for each feeling
+  sound(mood) {
+    const S = { happy: 'pipHappy', stars: 'pipHappy', cool: 'pipHappy', love: 'pipHappy', soft: 'pipHappy', sad: 'pipSad', cry: 'pipSad',
+      angry: 'pipAngry', grimace: 'pipAngry', scared: 'pipScared', spooked: 'pipScared', panic: 'pipScared', dizzy: 'pipWhir', curious: 'pipCurious', sonar: 'pipCurious' };
+    sfx(S[mood] || 'pipChirp');
+  },
+  // anything once written for him to say: he feels it instead (face + servo sounds)
+  emote(text) {
+    const s = text.toLowerCase(); let m = 'happy';
+    if (/sorry|poor |they took|never came back|i miss|sad|didn't make it|don't like it|blood/.test(s)) m = 'cry';
+    else if (/how dare|leave (him|her|us|them) alone|liar|lying|you monster|stop it/.test(s)) m = 'angry';
+    else if (/run|hide|get off|warning|careful|watch out|coming|leeches|shh|teeth|scared|afraid/.test(s)) m = 'spooked';
+    else if (/\?/.test(s)) m = 'curious';
+    else if (/did it|nice|hit|got it|one!|hello|yay|click|beep/.test(s)) m = 'stars';
+    this.mood = m; this.moodTimer = Math.min(3.5, 1.2 + text.length * 0.02);
+    this.sound(m); this.talk = 0.8;
+  },
+  // somebody was rude about him: a sad wobbling whine and a teary screen
+  insulted() { this.mood = 'cry'; this.moodTimer = 3.2; sfx('pipInsulted'); },
   // derive the current expression from the game state; event reactions override for a while
   update(dt) {
     if (!this.ctx) return;
     this.time += dt;
     this.moodTimer -= dt;
+    // little moments: sleepy after standing still a long while, dizzy when you get hurt, cool after shaking off
+    // a chase, angry once the Epxirtype lets go of his screen
+    const b = Player.body, still = Math.hypot(b.vel[0], b.vel[2]) < 0.15 && Game.isGameplay() && !Dialogue.busy();
+    this.idleT = still ? (this.idleT || 0) + dt : 0;
+    if (this.lastHp !== undefined && Player.health < this.lastHp - 6 && state !== STATE.FAILURE_STATE) { this.mood = 'dizzy'; this.moodTimer = 1.6; }
+    this.lastHp = Player.health;
+    if (this.lastState === STATE.CHASE_SEQUENCE && state === STATE.GAMEPLAY_ACTIVE) { this.mood = 'cool'; this.moodTimer = 3; }
+    this.lastState = state;
+    const hackedNow = typeof Watchers !== 'undefined' && Watchers.hack > 0.5;
+    if (this.wasHacked && !hackedNow) { this.mood = 'angry'; this.moodTimer = 2.5; }
+    this.wasHacked = hackedNow;
     let mood = this.moodTimer > 0 ? this.mood : 'smile';
     // flashlight just switched on: the sun face for a moment
     if (Player.flashOn !== this.lastFlash) { if (Player.flashOn && this.lastFlash !== undefined && this.moodTimer <= 0) { this.mood = 'sunny'; this.moodTimer = 1.4; mood = 'sunny'; } this.lastFlash = Player.flashOn; }
@@ -979,6 +1062,7 @@ const Pip = {
     else if (document.getElementById('hudVhs') && document.getElementById('hudVhs').classList.contains('on')) mood = 'loading';
     // SONAR: something worth picking up (a hand, key, note or tape) is close by and out of sight
     else if (this.moodTimer <= 0 && this.sonarNear()) mood = 'sonar';
+    else if (this.moodTimer <= 0 && this.idleT > 30) mood = 'sleepy';
     if (GrabPack.hintTimer > 0 && GrabPack.hint !== this.lastHint) { this.lastHint = GrabPack.hint; this.talk = Math.min(2.2, GrabPack.hint.length * 0.045); }
     if (GrabPack.hintTimer <= 0) this.lastHint = '';
     this.talk = Math.max(0, this.talk - dt);
@@ -988,14 +1072,27 @@ const Pip = {
     this.current = mood;
     this.draw(mood);
   },
+  // when Starby speaks, his face follows what he is saying
+  lineFace(text) {
+    const s = text.toLowerCase(); let m = null;
+    if (/sorry|poor |they took|never came back|i miss|so sad|didn't make it/.test(s)) m = 'cry';
+    else if (/how dare|leave (him|her|us|them) alone|liar|lying|you monster|stop it/.test(s)) m = 'angry';
+    else if (/we did it|told you|nailed it|too easy|nice one|piece of cake/.test(s)) m = 'cool';
+    else if (/\?$/.test(s.trim()) && s.length < 90) m = 'curious';
+    if (m && this.moodTimer <= 0.3) { this.mood = m; this.moodTimer = Math.min(4, 1.5 + text.length * 0.03); }
+  },
   sonarNear() {
     this.sonarT = (this.sonarT || 0) - 1 / 60;
     if (this.sonarT > 0) return this.sonarHit;
-    this.sonarT = 0.5; this.sonarHit = false;
-    if (!Game.isGameplay()) return false;
-    const e = Player.body.pos;
-    for (const p of Gear.pickups) if (!p.taken && p.sector === Streaming.current && Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]) < 9 && Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
-    if (!this.sonarHit) for (const t of Level.tapes) if (!t.collected && t.sector === Streaming.current && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) < 9 && Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]) > 2.6) { this.sonarHit = true; break; }
+    this.sonarT = 0.5;
+    if (!Game.isGameplay()) { this.sonarHit = false; return false; }
+    const e = Player.body.pos, far = this.sonarHit ? 10.5 : 8.5, near = this.sonarHit ? 2.2 : 2.8;
+    let hit = false;
+    for (const p of Gear.pickups) { if (p.taken || p.sector !== Streaming.current) continue; const d = Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]); if (d < far && d > near) { hit = true; break; } }
+    if (!hit) for (const t of Level.tapes) { if (t.collected || t.sector !== Streaming.current) continue; const d = Math.hypot(t.pos[0] - e[0], t.pos[2] - e[2]); if (d < far && d > near) { hit = true; break; } }
+    // once on it holds for a couple of seconds, so the face never flickers between two expressions
+    if (hit) this.sonarHold = 2.5; else this.sonarHold = (this.sonarHold || 0) - 0.5;
+    this.sonarHit = hit || this.sonarHold > 0;
     return this.sonarHit;
   },
   setDot(x, y) { x = Math.round(x); y = Math.round(y); if (x >= 0 && y >= 0 && x < PIP_W && y < PIP_H) this.grid[y * PIP_W + x] = 1; },
@@ -1038,10 +1135,56 @@ const Pip = {
       return;
     }
     if (mood === 'uv') {
-      // blacklight on: dark violet sunglasses and a cool little smile
-      for (const x0 of [6, 17]) { for (let y = 5; y <= 9; y++) for (let x = x0; x <= x0 + 8; x++) if (!((y === 5 || y === 9) && (x === x0 || x === x0 + 8))) this.setDot(x, y); }
-      this.dline(14, 6, 17, 6); this.dline(3, 6, 6, 6); this.dline(25, 6, 28, 6);
-      smile(11, 21, 15, 2);
+      // BLACKLIGHT: violet goggle-ring eyes whose pupils sweep side to side scanning for hidden ink, a little
+      // "o" of concentration, and a scan line rolling down the screen
+      const sw = Math.sin(t * 2.4) * 1.6;
+      for (const ex of [10, 21]) { this.darc(ex, 8, 4, 3.6, 0, Math.PI * 2, 22); this.setDot(ex + sw, 8); this.setDot(ex + sw + 1, 8); this.setDot(ex + sw, 9); this.setDot(ex + sw + 1, 9); }
+      this.dline(14, 7, 17, 7);
+      this.darc(CX, 17, 1.8, 1.6, 0, Math.PI * 2, 10);
+      const sy = Math.floor((t * 9) % PIP_H); for (let x = 1; x < PIP_W - 1; x += 2) this.setDot(x, sy);
+      return;
+    }
+    if (mood === 'sleepy') {
+      // idle too long: heavy half-shut eyes, a slow yawn, and little z's drifting up out of the corner
+      this.dline(8, 9, 13, 9); this.dline(18, 9, 23, 9); this.dline(9, 8, 12, 8); this.dline(19, 8, 22, 8);
+      const y = Math.sin(t * 0.9); if (y > 0.6) this.darc(CX, 16, 2.6, 2.2 * y, 0, Math.PI * 2, 16); else this.dline(13, 16, 18, 16);
+      for (let k = 0; k < 2; k++) { const f = ((t * 0.5 + k * 0.5) % 1), x = 24 + f * 3 + k, yy = 9 - f * 7; if (yy > 0) { this.dline(x, yy, x + 2, yy); this.dline(x + 2, yy, x, yy + 2); this.dline(x, yy + 2, x + 2, yy + 2); } }
+      return;
+    }
+    if (mood === 'cool') {
+      // a job well done: white sunglasses with a glint running across them, and a sideways smirk
+      for (const x0 of [6, 17]) { for (let y = 6; y <= 9; y++) for (let x = x0; x <= x0 + 8; x++) if (!(y === 9 && (x === x0 || x === x0 + 8))) this.setDot(x, y); }
+      this.dline(14, 7, 17, 7);
+      const gx = 4 + ((t * 14) % 26); for (let y = 6; y <= 9; y++) this.grid[Math.floor(y) * PIP_W + Math.floor(gx - y + 6)] = 0;
+      for (let x = 13; x <= 22; x++) { const u = (x - 13) / 9; this.setDot(x, 16 + 1.6 * u * u - 0.4); }
+      return;
+    }
+    if (mood === 'dizzy') {
+      // knocked about: spiral eyes turning and a wobbly mouth
+      for (const ex of [10, 21]) for (let k = 0; k < 18; k++) { const a = k * 0.62 + t * 7 * (ex < 16 ? 1 : -1), r = 0.6 + k * 0.22; this.setDot(ex + Math.cos(a) * r, 8 + Math.sin(a) * r * 0.9); }
+      for (let x = 9; x <= 22; x++) this.setDot(x, 17 + Math.sin(x * 1.3 + t * 9) * 1.2);
+      return;
+    }
+    if (mood === 'angry') {
+      // furious: eyes slammed into hard slants and a jagged, gritted line of a mouth
+      this.dline(7, 4, 13, 8); this.dline(7, 5, 13, 9); this.dline(24, 4, 18, 8); this.dline(24, 5, 18, 9);
+      this.dline(10, 9, 12, 9); this.dline(19, 9, 21, 9);
+      for (let x = 8; x <= 23; x++) this.setDot(x, 16 + ((x % 2) ? -1 : 1) * 0.9);
+      return;
+    }
+    if (mood === 'curious') {
+      // something interesting: one eye wide open, the other squinting, and a question mark
+      for (let y = 4; y <= 11; y++) { this.setDot(10, y); this.setDot(11, y); }
+      this.dline(18, 8, 22, 7);
+      this.dline(12, 16, 18, 16);
+      this.darc(26, 6, 2.2, 2, -Math.PI, Math.PI * 0.4, 10); this.dline(27, 8, 26, 10); this.setDot(26, 12.5);
+      return;
+    }
+    if (mood === 'cry') {
+      // heartbroken: drooping eyes, a trembling frown, and tears that run down and drip off the screen
+      this.dline(8, 6, 13, 8); this.dline(23, 6, 18, 8);
+      for (let x = 10; x <= 21; x++) { const u = (x - CX) / 5.5; this.setDot(x, 19 - 3 * (1 - u * u) + (Math.sin(t * 30 + x) > 0.7 ? 0.5 : 0)); }
+      for (const ex of [11, 20]) { const f = (t * 0.8 + ex * 0.13) % 1; for (let k = 0; k < 3; k++) this.setDot(ex, 10 + f * 12 + k); }
       return;
     }
     if (mood === 'battery') {
@@ -1097,7 +1240,7 @@ const Pip = {
     else if (mood === 'wink') { for (let y = 5; y <= 10; y++) this.setDot(11, y); this.dline(18, 8, 22, 8); }
     else eyes(6, 4);
     if (mood === 'soft') smile(12, 19, 14, 2);
-    else if (mood === 'talk') { const o = Math.abs(Math.sin(t * 16)); if (o > 0.4) this.darc(CX, 16, 4, 1 + o * 2.4, 0, Math.PI * 2, 22); else this.dline(11, 16, 20, 16); }
+    else if (mood === 'talk') { for (let x = 8; x <= 23; x++) this.setDot(x, 16 + Math.sin(x * 0.9 + t * 18) * (1.2 + Math.abs(Math.sin(t * 7)) * 1.4)); }
     else smile(8, 23, 14, 3.4);
   },
   draw(mood) {
@@ -1128,11 +1271,15 @@ const Pip = {
     if (mood === 'uv') return 'rgb(196,120,255)';
     if (mood === 'hacked') return gameRng() < 0.5 ? 'rgb(255,70,70)' : 'rgb(140,30,30)';
     if (mood === 'love') return 'rgb(255,120,170)';
+    if (mood === 'angry') return 'rgb(255,120,90)';
+    if (mood === 'cry') return 'rgb(150,200,255)';
     return 'rgb(236,242,240)';
   },
   drawFace(color, jitter) {
     const c = this.faceCtx; if (!c) return;
     // an opaque black glass screen (fills the whole texture) with a faint grid of unlit dots, then the lit ones
+    c.clearRect(0, 0, 256, 256);
+    c.save(); c.beginPath(); c.arc(128, 128, 127, 0, Math.PI * 2); c.clip();   // round glass: the corners are cut away
     c.fillStyle = 'rgba(6,7,8,1)'; c.fillRect(0, 0, 256, 256);
     const sx = 212 / PIP_W, sy = 170 / PIP_H, ox = 128 - (PIP_W - 1) * sx / 2, oy = 128 - (PIP_H - 1) * sy / 2;
     c.fillStyle = 'rgba(255,255,255,0.05)';
@@ -1144,6 +1291,8 @@ const Pip = {
     c.shadowBlur = 0;
     // a soft glare across the glass
     c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(92, 68, 60, 22, -0.4, 0, Math.PI * 2); c.fill();
+    c.restore();
   }
 };
+const _mon = { r: V3.create(), u: V3.create(), n: V3.create(), p: V3.create(), q: V3.create(), w: V3.create() };
 const _cMouse = { pts: [V3.create(), V3.create(), V3.create(), V3.create(), V3.create(), V3.create()] };

@@ -18,6 +18,7 @@ const BANTER = {
     enter: [['THIMBLE', 'Reclamation Hall. Everything broken comes here to get fixed. Or... reclaimed.'], ['PIP', 'I am detecting a lot of old toys. And a lot of old stains.'], ['THIMBLE', 'Don\'t look at the stains, Starby.'], ['PIP', 'I have looked at the stains.']],
     idle: [
       [['THIMBLE', 'Those relay posts carry power if you loop a cable round them. Varga taught the night crew that trick.']],
+      [['THIMBLE', 'Starby, you are a glorified nightlight. ...I\'m KIDDING. I\'m kidding! Don\'t do the sad noise.'], ['THIMBLE', '...He\'s doing the sad noise. I\'m sorry, Starby. You\'re the best light in the whole factory.']],
       [['PIP', 'Hands up if you think that crate just moved. ...I don\'t have hands. Morsel, put yours up for me.']],
       [['THIMBLE', 'Hear that hum? That\'s the hoist motor. Still running after all these years. Nobody turned it off.'], ['PIP', 'Nobody was LEFT to turn it off.']],
       [['USHER', '(over the PA) Reclamation reminds all staff: a toy that is broken is merely a toy that is waiting.']],

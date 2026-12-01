@@ -577,6 +577,10 @@ const CableMesh = {
       if (!h.cableActive) continue;
       this.indexCount += rg.count;
       const X = h.nodes, radius = 0.022;
+      // (drawn from the end of the arm's launcher pipe, wherever the physics pins its first node)
+      const P0 = typeof Game !== 'undefined' && Game.armPortSet && Game.armPortSet[c] ? Game.armPort[c] : null;
+      let s0 = 0, s1 = 0, s2 = 0;
+      if (P0) { s0 = X[0]; s1 = X[1]; s2 = X[2]; X[0] = P0[0]; X[1] = P0[1]; X[2] = P0[2]; }
       for (let i = 0; i < N; i++) {
         const i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1);
         V3.set(this.t, X[i1 * 3] - X[i0 * 3], X[i1 * 3 + 1] - X[i0 * 3 + 1], X[i1 * 3 + 2] - X[i0 * 3 + 2]);
@@ -593,6 +597,7 @@ const CableMesh = {
           V[o + 3] = nx; V[o + 4] = ny; V[o + 5] = nz; V[o + 6] = MAT.cable;
         }
       }
+      if (P0) { X[0] = s0; X[1] = s1; X[2] = s2; }
     }
   }
 };

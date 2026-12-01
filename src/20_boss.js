@@ -67,7 +67,7 @@ const Boss = {
     const up = B.filter(l => l.pulled).length;
     sfx('power', Player.body.pos);
     if (!this.active || this.power) return;
-    if (up < B.length) { GrabPack.showHint('ONE BREAKER THROWN - now the other one'); Dialogue.say('PIP', 'One! Now the other breaker!'); return; }
+    if (up < B.length) { GrabPack.showHint('ONE BREAKER THROWN - now the other one'); Pip.react('stars', 1.5); return; }
     this.power = true;
     Lights.blackout = 0;
     for (const n of Level.bossNodes) n.dead = false;
@@ -134,7 +134,7 @@ const Boss = {
     if (this.hp <= 0) this.defeat();
     else if (this.hp % LOOM_SHOCKS_PER_PHASE === 0) this.pendingRetreat = 1.4;
     else {
-      Dialogue.say('PIP', 'Direct hit! That node is fried - find another one!');
+      GrabPack.showHint('DIRECT HIT - that node is fried, find another one'); Pip.react('stars', 1.5);
       if (BOSS_PHASES[this.phase].power === 'rotate') { this.rotT = 0; this.pickLive(); }
     }
     return true;
@@ -179,7 +179,7 @@ const Boss = {
         S.state = 'WARN'; S.t = 0; S.hitMonster = false;
         V3.set(this.tmp, S.x, 1, LOOM_LANES[S.lane]);
         sfx('klaxon', this.tmp);
-        if (!this.shuttleTalk) { this.shuttleTalk = true; Dialogue.say('PIP', 'Red lights on the rails - the shuttle is coming! Get off the track!'); }
+        if (!this.shuttleTalk) { this.shuttleTalk = true; GrabPack.showHint('RED LIGHTS ON THE RAILS - the shuttle is coming, get off the track'); Pip.react('spooked', 2); }
       }
     } else if (S.state === 'WARN') {
       S.t += dt;

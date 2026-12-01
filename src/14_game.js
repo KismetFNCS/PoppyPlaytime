@@ -30,11 +30,11 @@ const DEATH_LINES = {
   DEFAULT: [
     ['GET BACK UP', 'THIMBLE', 'Hey! HEY! Get up - we need you! I can\'t do this part alone!'],
     ['KEEP GOING', 'MARIGOLD', 'Not here. Not like this. Open your eyes... please.'],
-    ['WE NEED YOU', 'PIP', 'Vitals... beeping! Beeping is good! Get UP!'],
+    ['WE NEED YOU', 'THIMBLE', 'Bud? BUD! Starby\'s beeping like crazy - that means you\'re alive! Get UP!'],
     ['GET BACK UP', 'THIMBLE', 'You\'re not allowed to break. I already lost enough friends down here.']
   ],
   CRUSHED: [['GET BACK UP', 'THIMBLE', 'Ow ow OW. Okay - timing. It\'s all timing. Try again!']],
-  'HIT BY A TRAIN': [['KEEP GOING', 'PIP', 'New rule: we do not stand on the tracks!']],
+  'HIT BY A TRAIN': [['KEEP GOING', 'THIMBLE', 'New rule: we do NOT stand on the tracks!']],
   SCALDED: [['GET BACK UP', 'MARIGOLD', 'The steam comes in rhythm. Listen for it this time.']]
 };
 const CHECKPOINT_POSES = [
@@ -116,7 +116,8 @@ function setState(next) {
 const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE, STATE.CHASE_SEQUENCE]);
 
 const Game = {
-  lampPos: V3.create(), lampSet: false,
+  nameKnown: false,
+  lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false],
   state: null, stage: 0, time: 0, muted: false, threat: 0, aimHot: false, invulnerable: false,
   menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
   hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '', talkLock: false, dialogueLock: true,
@@ -166,6 +167,8 @@ const Game = {
     const keys = { FUSE_Y: 0, FUSE_G: 3, OFFICE: 6, FUSE_F: 7, EXEC: 14 };
     for (const p of Gear.pickups) if (p.kind === 'key' && keys[p.key] !== undefined && rank(st) >= rank(keys[p.key])) p.taken = true;
     this.stage = st;
+    // jumping past the Intake: you know who you are by then
+    if (st !== 0) { this.nameKnown = true; save('nameKnown', true); }
     this.saveCheckpoint(st);
     this.restoreCheckpoint();
     setState(STATE.GAMEPLAY_ACTIVE);
@@ -231,15 +234,31 @@ const Game = {
     setState(STATE.CINEMATIC_VHS);
   },
   continueGame() {
-    const cp = loadJSON('checkpoint');
+    const cp = loadJSON('checkpoint'), nk = load('nameKnown', null);
     this.resetGame();
     if (cp) this.applySerialized(cp);
+    this.nameKnown = nk === 'true' || (this.stage !== 5 && this.stage !== 0); save('nameKnown', this.nameKnown);
     this.restoreCheckpoint();
     setState(STATE.GAMEPLAY_ACTIVE);
   },
 
   // Resets every mutable gameplay field (the list is cross-checked against the declarations above)
+  // YOUR NAME: nobody uses it until you find it out - your own personnel file in the records office, the
+  // records phone, or (if you miss both) Harlan on the Intake monitor
+  revealName(src) {
+    if (this.nameKnown) return;
+    this.nameKnown = true; save('nameKnown', true);
+    if (src === 'file') {
+      GrabPack.showHint('PERSONNEL FILE: RICHARD "RICH" LOVEITZ - that is you');
+      Dialogue.say('THIMBLE', 'Richard Loveitz. Rich. ...That\'s YOU, bud? You never told me your name. I\'d have stitched it on something.');
+      if (DeepWorks.met) Dialogue.say('MARIGOLD', 'Loveitz. I have heard that name before. On the lift, a long time ago. ...I will think about where.');
+    } else if (src === 'usher') {
+      Dialogue.say('THIMBLE', 'Rich? ...Rich. Okay. Hi, Rich. I\'m still calling you bud.');
+    }
+    Pip.react('stars', 2.5);
+  },
   resetGame() {
+    this.nameKnown = false; save('nameKnown', false);
     if (typeof Lovey !== 'undefined') { Lovey.met = false; Lovey.found = false; }
     if (this.tv) { this.tv = null; if (VHS.tape) { VHS.tape = null; VHS.done = null; } }
     this.stage = 0; this.time = 0; this.threat = 0; this.chaseActive = false; this.victoryTimer = -1; this.invulnerable = false; this.liftTimer = 0;
@@ -383,7 +402,7 @@ const Game = {
         sfx('ventEnter', Level.vents[2].pos);
         GrabPack.showHint('Something just crawled through the ducts overhead...');
         Dialogue.say('MARIGOLD', 'Something with wings keeps this gallery. When its face opens... do not let it see you.');
-        Dialogue.say('PIP', 'When its wings part, hide! Lockers, or behind something big!');
+        GrabPack.showHint('WHEN ITS WINGS PART, HIDE - a locker, or behind something big'); Pip.react('spooked', 2.5);
         break;
       case 'L1':
         Steam.setAll(false);
@@ -483,7 +502,7 @@ const Game = {
     if (broadcast) {
       // the Usher's broadcast: you can't move, look away or skip it; the view settles on his screen
       Player.yaw = Player.yaw + wrapAngle(0 - Player.yaw) * Math.min(1, dt * 2);
-      Player.pitch = damp(Player.pitch, -0.08, 2, dt);
+      Player.pitch = damp(Player.pitch, DeepWorks.toIntake > 0 ? 0 : this.stage === 0 ? 0.28 : -0.08, 2, dt);
       V3.set(Player.body.vel, 0, 0, 0);
     } else Player.handleLook(dt);
     if (broadcast) {
@@ -592,8 +611,8 @@ const Game = {
     Player.yaw = L.yaw; Player.pitch = 0;
     Player.flashOn = false;
     sfx(L.chum ? 'chumGulp' : 'lockerClose', L.pos);
-    if (L.chum) { if (!this.chumTip) { this.chumTip = true; Dialogue.say('PIP', '(muffled) It is warm in here. And damp. And there are SO many teeth. ...Thank you, Chumley.'); } }
-    else if (!this.hidTip) { this.hidTip = true; Dialogue.say('PIP', 'Shh... I am dimming my screen. Breathe quietly.'); }
+    if (L.chum) { if (!this.chumTip) { this.chumTip = true; Pip.react('spooked', 2); } }
+    else if (!this.hidTip) { this.hidTip = true; GrabPack.showHint('Starby dims his screen. Breathe quietly.'); }
   },
   leaveLocker() {
     const L = Player.hidden;
@@ -652,7 +671,7 @@ const Game = {
     this.saveCheckpoint(4);
     Boss.arm(2.2);
     Dialogue.say('MARIGOLD', 'This is where it was made. It will not let you leave... unless you unmake it.');
-    Dialogue.say('PIP', 'The wall nodes are live! Grab one, then zap it with your other hand!');
+    GrabPack.showHint('THE WALL NODES ARE LIVE - grab one, then zap it with your other hand'); Pip.react('stars', 2);
   },
   onBossDefeated() {
     this.invulnerable = true;
@@ -880,7 +899,7 @@ const Game = {
     Chum.submit(vis);
     if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
     if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
-    this.lampSet = false;
+    this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
     CableMesh.build();
@@ -1138,27 +1157,31 @@ const Game = {
       // docked: raised, fingers up and leaning in a little, backs of the gloves toward the camera
       V3.scale(_g.hf, fwd, 0.42); V3.addScaled(_g.hf, _g.hf, up, 0.86); V3.addScaled(_g.hf, _g.hf, right, -side * 0.34); V3.normalize(_g.hf, _g.hf);
       V3.scale(_g.hu, fwd, -1);
-      // the FLARE is held like a gun: barrel ahead and a little in and up, thumb up, so its pipe runs straight
-      // back out of the round port at the back of the gun toward the bottom-right corner
+      // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
+      // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
       const gunHeld = docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
-      if (gunHeld) { V3.scale(_g.hf, fwd, 0.9); V3.addScaled(_g.hf, _g.hf, up, 0.2); V3.addScaled(_g.hf, _g.hf, right, -0.3); V3.normalize(_g.hf, _g.hf); V3.copy(_g.hu, up); }
+      // swapping the right hand: the whole arm dips out of view while the wrist twists on the launcher (the hand
+      // never leaves its pipe); the new hand is fitted at the bottom of the dip and comes back up
+      const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : -1;
+      const dip = swapK >= 0 ? Math.sin(swapK * Math.PI) : 0;
+      if (gunHeld) { V3.scale(_g.hf, fwd, 0.7); V3.addScaled(_g.hf, _g.hf, up, 0.4); V3.addScaled(_g.hf, _g.hf, right, -0.6); V3.normalize(_g.hf, _g.hf); V3.copy(_g.hu, up); V3.addScaled(_g.hp, _g.hp, right, -0.12); V3.addScaled(_g.hp, _g.hp, up, -0.055); V3.addScaled(_g.hp, _g.hp, fwd, 0.03); }
       // the hand's own frame (as drawHand builds it) to find the socket: the glove's cuff end, or the gun's port
+      if (dip > 0) {
+        V3.addScaled(_g.hp, _g.hp, up, -dip * 0.46); V3.addScaled(_g.hp, _g.hp, right, dip * 0.06);
+        // twist the hand's up reference round the forearm axis (Rodrigues)
+        const ang = smoothstep(0, 1, swapK) * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang), e = _g.hf, u = _g.hu;
+        const kd = e[0] * u[0] + e[1] * u[1] + e[2] * u[2];
+        V3.set(_g.e, u[0] * c + (e[1] * u[2] - e[2] * u[1]) * sn + e[0] * kd * (1 - c), u[1] * c + (e[2] * u[0] - e[0] * u[2]) * sn + e[1] * kd * (1 - c), u[2] * c + (e[0] * u[1] - e[1] * u[0]) * sn + e[2] * kd * (1 - c));
+        V3.copy(_g.hu, _g.e);
+      }
       V3.cross(_g.r, _g.hu, _g.hf); V3.normalize(_g.r, _g.r); V3.cross(_g.u, _g.hf, _g.r); V3.normalize(_g.u, _g.u);
       V3.addScaled(_g.port, _g.hp, _g.hf, -(gunHeld ? 0.142 : 0.126) * VM_SCALE[2]);
       V3.addScaled(_g.port, _g.port, _g.u, (gunHeld ? -0.012 : 0) * VM_SCALE[1]);
       this.drawArm(_g.port, _g.hf, s, gunHeld);
+      V3.copy(this.armPort[s], _g.port); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
       if (s === 0) this.drawStarby(_g.port, _g.hf, cam.eye, right, up, fwd);
       if (docked) {
-        // swapping the right hand: it drops out of view and comes back as the new one
-        if (s === 1 && Gear.swapT > 0) {
-          // swap: the old hand spins like a wheel as it drops, then the new one rises back into place
-          const k = clamp(1 - Gear.swapT / SWAP_TIME, 0, 1);
-          V3.addScaled(_g.hp, _g.hp, up, -Math.sin(k * Math.PI) * 0.5);
-          const spin = k < 0.5 ? smoothstep(0, 0.5, k) * Math.PI * 2 : (1 - smoothstep(0.5, 1, k)) * -0.6;
-          V3.cross(_g.e, fwd, _g.hf);
-          V3.scale(_g.hf, _g.hf, Math.cos(spin)); V3.addScaled(_g.hf, _g.hf, _g.e, Math.sin(spin)); V3.normalize(_g.hf, _g.hf);
-        }
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true, VM_SCALE);
       } else {
         V3.copy(_g.b, m);
@@ -1212,69 +1235,68 @@ const Game = {
     }
   },
   // One GrabPack arm: everything lies on a single straight line from the hand's socket P back along -hf (the
-  // forearm), so nothing bends. From the hand: an orange connector ring flush on the socket, a steel coupling,
-  // the painted launcher barrel with steel bands, a bolted collar and a hazard band, then the thick ribbed
-  // black hose carrying straight on out of the bottom of the view. Wires run along the outside in clamps.
+  // forearm), so nothing bends. From the hand: an orange connector ring flush on the socket, a bolted steel
+  // coupling, then a black launcher tube built in three bolted sections, then a thick ribbed black hose running
+  // on out of view. Along it: a hydraulic ram on the outside, and a bundle of red, yellow and blue wires held
+  // down by clamps.
   drawArm(P, hf, s, gun) {
     const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp, side = s === 0 ? -1 : 1;
     V3.scale(A.d, hf, -1);
     V3.cross(A.c, A.d, fwd); if (V3.len(A.c) < 0.1) V3.cross(A.c, A.d, up); V3.normalize(A.c, A.c);   // across the pipe
     V3.cross(A.u, A.c, A.d); V3.normalize(A.u, A.u);                                                 // its other side axis
     const at = (k, o) => V3.addScaled(o, P, A.d, k);
+    const off = (k, ang, rad, o) => { at(k, o); V3.addScaled(o, o, A.c, Math.cos(ang) * rad); return V3.addScaled(o, o, A.u, Math.sin(ang) * rad); };
     const paint = (q, c) => { if (q && c) { q.tint[0] = c[0]; q.tint[1] = c[1]; q.tint[2] = c[2]; } return q; };
     const ring = (mat, k, rad, thick, c) => { at(k, A.e); const q = R.push('torus', mat, false); if (q) { ringMatrix(q.model, A.e, A.d, rad); q.model[4] *= thick; q.model[5] *= thick; q.model[6] *= thick; paint(q, c); } return q; };
     const tube = (k0, k1, mat, rad, c, mesh) => { at(k0, A.a); at(k1, A.b); return paint(R.seg(mesh || 'cyl', mat, A.a, A.b, rad, false), c); };
-    const RB = gun ? 0.043 : 0.05;                       // barrel radius: as wide as the wrist it plugs into
-    const ORANGE = [1.0, 0.3, 0.02], STEEL = [0.8, 0.8, 0.82], L = s === 0;   // (the left arm keeps a clear stretch for Starby)
-    // the orange connector ring sits flush on the socket, a steel coupling collar right behind it
+    const bolts = (k, rad, n, a0) => { for (let i = 0; i < n; i++) { off(k, a0 + i * Math.PI * 2 / n, rad, A.e); const b = R.trs('sphereLow', MAT.steel, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.0058, 0.0058, 0.0058, false); paint(b, [0.85, 0.85, 0.87]); } };
+    const RB = gun ? 0.043 : 0.05;                       // tube radius: as wide as the wrist it plugs into
+    const BLACK = [0.07, 0.07, 0.075], STEEL = [0.8, 0.8, 0.82], DARK = [0.42, 0.42, 0.45], ORANGE = [1.0, 0.3, 0.02];
+    // the orange connector ring flush on the socket, a bolted steel coupling right behind it
     ring(MAT.paintMetal, 0.006, RB + 0.004, 1.7, ORANGE);
-    tube(0.0, 0.045, MAT.steel, RB - 0.002, STEEL);
-    ring(MAT.steel, 0.045, RB + 0.002, 0.7, [0.9, 0.9, 0.92]);
-    // the launcher barrel, painted and worn, banded with steel; a darker rubber grip sleeve at its far end
-    tube(0.045, 0.3, MAT.paintMetal, RB, [0.74, 0.34, 0.08]);
-    for (const [k, c] of (L ? [[0.2, 0.55], [0.3, 0.7]] : [[0.11, 0.6], [0.2, 0.55], [0.3, 0.7]])) ring(MAT.steel, k, RB + 0.002, 0.5, [c, c, c]);
-    tube(0.21, 0.3, MAT.steel, RB + 0.0015, [0.42, 0.42, 0.44]);
-    ring(MAT.hazard, L ? 0.175 : 0.07, RB + 0.001, 1.4);
-    // bolts round the coupling
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4; at(0.024, A.e); V3.addScaled(A.e, A.e, A.c, Math.cos(a) * (RB - 0.001)); V3.addScaled(A.e, A.e, A.u, Math.sin(a) * (RB - 0.001)); R.trs('sphereLow', MAT.steel, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.0065, 0.0065, 0.0065, false); }
+    tube(0.0, 0.04, MAT.steel, RB - 0.002, STEEL);
+    bolts(0.022, RB - 0.001, 6, 0.3);
+    // the black launcher tube in three sections, each joint a steel flange with four bolt heads
+    for (const [k0, k1] of [[0.04, 0.132], [0.136, 0.226], [0.23, 0.32]]) tube(k0, k1, MAT.paintMetal, RB, BLACK);
+    for (const k of [0.04, 0.134, 0.228, 0.32]) { ring(MAT.steel, k, RB + 0.003, 0.95, DARK); bolts(k, RB + 0.006, 4, 0.78); }
     // the thick ribbed black hose carries straight on down, out of view
-    tube(0.3, 1.0, MAT.rubber, RB * 0.8, [0.35, 0.35, 0.35]);
-    for (let k = 0; k < 16; k++) ring(MAT.rubber, 0.32 + k * 0.042, RB * 0.82, 0.35, [0.3, 0.3, 0.3]);
-    // wires: red, yellow and black, laid straight along the outside of the pipe and held by clamps (the left
-    // arm keeps them round the back, out from under Starby)
-    for (const [ang0, wm, wc] of [[0.9, MAT.lining, [1.2, 0.2, 0.18]], [1.35, MAT.paint, [1.3, 1.1, 0.25]], [1.8, MAT.cable, [0.5, 0.5, 0.5]]]) {
-      const ang = (s === 0 ? ang0 + Math.PI : ang0) * side, rr = RB + 0.008;
-      at(0.05, A.a); V3.addScaled(A.a, A.a, A.c, Math.cos(ang) * rr); V3.addScaled(A.a, A.a, A.u, Math.sin(ang) * rr);
-      V3.addScaled(A.b, A.a, A.d, 0.95);
-      paint(R.seg('cylLow', wm, A.a, A.b, 0.0065, false), wc);
-    }
-    for (const k of (L ? [0.26, 0.5, 0.8] : [0.09, 0.26, 0.5, 0.8])) ring(MAT.steel, k, RB + (k > 0.3 ? -0.002 : 0.012), 0.45, [0.75, 0.75, 0.75]);
-    // the right arm carries a little junction box with a status lamp on the outside of the barrel
+    tube(0.32, 1.0, MAT.rubber, RB * 0.84, [0.2, 0.2, 0.2]);
+    for (const k of [0.42, 0.6, 0.8]) ring(MAT.steel, k, RB * 0.86, 0.6, DARK);
+    // the hydraulic ram on the outside of the arm: a black cylinder with a bright steel rod, on two clamp lugs
+    const ra = side > 0 ? -0.35 : Math.PI + 0.35, rr = RB + 0.021;
+    off(0.07, ra, rr, A.a); off(0.2, ra, rr, A.b); paint(R.seg('cyl', MAT.paintMetal, A.b, A.a, 0.0125, false), [0.09, 0.09, 0.1]);
+    off(0.2, ra, rr, A.a); off(0.3, ra, rr, A.b); paint(R.seg('cylLow', MAT.steel, A.a, A.b, 0.0055, false), [1.2, 1.2, 1.25]);
+    for (const k of [0.07, 0.3]) { off(k, ra, RB + 0.008, A.a); off(k, ra, rr + 0.006, A.b); paint(R.segBox(MAT.steel, A.a, A.b, 0.008, false), DARK); }
+    // the wire bundle: red, yellow and blue laid side by side along the pipe, under steel clamp bands
+    // (the left arm keeps them round the back, out from under Starby)
+    const wa = s === 0 ? Math.PI * 0.5 + 0.9 : -Math.PI * 0.5 - 0.6;
+    const WIRES = [[-0.13, MAT.lining, [1.2, 0.18, 0.15]], [0, MAT.paint, [1.3, 1.05, 0.2]], [0.13, MAT.cable, [0.2, 0.4, 1.1]]];
+    for (const [da, wm, wc] of WIRES) { off(0.03, wa + da, RB + 0.007, A.a); off(0.98, wa + da, RB * 0.86 + 0.007, A.b); paint(R.seg('cylLow', wm, A.a, A.b, 0.0058, false), wc); }
+    for (const k of [0.09, 0.18, 0.27]) { off(k, wa, RB + 0.012, A.e); const cb = R.push('box', MAT.steel, false); if (cb) { basisMatrix(cb.model, A.e, A.c, A.d, A.u, 0.02, 0.006, 0.02); paint(cb, DARK); } }
+    // the right arm carries a little junction box with a status lamp on the outside of the tube
     if (s === 1) {
-      at(0.17, A.e); V3.addScaled(A.e, A.e, A.c, -side * (RB + 0.012));
-      const jb = R.push('box', MAT.paintMetal, false); if (jb) { basisMatrix(jb.model, A.e, A.c, A.d, A.u, 0.03, 0.055, 0.028); paint(jb, [0.35, 0.36, 0.38]); }
-      V3.addScaled(A.e, A.e, A.c, -side * 0.016);
-      const ld = R.trs('sphereLow', MAT.screen, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.005, 0.005, 0.005, false);
+      off(0.18, -Math.PI * 0.5 + 0.2, RB + 0.014, A.e);
+      const jb = R.push('box', MAT.paintMetal, false); if (jb) { basisMatrix(jb.model, A.e, A.c, A.d, A.u, 0.028, 0.05, 0.028); paint(jb, [0.12, 0.12, 0.13]); }
+      V3.addScaled(A.e, A.e, A.u, -0.016);
+      const ld = R.trs('sphereLow', MAT.screen, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.0045, 0.0045, 0.0045, false);
       if (ld) { const on = Math.sin(Game.time * 3) > 0 ? 1 : 0.2; ld.emis[0] = 0.2 * on; ld.emis[1] = 1.6 * on; ld.emis[2] = 0.3 * on; }
     }
   },
-  // Starby, strapped onto the left arm just behind the wrist: small, his screen turned toward your eye, top
-  // point toward the hand. He is the flashlight, so the lamp is moved onto him (in front of him, so his own
-  // body never sits in its blinding first few centimetres).
+  // Starby, strapped on top of the left arm just behind the wrist: he lies flat on the tube (his back on its
+  // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
+  // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
   drawStarby(P, hf, eye, right, up, fwd) {
     const A = _arm, S = 0.62, R = RenderQueue;
     V3.scale(A.d, hf, -1);
-    V3.addScaled(A.s, P, A.d, 0.082); V3.addScaled(A.s, A.s, right, 0.014);   // just down the barrel from the wrist
-    V3.sub(A.n, eye, A.s); V3.addScaled(A.n, A.n, A.d, -V3.dot(A.n, A.d)); V3.normalize(A.n, A.n);   // toward you, across the pipe
-    V3.addScaled(A.s, A.s, A.n, 0.062 + 0.014 * S);                    // sitting on a mount on the pipe's surface
-    // a rubber strap round the barrel under him, and a steel mount plate
-    V3.addScaled(A.a, A.s, A.n, -0.03); V3.addScaled(A.b, A.s, A.n, -0.006);
-    { const q = R.seg('cyl', MAT.steel, A.a, A.b, 0.022, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; } }
-    // a steel clamp band round the barrel just behind him (it sits behind his casing, never across the screen)
-    { V3.addScaled(A.e, A.s, A.n, -(0.062 + 0.014 * S)); V3.addScaled(A.e, A.e, A.d, 0.045); const q = R.push('torus', MAT.steel, false); if (q) { ringMatrix(q.model, A.e, A.d, 0.054); q.model[4] *= 0.6; q.model[5] *= 0.6; q.model[6] *= 0.6; q.tint[0] = q.tint[1] = q.tint[2] = 0.6; } }
-    V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
-    V3.scale(A.b, right, 0.97); V3.addScaled(A.b, A.b, up, 0.24); V3.normalize(A.b, A.b);
-    Gear.submitPip(A.s, hf, A.e, A.b, S);
+    V3.addScaled(A.s, P, A.d, 0.056); V3.addScaled(A.s, A.s, right, 0.01);   // just down the tube from the wrist
+    V3.sub(A.n, eye, A.s); V3.addScaled(A.n, A.n, A.d, -V3.dot(A.n, A.d)); V3.normalize(A.n, A.n);   // the top of the tube, as you see it
+    // a dark steel mounting saddle bolted to the top of the tube, hidden under him
+    V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
+    { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
+    // his centre: the tube's radius, the post, then half his thickness
+    V3.addScaled(A.s, A.s, A.n, 0.05 + 0.012 + 0.017 * S + 0.004);
+    V3.cross(A.b, hf, A.n); V3.normalize(A.b, A.b);                     // his right, so his top points at the hand
+    Gear.submitPip(A.s, hf, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.03); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.12);
     this.lampSet = true;
@@ -1286,18 +1308,13 @@ const Game = {
       const t0 = i / N, t1 = (i + 1) / N;
       V3.lerp(_g.p0, a, b, t0); V3.addScaled(_g.p0, _g.p0, up, -Math.sin(t0 * Math.PI) * 0.035);
       V3.lerp(_g.p1, a, b, t1); V3.addScaled(_g.p1, _g.p1, up, -Math.sin(t1 * Math.PI) * 0.035);
-      const it = R.seg('cylLow', MAT.rubber, _g.p0, _g.p1, 0.024, false);
-      if (it) it.tint[3] = 0.04;
-      // corrugation ring at each joint
-      V3.sub(_g.c, _g.p1, _g.p0); V3.normalize(_g.c, _g.c);
-      if (i === N - 1) continue;
-      const ring = R.push('torus', MAT.copper, false);
-      if (ring) { ringMatrix(ring.model, _g.p1, _g.c, 0.027); ring.tint[3] = 0.05; }
+      const it = R.seg('cylLow', MAT.rubber, _g.p0, _g.p1, 0.02, false);
+      if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.3; }
     }
     // hose clamp where it meets the gauntlet
     V3.sub(_g.c, b, a); V3.normalize(_g.c, _g.c);
-    const clamp = R.push('torus', MAT.copper, false);
-    if (clamp) { ringMatrix(clamp.model, b, _g.c, 0.03); clamp.tint[3] = 0.08; if (h.tethered) { clamp.emis[0] = 0.1 * h.energized; clamp.emis[1] = 0.5 * h.energized; clamp.emis[2] = 0.7 * h.energized; } }
+    const clamp = R.push('torus', MAT.steel, false);
+    if (clamp) { ringMatrix(clamp.model, b, _g.c, 0.024); clamp.tint[0] = clamp.tint[1] = clamp.tint[2] = 0.5; if (h.tethered) { clamp.emis[0] = 0.1 * h.energized; clamp.emis[1] = 0.5 * h.energized; clamp.emis[2] = 0.7 * h.energized; } }
   },
   // per-hand details in glove space (x across the hand, y out of the back of the hand, z toward the fingers)
   handFittings(id, model, r, u, f, s, lift) {

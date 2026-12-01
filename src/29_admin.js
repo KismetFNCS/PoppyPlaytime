@@ -4,7 +4,8 @@
 //   open). Hide the button from the panel; press F9 (or Ctrl+Shift+A) at any time to bring it back - or to hide
 //   it again. Whether the button shows is remembered in this browser only.
 //   Toggles: god mode, noclip flying, super speed, slow motion, infinite cable, no hand cooldown, freeze every
-//   monster, hide the HUD. Buttons: unlock every hand and item, heal, open every door, solve the puzzles in this
+//   monster, hide the HUD, skip every cutscene. Buttons: skip the cutscene now, unlock every hand and item, heal,
+//   open every door, solve the puzzles in this
 //   area, stun the Epxirtype, beat the current boss, reveal every secret, and jump to any level or boss fight.
 //   Colours: panel #241838, hover #3a2660, border #5c3f99, active #6a2fd0, hint #8a7aa6, accent #9b6bff,
 //   section #9b8bb8, title #c9a8ff, button text #e9d7ff.
@@ -16,7 +17,7 @@ const ADMIN_LEVELS = [
   [15, 'THE HEART (final boss)'], [16, 'Self-destruct escape']
 ];
 const Admin = {
-  god: false, noclip: false, speed: false, slow: false, infCable: false, noCool: false, freeze: false, hideHud: false,
+  god: false, noclip: false, speed: false, slow: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false,
   timeScale: 1, open: false, pausedByMe: false, btn: null, panel: null, base: null, vy: 0,
 
   init() {
@@ -50,6 +51,8 @@ const Admin = {
       tog('god', 'God mode (nothing can hurt you; enemies stay passive)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
       tog('speed', 'Super speed (x2.2)') + tog('slow', 'Slow motion (half speed world)') + tog('infCable', 'Infinite cable') +
       tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') + tog('hideHud', 'Hide the HUD') +
+      '<div class="sec">CUTSCENES</div>' +
+      act('skipNow', 'Skip the cutscene playing now') + tog('skipScenes', 'Skip every cutscene automatically') +
       '<div class="sec">GIVE</div>' +
       act('unlock', 'Unlock everything (all hands, keys, fuses, mask)') + act('heal', 'Full health') + act('secrets', 'Reveal every hidden message') +
       '<div class="sec">WORLD</div>' +
@@ -136,13 +139,26 @@ const Admin = {
         else toast('No boss fight running here');
         break;
       case 'go': { const st = +document.getElementById('adminLevel').value; this.close(); Game.startAtStage(st); toast('Jumped to ' + ADMIN_LEVELS.find(l => l[0] === st)[1]); break; }
+      case 'skipNow': this.close(); this.skipScene(true); break;
       case 'hideBtn': this.showButton(false); break;
       case 'close': this.close(); break;
     }
   },
 
+  // end whatever scripted scene is holding you: the broadcast, the ambush, a lift ride, Harlan taking over a
+  // screen, a tape on a TV - and the lines queued up for it
+  skipScene(manual) {
+    const any = Game.cutsceneActive() || Game.talkLock || !!Game.tv;
+    if (any || manual) {
+      Game.skipCutscene();
+      if (Game.tv) Game.stopTv();
+      Dialogue.reset();
+    }
+    if (manual) toast(any ? 'Cutscene skipped' : 'No cutscene playing - cleared the dialogue');
+  },
   // called every gameplay frame
   tick(dt) {
+    if (this.skipScenes && (Game.cutsceneActive() || Game.talkLock)) this.skipScene(false);
     if (this.god) { Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0; }
     if (this.noCool) for (const h of GrabPack.hands) h.cooldown = 0;
     // god mode and freeze both make every enemy passive: they stay where they are and never come for you,

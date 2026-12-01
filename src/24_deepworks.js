@@ -41,12 +41,12 @@ const OBJECTIVE_YARD_GATE = 'STATION YARD. Power the yard gate: latch the node i
 // Input stays locked until he has finished (he does not like being interrupted).
 const USHER_YARD_LINES = [
   'Ah. You came back. Of course you did. They always come back to the factory.',
-  'This is the old freight yard, under the main office. Pay attention. I do not repeat myself.',
-  'Your hands are in the crate beside the tracks. Teal on the left, rose on the right. Put them on.',
-  'Look at anything with a panel and fire a hand at it - it will listen. Latch a power node and the cable carries its current.',
-  'The yard gate takes current: latch the node in the signal box, loop the cable round both relay poles, then plug the gate.',
-  'Your little stitched friend came with you, I see. And the doll is waiting on the platform. How touching.',
-  'Below this yard the floors go deeper, and something down there has been sewing itself back together. Go and say hello.'
+  'The old freight yard, under the main office. You know the way down from here. You helped dig it.',
+  'Your hands are in the crate by the tracks. I will not insult you by explaining them - you knew those hands before anyone else did.',
+  'The freight lift is dead. Its gate fuse went missing the night everything went wrong. Funny, that. Nobody ever found it.',
+  'Your little stitched friend came with you, I see. And the doll is hiding somewhere up high. Afraid of you, perhaps. Or of me.',
+  'And you still wear that cheap plastic star on your wrist. A novelty item. It always was.',
+  'Find the fuse. Wake the lift. Come down to me. Something below this yard has been sewing itself back together - and it remembers you too.'
 ];
 // container bands in the sorting hub: each gap has a pocket beside it; a container sits in one or the other
 const HUB_BANDS = [
@@ -68,7 +68,7 @@ const DeepWorks = {
   colorState: new Uint8Array(4), hub: { t: 0, next: 0, moving: -1, announced: false, count: 0 },
   overrides: [], jam: { on: false, t: 0, pending: -1 }, thimbleTask: null,
   vault: { active: false, mode: 'IDLE', hp: 6, t: 0, trainCd: 6, armed: false, coreN: 0, startDelay: -1, ring: 0, cable: 0, hitFlash: 0 },
-  met: false, toIntake: -1, tmp: V3.create(), tmp2: V3.create(), m: M4.create(),
+  met: false, toIntake: -1, liftLive: false, leftCage: false, cageGate: 0, tmp: V3.create(), tmp2: V3.create(), m: M4.create(),
   hurtCool: 0, creakT: 0, descent: -1,
 
   // ---------- helpers ----------
@@ -461,7 +461,7 @@ const DeepWorks = {
     for (const c of this.cores) c.collider.enabled = false;
     for (const g of this.gens) g.open = 0;
     this.met = false; this.descent = -1; this.hurtCool = 0;
-    Gear.handsLost = false; this.toIntake = -1;
+    Gear.handsLost = false; this.toIntake = -1; this.liftLive = false; this.leftCage = false; this.cageGate = 0;
     for (const L of Level.lightEntities) if (L.sector >= 6 && L.colorHex === '#ff2a1a') L.base = 0;
   },
   // after a checkpoint restore, rebuild Act II state from the saved flags
@@ -471,6 +471,7 @@ const DeepWorks = {
     const rh = Gear.pickups.find(p => p.restore);
     Gear.handsLost = st === 5 && rh && !rh.taken;
     this.met = st !== 5;
+    const yg = this.receptacleBy('Y_GATE'); this.liftLive = !!(yg && yg.powered);
     const path = this.receptacleBy('F_PATH');
     if (path && path.powered) { this.jam.on = true; for (const p of this.pistons) { p.y = 3.6; this.setBox(p.c, 0, p.y, p.z, 2.45, 1.6, 1.2); } }
     const lad = this.leverBy('C_LADDER'); if (lad && lad.pulled) this.ladder.down = 1;
@@ -491,7 +492,7 @@ const DeepWorks = {
   beginDescent() {
     this.descent = 6.5;
     Dialogue.say('SPOOLWRIGHT', '(from somewhere up in the dark) Not... finished. Downstairs. Come and find me in the Vault.');
-    Dialogue.say('PIP', 'It fell through the drain! The freight lift goes deeper - the Deep Works!');
+    Dialogue.say('MARIGOLD', 'It fell through the drain. The freight lift goes deeper - into the Deep Works.');
     Dialogue.say('THIMBLE', 'Oh no. Oh no no no. We\'re going after it, aren\'t we?');
   },
   // NEW GAME: the story opens in the station yard under the main office, facing the Usher's computer
@@ -542,8 +543,10 @@ const DeepWorks = {
   },
   // the opening broadcast holds you still until the Usher has finished
   broadcastLocked() {
+    if (this.toIntake > 0) return true;
     const M = Cast.monitor;
-    if (!M.active || M.stage !== 5 || Game.stage !== 5) return false;
+    if (!M.active || (M.stage !== 5 && M.stage !== 0) || Game.stage !== M.stage) return false;
+    if (M.stage === 0 && !M.on) return false;
     if (!M.said) return true;
     const c = Dialogue.current;
     return !!((c && c.speaker === 'USHER') || Dialogue.queue.some(q => q.speaker === 'USHER'));
@@ -554,10 +557,14 @@ const DeepWorks = {
     switch (id) {
       case 'Y_ARRIVE': break;
       case 'Y_GATE':
-        Dialogue.say('MARIGOLD', 'The gate is listening. The freight lift goes down from here - into the factory.');
+        // the gate powers the freight lift: its lamps go green and it waits for you; finish looking round the
+        // yard first if you like, then walk back into the lift cage to ride it down
+        this.liftLive = true;
+        Dialogue.say('MARIGOLD', 'The lift has power. It goes down from here - into the factory. Whenever you are ready.');
         Dialogue.say('THIMBLE', 'Down. It\'s always down. Why is it never UP?');
-        sfx('doorStart', Player.body.pos);
-        this.toIntake = 4.5;
+        sfx('doorStart', V3.set(this.tmp, 0, 1.5, -142));
+        GrabPack.showHint('THE FREIGHT LIFT HAS POWER - look around if you like, then step into the lift cage to go down');
+        UI.setObjective('STATION YARD. The freight lift has power. Step into the lift cage (where you woke up) to ride down into the factory.');
         return true;
       case 'F_CIRCUIT':
         Doors.setOpen('DF', true);
@@ -635,8 +642,22 @@ const DeepWorks = {
     }
     if (this.toIntake > 0) {
       this.toIntake -= dt;
+      this.cageGate = Math.min(1, this.cageGate + dt * 1.6);
+      if (this.toIntake < 3.6) Player.addTrauma(dt * 0.35);
       if (this.toIntake < 1.6) { Renderer.post.fade = Game.fadeIn = clamp(1 - this.toIntake / 1.6, 0, 1); Player.addTrauma(dt * 0.5); }
       if (this.toIntake <= 0) { this.leaveYard(); return; }
+    }
+    // the freight lift: once it has power, walking back into its cage takes you down
+    if (Game.stage === 5 && this.toIntake < 0) {
+      const b = Player.body.pos, inCage = Math.abs(b[0]) < 2.2 && b[2] > -143.9 && b[2] < -140.4;
+      if (!inCage) this.leftCage = true;
+      if (this.liftLive && this.leftCage && inCage && Game.isGameplay()) {
+        this.toIntake = 5.5; this.cageGate = 0;
+        sfx('doorSlam', b); sfx('cableStart', b); Player.addTrauma(0.3);
+        Dialogue.clear();
+        Dialogue.say('MARIGOLD', 'Hold on to the rail. It drops fast at the bottom.');
+        Dialogue.say('THIMBLE', '(hugging your leg) I am not scared. I am just... holding on. Supportively.');
+      }
     }
     if (Game.stage < 5) return;
     const sec = Streaming.current, b = Player.body.pos;
@@ -965,7 +986,7 @@ const DeepWorks = {
       sfx('overload', V3.set(this.tmp, 0, 4, -328));
       Dialogue.clear();
       Dialogue.say('MARIGOLD', 'I am in the generators. Overloading them... NOW. The cores are exposed!');
-      Dialogue.say('PIP', 'Latch a core and DRAG it out! Three of them!');
+      GrabPack.showHint('LATCH A CORE AND DRAG IT OUT - three of them');
       Dialogue.say('SPOOLWRIGHT', 'Leave my HEART alone!');
       UI.setObjective(OBJECTIVES[9].replace(/Phase 1.*Phase 2: /, 'Phase 2: '));
     } else Dialogue.say('THIMBLE', ['Direct hit! Do it again!', 'It\'s getting slower! One more train!'][V.hp % 2]);
@@ -998,6 +1019,18 @@ const DeepWorks = {
       R.trs('box', MAT.hazard, x, 0.75, -160, 0, 0, 0, 4.7, 0.3, 2.42);
       for (const dx of [-1.6, 1.6]) for (const dz of [-1.05, 1.05]) { it = R.push('cyl', MAT.steel, false); if (it) M4.compose(it.model, x + dx, 0.42, -160 + dz - 0.08, 0, Math.PI / 2, 0, 0.42, 0.16, 0.42); }
       for (const dx of [-2.3, 2.3]) { it = R.trs('sphereLow', MAT.rubber, x + dx, 2.2, -160, 0, 0, 0, 0.12, 0.12, 0.12, false); if (it) { it.emis[0] = 3 * S.lamp; it.emis[1] = 0.5 * S.lamp; } }
+      // the freight lift cage: a folding steel gate across its front (bunched at the side until you ride
+      // down, then it rattles shut), and a lamp over it - red without power, green when the lift is live
+      {
+        const g = this.toIntake > 0 ? this.cageGate : 0, open = 1 - g;
+        for (let k = 0; k < 9; k++) {
+          const x = -2.55 + (k / 8) * (5.1 - open * 4.4);
+          R.trs('box', MAT.steel, x, 2.05, -144.15, 0, 0, 0, 0.05, 4.1, 0.05);
+          if (k < 8) { const x2 = -2.55 + ((k + 1) / 8) * (5.1 - open * 4.4); R.trs('box', MAT.steel, (x + x2) / 2, 3.9, -144.15, 0, 0, 0, Math.abs(x2 - x) + 0.04, 0.05, 0.04); R.trs('box', MAT.steel, (x + x2) / 2, 0.25, -144.15, 0, 0, 0, Math.abs(x2 - x) + 0.04, 0.05, 0.04); }
+        }
+        const live = this.liftLive || Game.stage !== 5, lp = R.trs('sphereLow', MAT.rubber, 0, 4.55, -144.25, 0, 0, 0, 0.16, 0.16, 0.16, false);
+        if (lp) { if (live) { lp.emis[1] = 2.6; lp.emis[0] = 0.2; } else { lp.emis[0] = 2.6 * (0.6 + 0.4 * Math.sin(t * 3)); } }
+      }
       // signal lamps on the relay poles (green once the gate has power)
       const gate = this.receptacleBy('Y_GATE');
       for (const p of [[-13.2, 3.2, -163], [-13.2, 3.2, -167]]) { it = R.trs('sphereLow', MAT.rubber, p[0], p[1], p[2], 0, 0, 0, 0.14, 0.14, 0.14, false); if (it) { if (gate && gate.powered) it.emis[1] = 2.5; else it.emis[0] = 2.5 * (0.6 + 0.4 * Math.sin(t * 3)); } }
