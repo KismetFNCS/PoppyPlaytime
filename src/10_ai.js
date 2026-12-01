@@ -470,6 +470,23 @@ const Monster = {
     this.breathe += dt;
     this.bodyBob = Math.sin(this.breathe * (1.4 + this.speed * 1.6)) * (0.04 + this.speed * 0.02);
     this.headTilt = Math.sin(this.breathe * 0.7) * 0.25 + noise1(this.breathe * 2.3) * 0.15;
+    // spasms: every few seconds a joint jerks hard - the head wrenches over, a shoulder hitches, the spine
+    // cracks - then settles; more often while it hunts you
+    const near = this.visible && V3.distXZ(this.pos, Player.body.pos) < 20;
+    this.twitchT = (this.twitchT === undefined ? 2 : this.twitchT) - dt;
+    if (this.twitchT <= 0) {
+      this.twitchT = (this.state === MSTATE.LINE_OF_SIGHT_CHASE ? 0.7 : 1.4) + gameRng() * 3.2;
+      this.twitch = 1; this.twitchAx = gameRng() < 0.5 ? -1 : 1; this.twitchPart = Math.floor(gameRng() * 3);
+      if (near) sfx(this.twitchPart === 2 ? 'boneCrack' : 'legJoint', this.head);
+    }
+    this.twitch = Math.max(0, (this.twitch || 0) - dt * 3.5);
+    const tw = this.twitch * this.twitch * this.twitchAx;
+    if (this.twitchPart === 0) this.headTilt += tw * 0.7;
+    this.shrug = this.twitchPart === 1 ? tw : 0;
+    this.spineJerk = this.twitchPart === 2 ? tw : 0;
+    // a wet, rattling breath every few seconds when you are close enough to hear it
+    this.breathT = (this.breathT || 3) - dt;
+    if (this.breathT <= 0) { this.breathT = 3.5 + gameRng() * 3; if (near && this.state !== MSTATE.LINE_OF_SIGHT_CHASE) sfx('breathRattle', this.head); }
     this.updateLook(dt);
     this.jaw = damp(this.jaw, this.state === MSTATE.LINE_OF_SIGHT_CHASE ? 0.7 + 0.3 * noise1(this.breathe * 8) : 0.12 + 0.1 * noise1(this.breathe), 6, dt);
   },
@@ -568,6 +585,8 @@ const Monster = {
         if (d > 0.55 + this.speed * 0.08 && !groupStepping[1 - l.group]) {
           l.stepping = true; l.t = 0; V3.copy(l.from, l.foot); V3.copy(l.to, this.tmp);
           groupStepping[l.group] = 1;
+          // the leg lifts on a hydraulic hiss and a servo whine
+          if (this.visible && gameRng() < 0.55) sfx('servoWhine', l.foot);
         }
       }
     }
@@ -612,7 +631,7 @@ const Monster = {
     let it;
     if (Sculpt.ready('sp_body')) {
       it = R.push('sp_body', MAT.furViolet);
-      if (it) { M4.compose(it.model, this.pos[0], this.pos[1] + 1.35 + this.bodyBob, this.pos[2], yaw, lean, 0, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.66; it.tint[2] = 0.62; }
+      if (it) { M4.compose(it.model, this.pos[0], this.pos[1] + 1.35 + this.bodyBob, this.pos[2], yaw, lean + (this.spineJerk || 0) * 0.1, (this.spineJerk || 0) * 0.08, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.66; it.tint[2] = 0.62; }
     }
     // yellow measuring tape trailing from the rear like a shredded tail
     this.bodyPoint(B, 0, 1.3, 1.85);
@@ -758,7 +777,7 @@ const Monster = {
       // elbow and wrist in body-local space; on the chapter-6 card his right hand is raised in front of him,
       // holding Posie up by the top of her head
       const hold = this.cardHold && side === 1, cy = 2.25 + this.rise();
-      const ex = hold ? 0.8 : side * (1.05 - reach * 0.4), ey = hold ? cy - 0.05 : 1.85 + this.rise() * 0.5 + reach * 0.6 + Math.sin(this.breathe * 3 + side) * 0.08, ez = hold ? -0.75 : -0.9 - reach * 0.7;
+      const ex = hold ? 0.8 : side * (1.05 - reach * 0.4), ey = hold ? cy - 0.05 : 1.85 + this.rise() * 0.5 + reach * 0.6 + Math.sin(this.breathe * 3 + side) * 0.08 + (this.shrug || 0) * side * 0.22, ez = hold ? -0.75 : -0.9 - reach * 0.7;
       const hlx = hold ? 0.5 : side * (0.75 - reach * 0.4), hly = hold ? cy + 0.55 : 1.45 + reach * 0.9, hlz = hold ? -1.2 : -1.55 - reach * 0.9;
       this.bodyPoint(H, ex, ey, ez);
       R.trs('sphere', MAT.clothWine, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1);

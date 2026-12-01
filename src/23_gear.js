@@ -19,7 +19,7 @@ const HAND_TYPES = [
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
-  { id: 'THUMPER', mat: MAT.steel, tint: [1.05, 1.05, 1.08], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
+  { id: 'THUMPER', mat: MAT.porcelain, tint: [0.56, 0.57, 0.6], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
   { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.porcelain, tint: [1.12, 0.8, 0.22], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -658,37 +658,56 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, YEL = [1.08, 0.92, 0.42];
+    const R = RenderQueue, Y = [1.25, 1.0, 0.3];
     // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
     const up = V3.cross(_gear.u, toCam, right);
-    // STARBY: the yellow star casing (its sculpt faces -z; mirrored x keeps the basis right-handed)
-    V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);
-    let it = Sculpt.ready('starby') ? R.push('starby', MAT.paint, false) : null;
-    if (it) { basisMatrix(it.model, pos, _gear.d, up, this.tmp, S, S, S * 0.85); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
-    // the round black screen in its grey bezel
+    const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; it.tint[3] = 0.06; } return it; };
+    // STARBY's yellow casing: a thick round body with five rounded star points (flattened cones, a soft bulb at
+    // each tip) - the same build as the old round casing, just star-shaped
+    V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);
+    col(R.seg('cyl', MAT.paint, _gear.a, _gear.b, 0.05 * S, false));
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI / 2 + k * Math.PI * 2 / 5;
+      V3.scale(_gear.d, up, Math.sin(a)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(a));   // out along the point
+      V3.cross(_gear.c, _gear.d, toCam);                                                          // across the point
+      V3.addScaled(this.tmp, pos, _gear.d, 0.03 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      const it = R.push('cone', MAT.paint, false);
+      if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.036 * S, 0.06 * S, 0.0105 * S); col(it); }
+      V3.addScaled(this.tmp, pos, _gear.d, 0.083 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      const tip = R.push('sphereLow', MAT.paint, false);
+      if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.011 * S, 0.011 * S, 0.008 * S); col(tip); }
+    }
+    // the speaker grille: a little triangle of holes in the lower-left point
+    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
+      const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = (0.052 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * d); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * d);
+      V3.addScaled(_gear.c, _gear.c, up, Math.cos(a) * o); V3.addScaled(_gear.c, _gear.c, right, -Math.sin(a) * o); V3.addScaled(_gear.c, _gear.c, toCam, 0.007 * S);
+      R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0028 * S, 0.0028 * S, 0.0028 * S, false);
+    }
+    // the screen: an opaque glass panel just in front of the casing, ringed by a grey bezel
     if (this.pipAsset) {
-      V3.addScaled(_gear.c, pos, toCam, 0.0225 * S);
-      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.068 * S, 0.068 * S, 1);
+      V3.addScaled(_gear.c, pos, toCam, 0.0095 * S);
+      V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
+      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.07 * S, 0.07 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
       if (q) q.tint[3] = 0.1;
     }
-    V3.addScaled(_gear.c, pos, toCam, 0.0215 * S);
-    it = R.push('torus', MAT.steel, false);
-    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.0375 * S); it.model[4] *= 0.7; it.model[5] *= 0.7; it.model[6] *= 0.7; it.tint[0] = it.tint[1] = it.tint[2] = 0.75; }
-    // two buttons (green, orange) on its upper-right point, and the thin antenna behind it
-    for (const [ox, oy, col] of [[0.034, 0.03, [0.35, 0.95, 0.35]], [0.044, 0.018, [1.4, 0.45, 0.25]]]) {
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.016 * S);
+    V3.addScaled(_gear.c, pos, toCam, 0.0105 * S);
+    let it = R.push('torus', MAT.steel, false);
+    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.038 * S); it.model[4] *= 0.28; it.model[5] *= 0.28; it.model[6] *= 0.28; it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+    // two buttons (green, orange) on the upper-right point, the antenna behind them, and the lamp on top
+    for (const [ox, oy, c] of [[0.036, 0.024, [0.35, 0.95, 0.35]], [0.046, 0.012, [1.4, 0.45, 0.25]]]) {
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
       it = R.trs('sphereLow', MAT.paint, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
-      if (it) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; }
+      if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
     }
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.03 * S); V3.addScaled(_gear.c, _gear.c, right, 0.028 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.075 * S); V3.addScaled(_gear.d, _gear.d, right, 0.02 * S);
-    it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.0028 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
-    R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0055 * S, false);
-    // the lamp on its top point: your flashlight (white, or violet with the blacklight on)
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.066 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.006 * S);
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.035 * S); V3.addScaled(_gear.c, _gear.c, right, 0.03 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.07 * S); V3.addScaled(_gear.d, _gear.d, right, 0.018 * S);
+    it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.003 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
+    R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.006 * S, 0.006 * S, 0.006 * S, false);
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.078 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.002 * S);
     it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.006 * S, 0.006 * S, false);
     if (it) { const on = (Player.flashOn ? 1 : 0.05) * 0.6; if (this.blacklight) { it.emis[0] = 1.2 * on; it.emis[1] = 0.3 * on; it.emis[2] = 2.6 * on; } else { it.emis[0] = 2.6 * on; it.emis[1] = 2.4 * on; it.emis[2] = 2.0 * on; } }
   }

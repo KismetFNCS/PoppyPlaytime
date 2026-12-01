@@ -18,7 +18,7 @@ const OBJECTIVES = [
   'RUN. Reach the freight lift at the end of the Spool Foundry.',
   'Defeat the Epxirtype: latch a hand onto a live power node, then strike it with your other hand (each node burns out after one shock). When it cuts the power, wrench BOTH breakers by the lift gate. Stay off the shuttle rails.',
   // ---- Act II: the Deep Works ----
-  'STATION YARD. Take your hands from the crate by the tracks and meet Posie on the platform. The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
+  'STATION YARD. Take your hands from the crate by the tracks and FIND POSIE - she is calling from somewhere high up (catwalk stairs by the bench, the bridge, then the cable car on the west landing). The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
   'FABRICATION LINE. Find the fuse for LINE POWER (on a crate by the east wall), then carry the cable across the moving belts (stay clear of the end stampers): node on the west wall, loop both relays, plug LINE POWER. Then hit the piston override in the hall.',
   'DRAINAGE CATACOMBS. Watch your footing on the gel. Fire a hand at each lock terminal so Posie can override it, then wrench the exit ladder down (latch the ring, drag your view down) and climb.',
   'SORTING HUB. When the intercom calls a colour, every container of that colour moves. Find the open gaps through the three bands, then time your run past the crushing walls.',
@@ -254,7 +254,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -492,7 +492,9 @@ const Game = {
       const L = Player.hidden;
       Player.yaw = L.yaw + clamp(wrapAngle(Player.yaw - L.yaw), -0.65, 0.65);
       Player.pitch = clamp(Player.pitch, -0.35, 0.3);
-      V3.set(Player.body.pos, L.pos[0] - Math.sin(L.yaw) * 0.12, 0, L.pos[2] - Math.cos(L.yaw) * 0.12);
+      // (inside Chumley you crouch in his belly, looking out between the fangs)
+      if (L.chum) V3.set(Player.body.pos, L.pos[0] - Math.sin(L.yaw) * 0.18, -0.62, L.pos[2] - Math.cos(L.yaw) * 0.18);
+      else V3.set(Player.body.pos, L.pos[0] - Math.sin(L.yaw) * 0.12, 0, L.pos[2] - Math.cos(L.yaw) * 0.12);
       V3.set(Player.body.vel, 0, 0, 0);
       if (usePressed) this.leaveLocker();
     } else if (Ambush.active) {
@@ -508,6 +510,9 @@ const Game = {
     Player.updateFlashlight(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
     Watchers.update(dt);
+    CableCar.update(usePressed && !Player.interactTarget, dt);
+    Phones.update(usePressed && !Player.interactTarget && !CableCar.target, dt);
+    Chum.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
@@ -578,13 +583,15 @@ const Game = {
   enterLocker(L) {
     // if the creature is watching you right now, it will remember which locker you chose
     Monster.sawHide = Monster.active && !Monster.inVent && (Monster.seesPlayer || Monster.time - Monster.lastSeenTime < 0.8);
+    if (L.chum) Monster.sawHide = false;   // nothing gets into Chumley
     GrabPack.reset();
     Player.hidden = L; Player.lockerTarget = null; L.occupied = true;
     L.doorTarget = 1; L.doorTimer = 0.35;
     Player.yaw = L.yaw; Player.pitch = 0;
     Player.flashOn = false;
-    sfx('lockerClose', L.pos);
-    if (!this.hidTip) { this.hidTip = true; Dialogue.say('PIP', 'Shh... I am dimming my screen. Breathe quietly.'); }
+    sfx(L.chum ? 'chumGulp' : 'lockerClose', L.pos);
+    if (L.chum) { if (!this.chumTip) { this.chumTip = true; Dialogue.say('PIP', '(muffled) It is warm in here. And damp. And there are SO many teeth. ...Thank you, Chumley.'); } }
+    else if (!this.hidTip) { this.hidTip = true; Dialogue.say('PIP', 'Shh... I am dimming my screen. Breathe quietly.'); }
   },
   leaveLocker() {
     const L = Player.hidden;
@@ -594,7 +601,7 @@ const Game = {
     V3.set(Player.body.pos, L.front[0], 0, L.front[2]); V3.set(Player.body.vel, 0, 0, 0);
     Player.yaw = L.yaw; Player.flashOn = true;
     Monster.sawHide = false;
-    sfx('lockerOpen', L.pos);
+    sfx(L.chum ? 'chumGulp' : 'lockerOpen', L.pos);
   },
   updateLockers(dt) {
     for (const L of Level.lockers) {
@@ -611,7 +618,7 @@ const Game = {
   submitLockers(vis) {
     const R = RenderQueue;
     for (const L of Level.lockers) {
-      if (!vis[L.sector] || Player.hidden === L) continue;
+      if (!vis[L.sector] || Player.hidden === L || L.chum) continue;
       const y = L.yaw, c = Math.cos(y), s = Math.sin(y), p = L.pos;
       const put = (mesh, mat, lx, ly, lz, sx, sy, sz, ry) => R.trs(mesh, mat, p[0] + lx * c + lz * s, ly, p[2] - lx * s + lz * c, y + (ry || 0), 0, 0, sx, sy, sz);
       put('box', MAT.steel, 0, 1.0, 0.28, 0.76, 2.0, 0.03);
@@ -866,6 +873,9 @@ const Game = {
     Act3.submit(vis);
     Dressing.submit(vis);
     Watchers.submit(vis);
+    CableCar.submit(vis);
+    Phones.submit(vis);
+    Chum.submit(vis);
     if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
     if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
@@ -1137,21 +1147,24 @@ const Game = {
         }
         // the GrabPack launcher under each hand: a thick steel barrel with copper bands, a rubber grip and a
         // muzzle collar at the cuff; the corrugated hose runs from the pack into its back end
-        V3.addScaled(_g.b, _g.hp, _g.hf, gunHeld ? -0.34 : -0.4);
+        V3.addScaled(_g.b, _g.hp, _g.hf, gunHeld ? -0.42 : -0.5);
         if (gunHeld) V3.addScaled(_g.b, _g.b, _g.hu, -0.045);
         V3.addScaled(_g.p1, _g.hp, _g.hf, gunHeld ? -0.06 : -0.1);
         if (gunHeld) V3.addScaled(_g.p1, _g.p1, _g.hu, -0.025);
         this.drawHose(_g.a, _g.b, up, h);
-        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.034, false);
+        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.04, false);
         if (ext) { ext.tint[0] = ext.tint[1] = ext.tint[2] = 0.85; }
         V3.sub(_g.d, _g.p1, _g.b); V3.normalize(_g.d, _g.d);
-        for (const [k, rr, mt] of [[0.18, 0.038, MAT.copper], [0.45, 0.038, MAT.copper], [0.72, 0.037, MAT.rubber], [0.8, 0.037, MAT.rubber], [0.99, 0.042, MAT.steel]]) {
+        for (const [k, rr, mt] of [[0.12, 0.044, MAT.copper], [0.3, 0.044, MAT.copper], [0.5, 0.044, MAT.copper], [0.72, 0.043, MAT.rubber], [0.8, 0.043, MAT.rubber], [0.99, 0.048, MAT.steel]]) {
           V3.lerp(_g.p2, _g.b, _g.p1, k);
           const er = R.push('torus', mt, false);
           if (er) { ringMatrix(er.model, _g.p2, _g.d, rr); er.model[4] *= 1.6; er.model[5] *= 1.6; er.model[6] *= 1.6; }
         }
         V3.lerp(_g.p2, _g.b, _g.p1, 0.6);
-        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.037, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.6; }
+        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.043, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.6; }
+        // a cable clamp and a small pressure pipe running along the barrel
+        V3.addScaled(_g.p2, _g.b, _g.hu, 0.05); V3.addScaled(_g.e, _g.p1, _g.hu, 0.045);
+        const pp = R.seg('cylLow', MAT.copper, _g.p2, _g.e, 0.009, false); if (pp) { pp.tint[0] = 1.3; pp.tint[1] = 0.85; pp.tint[2] = 0.45; }
         // swapping the right hand: it drops out of view and comes back as the new one
         if (s === 1 && Gear.swapT > 0) {
           // swap: the old hand spins like a wheel as it drops, then the new one rises back into place
@@ -1165,10 +1178,11 @@ const Game = {
         if (s === 0) {
           // Starby lies on top of the left launcher just below the wrist, tipped back so its screen looks up at
           // you, half off the bottom-left of the view
-          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.24); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.055); V3.addScaled(_g.p2, _g.p2, right, 0.035);
-          V3.scale(_g.e, fwd, -0.55); V3.addScaled(_g.e, _g.e, up, 0.8); V3.addScaled(_g.e, _g.e, right, 0.22); V3.normalize(_g.e, _g.e);
-          V3.scale(_g.d, right, 0.94); V3.addScaled(_g.d, _g.d, up, -0.34); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.35);
+          V3.copy(_g.p2, cam.eye);
+          V3.addScaled(_g.p2, _g.p2, right, -0.255 + Player.swayX * 0.6); V3.addScaled(_g.p2, _g.p2, up, -0.3 - Player.swayY * 0.6 - h.recoil * 0.02); V3.addScaled(_g.p2, _g.p2, fwd, 0.5);
+          V3.scale(_g.e, fwd, -0.72); V3.addScaled(_g.e, _g.e, up, 0.62); V3.addScaled(_g.e, _g.e, right, 0.18); V3.normalize(_g.e, _g.e);
+          V3.scale(_g.d, right, 0.97); V3.addScaled(_g.d, _g.d, up, -0.24); V3.normalize(_g.d, _g.d);
+          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.2);
         }
       } else {
         V3.copy(_g.b, m);
@@ -1329,8 +1343,10 @@ const Game = {
         if (gun) {
           const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s, sy * s, sz * s); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
-          disp(-0.0555, 0.042, -0.055, 0.002, 0.016, 0.012, ready);
-          disp(-0.0555, 0.018, -0.055, 0.002, 0.008, 0.008, ready * (0.6 + 0.4 * Math.sin(Game.time * 6)));
+          // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
+          const X0 = 0.0535, dz = -0.052, dy = 0.04;
+          for (const [yy, zz, sy, sz] of [[0.012, 0, 0.0018, 0.009], [0.006, -0.005, 0.009, 0.0018], [0, 0, 0.0018, 0.009], [-0.006, 0.005, 0.009, 0.0018], [-0.012, 0, 0.0018, 0.009]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
+          disp(X0, 0.015, -0.036, 0.0015, 0.008, 0.008, ready * (0.6 + 0.4 * Math.sin(Game.time * 6)));
         }
         // the hand-specific fittings on the back of the right glove
         if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift);

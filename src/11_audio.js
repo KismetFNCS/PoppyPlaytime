@@ -593,6 +593,10 @@ const SFX = {
       Audio.tone(t, 'square', 31, 28, dur, g * 0.25, out, 0.35);
       for (let k = 0; k < Math.floor(dur * 3); k++) Audio.noise(t + k * 0.33 + Math.random() * 0.12, 0.16 + Math.random() * 0.1, g, 520 + Math.random() * 380, 'bandpass', out, 1.4);
       if (spk.loud) Audio.noise(t, Math.min(dur, 1.6), 0.18, 1800, 'bandpass', out, 0.8);
+    } else if (who === 'STAFF' || who === 'CHILD') {
+      // an old tape down a phone line: hiss, a narrow band and the odd crackle
+      Audio.noise(t, dur, 0.03, 2400, 'bandpass', out, 0.7);
+      for (let k = 0; k < Math.floor(dur * 1.5); k++) Audio.noise(t + Math.random() * dur, 0.025, 0.07, 3500, 'bandpass', out, 3);
     } else if (who === 'CUTOUT') {
       // a cheap toy speaker: hiss and crackle
       Audio.noise(t, dur, 0.022, 5200, 'highpass', out);
@@ -637,7 +641,14 @@ const SFX = {
   klaxon(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.3); for (let i = 0; i < 3; i++) { Audio.tone(t + i * 0.55, 'square', 440, 380, 0.42, 0.08, out, 0.02); } },
   grind(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.5); Audio.tone(t, 'sawtooth', 62, 58, 0.9, 0.09, out, 0.1); Audio.noise(t, 0.9, 0.12, 380, 'bandpass', out, 4); },
   // the Epxirtype's legs: a hydraulic hiss and a metal knuckle clack as a joint lifts, then servo whine
-  legJoint(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.55); Audio.noise(t, 0.18, 0.18, 2600, 'bandpass', out, 3); Audio.ring(t + 0.02, [520 + (t * 731 % 90), 1240], 0.12, 0.08, out); Audio.tone(t + 0.04, 'sawtooth', 240, 410, 0.22, 0.03, out, 0.05); },
+  // a joint working: a fast ratchet of clicks, a metal squeal and a groan of strained steel
+  legJoint(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 5, 0.55);
+    for (let k = 0; k < 5; k++) Audio.noise(t + k * 0.028, 0.012, 0.22, Audio.vary(2900), 'bandpass', out, 9);
+    Audio.ring(t + 0.03, [520 + (t * 731 % 90), 1240], 0.14, 0.08, out);
+    Audio.tone(t + 0.05, 'sawtooth', 240, 410, 0.24, 0.03, out, 0.05);
+    Audio.tone(t + 0.08, 'triangle', Audio.vary(2600), Audio.vary(3100), 0.12, 0.012, out, 0.02);
+  },
   creak(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.6); Audio.tone(t, 'sawtooth', 180 + (t * 997 % 80), 120, 0.5, 0.05, out, 0.08); Audio.noise(t, 0.4, 0.06, 900, 'bandpass', out, 8); },
   collapse(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.35); Audio.noise(t, 1.2, 0.9, 600, 'lowpass', out); Audio.tone(t, 'sine', 60, 25, 1.0, 0.8, out); for (let i = 0; i < 5; i++) Audio.ring(t + 0.1 + i * 0.13, [300 + i * 70, 820 + i * 50], 0.3, 0.06, out); },
   overload(t, pos) { const out = Audio.dest(pos, 'sfx', 8, 0.3); Audio.tone(t, 'sawtooth', 80, 640, 1.2, 0.18, out, 0.3); for (let i = 0; i < 10; i++) Audio.noise(t + 0.6 + i * 0.05, 0.05, 0.4, 7000, 'highpass', out); Audio.tone(t + 1.1, 'sine', 70, 30, 0.9, 0.6, out); },
@@ -674,10 +685,37 @@ const SFX = {
     Audio.noise(t, 0.04, 0.35, Audio.vary(700), 'bandpass', out, 6);
     Audio.ring(t, [Audio.vary(240), Audio.vary(530)], 0.25, 0.08, out);
   },
+  // the Epxirtype's foot coming down: a heavy low thud, a hooked steel blade biting the concrete, the clank of
+  // its plated leg settling, and a short gritty scrape
   monsterStep(t, pos) {
-    const out = Audio.dest(pos, 'sfx', 1.5, 1.2);
-    Audio.noise(t, 0.03, 0.35, 6000, 'highpass', out);
-    Audio.ring(t, [Audio.vary(1800), Audio.vary(3900)], 0.12, 0.06, out);
+    const out = Audio.dest(pos, 'sfx', 2.2, 1.0);
+    Audio.tone(t, 'sine', Audio.vary(78), 34, 0.32, 0.55, out);
+    Audio.noise(t, 0.09, 0.45, 520, 'lowpass', out);
+    Audio.noise(t, 0.025, 0.4, 6200, 'highpass', out);
+    Audio.ring(t + 0.01, [Audio.vary(310), Audio.vary(760), Audio.vary(1720)], 0.35, 0.09, out);
+    Audio.noise(t + 0.05, 0.14, 0.08, Audio.vary(2400), 'bandpass', out, 3);
+  },
+  // a leg lifting: hydraulic hiss and a rising servo whine
+  servoWhine(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.9);
+    Audio.noise(t, 0.22, 0.09, 4800, 'highpass', out);
+    Audio.tone(t, 'sawtooth', Audio.vary(260), Audio.vary(540), 0.24, 0.035, out, 0.03);
+    Audio.tone(t + 0.02, 'square', Audio.vary(1300), Audio.vary(1900), 0.16, 0.012, out, 0.02);
+  },
+  // a spasm: a sharp crack of bone and porcelain, then a dull knock
+  boneCrack(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.8);
+    Audio.noise(t, 0.018, 0.7, 3800, 'highpass', out);
+    Audio.ring(t, [Audio.vary(2300), Audio.vary(5200)], 0.07, 0.16, out);
+    Audio.noise(t + 0.03, 0.05, 0.25, 900, 'bandpass', out, 5);
+    Audio.tone(t + 0.04, 'sine', 140, 70, 0.12, 0.25, out);
+  },
+  // its breathing: a slow wet rattle through the porcelain grin over a low groan
+  breathRattle(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.9);
+    for (let k = 0; k < 9; k++) Audio.noise(t + k * 0.11 + Math.random() * 0.03, 0.08, 0.06 + 0.04 * Math.sin(k * 0.7), Audio.vary(650), 'bandpass', out, 4);
+    Audio.tone(t, 'sawtooth', 62, 55, 1.1, 0.03, out, 0.3);
+    Audio.noise(t, 1.1, 0.035, 1800, 'bandpass', out, 1.5);
   },
   ventBurst(t, pos) {
     const out = Audio.dest(pos, 'sfx', 5, 0.4);
@@ -760,6 +798,15 @@ const SFX = {
   },
   cherubShriek(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.8); Audio.tone(t, 'sawtooth', 1400, 2600, 0.3, 0.08, out); Audio.ring(t, [2300, 4100], 0.3, 0.06, out); },
   cherubBite(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.ring(t, [2800, 5200], 0.08, 0.2, out); Audio.noise(t, 0.06, 0.3, 1500, 'bandpass', out, 2); },
+  // Chumley's belly opening or closing round you: a wet, fleshy gulp and a soft thump of fur
+  chumGulp(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.8); Audio.noise(t, 0.35, 0.4, 420, 'lowpass', out); Audio.tone(t, 'sine', 140, 60, 0.4, 0.4, out); Audio.noise(t + 0.12, 0.2, 0.15, 1100, 'bandpass', out, 4); },
+  // the cable car: a motor hum and the cable singing over the wheels, a lurch as it starts, a bell on arrival
+  cableHum(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.tone(t, 'sawtooth', 58, 60, 0.5, 0.05, out, 0.1); Audio.noise(t, 0.5, 0.05, 2200, 'bandpass', out, 4); Audio.tone(t, 'triangle', Audio.vary(880), Audio.vary(900), 0.45, 0.01, out, 0.15); },
+  cableStart(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.noise(t, 0.3, 0.4, 500, 'lowpass', out); Audio.ring(t + 0.05, [190, 430, 960], 0.5, 0.18, out); Audio.tone(t + 0.1, 'sawtooth', 40, 70, 0.8, 0.08, out, 0.2); },
+  cableBell(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.5); for (let k = 0; k < 2; k++) Audio.ring(t + k * 0.32, [1320, 2650, 3960], 1.2, 0.14, out); },
+  // an old wall phone: a mechanical double ring, and the clunk of the receiver coming off the hook
+  phoneRing(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.6); for (let k = 0; k < 2; k++) for (let j = 0; j < 9; j++) Audio.ring(t + k * 0.42 + j * 0.035, [1700, 2400], 0.05, 0.07, out); },
+  phonePickup(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.noise(t, 0.06, 0.4, 900, 'bandpass', out, 3); Audio.ring(t + 0.03, [640, 1500], 0.12, 0.08, out); Audio.noise(t + 0.15, 0.6, 0.03, 3000, 'highpass', out); },
   // Chuckles' pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
   watchTick(t, pos, tock) { const out = Audio.dest(pos, 'sfx', 2.5, 1.1); Audio.noise(t, 0.012, tock ? 0.16 : 0.22, tock ? 2400 : 4200, 'bandpass', out, 6); Audio.tone(t, 'sine', tock ? 1300 : 2100, tock ? 1200 : 1900, 0.025, 0.04, out); },
   // the cherub's lullaby: a warped, backwards music box from deep inside his body

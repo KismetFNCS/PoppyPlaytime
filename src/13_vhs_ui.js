@@ -95,10 +95,49 @@ TAPES.push({
   ]
 });
 
+// EXPERIMENT 1188: Chuckles (found up on the station yard's high platform, where Posie hides)
+TAPES.push({
+  title: 'EXPERIMENT 1188 - "CHUCKLES"', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'harlan', 'monster:cherub'], pitch: 188,
+  lines: [
+    'Doctor Varga, subject file eleven-eighty-eight. The staff call him Chuckles. He was a parade mascot once: a caterpillar with a jester\'s face.',
+    'We gave him legs from the stamping line. He grew more. He is nearly as tall as six-oh-six now, and he folds himself up to sleep.',
+    'He carries a pocket watch he took from a night-shift foreman. It runs backwards. When it ticks fast, he is awake.',
+    'Mr. Smithers enjoys him. He says a mascot that never stops smiling is good for morale.',
+    'If you hear ticking, do not wake him. He does not attack. He calls the angel down. That is worse.'
+  ],
+  hijack: [
+    'Varga never liked him. He liked her, though. He still keeps her watch wound, in his way.',
+    'Tick, tock, Mr. Loveitz.'
+  ]
+});
+// EXPERIMENT 1245: Seraphim Sam (found in the Pressure Gallery, under the rafters it prowls)
+TAPES.push({
+  title: 'EXPERIMENT 1245 - SERAPHIM SAM', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'varga'], pitch: 186,
+  lines: [
+    'Subject twelve-forty-five. A parade marionette - the angel from the Christmas float. Porcelain face, six wings of rusted truss.',
+    'We hung it from the gallery rafters to keep it still. It learned to walk on the ceiling instead.',
+    'It cannot see. It hears through its wings. Every blade on them is a microphone, and every microphone is listening for footsteps.',
+    'A red lamp in its face. Hold a light on it and it comes down. Or let the caterpillar scream, and it comes down for him.',
+    'If it drops on you: run, break its line, find a locker. And stay in the locker longer than you think you need to.'
+  ]
+});
+// the second catalogue reel: the newer hands off the R&D bench (Sorting Hub entry hall)
+TAPES.push({
+  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', people: ['varga', 'hand:CONDUIT', 'hand:THUMPER', 'hand:LANTERN', 'hand:BELLOWS', 'varga'], pitch: 200,
+  lines: [
+    'Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.',
+    'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current. Twenty seconds. Spend it at a charge socket.',
+    'The THUMPER has been rebuilt in steel. The gauge on the back tells you how hard it will hit. It always hits hard.',
+    'The LANTERN is yellow now, with a little face plate. The children named the face. It bursts like a flashbulb. Keep it off your own eyes.',
+    'And the BELLOWS: plain green, one job. Air. Enough of it to blow a cracked panel out of its frame.',
+    'All hands come off the same wrist socket. Click them on, click them off. Do not put your fingers in the socket.'
+  ]
+});
+
 // showcase footage on a tape: one of the hands, an item, or a creature, filmed on the R&D bench
 const SHOW_HANDS = {
-  ROSE: [214, 120, 132], THUMPER: [232, 160, 40], STITCHER: [130, 80, 180], LANTERN: [150, 110, 230], CONDUIT: [90, 200, 110],
-  BELLOWS: [190, 192, 198], ANCHOR: [140, 80, 60], SPRING: [150, 80, 220], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
+  ROSE: [214, 120, 132], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
+  BELLOWS: [80, 190, 90], ANCHOR: [140, 80, 60], SPRING: [210, 50, 46], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
 };
 function drawShowcase(c, x, y, w, h, what, t) {
   const [kind, id] = what.split(':');
@@ -136,10 +175,10 @@ function drawShowcase(c, x, y, w, h, what, t) {
       }
       c.fillStyle = rgb(col, 0.9); c.beginPath(); c.ellipse(-s * 0.62, s * 0.1, s * 0.13, s * 0.3, 0.6, 0, Math.PI * 2); c.fill();
       // what makes each one different
-      if (id === 'THUMPER') { c.fillStyle = 'rgb(232,190,90)'; c.fillRect(-s * 0.52, -s * 0.22, s * 1.04, s * 0.16); for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.22, s * 0.08, 0, Math.PI * 2); c.fill(); } }
-      if (id === 'CONDUIT') { c.strokeStyle = 'rgb(220,150,80)'; c.lineWidth = s * 0.05; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(0, s * 0.05 + i * s * 0.12, s * 0.5, s * 0.05, 0, 0, Math.PI * 2); c.stroke(); } c.fillStyle = 'rgba(90,220,255,' + (0.4 + 0.3 * Math.sin(t * 9)) + ')'; c.beginPath(); c.arc(0, s * 0.2, s * 0.14, 0, Math.PI * 2); c.fill(); }
-      if (id === 'LANTERN') { c.fillStyle = 'rgb(236,220,255)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.18, 0, Math.PI * 2); c.fill(); }
-      if (id === 'BELLOWS') { c.fillStyle = 'rgb(60,60,64)'; for (let i = 0; i < 4; i++) c.fillRect(-s * 0.4, s * 0.0 + i * s * 0.13, s * 0.8, s * 0.06); }
+      if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
+      if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
+      if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
+      if (id === 'BELLOWS') { c.fillStyle = 'rgb(40,70,40)'; for (let i = 0; i < 3; i++) c.fillRect(-s * 0.2 + i * s * 0.17, s * 0.3, s * 0.06, s * 0.25); }
       if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
       if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
       if (id === 'MAGNET') { c.strokeStyle = 'rgb(220,220,226)'; c.lineWidth = s * 0.14; c.beginPath(); c.arc(0, s * 0.2, s * 0.26, 0, Math.PI); c.stroke(); }
@@ -161,17 +200,45 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.strokeStyle = 'rgb(210,170,80)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(0, -s * 0.6, s * 0.32, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgb(210,170,80)'; c.fillRect(-s * 0.08, -s * 0.3, s * 0.16, s * 1.4); c.fillRect(0, s * 0.8, s * 0.36, s * 0.14); c.fillRect(0, s * 0.5, s * 0.26, s * 0.12);
   } else if (kind === 'monster' && id === 'cherub') {
-    for (const sx of [-1, 1]) { c.fillStyle = 'rgb(200,196,188)'; c.beginPath(); c.ellipse(sx * s * 0.95, -s * 0.2, s * 0.6, s * 0.28, sx * -0.5 + Math.sin(t * 14) * 0.2 * sx, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = 'rgb(232,196,180)'; c.beginPath(); c.arc(0, 0, s * 0.65, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(210,120,130)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.36, s * 0.15, s * 0.16, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = 'rgb(12,10,10)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.22, -s * 0.12, s * 0.09, 0, Math.PI * 2); c.fill(); }
-    c.beginPath(); c.ellipse(0, s * 0.3, s * 0.26, s * 0.16, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(236,232,220)'; for (let i = -3; i <= 3; i++) c.fillRect(i * s * 0.07 - s * 0.025, s * 0.18, s * 0.05, s * 0.08);
+    // Chuckles: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
+    // face up front under a three-point cap, and his gloved hand swinging the pocket watch
+    c.translate(-s * 0.2, s * 0.25);
+    for (let k = 5; k >= 0; k--) {
+      const bx = s * (0.55 + k * 0.42), by = s * 0.35 + Math.sin(t * 3 - k) * s * 0.03;
+      c.strokeStyle = 'rgb(70,72,78)'; c.lineWidth = s * 0.06;
+      for (const lx of [-0.12, 0.12]) { c.beginPath(); c.moveTo(bx + lx * s, by); c.lineTo(bx + lx * s * 2.2, by - s * 0.35); c.lineTo(bx + lx * s * 1.6, by + s * 0.75); c.stroke(); }
+      c.fillStyle = 'rgb(212,186,150)'; c.beginPath(); c.ellipse(bx, by, s * 0.3, s * 0.26, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = ['rgb(186,40,36)', 'rgb(222,192,64)', 'rgb(110,150,196)'][k % 3]; c.fillRect(bx - s * 0.06, by - s * 0.26, s * 0.12, s * 0.52);
+      c.fillStyle = 'rgb(170,172,180)'; c.beginPath(); c.moveTo(bx - s * 0.05, by - s * 0.24); c.lineTo(bx + s * 0.08, by - s * 0.5); c.lineTo(bx + s * 0.09, by - s * 0.22); c.fill();
+    }
+    c.strokeStyle = 'rgb(90,92,98)'; c.lineWidth = s * 0.09; c.beginPath(); c.moveTo(s * 0.5, s * 0.25); c.lineTo(0, -s * 0.5); c.stroke();
+    c.fillStyle = 'rgb(232,222,200)'; c.beginPath(); c.arc(0, -s * 0.75, s * 0.42, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(14,12,12)'; for (const sx of [-1, 1]) { c.save(); c.translate(sx * s * 0.15, -s * 0.85); c.beginPath(); c.moveTo(0, s * 0.06); c.bezierCurveTo(-s * 0.1, -s * 0.02, -s * 0.06, -s * 0.12, 0, -s * 0.05); c.bezierCurveTo(s * 0.06, -s * 0.12, s * 0.1, -s * 0.02, 0, s * 0.06); c.fill(); c.restore(); }
+    c.fillStyle = 'rgb(200,40,40)'; c.beginPath(); c.arc(0, -s * 0.72, s * 0.06, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(14,12,12)'; c.beginPath(); c.ellipse(0, -s * 0.6, s * 0.24, s * 0.1, 0, 0, Math.PI); c.fill();
+    for (let k = -1; k <= 1; k++) { c.fillStyle = ['rgb(186,40,36)', 'rgb(222,192,64)', 'rgb(110,150,196)'][k + 1]; c.beginPath(); c.moveTo(k * s * 0.2 - s * 0.12, -s * 1.08); c.lineTo(k * s * 0.32, -s * 1.5); c.lineTo(k * s * 0.2 + s * 0.12, -s * 1.08); c.fill(); }
+    const ws = Math.sin(t * 2.4) * 0.5;
+    c.fillStyle = 'rgb(240,240,236)'; c.beginPath(); c.arc(-s * 0.55, -s * 0.35, s * 0.11, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(220,180,80)'; c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(-s * 0.55, -s * 0.28); c.lineTo(-s * 0.55 + Math.sin(ws) * s * 0.35, -s * 0.28 + Math.cos(ws) * s * 0.35); c.stroke();
+    c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(240,232,210)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.07, 0, Math.PI * 2); c.fill();
   } else if (kind === 'monster' && id === 'seraph') {
-    c.strokeStyle = 'rgb(180,170,150)'; c.lineWidth = s * 0.05;
-    for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * 0.45; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * s * 1.5, Math.sin(a) * s * 1.2); c.stroke(); }
-    const eg = c.createRadialGradient(0, 0, 1, 0, 0, s * 0.5); eg.addColorStop(0, 'rgb(255,230,160)'); eg.addColorStop(1, 'rgba(255,170,60,0)');
-    c.fillStyle = eg; c.beginPath(); c.arc(0, 0, s * 0.5, 0, Math.PI * 2); c.fill();
+    // Seraphim Sam: six rusted truss wings fanned out with blade feathers, a hooded porcelain angel face with a
+    // red lamp eye, a split purple-and-gold tunic
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + (k - 2.5) * 0.42 + Math.sin(t * 1.5 + k) * 0.03;
+      const ex = Math.cos(a) * s * 1.55, ey = Math.sin(a) * s * 1.25;
+      c.strokeStyle = 'rgb(150,90,60)'; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(0, -s * 0.1); c.lineTo(ex, ey); c.stroke();
+      c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(ex * 0.3, ey * 0.3 - s * 0.1); c.lineTo(ex * 0.7, ey * 0.7 + s * 0.08); c.stroke();
+      c.fillStyle = 'rgb(190,192,198)'; for (let f = 1; f <= 3; f++) { const px = ex * f / 3.4, py = ey * f / 3.4; c.beginPath(); c.moveTo(px, py); c.lineTo(px + s * 0.05, py + s * 0.3); c.lineTo(px - s * 0.04, py + s * 0.22); c.fill(); }
+    }
+    c.fillStyle = 'rgb(120,60,150)'; c.beginPath(); c.moveTo(-s * 0.45, s * 0.2); c.lineTo(0, s * 0.2); c.lineTo(0, s * 1.2); c.lineTo(-s * 0.6, s * 1.2); c.fill();
+    c.fillStyle = 'rgb(210,170,60)'; c.beginPath(); c.moveTo(0, s * 0.2); c.lineTo(s * 0.45, s * 0.2); c.lineTo(s * 0.6, s * 1.2); c.lineTo(0, s * 1.2); c.fill();
+    c.fillStyle = 'rgb(30,26,30)'; c.beginPath(); c.ellipse(0, -s * 0.1, s * 0.36, s * 0.44, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(236,230,216)'; c.beginPath(); c.ellipse(0, -s * 0.08, s * 0.24, s * 0.32, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(20,16,16)'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * s * 0.09, -s * 0.12, s * 0.05, s * 0.06, 0, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgba(255,40,30,' + (0.6 + 0.4 * Math.sin(t * 5)) + ')'; c.beginPath(); c.arc(s * 0.09, -s * 0.12, s * 0.03, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(60,50,50)'; c.lineWidth = s * 0.012; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * s * 0.09, -s * 0.06); c.lineTo(sx * s * 0.11, s * 0.12); c.stroke(); }
   }
   c.restore();
   // caption plate
@@ -834,7 +901,7 @@ const UI = {
       }
     }
     const tape = Player.interactTarget;
-    const prompt = Player.hidden ? '[E] LEAVE LOCKER' : Player.lockerTarget ? '[E] HIDE' : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : '';
+    const prompt = Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
     if (H.prompt !== prompt) { H.prompt = prompt; E.hudPrompt.textContent = prompt; E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }

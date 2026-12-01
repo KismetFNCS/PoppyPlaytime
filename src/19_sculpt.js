@@ -267,16 +267,12 @@ function sculptFlareGun(mirror) {
     { t: 'cyl', c: [0, -0.012, -0.128], r: 0.036, h: 0.012, rr: 0.006, rot: [0, X, 0], m: G, k: 0.008 },
     { t: 'tor', c: [0, -0.012, -0.14], R: 0.022, r: 0.006, rot: [0, X, 0], m: G, k: 0.003 },
     { t: 'cyl', c: [0, -0.012, -0.142], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    // the upper barrel (the index finger): a fat tube with a step down at the knuckle and a groove near the muzzle
-    { t: 'cyl', c: [0, 0.03, 0.095], r: 0.031, h: 0.1, rr: 0.008, rot: [0, X, 0], m: G, k: 0.014 },
-    { t: 'cyl', c: [0, 0.03, 0.012], r: 0.035, h: 0.02, rr: 0.008, rot: [0, X, 0], m: G, k: 0.012 },
-    { t: 'tor', c: [0, 0.03, 0.155], R: 0.031, r: 0.0035, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'tor', c: [0, 0.03, 0.06], R: 0.031, r: 0.0025, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [0, 0.03, 0.19], r: 0.018, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
-    // the lower barrel (the middle finger), slimmer, tucked under and slightly inward
-    { t: 'cyl', c: [-m * 0.006, -0.018, 0.08], r: 0.024, h: 0.082, rr: 0.007, rot: [0, X, 0], m: G, k: 0.012 },
-    { t: 'tor', c: [-m * 0.006, -0.018, 0.13], R: 0.024, r: 0.0025, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [-m * 0.006, -0.018, 0.16], r: 0.013, h: 0.02, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
+    // ONE fat barrel over the index finger: a step at the knuckle, two grooves and a hollow muzzle
+    { t: 'cyl', c: [0, 0.028, 0.1], r: 0.036, h: 0.11, rr: 0.009, rot: [0, X, 0], m: G, k: 0.016 },
+    { t: 'cyl', c: [0, 0.028, 0.008], r: 0.04, h: 0.022, rr: 0.009, rot: [0, X, 0], m: G, k: 0.012 },
+    { t: 'tor', c: [0, 0.028, 0.17], R: 0.036, r: 0.0035, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'tor', c: [0, 0.028, 0.055], R: 0.036, r: 0.0028, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, 0.028, 0.205], r: 0.022, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
     // a seam down the side of the upper barrel
     { t: 'box', c: [m * 0.031, 0.03, 0.1], h: [0.002, 0.003, 0.085], op: 's', sm: K }
   ];
@@ -288,13 +284,16 @@ function sculptFlareGun(mirror) {
     if (i) n.push({ t: 'tor', c: TH[i], R: r, r: 0.0028, op: 's', sm: K });
   }
   // the ring and little fingers curled tight into a fist under the barrels: knuckle, curl, tip tucked in
-  for (const [y, r] of [[-0.05, 0.022], [-0.08, 0.019]]) {
+  for (const [y, r] of [[-0.024, 0.023], [-0.053, 0.022], [-0.08, 0.019]]) {
     const xo = -m * 0.004;
     n.push({ t: 'cap', a: [xo, y, 0.035], b: [xo, y, 0.07], r, m: G, k: 0.012 });
     n.push({ t: 'cap', a: [xo, y, 0.07], b: [xo, y - r * 1.3, 0.062], r: r * 0.96, m: G, k: 0.008 });
     n.push({ t: 'cap', a: [xo, y - r * 1.3, 0.062], b: [xo + m * 0.01, y - r * 1.4, 0.035], r: r * 0.9, m: G, k: 0.008 });
     n.push({ t: 'tor', c: [xo, y, 0.07], R: r, r: 0.0025, rot: [0, 0, X], op: 's', sm: K });
   }
+  // the ammo screen on the back of the hand: a dark bezelled panel (its digit and lamp are drawn live)
+  n.push({ t: 'box', c: [-m * 0.047, 0.03, -0.045], h: [0.006, 0.026, 0.024], rr: 0.004, m: K, k: 0.004 });
+  for (const [yy, zz] of [[0.052, -0.066], [0.008, -0.066], [0.052, -0.024], [0.008, -0.024]]) n.push({ t: 'sph', c: [-m * 0.052, yy, zz], r: 0.0025, m: S });
   // dark rubber grip pad on the outside of the hand, with little moulded dots
   n.push({ t: 'box', c: [m * 0.047, -0.03, -0.012], h: [0.005, 0.036, 0.045], rr: 0.004, rot: [0.15, 0, 0], m: K, k: 0.003 });
   for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) n.push({ t: 'sph', c: [m * 0.052, -0.055 + i * 0.022, -0.042 + j * 0.02], r: 0.0025, m: G });
@@ -1154,25 +1153,41 @@ const SCULPTS = {
     for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
     return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
   },
-  // STARBY: a chunky, puffy five-point star (unit ~0.15 m across), front face toward -z. A raised round bezel
-  // seat for the screen in the middle, and a triangle of speaker holes in its lower point on the +x side
-  // (the wearer's lower left once it is mirrored onto the wrist)
-  starby: () => {
-    const Y = -1, n = [
-      { t: 'cyl', c: [0, 0, 0], r: 0.046, h: 0.017, rr: 0.012, rot: [0, Math.PI / 2, 0], m: Y, k: 0.012 },
-      { t: 'cyl', c: [0, 0, -0.012], r: 0.04, h: 0.008, rr: 0.004, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.004 }
+  // CHUMLEY (an original big plush): a tall body of shaggy red fur rising straight into a tall head with a tuft
+  // on top, short thick legs, and a big vertical oval MOUTH in his belly - dark red inside, a pink gum rim -
+  // hollowed out of the front (origin at his feet, facing -z). Arms, eyes, fangs and the yellow belly flap
+  // that closes over the mouth are drawn live, so they move
+  chum_fur: () => {
+    const F = -1, n = [
+      { t: 'ell', c: [0, 0.98, 0.04], r: [0.56, 0.82, 0.46], m: F, n: [0.035, 14] },
+      { t: 'ell', c: [0, 1.95, 0.02], r: [0.3, 0.56, 0.3], m: F, k: 0.22, n: [0.035, 14] },
+      { t: 'ell', c: [0, 2.3, -0.02], r: [0.24, 0.24, 0.26], m: F, k: 0.1, n: [0.03, 16] },
+      // the mouth: a deep oval pit in the belly, lined dark red, with a raised pink gum rim round it
+      { t: 'ell', c: [0, 1.0, -0.34], r: [0.3, 0.44, 0.34], op: 's', k: 0.05, sm: MAT.clothWine },
+      { t: 'ell', c: [0, 1.0, -0.12], r: [0.2, 0.3, 0.3], op: 's', k: 0.05, sm: MAT.clothWine }
     ];
-    for (let k = 0; k < 5; k++) {
-      const a = Math.PI / 2 + k * Math.PI * 2 / 5;
-      n.push({ t: 'cap', a: [0, 0, 0], b: [Math.cos(a) * 0.072, Math.sin(a) * 0.072, 0.002], r: 0.03, r2: 0.012, m: Y, k: 0.014, n: [0.0015, 70] });
+    for (const sx of [-1, 1]) n.push({ t: 'cap', a: [sx * 0.24, 0.42, 0.06], b: [sx * 0.27, 0.12, 0.08], r: 0.18, r2: 0.16, m: F, k: 0.08, n: [0.03, 16] });
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; n.push({ t: 'cap', a: [0, 2.48, -0.02], b: [Math.cos(a) * 0.1, 2.72 + Math.sin(k * 1.7) * 0.06, -0.02 + Math.sin(a) * 0.1], r: 0.045, r2: 0.005, m: F, k: 0.02 }); }
+    return SDF.mesh(n, [-0.85, 0, -0.75], [0.85, 2.85, 0.6], 76);
+  },
+  // the yellow belly flap: a thick, rounded, slightly cupped shield of yellow fur, hinged along its bottom edge
+  // (origin on the hinge, the flap rising +y and facing -z); closed, it covers the mouth
+  chum_flap: () => {
+    const T = -1, n = [
+      { t: 'ell', c: [0, 0.42, -0.02], r: [0.38, 0.46, 0.07], m: T, n: [0.014, 20] },
+      { t: 'ell', c: [0, 0.42, 0.06], r: [0.32, 0.4, 0.06], op: 's', k: 0.02, sm: T },
+      { t: 'cap', a: [-0.3, 0.02, 0.0], b: [0.3, 0.02, 0.0], r: 0.06, m: T, k: 0.05 }
+    ];
+    return SDF.mesh(n, [-0.45, -0.08, -0.12], [0.45, 0.92, 0.12], 56);
+  },
+  // his yellow feet with fat toes
+  chum_tan: () => {
+    const T = -1, n = [];
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'ell', c: [sx * 0.28, 0.07, -0.04], r: [0.2, 0.08, 0.25], m: T, k: 0.02 });
+      for (let i = 0; i < 4; i++) n.push({ t: 'sph', c: [sx * (0.17 + i * 0.068), 0.065, -0.27], r: 0.06, m: T, k: 0.015 });
     }
-    // the speaker grille in the lower point on +x (angle -54 degrees)
-    const ga = -Math.PI * 0.3, gx = Math.cos(ga), gy = Math.sin(ga);
-    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
-      const d = 0.042 + i * 0.008, o = (j - i / 2) * 0.008;
-      n.push({ t: 'sph', c: [gx * d - gy * o, gy * d + gx * o, -0.018], r: 0.0028, op: 's', sm: MAT.rubber });
-    }
-    return SDF.mesh(n, [-0.09, -0.085, -0.04], [0.09, 0.09, 0.04], 72);
+    return SDF.mesh(n, [-0.52, 0, -0.4], [0.52, 0.2, 0.25], 48);
   },
   // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
   // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines

@@ -3374,7 +3374,7 @@ const Level = {
   },
   room(id, x0, z0, x1, z1, h, floorMat, wallMat, ceilMat, openings, floorSurface) {
     const T = 0.25, s = this.sectors[id];
-    (this.roomBoxes || (this.roomBoxes = [])).push([x0, z0, x1, z1, h]);
+    (this.roomBoxes || (this.roomBoxes = [])).push([x0, z0, x1, z1, h, id]);
     this.solid(id, x0 - T, -0.5, z0 - T, x1 + T, 0, z1 + T, floorMat, floorSurface);
     this.solid(id, x0 - T, h, z0 - T, x1 + T, h + 0.4, z1 + T, ceilMat);
     const wall = (side, a0, a1) => {
@@ -3820,6 +3820,9 @@ const Level = {
     Act3.build(this);
     Dressing.build(this);
     Watchers.build(this);
+    CableCar.build(this);
+    Phones.build(this);
+    Chum.build(this);
 
     this.finishBatches();
     Physics.buildBVH();
@@ -4049,12 +4052,12 @@ const GrabPack = {
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
       // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view
-      const x = s === 0 ? -0.3 : 0.3;
+      const x = s === 0 ? -0.32 : 0.32;
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
       V3.addScaled(m, m, Renderer.camRight, x);
-      V3.addScaled(m, m, Renderer.camUp, -0.235);
-      V3.addScaled(m, m, Renderer.camFwd, 0.47);
+      V3.addScaled(m, m, Renderer.camUp, -0.215);
+      V3.addScaled(m, m, Renderer.camFwd, 0.58);
     }
   },
 
@@ -5459,6 +5462,23 @@ const Monster = {
     this.breathe += dt;
     this.bodyBob = Math.sin(this.breathe * (1.4 + this.speed * 1.6)) * (0.04 + this.speed * 0.02);
     this.headTilt = Math.sin(this.breathe * 0.7) * 0.25 + noise1(this.breathe * 2.3) * 0.15;
+    // spasms: every few seconds a joint jerks hard - the head wrenches over, a shoulder hitches, the spine
+    // cracks - then settles; more often while it hunts you
+    const near = this.visible && V3.distXZ(this.pos, Player.body.pos) < 20;
+    this.twitchT = (this.twitchT === undefined ? 2 : this.twitchT) - dt;
+    if (this.twitchT <= 0) {
+      this.twitchT = (this.state === MSTATE.LINE_OF_SIGHT_CHASE ? 0.7 : 1.4) + gameRng() * 3.2;
+      this.twitch = 1; this.twitchAx = gameRng() < 0.5 ? -1 : 1; this.twitchPart = Math.floor(gameRng() * 3);
+      if (near) sfx(this.twitchPart === 2 ? 'boneCrack' : 'legJoint', this.head);
+    }
+    this.twitch = Math.max(0, (this.twitch || 0) - dt * 3.5);
+    const tw = this.twitch * this.twitch * this.twitchAx;
+    if (this.twitchPart === 0) this.headTilt += tw * 0.7;
+    this.shrug = this.twitchPart === 1 ? tw : 0;
+    this.spineJerk = this.twitchPart === 2 ? tw : 0;
+    // a wet, rattling breath every few seconds when you are close enough to hear it
+    this.breathT = (this.breathT || 3) - dt;
+    if (this.breathT <= 0) { this.breathT = 3.5 + gameRng() * 3; if (near && this.state !== MSTATE.LINE_OF_SIGHT_CHASE) sfx('breathRattle', this.head); }
     this.updateLook(dt);
     this.jaw = damp(this.jaw, this.state === MSTATE.LINE_OF_SIGHT_CHASE ? 0.7 + 0.3 * noise1(this.breathe * 8) : 0.12 + 0.1 * noise1(this.breathe), 6, dt);
   },
@@ -5557,6 +5577,8 @@ const Monster = {
         if (d > 0.55 + this.speed * 0.08 && !groupStepping[1 - l.group]) {
           l.stepping = true; l.t = 0; V3.copy(l.from, l.foot); V3.copy(l.to, this.tmp);
           groupStepping[l.group] = 1;
+          // the leg lifts on a hydraulic hiss and a servo whine
+          if (this.visible && gameRng() < 0.55) sfx('servoWhine', l.foot);
         }
       }
     }
@@ -5601,7 +5623,7 @@ const Monster = {
     let it;
     if (Sculpt.ready('sp_body')) {
       it = R.push('sp_body', MAT.furViolet);
-      if (it) { M4.compose(it.model, this.pos[0], this.pos[1] + 1.35 + this.bodyBob, this.pos[2], yaw, lean, 0, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.66; it.tint[2] = 0.62; }
+      if (it) { M4.compose(it.model, this.pos[0], this.pos[1] + 1.35 + this.bodyBob, this.pos[2], yaw, lean + (this.spineJerk || 0) * 0.1, (this.spineJerk || 0) * 0.08, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.66; it.tint[2] = 0.62; }
     }
     // yellow measuring tape trailing from the rear like a shredded tail
     this.bodyPoint(B, 0, 1.3, 1.85);
@@ -5747,7 +5769,7 @@ const Monster = {
       // elbow and wrist in body-local space; on the chapter-6 card his right hand is raised in front of him,
       // holding Posie up by the top of her head
       const hold = this.cardHold && side === 1, cy = 2.25 + this.rise();
-      const ex = hold ? 0.8 : side * (1.05 - reach * 0.4), ey = hold ? cy - 0.05 : 1.85 + this.rise() * 0.5 + reach * 0.6 + Math.sin(this.breathe * 3 + side) * 0.08, ez = hold ? -0.75 : -0.9 - reach * 0.7;
+      const ex = hold ? 0.8 : side * (1.05 - reach * 0.4), ey = hold ? cy - 0.05 : 1.85 + this.rise() * 0.5 + reach * 0.6 + Math.sin(this.breathe * 3 + side) * 0.08 + (this.shrug || 0) * side * 0.22, ez = hold ? -0.75 : -0.9 - reach * 0.7;
       const hlx = hold ? 0.5 : side * (0.75 - reach * 0.4), hly = hold ? cy + 0.55 : 1.45 + reach * 0.9, hlz = hold ? -1.2 : -1.55 - reach * 0.9;
       this.bodyPoint(H, ex, ey, ez);
       R.trs('sphere', MAT.clothWine, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1);
@@ -6710,6 +6732,10 @@ const SFX = {
       Audio.tone(t, 'square', 31, 28, dur, g * 0.25, out, 0.35);
       for (let k = 0; k < Math.floor(dur * 3); k++) Audio.noise(t + k * 0.33 + Math.random() * 0.12, 0.16 + Math.random() * 0.1, g, 520 + Math.random() * 380, 'bandpass', out, 1.4);
       if (spk.loud) Audio.noise(t, Math.min(dur, 1.6), 0.18, 1800, 'bandpass', out, 0.8);
+    } else if (who === 'STAFF' || who === 'CHILD') {
+      // an old tape down a phone line: hiss, a narrow band and the odd crackle
+      Audio.noise(t, dur, 0.03, 2400, 'bandpass', out, 0.7);
+      for (let k = 0; k < Math.floor(dur * 1.5); k++) Audio.noise(t + Math.random() * dur, 0.025, 0.07, 3500, 'bandpass', out, 3);
     } else if (who === 'CUTOUT') {
       // a cheap toy speaker: hiss and crackle
       Audio.noise(t, dur, 0.022, 5200, 'highpass', out);
@@ -6754,7 +6780,14 @@ const SFX = {
   klaxon(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.3); for (let i = 0; i < 3; i++) { Audio.tone(t + i * 0.55, 'square', 440, 380, 0.42, 0.08, out, 0.02); } },
   grind(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.5); Audio.tone(t, 'sawtooth', 62, 58, 0.9, 0.09, out, 0.1); Audio.noise(t, 0.9, 0.12, 380, 'bandpass', out, 4); },
   // the Epxirtype's legs: a hydraulic hiss and a metal knuckle clack as a joint lifts, then servo whine
-  legJoint(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.55); Audio.noise(t, 0.18, 0.18, 2600, 'bandpass', out, 3); Audio.ring(t + 0.02, [520 + (t * 731 % 90), 1240], 0.12, 0.08, out); Audio.tone(t + 0.04, 'sawtooth', 240, 410, 0.22, 0.03, out, 0.05); },
+  // a joint working: a fast ratchet of clicks, a metal squeal and a groan of strained steel
+  legJoint(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 5, 0.55);
+    for (let k = 0; k < 5; k++) Audio.noise(t + k * 0.028, 0.012, 0.22, Audio.vary(2900), 'bandpass', out, 9);
+    Audio.ring(t + 0.03, [520 + (t * 731 % 90), 1240], 0.14, 0.08, out);
+    Audio.tone(t + 0.05, 'sawtooth', 240, 410, 0.24, 0.03, out, 0.05);
+    Audio.tone(t + 0.08, 'triangle', Audio.vary(2600), Audio.vary(3100), 0.12, 0.012, out, 0.02);
+  },
   creak(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.6); Audio.tone(t, 'sawtooth', 180 + (t * 997 % 80), 120, 0.5, 0.05, out, 0.08); Audio.noise(t, 0.4, 0.06, 900, 'bandpass', out, 8); },
   collapse(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.35); Audio.noise(t, 1.2, 0.9, 600, 'lowpass', out); Audio.tone(t, 'sine', 60, 25, 1.0, 0.8, out); for (let i = 0; i < 5; i++) Audio.ring(t + 0.1 + i * 0.13, [300 + i * 70, 820 + i * 50], 0.3, 0.06, out); },
   overload(t, pos) { const out = Audio.dest(pos, 'sfx', 8, 0.3); Audio.tone(t, 'sawtooth', 80, 640, 1.2, 0.18, out, 0.3); for (let i = 0; i < 10; i++) Audio.noise(t + 0.6 + i * 0.05, 0.05, 0.4, 7000, 'highpass', out); Audio.tone(t + 1.1, 'sine', 70, 30, 0.9, 0.6, out); },
@@ -6791,10 +6824,37 @@ const SFX = {
     Audio.noise(t, 0.04, 0.35, Audio.vary(700), 'bandpass', out, 6);
     Audio.ring(t, [Audio.vary(240), Audio.vary(530)], 0.25, 0.08, out);
   },
+  // the Epxirtype's foot coming down: a heavy low thud, a hooked steel blade biting the concrete, the clank of
+  // its plated leg settling, and a short gritty scrape
   monsterStep(t, pos) {
-    const out = Audio.dest(pos, 'sfx', 1.5, 1.2);
-    Audio.noise(t, 0.03, 0.35, 6000, 'highpass', out);
-    Audio.ring(t, [Audio.vary(1800), Audio.vary(3900)], 0.12, 0.06, out);
+    const out = Audio.dest(pos, 'sfx', 2.2, 1.0);
+    Audio.tone(t, 'sine', Audio.vary(78), 34, 0.32, 0.55, out);
+    Audio.noise(t, 0.09, 0.45, 520, 'lowpass', out);
+    Audio.noise(t, 0.025, 0.4, 6200, 'highpass', out);
+    Audio.ring(t + 0.01, [Audio.vary(310), Audio.vary(760), Audio.vary(1720)], 0.35, 0.09, out);
+    Audio.noise(t + 0.05, 0.14, 0.08, Audio.vary(2400), 'bandpass', out, 3);
+  },
+  // a leg lifting: hydraulic hiss and a rising servo whine
+  servoWhine(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.9);
+    Audio.noise(t, 0.22, 0.09, 4800, 'highpass', out);
+    Audio.tone(t, 'sawtooth', Audio.vary(260), Audio.vary(540), 0.24, 0.035, out, 0.03);
+    Audio.tone(t + 0.02, 'square', Audio.vary(1300), Audio.vary(1900), 0.16, 0.012, out, 0.02);
+  },
+  // a spasm: a sharp crack of bone and porcelain, then a dull knock
+  boneCrack(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.8);
+    Audio.noise(t, 0.018, 0.7, 3800, 'highpass', out);
+    Audio.ring(t, [Audio.vary(2300), Audio.vary(5200)], 0.07, 0.16, out);
+    Audio.noise(t + 0.03, 0.05, 0.25, 900, 'bandpass', out, 5);
+    Audio.tone(t + 0.04, 'sine', 140, 70, 0.12, 0.25, out);
+  },
+  // its breathing: a slow wet rattle through the porcelain grin over a low groan
+  breathRattle(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.9);
+    for (let k = 0; k < 9; k++) Audio.noise(t + k * 0.11 + Math.random() * 0.03, 0.08, 0.06 + 0.04 * Math.sin(k * 0.7), Audio.vary(650), 'bandpass', out, 4);
+    Audio.tone(t, 'sawtooth', 62, 55, 1.1, 0.03, out, 0.3);
+    Audio.noise(t, 1.1, 0.035, 1800, 'bandpass', out, 1.5);
   },
   ventBurst(t, pos) {
     const out = Audio.dest(pos, 'sfx', 5, 0.4);
@@ -6877,6 +6937,15 @@ const SFX = {
   },
   cherubShriek(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.8); Audio.tone(t, 'sawtooth', 1400, 2600, 0.3, 0.08, out); Audio.ring(t, [2300, 4100], 0.3, 0.06, out); },
   cherubBite(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.ring(t, [2800, 5200], 0.08, 0.2, out); Audio.noise(t, 0.06, 0.3, 1500, 'bandpass', out, 2); },
+  // Chumley's belly opening or closing round you: a wet, fleshy gulp and a soft thump of fur
+  chumGulp(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.8); Audio.noise(t, 0.35, 0.4, 420, 'lowpass', out); Audio.tone(t, 'sine', 140, 60, 0.4, 0.4, out); Audio.noise(t + 0.12, 0.2, 0.15, 1100, 'bandpass', out, 4); },
+  // the cable car: a motor hum and the cable singing over the wheels, a lurch as it starts, a bell on arrival
+  cableHum(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.tone(t, 'sawtooth', 58, 60, 0.5, 0.05, out, 0.1); Audio.noise(t, 0.5, 0.05, 2200, 'bandpass', out, 4); Audio.tone(t, 'triangle', Audio.vary(880), Audio.vary(900), 0.45, 0.01, out, 0.15); },
+  cableStart(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.noise(t, 0.3, 0.4, 500, 'lowpass', out); Audio.ring(t + 0.05, [190, 430, 960], 0.5, 0.18, out); Audio.tone(t + 0.1, 'sawtooth', 40, 70, 0.8, 0.08, out, 0.2); },
+  cableBell(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.5); for (let k = 0; k < 2; k++) Audio.ring(t + k * 0.32, [1320, 2650, 3960], 1.2, 0.14, out); },
+  // an old wall phone: a mechanical double ring, and the clunk of the receiver coming off the hook
+  phoneRing(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.6); for (let k = 0; k < 2; k++) for (let j = 0; j < 9; j++) Audio.ring(t + k * 0.42 + j * 0.035, [1700, 2400], 0.05, 0.07, out); },
+  phonePickup(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.noise(t, 0.06, 0.4, 900, 'bandpass', out, 3); Audio.ring(t + 0.03, [640, 1500], 0.12, 0.08, out); Audio.noise(t + 0.15, 0.6, 0.03, 3000, 'highpass', out); },
   // Chuckles' pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
   watchTick(t, pos, tock) { const out = Audio.dest(pos, 'sfx', 2.5, 1.1); Audio.noise(t, 0.012, tock ? 0.16 : 0.22, tock ? 2400 : 4200, 'bandpass', out, 6); Audio.tone(t, 'sine', tock ? 1300 : 2100, tock ? 1200 : 1900, 0.025, 0.04, out); },
   // the cherub's lullaby: a warped, backwards music box from deep inside his body
@@ -7531,10 +7600,49 @@ TAPES.push({
   ]
 });
 
+// EXPERIMENT 1188: Chuckles (found up on the station yard's high platform, where Posie hides)
+TAPES.push({
+  title: 'EXPERIMENT 1188 - "CHUCKLES"', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'harlan', 'monster:cherub'], pitch: 188,
+  lines: [
+    'Doctor Varga, subject file eleven-eighty-eight. The staff call him Chuckles. He was a parade mascot once: a caterpillar with a jester\'s face.',
+    'We gave him legs from the stamping line. He grew more. He is nearly as tall as six-oh-six now, and he folds himself up to sleep.',
+    'He carries a pocket watch he took from a night-shift foreman. It runs backwards. When it ticks fast, he is awake.',
+    'Mr. Smithers enjoys him. He says a mascot that never stops smiling is good for morale.',
+    'If you hear ticking, do not wake him. He does not attack. He calls the angel down. That is worse.'
+  ],
+  hijack: [
+    'Varga never liked him. He liked her, though. He still keeps her watch wound, in his way.',
+    'Tick, tock, Mr. Loveitz.'
+  ]
+});
+// EXPERIMENT 1245: Seraphim Sam (found in the Pressure Gallery, under the rafters it prowls)
+TAPES.push({
+  title: 'EXPERIMENT 1245 - SERAPHIM SAM', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'varga'], pitch: 186,
+  lines: [
+    'Subject twelve-forty-five. A parade marionette - the angel from the Christmas float. Porcelain face, six wings of rusted truss.',
+    'We hung it from the gallery rafters to keep it still. It learned to walk on the ceiling instead.',
+    'It cannot see. It hears through its wings. Every blade on them is a microphone, and every microphone is listening for footsteps.',
+    'A red lamp in its face. Hold a light on it and it comes down. Or let the caterpillar scream, and it comes down for him.',
+    'If it drops on you: run, break its line, find a locker. And stay in the locker longer than you think you need to.'
+  ]
+});
+// the second catalogue reel: the newer hands off the R&D bench (Sorting Hub entry hall)
+TAPES.push({
+  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', people: ['varga', 'hand:CONDUIT', 'hand:THUMPER', 'hand:LANTERN', 'hand:BELLOWS', 'varga'], pitch: 200,
+  lines: [
+    'Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.',
+    'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current. Twenty seconds. Spend it at a charge socket.',
+    'The THUMPER has been rebuilt in steel. The gauge on the back tells you how hard it will hit. It always hits hard.',
+    'The LANTERN is yellow now, with a little face plate. The children named the face. It bursts like a flashbulb. Keep it off your own eyes.',
+    'And the BELLOWS: plain green, one job. Air. Enough of it to blow a cracked panel out of its frame.',
+    'All hands come off the same wrist socket. Click them on, click them off. Do not put your fingers in the socket.'
+  ]
+});
+
 // showcase footage on a tape: one of the hands, an item, or a creature, filmed on the R&D bench
 const SHOW_HANDS = {
-  ROSE: [214, 120, 132], THUMPER: [232, 160, 40], STITCHER: [130, 80, 180], LANTERN: [150, 110, 230], CONDUIT: [90, 200, 110],
-  BELLOWS: [190, 192, 198], ANCHOR: [140, 80, 60], SPRING: [150, 80, 220], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
+  ROSE: [214, 120, 132], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
+  BELLOWS: [80, 190, 90], ANCHOR: [140, 80, 60], SPRING: [210, 50, 46], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
 };
 function drawShowcase(c, x, y, w, h, what, t) {
   const [kind, id] = what.split(':');
@@ -7572,10 +7680,10 @@ function drawShowcase(c, x, y, w, h, what, t) {
       }
       c.fillStyle = rgb(col, 0.9); c.beginPath(); c.ellipse(-s * 0.62, s * 0.1, s * 0.13, s * 0.3, 0.6, 0, Math.PI * 2); c.fill();
       // what makes each one different
-      if (id === 'THUMPER') { c.fillStyle = 'rgb(232,190,90)'; c.fillRect(-s * 0.52, -s * 0.22, s * 1.04, s * 0.16); for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.22, s * 0.08, 0, Math.PI * 2); c.fill(); } }
-      if (id === 'CONDUIT') { c.strokeStyle = 'rgb(220,150,80)'; c.lineWidth = s * 0.05; for (let i = 0; i < 4; i++) { c.beginPath(); c.ellipse(0, s * 0.05 + i * s * 0.12, s * 0.5, s * 0.05, 0, 0, Math.PI * 2); c.stroke(); } c.fillStyle = 'rgba(90,220,255,' + (0.4 + 0.3 * Math.sin(t * 9)) + ')'; c.beginPath(); c.arc(0, s * 0.2, s * 0.14, 0, Math.PI * 2); c.fill(); }
-      if (id === 'LANTERN') { c.fillStyle = 'rgb(236,220,255)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.18, 0, Math.PI * 2); c.fill(); }
-      if (id === 'BELLOWS') { c.fillStyle = 'rgb(60,60,64)'; for (let i = 0; i < 4; i++) c.fillRect(-s * 0.4, s * 0.0 + i * s * 0.13, s * 0.8, s * 0.06); }
+      if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
+      if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
+      if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
+      if (id === 'BELLOWS') { c.fillStyle = 'rgb(40,70,40)'; for (let i = 0; i < 3; i++) c.fillRect(-s * 0.2 + i * s * 0.17, s * 0.3, s * 0.06, s * 0.25); }
       if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
       if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
       if (id === 'MAGNET') { c.strokeStyle = 'rgb(220,220,226)'; c.lineWidth = s * 0.14; c.beginPath(); c.arc(0, s * 0.2, s * 0.26, 0, Math.PI); c.stroke(); }
@@ -7597,17 +7705,45 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.strokeStyle = 'rgb(210,170,80)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(0, -s * 0.6, s * 0.32, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgb(210,170,80)'; c.fillRect(-s * 0.08, -s * 0.3, s * 0.16, s * 1.4); c.fillRect(0, s * 0.8, s * 0.36, s * 0.14); c.fillRect(0, s * 0.5, s * 0.26, s * 0.12);
   } else if (kind === 'monster' && id === 'cherub') {
-    for (const sx of [-1, 1]) { c.fillStyle = 'rgb(200,196,188)'; c.beginPath(); c.ellipse(sx * s * 0.95, -s * 0.2, s * 0.6, s * 0.28, sx * -0.5 + Math.sin(t * 14) * 0.2 * sx, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = 'rgb(232,196,180)'; c.beginPath(); c.arc(0, 0, s * 0.65, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(210,120,130)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.36, s * 0.15, s * 0.16, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = 'rgb(12,10,10)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.22, -s * 0.12, s * 0.09, 0, Math.PI * 2); c.fill(); }
-    c.beginPath(); c.ellipse(0, s * 0.3, s * 0.26, s * 0.16, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(236,232,220)'; for (let i = -3; i <= 3; i++) c.fillRect(i * s * 0.07 - s * 0.025, s * 0.18, s * 0.05, s * 0.08);
+    // Chuckles: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
+    // face up front under a three-point cap, and his gloved hand swinging the pocket watch
+    c.translate(-s * 0.2, s * 0.25);
+    for (let k = 5; k >= 0; k--) {
+      const bx = s * (0.55 + k * 0.42), by = s * 0.35 + Math.sin(t * 3 - k) * s * 0.03;
+      c.strokeStyle = 'rgb(70,72,78)'; c.lineWidth = s * 0.06;
+      for (const lx of [-0.12, 0.12]) { c.beginPath(); c.moveTo(bx + lx * s, by); c.lineTo(bx + lx * s * 2.2, by - s * 0.35); c.lineTo(bx + lx * s * 1.6, by + s * 0.75); c.stroke(); }
+      c.fillStyle = 'rgb(212,186,150)'; c.beginPath(); c.ellipse(bx, by, s * 0.3, s * 0.26, 0, 0, Math.PI * 2); c.fill();
+      c.fillStyle = ['rgb(186,40,36)', 'rgb(222,192,64)', 'rgb(110,150,196)'][k % 3]; c.fillRect(bx - s * 0.06, by - s * 0.26, s * 0.12, s * 0.52);
+      c.fillStyle = 'rgb(170,172,180)'; c.beginPath(); c.moveTo(bx - s * 0.05, by - s * 0.24); c.lineTo(bx + s * 0.08, by - s * 0.5); c.lineTo(bx + s * 0.09, by - s * 0.22); c.fill();
+    }
+    c.strokeStyle = 'rgb(90,92,98)'; c.lineWidth = s * 0.09; c.beginPath(); c.moveTo(s * 0.5, s * 0.25); c.lineTo(0, -s * 0.5); c.stroke();
+    c.fillStyle = 'rgb(232,222,200)'; c.beginPath(); c.arc(0, -s * 0.75, s * 0.42, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(14,12,12)'; for (const sx of [-1, 1]) { c.save(); c.translate(sx * s * 0.15, -s * 0.85); c.beginPath(); c.moveTo(0, s * 0.06); c.bezierCurveTo(-s * 0.1, -s * 0.02, -s * 0.06, -s * 0.12, 0, -s * 0.05); c.bezierCurveTo(s * 0.06, -s * 0.12, s * 0.1, -s * 0.02, 0, s * 0.06); c.fill(); c.restore(); }
+    c.fillStyle = 'rgb(200,40,40)'; c.beginPath(); c.arc(0, -s * 0.72, s * 0.06, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(14,12,12)'; c.beginPath(); c.ellipse(0, -s * 0.6, s * 0.24, s * 0.1, 0, 0, Math.PI); c.fill();
+    for (let k = -1; k <= 1; k++) { c.fillStyle = ['rgb(186,40,36)', 'rgb(222,192,64)', 'rgb(110,150,196)'][k + 1]; c.beginPath(); c.moveTo(k * s * 0.2 - s * 0.12, -s * 1.08); c.lineTo(k * s * 0.32, -s * 1.5); c.lineTo(k * s * 0.2 + s * 0.12, -s * 1.08); c.fill(); }
+    const ws = Math.sin(t * 2.4) * 0.5;
+    c.fillStyle = 'rgb(240,240,236)'; c.beginPath(); c.arc(-s * 0.55, -s * 0.35, s * 0.11, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(220,180,80)'; c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(-s * 0.55, -s * 0.28); c.lineTo(-s * 0.55 + Math.sin(ws) * s * 0.35, -s * 0.28 + Math.cos(ws) * s * 0.35); c.stroke();
+    c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(240,232,210)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.07, 0, Math.PI * 2); c.fill();
   } else if (kind === 'monster' && id === 'seraph') {
-    c.strokeStyle = 'rgb(180,170,150)'; c.lineWidth = s * 0.05;
-    for (let k = 0; k < 6; k++) { const a = -Math.PI / 2 + (k - 2.5) * 0.45; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * s * 1.5, Math.sin(a) * s * 1.2); c.stroke(); }
-    const eg = c.createRadialGradient(0, 0, 1, 0, 0, s * 0.5); eg.addColorStop(0, 'rgb(255,230,160)'); eg.addColorStop(1, 'rgba(255,170,60,0)');
-    c.fillStyle = eg; c.beginPath(); c.arc(0, 0, s * 0.5, 0, Math.PI * 2); c.fill();
+    // Seraphim Sam: six rusted truss wings fanned out with blade feathers, a hooded porcelain angel face with a
+    // red lamp eye, a split purple-and-gold tunic
+    for (let k = 0; k < 6; k++) {
+      const a = -Math.PI / 2 + (k - 2.5) * 0.42 + Math.sin(t * 1.5 + k) * 0.03;
+      const ex = Math.cos(a) * s * 1.55, ey = Math.sin(a) * s * 1.25;
+      c.strokeStyle = 'rgb(150,90,60)'; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(0, -s * 0.1); c.lineTo(ex, ey); c.stroke();
+      c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(ex * 0.3, ey * 0.3 - s * 0.1); c.lineTo(ex * 0.7, ey * 0.7 + s * 0.08); c.stroke();
+      c.fillStyle = 'rgb(190,192,198)'; for (let f = 1; f <= 3; f++) { const px = ex * f / 3.4, py = ey * f / 3.4; c.beginPath(); c.moveTo(px, py); c.lineTo(px + s * 0.05, py + s * 0.3); c.lineTo(px - s * 0.04, py + s * 0.22); c.fill(); }
+    }
+    c.fillStyle = 'rgb(120,60,150)'; c.beginPath(); c.moveTo(-s * 0.45, s * 0.2); c.lineTo(0, s * 0.2); c.lineTo(0, s * 1.2); c.lineTo(-s * 0.6, s * 1.2); c.fill();
+    c.fillStyle = 'rgb(210,170,60)'; c.beginPath(); c.moveTo(0, s * 0.2); c.lineTo(s * 0.45, s * 0.2); c.lineTo(s * 0.6, s * 1.2); c.lineTo(0, s * 1.2); c.fill();
+    c.fillStyle = 'rgb(30,26,30)'; c.beginPath(); c.ellipse(0, -s * 0.1, s * 0.36, s * 0.44, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(236,230,216)'; c.beginPath(); c.ellipse(0, -s * 0.08, s * 0.24, s * 0.32, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(20,16,16)'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * s * 0.09, -s * 0.12, s * 0.05, s * 0.06, 0, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgba(255,40,30,' + (0.6 + 0.4 * Math.sin(t * 5)) + ')'; c.beginPath(); c.arc(s * 0.09, -s * 0.12, s * 0.03, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(60,50,50)'; c.lineWidth = s * 0.012; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * s * 0.09, -s * 0.06); c.lineTo(sx * s * 0.11, s * 0.12); c.stroke(); }
   }
   c.restore();
   // caption plate
@@ -8270,7 +8406,7 @@ const UI = {
       }
     }
     const tape = Player.interactTarget;
-    const prompt = Player.hidden ? '[E] LEAVE LOCKER' : Player.lockerTarget ? '[E] HIDE' : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : '';
+    const prompt = Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
     if (H.prompt !== prompt) { H.prompt = prompt; E.hudPrompt.textContent = prompt; E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }
@@ -8387,7 +8523,7 @@ const OBJECTIVES = [
   'RUN. Reach the freight lift at the end of the Spool Foundry.',
   'Defeat the Epxirtype: latch a hand onto a live power node, then strike it with your other hand (each node burns out after one shock). When it cuts the power, wrench BOTH breakers by the lift gate. Stay off the shuttle rails.',
   // ---- Act II: the Deep Works ----
-  'STATION YARD. Take your hands from the crate by the tracks and meet Posie on the platform. The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
+  'STATION YARD. Take your hands from the crate by the tracks and FIND POSIE - she is calling from somewhere high up (catwalk stairs by the bench, the bridge, then the cable car on the west landing). The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
   'FABRICATION LINE. Find the fuse for LINE POWER (on a crate by the east wall), then carry the cable across the moving belts (stay clear of the end stampers): node on the west wall, loop both relays, plug LINE POWER. Then hit the piston override in the hall.',
   'DRAINAGE CATACOMBS. Watch your footing on the gel. Fire a hand at each lock terminal so Posie can override it, then wrench the exit ladder down (latch the ring, drag your view down) and climb.',
   'SORTING HUB. When the intercom calls a colour, every container of that colour moves. Find the open gaps through the three bands, then time your run past the crushing walls.',
@@ -8623,7 +8759,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -8861,7 +8997,9 @@ const Game = {
       const L = Player.hidden;
       Player.yaw = L.yaw + clamp(wrapAngle(Player.yaw - L.yaw), -0.65, 0.65);
       Player.pitch = clamp(Player.pitch, -0.35, 0.3);
-      V3.set(Player.body.pos, L.pos[0] - Math.sin(L.yaw) * 0.12, 0, L.pos[2] - Math.cos(L.yaw) * 0.12);
+      // (inside Chumley you crouch in his belly, looking out between the fangs)
+      if (L.chum) V3.set(Player.body.pos, L.pos[0] - Math.sin(L.yaw) * 0.18, -0.62, L.pos[2] - Math.cos(L.yaw) * 0.18);
+      else V3.set(Player.body.pos, L.pos[0] - Math.sin(L.yaw) * 0.12, 0, L.pos[2] - Math.cos(L.yaw) * 0.12);
       V3.set(Player.body.vel, 0, 0, 0);
       if (usePressed) this.leaveLocker();
     } else if (Ambush.active) {
@@ -8877,6 +9015,9 @@ const Game = {
     Player.updateFlashlight(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
     Watchers.update(dt);
+    CableCar.update(usePressed && !Player.interactTarget, dt);
+    Phones.update(usePressed && !Player.interactTarget && !CableCar.target, dt);
+    Chum.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
@@ -8947,13 +9088,15 @@ const Game = {
   enterLocker(L) {
     // if the creature is watching you right now, it will remember which locker you chose
     Monster.sawHide = Monster.active && !Monster.inVent && (Monster.seesPlayer || Monster.time - Monster.lastSeenTime < 0.8);
+    if (L.chum) Monster.sawHide = false;   // nothing gets into Chumley
     GrabPack.reset();
     Player.hidden = L; Player.lockerTarget = null; L.occupied = true;
     L.doorTarget = 1; L.doorTimer = 0.35;
     Player.yaw = L.yaw; Player.pitch = 0;
     Player.flashOn = false;
-    sfx('lockerClose', L.pos);
-    if (!this.hidTip) { this.hidTip = true; Dialogue.say('PIP', 'Shh... I am dimming my screen. Breathe quietly.'); }
+    sfx(L.chum ? 'chumGulp' : 'lockerClose', L.pos);
+    if (L.chum) { if (!this.chumTip) { this.chumTip = true; Dialogue.say('PIP', '(muffled) It is warm in here. And damp. And there are SO many teeth. ...Thank you, Chumley.'); } }
+    else if (!this.hidTip) { this.hidTip = true; Dialogue.say('PIP', 'Shh... I am dimming my screen. Breathe quietly.'); }
   },
   leaveLocker() {
     const L = Player.hidden;
@@ -8963,7 +9106,7 @@ const Game = {
     V3.set(Player.body.pos, L.front[0], 0, L.front[2]); V3.set(Player.body.vel, 0, 0, 0);
     Player.yaw = L.yaw; Player.flashOn = true;
     Monster.sawHide = false;
-    sfx('lockerOpen', L.pos);
+    sfx(L.chum ? 'chumGulp' : 'lockerOpen', L.pos);
   },
   updateLockers(dt) {
     for (const L of Level.lockers) {
@@ -8980,7 +9123,7 @@ const Game = {
   submitLockers(vis) {
     const R = RenderQueue;
     for (const L of Level.lockers) {
-      if (!vis[L.sector] || Player.hidden === L) continue;
+      if (!vis[L.sector] || Player.hidden === L || L.chum) continue;
       const y = L.yaw, c = Math.cos(y), s = Math.sin(y), p = L.pos;
       const put = (mesh, mat, lx, ly, lz, sx, sy, sz, ry) => R.trs(mesh, mat, p[0] + lx * c + lz * s, ly, p[2] - lx * s + lz * c, y + (ry || 0), 0, 0, sx, sy, sz);
       put('box', MAT.steel, 0, 1.0, 0.28, 0.76, 2.0, 0.03);
@@ -9235,6 +9378,9 @@ const Game = {
     Act3.submit(vis);
     Dressing.submit(vis);
     Watchers.submit(vis);
+    CableCar.submit(vis);
+    Phones.submit(vis);
+    Chum.submit(vis);
     if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
     if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
@@ -9506,21 +9652,24 @@ const Game = {
         }
         // the GrabPack launcher under each hand: a thick steel barrel with copper bands, a rubber grip and a
         // muzzle collar at the cuff; the corrugated hose runs from the pack into its back end
-        V3.addScaled(_g.b, _g.hp, _g.hf, gunHeld ? -0.34 : -0.4);
+        V3.addScaled(_g.b, _g.hp, _g.hf, gunHeld ? -0.42 : -0.5);
         if (gunHeld) V3.addScaled(_g.b, _g.b, _g.hu, -0.045);
         V3.addScaled(_g.p1, _g.hp, _g.hf, gunHeld ? -0.06 : -0.1);
         if (gunHeld) V3.addScaled(_g.p1, _g.p1, _g.hu, -0.025);
         this.drawHose(_g.a, _g.b, up, h);
-        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.034, false);
+        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.04, false);
         if (ext) { ext.tint[0] = ext.tint[1] = ext.tint[2] = 0.85; }
         V3.sub(_g.d, _g.p1, _g.b); V3.normalize(_g.d, _g.d);
-        for (const [k, rr, mt] of [[0.18, 0.038, MAT.copper], [0.45, 0.038, MAT.copper], [0.72, 0.037, MAT.rubber], [0.8, 0.037, MAT.rubber], [0.99, 0.042, MAT.steel]]) {
+        for (const [k, rr, mt] of [[0.12, 0.044, MAT.copper], [0.3, 0.044, MAT.copper], [0.5, 0.044, MAT.copper], [0.72, 0.043, MAT.rubber], [0.8, 0.043, MAT.rubber], [0.99, 0.048, MAT.steel]]) {
           V3.lerp(_g.p2, _g.b, _g.p1, k);
           const er = R.push('torus', mt, false);
           if (er) { ringMatrix(er.model, _g.p2, _g.d, rr); er.model[4] *= 1.6; er.model[5] *= 1.6; er.model[6] *= 1.6; }
         }
         V3.lerp(_g.p2, _g.b, _g.p1, 0.6);
-        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.037, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.6; }
+        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.043, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.6; }
+        // a cable clamp and a small pressure pipe running along the barrel
+        V3.addScaled(_g.p2, _g.b, _g.hu, 0.05); V3.addScaled(_g.e, _g.p1, _g.hu, 0.045);
+        const pp = R.seg('cylLow', MAT.copper, _g.p2, _g.e, 0.009, false); if (pp) { pp.tint[0] = 1.3; pp.tint[1] = 0.85; pp.tint[2] = 0.45; }
         // swapping the right hand: it drops out of view and comes back as the new one
         if (s === 1 && Gear.swapT > 0) {
           // swap: the old hand spins like a wheel as it drops, then the new one rises back into place
@@ -9534,10 +9683,11 @@ const Game = {
         if (s === 0) {
           // Starby lies on top of the left launcher just below the wrist, tipped back so its screen looks up at
           // you, half off the bottom-left of the view
-          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.24); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.055); V3.addScaled(_g.p2, _g.p2, right, 0.035);
-          V3.scale(_g.e, fwd, -0.55); V3.addScaled(_g.e, _g.e, up, 0.8); V3.addScaled(_g.e, _g.e, right, 0.22); V3.normalize(_g.e, _g.e);
-          V3.scale(_g.d, right, 0.94); V3.addScaled(_g.d, _g.d, up, -0.34); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.35);
+          V3.copy(_g.p2, cam.eye);
+          V3.addScaled(_g.p2, _g.p2, right, -0.255 + Player.swayX * 0.6); V3.addScaled(_g.p2, _g.p2, up, -0.3 - Player.swayY * 0.6 - h.recoil * 0.02); V3.addScaled(_g.p2, _g.p2, fwd, 0.5);
+          V3.scale(_g.e, fwd, -0.72); V3.addScaled(_g.e, _g.e, up, 0.62); V3.addScaled(_g.e, _g.e, right, 0.18); V3.normalize(_g.e, _g.e);
+          V3.scale(_g.d, right, 0.97); V3.addScaled(_g.d, _g.d, up, -0.24); V3.normalize(_g.d, _g.d);
+          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.2);
         }
       } else {
         V3.copy(_g.b, m);
@@ -9698,8 +9848,10 @@ const Game = {
         if (gun) {
           const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s, sy * s, sz * s); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
-          disp(-0.0555, 0.042, -0.055, 0.002, 0.016, 0.012, ready);
-          disp(-0.0555, 0.018, -0.055, 0.002, 0.008, 0.008, ready * (0.6 + 0.4 * Math.sin(Game.time * 6)));
+          // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
+          const X0 = 0.0535, dz = -0.052, dy = 0.04;
+          for (const [yy, zz, sy, sz] of [[0.012, 0, 0.0018, 0.009], [0.006, -0.005, 0.009, 0.0018], [0, 0, 0.0018, 0.009], [-0.006, 0.005, 0.009, 0.0018], [-0.012, 0, 0.0018, 0.009]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
+          disp(X0, 0.015, -0.036, 0.0015, 0.008, 0.008, ready * (0.6 + 0.4 * Math.sin(Game.time * 6)));
         }
         // the hand-specific fittings on the back of the right glove
         if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift);
@@ -12609,6 +12761,8 @@ const SPEAKERS = {
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
   CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
   CUTOUT: { name: 'CHUCKLES THE CHERUB  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
+  CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
   SERAPH: { name: 'SERAPHIM SAM  (PA)', color: '#ff3b2e', pitch: 60, wobble: 0.1 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
@@ -12625,6 +12779,8 @@ const VOICE_PROFILES = {
   CHERUB: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
   // the cheery toy recording on the PRESS HERE cutout
   CUTOUT: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
+  STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
+  CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
   SERAPH: { pitch: 0.5, rate: 0.86, volume: 1.0, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
@@ -12775,8 +12931,8 @@ const Dialogue = {
 
 // Marigold's seat per story stage (she is moved only while out of sight)
 const MARIGOLD_SEATS = [[10.6, 1.0, -6.6, Math.PI / 2], [10.6, 1.0, -6.6, Math.PI / 2], [5.0, 2.4, -44.0, Math.PI / 2], [1.7, 0, -96.9, 0.3], [1.7, 0, -107.0, 0.2],
-  // Act II: yard bench, fabrication walkway, catacomb console, sorting-hub booth, vault console
-  [10.4, 0.9, -173.6, Math.PI / 2], [12.6, 4.5, -187.0, Math.PI / 2], [-11.0, 0.9, -253.0, -Math.PI / 2], [8.0, 3.0, -288.8, Math.PI], [12.8, 1.0, -296.5, Math.PI / 2], [12.8, 1.0, -296.5, Math.PI / 2]];
+  // Act II: the yard's high platform (hiding), fabrication walkway, catacomb console, sorting-hub booth, vault console
+  [-12.6, 6.45, -175.0, Math.PI], [12.6, 4.5, -187.0, Math.PI / 2], [-11.0, 0.9, -253.0, -Math.PI / 2], [8.0, 3.0, -288.8, Math.PI], [12.8, 1.0, -296.5, Math.PI / 2], [12.8, 1.0, -296.5, Math.PI / 2]];
 const USHER_LINES = [
   'You were not scheduled for this floor.',
   'Every toy returns to the line. Eventually.',
@@ -12793,7 +12949,7 @@ const Pip = {
     this.canvas = document.getElementById('pipCanvas');
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     // the LED face shown on PIP's device on the teal glove: just the round screen, transparent outside
-    this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 128; this.faceCanvas.height = 128;
+    this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 256; this.faceCanvas.height = 256;
     this.faceCtx = this.faceCanvas.getContext('2d');
     // the face set: smile (safe), soft (puzzle done), boot (dotted ring: saving / starting up), stars (a find),
     // sunny (flashlight on), spooked (a scare), grimace (danger), sad (a mistake), battery (carrying power,
@@ -12981,14 +13137,16 @@ const Pip = {
   drawFace(color, jitter) {
     const c = this.faceCtx; if (!c) return;
     // an opaque black glass screen (fills the whole texture) with a faint grid of unlit dots, then the lit ones
-    c.fillStyle = 'rgba(6,7,8,1)'; c.fillRect(0, 0, 128, 128);
-    const sx = 104 / PIP_W, sy = 84 / PIP_H, ox = 64 - (PIP_W - 1) * sx / 2, oy = 64 - (PIP_H - 1) * sy / 2;
-    c.fillStyle = 'rgba(255,255,255,0.045)';
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (!this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 0.7, oy + y * sy - 0.7, 1.4, 1.4);
-    c.fillStyle = color;
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter, oy + y * sy, sx * 0.42, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgba(6,7,8,1)'; c.fillRect(0, 0, 256, 256);
+    const sx = 212 / PIP_W, sy = 170 / PIP_H, ox = 128 - (PIP_W - 1) * sx / 2, oy = 128 - (PIP_H - 1) * sy / 2;
+    c.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (!this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 1.2, oy + y * sy - 1.2, 2.4, 2.4);
+    // lit dots: chunky, with a soft glow round each so the face reads from arm's length
+    c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 6;
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter * 2, oy + y * sy, sx * 0.48, 0, Math.PI * 2); c.fill(); }
+    c.shadowBlur = 0;
     // a soft glare across the glass
-    c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(46, 34, 30, 11, -0.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(92, 68, 60, 22, -0.4, 0, Math.PI * 2); c.fill();
   }
 };
 const _cMouse = { pts: [V3.create(), V3.create(), V3.create(), V3.create(), V3.create(), V3.create()] };
@@ -13263,16 +13421,12 @@ function sculptFlareGun(mirror) {
     { t: 'cyl', c: [0, -0.012, -0.128], r: 0.036, h: 0.012, rr: 0.006, rot: [0, X, 0], m: G, k: 0.008 },
     { t: 'tor', c: [0, -0.012, -0.14], R: 0.022, r: 0.006, rot: [0, X, 0], m: G, k: 0.003 },
     { t: 'cyl', c: [0, -0.012, -0.142], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    // the upper barrel (the index finger): a fat tube with a step down at the knuckle and a groove near the muzzle
-    { t: 'cyl', c: [0, 0.03, 0.095], r: 0.031, h: 0.1, rr: 0.008, rot: [0, X, 0], m: G, k: 0.014 },
-    { t: 'cyl', c: [0, 0.03, 0.012], r: 0.035, h: 0.02, rr: 0.008, rot: [0, X, 0], m: G, k: 0.012 },
-    { t: 'tor', c: [0, 0.03, 0.155], R: 0.031, r: 0.0035, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'tor', c: [0, 0.03, 0.06], R: 0.031, r: 0.0025, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [0, 0.03, 0.19], r: 0.018, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
-    // the lower barrel (the middle finger), slimmer, tucked under and slightly inward
-    { t: 'cyl', c: [-m * 0.006, -0.018, 0.08], r: 0.024, h: 0.082, rr: 0.007, rot: [0, X, 0], m: G, k: 0.012 },
-    { t: 'tor', c: [-m * 0.006, -0.018, 0.13], R: 0.024, r: 0.0025, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [-m * 0.006, -0.018, 0.16], r: 0.013, h: 0.02, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
+    // ONE fat barrel over the index finger: a step at the knuckle, two grooves and a hollow muzzle
+    { t: 'cyl', c: [0, 0.028, 0.1], r: 0.036, h: 0.11, rr: 0.009, rot: [0, X, 0], m: G, k: 0.016 },
+    { t: 'cyl', c: [0, 0.028, 0.008], r: 0.04, h: 0.022, rr: 0.009, rot: [0, X, 0], m: G, k: 0.012 },
+    { t: 'tor', c: [0, 0.028, 0.17], R: 0.036, r: 0.0035, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'tor', c: [0, 0.028, 0.055], R: 0.036, r: 0.0028, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, 0.028, 0.205], r: 0.022, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
     // a seam down the side of the upper barrel
     { t: 'box', c: [m * 0.031, 0.03, 0.1], h: [0.002, 0.003, 0.085], op: 's', sm: K }
   ];
@@ -13284,13 +13438,16 @@ function sculptFlareGun(mirror) {
     if (i) n.push({ t: 'tor', c: TH[i], R: r, r: 0.0028, op: 's', sm: K });
   }
   // the ring and little fingers curled tight into a fist under the barrels: knuckle, curl, tip tucked in
-  for (const [y, r] of [[-0.05, 0.022], [-0.08, 0.019]]) {
+  for (const [y, r] of [[-0.024, 0.023], [-0.053, 0.022], [-0.08, 0.019]]) {
     const xo = -m * 0.004;
     n.push({ t: 'cap', a: [xo, y, 0.035], b: [xo, y, 0.07], r, m: G, k: 0.012 });
     n.push({ t: 'cap', a: [xo, y, 0.07], b: [xo, y - r * 1.3, 0.062], r: r * 0.96, m: G, k: 0.008 });
     n.push({ t: 'cap', a: [xo, y - r * 1.3, 0.062], b: [xo + m * 0.01, y - r * 1.4, 0.035], r: r * 0.9, m: G, k: 0.008 });
     n.push({ t: 'tor', c: [xo, y, 0.07], R: r, r: 0.0025, rot: [0, 0, X], op: 's', sm: K });
   }
+  // the ammo screen on the back of the hand: a dark bezelled panel (its digit and lamp are drawn live)
+  n.push({ t: 'box', c: [-m * 0.047, 0.03, -0.045], h: [0.006, 0.026, 0.024], rr: 0.004, m: K, k: 0.004 });
+  for (const [yy, zz] of [[0.052, -0.066], [0.008, -0.066], [0.052, -0.024], [0.008, -0.024]]) n.push({ t: 'sph', c: [-m * 0.052, yy, zz], r: 0.0025, m: S });
   // dark rubber grip pad on the outside of the hand, with little moulded dots
   n.push({ t: 'box', c: [m * 0.047, -0.03, -0.012], h: [0.005, 0.036, 0.045], rr: 0.004, rot: [0.15, 0, 0], m: K, k: 0.003 });
   for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) n.push({ t: 'sph', c: [m * 0.052, -0.055 + i * 0.022, -0.042 + j * 0.02], r: 0.0025, m: G });
@@ -14150,25 +14307,41 @@ const SCULPTS = {
     for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
     return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
   },
-  // STARBY: a chunky, puffy five-point star (unit ~0.15 m across), front face toward -z. A raised round bezel
-  // seat for the screen in the middle, and a triangle of speaker holes in its lower point on the +x side
-  // (the wearer's lower left once it is mirrored onto the wrist)
-  starby: () => {
-    const Y = -1, n = [
-      { t: 'cyl', c: [0, 0, 0], r: 0.046, h: 0.017, rr: 0.012, rot: [0, Math.PI / 2, 0], m: Y, k: 0.012 },
-      { t: 'cyl', c: [0, 0, -0.012], r: 0.04, h: 0.008, rr: 0.004, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.004 }
+  // CHUMLEY (an original big plush): a tall body of shaggy red fur rising straight into a tall head with a tuft
+  // on top, short thick legs, and a big vertical oval MOUTH in his belly - dark red inside, a pink gum rim -
+  // hollowed out of the front (origin at his feet, facing -z). Arms, eyes, fangs and the yellow belly flap
+  // that closes over the mouth are drawn live, so they move
+  chum_fur: () => {
+    const F = -1, n = [
+      { t: 'ell', c: [0, 0.98, 0.04], r: [0.56, 0.82, 0.46], m: F, n: [0.035, 14] },
+      { t: 'ell', c: [0, 1.95, 0.02], r: [0.3, 0.56, 0.3], m: F, k: 0.22, n: [0.035, 14] },
+      { t: 'ell', c: [0, 2.3, -0.02], r: [0.24, 0.24, 0.26], m: F, k: 0.1, n: [0.03, 16] },
+      // the mouth: a deep oval pit in the belly, lined dark red, with a raised pink gum rim round it
+      { t: 'ell', c: [0, 1.0, -0.34], r: [0.3, 0.44, 0.34], op: 's', k: 0.05, sm: MAT.clothWine },
+      { t: 'ell', c: [0, 1.0, -0.12], r: [0.2, 0.3, 0.3], op: 's', k: 0.05, sm: MAT.clothWine }
     ];
-    for (let k = 0; k < 5; k++) {
-      const a = Math.PI / 2 + k * Math.PI * 2 / 5;
-      n.push({ t: 'cap', a: [0, 0, 0], b: [Math.cos(a) * 0.072, Math.sin(a) * 0.072, 0.002], r: 0.03, r2: 0.012, m: Y, k: 0.014, n: [0.0015, 70] });
+    for (const sx of [-1, 1]) n.push({ t: 'cap', a: [sx * 0.24, 0.42, 0.06], b: [sx * 0.27, 0.12, 0.08], r: 0.18, r2: 0.16, m: F, k: 0.08, n: [0.03, 16] });
+    for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2; n.push({ t: 'cap', a: [0, 2.48, -0.02], b: [Math.cos(a) * 0.1, 2.72 + Math.sin(k * 1.7) * 0.06, -0.02 + Math.sin(a) * 0.1], r: 0.045, r2: 0.005, m: F, k: 0.02 }); }
+    return SDF.mesh(n, [-0.85, 0, -0.75], [0.85, 2.85, 0.6], 76);
+  },
+  // the yellow belly flap: a thick, rounded, slightly cupped shield of yellow fur, hinged along its bottom edge
+  // (origin on the hinge, the flap rising +y and facing -z); closed, it covers the mouth
+  chum_flap: () => {
+    const T = -1, n = [
+      { t: 'ell', c: [0, 0.42, -0.02], r: [0.38, 0.46, 0.07], m: T, n: [0.014, 20] },
+      { t: 'ell', c: [0, 0.42, 0.06], r: [0.32, 0.4, 0.06], op: 's', k: 0.02, sm: T },
+      { t: 'cap', a: [-0.3, 0.02, 0.0], b: [0.3, 0.02, 0.0], r: 0.06, m: T, k: 0.05 }
+    ];
+    return SDF.mesh(n, [-0.45, -0.08, -0.12], [0.45, 0.92, 0.12], 56);
+  },
+  // his yellow feet with fat toes
+  chum_tan: () => {
+    const T = -1, n = [];
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'ell', c: [sx * 0.28, 0.07, -0.04], r: [0.2, 0.08, 0.25], m: T, k: 0.02 });
+      for (let i = 0; i < 4; i++) n.push({ t: 'sph', c: [sx * (0.17 + i * 0.068), 0.065, -0.27], r: 0.06, m: T, k: 0.015 });
     }
-    // the speaker grille in the lower point on +x (angle -54 degrees)
-    const ga = -Math.PI * 0.3, gx = Math.cos(ga), gy = Math.sin(ga);
-    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
-      const d = 0.042 + i * 0.008, o = (j - i / 2) * 0.008;
-      n.push({ t: 'sph', c: [gx * d - gy * o, gy * d + gx * o, -0.018], r: 0.0028, op: 's', sm: MAT.rubber });
-    }
-    return SDF.mesh(n, [-0.09, -0.085, -0.04], [0.09, 0.09, 0.04], 72);
+    return SDF.mesh(n, [-0.52, 0, -0.4], [0.52, 0.2, 0.25], 48);
   },
   // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
   // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines
@@ -16439,7 +16612,7 @@ const HAND_TYPES = [
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
-  { id: 'THUMPER', mat: MAT.steel, tint: [1.05, 1.05, 1.08], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
+  { id: 'THUMPER', mat: MAT.porcelain, tint: [0.56, 0.57, 0.6], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
   { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.porcelain, tint: [1.12, 0.8, 0.22], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -17078,37 +17251,56 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, YEL = [1.08, 0.92, 0.42];
+    const R = RenderQueue, Y = [1.25, 1.0, 0.3];
     // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
     const up = V3.cross(_gear.u, toCam, right);
-    // STARBY: the yellow star casing (its sculpt faces -z; mirrored x keeps the basis right-handed)
-    V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);
-    let it = Sculpt.ready('starby') ? R.push('starby', MAT.paint, false) : null;
-    if (it) { basisMatrix(it.model, pos, _gear.d, up, this.tmp, S, S, S * 0.85); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
-    // the round black screen in its grey bezel
+    const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; it.tint[3] = 0.06; } return it; };
+    // STARBY's yellow casing: a thick round body with five rounded star points (flattened cones, a soft bulb at
+    // each tip) - the same build as the old round casing, just star-shaped
+    V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);
+    col(R.seg('cyl', MAT.paint, _gear.a, _gear.b, 0.05 * S, false));
+    for (let k = 0; k < 5; k++) {
+      const a = Math.PI / 2 + k * Math.PI * 2 / 5;
+      V3.scale(_gear.d, up, Math.sin(a)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(a));   // out along the point
+      V3.cross(_gear.c, _gear.d, toCam);                                                          // across the point
+      V3.addScaled(this.tmp, pos, _gear.d, 0.03 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      const it = R.push('cone', MAT.paint, false);
+      if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.036 * S, 0.06 * S, 0.0105 * S); col(it); }
+      V3.addScaled(this.tmp, pos, _gear.d, 0.083 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      const tip = R.push('sphereLow', MAT.paint, false);
+      if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.011 * S, 0.011 * S, 0.008 * S); col(tip); }
+    }
+    // the speaker grille: a little triangle of holes in the lower-left point
+    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
+      const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = (0.052 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * d); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * d);
+      V3.addScaled(_gear.c, _gear.c, up, Math.cos(a) * o); V3.addScaled(_gear.c, _gear.c, right, -Math.sin(a) * o); V3.addScaled(_gear.c, _gear.c, toCam, 0.007 * S);
+      R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0028 * S, 0.0028 * S, 0.0028 * S, false);
+    }
+    // the screen: an opaque glass panel just in front of the casing, ringed by a grey bezel
     if (this.pipAsset) {
-      V3.addScaled(_gear.c, pos, toCam, 0.0225 * S);
-      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.068 * S, 0.068 * S, 1);
+      V3.addScaled(_gear.c, pos, toCam, 0.0095 * S);
+      V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
+      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.07 * S, 0.07 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
       if (q) q.tint[3] = 0.1;
     }
-    V3.addScaled(_gear.c, pos, toCam, 0.0215 * S);
-    it = R.push('torus', MAT.steel, false);
-    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.0375 * S); it.model[4] *= 0.7; it.model[5] *= 0.7; it.model[6] *= 0.7; it.tint[0] = it.tint[1] = it.tint[2] = 0.75; }
-    // two buttons (green, orange) on its upper-right point, and the thin antenna behind it
-    for (const [ox, oy, col] of [[0.034, 0.03, [0.35, 0.95, 0.35]], [0.044, 0.018, [1.4, 0.45, 0.25]]]) {
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.016 * S);
+    V3.addScaled(_gear.c, pos, toCam, 0.0105 * S);
+    let it = R.push('torus', MAT.steel, false);
+    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.038 * S); it.model[4] *= 0.28; it.model[5] *= 0.28; it.model[6] *= 0.28; it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+    // two buttons (green, orange) on the upper-right point, the antenna behind them, and the lamp on top
+    for (const [ox, oy, c] of [[0.036, 0.024, [0.35, 0.95, 0.35]], [0.046, 0.012, [1.4, 0.45, 0.25]]]) {
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
       it = R.trs('sphereLow', MAT.paint, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
-      if (it) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; }
+      if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
     }
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.03 * S); V3.addScaled(_gear.c, _gear.c, right, 0.028 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.075 * S); V3.addScaled(_gear.d, _gear.d, right, 0.02 * S);
-    it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.0028 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
-    R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0055 * S, false);
-    // the lamp on its top point: your flashlight (white, or violet with the blacklight on)
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.066 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.006 * S);
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.035 * S); V3.addScaled(_gear.c, _gear.c, right, 0.03 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.07 * S); V3.addScaled(_gear.d, _gear.d, right, 0.018 * S);
+    it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.003 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
+    R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.006 * S, 0.006 * S, 0.006 * S, false);
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.078 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.002 * S);
     it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.006 * S, 0.006 * S, false);
     if (it) { const on = (Player.flashOn ? 1 : 0.05) * 0.6; if (this.blacklight) { it.emis[0] = 1.2 * on; it.emis[1] = 0.3 * on; it.emis[2] = 2.6 * on; } else { it.emis[0] = 2.6 * on; it.emis[1] = 2.4 * on; it.emis[2] = 2.0 * on; } }
   }
@@ -17146,6 +17338,14 @@ const DW_COLORS = [
   { name: 'YELLOW', hex: '#f2c230', rgb: [2.6, 2.0, 0.3], mat: [1.3, 1.05, 0.35] }
 ];
 const DW_SECTORS = [6, 7, 8, 9, 10];
+// Posie, hidden up on the high platform, calling down until you find her
+const POSIE_CALLS = [
+  '(from somewhere high above) Hello? HELLO? Is someone down there? Up here - I am up HERE!',
+  '(calling down) The high platform, by the north wall! The cable car on the west landing still runs... I think.',
+  '(from above) Take the stairs by the bench, cross the bridge over the tracks, and ride the car up. Please.',
+  '(quietly, from the dark up there) Something keeps walking past the windows. Please hurry.',
+  '(from above) I can see your light. Keep going - you are close!'
+];
 const OBJECTIVE_YARD_GATE = 'STATION YARD. Power the yard gate: latch the node in the signal box, loop the cable round both relay poles and plug the gate. Mind the shunter.';
 // The opening broadcast: you arrive in the freight yard under the main office, facing the Usher's computer.
 // Input stays locked until he has finished (he does not like being interrupted).
@@ -17350,7 +17550,8 @@ const DeepWorks = {
     L.catwalk(S, -11.6, -157.8, 12.2, -156.6, CW);
     L.rail(S, -11.6, -157.8, 12.2, -157.8, CW); L.rail(S, -11.6, -156.6, 12.2, -156.6, CW);
     L.catwalk(S, -14, -157.8, -11.6, -151.6, CW);
-    L.rail(S, -11.6, -156.5, -11.6, -151.7, CW); L.rail(S, -14, -157.8, -11.6, -157.8, CW);
+    // (the landing's south edge has a gap for the cable car up to the high platform)
+    L.rail(S, -11.6, -156.5, -11.6, -151.7, CW); L.rail(S, -14, -157.8, -13.75, -157.8, CW); L.rail(S, -11.85, -157.8, -11.6, -157.8, CW);
     for (const x of [-11, -2, 7]) { L.pipeY(S, x, -157.2, 0, CW - 0.12, 0.09, MAT.steel); }
     for (const z of [-165, -158, -151]) L.pipeY(S, 12.35, z, 0, CW - 0.12, 0.09, MAT.steel);
     L.hazardLamp(S, 13.6, CW + 1.6, -166.8); L.hazardLamp(S, -13.6, CW + 1.6, -152.2);
@@ -17769,8 +17970,13 @@ const DeepWorks = {
 
   updateThimble(dt) {
     const P = Cast.plush, b = Player.body.pos;
-    // rendezvous: Marigold waits on the platform bench
-    if (Game.stage === 5 && !this.met && Math.hypot(b[0] - 10.4, b[2] + 173.6) < 5.5) {
+    // finding Posie: she is hiding up on the high north-west platform and calls down to you until you reach her
+    // (catwalk stairs by the bench, across the bridge, then the cable car up)
+    if (Game.stage === 5 && !this.met && !this.broadcastLocked()) {
+      this.callT = (this.callT === undefined ? 4 : this.callT) - dt;
+      if (this.callT <= 0 && !Dialogue.busy()) { this.callT = 24; Dialogue.say('MARIGOLD', POSIE_CALLS[(this.callN = (this.callN || 0) + 1) % POSIE_CALLS.length]); Pip.react('sonar', 2.5); }
+    }
+    if (Game.stage === 5 && !this.met && Math.hypot(b[0] + 12.6, b[2] + 174.4) < 3.4 && b[1] > 4.8) {
       this.met = true; P.wave = 1;
       Dialogue.say('MARIGOLD', 'You found me. ...And you brought Mr. Morsel. Good. Nobody goes down alone this time.');
       Dialogue.say('THIMBLE', 'Hi Posie! We\'re here to un-break everything. Probably.');
@@ -20161,9 +20367,77 @@ const CUTOUT_BROKEN = [
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
-  gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null,
+  gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null, cables: [],
+  // pipes, ducts, conduit and hanging cables through every factory room: a big square duct along one long
+  // wall near the ceiling (flanges and hanger straps), a bundle of three pipes on brackets along the other,
+  // grey electrical conduit with junction boxes and switch drops on the end walls, and cables sagging
+  // across the ceiling (drawn live, so they hang in a curve)
+  utilities(L) {
+    this.cables.length = 0;
+    for (const [x0, z0, x1, z1, h, id] of L.roomBoxes || []) {
+      if (id === undefined || id === 11 || h < 3.9) continue;
+      const S = id, alongX = (x1 - x0) >= (z1 - z0), rnd = makeRng(id * 977 + 13);
+      const dy = Math.max(3.4, h - 0.8), dw = 0.7, dh = 0.5;
+      const run = (a0, a1, fn) => { for (let a = a0; a < a1; a += 2.4) fn(a); };
+      // the duct
+      if (alongX) {
+        const z = z0 + 0.45;
+        L.geom(S, x0 + 0.3, dy, z - dw / 2, x1 - 0.3, dy + dh, z + dw / 2, MAT.steel);
+        run(x0 + 1, x1 - 0.5, x => { L.geom(S, x, dy - 0.03, z - dw / 2 - 0.03, x + 0.08, dy + dh + 0.03, z + dw / 2 + 0.03, MAT.rustIron); L.geom(S, x + 0.02, dy + dh, z - 0.02, x + 0.06, h, z + 0.02, MAT.steel); });
+      } else {
+        const x = x0 + 0.45;
+        L.geom(S, x - dw / 2, dy, z0 + 0.3, x + dw / 2, dy + dh, z1 - 0.3, MAT.steel);
+        run(z0 + 1, z1 - 0.5, z => { L.geom(S, x - dw / 2 - 0.03, dy - 0.03, z, x + dw / 2 + 0.03, dy + dh + 0.03, z + 0.08, MAT.rustIron); L.geom(S, x - 0.02, dy + dh, z + 0.02, x + 0.02, h, z + 0.06, MAT.steel); });
+      }
+      // three pipes on brackets along the opposite long wall
+      const py = Math.min(h - 1.6, Math.max(3.4, h * 0.62)), mats = [MAT.copper, MAT.steel, MAT.rustIron];
+      for (let k = 0; k < 3; k++) {
+        const r = 0.07 + k * 0.025, off = 0.2 + k * 0.22, y = py + k * 0.06;
+        if (alongX) L.geom(S, x0 + 0.2, y - r, z1 - off - r, x1 - 0.2, y + r, z1 - off + r, mats[k]);
+        else L.geom(S, x1 - off - r, y - r, z0 + 0.2, x1 - off + r, y + r, z1 - 0.2, mats[k]);
+      }
+      if (alongX) run(x0 + 1.2, x1 - 0.5, x => L.geom(S, x, py - 0.14, z1 - 0.8, x + 0.06, py - 0.1, z1, MAT.steel));
+      else run(z0 + 1.2, z1 - 0.5, z => L.geom(S, x1 - 0.8, py - 0.14, z, x1, py - 0.1, z + 0.06, MAT.steel));
+      // grey electrical conduit along the two end walls at 2.7 m, junction boxes, and a drop to a switch box
+      for (const end of [0, 1]) {
+        const cy = 2.7;
+        if (alongX) {
+          const x = end ? x1 - 0.06 : x0 + 0.06, sgn = end ? -1 : 1;
+          L.geom(S, x - 0.03, cy, z0 + 0.6, x + 0.03, cy + 0.05, z1 - 0.6, MAT.steel);
+          for (let z = z0 + 2; z < z1 - 1; z += 5) { L.geom(S, x - 0.02 + sgn * 0.02, cy - 0.12, z - 0.12, x + sgn * 0.1, cy + 0.14, z + 0.12, MAT.rustIron); if (rnd() < 0.5) { L.geom(S, x - 0.02, 1.4, z - 0.02, x + 0.02, cy - 0.12, z + 0.02, MAT.steel); L.geom(S, x - 0.02 + sgn * 0.02, 1.25, z - 0.08, x + sgn * 0.08, 1.45, z + 0.08, MAT.hazard); } }
+        } else {
+          const z = end ? z1 - 0.06 : z0 + 0.06, sgn = end ? -1 : 1;
+          L.geom(S, x0 + 0.6, cy, z - 0.03, x1 - 0.6, cy + 0.05, z + 0.03, MAT.steel);
+          for (let x = x0 + 2; x < x1 - 1; x += 5) { L.geom(S, x - 0.12, cy - 0.12, z - 0.02 + sgn * 0.02, x + 0.12, cy + 0.14, z + sgn * 0.1, MAT.rustIron); if (rnd() < 0.5) { L.geom(S, x - 0.02, 1.4, z - 0.02, x + 0.02, cy - 0.12, z + 0.02, MAT.steel); L.geom(S, x - 0.08, 1.25, z - 0.02 + sgn * 0.02, x + 0.08, 1.45, z + sgn * 0.08, MAT.hazard); } }
+        }
+      }
+      // cables sagging across the ceiling, every 6-9 m
+      const len = alongX ? x1 - x0 : z1 - z0;
+      for (let a = 3 + rnd() * 3; a < len - 2; a += 6 + rnd() * 3) {
+        const y = h - 0.25, sag = 0.5 + rnd() * 0.7;
+        if (alongX) this.cables.push({ sector: S, a: V3.create(x0 + a, y, z0 + 0.3), b: V3.create(x0 + a + (rnd() - 0.5) * 1.5, y, z1 - 0.3), sag, mat: rnd() < 0.3 ? MAT.copper : MAT.cable });
+        else this.cables.push({ sector: S, a: V3.create(x0 + 0.3, y, z0 + a), b: V3.create(x1 - 0.3, y, z0 + a + (rnd() - 0.5) * 1.5), sag, mat: rnd() < 0.3 ? MAT.copper : MAT.cable });
+      }
+    }
+  },
+  submitCables(vis) {
+    const R = RenderQueue;
+    for (const c of this.cables) {
+      if (!vis[c.sector]) continue;
+      for (let k = 0; k < 8; k++) {
+        const u0 = k / 8, u1 = (k + 1) / 8;
+        V3.lerp(_dr.a, c.a, c.b, u0); _dr.a[1] -= Math.sin(u0 * Math.PI) * c.sag;
+        V3.lerp(_dr.b, c.a, c.b, u1); _dr.b[1] -= Math.sin(u1 * Math.PI) * c.sag;
+        R.seg('cylLow', c.mat, _dr.a, _dr.b, 0.022, false);
+      }
+    }
+  },
   build(L) {
     this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
+    this.utilities(L);
+    // the subject-file tapes: Seraphim Sam's in the Pressure Gallery, the second hand catalogue in the hub
+    L.desk(2, 8.0, -46.6, true); L.tape(2, 8.0, 1.0, -46.6, 8);
+    L.desk(9, -6.5, -258.8, true); L.tape(9, -6.5, 1.0, -258.8, 9);
     // ONE life-size cardboard cutout of Chuckles (with its PRESS HERE button), propped up in the Sorting Hub's
     // entry hall facing the door - well into the game, not at the start; a thin collider so you bump into it
     for (const [S, x, z, yaw] of [[9, 5.6, -258.2, Math.PI - 0.3]]) {
@@ -20491,6 +20765,7 @@ const Dressing = {
     return cv;
   },
   submit(vis) {
+    this.submitCables(vis);
     const R = RenderQueue, t = Game.time;
     if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) { this.assets = [...Array(CHERUB_POSTER + 1).keys()].map(k => { const a = Gear.canvasQuad(this.posterCanvas(k), 'poster' + k, 0, false); a.materials[0].rough = 0.9; return a; }); }
     if (this.assets) for (const p of this.posters) {
@@ -21115,7 +21390,7 @@ const Inventory = {
 // =====================================================================================
 // sector, x, y, z, facing yaw (0 = screens face -z), count, spacing, scale
 const WATCH_BANKS = [
-  [6, -6.0, 5.2, -140.12, 0, 7, 2.0, 1.0],        // station yard: over the arrival lift
+  [6, -6.6, 5.4, -140.12, 0, 7, 2.2, 1.35],       // station yard: over the arrival lift
   [7, -3.0, 4.2, -215.85, Math.PI, 4, 2.0, 1.0],  // fabrication line: above the far door
   [9, -13.88, 4.4, -268, -Math.PI / 2, 5, 1.8, 1.0],  // sorting hub: west wall
   [10, -8.0, 7.0, -329.85, Math.PI, 9, 2.0, 1.5]  // core vault: the big wall it hunts you from
@@ -21251,6 +21526,355 @@ const Watchers = {
   }
 };
 const _wt = { a: V3.create(), b: V3.create() };
+
+// ===== module: 33_cablecar.js =====
+// =====================================================================================
+// CABLE CARS: a little gondola hanging from a steel cable on a trolley. Step in, press [E] at the lever and
+// it rides the cable to the other station (and back). Its floor carries you; while it moves, its sides hold
+// you in. The station yard's car runs from the west catwalk landing up to the high north-west platform -
+// where Posie is hiding when you arrive.
+// =====================================================================================
+// sector, station A (x, floor y, z), station B, car facing yaw
+const CABLE_LINES = [
+  [6, [-12.8, 3.35, -158.95], [-12.8, 6.0, -170.45], 0]
+];
+const CAR_W = 1.7, CAR_L = 2.0, CAR_H = 2.3, CAR_TIME = 9.0;
+const CableCar = {
+  cars: [], target: null, tmp: V3.create(),
+  build(L) {
+    this.cars.length = 0;
+    for (const [sector, a, b, yaw] of CABLE_LINES) {
+      const c = { sector, a: V3.create(a[0], a[1], a[2]), b: V3.create(b[0], b[1], b[2]), yaw, t: 0, dir: 1, moving: false, lever: 0, hum: 0, pos: V3.create(a[0], a[1], a[2]) };
+      // its floor (carries you) and four side walls (only solid while it moves)
+      c.floor = Physics.addBox(0, 0, 0, 0.1, 0.1, 0.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, sector);
+      c.walls = [0, 1, 2, 3].map(() => Physics.addBox(0, 0, 0, 0.1, 0.1, 0.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, sector));
+      this.cars.push(c); this.place(c);
+    }
+    // the high north-west platform with railings, a toolbox seat (Posie hides here) and a hazard lamp
+    const S = 6, Y = 6.0;
+    L.catwalk(S, -14, -176, -10.5, -171.4, Y);
+    L.rail(S, -10.5, -176, -10.5, -171.5, Y); L.rail(S, -14, -171.4, -13.75, -171.4, Y); L.rail(S, -11.85, -171.4, -10.5, -171.4, Y);
+    L.solid(S, -13.2, Y, -175.4, -12.0, Y + 0.45, -174.6, MAT.paint, SURFACE.METAL);
+    for (const x of [-13.9, -10.6]) for (const z of [-175.9, -171.5]) L.pipeY(S, x, z, 0, Y - 0.12, 0.08, MAT.steel);
+    L.hazardLamp(S, -13.6, Y + 1.8, -175.6);
+    // a little desk up there with a tape on it: EXPERIMENT 1188 (its TV hangs on the wall beside it)
+    L.solid(S, -11.9, Y, -175.9, -10.7, Y + 0.95, -175.0, MAT.wood, SURFACE.WOOD);
+    L.tape(S, -11.3, Y + 1.0, -175.45, 7);
+    // the cable itself, anchored to the yard walls, and the pulley stations at each end
+    for (const c of this.cars) {
+      const hx = c.a[0], y0 = c.a[1] + CAR_H + 0.6, y1 = c.b[1] + CAR_H + 0.6;
+      c.cableA = V3.create(hx, y0 - (y1 - y0) * 0.12, c.a[2] + (c.a[2] - c.b[2]) * 0.12);
+      c.cableB = V3.create(hx, y1, c.b[2] - 0.6);
+      // the trolley rides the cable between the two stations
+      c.railA = V3.create(hx, y0, c.a[2]); c.railB = V3.create(hx, y1, c.b[2]);
+    }
+  },
+  reset() { for (const c of this.cars) { c.t = 0; c.dir = 1; c.moving = false; c.lever = 0; this.place(c); } this.target = null; },
+  // the car's floor position for its progress t (0 = station A, 1 = station B)
+  place(c) {
+    V3.lerp(c.pos, c.a, c.b, c.t);
+    const p = c.pos, hx = Math.abs(Math.cos(c.yaw)) > 0.5 ? CAR_W / 2 : CAR_L / 2, hz = Math.abs(Math.cos(c.yaw)) > 0.5 ? CAR_L / 2 : CAR_W / 2;
+    DeepWorks.setBox(c.floor, p[0], p[1] - 0.12, p[2], hx, 0.12, hz);
+    const T = 0.06, on = c.moving;
+    DeepWorks.setBox(c.walls[0], p[0] - hx, p[1], p[2], T, CAR_H, hz); DeepWorks.setBox(c.walls[1], p[0] + hx, p[1], p[2], T, CAR_H, hz);
+    DeepWorks.setBox(c.walls[2], p[0], p[1], p[2] - hz, hx, CAR_H, T); DeepWorks.setBox(c.walls[3], p[0], p[1], p[2] + hz, hx, CAR_H, T);
+    // the three closed sides always hold you in; the door side opens at a station
+    const door = c.t < 0.5 ? 3 : 2;
+    for (let i = 0; i < 4; i++) c.walls[i].enabled = on || i !== door;
+  },
+  inside(c) {
+    const b = Player.body.pos, p = c.pos;
+    return Math.abs(b[0] - p[0]) < CAR_W / 2 && Math.abs(b[2] - p[2]) < CAR_L / 2 && b[1] > p[1] - 0.4 && b[1] < p[1] + 1.2;
+  },
+  update(use, dt) {
+    this.target = null;
+    for (const c of this.cars) {
+      c.lever = damp(c.lever, c.moving ? 1 : 0, 6, dt);
+      if (c.moving) {
+        const was = V3.copy(this.tmp, c.pos), carry = this.inside(c);
+        c.t = clamp(c.t + c.dir * dt / CAR_TIME, 0, 1);
+        this.place(c);
+        // carry you with it
+        if (carry) { Player.body.pos[0] += c.pos[0] - was[0]; Player.body.pos[1] = Math.max(Player.body.pos[1] + c.pos[1] - was[1], c.pos[1]); Player.body.pos[2] += c.pos[2] - was[2]; Player.body.vel[1] = Math.max(0, Player.body.vel[1]); }
+        c.hum -= dt; if (c.hum <= 0) { c.hum = 0.45; sfx('cableHum', c.pos); }
+        if (c.t <= 0 || c.t >= 1) { c.moving = false; c.dir = -c.dir; this.place(c); sfx('cableBell', c.pos); sfx('doorSlam', c.pos); }
+        continue;
+      }
+      if (c.sector !== Streaming.current || !this.inside(c)) continue;
+      this.target = c;
+      if (use) { c.moving = true; this.place(c); sfx('lever', c.pos); sfx('cableStart', c.pos); Player.addTrauma(0.15); if (!this.rode) { this.rode = true; GrabPack.showHint('THE CABLE CAR - hold on, it sways'); } }
+    }
+  },
+  submit(vis) {
+    const R = RenderQueue, t = Game.time;
+    for (const c of this.cars) {
+      if (!vis[c.sector]) continue;
+      // the cable and its end pulleys
+      R.seg('cylLow', MAT.steel, c.cableA, c.cableB, 0.025);
+      for (const P of [c.cableA, c.cableB]) { R.trs('cyl', MAT.rustIron, P[0] - 0.12, P[1], P[2], 0, 0, Math.PI / 2, 0.22, 0.24, 0.22); R.trs('box', MAT.steel, P[0], P[1] + 0.35, P[2], 0, 0, 0, 0.4, 0.5, 0.4); }
+      // sway while it moves
+      const sw = c.moving ? Math.sin(t * 2.2) * 0.035 : Math.sin(t * 0.8) * 0.008, p = c.pos, yaw = c.yaw;
+      const cy = Math.cos(yaw), sy = Math.sin(yaw);
+      const L = (lx, ly, lz, o) => { o[0] = p[0] + lx * cy + lz * sy + sw * ly * 0.4; o[1] = p[1] + ly; o[2] = p[2] - lx * sy + lz * cy; return o; };
+      const hx = CAR_W / 2, hz = CAR_L / 2;
+      // floor, roof, corner posts, waist-high red panels with yellow trim, window bars
+      L(0, -0.06, 0, _cc.a); R.trs('box', MAT.steel, _cc.a[0], _cc.a[1], _cc.a[2], yaw, 0, sw, CAR_W, 0.12, CAR_L);
+      L(0, CAR_H, 0, _cc.a); R.trs('box', MAT.lining, _cc.a[0], _cc.a[1], _cc.a[2], yaw, 0, sw, CAR_W + 0.16, 0.14, CAR_L + 0.16);
+      for (const [x, z] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) { L(x, 0, z, _cc.a); L(x, CAR_H, z, _cc.b); R.segBox(MAT.paint, _cc.a, _cc.b, 0.08); }
+      for (const [x, z, w, d] of [[-hx, 0, 0.05, CAR_L], [hx, 0, 0.05, CAR_L], [0, -hz, CAR_W, 0.05], [0, hz, CAR_W, 0.05]]) {
+        if (!c.moving && ((c.t < 0.5 && z > 0) || (c.t >= 0.5 && z < 0))) continue;   // the door side is open at a station
+        L(x, 0.5, z, _cc.a); R.trs('box', MAT.lining, _cc.a[0], _cc.a[1], _cc.a[2], yaw, 0, sw, w + 0.01, 1.0, d + 0.01);
+        L(x, 1.02, z, _cc.a); R.trs('box', MAT.paint, _cc.a[0], _cc.a[1], _cc.a[2], yaw, 0, sw, w + 0.03, 0.06, d + 0.03);
+        for (let k = 1; k < 4; k++) { const f = k / 4 - 0.5; L(x + (w > 0.1 ? f * CAR_W : 0), 1.05, z + (d > 0.1 ? f * CAR_L : 0), _cc.a); L(x + (w > 0.1 ? f * CAR_W : 0), CAR_H, z + (d > 0.1 ? f * CAR_L : 0), _cc.b); R.seg('cylLow', MAT.steel, _cc.a, _cc.b, 0.015); }
+      }
+      // hanger arm up to the trolley, two wheels riding the cable
+      L(0, CAR_H, 0, _cc.a); V3.lerp(_cc.b, c.railA, c.railB, c.t); _cc.b[1] -= 0.08;
+      R.segBox(MAT.steel, _cc.a, _cc.b, 0.07);
+      for (const dz of [-0.25, 0.25]) R.trs('cyl', MAT.rustIron, _cc.b[0] - 0.05, _cc.b[1] + 0.06, _cc.b[2] + dz, 0, 0, Math.PI / 2, 0.11, 0.1, 0.11);
+      // the lever by the back wall, and a lamp in the roof
+      L(hx - 0.25, 0.9, hz - 0.3, _cc.a); R.trs('box', MAT.steel, _cc.a[0], _cc.a[1], _cc.a[2], yaw, 0, 0, 0.2, 0.3, 0.12);
+      L(hx - 0.25, 0.95, hz - 0.3, _cc.a); L(hx - 0.25, 1.3, hz - 0.3 - 0.35 * (c.lever - 0.5), _cc.b); R.seg('cyl', MAT.hazard, _cc.a, _cc.b, 0.025);
+      R.trs('sphereLow', MAT.rubber, _cc.b[0], _cc.b[1], _cc.b[2], 0, 0, 0, 0.05, 0.05, 0.05);
+      L(0, CAR_H - 0.1, 0, _cc.a); const lm = R.trs('sphereLow', MAT.screen, _cc.a[0], _cc.a[1], _cc.a[2], 0, 0, 0, 0.09, 0.05, 0.09, false);
+      if (lm) { const k = c.moving ? 1.6 + 0.4 * Math.sin(t * 9) : 0.9; lm.emis[0] = 1.8 * k; lm.emis[1] = 1.3 * k; lm.emis[2] = 0.6 * k; }
+    }
+  }
+};
+const _cc = { a: V3.create(), b: V3.create() };
+
+// ===== module: 34_phones.js =====
+// =====================================================================================
+// WALL PHONES: old rotary phones on the factory walls. Walk near one and it rings; press [E] to answer.
+// Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Chuckles, or the
+// Epxirtype doing somebody else's voice - and your friends react afterwards.
+// =====================================================================================
+// sector, x, y, z, yaw (the way the phone faces, out of the wall), call
+const PHONES = [
+  [6, -13.93, 1.5, -147.5, -Math.PI / 2, 'dale'],
+  [6, 9.13, 1.5, -141.7, -Math.PI / 2, 'records'],
+  [1, 11.93, 1.5, -20.5, Math.PI / 2, 'child'],
+  [2, -9.93, 1.5, -30.5, -Math.PI / 2, 'cherub'],
+  [3, 5.93, 1.5, -60.0, Math.PI / 2, 'mimic'],
+  [7, 13.93, 1.5, -208.0, Math.PI / 2, 'safety'],
+  [8, -13.93, 1.5, -240.0, -Math.PI / 2, 'lovey'],
+  [9, 13.93, 1.5, -259.0, Math.PI / 2, 'sorting']
+];
+const PHONE_CALLS = {
+  dale: [
+    ['STAFF', '(an old answering-machine tape) ...this is Dale, on the freight line. If anyone gets this - the trains run empty now, and they still stop at every platform.'],
+    ['STAFF', 'I rode the last one down. The doors opened on a floor that is not on any map.'],
+    ['STAFF', 'There were drawings on the walls. Children\'s drawings. Hundreds of them. All of the same tall thing.'],
+    ['STAFF', 'If you find my lunchbox by the signal box, tell my wife I didn\'t leave her. I just... went down.'],
+    ['THIMBLE', 'Dale. I remember Dale. He used to share his sandwiches with the toys. Even the scary ones.']
+  ],
+  records: [
+    ['USHER', '(the line clicks) Records. Good. You can read. That already puts you ahead of most of my staff.'],
+    ['USHER', 'Everything that happened down here is in those cabinets, Mr. Loveitz. In triplicate. With your initials on the second copy.'],
+    ['USHER', 'Do not bother burning them. I have it all on tape as well.'],
+    ['USHER', 'Enjoy the office. It was yours, once.'],
+    ['THIMBLE', 'Rich? He called you Rich. ...Bud, what does he mean, "yours"?']
+  ],
+  child: [
+    ['CHILD', '(a child, right up against the mouthpiece) Hello? Is this the toy line? My friend is stuck in the walls.'],
+    ['CHILD', 'He keeps knocking. Three knocks, then two. That means hurry.'],
+    ['CHILD', 'The nice man said we could go home after one more test. That was a really long time ago.'],
+    ['CHILD', '(whispering) If you see the tall one, don\'t look at its face. It likes it when you look.'],
+    ['PIP', 'That recording is older than I am. ...I don\'t like it. I don\'t like it at all.']
+  ],
+  cherub: [
+    ['CHERUB', '(deep and raspy, very close) ...tick... tock... You picked up. Nobody picks up anymore.'],
+    ['CHERUB', '(slow) I can hear you breathing down the line. And through the wall. Both at once.'],
+    ['CHERUB', '(a raspy chuckle) Hang up if you like. I will still be on the line.'],
+    ['THIMBLE', 'Put it DOWN, Bud. Put the phone down and walk the other way. Quietly.']
+  ],
+  mimic: [
+    ['SPOOLWRIGHT', '(in Posie\'s voice) Rich? Rich, it\'s me. I\'m hurt. I\'m in the foundry. Please come quickly.'],
+    ['SPOOLWRIGHT', '(the voice slips and deepens) ...She sounds like that when she is frightened. I listened very carefully.'],
+    ['SPOOLWRIGHT', '(in Mr. Morsel\'s voice) Bud? Don\'t go in there, Bud! (then its own) ...Too late.'],
+    ['PIP', 'That wasn\'t them. That was IT. It can copy anyone it has ever heard.']
+  ],
+  safety: [
+    ['STAFF', '(a recorded safety message) Attention, Fabrication Line staff. The end stampers do not stop for limbs.'],
+    ['STAFF', 'Do not reach into the belt to retrieve a toy. The toy is not worth it. The toy is never worth it.'],
+    ['STAFF', 'If a toy reaches back, report it to your floor supervisor at once.'],
+    ['STAFF', '(a different voice, scratched over the tape) Your floor supervisor IS a toy now.'],
+    ['THIMBLE', 'Ha. Ha ha. ...That\'s not funny. Who taped over the safety message?']
+  ],
+  lovey: [
+    ['STAFF', '(a muffled recording from the infirmary) Subject: Lovey. Voice box removed for "compliance". She will follow anyone who is kind to her.'],
+    ['STAFF', 'Do not be kind to her.'],
+    ['MARIGOLD', 'They took her voice so she could never tell anyone. She tells me anyway. With her hands.'],
+    ['THIMBLE', 'Well, we\'re kind to her. Every single day. Take THAT, infirmary.']
+  ],
+  sorting: [
+    ['USHER', 'Sorting. We sort everything here, Mr. Loveitz. Toys. Children. Staff.'],
+    ['USHER', 'Supervisor Oliver sorted himself into Experiment 6-06. Did you know he volunteered? He said he wanted to see the children again.'],
+    ['USHER', 'And you signed his transfer, too. Do you not remember? You always had such neat handwriting.'],
+    ['MARIGOLD', '(quietly) Rich... what is he talking about?'],
+    ['THIMBLE', 'He\'s lying! He lies! That\'s all he does - he lies and he plays tapes!']
+  ]
+};
+const Phones = {
+  list: [], target: null,
+  build() {
+    this.list.length = 0;
+    for (const [sector, x, y, z, yaw, call] of PHONES) this.list.push({ sector, pos: V3.create(x, y, z), yaw, call, answered: false, ringT: 0, lift: 0 });
+  },
+  reset() { for (const p of this.list) { p.answered = false; p.ringT = 0; p.lift = 0; } this.target = null; },
+  update(use, dt) {
+    this.target = null;
+    if (!Game.isGameplay()) return;
+    const eye = Player.eyePos;
+    for (const p of this.list) {
+      p.lift = damp(p.lift, p.answered ? 1 : 0, 5, dt);
+      if (p.answered || p.sector !== Streaming.current) continue;
+      const d = V3.dist(p.pos, eye);
+      if (d < 10) { p.ringT -= dt; if (p.ringT <= 0) { p.ringT = 2.6; sfx('phoneRing', p.pos); } }
+      if (d > 2.3) continue;
+      V3.sub(_ph.a, p.pos, eye); V3.normalize(_ph.a, _ph.a);
+      if (V3.dot(_ph.a, Renderer.camFwd) < 0.55) continue;
+      this.target = p;
+      if (use) {
+        p.answered = true; sfx('phonePickup', p.pos);
+        for (const [sp, line] of PHONE_CALLS[p.call]) Dialogue.say(sp, line);
+      }
+    }
+  },
+  submit(vis) {
+    const R = RenderQueue, t = Game.time;
+    for (const p of this.list) {
+      if (!vis[p.sector]) continue;
+      const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw), q = p.pos;
+      const ringing = !p.answered && p.ringT > 2.0, shake = ringing ? Math.sin(t * 60) * 0.004 : 0;
+      // the wall box, its rotary dial and the bell on top
+      R.trs('box', MAT.lining, q[0] + fx * 0.06, q[1], q[2] + fz * 0.06, p.yaw, 0, 0, 0.22, 0.34, 0.12);
+      R.trs('cyl', MAT.porcelain, q[0] + fx * 0.12, q[1] - 0.04, q[2] + fz * 0.12, p.yaw, Math.PI / 2, 0, 0.06, 0.012, 0.06);
+      R.trs('cyl', MAT.rubber, q[0] + fx * 0.125, q[1] - 0.04, q[2] + fz * 0.125, p.yaw, Math.PI / 2, 0, 0.022, 0.012, 0.022);
+      R.trs('sphereLow', MAT.copper, q[0] + fx * 0.07 + shake, q[1] + 0.2, q[2] + fz * 0.07, 0, 0, 0, 0.05, 0.04, 0.05);
+      // the receiver: on its hook, rattling while it rings; hanging down on its cord once answered
+      const hx = q[0] + rx * 0.14 + fx * 0.1, hy = q[1] + 0.06 - p.lift * 0.75, hz = q[2] + rz * 0.14 + fz * 0.1;
+      R.trs('box', MAT.rubber, hx + shake, hy, hz, p.yaw, 0, p.lift * 0.3, 0.06, 0.24, 0.07);
+      V3.set(_ph.a, q[0] + rx * 0.08 + fx * 0.08, q[1] - 0.12, q[2] + rz * 0.08 + fz * 0.08); V3.set(_ph.b, hx, hy - 0.1, hz);
+      for (let k = 0; k < 6; k++) {
+        V3.lerp(_ph.c, _ph.a, _ph.b, k / 6); V3.lerp(_ph.d, _ph.a, _ph.b, (k + 1) / 6);
+        const sag = Math.sin((k + 0.5) / 6 * Math.PI) * 0.12; _ph.c[1] -= sag; _ph.d[1] -= Math.sin((k + 1.5) / 6 * Math.PI) * 0.12;
+        R.seg('cylLow', MAT.rubber, _ph.c, _ph.d, 0.008, false);
+      }
+    }
+  }
+};
+const _ph = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create() };
+
+// ===== module: 35_chum.js =====
+// =====================================================================================
+// CHUMLEY: an original big plush who never speaks. Tall shaggy red fur, a tall head with a tuft on top and
+// two huge glossy eyes under heavy pink lids, long arms with yellow hands, yellow feet - and his belly is a
+// MOUTH: a big oval maw ringed with long curved fangs, dark red inside, normally covered by a yellow fur flap.
+// In an emergency he hides you: [E] at his belly and the flap drops, the fangs show, his arms scoop you in
+// and the flap closes over you. It works like a locker - except the Epxirtype cannot open him. It talks to
+// him instead.
+// =====================================================================================
+const CHUM_SPOT = { sector: 9, x: 11.4, z: -259.2, yaw: Math.PI / 2 };
+const CHUM_MEET = [
+  ['THIMBLE', 'CHUMLEY! Oh, you big beautiful lump! Bud - this is Chumley. He doesn\'t talk. He never did.'],
+  ['THIMBLE', 'But if anything big comes this way, get close to him. His belly opens up. Teeth all round, I know, I KNOW... but nothing gets you in there.'],
+  ['PIP', '(quietly) He is waving at you. I think. It is hard to tell with the arms.']
+];
+// the Epxirtype talking to Chumley while you hide inside him (it knows; it cannot get in)
+const CHUM_EPX = [
+  '(close, outside, sniffing) Chumley. My old soft friend. Have you seen a little man in a GrabPack?',
+  '(a low hum) You never could lie, Chumley. Your belly growls when you do.',
+  '(patiently) Open up, Chumley. Just a little peek. ...No? Then I will wait. I am very good at waiting.',
+  '(moving away) Keep him warm for me, Chumley. I will come back for him later.',
+  '(softly) We were made on the same line, you and I. Why do you always take their side?'
+];
+const Chum = {
+  met: false, epxN: 0, epxT: 0, open: 0, openT: 0, scoop: 0, look: 0, blink: 0, locker: null, pos: V3.create(CHUM_SPOT.x, 0, CHUM_SPOT.z), m: M4.create(),
+  build(L) {
+    const p = this.pos, yaw = CHUM_SPOT.yaw, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    Physics.addBox(p[0] - 0.55, 0, p[2] - 0.55, p[0] + 0.55, 2.4, p[2] + 0.55, LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, CHUM_SPOT.sector);
+    // his belly works as a hiding place (drawn here, not as a steel locker)
+    this.locker = { id: L.lockers.length, sector: CHUM_SPOT.sector, pos: V3.create(p[0], 0, p[2]), yaw, front: V3.create(p[0] + fx * 1.0, 0, p[2] + fz * 1.0), door: 0, doorTarget: 0, occupied: false, chum: true };
+    L.lockers.push(this.locker);
+  },
+  reset() { this.met = false; this.epxN = 0; this.epxT = 0; this.open = 0; this.openT = 0; this.scoop = 0; },
+  update(dt) {
+    this.blink = Math.max(0, this.blink - dt * 6); if (gameRng() < dt * 0.25) this.blink = 1;
+    const inside = Player.hidden === this.locker;
+    // the flap: it drops open while he takes you in or lets you out, opens a crack while you hide (so you can
+    // peek between the fangs), and stays closed otherwise; it also drops open when danger is near and you
+    // are close, as if offering
+    if (this.locker && (this.locker.doorTimer > 0)) this.openT = 1.1;
+    this.openT = Math.max(0, this.openT - dt);
+    const b = Player.body.pos, dx = b[0] - this.pos[0], dz = b[2] - this.pos[2], d = Math.hypot(dx, dz);
+    const danger = Game.threat > 0.4 || (Monster.active && V3.distXZ(Monster.pos, this.pos) < 25);
+    const want = this.openT > 0 ? 1 : inside ? 0.18 : (danger && d < 4 && CHUM_SPOT.sector === Streaming.current) ? 0.7 : 0;
+    this.open = damp(this.open, want, 5, dt);
+    this.scoop = damp(this.scoop, this.openT > 0.3 ? 1 : 0, 6, dt);
+    if (CHUM_SPOT.sector !== Streaming.current || !Game.isGameplay() && !inside) return;
+    // his head turns to follow you
+    const lw = d < 9 ? clamp(wrapAngle(Math.atan2(-dx, -dz) - CHUM_SPOT.yaw), -0.9, 0.9) : 0;
+    this.look = damp(this.look, inside ? 0 : lw, 3, dt);
+    if (!this.met && d < 5.5 && !Dialogue.busy()) { this.met = true; for (const [sp, line] of CHUM_MEET) Dialogue.say(sp, line); }
+    // inside him: the Epxirtype comes and talks to him through his fur
+    if (inside) {
+      this.epxT += dt;
+      if (this.epxT > 3 && !Dialogue.busy()) { this.epxT = -14; Dialogue.say('SPOOLWRIGHT', CHUM_EPX[this.epxN++ % CHUM_EPX.length]); sfx('monsterSniff', this.locker.front); Player.addTrauma(0.12); }
+    } else this.epxT = Math.min(this.epxT, 0) + dt * 0.2;
+  },
+  submit(vis) {
+    if (!vis[CHUM_SPOT.sector]) return;
+    const R = RenderQueue, t = Game.time, p = this.pos, yaw = CHUM_SPOT.yaw, RED = [1.5, 0.3, 0.36], YEL = [1.15, 0.95, 0.25];
+    const breathe = 1 + Math.sin(t * 1.6) * 0.012, sway = Math.sin(t * 0.9) * 0.02;
+    M4.compose(this.m, p[0], 0, p[2], yaw, 0, sway, breathe, 1 / breathe, breathe);
+    const L = (x, y, z, o) => { V3.set(_ch.l, x, y, z); return M4.transformPoint(o, this.m, _ch.l); };
+    let it = Sculpt.ready('chum_fur') ? R.push('chum_fur', MAT.furMagenta) : null;
+    if (it) { it.model.set(this.m); it.tint[0] = RED[0]; it.tint[1] = RED[1]; it.tint[2] = RED[2]; }
+    it = Sculpt.ready('chum_tan') ? R.push('chum_tan', MAT.furTan) : null;
+    if (it) { it.model.set(this.m); it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
+    // the pink gum rim and a ring of long curved fangs round the mouth, pointing in
+    L(0, 1.0, -0.38, _ch.a); V3.set(_ch.f, -Math.sin(yaw), 0, -Math.cos(yaw));
+    const gum = R.push('torus', MAT.handRose, false); if (gum) { ringMatrix(gum.model, _ch.a, _ch.f, 0.31); gum.model[0] *= 1.0; gum.model[4] *= 0.25; gum.model[5] *= 0.25; gum.model[6] *= 0.25; for (let k = 8; k < 11; k++) gum.model[k] *= 1.0; gum.tint[0] = 1.3; gum.tint[1] = 0.55; gum.tint[2] = 0.6; }
+    for (let k = 0; k < 16; k++) {
+      const a = k / 16 * Math.PI * 2, rx = Math.cos(a) * 0.29, ry = Math.sin(a) * 0.41, top = Math.sin(a) > 0;
+      const len = (top ? 0.13 : 0.09) * (0.75 + 0.25 * Math.abs(Math.cos(k * 1.3)));
+      L(rx, 1.0 + ry, -0.36, _ch.a); L(rx * (1 - len * 2.6), 1.0 + ry * (1 - len * 2.2), -0.32 - len * 0.35, _ch.b);
+      const tt = R.seg('cone', MAT.porcelain, _ch.a, _ch.b, 0.022, false); if (tt) { tt.tint[0] = 1.15; tt.tint[1] = 1.05; tt.tint[2] = 0.8; }
+    }
+    // the yellow belly flap, hinged at the bottom of the mouth: up and closed, or dropped forward and open
+    L(0, 0.56, -0.4, _ch.a);
+    const fl = Sculpt.ready('chum_flap') ? R.push('chum_flap', MAT.furTan) : null;
+    if (fl) { M4.compose(fl.model, _ch.a[0], _ch.a[1], _ch.a[2], yaw, -this.open * 2.0 + Math.sin(t * 1.6) * 0.01, sway, breathe, breathe, breathe); fl.tint[0] = YEL[0]; fl.tint[1] = YEL[1]; fl.tint[2] = YEL[2]; }
+    // long arms out to the sides (A-pose), scooping forward when he takes you in
+    for (const sx of [-1, 1]) {
+      const k = this.scoop;
+      L(sx * 0.46, 1.48, 0.0, _ch.a);
+      L(sx * (0.86 - k * 0.3), 1.12 + k * 0.05, -0.05 - k * 0.55, _ch.b);
+      L(sx * (1.08 - k * 0.72), 0.78 + k * 0.25, -0.1 - k * 0.75, _ch.c);
+      for (const [P0, P1, r] of [[_ch.a, _ch.b, 0.15], [_ch.b, _ch.c, 0.13]]) {
+        it = R.seg('cyl', MAT.furMagenta, P0, P1, r); if (it) { it.tint[0] = RED[0]; it.tint[1] = RED[1]; it.tint[2] = RED[2]; }
+        V3.lerp(_ch.d, P0, P1, 0.5); it = R.trs('sphereLow', MAT.furMagenta, _ch.d[0], _ch.d[1], _ch.d[2], 0, 0, 0, r * 1.25, r * 1.25, r * 1.25); if (it) { it.tint[0] = RED[0]; it.tint[1] = RED[1]; it.tint[2] = RED[2]; }
+      }
+      it = R.trs('sphereLow', MAT.furMagenta, _ch.b[0], _ch.b[1], _ch.b[2], 0, 0, 0, 0.16, 0.16, 0.16); if (it) { it.tint[0] = RED[0]; it.tint[1] = RED[1]; it.tint[2] = RED[2]; }
+      // the yellow hand: a fat palm and three curled fingers
+      it = R.trs('sphere', MAT.furTan, _ch.c[0], _ch.c[1] - 0.04, _ch.c[2], yaw, 0, 0, 0.1, 0.09, 0.08); if (it) { it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; }
+      for (let f = 0; f < 3; f++) { L(sx * (1.08 - k * 0.72) + (f - 1) * 0.045, 0.7 + k * 0.25, -0.16 - k * 0.75, _ch.d); it = R.trs('sphereLow', MAT.furTan, _ch.d[0], _ch.d[1], _ch.d[2], 0, 0, 0, 0.04, 0.05, 0.04); if (it) { it.tint[0] = YEL[0]; it.tint[1] = YEL[1]; it.tint[2] = YEL[2]; } }
+    }
+    // the eyes: big glossy black pupils in white rims, under heavy pink lids, turning to follow you
+    for (const sx of [-1, 1]) {
+      L(sx * 0.13, 2.2, -0.24, _ch.a);
+      let e = R.trs('sphere', MAT.porcelain, _ch.a[0], _ch.a[1], _ch.a[2], 0, 0, 0, 0.1, 0.1, 0.1); if (e) { e.tint[0] = e.tint[1] = e.tint[2] = 1.2; }
+      L(sx * 0.13 + Math.sin(this.look) * 0.025, 2.2, -0.29, _ch.b);
+      e = R.trs('sphere', MAT.rubber, _ch.b[0], _ch.b[1], _ch.b[2], 0, 0, 0, 0.075, 0.075, 0.06); if (e) { e.tint[0] = e.tint[1] = e.tint[2] = 0.15; }
+      L(sx * 0.13 - 0.02, 2.23, -0.345, _ch.b);
+      e = R.trs('sphereLow', MAT.porcelain, _ch.b[0], _ch.b[1], _ch.b[2], 0, 0, 0, 0.014, 0.014, 0.014, false); if (e) { e.tint[0] = e.tint[1] = e.tint[2] = 1.5; }
+      const lid = 0.5 + this.blink * 0.5;
+      L(sx * 0.13, 2.2 + 0.1 * (1 - lid), -0.245, _ch.b);
+      e = R.trs('sphere', MAT.furMagenta, _ch.b[0], _ch.b[1], _ch.b[2], yaw, sx * 0.25, 0, 0.115, 0.115 * lid, 0.115); if (e) { e.tint[0] = 1.5; e.tint[1] = 0.45; e.tint[2] = 0.55; }
+    }
+  }
+};
+const _ch = { m: M4.create(), l: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), f: V3.create() };
 </script>
 <div id="gasOverlay"></div>
 <div id="maskOverlay"><svg viewBox="0 0 1000 563" preserveAspectRatio="none" aria-hidden="true"><defs>

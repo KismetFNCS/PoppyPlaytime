@@ -102,7 +102,7 @@ const Level = {
   },
   room(id, x0, z0, x1, z1, h, floorMat, wallMat, ceilMat, openings, floorSurface) {
     const T = 0.25, s = this.sectors[id];
-    (this.roomBoxes || (this.roomBoxes = [])).push([x0, z0, x1, z1, h]);
+    (this.roomBoxes || (this.roomBoxes = [])).push([x0, z0, x1, z1, h, id]);
     this.solid(id, x0 - T, -0.5, z0 - T, x1 + T, 0, z1 + T, floorMat, floorSurface);
     this.solid(id, x0 - T, h, z0 - T, x1 + T, h + 0.4, z1 + T, ceilMat);
     const wall = (side, a0, a1) => {
@@ -548,6 +548,9 @@ const Level = {
     Act3.build(this);
     Dressing.build(this);
     Watchers.build(this);
+    CableCar.build(this);
+    Phones.build(this);
+    Chum.build(this);
 
     this.finishBatches();
     Physics.buildBVH();

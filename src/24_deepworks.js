@@ -28,6 +28,14 @@ const DW_COLORS = [
   { name: 'YELLOW', hex: '#f2c230', rgb: [2.6, 2.0, 0.3], mat: [1.3, 1.05, 0.35] }
 ];
 const DW_SECTORS = [6, 7, 8, 9, 10];
+// Posie, hidden up on the high platform, calling down until you find her
+const POSIE_CALLS = [
+  '(from somewhere high above) Hello? HELLO? Is someone down there? Up here - I am up HERE!',
+  '(calling down) The high platform, by the north wall! The cable car on the west landing still runs... I think.',
+  '(from above) Take the stairs by the bench, cross the bridge over the tracks, and ride the car up. Please.',
+  '(quietly, from the dark up there) Something keeps walking past the windows. Please hurry.',
+  '(from above) I can see your light. Keep going - you are close!'
+];
 const OBJECTIVE_YARD_GATE = 'STATION YARD. Power the yard gate: latch the node in the signal box, loop the cable round both relay poles and plug the gate. Mind the shunter.';
 // The opening broadcast: you arrive in the freight yard under the main office, facing the Usher's computer.
 // Input stays locked until he has finished (he does not like being interrupted).
@@ -232,7 +240,8 @@ const DeepWorks = {
     L.catwalk(S, -11.6, -157.8, 12.2, -156.6, CW);
     L.rail(S, -11.6, -157.8, 12.2, -157.8, CW); L.rail(S, -11.6, -156.6, 12.2, -156.6, CW);
     L.catwalk(S, -14, -157.8, -11.6, -151.6, CW);
-    L.rail(S, -11.6, -156.5, -11.6, -151.7, CW); L.rail(S, -14, -157.8, -11.6, -157.8, CW);
+    // (the landing's south edge has a gap for the cable car up to the high platform)
+    L.rail(S, -11.6, -156.5, -11.6, -151.7, CW); L.rail(S, -14, -157.8, -13.75, -157.8, CW); L.rail(S, -11.85, -157.8, -11.6, -157.8, CW);
     for (const x of [-11, -2, 7]) { L.pipeY(S, x, -157.2, 0, CW - 0.12, 0.09, MAT.steel); }
     for (const z of [-165, -158, -151]) L.pipeY(S, 12.35, z, 0, CW - 0.12, 0.09, MAT.steel);
     L.hazardLamp(S, 13.6, CW + 1.6, -166.8); L.hazardLamp(S, -13.6, CW + 1.6, -152.2);
@@ -651,8 +660,13 @@ const DeepWorks = {
 
   updateThimble(dt) {
     const P = Cast.plush, b = Player.body.pos;
-    // rendezvous: Marigold waits on the platform bench
-    if (Game.stage === 5 && !this.met && Math.hypot(b[0] - 10.4, b[2] + 173.6) < 5.5) {
+    // finding Posie: she is hiding up on the high north-west platform and calls down to you until you reach her
+    // (catwalk stairs by the bench, across the bridge, then the cable car up)
+    if (Game.stage === 5 && !this.met && !this.broadcastLocked()) {
+      this.callT = (this.callT === undefined ? 4 : this.callT) - dt;
+      if (this.callT <= 0 && !Dialogue.busy()) { this.callT = 24; Dialogue.say('MARIGOLD', POSIE_CALLS[(this.callN = (this.callN || 0) + 1) % POSIE_CALLS.length]); Pip.react('sonar', 2.5); }
+    }
+    if (Game.stage === 5 && !this.met && Math.hypot(b[0] + 12.6, b[2] + 174.4) < 3.4 && b[1] > 4.8) {
       this.met = true; P.wave = 1;
       Dialogue.say('MARIGOLD', 'You found me. ...And you brought Mr. Morsel. Good. Nobody goes down alone this time.');
       Dialogue.say('THIMBLE', 'Hi Posie! We\'re here to un-break everything. Probably.');

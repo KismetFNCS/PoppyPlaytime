@@ -11,7 +11,7 @@
 // =====================================================================================
 // sector, x, y, z, facing yaw (0 = screens face -z), count, spacing, scale
 const WATCH_BANKS = [
-  [6, -6.0, 5.2, -140.12, 0, 7, 2.0, 1.0],        // station yard: over the arrival lift
+  [6, -6.6, 5.4, -140.12, 0, 7, 2.2, 1.35],       // station yard: over the arrival lift
   [7, -3.0, 4.2, -215.85, Math.PI, 4, 2.0, 1.0],  // fabrication line: above the far door
   [9, -13.88, 4.4, -268, -Math.PI / 2, 5, 1.8, 1.0],  // sorting hub: west wall
   [10, -8.0, 7.0, -329.85, Math.PI, 9, 2.0, 1.5]  // core vault: the big wall it hunts you from

@@ -754,6 +754,8 @@ const SPEAKERS = {
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
   CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
   CUTOUT: { name: 'CHUCKLES THE CHERUB  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
+  CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
   SERAPH: { name: 'SERAPHIM SAM  (PA)', color: '#ff3b2e', pitch: 60, wobble: 0.1 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
@@ -770,6 +772,8 @@ const VOICE_PROFILES = {
   CHERUB: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
   // the cheery toy recording on the PRESS HERE cutout
   CUTOUT: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
+  STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
+  CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
   SERAPH: { pitch: 0.5, rate: 0.86, volume: 1.0, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
@@ -920,8 +924,8 @@ const Dialogue = {
 
 // Marigold's seat per story stage (she is moved only while out of sight)
 const MARIGOLD_SEATS = [[10.6, 1.0, -6.6, Math.PI / 2], [10.6, 1.0, -6.6, Math.PI / 2], [5.0, 2.4, -44.0, Math.PI / 2], [1.7, 0, -96.9, 0.3], [1.7, 0, -107.0, 0.2],
-  // Act II: yard bench, fabrication walkway, catacomb console, sorting-hub booth, vault console
-  [10.4, 0.9, -173.6, Math.PI / 2], [12.6, 4.5, -187.0, Math.PI / 2], [-11.0, 0.9, -253.0, -Math.PI / 2], [8.0, 3.0, -288.8, Math.PI], [12.8, 1.0, -296.5, Math.PI / 2], [12.8, 1.0, -296.5, Math.PI / 2]];
+  // Act II: the yard's high platform (hiding), fabrication walkway, catacomb console, sorting-hub booth, vault console
+  [-12.6, 6.45, -175.0, Math.PI], [12.6, 4.5, -187.0, Math.PI / 2], [-11.0, 0.9, -253.0, -Math.PI / 2], [8.0, 3.0, -288.8, Math.PI], [12.8, 1.0, -296.5, Math.PI / 2], [12.8, 1.0, -296.5, Math.PI / 2]];
 const USHER_LINES = [
   'You were not scheduled for this floor.',
   'Every toy returns to the line. Eventually.',
@@ -938,7 +942,7 @@ const Pip = {
     this.canvas = document.getElementById('pipCanvas');
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     // the LED face shown on PIP's device on the teal glove: just the round screen, transparent outside
-    this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 128; this.faceCanvas.height = 128;
+    this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 256; this.faceCanvas.height = 256;
     this.faceCtx = this.faceCanvas.getContext('2d');
     // the face set: smile (safe), soft (puzzle done), boot (dotted ring: saving / starting up), stars (a find),
     // sunny (flashlight on), spooked (a scare), grimace (danger), sad (a mistake), battery (carrying power,
@@ -1126,14 +1130,16 @@ const Pip = {
   drawFace(color, jitter) {
     const c = this.faceCtx; if (!c) return;
     // an opaque black glass screen (fills the whole texture) with a faint grid of unlit dots, then the lit ones
-    c.fillStyle = 'rgba(6,7,8,1)'; c.fillRect(0, 0, 128, 128);
-    const sx = 104 / PIP_W, sy = 84 / PIP_H, ox = 64 - (PIP_W - 1) * sx / 2, oy = 64 - (PIP_H - 1) * sy / 2;
-    c.fillStyle = 'rgba(255,255,255,0.045)';
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (!this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 0.7, oy + y * sy - 0.7, 1.4, 1.4);
-    c.fillStyle = color;
-    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter, oy + y * sy, sx * 0.42, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgba(6,7,8,1)'; c.fillRect(0, 0, 256, 256);
+    const sx = 212 / PIP_W, sy = 170 / PIP_H, ox = 128 - (PIP_W - 1) * sx / 2, oy = 128 - (PIP_H - 1) * sy / 2;
+    c.fillStyle = 'rgba(255,255,255,0.05)';
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (!this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 1.2, oy + y * sy - 1.2, 2.4, 2.4);
+    // lit dots: chunky, with a soft glow round each so the face reads from arm's length
+    c.fillStyle = color; c.shadowColor = color; c.shadowBlur = 6;
+    for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) { c.beginPath(); c.arc(ox + x * sx + jitter * 2, oy + y * sy, sx * 0.48, 0, Math.PI * 2); c.fill(); }
+    c.shadowBlur = 0;
     // a soft glare across the glass
-    c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(46, 34, 30, 11, -0.4, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.06)'; c.beginPath(); c.ellipse(92, 68, 60, 22, -0.4, 0, Math.PI * 2); c.fill();
   }
 };
 const _cMouse = { pts: [V3.create(), V3.create(), V3.create(), V3.create(), V3.create(), V3.create()] };

@@ -53,12 +53,12 @@ const GrabPack = {
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
       // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view
-      const x = s === 0 ? -0.3 : 0.3;
+      const x = s === 0 ? -0.32 : 0.32;
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
       V3.addScaled(m, m, Renderer.camRight, x);
-      V3.addScaled(m, m, Renderer.camUp, -0.235);
-      V3.addScaled(m, m, Renderer.camFwd, 0.47);
+      V3.addScaled(m, m, Renderer.camUp, -0.215);
+      V3.addScaled(m, m, Renderer.camFwd, 0.58);
     }
   },
 

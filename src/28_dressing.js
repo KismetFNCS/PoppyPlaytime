@@ -30,9 +30,77 @@ const CUTOUT_BROKEN = [
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
-  gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null,
+  gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null, cables: [],
+  // pipes, ducts, conduit and hanging cables through every factory room: a big square duct along one long
+  // wall near the ceiling (flanges and hanger straps), a bundle of three pipes on brackets along the other,
+  // grey electrical conduit with junction boxes and switch drops on the end walls, and cables sagging
+  // across the ceiling (drawn live, so they hang in a curve)
+  utilities(L) {
+    this.cables.length = 0;
+    for (const [x0, z0, x1, z1, h, id] of L.roomBoxes || []) {
+      if (id === undefined || id === 11 || h < 3.9) continue;
+      const S = id, alongX = (x1 - x0) >= (z1 - z0), rnd = makeRng(id * 977 + 13);
+      const dy = Math.max(3.4, h - 0.8), dw = 0.7, dh = 0.5;
+      const run = (a0, a1, fn) => { for (let a = a0; a < a1; a += 2.4) fn(a); };
+      // the duct
+      if (alongX) {
+        const z = z0 + 0.45;
+        L.geom(S, x0 + 0.3, dy, z - dw / 2, x1 - 0.3, dy + dh, z + dw / 2, MAT.steel);
+        run(x0 + 1, x1 - 0.5, x => { L.geom(S, x, dy - 0.03, z - dw / 2 - 0.03, x + 0.08, dy + dh + 0.03, z + dw / 2 + 0.03, MAT.rustIron); L.geom(S, x + 0.02, dy + dh, z - 0.02, x + 0.06, h, z + 0.02, MAT.steel); });
+      } else {
+        const x = x0 + 0.45;
+        L.geom(S, x - dw / 2, dy, z0 + 0.3, x + dw / 2, dy + dh, z1 - 0.3, MAT.steel);
+        run(z0 + 1, z1 - 0.5, z => { L.geom(S, x - dw / 2 - 0.03, dy - 0.03, z, x + dw / 2 + 0.03, dy + dh + 0.03, z + 0.08, MAT.rustIron); L.geom(S, x - 0.02, dy + dh, z + 0.02, x + 0.02, h, z + 0.06, MAT.steel); });
+      }
+      // three pipes on brackets along the opposite long wall
+      const py = Math.min(h - 1.6, Math.max(3.4, h * 0.62)), mats = [MAT.copper, MAT.steel, MAT.rustIron];
+      for (let k = 0; k < 3; k++) {
+        const r = 0.07 + k * 0.025, off = 0.2 + k * 0.22, y = py + k * 0.06;
+        if (alongX) L.geom(S, x0 + 0.2, y - r, z1 - off - r, x1 - 0.2, y + r, z1 - off + r, mats[k]);
+        else L.geom(S, x1 - off - r, y - r, z0 + 0.2, x1 - off + r, y + r, z1 - 0.2, mats[k]);
+      }
+      if (alongX) run(x0 + 1.2, x1 - 0.5, x => L.geom(S, x, py - 0.14, z1 - 0.8, x + 0.06, py - 0.1, z1, MAT.steel));
+      else run(z0 + 1.2, z1 - 0.5, z => L.geom(S, x1 - 0.8, py - 0.14, z, x1, py - 0.1, z + 0.06, MAT.steel));
+      // grey electrical conduit along the two end walls at 2.7 m, junction boxes, and a drop to a switch box
+      for (const end of [0, 1]) {
+        const cy = 2.7;
+        if (alongX) {
+          const x = end ? x1 - 0.06 : x0 + 0.06, sgn = end ? -1 : 1;
+          L.geom(S, x - 0.03, cy, z0 + 0.6, x + 0.03, cy + 0.05, z1 - 0.6, MAT.steel);
+          for (let z = z0 + 2; z < z1 - 1; z += 5) { L.geom(S, x - 0.02 + sgn * 0.02, cy - 0.12, z - 0.12, x + sgn * 0.1, cy + 0.14, z + 0.12, MAT.rustIron); if (rnd() < 0.5) { L.geom(S, x - 0.02, 1.4, z - 0.02, x + 0.02, cy - 0.12, z + 0.02, MAT.steel); L.geom(S, x - 0.02 + sgn * 0.02, 1.25, z - 0.08, x + sgn * 0.08, 1.45, z + 0.08, MAT.hazard); } }
+        } else {
+          const z = end ? z1 - 0.06 : z0 + 0.06, sgn = end ? -1 : 1;
+          L.geom(S, x0 + 0.6, cy, z - 0.03, x1 - 0.6, cy + 0.05, z + 0.03, MAT.steel);
+          for (let x = x0 + 2; x < x1 - 1; x += 5) { L.geom(S, x - 0.12, cy - 0.12, z - 0.02 + sgn * 0.02, x + 0.12, cy + 0.14, z + sgn * 0.1, MAT.rustIron); if (rnd() < 0.5) { L.geom(S, x - 0.02, 1.4, z - 0.02, x + 0.02, cy - 0.12, z + 0.02, MAT.steel); L.geom(S, x - 0.08, 1.25, z - 0.02 + sgn * 0.02, x + 0.08, 1.45, z + sgn * 0.08, MAT.hazard); } }
+        }
+      }
+      // cables sagging across the ceiling, every 6-9 m
+      const len = alongX ? x1 - x0 : z1 - z0;
+      for (let a = 3 + rnd() * 3; a < len - 2; a += 6 + rnd() * 3) {
+        const y = h - 0.25, sag = 0.5 + rnd() * 0.7;
+        if (alongX) this.cables.push({ sector: S, a: V3.create(x0 + a, y, z0 + 0.3), b: V3.create(x0 + a + (rnd() - 0.5) * 1.5, y, z1 - 0.3), sag, mat: rnd() < 0.3 ? MAT.copper : MAT.cable });
+        else this.cables.push({ sector: S, a: V3.create(x0 + 0.3, y, z0 + a), b: V3.create(x1 - 0.3, y, z0 + a + (rnd() - 0.5) * 1.5), sag, mat: rnd() < 0.3 ? MAT.copper : MAT.cable });
+      }
+    }
+  },
+  submitCables(vis) {
+    const R = RenderQueue;
+    for (const c of this.cables) {
+      if (!vis[c.sector]) continue;
+      for (let k = 0; k < 8; k++) {
+        const u0 = k / 8, u1 = (k + 1) / 8;
+        V3.lerp(_dr.a, c.a, c.b, u0); _dr.a[1] -= Math.sin(u0 * Math.PI) * c.sag;
+        V3.lerp(_dr.b, c.a, c.b, u1); _dr.b[1] -= Math.sin(u1 * Math.PI) * c.sag;
+        R.seg('cylLow', c.mat, _dr.a, _dr.b, 0.022, false);
+      }
+    }
+  },
   build(L) {
     this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
+    this.utilities(L);
+    // the subject-file tapes: Seraphim Sam's in the Pressure Gallery, the second hand catalogue in the hub
+    L.desk(2, 8.0, -46.6, true); L.tape(2, 8.0, 1.0, -46.6, 8);
+    L.desk(9, -6.5, -258.8, true); L.tape(9, -6.5, 1.0, -258.8, 9);
     // ONE life-size cardboard cutout of Chuckles (with its PRESS HERE button), propped up in the Sorting Hub's
     // entry hall facing the door - well into the game, not at the start; a thin collider so you bump into it
     for (const [S, x, z, yaw] of [[9, 5.6, -258.2, Math.PI - 0.3]]) {
@@ -360,6 +428,7 @@ const Dressing = {
     return cv;
   },
   submit(vis) {
+    this.submitCables(vis);
     const R = RenderQueue, t = Game.time;
     if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) { this.assets = [...Array(CHERUB_POSTER + 1).keys()].map(k => { const a = Gear.canvasQuad(this.posterCanvas(k), 'poster' + k, 0, false); a.materials[0].rough = 0.9; return a; }); }
     if (this.assets) for (const p of this.posters) {
