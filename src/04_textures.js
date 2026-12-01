@@ -343,6 +343,31 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.8 + glue * 0.6;
     },
+    // enamel-painted steel: a faint orange-peel in the paint, fine scratches and chipped edges showing bright
+    // bare metal, a little grime settling in the low spots; glossy where the paint is whole
+    paintedMetal(s, t, out) {
+      const peel = TexSynth.fbm(s, t, 48, 2, 501);
+      const wear = TexSynth.fbm(s, t, 6, 4, 502);
+      const chip = smoothstep(0.7, 0.76, wear);
+      const scratch = TexSynth.fbmA(s * 0.3, t, 4, 180, 2, 503) > 0.86 ? 1 : 0;
+      const grime = smoothstep(0.55, 0.8, TexSynth.fbm(s, t, 9, 3, 504));
+      let g = (0.9 + peel * 0.04) * (1 - grime * 0.18);
+      if (chip || scratch) g = 1.12;
+      out[0] = g; out[1] = g; out[2] = chip || scratch ? g * 1.02 : g;
+      out[3] = 0.5 + peel * 0.03 - chip * 0.08 - scratch * 0.03;
+      out[4] = 1;
+      out[5] = 0.8 + grime * 0.5 + (chip || scratch ? 0.3 : 0);
+    },
+    // moulded plastic: almost smooth, a faint swirl from the mould, a few light scuffs; very glossy
+    plastic(s, t, out) {
+      const swirl = TexSynth.fbm(s, t, 3, 3, 511);
+      const scuff = TexSynth.fbmA(s, t, 60, 2, 2, 512) > 0.9 ? 1 : 0;
+      const g = 0.95 + swirl * 0.04 - scuff * 0.05;
+      out[0] = g; out[1] = g; out[2] = g;
+      out[3] = 0.5 + swirl * 0.01;
+      out[4] = 1;
+      out[5] = 0.7 + scuff * 0.8;
+    },
     rubber(s, t, out) {
       const n = TexSynth.fbm(s, t, 32, 3, 121);
       const g = 0.8 + n * 0.2;
@@ -358,7 +383,8 @@ const TexSynth = {
     ['concrete', 3.0], ['rustIron', 4.0], ['hazard', 2.0], ['grating', 6.0], ['porcelainAged', 3.0], ['furMatted', 5.0],
     ['furMatted', 5.0], ['steelGrime', 2.5], ['glove', 3.0], ['glove', 3.0], ['cable', 3.0], ['wood', 3.0],
     ['paint', 2.5], ['copper', 2.0], ['lens', 1.0], ['rubber', 1.5],
-    ['furMatted', 4.0], ['clothRot', 3.5], ['glass', 0.5], ['furMatted', 5.0], ['furMatted', 4.5], ['clothRot', 3.5], ['lining', 3.0], ['clothRot', 3.0], ['clothRot', 3.0], ['gelBlobs', 4.0], ['furMatted', 4.5], ['clothRot', 3.0], ['furMatted', 5.0]
+    ['furMatted', 4.0], ['clothRot', 3.5], ['glass', 0.5], ['furMatted', 5.0], ['furMatted', 4.5], ['clothRot', 3.5], ['lining', 3.0], ['clothRot', 3.0], ['clothRot', 3.0], ['gelBlobs', 4.0], ['furMatted', 4.5], ['clothRot', 3.0], ['furMatted', 5.0],
+    ['paintedMetal', 1.2], ['plastic', 0.6]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.

@@ -14,31 +14,31 @@
 // =====================================================================================
 const SWAP_TIME = 0.6;
 const HAND_TYPES = [
-  { id: 'ROSE', mat: MAT.handRose, tint: [0.6, 0.44, 0.44], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
+  { id: 'ROSE', mat: MAT.paintMetal, tint: [0.7, 0.22, 0.24], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
-  { id: 'THUMPER', mat: MAT.porcelain, tint: [0.56, 0.57, 0.6], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
-  { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
-  { id: 'LANTERN', mat: MAT.porcelain, tint: [1.12, 0.8, 0.22], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
+  { id: 'THUMPER', mat: MAT.paintMetal, tint: [0.46, 0.47, 0.5], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
+  { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
+  { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
   //   CONDUIT   copper coil hand: touch a live power node and it holds the charge for 20 s - fire it into a
   //             CHARGE SOCKET to power it without a cable (found behind a cracked panel in the sorting hub)
   //   BELLOWS   pneumatic air-blast hand: shatters cracked panels and blows enemies back (catacomb alcove)
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
-  { id: 'CONDUIT', mat: MAT.porcelain, tint: [0.55, 0.13, 0.14], glow: null, stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
-  { id: 'BELLOWS', mat: MAT.porcelain, tint: [0.3, 0.78, 0.34], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
+  { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.45, 0.09, 0.1], glow: null, stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
+  { id: 'BELLOWS', mat: MAT.paintMetal, tint: [0.22, 0.58, 0.26], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)
   //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps (Salvage Yards)
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
   //           and stuns lurkers (Sunken Toybox)
-  { id: 'SPRING', mat: MAT.porcelain, tint: [0.9, 0.2, 0.18], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
-  { id: 'MAGNET', mat: MAT.steel, tint: [1.3, 0.6, 0.55], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
-  { id: 'FLARE', mat: MAT.handRose, tint: [1.5, 0.6, 0.42], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
+  { id: 'SPRING', mat: MAT.paintMetal, tint: [0.72, 0.13, 0.12], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
+  { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.7, 0.26, 0.24], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
+  { id: 'FLARE', mat: MAT.paintMetal, tint: [0.92, 0.36, 0.16], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
 // you start with every hand except the ones you are here to find: THUMPER, STITCHER and LANTERN in the
@@ -658,26 +658,26 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, Y = [1.25, 1.0, 0.3];
+    const R = RenderQueue, Y = [1.0, 0.68, 0.1];
     // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
     const up = V3.cross(_gear.u, toCam, right);
-    const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; it.tint[3] = 0.06; } return it; };
+    const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; } return it; };
     // STARBY's yellow casing: a thick round body with five rounded star points (flattened cones, a soft bulb at
     // each tip) - the same build as the old round casing, just star-shaped
     V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);
-    col(R.seg('cyl', MAT.paint, _gear.a, _gear.b, 0.052 * S, false));
+    col(R.seg('cyl', MAT.plastic, _gear.a, _gear.b, 0.052 * S, false));
     for (let k = 0; k < 5; k++) {
       const a = Math.PI / 2 + k * Math.PI * 2 / 5;
       V3.scale(_gear.d, up, Math.sin(a)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(a));   // out along the point
       V3.cross(_gear.c, _gear.d, toCam);                                                          // across the point
       // a chunky, puffy point: a wide flattened cone that ends in a broad rounded tip (no ball on the end)
       V3.addScaled(this.tmp, pos, _gear.d, 0.028 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
-      const it = R.push('cone', MAT.paint, false);
+      const it = R.push('cone', MAT.plastic, false);
       if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.042 * S, 0.062 * S, 0.012 * S); col(it); }
       V3.addScaled(this.tmp, pos, _gear.d, 0.068 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
-      const tip = R.push('sphereLow', MAT.paint, false);
+      const tip = R.push('sphereLow', MAT.plastic, false);
       if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.017 * S, 0.016 * S, 0.0105 * S); col(tip); }
     }
     // the speaker grille: a little triangle of holes in the lower-left point
@@ -701,7 +701,7 @@ const Gear = {
     // two buttons (green, orange) on the upper-right point, the antenna behind them, and the lamp on top
     for (const [ox, oy, c] of [[0.036, 0.024, [0.35, 0.95, 0.35]], [0.046, 0.012, [1.4, 0.45, 0.25]]]) {
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
-      it = R.trs('sphereLow', MAT.paint, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
+      it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
       if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
     }
     V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.035 * S); V3.addScaled(_gear.c, _gear.c, right, 0.03 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);

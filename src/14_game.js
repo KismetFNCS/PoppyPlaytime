@@ -1148,26 +1148,29 @@ const Game = {
         }
         // the GrabPack launcher under each hand: a thick steel barrel with copper bands, a rubber grip and a
         // muzzle collar at the cuff; the corrugated hose runs from the pack into its back end
-        // the cuff end of the launcher, and its back end down in the bottom corner of the view: the pipe runs
-        // diagonally up out of the corner into the wrist and pushes the hand out in front of you
-        V3.addScaled(_g.p1, _g.hp, _g.hf, gunHeld ? -0.06 : -0.1);
-        if (gunHeld) V3.addScaled(_g.p1, _g.p1, _g.hu, -0.025);
-        V3.scale(_g.d, _g.hf, -0.75); V3.addScaled(_g.d, _g.d, right, side * 0.55); V3.addScaled(_g.d, _g.d, fwd, -0.38); V3.normalize(_g.d, _g.d);
-        V3.addScaled(_g.b, _g.p1, _g.d, 0.5);
-        this.drawHose(_g.a, _g.b, up, h);
-        const ext = R.seg('cyl', MAT.steel, _g.b, _g.p1, 0.046, false);
-        if (ext) { ext.tint[0] = 0.42; ext.tint[1] = 0.36; ext.tint[2] = 0.34; }
-        V3.sub(_g.d, _g.p1, _g.b); V3.normalize(_g.d, _g.d);
-        for (const [k, rr, mt] of [[0.15, 0.05, MAT.copper], [0.32, 0.05, MAT.rustIron], [0.5, 0.05, MAT.copper], [0.66, 0.05, MAT.rustIron], [0.8, 0.049, MAT.rubber], [0.99, 0.054, MAT.steel]]) {
-          V3.lerp(_g.p2, _g.b, _g.p1, k);
+        // the GrabPack arm under each hand, like the real pack: a painted launcher barrel plugged into the wrist
+        // (the back of the FLARE gun, or the glove's cuff), then a thick ribbed black hose running straight down
+        // out of the bottom of the view to the pack - the pipe that holds the hand out in front of you
+        if (gunHeld) { V3.addScaled(_g.p1, _g.hp, _g.hf, -0.15); V3.addScaled(_g.p1, _g.p1, _g.hu, -0.015); }
+        else V3.addScaled(_g.p1, _g.hp, _g.hf, -0.1);
+        V3.scale(_g.d, up, -0.9); V3.addScaled(_g.d, _g.d, fwd, -0.3); V3.addScaled(_g.d, _g.d, right, side * 0.12); V3.normalize(_g.d, _g.d);
+        V3.addScaled(_g.p2, _g.p1, _g.d, 0.2);       // end of the launcher barrel
+        V3.addScaled(_g.b, _g.p1, _g.d, 0.8);        // the hose runs on down, out of view
+        { const br = R.seg('cyl', MAT.paintMetal, _g.p2, _g.p1, 0.045, false); if (br) { br.tint[0] = 0.92; br.tint[1] = 0.45; br.tint[2] = 0.1; } }
+        for (const [k, rr, mt, c] of [[0.0, 0.05, MAT.steel, 0.7], [0.3, 0.049, MAT.steel, 0.55], [0.55, 0.049, MAT.steel, 0.55], [0.97, 0.052, MAT.steel, 0.7]]) {
+          V3.lerp(_g.e, _g.p1, _g.p2, k);
           const er = R.push('torus', mt, false);
-          if (er) { ringMatrix(er.model, _g.p2, _g.d, rr); er.model[4] *= 1.6; er.model[5] *= 1.6; er.model[6] *= 1.6; }
+          if (er) { ringMatrix(er.model, _g.e, _g.d, rr); er.model[4] *= 0.5; er.model[5] *= 0.5; er.model[6] *= 0.5; er.tint[0] = er.tint[1] = er.tint[2] = c; }
         }
-        V3.lerp(_g.p2, _g.b, _g.p1, 0.6);
-        const grip = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.049, false); if (grip) { grip.tint[0] = grip.tint[1] = grip.tint[2] = 0.5; }
-        // a cable clamp and a small pressure pipe running along the barrel
-        V3.addScaled(_g.p2, _g.b, _g.hu, 0.05); V3.addScaled(_g.e, _g.p1, _g.hu, 0.045);
-        const pp = R.seg('cylLow', MAT.copper, _g.p2, _g.e, 0.009, false); if (pp) { pp.tint[0] = 1.3; pp.tint[1] = 0.85; pp.tint[2] = 0.45; }
+        { V3.lerp(_g.e, _g.p1, _g.p2, 0.42); const gp = R.seg('cyl', MAT.steel, _g.e, _g.p2, 0.0465, false); if (gp) { gp.tint[0] = gp.tint[1] = gp.tint[2] = 0.45; } }
+        { const ho = R.seg('cyl', MAT.rubber, _g.b, _g.p2, 0.036, false); if (ho) { ho.tint[0] = ho.tint[1] = ho.tint[2] = 0.35; } }
+        for (let k = 0; k < 14; k++) {
+          V3.lerp(_g.e, _g.p2, _g.b, 0.03 + k * 0.045);
+          const rb = R.push('torus', MAT.rubber, false);
+          if (rb) { ringMatrix(rb.model, _g.e, _g.d, 0.037); rb.model[4] *= 0.35; rb.model[5] *= 0.35; rb.model[6] *= 0.35; rb.tint[0] = rb.tint[1] = rb.tint[2] = 0.3; }
+        }
+        // (the hose helper reuses the scratch vectors, so it goes last)
+        this.drawHose(_g.a, _g.b, up, h);
         // swapping the right hand: it drops out of view and comes back as the new one
         if (s === 1 && Gear.swapT > 0) {
           // swap: the old hand spins like a wheel as it drops, then the new one rises back into place
@@ -1183,10 +1186,11 @@ const Game = {
           // you, half off the bottom-left of the view
           // Starby is strapped across the back of the left wrist, small, its screen toward you, tipped back a
           // little and turned so its top point leans to the right (like a watch face you glance down at)
-          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.05); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.065); V3.addScaled(_g.p2, _g.p2, right, -0.025);
-          V3.scale(_g.e, _g.hu, 0.85); V3.addScaled(_g.e, _g.e, up, 0.42); V3.normalize(_g.e, _g.e);
-          V3.scale(_g.d, right, 0.96); V3.addScaled(_g.d, _g.d, up, 0.27); V3.normalize(_g.d, _g.d);
-          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.0);
+          // (it lies on the forearm pipe just below the wrist, tipped back so its screen faces up at you)
+          V3.addScaled(_g.p2, _g.hp, _g.hf, -0.16); V3.addScaled(_g.p2, _g.p2, _g.hu, 0.06); V3.addScaled(_g.p2, _g.p2, right, -0.02);
+          V3.scale(_g.e, _g.hu, 0.62); V3.addScaled(_g.e, _g.e, up, 0.7); V3.normalize(_g.e, _g.e);
+          V3.scale(_g.d, right, 0.97); V3.addScaled(_g.d, _g.d, up, 0.22); V3.normalize(_g.d, _g.d);
+          Gear.submitPip(_g.p2, _g.hf, _g.e, _g.d, 1.2);
         }
       } else {
         V3.copy(_g.b, m);
@@ -1313,9 +1317,9 @@ const Game = {
     }
   },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel) {
-    const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.handTeal : HT.mat;
+    const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.paintMetal : HT.mat;
     // withered, grimy gloves: darker than new
-    const tr = side === 0 ? 0.24 : HT.tint[0], tg = side === 0 ? 0.38 : HT.tint[1], tb = side === 0 ? 0.98 : HT.tint[2];   // the left hand: always a worn, plain blue
+    const tr = side === 0 ? 0.14 : HT.tint[0], tg = side === 0 ? 0.24 : HT.tint[1], tb = side === 0 ? 0.72 : HT.tint[2];   // the left hand: always a worn, plain blue
     // right-handed basis (r = up x f) so back-face culling keeps the outside of the glove
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
