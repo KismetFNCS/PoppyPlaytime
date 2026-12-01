@@ -11,9 +11,16 @@ const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12:
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
-  gels: [], drips: [], posters: [], assets: null,
+  gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null,
   build(L) {
-    this.gels.length = 0; this.drips.length = 0; this.posters.length = 0;
+    this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
+    // life-size cardboard cutouts of the cherub, propped up where you walk in (facing the doorway); each has a
+    // thin collider so you bump into it
+    for (const [S, x, z, yaw] of [[1, 2.7, -2.1, Math.PI - 0.25], [2, 4.4, -26.4, Math.PI + 0.3]]) {
+      const cx = x, cz = z, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      this.cutouts.push({ sector: S, x: cx, z: cz, yaw, lean: 0.06 });
+      Physics.addBox(cx - 0.45 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.45 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.45 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.45 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
+    }
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     // keep-outs: doors, levers, receptacles, sources, pegs, tapes, lockers, vents, pickups
@@ -198,6 +205,70 @@ const Dressing = {
     c.fillStyle = 'rgba(40,34,30,0.25)'; for (let k = 0; k < 14; k++) c.fillRect(Math.random() * 128, Math.random() < 0.5 ? 0 : 174, 6 + Math.random() * 10, 2);
     c.fillStyle = 'rgba(220,210,190,0.1)'; c.fillRect(0, 0, 128, 176);
   },
+  // the cutout's printed face: the full cherub in the poster's colours and ink style, with the white die-cut
+  // border all round, on a transparent sheet (256 x 512)
+  cutoutCanvas() {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const c = cv.getContext('2d');
+    const ink = 'rgb(20,18,18)', red = 'rgb(186,40,36)', yellow = 'rgb(222,192,64)', blue = 'rgb(110,150,196)', cream = 'rgb(232,222,200)', beige = 'rgb(212,186,150)', white = 'rgb(240,236,228)', steel = 'rgb(168,170,174)';
+    const heart = (x, y, sz) => { c.beginPath(); c.moveTo(x, y + sz); c.bezierCurveTo(x - sz * 1.5, y - sz * 0.05, x - sz * 0.75, y - sz * 1.2, x, y - sz * 0.35); c.bezierCurveTo(x + sz * 0.75, y - sz * 1.2, x + sz * 1.5, y - sz * 0.05, x, y + sz); };
+    // every shape is drawn twice: first fat and white (the die-cut border), then in colour with ink outlines.
+    // The cherub curls down the board like the "Final Hour" sheet: the jester head and ruff on top, then its furry
+    // segmented body snaking down to the floor on blade legs with disc joints.
+    const shapes = [], segsC = [];
+    for (let k = 0; k < 7; k++) { const t = k / 6; segsC.push([128 + Math.sin(t * 5.2 + 0.4) * 46 * (0.4 + t * 0.6), 200 + t * 270, 34 - t * 6]); }
+    const blade = (x0, y0, x1, y1) => () => { c.beginPath(); c.moveTo(x0 - 5, y0); c.lineTo(x0 + 5, y0); c.lineTo(x1 + 2, y1); c.lineTo(x1 - 3, y1 - 8); c.closePath(); };
+    for (const [x, y, r] of segsC) for (const sx of [-1, 1]) {
+      const kx = x + sx * (r + 22), ky = y - 18, fx = x + sx * (r + 40), fy = Math.min(506, y + 46);
+      shapes.push([blade(kx, ky, fx, fy), steel]); shapes.push([(() => { const X = kx, Y = ky; return () => { c.beginPath(); c.arc(X, Y, 9, 0, 7); }; })(), steel]);
+    }
+    for (let k = segsC.length - 1; k >= 0; k--) { const [x, y, r] = segsC[k]; shapes.push([(() => () => { c.beginPath(); for (let j = 0; j <= 28; j++) { const a = j / 28 * Math.PI * 2, rr = j % 2 ? 1 : 0.86; c.lineTo(x + Math.cos(a) * (r + 8) * rr, y + Math.sin(a) * (r * 0.75 + 6) * rr); } c.closePath(); })(), k % 3 === 0 ? beige : k % 3 === 1 ? 'rgb(222,198,160)' : 'rgb(204,178,140)']); }
+    // the ruff
+    shapes.push([() => { c.beginPath(); for (let k = 0; k <= 32; k++) { const a = k / 32 * Math.PI * 2, r = k % 2 ? 1 : 0.68; c.lineTo(128 + Math.cos(a) * 78 * r, 170 + Math.sin(a) * 30 * r); } c.closePath(); }, white]);
+    // the head and its jester cap: three floppy points with red bells
+    shapes.push([() => { c.beginPath(); c.ellipse(84, 118, 16, 36, 0.2, 0, 7); }, beige]);
+    shapes.push([() => { c.beginPath(); c.ellipse(172, 118, 16, 36, -0.2, 0, 7); }, beige]);
+    shapes.push([() => { c.beginPath(); c.moveTo(128, 52); c.bezierCurveTo(166, 52, 172, 80, 166, 104); c.bezierCurveTo(176, 134, 160, 160, 128, 160); c.bezierCurveTo(96, 160, 80, 134, 90, 104); c.bezierCurveTo(84, 80, 90, 52, 128, 52); }, cream]);
+    const points = [[92, 62, 46, 30], [164, 62, 210, 30], [128, 56, 132, 8]];
+    for (const [x0, y0, x1, y1] of points) { shapes.push([() => { c.beginPath(); c.moveTo(x0 - 16, y0 + 4); c.quadraticCurveTo((x0 + x1) / 2, y1 - 14, x1, y1); c.quadraticCurveTo((x0 + x1) / 2 + 6, y1 + 6, x0 + 16, y0 + 4); c.closePath(); }, red]); shapes.push([(() => () => { c.beginPath(); c.arc(x1, y1, 8, 0, 7); })(), red]); }
+    shapes.push([() => { c.beginPath(); c.ellipse(128, 62, 42, 10, 0, 0, 7); }, yellow]);
+    for (const [f] of shapes) { f(); c.fillStyle = white; c.fill(); c.strokeStyle = white; c.lineWidth = 14; c.lineJoin = 'round'; c.stroke(); }
+    for (const [f, col] of shapes) { f(); c.fillStyle = col; c.fill(); c.strokeStyle = ink; c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke(); }
+    // disc hubs, fur strokes on every segment, a stripe on each, ruff pleats, stripes on the cap points
+    for (const [x, y, r] of segsC) for (const sx of [-1, 1]) { c.beginPath(); c.arc(x + sx * (r + 22), y - 18, 3.5, 0, 7); c.fillStyle = 'rgb(70,70,72)'; c.fill(); }
+    c.strokeStyle = 'rgba(20,18,18,0.5)'; c.lineWidth = 1;
+    segsC.forEach(([x, y, r], k) => {
+      for (let j = 0; j < 10; j++) { const a = j * 2.3 + k; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.5); c.lineTo(x + Math.cos(a) * r * 0.7 + 4, y + Math.sin(a) * r * 0.5 + 7); c.stroke(); }
+      c.beginPath(); c.ellipse(x, y - r * 0.15, r + 4, 4, 0, 0, 7); c.strokeStyle = k % 3 === 0 ? red : k % 3 === 1 ? yellow : blue; c.lineWidth = 3; c.stroke(); c.strokeStyle = 'rgba(20,18,18,0.5)'; c.lineWidth = 1;
+    });
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; c.beginPath(); c.moveTo(128 + Math.cos(a) * 20, 170 + Math.sin(a) * 8); c.lineTo(128 + Math.cos(a) * 72, 170 + Math.sin(a) * 28); c.stroke(); }
+    for (const [x0, y0, x1, y1] of points) for (let i = 1; i < 3; i++) { const t = i / 3; c.beginPath(); c.moveTo(x0 + (x1 - x0) * t - 8, y0 + (y1 - y0) * t); c.lineTo(x0 + (x1 - x0) * t + 8, y0 + (y1 - y0) * t + 4); c.strokeStyle = i % 2 ? blue : yellow; c.lineWidth = 4; c.stroke(); }
+    // the face
+    c.fillStyle = ink; heart(110, 98, 15); c.fill(); heart(146, 98, 15); c.fill();
+    c.fillStyle = white; for (const [x, y, r] of [[104, 88, 4.5], [114, 102, 2], [140, 88, 4.5], [150, 102, 2]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    c.fillStyle = ink; heart(128, 118, 5); c.fill();
+    c.fillStyle = 'rgb(210,70,70)'; c.beginPath(); c.arc(96, 120, 3.5, 0, 7); c.arc(160, 120, 3.5, 0, 7); c.fill();
+    c.fillStyle = ink; c.beginPath(); c.moveTo(96, 126); c.bezierCurveTo(104, 158, 152, 158, 160, 126); c.bezierCurveTo(146, 138, 110, 138, 96, 126); c.fill();
+    c.fillStyle = red; c.beginPath(); c.ellipse(112, 152, 11, 17, 0.4, 0, 7); c.fill(); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke(); c.beginPath(); c.moveTo(114, 142); c.lineTo(110, 164); c.stroke();
+    // printed grain and scuffs, kept inside the print
+    c.globalCompositeOperation = 'source-atop';
+    for (let k = 0; k < 5000; k++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(30,26,24,0.2)' : 'rgba(250,246,238,0.18)'; c.fillRect(Math.random() * 256, Math.random() * 512, 1, 1); }
+    c.fillStyle = 'rgba(120,96,70,0.18)'; for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 6 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 7); c.fill(); }
+    c.globalCompositeOperation = 'source-over';
+    return cv;
+  },
+  // the cutout's back: the same silhouette in plain brown corrugated card with a stamped label
+  cutoutBack(front) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const c = cv.getContext('2d');
+    c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-in';
+    c.fillStyle = 'rgb(150,112,72)'; c.fillRect(0, 0, 256, 512);
+    c.globalCompositeOperation = 'source-atop';
+    c.strokeStyle = 'rgba(90,64,40,0.35)'; c.lineWidth = 1; for (let y = 0; y < 512; y += 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
+    c.fillStyle = 'rgba(60,40,24,0.7)'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('MERRIWEATHER DISPLAY CO.', 128, 280); c.fillText('THIS SIDE TO WALL', 128, 300);
+    c.fillStyle = 'rgba(70,50,30,0.25)'; for (let k = 0; k < 8; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 8 + Math.random() * 16, 5 + Math.random() * 10, Math.random() * 3, 0, 7); c.fill(); }
+    return cv;
+  },
   posterCanvas(kind) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 176;
     const c = cv.getContext('2d');
@@ -236,6 +307,23 @@ const Dressing = {
       Dressing.gelPile(R, g.x, g.z, g.r, g.ph, t);
     }
     for (const d of this.drips) if (vis[d.sector]) Dressing.gelDrip(R, d, t);
+    // the cardboard cutouts: the printed front, the brown back a card's thickness behind it, and an easel strut
+    if (!this.cutAssets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) {
+      const f = this.cutoutCanvas();
+      this.cutAssets = [Gear.canvasQuad(f, 'cherub-cutout', 0, true), Gear.canvasQuad(this.cutoutBack(f), 'cherub-cutout-back', 0, true)];
+      for (const a of this.cutAssets) a.materials[0].rough = 0.95;
+    }
+    if (this.cutAssets) for (const q of this.cutouts) {
+      if (!vis[q.sector]) continue;
+      const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), W = 0.86, H = 1.72;
+      M4.compose(_dr.m, q.x, H / 2 + 0.01, q.z, q.yaw, q.lean, 0, W, H, 1);
+      let it = AssetQueue.push(this.cutAssets[0], _dr.m, true); if (it) { it.tint[0] = 0.95; it.tint[1] = 0.92; it.tint[2] = 0.88; }
+      M4.compose(_dr.m, q.x - fx * 0.008, H / 2 + 0.01, q.z - fz * 0.008, q.yaw, q.lean, 0, W, H, 1);
+      it = AssetQueue.push(this.cutAssets[1], _dr.m, false); if (it) { it.tint[0] = 0.8; it.tint[1] = 0.78; it.tint[2] = 0.75; }
+      // the folding easel strut behind it, and a crease of card where it bends
+      V3.set(_dr.a, q.x - fx * 0.05, 1.0, q.z - fz * 0.05); V3.set(_dr.b, q.x - fx * 0.55, 0.02, q.z - fz * 0.55);
+      it = R.segBox(MAT.wood, _dr.a, _dr.b, 0.05, false); if (it) { it.tint[0] = 1.1; it.tint[1] = 0.85; it.tint[2] = 0.6; }
+    }
   }
 };
-const _dr = { m: M4.create() };
+const _dr = { m: M4.create(), a: V3.create(), b: V3.create() };

@@ -634,7 +634,7 @@ const Cast = {
     // a sideways vector (for the battery pack and the prongs)
     side[0] = d[2]; side[1] = 0; side[2] = -d[0]; if (Math.hypot(side[0], side[2]) < 0.2) V3.set(side, 1, 0, 0); V3.normalize(side, side);
     const at = (t, out, off) => { V3.addScaled(out, top, d, t * L); if (off) V3.addScaled(out, out, side, off); return out; };
-    const seg = (mesh, mat, t0, t1, r, col, off) => { at(t0, A, off); at(t1, B, off); const it = R.seg(mesh, mat, A, B, r); if (it && col) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; } return it; };
+    const seg = (mesh, mat, t0, t1, r, col, off) => { at(t0, A, off); at(t1, B, off); const it = mesh === 'box' ? R.segBox(mat, A, B, r) : R.seg(mesh, mat, A, B, r); if (it && col) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; } return it; };
     // the baseball, with a red stitched seam round it
     at(-0.01, A);
     let it = R.trs('sphere', MAT.porcelain, A[0], A[1], A[2], 0, 0, 0, 0.085 * S, 0.085 * S, 0.085 * S);

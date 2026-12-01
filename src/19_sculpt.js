@@ -1080,9 +1080,9 @@ const SCULPTS = {
     // heart-shaped eye holes: two lobes over a point
     for (const sx of [-1, 1]) {
       const ex = sx * 0.072;
-      n.push({ t: 'sph', c: [ex - 0.017, 0.06, -0.185], r: 0.026, op: 's', k: 0.004, sm: D });
-      n.push({ t: 'sph', c: [ex + 0.017, 0.06, -0.185], r: 0.026, op: 's', k: 0.004, sm: D });
-      n.push({ t: 'cap', a: [ex, 0.05, -0.19], b: [ex, 0.005, -0.192], r: 0.03, r2: 0.004, op: 's', k: 0.004, sm: D });
+      n.push({ t: 'sph', c: [ex - 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
+      n.push({ t: 'sph', c: [ex + 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
+      n.push({ t: 'cap', a: [ex, 0.052, -0.188], b: [ex, -0.002, -0.19], r: 0.038, r2: 0.004, op: 's', k: 0.003, sm: D });
     }
     // the grin: a wide black crescent, deepest in the middle
     const g = [[-0.13, -0.035], [-0.075, -0.095], [0, -0.115], [0.075, -0.095], [0.13, -0.035]];
@@ -1097,52 +1097,54 @@ const SCULPTS = {
       n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.02], b: [sx * 0.24, -0.2, 0.0], r: 0.075, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
       for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, -0.02 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, -0.02 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
     }
-    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 64);
+    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 92);
   },
-  // body (vinyl core, y 0 at the hips, facing -z): a small torso with two thin grabbing arms; it stands on four
-  // steel blade legs (drawn separately)
-  cherub_body: () => {
-    // the vinyl core under the fur: a barrel chest and a neck stalk; its four limbs (blade arms in front, blade
-    // legs behind) are drawn separately with disc joints
-    const M = -1, n = [
-      { t: 'ell', c: [0, 0.27, 0], r: [0.14, 0.17, 0.12], m: M },
-      { t: 'cap', a: [0, 0.38, 0], b: [0, 0.46, 0], r: 0.05, m: M, k: 0.03 },
-      { t: 'sph', c: [-0.15, 0.36, 0], r: 0.05, m: M, k: 0.03 },
-      { t: 'sph', c: [0.15, 0.36, 0], r: 0.05, m: M, k: 0.03 }
-    ];
-    return SDF.mesh(n, [-0.24, 0.06, -0.16], [0.24, 0.5, 0.16], 48);
-  },
-  // shaggy fur over the torso and a big white pleated ruff round the neck
-  cherub_outfit: () => {
-    const W = MAT.furLight, n = [
-      { t: 'ell', c: [0, 0.27, 0], r: [0.15, 0.17, 0.135], m: W, n: [0.014, 18] },
-      { t: 'ell', c: [0, 0.13, 0], r: [0.13, 0.09, 0.12], m: W, k: 0.04, n: [0.016, 16] }
-    ];
-    // a big spiky pleated ruff: pointed white pleats fanning out round the neck
-    for (let k = 0; k < 18; k++) {
-      const a = k / 18 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), up = k % 2 ? 0.02 : -0.01;
-      n.push({ t: 'cap', a: [sa * 0.07, 0.44, ca * 0.07], b: [sa * 0.25, 0.42 + up, ca * 0.25], r: 0.035, r2: 0.006, m: MAT.porcelain, k: 0.01 });
-    }
-    // a big shaggy mane bristling out over the shoulders and chest, and a ragged fur fringe hanging below
-    // the hips like a mop
-    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, y = 0.3 + (k % 3) * 0.05; n.push({ t: 'cap', a: [Math.sin(a) * 0.12, y, Math.cos(a) * 0.1], b: [Math.sin(a) * 0.24, y - 0.04 + (k % 2) * 0.06, Math.cos(a) * 0.2], r: 0.04, r2: 0.005, m: W, k: 0.012, n: [0.014, 22] }); }
-    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, l = 0.12 + (k % 3) * 0.05; n.push({ t: 'cap', a: [Math.sin(a) * 0.1, 0.1, Math.cos(a) * 0.09], b: [Math.sin(a) * 0.14, 0.1 - l, Math.cos(a) * 0.12], r: 0.03, r2: 0.006, m: W, k: 0.01, n: [0.012, 24] }); }
-    for (let k = 0; k < 8; k++) { const a = k * 2.3; n.push({ t: 'sph', c: [Math.sin(a) * 0.15, 0.2 + (k * 0.031) % 0.2, Math.cos(a) * 0.13], r: 0.02, m: MAT.burnt, k: 0.008 }); }
-    return SDF.mesh(n, [-0.32, -0.16, -0.32], [0.32, 0.5, 0.32], 62);
-  },
-  // the jester hat (sits on the head): a floppy cone striped rose, gold-orange and teal, bent over, with a bell
+  // the jester cap (sits on the head): a striped band and three floppy points - left, right and one curling up
+  // the back - each striped red / yellow / blue / white and ending in a red bell-ball (the vintage-poster look)
   cherub_hat: () => {
-    const cols = [MAT.handRose, MAT.paint, MAT.handTeal], n = [
-      { t: 'tor', c: [0, 0.012, 0], R: 0.12, r: 0.026, m: MAT.porcelain, n: [0.004, 30] }
+    const cols = [MAT.lining, MAT.paint, MAT.furBlue, MAT.porcelain], n = [
+      { t: 'tor', c: [0, 0.015, 0], R: 0.15, r: 0.03, m: MAT.porcelain, n: [0.004, 30] }
     ];
-    let px = 0, py = 0.02, pz = 0, r = 0.13;
-    for (let i = 0; i < 7; i++) {
-      const a = i / 6, nx = Math.sin(a * 1.6) * 0.16, ny = 0.02 + Math.sin(Math.min(1, a * 1.4) * 1.4) * 0.26, nz = 0.02 * i;
-      n.push({ t: 'cap', a: [px, py, pz], b: [nx, ny, nz], r, r2: r * 0.78, m: cols[i % 3], k: 0.012 });
-      px = nx; py = ny; pz = nz; r *= 0.78;
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.15, 0.04, Math.sin(a) * 0.15], r: 0.05, m: cols[i % 4], k: 0.03 }); }
+    n.push({ t: 'ell', c: [0, 0.07, 0], r: [0.15, 0.06, 0.15], m: cols[0], k: 0.03 });
+    for (const [dx, dz, up] of [[-1, 0, 0.12], [1, 0, 0.12], [0, 1, 0.22]]) {
+      let px = dx * 0.06, py = 0.08, pz = dz * 0.06, r = 0.075;
+      for (let k = 0; k < 6; k++) {
+        const t = (k + 1) / 6, nx = dx * (0.06 + t * 0.26), nz = dz * (0.06 + t * 0.22) - (dx ? 0.02 * t : 0), ny = 0.08 + Math.sin(t * Math.PI * 0.85) * (0.18 + up) - t * t * 0.1;
+        n.push({ t: 'cap', a: [px, py, pz], b: [nx, ny, nz], r, r2: r * 0.8, m: cols[(k + (dx > 0 ? 1 : dz ? 2 : 0)) % 4], k: 0.012 });
+        px = nx; py = ny; pz = nz; r *= 0.8;
+      }
+      n.push({ t: 'sph', c: [px, py - 0.03, pz], r: 0.035, m: MAT.lining, k: 0.004 });
     }
-    n.push({ t: 'sph', c: [px + 0.02, py - 0.02, pz], r: 0.04, m: MAT.porcelain, k: 0.005 });
-    return SDF.mesh(n, [-0.18, -0.03, -0.16], [0.26, 0.34, 0.22], 48);
+    return SDF.mesh(n, [-0.42, -0.04, -0.24], [0.42, 0.48, 0.42], 64);
+  },
+  // the ruff on its own (head origin, below the chin): a blue band and big pointed white pleats
+  cherub_ruff: () => {
+    const n = [{ t: 'tor', c: [0, 0, 0], R: 0.12, r: 0.035, m: MAT.furBlue, n: [0.004, 40] }];
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, up = k % 2 ? 0.025 : -0.01; n.push({ t: 'cap', a: [Math.sin(a) * 0.08, 0.01, Math.cos(a) * 0.08], b: [Math.sin(a) * 0.26, up, Math.cos(a) * 0.26], r: 0.038, r2: 0.006, m: MAT.porcelain, k: 0.01 }); }
+    return SDF.mesh(n, [-0.3, -0.06, -0.3], [0.3, 0.08, 0.3], 56);
+  },
+  // one armoured segment of its caterpillar chassis (facing -z): a rounded shell drawn in the draw colour, steel
+  // rim plates front and back, and a steel hub on each side for the legs
+  cherub_seg: () => {
+    const M = -1, n = [
+      { t: 'ell', c: [0, 0, 0], r: [0.3, 0.23, 0.27], m: M, n: [0.002, 40] },
+      { t: 'ell', c: [0, 0.03, -0.05], r: [0.31, 0.22, 0.12], m: M, k: 0.04 },
+      { t: 'tor', c: [0, 0.0, -0.2], R: 0.22, r: 0.025, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.01 },
+      { t: 'tor', c: [0, 0.0, 0.2], R: 0.2, r: 0.022, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.01 }
+    ];
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'cyl', c: [sx * 0.29, -0.04, 0], r: 0.07, h: 0.03, rot: [0, 0, Math.PI / 2], rr: 0.01, m: MAT.steel, k: 0.01 });
+      for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [sx * 0.2, 0.12 - i * 0.07, -0.21], r: 0.012, m: MAT.copper, k: 0.003 });
+    }
+    // shaggy fur bursting out between the plates and down the sides: matted tufts of beige plush
+    const FU = MAT.furLight;
+    for (let k = 0; k < 14; k++) {
+      const a = -Math.PI * 0.95 + k / 13 * Math.PI * 1.9, ca = Math.cos(a), sa = Math.sin(a), z = (k % 3 - 1) * 0.12;
+      n.push({ t: 'cap', a: [sa * 0.22, ca * 0.17, z], b: [sa * 0.36, ca * 0.25 - 0.04, z + (k % 2 ? 0.05 : -0.05)], r: 0.06, r2: 0.008, m: FU, k: 0.02, n: [0.012, 22] });
+    }
+    for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
+    return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
   },
   // SERAPHIM SAM ----------------------------------------------------------------------------------------
   // cracked porcelain angel face in a dark hood (head origin, facing -z), dark tear streaks

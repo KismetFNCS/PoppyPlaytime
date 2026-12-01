@@ -1331,5 +1331,13 @@ const RenderQueue = {
     const it = this.push(mesh, mat, castShadow);
     if (it) M4.segment(it.model, a, b, r);
     return it;
+  },
+  // a box spanning exactly from a to b (the box mesh is centred on its origin, the cylinder runs 0..1)
+  segBox(mat, a, b, r, castShadow) {
+    const m = _segBox.m, e = _segBox.e;
+    m[0] = (a[0] + b[0]) / 2; m[1] = (a[1] + b[1]) / 2; m[2] = (a[2] + b[2]) / 2;
+    e[0] = m[0] + (b[0] - a[0]); e[1] = m[1] + (b[1] - a[1]); e[2] = m[2] + (b[2] - a[2]);
+    return this.seg('box', mat, m, e, r, castShadow);
   }
 };
+const _segBox = { m: new Float32Array(3), e: new Float32Array(3) };

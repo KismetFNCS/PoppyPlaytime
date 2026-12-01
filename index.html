@@ -3174,8 +3174,16 @@ const RenderQueue = {
     const it = this.push(mesh, mat, castShadow);
     if (it) M4.segment(it.model, a, b, r);
     return it;
+  },
+  // a box spanning exactly from a to b (the box mesh is centred on its origin, the cylinder runs 0..1)
+  segBox(mat, a, b, r, castShadow) {
+    const m = _segBox.m, e = _segBox.e;
+    m[0] = (a[0] + b[0]) / 2; m[1] = (a[1] + b[1]) / 2; m[2] = (a[2] + b[2]) / 2;
+    e[0] = m[0] + (b[0] - a[0]); e[1] = m[1] + (b[1] - a[1]); e[2] = m[2] + (b[2] - a[2]);
+    return this.seg('box', mat, m, e, r, castShadow);
   }
 };
+const _segBox = { m: new Float32Array(3), e: new Float32Array(3) };
 
 // ===== module: 07_level.js =====
 // =====================================================================================
@@ -12238,7 +12246,7 @@ const Cast = {
     // a sideways vector (for the battery pack and the prongs)
     side[0] = d[2]; side[1] = 0; side[2] = -d[0]; if (Math.hypot(side[0], side[2]) < 0.2) V3.set(side, 1, 0, 0); V3.normalize(side, side);
     const at = (t, out, off) => { V3.addScaled(out, top, d, t * L); if (off) V3.addScaled(out, out, side, off); return out; };
-    const seg = (mesh, mat, t0, t1, r, col, off) => { at(t0, A, off); at(t1, B, off); const it = R.seg(mesh, mat, A, B, r); if (it && col) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; } return it; };
+    const seg = (mesh, mat, t0, t1, r, col, off) => { at(t0, A, off); at(t1, B, off); const it = mesh === 'box' ? R.segBox(mat, A, B, r) : R.seg(mesh, mat, A, B, r); if (it && col) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; } return it; };
     // the baseball, with a red stitched seam round it
     at(-0.01, A);
     let it = R.trs('sphere', MAT.porcelain, A[0], A[1], A[2], 0, 0, 0, 0.085 * S, 0.085 * S, 0.085 * S);
@@ -13759,9 +13767,9 @@ const SCULPTS = {
     // heart-shaped eye holes: two lobes over a point
     for (const sx of [-1, 1]) {
       const ex = sx * 0.072;
-      n.push({ t: 'sph', c: [ex - 0.017, 0.06, -0.185], r: 0.026, op: 's', k: 0.004, sm: D });
-      n.push({ t: 'sph', c: [ex + 0.017, 0.06, -0.185], r: 0.026, op: 's', k: 0.004, sm: D });
-      n.push({ t: 'cap', a: [ex, 0.05, -0.19], b: [ex, 0.005, -0.192], r: 0.03, r2: 0.004, op: 's', k: 0.004, sm: D });
+      n.push({ t: 'sph', c: [ex - 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
+      n.push({ t: 'sph', c: [ex + 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
+      n.push({ t: 'cap', a: [ex, 0.052, -0.188], b: [ex, -0.002, -0.19], r: 0.038, r2: 0.004, op: 's', k: 0.003, sm: D });
     }
     // the grin: a wide black crescent, deepest in the middle
     const g = [[-0.13, -0.035], [-0.075, -0.095], [0, -0.115], [0.075, -0.095], [0.13, -0.035]];
@@ -13776,52 +13784,54 @@ const SCULPTS = {
       n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.02], b: [sx * 0.24, -0.2, 0.0], r: 0.075, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
       for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, -0.02 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, -0.02 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
     }
-    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 64);
+    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 92);
   },
-  // body (vinyl core, y 0 at the hips, facing -z): a small torso with two thin grabbing arms; it stands on four
-  // steel blade legs (drawn separately)
-  cherub_body: () => {
-    // the vinyl core under the fur: a barrel chest and a neck stalk; its four limbs (blade arms in front, blade
-    // legs behind) are drawn separately with disc joints
-    const M = -1, n = [
-      { t: 'ell', c: [0, 0.27, 0], r: [0.14, 0.17, 0.12], m: M },
-      { t: 'cap', a: [0, 0.38, 0], b: [0, 0.46, 0], r: 0.05, m: M, k: 0.03 },
-      { t: 'sph', c: [-0.15, 0.36, 0], r: 0.05, m: M, k: 0.03 },
-      { t: 'sph', c: [0.15, 0.36, 0], r: 0.05, m: M, k: 0.03 }
-    ];
-    return SDF.mesh(n, [-0.24, 0.06, -0.16], [0.24, 0.5, 0.16], 48);
-  },
-  // shaggy fur over the torso and a big white pleated ruff round the neck
-  cherub_outfit: () => {
-    const W = MAT.furLight, n = [
-      { t: 'ell', c: [0, 0.27, 0], r: [0.15, 0.17, 0.135], m: W, n: [0.014, 18] },
-      { t: 'ell', c: [0, 0.13, 0], r: [0.13, 0.09, 0.12], m: W, k: 0.04, n: [0.016, 16] }
-    ];
-    // a big spiky pleated ruff: pointed white pleats fanning out round the neck
-    for (let k = 0; k < 18; k++) {
-      const a = k / 18 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a), up = k % 2 ? 0.02 : -0.01;
-      n.push({ t: 'cap', a: [sa * 0.07, 0.44, ca * 0.07], b: [sa * 0.25, 0.42 + up, ca * 0.25], r: 0.035, r2: 0.006, m: MAT.porcelain, k: 0.01 });
-    }
-    // a big shaggy mane bristling out over the shoulders and chest, and a ragged fur fringe hanging below
-    // the hips like a mop
-    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, y = 0.3 + (k % 3) * 0.05; n.push({ t: 'cap', a: [Math.sin(a) * 0.12, y, Math.cos(a) * 0.1], b: [Math.sin(a) * 0.24, y - 0.04 + (k % 2) * 0.06, Math.cos(a) * 0.2], r: 0.04, r2: 0.005, m: W, k: 0.012, n: [0.014, 22] }); }
-    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2, l = 0.12 + (k % 3) * 0.05; n.push({ t: 'cap', a: [Math.sin(a) * 0.1, 0.1, Math.cos(a) * 0.09], b: [Math.sin(a) * 0.14, 0.1 - l, Math.cos(a) * 0.12], r: 0.03, r2: 0.006, m: W, k: 0.01, n: [0.012, 24] }); }
-    for (let k = 0; k < 8; k++) { const a = k * 2.3; n.push({ t: 'sph', c: [Math.sin(a) * 0.15, 0.2 + (k * 0.031) % 0.2, Math.cos(a) * 0.13], r: 0.02, m: MAT.burnt, k: 0.008 }); }
-    return SDF.mesh(n, [-0.32, -0.16, -0.32], [0.32, 0.5, 0.32], 62);
-  },
-  // the jester hat (sits on the head): a floppy cone striped rose, gold-orange and teal, bent over, with a bell
+  // the jester cap (sits on the head): a striped band and three floppy points - left, right and one curling up
+  // the back - each striped red / yellow / blue / white and ending in a red bell-ball (the vintage-poster look)
   cherub_hat: () => {
-    const cols = [MAT.handRose, MAT.paint, MAT.handTeal], n = [
-      { t: 'tor', c: [0, 0.012, 0], R: 0.12, r: 0.026, m: MAT.porcelain, n: [0.004, 30] }
+    const cols = [MAT.lining, MAT.paint, MAT.furBlue, MAT.porcelain], n = [
+      { t: 'tor', c: [0, 0.015, 0], R: 0.15, r: 0.03, m: MAT.porcelain, n: [0.004, 30] }
     ];
-    let px = 0, py = 0.02, pz = 0, r = 0.13;
-    for (let i = 0; i < 7; i++) {
-      const a = i / 6, nx = Math.sin(a * 1.6) * 0.16, ny = 0.02 + Math.sin(Math.min(1, a * 1.4) * 1.4) * 0.26, nz = 0.02 * i;
-      n.push({ t: 'cap', a: [px, py, pz], b: [nx, ny, nz], r, r2: r * 0.78, m: cols[i % 3], k: 0.012 });
-      px = nx; py = ny; pz = nz; r *= 0.78;
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.15, 0.04, Math.sin(a) * 0.15], r: 0.05, m: cols[i % 4], k: 0.03 }); }
+    n.push({ t: 'ell', c: [0, 0.07, 0], r: [0.15, 0.06, 0.15], m: cols[0], k: 0.03 });
+    for (const [dx, dz, up] of [[-1, 0, 0.12], [1, 0, 0.12], [0, 1, 0.22]]) {
+      let px = dx * 0.06, py = 0.08, pz = dz * 0.06, r = 0.075;
+      for (let k = 0; k < 6; k++) {
+        const t = (k + 1) / 6, nx = dx * (0.06 + t * 0.26), nz = dz * (0.06 + t * 0.22) - (dx ? 0.02 * t : 0), ny = 0.08 + Math.sin(t * Math.PI * 0.85) * (0.18 + up) - t * t * 0.1;
+        n.push({ t: 'cap', a: [px, py, pz], b: [nx, ny, nz], r, r2: r * 0.8, m: cols[(k + (dx > 0 ? 1 : dz ? 2 : 0)) % 4], k: 0.012 });
+        px = nx; py = ny; pz = nz; r *= 0.8;
+      }
+      n.push({ t: 'sph', c: [px, py - 0.03, pz], r: 0.035, m: MAT.lining, k: 0.004 });
     }
-    n.push({ t: 'sph', c: [px + 0.02, py - 0.02, pz], r: 0.04, m: MAT.porcelain, k: 0.005 });
-    return SDF.mesh(n, [-0.18, -0.03, -0.16], [0.26, 0.34, 0.22], 48);
+    return SDF.mesh(n, [-0.42, -0.04, -0.24], [0.42, 0.48, 0.42], 64);
+  },
+  // the ruff on its own (head origin, below the chin): a blue band and big pointed white pleats
+  cherub_ruff: () => {
+    const n = [{ t: 'tor', c: [0, 0, 0], R: 0.12, r: 0.035, m: MAT.furBlue, n: [0.004, 40] }];
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, up = k % 2 ? 0.025 : -0.01; n.push({ t: 'cap', a: [Math.sin(a) * 0.08, 0.01, Math.cos(a) * 0.08], b: [Math.sin(a) * 0.26, up, Math.cos(a) * 0.26], r: 0.038, r2: 0.006, m: MAT.porcelain, k: 0.01 }); }
+    return SDF.mesh(n, [-0.3, -0.06, -0.3], [0.3, 0.08, 0.3], 56);
+  },
+  // one armoured segment of its caterpillar chassis (facing -z): a rounded shell drawn in the draw colour, steel
+  // rim plates front and back, and a steel hub on each side for the legs
+  cherub_seg: () => {
+    const M = -1, n = [
+      { t: 'ell', c: [0, 0, 0], r: [0.3, 0.23, 0.27], m: M, n: [0.002, 40] },
+      { t: 'ell', c: [0, 0.03, -0.05], r: [0.31, 0.22, 0.12], m: M, k: 0.04 },
+      { t: 'tor', c: [0, 0.0, -0.2], R: 0.22, r: 0.025, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.01 },
+      { t: 'tor', c: [0, 0.0, 0.2], R: 0.2, r: 0.022, rot: [0, Math.PI / 2, 0], m: MAT.steel, k: 0.01 }
+    ];
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'cyl', c: [sx * 0.29, -0.04, 0], r: 0.07, h: 0.03, rot: [0, 0, Math.PI / 2], rr: 0.01, m: MAT.steel, k: 0.01 });
+      for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [sx * 0.2, 0.12 - i * 0.07, -0.21], r: 0.012, m: MAT.copper, k: 0.003 });
+    }
+    // shaggy fur bursting out between the plates and down the sides: matted tufts of beige plush
+    const FU = MAT.furLight;
+    for (let k = 0; k < 14; k++) {
+      const a = -Math.PI * 0.95 + k / 13 * Math.PI * 1.9, ca = Math.cos(a), sa = Math.sin(a), z = (k % 3 - 1) * 0.12;
+      n.push({ t: 'cap', a: [sa * 0.22, ca * 0.17, z], b: [sa * 0.36, ca * 0.25 - 0.04, z + (k % 2 ? 0.05 : -0.05)], r: 0.06, r2: 0.008, m: FU, k: 0.02, n: [0.012, 22] });
+    }
+    for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
+    return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
   },
   // SERAPHIM SAM ----------------------------------------------------------------------------------------
   // cracked porcelain angel face in a dark hood (head origin, facing -z), dark tear streaks
@@ -15613,8 +15623,8 @@ const Enemies = {
     const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.3 : 1.0, c.pos[2]);
-      if (test(this.tmp, 0.5)) {
+      V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.75 : 1.3, c.pos[2]);
+      if (test(this.tmp, 0.6)) {
         V3.copy(h.pos, this.tmp);
         if (type === 'THUMPER') { c.dead = true; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); }
         else { c.state = 'FLEE'; c.timer = 0; sfx('handHit', this.tmp, SURFACE.METAL); sfx('cherubFlee', this.tmp); }
@@ -15667,82 +15677,82 @@ const Enemies = {
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !vis[c.sector]) continue;
       const belly = c.state === 'FLEE';
-      // it stands on four steel blade legs (spider-like, round disc joints at the knees); fleeing, it drops flat
-      // and scuttles on its belly, the legs splayed and juddering
-      const lift = belly ? 0.06 : 0.5, pitch = belly ? 1.35 : 0, roll = belly ? Math.sin(c.timer * 30) * 0.3 : 0, SC = 1.6;
-      const by = belly ? 0.14 : lift;
-      for (const [mesh, mat, tint] of [['cherub_body', MAT.porcelain, true], ['cherub_outfit', MAT.furLight, false]]) {
-        if (!Sculpt.ready(mesh)) continue;
-        const it = R.push(mesh, mat);
-        if (it) { M4.compose(it.model, c.pos[0], by, c.pos[2], c.yaw, pitch, roll, SC, SC, SC); if (tint) { it.tint[0] = 1.0; it.tint[1] = 0.86; it.tint[2] = 0.74; } else { it.tint[0] = 0.95; it.tint[1] = 0.82; it.tint[2] = 0.66; } }
-      }
-      // four limbs, each with round disc joints: the ARMS reach out from the shoulders to big disc elbows and come
-      // down as long jagged blades to the floor in front; the LEGS fold back from the hips on disc knees to blade
-      // feet behind
-      for (let k = 0; k < 4; k++) {
-        const sx = k % 2 ? 1 : -1, arm = k < 2, ph = Math.sin(c.timer * 11 + k * 1.7) * (belly ? 0.12 : 0.07);
-        if (arm) {
-          Cast.pt(A, c.pos, c.yaw, sx * 0.22, by + 0.58, -0.02);                               // shoulder
-          Cast.pt(B, c.pos, c.yaw, sx * 0.62, by + 0.66 + ph, -0.16 + ph);                     // elbow, out and high
-          Cast.pt(X, c.pos, c.yaw, sx * 0.86, 0.0, -0.55 - ph);                                // the blade's tip
-        } else {
-          Cast.pt(A, c.pos, c.yaw, sx * 0.13, by + 0.14, 0.06);                                // hip
-          Cast.pt(B, c.pos, c.yaw, sx * 0.38, by + 0.18 + ph, 0.3);                            // knee
-          Cast.pt(X, c.pos, c.yaw, sx * 0.5, 0.0, 0.58 + ph);                                  // blade foot
+      // THE CHERUB (after the "Final Hour" sheet): a long, low caterpillar chassis of nine furry armoured segments,
+      // each on a pair of disc-jointed blade legs, following the path its head has crawled; no forelimbs. The
+      // jester head (the vintage poster face) rides up front on a ribbed neck above a pleated ruff. Poster
+      // colours: beige plush, cream face, red / yellow / blue stripes, grey steel.
+      const NSEG = 9, SP = 0.5, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
+      if (!c.trail) c.trail = [];
+      const tr = c.trail;
+      if (!tr.length || Math.hypot(c.pos[0] - tr[0][0], c.pos[2] - tr[0][1]) > 0.12) { tr.unshift([c.pos[0], c.pos[2]]); if (tr.length > 70) tr.pop(); }
+      // walk back along the trail; past its end, carry on straight out behind
+      const along = (d, out) => {
+        let px = c.pos[0], pz = c.pos[2], left = d;
+        for (let i = 0; i < tr.length; i++) {
+          const qx = tr[i][0], qz = tr[i][1], l = Math.hypot(qx - px, qz - pz);
+          if (l >= left && l > 1e-4) { out[0] = px + (qx - px) * left / l; out[1] = pz + (qz - pz) * left / l; return out; }
+          left -= l; px = qx; pz = qz;
         }
-        let it = R.seg('cyl', MAT.furLight, A, B, arm ? 0.045 : 0.05, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
-        it = R.seg('box', MAT.steel, B, X, 0.034, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.85; }
-        V3.lerp(_en.a, B, X, 0.45); _en.a[1] += 0.02;
-        it = R.seg('box', MAT.steel, B, _en.a, 0.05, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.7; }
-        // shaggy fur cuffs where the blades meet the limbs
-        V3.lerp(_en.b, A, B, 0.85);
-        it = R.trs('sphereLow', MAT.furLight, _en.b[0], _en.b[1], _en.b[2], c.yaw, 0, 0, 0.08, 0.07, 0.08, false); if (it) { it.tint[0] = 0.9; it.tint[1] = 0.78; it.tint[2] = 0.62; }
-        for (const [P, r] of [[B, 0.09], [A, 0.055], [_en.a, 0.045]]) {
-          it = R.trs('cyl', MAT.steel, P[0], P[1], P[2], c.yaw, 0, Math.PI / 2, r, 0.03, r, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.1; }
-          R.trs('cyl', MAT.rubber, P[0], P[1], P[2], c.yaw, 0, Math.PI / 2, r * 0.4, 0.036, r * 0.4, false);
+        out[0] = px - fwdX * left; out[1] = pz - fwdZ * left; return out;
+      };
+      const segs = this.segPts || (this.segPts = Array.from({ length: NSEG + 1 }, () => [0, 0]));
+      for (let k = 0; k <= NSEG; k++) along(0.35 + k * SP, segs[k]);
+      const bodyY = belly ? 0.3 : 0.55, moving = c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.35;
+      const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue];
+      for (let k = 0; k < NSEG; k++) {
+        const p0 = segs[k], p1 = segs[k + 1], sy = Math.atan2(-(p0[0] - p1[0]), -(p0[1] - p1[1]));
+        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.03 * moving + (k === 0 ? 0.12 : 0) - k * 0.008;
+        const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, 1, 1, 1) : null;
+        if (it) { it.tint[0] = BEIGE[0]; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
+        // a coloured stripe round each segment, cycling red, yellow and blue like the poster
+        V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
+        V3.set(B, p0[0] + A[0] * 0.17, y + 0.02, p0[1] + A[2] * 0.17);
+        const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
+        // its legs: out to a knee disc above the body, then a long blade down to the floor; a wave runs down
+        // the body as it walks
+        for (const sx of [-1, 1]) {
+          const ph = Math.sin(t * 9 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0)), rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx;
+          V3.set(A, p0[0] + rx * 0.3, y - 0.04, p0[1] + rz * 0.3);
+          V3.set(B, p0[0] + rx * 0.62 + fwdX * ph * 0.1, y + 0.34 + Math.max(0, ph) * 0.08, p0[1] + rz * 0.62 + fwdZ * ph * 0.1);
+          V3.set(X, p0[0] + rx * 0.92 - fwdX * ph * 0.14, 0.0, p0[1] + rz * 0.92 - fwdZ * ph * 0.14);
+          let lg = R.seg('cyl', MAT.steel, A, B, 0.035, false); if (lg) { lg.tint[0] = lg.tint[1] = lg.tint[2] = 0.95; }
+          lg = R.segBox(MAT.steel, B, X, 0.04, false); if (lg) { lg.tint[0] = lg.tint[1] = lg.tint[2] = 1.2; }
+          const dk = R.trs('cyl', MAT.porcelain, B[0], B[1], B[2], sy, 0, Math.PI / 2, 0.075, 0.035, 0.075, false); if (dk) { dk.tint[0] = 0.85; dk.tint[1] = 0.85; dk.tint[2] = 0.86; }
+          R.trs('cyl', MAT.rubber, B[0], B[1], B[2], sy, 0, Math.PI / 2, 0.025, 0.045, 0.025, false);
+          // a scruff of fur round the top of each leg
+          const fr = R.trs('sphereLow', MAT.furLight, A[0], A[1] + 0.04, A[2], sy, 0, 0, 0.09, 0.07, 0.09, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
         }
       }
-      // a clock-face pendulum swinging on its chest under the ruff
-      if (!belly) {
-        const sw = Math.sin(t * 3 + c.home[2]) * 0.25;
-        Cast.pt(A, c.pos, c.yaw, 0, by + 0.66, -0.2);
-        Cast.pt(B, c.pos, c.yaw, Math.sin(sw) * 0.2, by + 0.66 - Math.cos(sw) * 0.2, -0.24);
-        R.seg('cylLow', MAT.copper, A, B, 0.008, false);
-        let it = R.trs('cyl', MAT.copper, B[0], B[1], B[2], c.yaw, Math.PI / 2, 0, 0.07, 0.015, 0.07, false); if (it) { it.tint[0] = 1.4; it.tint[1] = 1.05; it.tint[2] = 0.45; }
-        it = R.trs('cyl', MAT.porcelain, B[0], B[1], B[2] , c.yaw, Math.PI / 2, 0, 0.055, 0.018, 0.055, false);
-        Cast.pt(X, c.pos, c.yaw, Math.sin(sw) * 0.2, by + 0.66 - Math.cos(sw) * 0.2, -0.262);
-        R.trs('box', MAT.rubber, X[0], X[1] + 0.02, X[2], c.yaw, 0, 0, 0.006, 0.04, 0.004, false);
-        R.trs('box', MAT.rubber, X[0] + 0.012, X[1], X[2], c.yaw, 0, 0.9, 0.006, 0.03, 0.004, false);
-      }
-      // the head, snapped round to face you when it screams
-      const hy = c.yaw + c.head;
-      if (belly) Cast.pt(A, V3.set(B, c.pos[0], 0, c.pos[2]), c.yaw, 0, 0.24, -0.72); else Cast.pt(A, c.pos, c.yaw, 0, 0.98 + lift, 0);
-      const hp = belly ? -0.6 : 0;
-      M4.compose(this.m, A[0], A[1], A[2], hy, hp, 0, SC, SC, SC);
-      let it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
-      if (it) { it.model.set(this.m); it.tint[0] = 1.05; it.tint[1] = 0.95; it.tint[2] = 0.86; }
+      // the ribbed neck rising from the first segment, with a shaggy mane round its base
+      const hy = c.yaw + c.head, hp = belly ? -0.3 : 0;
+      const headY = belly ? 0.75 : 1.3;
+      V3.set(A, segs[0][0], bodyY + 0.2, segs[0][1]);
+      V3.set(B, c.pos[0] + fwdX * 0.1, headY - 0.3, c.pos[2] + fwdZ * 0.1);
+      let it = R.seg('cyl', MAT.steel, A, B, 0.07, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+      for (let r = 0; r < 4; r++) { V3.lerp(X, A, B, 0.15 + r * 0.22); V3.sub(_en.c, B, A); V3.normalize(_en.c, _en.c); const rg = R.push('torus', MAT.steel, false); if (rg) { ringMatrix(rg.model, X, _en.c, 0.085); rg.model[4] *= 0.5; rg.model[5] *= 0.5; rg.model[6] *= 0.5; } }
+      for (let m = 0; m < 8; m++) { const a = m / 8 * Math.PI * 2; const fu = R.trs('sphereLow', MAT.furLight, A[0] + Math.cos(a) * 0.16, A[1] + 0.06, A[2] + Math.sin(a) * 0.16, a, 0.6, 0, 0.1, 0.13, 0.07, false); if (fu) { fu.tint[0] = BEIGE[0]; fu.tint[1] = BEIGE[1]; fu.tint[2] = BEIGE[2]; } }
+      // the head: the vintage poster face, its pleated ruff beneath and its jester cap on top
+      V3.set(A, c.pos[0] + fwdX * 0.12, headY, c.pos[2] + fwdZ * 0.12);
+      const HS = 2.0;
+      M4.compose(this.m, A[0], A[1], A[2], hy, hp, Math.sin(t * 1.3 + c.home[0]) * 0.08, HS, HS, HS);
+      it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
+      if (it) { it.model.set(this.m); it.tint[0] = 1.08; it.tint[1] = 1.0; it.tint[2] = 0.9; }
       const L = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
-      // a tiny glint deep in each heart-shaped eye hole, and acid tears running from them
+      if (Sculpt.ready('cherub_ruff')) { const rp = L(0, -0.21, 0.01); const rf = R.push('cherub_ruff', MAT.porcelain); if (rf) M4.compose(rf.model, rp[0], rp[1], rp[2], hy, hp, 0, HS, HS, HS); }
+      // a glint deep in each heart-shaped eye
       for (const sx of [-1, 1]) {
         const gl = L(sx * 0.072, 0.045, -0.17);
-        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.006, 0.006, 0.006, false);
-        if (it) { it.emis[0] = 1.6; it.emis[1] = 1.4; it.emis[2] = 1.2; }
-        V3.copy(_en.a, L(sx * 0.072, 0.0, -0.195)); V3.copy(_en.b, L(sx * 0.08, -0.06, -0.19)); V3.copy(_en.c, L(sx * 0.09, -0.15, -0.14));
-        for (const [p0, p1] of [[_en.a, _en.b], [_en.b, _en.c]]) {
-          it = R.seg('cylLow', MAT.screen, p0, p1, 0.008, false);
-          if (it) { it.tint[0] = 0.6; it.tint[1] = 0.8; it.tint[2] = 0.15; it.emis[0] = 0.32; it.emis[1] = 0.5; it.emis[2] = 0.06; }
-        }
+        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.012, 0.012, 0.012, false);
+        if (it) { it.emis[0] = 1.8; it.emis[1] = 1.6; it.emis[2] = 1.4; }
       }
       if (c.split > 0.05) {
-        // the face cracking open like an eggshell when it screams
         V3.copy(_en.a, L(0, 0.19, -0.08)); V3.copy(_en.b, L(0, -0.06, -0.205));
-        it = R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.004 + c.split * 0.006, false);
+        R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.006 + c.split * 0.01, false);
       }
-      // the jester hat, cocked to one side, its bell swinging
       if (Sculpt.ready('cherub_hat')) {
-        const hp2 = L(-0.02, 0.15, 0.02);
+        const hp2 = L(0, 0.15, 0.02);
         it = R.push('cherub_hat', MAT.furLight);
-        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, 0.3 + Math.sin(t * 3 + c.home[0]) * 0.06, SC, SC, SC);
+        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, Math.sin(t * 3 + c.home[0]) * 0.06, HS, HS, HS);
       }
     }
     // ---- Seraphim Sam ----
@@ -19552,9 +19562,16 @@ const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12:
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
-  gels: [], drips: [], posters: [], assets: null,
+  gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null,
   build(L) {
-    this.gels.length = 0; this.drips.length = 0; this.posters.length = 0;
+    this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
+    // life-size cardboard cutouts of the cherub, propped up where you walk in (facing the doorway); each has a
+    // thin collider so you bump into it
+    for (const [S, x, z, yaw] of [[1, 2.7, -2.1, Math.PI - 0.25], [2, 4.4, -26.4, Math.PI + 0.3]]) {
+      const cx = x, cz = z, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      this.cutouts.push({ sector: S, x: cx, z: cz, yaw, lean: 0.06 });
+      Physics.addBox(cx - 0.45 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.45 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.45 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.45 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
+    }
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     // keep-outs: doors, levers, receptacles, sources, pegs, tapes, lockers, vents, pickups
@@ -19739,6 +19756,70 @@ const Dressing = {
     c.fillStyle = 'rgba(40,34,30,0.25)'; for (let k = 0; k < 14; k++) c.fillRect(Math.random() * 128, Math.random() < 0.5 ? 0 : 174, 6 + Math.random() * 10, 2);
     c.fillStyle = 'rgba(220,210,190,0.1)'; c.fillRect(0, 0, 128, 176);
   },
+  // the cutout's printed face: the full cherub in the poster's colours and ink style, with the white die-cut
+  // border all round, on a transparent sheet (256 x 512)
+  cutoutCanvas() {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const c = cv.getContext('2d');
+    const ink = 'rgb(20,18,18)', red = 'rgb(186,40,36)', yellow = 'rgb(222,192,64)', blue = 'rgb(110,150,196)', cream = 'rgb(232,222,200)', beige = 'rgb(212,186,150)', white = 'rgb(240,236,228)', steel = 'rgb(168,170,174)';
+    const heart = (x, y, sz) => { c.beginPath(); c.moveTo(x, y + sz); c.bezierCurveTo(x - sz * 1.5, y - sz * 0.05, x - sz * 0.75, y - sz * 1.2, x, y - sz * 0.35); c.bezierCurveTo(x + sz * 0.75, y - sz * 1.2, x + sz * 1.5, y - sz * 0.05, x, y + sz); };
+    // every shape is drawn twice: first fat and white (the die-cut border), then in colour with ink outlines.
+    // The cherub curls down the board like the "Final Hour" sheet: the jester head and ruff on top, then its furry
+    // segmented body snaking down to the floor on blade legs with disc joints.
+    const shapes = [], segsC = [];
+    for (let k = 0; k < 7; k++) { const t = k / 6; segsC.push([128 + Math.sin(t * 5.2 + 0.4) * 46 * (0.4 + t * 0.6), 200 + t * 270, 34 - t * 6]); }
+    const blade = (x0, y0, x1, y1) => () => { c.beginPath(); c.moveTo(x0 - 5, y0); c.lineTo(x0 + 5, y0); c.lineTo(x1 + 2, y1); c.lineTo(x1 - 3, y1 - 8); c.closePath(); };
+    for (const [x, y, r] of segsC) for (const sx of [-1, 1]) {
+      const kx = x + sx * (r + 22), ky = y - 18, fx = x + sx * (r + 40), fy = Math.min(506, y + 46);
+      shapes.push([blade(kx, ky, fx, fy), steel]); shapes.push([(() => { const X = kx, Y = ky; return () => { c.beginPath(); c.arc(X, Y, 9, 0, 7); }; })(), steel]);
+    }
+    for (let k = segsC.length - 1; k >= 0; k--) { const [x, y, r] = segsC[k]; shapes.push([(() => () => { c.beginPath(); for (let j = 0; j <= 28; j++) { const a = j / 28 * Math.PI * 2, rr = j % 2 ? 1 : 0.86; c.lineTo(x + Math.cos(a) * (r + 8) * rr, y + Math.sin(a) * (r * 0.75 + 6) * rr); } c.closePath(); })(), k % 3 === 0 ? beige : k % 3 === 1 ? 'rgb(222,198,160)' : 'rgb(204,178,140)']); }
+    // the ruff
+    shapes.push([() => { c.beginPath(); for (let k = 0; k <= 32; k++) { const a = k / 32 * Math.PI * 2, r = k % 2 ? 1 : 0.68; c.lineTo(128 + Math.cos(a) * 78 * r, 170 + Math.sin(a) * 30 * r); } c.closePath(); }, white]);
+    // the head and its jester cap: three floppy points with red bells
+    shapes.push([() => { c.beginPath(); c.ellipse(84, 118, 16, 36, 0.2, 0, 7); }, beige]);
+    shapes.push([() => { c.beginPath(); c.ellipse(172, 118, 16, 36, -0.2, 0, 7); }, beige]);
+    shapes.push([() => { c.beginPath(); c.moveTo(128, 52); c.bezierCurveTo(166, 52, 172, 80, 166, 104); c.bezierCurveTo(176, 134, 160, 160, 128, 160); c.bezierCurveTo(96, 160, 80, 134, 90, 104); c.bezierCurveTo(84, 80, 90, 52, 128, 52); }, cream]);
+    const points = [[92, 62, 46, 30], [164, 62, 210, 30], [128, 56, 132, 8]];
+    for (const [x0, y0, x1, y1] of points) { shapes.push([() => { c.beginPath(); c.moveTo(x0 - 16, y0 + 4); c.quadraticCurveTo((x0 + x1) / 2, y1 - 14, x1, y1); c.quadraticCurveTo((x0 + x1) / 2 + 6, y1 + 6, x0 + 16, y0 + 4); c.closePath(); }, red]); shapes.push([(() => () => { c.beginPath(); c.arc(x1, y1, 8, 0, 7); })(), red]); }
+    shapes.push([() => { c.beginPath(); c.ellipse(128, 62, 42, 10, 0, 0, 7); }, yellow]);
+    for (const [f] of shapes) { f(); c.fillStyle = white; c.fill(); c.strokeStyle = white; c.lineWidth = 14; c.lineJoin = 'round'; c.stroke(); }
+    for (const [f, col] of shapes) { f(); c.fillStyle = col; c.fill(); c.strokeStyle = ink; c.lineWidth = 2.2; c.lineJoin = 'round'; c.stroke(); }
+    // disc hubs, fur strokes on every segment, a stripe on each, ruff pleats, stripes on the cap points
+    for (const [x, y, r] of segsC) for (const sx of [-1, 1]) { c.beginPath(); c.arc(x + sx * (r + 22), y - 18, 3.5, 0, 7); c.fillStyle = 'rgb(70,70,72)'; c.fill(); }
+    c.strokeStyle = 'rgba(20,18,18,0.5)'; c.lineWidth = 1;
+    segsC.forEach(([x, y, r], k) => {
+      for (let j = 0; j < 10; j++) { const a = j * 2.3 + k; c.beginPath(); c.moveTo(x + Math.cos(a) * r * 0.7, y + Math.sin(a) * r * 0.5); c.lineTo(x + Math.cos(a) * r * 0.7 + 4, y + Math.sin(a) * r * 0.5 + 7); c.stroke(); }
+      c.beginPath(); c.ellipse(x, y - r * 0.15, r + 4, 4, 0, 0, 7); c.strokeStyle = k % 3 === 0 ? red : k % 3 === 1 ? yellow : blue; c.lineWidth = 3; c.stroke(); c.strokeStyle = 'rgba(20,18,18,0.5)'; c.lineWidth = 1;
+    });
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; c.beginPath(); c.moveTo(128 + Math.cos(a) * 20, 170 + Math.sin(a) * 8); c.lineTo(128 + Math.cos(a) * 72, 170 + Math.sin(a) * 28); c.stroke(); }
+    for (const [x0, y0, x1, y1] of points) for (let i = 1; i < 3; i++) { const t = i / 3; c.beginPath(); c.moveTo(x0 + (x1 - x0) * t - 8, y0 + (y1 - y0) * t); c.lineTo(x0 + (x1 - x0) * t + 8, y0 + (y1 - y0) * t + 4); c.strokeStyle = i % 2 ? blue : yellow; c.lineWidth = 4; c.stroke(); }
+    // the face
+    c.fillStyle = ink; heart(110, 98, 15); c.fill(); heart(146, 98, 15); c.fill();
+    c.fillStyle = white; for (const [x, y, r] of [[104, 88, 4.5], [114, 102, 2], [140, 88, 4.5], [150, 102, 2]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
+    c.fillStyle = ink; heart(128, 118, 5); c.fill();
+    c.fillStyle = 'rgb(210,70,70)'; c.beginPath(); c.arc(96, 120, 3.5, 0, 7); c.arc(160, 120, 3.5, 0, 7); c.fill();
+    c.fillStyle = ink; c.beginPath(); c.moveTo(96, 126); c.bezierCurveTo(104, 158, 152, 158, 160, 126); c.bezierCurveTo(146, 138, 110, 138, 96, 126); c.fill();
+    c.fillStyle = red; c.beginPath(); c.ellipse(112, 152, 11, 17, 0.4, 0, 7); c.fill(); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke(); c.beginPath(); c.moveTo(114, 142); c.lineTo(110, 164); c.stroke();
+    // printed grain and scuffs, kept inside the print
+    c.globalCompositeOperation = 'source-atop';
+    for (let k = 0; k < 5000; k++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(30,26,24,0.2)' : 'rgba(250,246,238,0.18)'; c.fillRect(Math.random() * 256, Math.random() * 512, 1, 1); }
+    c.fillStyle = 'rgba(120,96,70,0.18)'; for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 6 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 7); c.fill(); }
+    c.globalCompositeOperation = 'source-over';
+    return cv;
+  },
+  // the cutout's back: the same silhouette in plain brown corrugated card with a stamped label
+  cutoutBack(front) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const c = cv.getContext('2d');
+    c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-in';
+    c.fillStyle = 'rgb(150,112,72)'; c.fillRect(0, 0, 256, 512);
+    c.globalCompositeOperation = 'source-atop';
+    c.strokeStyle = 'rgba(90,64,40,0.35)'; c.lineWidth = 1; for (let y = 0; y < 512; y += 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
+    c.fillStyle = 'rgba(60,40,24,0.7)'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('MERRIWEATHER DISPLAY CO.', 128, 280); c.fillText('THIS SIDE TO WALL', 128, 300);
+    c.fillStyle = 'rgba(70,50,30,0.25)'; for (let k = 0; k < 8; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 8 + Math.random() * 16, 5 + Math.random() * 10, Math.random() * 3, 0, 7); c.fill(); }
+    return cv;
+  },
   posterCanvas(kind) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 176;
     const c = cv.getContext('2d');
@@ -19777,9 +19858,26 @@ const Dressing = {
       Dressing.gelPile(R, g.x, g.z, g.r, g.ph, t);
     }
     for (const d of this.drips) if (vis[d.sector]) Dressing.gelDrip(R, d, t);
+    // the cardboard cutouts: the printed front, the brown back a card's thickness behind it, and an easel strut
+    if (!this.cutAssets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) {
+      const f = this.cutoutCanvas();
+      this.cutAssets = [Gear.canvasQuad(f, 'cherub-cutout', 0, true), Gear.canvasQuad(this.cutoutBack(f), 'cherub-cutout-back', 0, true)];
+      for (const a of this.cutAssets) a.materials[0].rough = 0.95;
+    }
+    if (this.cutAssets) for (const q of this.cutouts) {
+      if (!vis[q.sector]) continue;
+      const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), W = 0.86, H = 1.72;
+      M4.compose(_dr.m, q.x, H / 2 + 0.01, q.z, q.yaw, q.lean, 0, W, H, 1);
+      let it = AssetQueue.push(this.cutAssets[0], _dr.m, true); if (it) { it.tint[0] = 0.95; it.tint[1] = 0.92; it.tint[2] = 0.88; }
+      M4.compose(_dr.m, q.x - fx * 0.008, H / 2 + 0.01, q.z - fz * 0.008, q.yaw, q.lean, 0, W, H, 1);
+      it = AssetQueue.push(this.cutAssets[1], _dr.m, false); if (it) { it.tint[0] = 0.8; it.tint[1] = 0.78; it.tint[2] = 0.75; }
+      // the folding easel strut behind it, and a crease of card where it bends
+      V3.set(_dr.a, q.x - fx * 0.05, 1.0, q.z - fz * 0.05); V3.set(_dr.b, q.x - fx * 0.55, 0.02, q.z - fz * 0.55);
+      it = R.segBox(MAT.wood, _dr.a, _dr.b, 0.05, false); if (it) { it.tint[0] = 1.1; it.tint[1] = 0.85; it.tint[2] = 0.6; }
+    }
   }
 };
-const _dr = { m: M4.create() };
+const _dr = { m: M4.create(), a: V3.create(), b: V3.create() };
 
 // ===== module: 29_admin.js =====
 // =====================================================================================
