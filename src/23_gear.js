@@ -105,7 +105,7 @@ const Gear = {
     this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
-    if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 2.4, false);
+    if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 1.2, false);
     // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
     // in red and in blue, each idle (bar part lit) and accepted (bar full)
     this.scanAssets = {};
@@ -658,7 +658,7 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, Y = [1.0, 0.68, 0.1];
+    const R = RenderQueue, Y = [0.66, 0.42, 0.06];
     // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
@@ -689,13 +689,13 @@ const Gear = {
     }
     // the screen: an opaque glass panel just in front of the casing, ringed by a grey bezel
     if (this.pipAsset) {
-      V3.addScaled(_gear.c, pos, toCam, 0.0095 * S);
+      V3.addScaled(_gear.c, pos, toCam, 0.0125 * S);
       V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
       basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.07 * S, 0.07 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
       if (q) q.tint[3] = 0.1;
     }
-    V3.addScaled(_gear.c, pos, toCam, 0.0105 * S);
+    V3.addScaled(_gear.c, pos, toCam, 0.013 * S);
     let it = R.push('torus', MAT.steel, false);
     if (it) { ringMatrix(it.model, _gear.c, toCam, 0.038 * S); it.model[4] *= 0.28; it.model[5] *= 0.28; it.model[6] *= 0.28; it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
     // two buttons (green, orange) on the upper-right point, the antenna behind them, and the lamp on top
@@ -710,7 +710,7 @@ const Gear = {
     R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.006 * S, 0.006 * S, 0.006 * S, false);
     V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.078 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.002 * S);
     it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.006 * S, 0.006 * S, false);
-    if (it) { const on = (Player.flashOn ? 1 : 0.05) * 0.6; if (this.blacklight) { it.emis[0] = 1.2 * on; it.emis[1] = 0.3 * on; it.emis[2] = 2.6 * on; } else { it.emis[0] = 2.6 * on; it.emis[1] = 2.4 * on; it.emis[2] = 2.0 * on; } }
+    if (it) { const on = (Player.flashOn ? 1 : 0.05) * 0.25; if (this.blacklight) { it.emis[0] = 1.2 * on; it.emis[1] = 0.3 * on; it.emis[2] = 2.6 * on; } else { it.emis[0] = 2.6 * on; it.emis[1] = 2.4 * on; it.emis[2] = 2.0 * on; } }
   }
 };
 const _gear = { n: V3.create(), r: V3.create(), u: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create() };

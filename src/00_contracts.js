@@ -246,7 +246,7 @@ const MATERIALS = [
   // Source: [ASSUMED] two neutral, near-white bases that are tinted per use: paintMetal (#e8e4de, enamel-painted
   // steel for the GrabPack hands and launchers) and plastic (#f4f1ea, glossy moulded plastic for Starby and toys)
   { name: 'paintMetal', base: '#e8e4de', rough: 0.42, metal: 0.3, tile: 2.0, emis: '#000000', emisStr: 0 },
-  { name: 'plastic', base: '#f4f1ea', rough: 0.24, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 },
+  { name: 'plastic', base: '#f4f1ea', rough: 0.55, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 },
   // Source: [ASSUMED] Posie's new cloth and hair: clothCream (#d6ccb8, an old cream cotton for her dress and
   // stripes) and hairRed (#7a2416, a dark auburn-red doll's hair)
   { name: 'clothCream', base: '#d6ccb8', rough: 0.88, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },

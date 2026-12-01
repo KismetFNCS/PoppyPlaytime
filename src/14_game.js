@@ -1158,6 +1158,16 @@ const Game = {
         if (gunHeld) { V3.scale(_g.d, _g.hf, -0.62); V3.addScaled(_g.d, _g.d, up, -0.62); V3.addScaled(_g.d, _g.d, right, 0.22); }
         else { V3.scale(_g.d, up, -0.9); V3.addScaled(_g.d, _g.d, fwd, -0.3); V3.addScaled(_g.d, _g.d, right, side * 0.12); }
         V3.normalize(_g.d, _g.d);
+        // the connector: an orange ring sits flush on the hand's socket, and for the FLARE a short straight steel
+        // coupling runs out of the port in line with the gun before the pipe bends away, so it joins cleanly
+        { const oc = R.push('torus', MAT.paintMetal, false); V3.scale(_g.e, gunHeld ? _g.hf : _g.d, gunHeld ? -1 : 1);
+          if (oc) { V3.addScaled(_g.p0, _g.p1, _g.e, gunHeld ? -0.006 : 0); ringMatrix(oc.model, _g.p0, _g.e, gunHeld ? 0.047 : 0.054); oc.model[4] *= 2.2; oc.model[5] *= 2.2; oc.model[6] *= 2.2; oc.tint[0] = 1.0; oc.tint[1] = 0.45; oc.tint[2] = 0.06; } }
+        if (gunHeld) {
+          V3.addScaled(_g.e, _g.p1, _g.hf, -0.07);
+          const cp = R.seg('cyl', MAT.steel, _g.e, _g.p1, 0.034, false); if (cp) { cp.tint[0] = cp.tint[1] = cp.tint[2] = 0.75; }
+          V3.copy(_g.p1, _g.e);
+          const oc2 = R.push('torus', MAT.paintMetal, false); if (oc2) { ringMatrix(oc2.model, _g.p1, _g.d, 0.047); oc2.model[4] *= 1.2; oc2.model[5] *= 1.2; oc2.model[6] *= 1.2; oc2.tint[0] = 0.95; oc2.tint[1] = 0.42; oc2.tint[2] = 0.08; }
+        }
         V3.addScaled(_g.p2, _g.p1, _g.d, 0.2);       // end of the launcher barrel
         V3.addScaled(_g.b, _g.p1, _g.d, 0.8);        // the hose runs on down, out of view
         { const br = R.seg('cyl', MAT.paintMetal, _g.p2, _g.p1, 0.045, false); if (br) { br.tint[0] = 0.74; br.tint[1] = 0.34; br.tint[2] = 0.08; } }
@@ -1182,7 +1192,9 @@ const Game = {
         // wires run down the outside of the pipe: red, yellow and black, held on by clamps, into a little junction
         // box with a status lamp on the side of the barrel
         const WIRES = [[0.9, MAT.lining, [1.2, 0.2, 0.18]], [1.35, MAT.paint, [1.3, 1.1, 0.25]], [1.8, MAT.cable, [0.5, 0.5, 0.5]]];
-        for (const [ang, wm, wc] of WIRES) {
+        // (the left arm keeps its wires round the back, out from under Starby)
+        for (const [ang0, wm, wc] of WIRES) {
+          const ang = s === 0 ? ang0 + Math.PI : ang0;
           const ox = Math.cos(ang * side) * 0.058, oy = Math.sin(ang * side) * 0.058;
           let prev = null;
           for (const k of [0.02, 0.35, 0.7, 1.0, 2.2, 4.0]) {
