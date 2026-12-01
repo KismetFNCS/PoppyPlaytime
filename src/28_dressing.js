@@ -8,6 +8,22 @@
 // =====================================================================================
 // how many Posie Gel pools (and wall runs) each floor gets
 const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12: 3, 14: 3, 15: 1, 16: 4, 17: 8 };
+// what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
+// that, it is broken: it only stutters and loops
+const CUTOUT_LINES = [
+  'Hiya, hiya, HIYA! I\'m Chuckles the Cherub! Press me again - it TICKLES! Hee-hee-hee!',
+  'Wanna hear a joke? What\'s a cherub\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!',
+  'Knock knock! Who\'s there? Cog. Cog who? Cog-ratulations, you found the factory floor! HONK HONK!',
+  'Do you like new friends? We LOVE new friends here. We love them so much, we keep them. Forever and ever.',
+  'The last friend pressed my button nine times. Then the lights went out. Then he went quiet. Hee... hee.',
+  'Why are you still here? Can\'t you hear it? It\'s coming down the vents. Every leg. Every blade.',
+  '(slow and low, crackling) ...RUN...'
+];
+const CUTOUT_BROKEN = [
+  '(crackling) Hiya, hi-hi-hi-hiya... I\'m Ch-Ch-Ch-Chuckles... R-RUN... hi-hi-hiya...',
+  '(static) ...press me again... it tick- tick- tick- ...RUN...',
+  '(a long electronic giggle that winds down like a dying toy)'
+];
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
@@ -19,7 +35,7 @@ const Dressing = {
     for (const [S, x, z, yaw] of [[1, 2.7, -2.1, Math.PI - 0.25], [2, 4.4, -26.4, Math.PI + 0.3]]) {
       const cx = x, cz = z, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       this.cutouts.push({ sector: S, x: cx, z: cz, yaw, lean: 0.06 });
-      Physics.addBox(cx - 0.45 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.45 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.45 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.45 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
+      Physics.addBox(cx - 0.65 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.65 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.65 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.65 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
     }
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -205,10 +221,43 @@ const Dressing = {
     c.fillStyle = 'rgba(40,34,30,0.25)'; for (let k = 0; k < 14; k++) c.fillRect(Math.random() * 128, Math.random() < 0.5 ? 0 : 174, 6 + Math.random() * 10, 2);
     c.fillStyle = 'rgba(220,210,190,0.1)'; c.fillRect(0, 0, 128, 176);
   },
+  // where the red button sits on a cutout's sign (canvas 300, 262 on the 384 x 512 board)
+  buttonPos(q, out) {
+    const W = 1.29, H = 1.72, xl = -(300 / 384 - 0.5) * W, yl = (0.5 - 262 / 512) * H;
+    const rx = Math.cos(q.yaw), rz = -Math.sin(q.yaw), fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw);
+    out[0] = q.x + rx * xl + fx * 0.02; out[1] = H / 2 + 0.01 + yl; out[2] = q.z + rz * xl + fz * 0.02;
+    return out;
+  },
+  // [E] on the PRESS HERE button: the next line - silly, then goofy, then wrong, then RUN... and then it breaks
+  updatePress(use, dt) {
+    this.pressTarget = null;
+    for (const q of this.cutouts) {
+      q.talkT = Math.max(0, (q.talkT || 0) - dt);
+      if (q.sector !== Streaming.current) continue;
+      this.buttonPos(q, _dr.c);
+      const d = V3.dist(_dr.c, Player.eyePos);
+      if (d > 2.4) continue;
+      V3.sub(_dr.a, _dr.c, Player.eyePos); V3.normalize(_dr.a, _dr.a);
+      if (V3.dot(_dr.a, Renderer.camFwd) < 0.75) continue;
+      this.pressTarget = q;
+    }
+    const q = this.pressTarget;
+    if (!q || !use || q.talkT > 0) return;
+    sfx('click', _dr.c); sfx('relay', _dr.c);
+    if (q.broken) {
+      Dialogue.say('CHERUB', CUTOUT_BROKEN[(q.step++) % CUTOUT_BROKEN.length]);
+      sfx('usherGlitch', _dr.c); Particles.burst(_dr.c, 12, 'spark'); q.talkT = 2.5;
+      return;
+    }
+    const step = q.step || 0;
+    Dialogue.say('CHERUB', CUTOUT_LINES[step]);
+    q.step = step + 1; q.talkT = 2.2 + CUTOUT_LINES[step].length * 0.04;
+    if (q.step >= CUTOUT_LINES.length) { q.broken = true; q.step = 0; sfx('overload', _dr.c); Particles.burst(_dr.c, 30, 'spark'); Lights.pulse(_dr.c, 1, 0.2, 0.1, 4, 3, 0.4, 0); }
+  },
   // the cutout's printed face: the full cherub in the poster's colours and ink style, with the white die-cut
   // border all round, on a transparent sheet (256 x 512)
   cutoutCanvas() {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 512;
     const c = cv.getContext('2d');
     const ink = 'rgb(20,18,18)', red = 'rgb(186,40,36)', yellow = 'rgb(222,192,64)', blue = 'rgb(110,150,196)', cream = 'rgb(232,222,200)', beige = 'rgb(212,186,150)', white = 'rgb(240,236,228)', steel = 'rgb(168,170,174)';
     const heart = (x, y, sz) => { c.beginPath(); c.moveTo(x, y + sz); c.bezierCurveTo(x - sz * 1.5, y - sz * 0.05, x - sz * 0.75, y - sz * 1.2, x, y - sz * 0.35); c.bezierCurveTo(x + sz * 0.75, y - sz * 1.2, x + sz * 1.5, y - sz * 0.05, x, y + sz); };
@@ -250,21 +299,34 @@ const Dressing = {
     c.fillStyle = 'rgb(210,70,70)'; c.beginPath(); c.arc(96, 120, 3.5, 0, 7); c.arc(160, 120, 3.5, 0, 7); c.fill();
     c.fillStyle = ink; c.beginPath(); c.moveTo(96, 126); c.bezierCurveTo(104, 158, 152, 158, 160, 126); c.bezierCurveTo(146, 138, 110, 138, 96, 126); c.fill();
     c.fillStyle = red; c.beginPath(); c.ellipse(112, 152, 11, 17, 0.4, 0, 7); c.fill(); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke(); c.beginPath(); c.moveTo(114, 142); c.lineTo(110, 164); c.stroke();
+    // the talking sign held out beside it: a rounded cream panel with a thumbs-up, PRESS HERE, an arrow, a big
+    // red button and a speaker grille
+    const panel = () => { c.beginPath(); c.moveTo(270, 170); c.lineTo(368, 170); c.quadraticCurveTo(378, 170, 378, 180); c.lineTo(378, 290); c.quadraticCurveTo(378, 300, 368, 300); c.lineTo(270, 300); c.quadraticCurveTo(260, 300, 260, 290); c.lineTo(260, 180); c.quadraticCurveTo(260, 170, 270, 170); c.closePath(); };
+    panel(); c.fillStyle = white; c.fill(); c.strokeStyle = white; c.lineWidth = 14; c.stroke();
+    panel(); c.fillStyle = 'rgb(236,214,150)'; c.fill(); c.strokeStyle = ink; c.lineWidth = 2.2; c.stroke();
+    c.beginPath(); c.moveTo(226, 214); c.lineTo(262, 214); c.lineTo(262, 226); c.lineTo(226, 226); c.closePath(); c.fillStyle = steel; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke();
+    c.fillStyle = beige; c.beginPath(); c.ellipse(344, 196, 14, 12, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.ellipse(344, 180, 5, 10, 0.2, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = ink; c.font = 'bold 19px Impact, "Arial Black", sans-serif'; c.textAlign = 'left'; c.fillText('PRESS HERE', 266, 232);
+    c.strokeStyle = ink; c.lineWidth = 2.4; c.beginPath(); c.moveTo(332, 238); c.quadraticCurveTo(350, 246, 336, 258); c.stroke(); c.beginPath(); c.moveTo(336, 258); c.lineTo(334, 250); c.moveTo(336, 258); c.lineTo(343, 254); c.stroke();
+    c.beginPath(); c.arc(300, 262, 19, 0, 7); c.fillStyle = 'rgb(120,20,20)'; c.fill(); c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.arc(300, 262, 13, 0, 7); c.fillStyle = 'rgb(200,40,40)'; c.fill();
+    c.beginPath(); c.arc(352, 266, 13, 0, 7); c.fillStyle = 'rgb(200,196,186)'; c.fill(); c.stroke();
+    c.fillStyle = ink; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j < 6) { c.beginPath(); c.arc(352 + i * 4, 266 + j * 4, 1.1, 0, 7); c.fill(); }
     // printed grain and scuffs, kept inside the print
     c.globalCompositeOperation = 'source-atop';
-    for (let k = 0; k < 5000; k++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(30,26,24,0.2)' : 'rgba(250,246,238,0.18)'; c.fillRect(Math.random() * 256, Math.random() * 512, 1, 1); }
-    c.fillStyle = 'rgba(120,96,70,0.18)'; for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 6 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 7); c.fill(); }
+    for (let k = 0; k < 7000; k++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(30,26,24,0.2)' : 'rgba(250,246,238,0.18)'; c.fillRect(Math.random() * 384, Math.random() * 512, 1, 1); }
+    c.fillStyle = 'rgba(120,96,70,0.18)'; for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(Math.random() * 384, Math.random() * 512, 6 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 7); c.fill(); }
     c.globalCompositeOperation = 'source-over';
     return cv;
   },
   // the cutout's back: the same silhouette in plain brown corrugated card with a stamped label
   cutoutBack(front) {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 512;
     const c = cv.getContext('2d');
     c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-in';
-    c.fillStyle = 'rgb(150,112,72)'; c.fillRect(0, 0, 256, 512);
+    c.fillStyle = 'rgb(150,112,72)'; c.fillRect(0, 0, 384, 512);
     c.globalCompositeOperation = 'source-atop';
-    c.strokeStyle = 'rgba(90,64,40,0.35)'; c.lineWidth = 1; for (let y = 0; y < 512; y += 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
+    c.strokeStyle = 'rgba(90,64,40,0.35)'; c.lineWidth = 1; for (let y = 0; y < 512; y += 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(384, y); c.stroke(); }
     c.fillStyle = 'rgba(60,40,24,0.7)'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('MERRIWEATHER DISPLAY CO.', 128, 280); c.fillText('THIS SIDE TO WALL', 128, 300);
     c.fillStyle = 'rgba(70,50,30,0.25)'; for (let k = 0; k < 8; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 8 + Math.random() * 16, 5 + Math.random() * 10, Math.random() * 3, 0, 7); c.fill(); }
     return cv;
@@ -315,15 +377,19 @@ const Dressing = {
     }
     if (this.cutAssets) for (const q of this.cutouts) {
       if (!vis[q.sector]) continue;
-      const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), W = 0.86, H = 1.72;
+      const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), W = 1.29, H = 1.72;
       M4.compose(_dr.m, q.x, H / 2 + 0.01, q.z, q.yaw, q.lean, 0, W, H, 1);
       let it = AssetQueue.push(this.cutAssets[0], _dr.m, true); if (it) { it.tint[0] = 0.95; it.tint[1] = 0.92; it.tint[2] = 0.88; }
       M4.compose(_dr.m, q.x - fx * 0.008, H / 2 + 0.01, q.z - fz * 0.008, q.yaw, q.lean, 0, W, H, 1);
       it = AssetQueue.push(this.cutAssets[1], _dr.m, false); if (it) { it.tint[0] = 0.8; it.tint[1] = 0.78; it.tint[2] = 0.75; }
+      // the real red button on the sign: lit while it talks, dark once it has broken
+      this.buttonPos(q, _dr.c);
+      it = R.trs('cyl', MAT.lining, _dr.c[0], _dr.c[1], _dr.c[2], q.yaw, Math.PI / 2, 0, 0.034, 0.012, 0.034, false);
+      if (it) { const lit = q.broken ? 0.05 : q.talkT > 0 ? 1.2 + 0.6 * Math.sin(t * 20) : 0.35 + 0.25 * Math.sin(t * 3); it.emis[0] = 1.6 * lit; it.emis[1] = 0.08 * lit; it.emis[2] = 0.06 * lit; }
       // the folding easel strut behind it, and a crease of card where it bends
       V3.set(_dr.a, q.x - fx * 0.05, 1.0, q.z - fz * 0.05); V3.set(_dr.b, q.x - fx * 0.55, 0.02, q.z - fz * 0.55);
       it = R.segBox(MAT.wood, _dr.a, _dr.b, 0.05, false); if (it) { it.tint[0] = 1.1; it.tint[1] = 0.85; it.tint[2] = 0.6; }
     }
   }
 };
-const _dr = { m: M4.create(), a: V3.create(), b: V3.create() };
+const _dr = { m: M4.create(), a: V3.create(), b: V3.create(), c: V3.create() };

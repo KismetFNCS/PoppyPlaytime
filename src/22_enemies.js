@@ -319,6 +319,12 @@ const Enemies = {
         const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.03 * moving + (k === 0 ? 0.12 : 0) - k * 0.008;
         const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, 1, 1, 1) : null;
         if (it) { it.tint[0] = BEIGE[0]; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
+        // a row of steel spines down its back, raking backwards
+        for (const [dz, h] of [[-0.08, 0.26], [0.1, 0.2]]) {
+          V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2, p0[1] - Math.cos(sy) * dz);
+          V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
+          const sp = R.seg('cone', MAT.steel, A, B, 0.035, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
+        }
         // a coloured stripe round each segment, cycling red, yellow and blue like the poster
         V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
         V3.set(B, p0[0] + A[0] * 0.17, y + 0.02, p0[1] + A[2] * 0.17);
@@ -338,6 +344,24 @@ const Enemies = {
           const fr = R.trs('sphereLow', MAT.furLight, A[0], A[1] + 0.04, A[2], sy, 0, 0, 0.09, 0.07, 0.09, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
         }
       }
+      // its two ARMS, back on the front segment: out from the shoulders to big disc elbows held high, then long
+      // jagged blades down to the floor ahead of it (the concept sheet's stilts)
+      if (!belly) for (const sx of [-1, 1]) {
+        const p0 = segs[0], sy = Math.atan2(-(p0[0] - segs[1][0]), -(p0[1] - segs[1][1])), rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx;
+        const ph = Math.sin(t * 7 + (sx > 0 ? Math.PI : 0)) * 0.08 * moving;
+        V3.set(A, p0[0] + rx * 0.28, bodyY + 0.32, p0[1] + rz * 0.28);
+        V3.set(B, p0[0] + rx * 0.85 + fwdX * (0.25 + ph), bodyY + 0.95, p0[1] + rz * 0.85 + fwdZ * (0.25 + ph));
+        V3.set(X, p0[0] + rx * 1.1 + fwdX * (0.85 - ph), 0.0, p0[1] + rz * 1.1 + fwdZ * (0.85 - ph));
+        let ar = R.seg('cyl', MAT.furLight, A, B, 0.06, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; }
+        ar = R.segBox(MAT.steel, B, X, 0.05, false); if (ar) { ar.tint[0] = ar.tint[1] = ar.tint[2] = 1.2; }
+        V3.lerp(_en.a, B, X, 0.4);
+        ar = R.segBox(MAT.steel, B, _en.a, 0.075, false); if (ar) { ar.tint[0] = ar.tint[1] = ar.tint[2] = 1.0; }
+        for (const [P, r] of [[B, 0.12], [A, 0.08]]) {
+          ar = R.trs('cyl', MAT.porcelain, P[0], P[1], P[2], sy, 0, Math.PI / 2, r, 0.04, r, false); if (ar) { ar.tint[0] = 0.85; ar.tint[1] = 0.85; ar.tint[2] = 0.86; }
+          R.trs('cyl', MAT.rubber, P[0], P[1], P[2], sy, 0, Math.PI / 2, r * 0.3, 0.05, r * 0.3, false);
+        }
+        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.13, 0.11, 0.13, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
+      }
       // the ribbed neck rising from the first segment, with a shaggy mane round its base
       const hy = c.yaw + c.head, hp = belly ? -0.3 : 0;
       const headY = belly ? 0.75 : 1.3;
@@ -354,12 +378,6 @@ const Enemies = {
       if (it) { it.model.set(this.m); it.tint[0] = 1.08; it.tint[1] = 1.0; it.tint[2] = 0.9; }
       const L = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
       if (Sculpt.ready('cherub_ruff')) { const rp = L(0, -0.21, 0.01); const rf = R.push('cherub_ruff', MAT.porcelain); if (rf) M4.compose(rf.model, rp[0], rp[1], rp[2], hy, hp, 0, HS, HS, HS); }
-      // a glint deep in each heart-shaped eye
-      for (const sx of [-1, 1]) {
-        const gl = L(sx * 0.072, 0.045, -0.17);
-        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.012, 0.012, 0.012, false);
-        if (it) { it.emis[0] = 1.8; it.emis[1] = 1.6; it.emis[2] = 1.4; }
-      }
       if (c.split > 0.05) {
         V3.copy(_en.a, L(0, 0.19, -0.08)); V3.copy(_en.b, L(0, -0.06, -0.205));
         R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.006 + c.split * 0.01, false);

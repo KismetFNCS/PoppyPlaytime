@@ -8085,7 +8085,7 @@ const UI = {
       }
     }
     const tape = Player.interactTarget;
-    const prompt = Player.hidden ? '[E] LEAVE LOCKER' : Player.lockerTarget ? '[E] HIDE' : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : '';
+    const prompt = Player.hidden ? '[E] LEAVE LOCKER' : Player.lockerTarget ? '[E] HIDE' : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : '';
     if (H.prompt !== prompt) { H.prompt = prompt; E.hudPrompt.textContent = prompt; E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }
@@ -8690,6 +8690,7 @@ const Game = {
     Player.updateCamera(dt, Settings.values.reduceMotion ? 0.3 : 1);
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
+    if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
@@ -12364,7 +12365,7 @@ const SPEAKERS = {
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
-  CHERUB: { name: 'CHERUB CHEEKS', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   SERAPH: { name: 'SERAPHIM SAM  (PA)', color: '#ff3b2e', pitch: 60, wobble: 0.1 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
@@ -12377,7 +12378,7 @@ const VOICE_PROFILES = {
   USHER: { pitch: 0.82, rate: 0.9, volume: 0.85, want: 'm', age: 'old' },
   PIP: { pitch: 1.5, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SPOOLWRIGHT: { pitch: 0.55, rate: 0.84, volume: 1.0, want: 'm', age: 'old' },
-  CHERUB: { pitch: 1.6, rate: 0.82, volume: 0.5, want: 'f', age: 'young' },
+  CHERUB: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SERAPH: { pitch: 0.5, rate: 0.86, volume: 1.0, want: 'm', age: 'old' }
 };
 // the Epxirtype speaks in stolen voices, hopping between them mid-sentence
@@ -12422,7 +12423,8 @@ const Voices = {
   },
   enabled() { return this.ok && Settings.values.voices && !Game.muted && Settings.values.master > 0.01; },
   utter(text, speaker, whisper, jitter) {
-    const P = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
+    const P0 = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
+    const P = speaker === 'CHERUB' && /RUN/.test(text) ? { pitch: 0.2, rate: 0.55, volume: 1, want: P0.want } : P0;
     const u = new SpeechSynthesisUtterance(text);
     // a little natural variation from phrase to phrase instead of one flat contour
     u.pitch = clamp(P.pitch + jitter * 0.06, 0.1, 2); u.rate = clamp(P.rate * (whisper ? 0.85 : 1) * (1 + jitter * 0.03), 0.5, 1.6);
@@ -13756,35 +13758,43 @@ const SCULPTS = {
   // head (head centre at origin, facing -z): a pale, cracked mask of a face with two black HEART-shaped eye
   // holes, a huge black grin from cheek to cheek and a red tongue lolling out over the lower lip
   cherub_head: () => {
-    const M = -1, D = MAT.rubber, n = [
-      { t: 'ell', c: [0, 0, 0], r: [0.2, 0.21, 0.19], m: M, n: [0.002, 30] },
-      { t: 'ell', c: [0, -0.06, -0.06], r: [0.17, 0.13, 0.15], m: M, k: 0.05 },
+    // the vintage-poster jester mask (head centre at origin, facing -z): a pale, slightly flattened mask face
+    // with crisp painted features standing proud of it - glossy black heart eyes with white glints, a round red
+    // nose, a wide black grin with a row of square white teeth along the top and a red tongue lolling out
+    const M = -1, D = MAT.rubber, W = MAT.porcelain, n = [
+      { t: 'ell', c: [0, 0, 0.01], r: [0.2, 0.21, 0.19], m: M, n: [0.002, 30] },
+      { t: 'ell', c: [0, -0.02, -0.06], r: [0.185, 0.19, 0.13], m: M, k: 0.05 },
       { t: 'sph', c: [0, 0.2, 0.0], r: 0.022, op: 's', k: 0.008, sm: D },
-      // hairline cracks
-      { t: 'cap', a: [0.06, 0.19, -0.08], b: [0.13, 0.07, -0.15], r: 0.004, op: 's', sm: D, n: [0.003, 70] },
-      { t: 'cap', a: [-0.15, 0.11, -0.1], b: [-0.18, -0.04, -0.07], r: 0.004, op: 's', sm: D, n: [0.003, 70] }
+      { t: 'cap', a: [0.06, 0.19, -0.08], b: [0.13, 0.07, -0.15], r: 0.0035, op: 's', sm: D, n: [0.003, 70] }
     ];
-    // heart-shaped eye holes: two lobes over a point
+    const zf = (x, y) => -0.06 - 0.13 * Math.sqrt(Math.max(0.02, 1 - (x / 0.185) ** 2 - ((y + 0.02) / 0.19) ** 2));
+    // heart eyes: two lobes over a point, painted on just proud of the mask
     for (const sx of [-1, 1]) {
-      const ex = sx * 0.072;
-      n.push({ t: 'sph', c: [ex - 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
-      n.push({ t: 'sph', c: [ex + 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
-      n.push({ t: 'cap', a: [ex, 0.052, -0.188], b: [ex, -0.002, -0.19], r: 0.038, r2: 0.004, op: 's', k: 0.003, sm: D });
+      const ex = sx * 0.07, ey = 0.055;
+      n.push({ t: 'ell', c: [ex - 0.017, ey + 0.012, zf(ex - 0.017, ey) - 0.002], r: [0.024, 0.024, 0.012], m: D, k: 0.004 });
+      n.push({ t: 'ell', c: [ex + 0.017, ey + 0.012, zf(ex + 0.017, ey) - 0.002], r: [0.024, 0.024, 0.012], m: D, k: 0.004 });
+      n.push({ t: 'cap', a: [ex, ey + 0.006, zf(ex, ey) - 0.004], b: [ex, ey - 0.04, zf(ex, ey - 0.04) - 0.002], r: 0.03, r2: 0.004, m: D, k: 0.004 });
+      n.push({ t: 'sph', c: [ex - 0.02, ey + 0.02, zf(ex - 0.02, ey + 0.02) - 0.012], r: 0.008, m: W });
+      n.push({ t: 'sph', c: [ex + 0.008, ey - 0.006, zf(ex + 0.008, ey) - 0.01], r: 0.004, m: W });
     }
-    // the grin: a wide black crescent, deepest in the middle
-    const g = [[-0.13, -0.035], [-0.075, -0.095], [0, -0.115], [0.075, -0.095], [0.13, -0.035]];
-    for (let i = 0; i + 1 < g.length; i++) n.push({ t: 'cap', a: [g[i][0], g[i][1], -0.19], b: [g[i + 1][0], g[i + 1][1], -0.19], r: 0.03 - Math.abs(i - 1.5) * 0.006, op: 's', k: 0.008, sm: D });
-    // the tongue lolling out over the lower lip
-    n.push({ t: 'ell', c: [0.035, -0.135, -0.2], r: [0.036, 0.055, 0.016], rot: [0, 0, 0.25], m: MAT.lining, k: 0.01 });
-    n.push({ t: 'cap', a: [0.035, -0.11, -0.214], b: [0.045, -0.165, -0.212], r: 0.003, m: D });
-    // little red blush marks under the eyes
-    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.12, -0.01, -0.165], r: 0.012, m: MAT.lining, k: 0.004 });
-    // long shaggy fur flaps hanging down either side of the face, like a ragged jester's hood
+    // the round red nose
+    n.push({ t: 'sph', c: [0, -0.012, zf(0, -0.012) - 0.012], r: 0.026, m: MAT.lining, k: 0.004 });
+    // the grin: a wide black crescent painted on, a row of white teeth along the top
+    const g = t => { const x = -0.13 + t * 0.26; return [x, -0.05 - Math.sin(t * Math.PI) * 0.055]; };
+    for (let i = 0; i < 12; i++) {
+      const [x0, y0] = g(i / 12), [x1, y1] = g((i + 1) / 12), th = 0.012 + Math.sin((i + 0.5) / 12 * Math.PI) * 0.026;
+      n.push({ t: 'cap', a: [x0, y0 - th * 0.5, zf(x0, y0) - 0.003], b: [x1, y1 - th * 0.5, zf(x1, y1) - 0.003], r: th, m: D, k: 0.003 });
+      if (i > 1 && i < 10) n.push({ t: 'box', c: [(x0 + x1) / 2, (y0 + y1) / 2 - 0.006, zf(x0, y0) - 0.008], h: [0.009, 0.009, 0.004], rr: 0.002, m: W, k: 0.001 });
+    }
+    // the tongue lolling out of the corner, and red blush marks
+    n.push({ t: 'ell', c: [0.04, -0.128, zf(0.04, -0.12) - 0.012], r: [0.032, 0.048, 0.014], rot: [0, 0, 0.3], m: MAT.lining, k: 0.006 });
+    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.125, -0.008, zf(sx * 0.125, -0.008) - 0.004], r: 0.012, m: MAT.lining, k: 0.003 });
+    // long shaggy fur flaps hanging down either side of the mask
     for (const sx of [-1, 1]) {
-      n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.02], b: [sx * 0.24, -0.2, 0.0], r: 0.075, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
-      for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, -0.02 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, -0.02 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
+      n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.03], b: [sx * 0.24, -0.2, 0.02], r: 0.07, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
+      for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, 0.0 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, 0.0 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
     }
-    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 92);
+    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 104);
   },
   // the jester cap (sits on the head): a striped band and three floppy points - left, right and one curling up
   // the back - each striped red / yellow / blue / white and ending in a red bell-ball (the vintage-poster look)
@@ -15704,6 +15714,12 @@ const Enemies = {
         const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.03 * moving + (k === 0 ? 0.12 : 0) - k * 0.008;
         const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, 1, 1, 1) : null;
         if (it) { it.tint[0] = BEIGE[0]; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
+        // a row of steel spines down its back, raking backwards
+        for (const [dz, h] of [[-0.08, 0.26], [0.1, 0.2]]) {
+          V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2, p0[1] - Math.cos(sy) * dz);
+          V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
+          const sp = R.seg('cone', MAT.steel, A, B, 0.035, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
+        }
         // a coloured stripe round each segment, cycling red, yellow and blue like the poster
         V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
         V3.set(B, p0[0] + A[0] * 0.17, y + 0.02, p0[1] + A[2] * 0.17);
@@ -15723,6 +15739,24 @@ const Enemies = {
           const fr = R.trs('sphereLow', MAT.furLight, A[0], A[1] + 0.04, A[2], sy, 0, 0, 0.09, 0.07, 0.09, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
         }
       }
+      // its two ARMS, back on the front segment: out from the shoulders to big disc elbows held high, then long
+      // jagged blades down to the floor ahead of it (the concept sheet's stilts)
+      if (!belly) for (const sx of [-1, 1]) {
+        const p0 = segs[0], sy = Math.atan2(-(p0[0] - segs[1][0]), -(p0[1] - segs[1][1])), rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx;
+        const ph = Math.sin(t * 7 + (sx > 0 ? Math.PI : 0)) * 0.08 * moving;
+        V3.set(A, p0[0] + rx * 0.28, bodyY + 0.32, p0[1] + rz * 0.28);
+        V3.set(B, p0[0] + rx * 0.85 + fwdX * (0.25 + ph), bodyY + 0.95, p0[1] + rz * 0.85 + fwdZ * (0.25 + ph));
+        V3.set(X, p0[0] + rx * 1.1 + fwdX * (0.85 - ph), 0.0, p0[1] + rz * 1.1 + fwdZ * (0.85 - ph));
+        let ar = R.seg('cyl', MAT.furLight, A, B, 0.06, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; }
+        ar = R.segBox(MAT.steel, B, X, 0.05, false); if (ar) { ar.tint[0] = ar.tint[1] = ar.tint[2] = 1.2; }
+        V3.lerp(_en.a, B, X, 0.4);
+        ar = R.segBox(MAT.steel, B, _en.a, 0.075, false); if (ar) { ar.tint[0] = ar.tint[1] = ar.tint[2] = 1.0; }
+        for (const [P, r] of [[B, 0.12], [A, 0.08]]) {
+          ar = R.trs('cyl', MAT.porcelain, P[0], P[1], P[2], sy, 0, Math.PI / 2, r, 0.04, r, false); if (ar) { ar.tint[0] = 0.85; ar.tint[1] = 0.85; ar.tint[2] = 0.86; }
+          R.trs('cyl', MAT.rubber, P[0], P[1], P[2], sy, 0, Math.PI / 2, r * 0.3, 0.05, r * 0.3, false);
+        }
+        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.13, 0.11, 0.13, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
+      }
       // the ribbed neck rising from the first segment, with a shaggy mane round its base
       const hy = c.yaw + c.head, hp = belly ? -0.3 : 0;
       const headY = belly ? 0.75 : 1.3;
@@ -15739,12 +15773,6 @@ const Enemies = {
       if (it) { it.model.set(this.m); it.tint[0] = 1.08; it.tint[1] = 1.0; it.tint[2] = 0.9; }
       const L = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
       if (Sculpt.ready('cherub_ruff')) { const rp = L(0, -0.21, 0.01); const rf = R.push('cherub_ruff', MAT.porcelain); if (rf) M4.compose(rf.model, rp[0], rp[1], rp[2], hy, hp, 0, HS, HS, HS); }
-      // a glint deep in each heart-shaped eye
-      for (const sx of [-1, 1]) {
-        const gl = L(sx * 0.072, 0.045, -0.17);
-        it = R.trs('sphereLow', MAT.screen, gl[0], gl[1], gl[2], 0, 0, 0, 0.012, 0.012, 0.012, false);
-        if (it) { it.emis[0] = 1.8; it.emis[1] = 1.6; it.emis[2] = 1.4; }
-      }
       if (c.split > 0.05) {
         V3.copy(_en.a, L(0, 0.19, -0.08)); V3.copy(_en.b, L(0, -0.06, -0.205));
         R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.006 + c.split * 0.01, false);
@@ -19559,6 +19587,22 @@ const _a3 = { n1: V3.create(), n2: V3.create() };
 // =====================================================================================
 // how many Posie Gel pools (and wall runs) each floor gets
 const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12: 3, 14: 3, 15: 1, 16: 4, 17: 8 };
+// what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
+// that, it is broken: it only stutters and loops
+const CUTOUT_LINES = [
+  'Hiya, hiya, HIYA! I\'m Chuckles the Cherub! Press me again - it TICKLES! Hee-hee-hee!',
+  'Wanna hear a joke? What\'s a cherub\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!',
+  'Knock knock! Who\'s there? Cog. Cog who? Cog-ratulations, you found the factory floor! HONK HONK!',
+  'Do you like new friends? We LOVE new friends here. We love them so much, we keep them. Forever and ever.',
+  'The last friend pressed my button nine times. Then the lights went out. Then he went quiet. Hee... hee.',
+  'Why are you still here? Can\'t you hear it? It\'s coming down the vents. Every leg. Every blade.',
+  '(slow and low, crackling) ...RUN...'
+];
+const CUTOUT_BROKEN = [
+  '(crackling) Hiya, hi-hi-hi-hiya... I\'m Ch-Ch-Ch-Chuckles... R-RUN... hi-hi-hiya...',
+  '(static) ...press me again... it tick- tick- tick- ...RUN...',
+  '(a long electronic giggle that winds down like a dying toy)'
+];
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
@@ -19570,7 +19614,7 @@ const Dressing = {
     for (const [S, x, z, yaw] of [[1, 2.7, -2.1, Math.PI - 0.25], [2, 4.4, -26.4, Math.PI + 0.3]]) {
       const cx = x, cz = z, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       this.cutouts.push({ sector: S, x: cx, z: cz, yaw, lean: 0.06 });
-      Physics.addBox(cx - 0.45 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.45 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.45 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.45 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
+      Physics.addBox(cx - 0.65 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.65 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.65 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.65 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
     }
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
@@ -19756,10 +19800,43 @@ const Dressing = {
     c.fillStyle = 'rgba(40,34,30,0.25)'; for (let k = 0; k < 14; k++) c.fillRect(Math.random() * 128, Math.random() < 0.5 ? 0 : 174, 6 + Math.random() * 10, 2);
     c.fillStyle = 'rgba(220,210,190,0.1)'; c.fillRect(0, 0, 128, 176);
   },
+  // where the red button sits on a cutout's sign (canvas 300, 262 on the 384 x 512 board)
+  buttonPos(q, out) {
+    const W = 1.29, H = 1.72, xl = -(300 / 384 - 0.5) * W, yl = (0.5 - 262 / 512) * H;
+    const rx = Math.cos(q.yaw), rz = -Math.sin(q.yaw), fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw);
+    out[0] = q.x + rx * xl + fx * 0.02; out[1] = H / 2 + 0.01 + yl; out[2] = q.z + rz * xl + fz * 0.02;
+    return out;
+  },
+  // [E] on the PRESS HERE button: the next line - silly, then goofy, then wrong, then RUN... and then it breaks
+  updatePress(use, dt) {
+    this.pressTarget = null;
+    for (const q of this.cutouts) {
+      q.talkT = Math.max(0, (q.talkT || 0) - dt);
+      if (q.sector !== Streaming.current) continue;
+      this.buttonPos(q, _dr.c);
+      const d = V3.dist(_dr.c, Player.eyePos);
+      if (d > 2.4) continue;
+      V3.sub(_dr.a, _dr.c, Player.eyePos); V3.normalize(_dr.a, _dr.a);
+      if (V3.dot(_dr.a, Renderer.camFwd) < 0.75) continue;
+      this.pressTarget = q;
+    }
+    const q = this.pressTarget;
+    if (!q || !use || q.talkT > 0) return;
+    sfx('click', _dr.c); sfx('relay', _dr.c);
+    if (q.broken) {
+      Dialogue.say('CHERUB', CUTOUT_BROKEN[(q.step++) % CUTOUT_BROKEN.length]);
+      sfx('usherGlitch', _dr.c); Particles.burst(_dr.c, 12, 'spark'); q.talkT = 2.5;
+      return;
+    }
+    const step = q.step || 0;
+    Dialogue.say('CHERUB', CUTOUT_LINES[step]);
+    q.step = step + 1; q.talkT = 2.2 + CUTOUT_LINES[step].length * 0.04;
+    if (q.step >= CUTOUT_LINES.length) { q.broken = true; q.step = 0; sfx('overload', _dr.c); Particles.burst(_dr.c, 30, 'spark'); Lights.pulse(_dr.c, 1, 0.2, 0.1, 4, 3, 0.4, 0); }
+  },
   // the cutout's printed face: the full cherub in the poster's colours and ink style, with the white die-cut
   // border all round, on a transparent sheet (256 x 512)
   cutoutCanvas() {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 512;
     const c = cv.getContext('2d');
     const ink = 'rgb(20,18,18)', red = 'rgb(186,40,36)', yellow = 'rgb(222,192,64)', blue = 'rgb(110,150,196)', cream = 'rgb(232,222,200)', beige = 'rgb(212,186,150)', white = 'rgb(240,236,228)', steel = 'rgb(168,170,174)';
     const heart = (x, y, sz) => { c.beginPath(); c.moveTo(x, y + sz); c.bezierCurveTo(x - sz * 1.5, y - sz * 0.05, x - sz * 0.75, y - sz * 1.2, x, y - sz * 0.35); c.bezierCurveTo(x + sz * 0.75, y - sz * 1.2, x + sz * 1.5, y - sz * 0.05, x, y + sz); };
@@ -19801,21 +19878,34 @@ const Dressing = {
     c.fillStyle = 'rgb(210,70,70)'; c.beginPath(); c.arc(96, 120, 3.5, 0, 7); c.arc(160, 120, 3.5, 0, 7); c.fill();
     c.fillStyle = ink; c.beginPath(); c.moveTo(96, 126); c.bezierCurveTo(104, 158, 152, 158, 160, 126); c.bezierCurveTo(146, 138, 110, 138, 96, 126); c.fill();
     c.fillStyle = red; c.beginPath(); c.ellipse(112, 152, 11, 17, 0.4, 0, 7); c.fill(); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke(); c.beginPath(); c.moveTo(114, 142); c.lineTo(110, 164); c.stroke();
+    // the talking sign held out beside it: a rounded cream panel with a thumbs-up, PRESS HERE, an arrow, a big
+    // red button and a speaker grille
+    const panel = () => { c.beginPath(); c.moveTo(270, 170); c.lineTo(368, 170); c.quadraticCurveTo(378, 170, 378, 180); c.lineTo(378, 290); c.quadraticCurveTo(378, 300, 368, 300); c.lineTo(270, 300); c.quadraticCurveTo(260, 300, 260, 290); c.lineTo(260, 180); c.quadraticCurveTo(260, 170, 270, 170); c.closePath(); };
+    panel(); c.fillStyle = white; c.fill(); c.strokeStyle = white; c.lineWidth = 14; c.stroke();
+    panel(); c.fillStyle = 'rgb(236,214,150)'; c.fill(); c.strokeStyle = ink; c.lineWidth = 2.2; c.stroke();
+    c.beginPath(); c.moveTo(226, 214); c.lineTo(262, 214); c.lineTo(262, 226); c.lineTo(226, 226); c.closePath(); c.fillStyle = steel; c.fill(); c.strokeStyle = ink; c.lineWidth = 1.6; c.stroke();
+    c.fillStyle = beige; c.beginPath(); c.ellipse(344, 196, 14, 12, 0, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.ellipse(344, 180, 5, 10, 0.2, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = ink; c.font = 'bold 19px Impact, "Arial Black", sans-serif'; c.textAlign = 'left'; c.fillText('PRESS HERE', 266, 232);
+    c.strokeStyle = ink; c.lineWidth = 2.4; c.beginPath(); c.moveTo(332, 238); c.quadraticCurveTo(350, 246, 336, 258); c.stroke(); c.beginPath(); c.moveTo(336, 258); c.lineTo(334, 250); c.moveTo(336, 258); c.lineTo(343, 254); c.stroke();
+    c.beginPath(); c.arc(300, 262, 19, 0, 7); c.fillStyle = 'rgb(120,20,20)'; c.fill(); c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.arc(300, 262, 13, 0, 7); c.fillStyle = 'rgb(200,40,40)'; c.fill();
+    c.beginPath(); c.arc(352, 266, 13, 0, 7); c.fillStyle = 'rgb(200,196,186)'; c.fill(); c.stroke();
+    c.fillStyle = ink; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) if (i * i + j * j < 6) { c.beginPath(); c.arc(352 + i * 4, 266 + j * 4, 1.1, 0, 7); c.fill(); }
     // printed grain and scuffs, kept inside the print
     c.globalCompositeOperation = 'source-atop';
-    for (let k = 0; k < 5000; k++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(30,26,24,0.2)' : 'rgba(250,246,238,0.18)'; c.fillRect(Math.random() * 256, Math.random() * 512, 1, 1); }
-    c.fillStyle = 'rgba(120,96,70,0.18)'; for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 6 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 7); c.fill(); }
+    for (let k = 0; k < 7000; k++) { c.fillStyle = Math.random() < 0.5 ? 'rgba(30,26,24,0.2)' : 'rgba(250,246,238,0.18)'; c.fillRect(Math.random() * 384, Math.random() * 512, 1, 1); }
+    c.fillStyle = 'rgba(120,96,70,0.18)'; for (let k = 0; k < 10; k++) { c.beginPath(); c.ellipse(Math.random() * 384, Math.random() * 512, 6 + Math.random() * 14, 4 + Math.random() * 8, Math.random() * 3, 0, 7); c.fill(); }
     c.globalCompositeOperation = 'source-over';
     return cv;
   },
   // the cutout's back: the same silhouette in plain brown corrugated card with a stamped label
   cutoutBack(front) {
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 512;
+    const cv = document.createElement('canvas'); cv.width = 384; cv.height = 512;
     const c = cv.getContext('2d');
     c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-in';
-    c.fillStyle = 'rgb(150,112,72)'; c.fillRect(0, 0, 256, 512);
+    c.fillStyle = 'rgb(150,112,72)'; c.fillRect(0, 0, 384, 512);
     c.globalCompositeOperation = 'source-atop';
-    c.strokeStyle = 'rgba(90,64,40,0.35)'; c.lineWidth = 1; for (let y = 0; y < 512; y += 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(256, y); c.stroke(); }
+    c.strokeStyle = 'rgba(90,64,40,0.35)'; c.lineWidth = 1; for (let y = 0; y < 512; y += 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(384, y); c.stroke(); }
     c.fillStyle = 'rgba(60,40,24,0.7)'; c.font = 'bold 14px sans-serif'; c.textAlign = 'center'; c.fillText('MERRIWEATHER DISPLAY CO.', 128, 280); c.fillText('THIS SIDE TO WALL', 128, 300);
     c.fillStyle = 'rgba(70,50,30,0.25)'; for (let k = 0; k < 8; k++) { c.beginPath(); c.ellipse(Math.random() * 256, Math.random() * 512, 8 + Math.random() * 16, 5 + Math.random() * 10, Math.random() * 3, 0, 7); c.fill(); }
     return cv;
@@ -19866,18 +19956,22 @@ const Dressing = {
     }
     if (this.cutAssets) for (const q of this.cutouts) {
       if (!vis[q.sector]) continue;
-      const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), W = 0.86, H = 1.72;
+      const fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw), W = 1.29, H = 1.72;
       M4.compose(_dr.m, q.x, H / 2 + 0.01, q.z, q.yaw, q.lean, 0, W, H, 1);
       let it = AssetQueue.push(this.cutAssets[0], _dr.m, true); if (it) { it.tint[0] = 0.95; it.tint[1] = 0.92; it.tint[2] = 0.88; }
       M4.compose(_dr.m, q.x - fx * 0.008, H / 2 + 0.01, q.z - fz * 0.008, q.yaw, q.lean, 0, W, H, 1);
       it = AssetQueue.push(this.cutAssets[1], _dr.m, false); if (it) { it.tint[0] = 0.8; it.tint[1] = 0.78; it.tint[2] = 0.75; }
+      // the real red button on the sign: lit while it talks, dark once it has broken
+      this.buttonPos(q, _dr.c);
+      it = R.trs('cyl', MAT.lining, _dr.c[0], _dr.c[1], _dr.c[2], q.yaw, Math.PI / 2, 0, 0.034, 0.012, 0.034, false);
+      if (it) { const lit = q.broken ? 0.05 : q.talkT > 0 ? 1.2 + 0.6 * Math.sin(t * 20) : 0.35 + 0.25 * Math.sin(t * 3); it.emis[0] = 1.6 * lit; it.emis[1] = 0.08 * lit; it.emis[2] = 0.06 * lit; }
       // the folding easel strut behind it, and a crease of card where it bends
       V3.set(_dr.a, q.x - fx * 0.05, 1.0, q.z - fz * 0.05); V3.set(_dr.b, q.x - fx * 0.55, 0.02, q.z - fz * 0.55);
       it = R.segBox(MAT.wood, _dr.a, _dr.b, 0.05, false); if (it) { it.tint[0] = 1.1; it.tint[1] = 0.85; it.tint[2] = 0.6; }
     }
   }
 };
-const _dr = { m: M4.create(), a: V3.create(), b: V3.create() };
+const _dr = { m: M4.create(), a: V3.create(), b: V3.create(), c: V3.create() };
 
 // ===== module: 29_admin.js =====
 // =====================================================================================

@@ -752,7 +752,7 @@ const SPEAKERS = {
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
-  CHERUB: { name: 'CHERUB CHEEKS', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   SERAPH: { name: 'SERAPHIM SAM  (PA)', color: '#ff3b2e', pitch: 60, wobble: 0.1 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
@@ -765,7 +765,7 @@ const VOICE_PROFILES = {
   USHER: { pitch: 0.82, rate: 0.9, volume: 0.85, want: 'm', age: 'old' },
   PIP: { pitch: 1.5, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SPOOLWRIGHT: { pitch: 0.55, rate: 0.84, volume: 1.0, want: 'm', age: 'old' },
-  CHERUB: { pitch: 1.6, rate: 0.82, volume: 0.5, want: 'f', age: 'young' },
+  CHERUB: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SERAPH: { pitch: 0.5, rate: 0.86, volume: 1.0, want: 'm', age: 'old' }
 };
 // the Epxirtype speaks in stolen voices, hopping between them mid-sentence
@@ -810,7 +810,8 @@ const Voices = {
   },
   enabled() { return this.ok && Settings.values.voices && !Game.muted && Settings.values.master > 0.01; },
   utter(text, speaker, whisper, jitter) {
-    const P = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
+    const P0 = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
+    const P = speaker === 'CHERUB' && /RUN/.test(text) ? { pitch: 0.2, rate: 0.55, volume: 1, want: P0.want } : P0;
     const u = new SpeechSynthesisUtterance(text);
     // a little natural variation from phrase to phrase instead of one flat contour
     u.pitch = clamp(P.pitch + jitter * 0.06, 0.1, 2); u.rate = clamp(P.rate * (whisper ? 0.85 : 1) * (1 + jitter * 0.03), 0.5, 1.6);

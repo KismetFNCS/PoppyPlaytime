@@ -1069,35 +1069,43 @@ const SCULPTS = {
   // head (head centre at origin, facing -z): a pale, cracked mask of a face with two black HEART-shaped eye
   // holes, a huge black grin from cheek to cheek and a red tongue lolling out over the lower lip
   cherub_head: () => {
-    const M = -1, D = MAT.rubber, n = [
-      { t: 'ell', c: [0, 0, 0], r: [0.2, 0.21, 0.19], m: M, n: [0.002, 30] },
-      { t: 'ell', c: [0, -0.06, -0.06], r: [0.17, 0.13, 0.15], m: M, k: 0.05 },
+    // the vintage-poster jester mask (head centre at origin, facing -z): a pale, slightly flattened mask face
+    // with crisp painted features standing proud of it - glossy black heart eyes with white glints, a round red
+    // nose, a wide black grin with a row of square white teeth along the top and a red tongue lolling out
+    const M = -1, D = MAT.rubber, W = MAT.porcelain, n = [
+      { t: 'ell', c: [0, 0, 0.01], r: [0.2, 0.21, 0.19], m: M, n: [0.002, 30] },
+      { t: 'ell', c: [0, -0.02, -0.06], r: [0.185, 0.19, 0.13], m: M, k: 0.05 },
       { t: 'sph', c: [0, 0.2, 0.0], r: 0.022, op: 's', k: 0.008, sm: D },
-      // hairline cracks
-      { t: 'cap', a: [0.06, 0.19, -0.08], b: [0.13, 0.07, -0.15], r: 0.004, op: 's', sm: D, n: [0.003, 70] },
-      { t: 'cap', a: [-0.15, 0.11, -0.1], b: [-0.18, -0.04, -0.07], r: 0.004, op: 's', sm: D, n: [0.003, 70] }
+      { t: 'cap', a: [0.06, 0.19, -0.08], b: [0.13, 0.07, -0.15], r: 0.0035, op: 's', sm: D, n: [0.003, 70] }
     ];
-    // heart-shaped eye holes: two lobes over a point
+    const zf = (x, y) => -0.06 - 0.13 * Math.sqrt(Math.max(0.02, 1 - (x / 0.185) ** 2 - ((y + 0.02) / 0.19) ** 2));
+    // heart eyes: two lobes over a point, painted on just proud of the mask
     for (const sx of [-1, 1]) {
-      const ex = sx * 0.072;
-      n.push({ t: 'sph', c: [ex - 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
-      n.push({ t: 'sph', c: [ex + 0.021, 0.065, -0.182], r: 0.032, op: 's', k: 0.003, sm: D });
-      n.push({ t: 'cap', a: [ex, 0.052, -0.188], b: [ex, -0.002, -0.19], r: 0.038, r2: 0.004, op: 's', k: 0.003, sm: D });
+      const ex = sx * 0.07, ey = 0.055;
+      n.push({ t: 'ell', c: [ex - 0.017, ey + 0.012, zf(ex - 0.017, ey) - 0.002], r: [0.024, 0.024, 0.012], m: D, k: 0.004 });
+      n.push({ t: 'ell', c: [ex + 0.017, ey + 0.012, zf(ex + 0.017, ey) - 0.002], r: [0.024, 0.024, 0.012], m: D, k: 0.004 });
+      n.push({ t: 'cap', a: [ex, ey + 0.006, zf(ex, ey) - 0.004], b: [ex, ey - 0.04, zf(ex, ey - 0.04) - 0.002], r: 0.03, r2: 0.004, m: D, k: 0.004 });
+      n.push({ t: 'sph', c: [ex - 0.02, ey + 0.02, zf(ex - 0.02, ey + 0.02) - 0.012], r: 0.008, m: W });
+      n.push({ t: 'sph', c: [ex + 0.008, ey - 0.006, zf(ex + 0.008, ey) - 0.01], r: 0.004, m: W });
     }
-    // the grin: a wide black crescent, deepest in the middle
-    const g = [[-0.13, -0.035], [-0.075, -0.095], [0, -0.115], [0.075, -0.095], [0.13, -0.035]];
-    for (let i = 0; i + 1 < g.length; i++) n.push({ t: 'cap', a: [g[i][0], g[i][1], -0.19], b: [g[i + 1][0], g[i + 1][1], -0.19], r: 0.03 - Math.abs(i - 1.5) * 0.006, op: 's', k: 0.008, sm: D });
-    // the tongue lolling out over the lower lip
-    n.push({ t: 'ell', c: [0.035, -0.135, -0.2], r: [0.036, 0.055, 0.016], rot: [0, 0, 0.25], m: MAT.lining, k: 0.01 });
-    n.push({ t: 'cap', a: [0.035, -0.11, -0.214], b: [0.045, -0.165, -0.212], r: 0.003, m: D });
-    // little red blush marks under the eyes
-    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.12, -0.01, -0.165], r: 0.012, m: MAT.lining, k: 0.004 });
-    // long shaggy fur flaps hanging down either side of the face, like a ragged jester's hood
+    // the round red nose
+    n.push({ t: 'sph', c: [0, -0.012, zf(0, -0.012) - 0.012], r: 0.026, m: MAT.lining, k: 0.004 });
+    // the grin: a wide black crescent painted on, a row of white teeth along the top
+    const g = t => { const x = -0.13 + t * 0.26; return [x, -0.05 - Math.sin(t * Math.PI) * 0.055]; };
+    for (let i = 0; i < 12; i++) {
+      const [x0, y0] = g(i / 12), [x1, y1] = g((i + 1) / 12), th = 0.012 + Math.sin((i + 0.5) / 12 * Math.PI) * 0.026;
+      n.push({ t: 'cap', a: [x0, y0 - th * 0.5, zf(x0, y0) - 0.003], b: [x1, y1 - th * 0.5, zf(x1, y1) - 0.003], r: th, m: D, k: 0.003 });
+      if (i > 1 && i < 10) n.push({ t: 'box', c: [(x0 + x1) / 2, (y0 + y1) / 2 - 0.006, zf(x0, y0) - 0.008], h: [0.009, 0.009, 0.004], rr: 0.002, m: W, k: 0.001 });
+    }
+    // the tongue lolling out of the corner, and red blush marks
+    n.push({ t: 'ell', c: [0.04, -0.128, zf(0.04, -0.12) - 0.012], r: [0.032, 0.048, 0.014], rot: [0, 0, 0.3], m: MAT.lining, k: 0.006 });
+    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.125, -0.008, zf(sx * 0.125, -0.008) - 0.004], r: 0.012, m: MAT.lining, k: 0.003 });
+    // long shaggy fur flaps hanging down either side of the mask
     for (const sx of [-1, 1]) {
-      n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.02], b: [sx * 0.24, -0.2, 0.0], r: 0.075, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
-      for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, -0.02 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, -0.02 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
+      n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.03], b: [sx * 0.24, -0.2, 0.02], r: 0.07, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
+      for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, 0.0 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, 0.0 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
     }
-    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 92);
+    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 104);
   },
   // the jester cap (sits on the head): a striped band and three floppy points - left, right and one curling up
   // the back - each striped red / yellow / blue / white and ending in a red bell-ball (the vintage-poster look)
