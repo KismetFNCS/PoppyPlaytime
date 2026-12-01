@@ -491,7 +491,8 @@ async function runAll() {
 
     await breathe();
     // ---------------- tape pickup ----------------
-    T.setPlayerPose(9.2, 0, -1.6, 0, 0); T.aimAt(9.2, 1.3, -2.9); T.step(DT, 2);
+    { const tp0 = Level.tapes[0], M = Level.mountTv(tp0); T.setPlayerPose(tp0.pos[0] + M.nx * 1.7, 0, tp0.pos[2] + M.nz * 1.7, 0, 0); T.aimAt(tp0.pos[0], tp0.pos[1], tp0.pos[2]); T.step(DT, 2);
+      check('tape: its TV hangs on a wall, big, with the VCR and tape beside it', M.wall && M.sc >= 1.4 && Math.hypot(tp0.pos[0] - M.vcr[0], tp0.pos[2] - M.vcr[2]) < 0.05, JSON.stringify([M.wall, M.sc])); }
     check('tape: interact prompt appears', Player.interactTarget === Level.tapes[0], '');
     tap('KeyE');
     check('tape: E plays the found tape on the TV beside it', T.getState() === 'GAMEPLAY_ACTIVE' && Game.tv && VHS.tapeId === 1, T.getState());
@@ -867,8 +868,8 @@ async function runAll() {
       A3t.swarm = 5; for (let i = 0; i < 40 && T.getState() === 'GAMEPLAY_ACTIVE'; i++) T.step(DT, 1);
       check('act3: cherub bites hurt but do not kill you outright', T.getState() === 'GAMEPLAY_ACTIVE' && Player.health < hp0, Player.health.toFixed(0) + ' ' + T.getState());
       Game.invulnerable = true; Player.health = 100; }
-    check('act3: some of the cherubs are little ones with poppies on their heads', A3t.cherubs.some(c => c.baby) && A3t.cherubs.filter(c => c.baby).length <= 3, '');
-    { const c0 = A3t.cherubs.find(c => !c.dead); A3t.breakCherub(c0); check('act3: a smashed cherub stays broken', c0.dead, ''); }
+    check('act3: some of the rafter dolls are little ones with poppies on their heads', A3t.cherubs.some(c => c.baby) && A3t.cherubs.filter(c => c.baby).length <= 3, '');
+    { const c0 = A3t.cherubs.find(c => !c.dead); A3t.breakCherub(c0); check('act3: a smashed rafter doll stays broken', c0.dead, ''); }
     goA3(10);
     A3t.action('A_SPRINGCAGE');
     check('act3: closing the pad circuit lifts the bars and opens the way down', Level.doorById('D11').target === 1 && Game.stage === 11, '');
@@ -1110,13 +1111,14 @@ async function runAll() {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
     }
 
-    // ---------------- Cherub Cheeks and Seraphim Sam ----------------
+    // ---------------- Chuckles the Cherub and Seraphim Sam ----------------
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE); Enemies.disabled = false; Enemies.reset();
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
       Game.stage = 2; Monster.reset(); Player.health = 100; Cast.plush.hidden = true; Cast.plush.mode = 'WAIT';
       for (const tr of Level.triggers) if (tr.action === 'enterGallery') tr.fired = true;
-      const c = Enemies.cherubs.find(cc => cc.sector === 2);
+      check('cherub: there is only one (Chuckles)', Enemies.cherubs.length === 1, Enemies.cherubs.length);
+      const c = Enemies.cherubs[0]; Enemies.placeCherub(c, 3);
       const S = Enemies.seraph;
       // it sits facing the wall; the seraph prowls up in the rafters
       T.setPlayerPose(0, 0, -34, 0, 0); T.step(DT, 4);
@@ -1126,11 +1128,17 @@ async function runAll() {
       V3.set(S.pos, c.home[0] + 6, S.pos[1], c.home[2]); S.cool = 0;
       T.setPlayerPose(c.home[0] + 3.5, 0, c.home[2], 0, 0); T.step(DT, 2);
       check('cherub: within 5 m its head snaps 180 degrees and it sirens', c.state === 'ALERT' && Math.abs(Math.abs(c.head) - Math.PI) < 1.2 && T.getSfxLog().includes('cherubSiren'), c.state + ' ' + c.head.toFixed(2));
+      check('cherub: he ROARS when woken (deep voice, loud line)', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => q.speaker === 'CHERUB' && LOUD_LINE.test(q.text)) && VOICE_PROFILES.CHERUB.pitch < 0.5, '');
+      check('cherub: the old doll line is gone', !Dialogue.queue.some(q => /P-p-play/.test(q.text)), '');
       check('cherub: the siren brings Seraphim Sam down', S.state === 'DROP' || S.state === 'CHASE', S.state);
       T.step(DT, 140);
       check('cherub: it drags itself into a vent and never attacks', (c.state === 'FLEE' || c.state === 'GONE') && Player.health >= 100 - 1e-6 || S.state !== 'CHASE', c.state + ' hp ' + Player.health.toFixed(0));
       for (let i = 0; i < 200 && c.state !== 'GONE'; i++) T.step(DT, 1);
       check('cherub: gone into the vent', c.state === 'GONE', c.state);
+      { const keep = [c.lair, c.state, c.timer], pb = [Player.body.pos[0], Player.body.pos[2]];
+        c.timer = 31; T.setPlayerPose(0, 0, -20, 0, 0); Enemies.update(DT);
+        check('cherub: later he comes out of another lair', c.state === 'SIT' && c.lair !== 3, c.state + ' lair ' + c.lair);
+        Enemies.placeCherub(c, keep[0]); c.state = keep[1]; c.timer = keep[2]; T.setPlayerPose(pb[0], 0, pb[1], 0, 0); }
       // the chase: PA voice, strike damage, then it climbs back up
       Player.health = 100;
       S.state = 'CHASE'; S.pos[1] = 0; S.lostT = 0; S.lineT = 0; V3.set(S.pos, Player.body.pos[0] + 4, 0, Player.body.pos[2]); Dialogue.reset();

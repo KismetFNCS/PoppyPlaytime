@@ -131,10 +131,54 @@
   #fail .big, #win .big, #loading .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
   #win .big { color: var(--titleText); font-size: clamp(22px, 6vh, 70px); }
   #fail .small, #win .small, #loading .small { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); font-size: clamp(14px, 2.4vh, 26px); color: var(--hudText); letter-spacing: 0.1em; text-align: center; width: 90vw; }
-  #loading { background: var(--void); }
-  #loading .big { color: var(--titleText); font-size: clamp(20px, 5vh, 60px); }
-  #loading .barwrap { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); width: min(60vw, 520px); height: 8px; border: 1px solid var(--btnBorder); }
-  #loading .barwrap i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 120ms; }
+  /* ---- boot: studio logo, opening credits, title card (timeline: logo 0.4-4.6 s, cards every 3.6 s, title from 15.8 s) ---- */
+  #loading { background: rgb(0,0,0); overflow: hidden; }
+  #loading .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; pointer-events: none; }
+  #loading.play .card { animation: spCard 3.4s ease-in-out both; }
+  #loading.play #spLogo { animation: spLogo 4.4s ease-in-out 0.4s both; }
+  #loading.play #spFan { animation-delay: 5.0s; }
+  #loading.play #spCredits { animation-delay: 8.6s; }
+  #loading.play #spWarn { animation-delay: 12.2s; }
+  #loading.play #spTitle { animation: spTitle 1.6s ease-out 15.8s both; }
+  #loading.skip .card { animation: none !important; opacity: 0; }
+  #loading.skip #spTitle { opacity: 1; }
+  @keyframes spCard { 0% { opacity: 0; transform: translateY(1.2vh) scale(0.98); } 18%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.02); } }
+  @keyframes spLogo { 0% { opacity: 0; transform: scale(0.94); } 8% { opacity: 0.7; } 10% { opacity: 0.1; } 13% { opacity: 1; transform: scale(0.97); } 52% { transform: scale(1.0); } 85% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.05); } }
+  @keyframes spTitle { 0% { opacity: 0; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+  #loading .moth { width: min(50vw, 46vh); height: auto; overflow: visible; }
+  #loading .moth .w { fill: rgb(28,10,22); stroke: var(--danger); stroke-width: 2.2; stroke-linejoin: round; }
+  #loading .moth .body { fill: rgb(18,6,14); stroke: var(--danger); stroke-width: 2; }
+  #loading .moth .stripe { stroke: var(--accent); stroke-width: 2.4; fill: none; }
+  #loading .moth .ant path { fill: none; stroke: var(--danger); stroke-width: 2; stroke-linecap: round; }
+  #loading .moth .ring { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+  #loading .moth .pupil { fill: rgb(240,236,228); }
+  #loading .moth .glint { fill: rgb(0,0,0); }
+  #loading .moth .wing { transform-box: view-box; transform-origin: 100px 76px; }
+  #loading.play .moth .wl { animation: spFlapL 4.4s ease-in-out 0.4s both; }
+  #loading.play .moth .wr { animation: spFlapR 4.4s ease-in-out 0.4s both; }
+  @keyframes spFlapL { 0%, 20% { transform: rotate(-14deg) scaleX(0.55); } 34% { transform: none; } 42% { transform: scaleX(0.7); } 50%, 100% { transform: none; } }
+  @keyframes spFlapR { 0%, 20% { transform: rotate(14deg) scaleX(0.55); } 34% { transform: none; } 42% { transform: scaleX(0.7); } 50%, 100% { transform: none; } }
+  /* the eye-spots on its wings open late, like it has noticed you */
+  #loading .moth .spot { transform-box: fill-box; transform-origin: center; }
+  #loading.play .moth .spot .pupil, #loading.play .moth .spot .glint { animation: spBlink 4.4s steps(1) 0.4s both; }
+  @keyframes spBlink { 0%, 55% { opacity: 0; } 56%, 100% { opacity: 1; } }
+  #loading .word { margin-top: 1.6vh; font-family: Impact, 'Arial Black', sans-serif; font-style: italic; font-weight: 900; font-size: clamp(40px, 13vh, 150px); line-height: 0.9; letter-spacing: 0.04em; color: rgb(244,238,230);
+    text-shadow: 0.35vh 0 var(--chromaA), -0.35vh 0 var(--chromaB), 0 0.9vh 2.4vh rgba(0,0,0,0.9); transform: skewX(-6deg); }
+  #loading .sub { margin-top: 1.2vh; font-size: clamp(11px, 2vh, 20px); letter-spacing: 0.32em; color: var(--accent); }
+  #loading .h { font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(22px, 5vh, 54px); letter-spacing: 0.1em; color: rgb(244,238,230); margin: 1.2vh 0; }
+  #loading .p { font-size: clamp(13px, 2.3vh, 24px); line-height: 1.6; letter-spacing: 0.06em; color: rgb(196,188,184); max-width: 80vw; }
+  #loading .p.dim { color: rgb(150,120,128); font-size: clamp(11px, 1.9vh, 19px); }
+  #loading .k { margin-top: 2.6vh; font-size: clamp(11px, 1.8vh, 18px); letter-spacing: 0.4em; color: var(--accent); }
+  #loading .v { margin-top: 0.8vh; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(16px, 3.4vh, 36px); line-height: 1.25; letter-spacing: 0.08em; color: rgb(244,238,230); }
+  #loading .t { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(34px, 10vh, 120px); letter-spacing: 0.12em; color: rgb(244,238,230); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
+  #loading .ch { margin-top: 1.4vh; font-size: clamp(13px, 2.6vh, 28px); letter-spacing: 0.4em; color: var(--danger); }
+  #spSkip { position: absolute; left: 3vw; bottom: 3.4vh; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.32); }
+  #loading.skip #spSkip, #loading.ready #spSkip { display: none; }
+  #spLoad { position: absolute; right: 3vw; bottom: 3vh; display: flex; align-items: center; gap: 0.8vw; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.5); }
+  #spLoad .reel { width: 2.2vh; height: 2.2vh; border-radius: 50%; border: 0.35vh dashed var(--danger); animation: spSpin 1.6s linear infinite; }
+  @keyframes spSpin { to { transform: rotate(360deg); } }
+  #spLoad .barwrap { width: min(14vw, 160px); height: 3px; background: rgba(255,255,255,0.12); }
+  #spLoad .barwrap i { display: block; height: 100%; width: 0; background: var(--danger); transition: width 200ms; }
 
   /* ---------- VHS transmission ---------- */
   #vhs { background: var(--void); }
@@ -245,9 +289,48 @@
 <canvas id="game" tabindex="0" aria-label="Game view"></canvas>
 <div id="ui">
   <div id="loading" class="screen">
-    <div class="big">MERRIWEATHER WORKS</div>
-    <div class="small" id="loadMsg">Synthesizing assets...</div>
-    <div class="barwrap"><i id="loadBar"></i></div>
+    <!-- the boot sequence: a made-up studio's logo, the opening credits, then the title card while the game finishes
+         loading (it all plays in CSS, so it stays smooth while the main thread builds the factory) -->
+    <div class="card" id="spLogo">
+      <svg class="moth" viewBox="0 0 200 150" aria-hidden="true">
+        <g class="ant"><path d="M96 38 C90 22 80 14 70 15 C66 16 66 21 70 21"/><path d="M104 38 C110 22 120 14 130 15 C134 16 134 21 130 21"/></g>
+        <g class="wing wl">
+          <path class="w" d="M94 54 C72 22 34 14 18 34 C8 50 30 76 94 76 Z"/>
+          <path class="w" d="M94 80 C62 84 34 100 42 120 C52 138 84 118 96 94 Z"/>
+          <g class="spot"><circle class="ring" cx="50" cy="48" r="12"/><circle class="pupil" cx="50" cy="48" r="5.5"/><circle class="glint" cx="47.5" cy="45.5" r="1.8"/></g>
+          <circle class="ring" cx="60" cy="112" r="5"/>
+        </g>
+        <g class="wing wr">
+          <path class="w" d="M106 54 C128 22 166 14 182 34 C192 50 170 76 106 76 Z"/>
+          <path class="w" d="M106 80 C138 84 166 100 158 120 C148 138 116 118 104 94 Z"/>
+          <g class="spot"><circle class="ring" cx="150" cy="48" r="12"/><circle class="pupil" cx="150" cy="48" r="5.5"/><circle class="glint" cx="147.5" cy="45.5" r="1.8"/></g>
+          <circle class="ring" cx="140" cy="112" r="5"/>
+        </g>
+        <ellipse class="body" cx="100" cy="76" rx="7.5" ry="32"/><circle class="body" cx="100" cy="41" r="7.5"/>
+        <path class="stripe" d="M93 66 H107 M93 78 H107 M94 90 H106"/>
+      </svg>
+      <div class="word">MOTH</div>
+      <div class="sub">E N T E R T A I N M E N T</div>
+    </div>
+    <div class="card" id="spFan">
+      <div class="h">A FAN-MADE HORROR GAME</div>
+      <div class="p">Moth Entertainment is a made-up studio.<br>This game is not affiliated with any real company.</div>
+    </div>
+    <div class="card" id="spCredits">
+      <div class="k">CREATED BY</div><div class="v">THE MERRIWEATHER WORKS FAN TEAM</div>
+      <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHUCKLES THE CHERUB<br>AND THE EPXIRTYPE</div>
+    </div>
+    <div class="card" id="spWarn">
+      <div class="p">Every model, texture, sound and song is built live in your browser.</div>
+      <div class="h">HEADPHONES RECOMMENDED</div>
+      <div class="p dim">Contains horror, blood, loud noises and flashing lights.</div>
+    </div>
+    <div class="card" id="spTitle">
+      <div class="t">MERRIWEATHER WORKS</div>
+      <div class="ch">CHAPTER 6 : RESURRECTION</div>
+    </div>
+    <div id="spSkip">[ANY KEY] SKIP</div>
+    <div id="spLoad"><i class="reel"></i><span id="loadMsg">LOADING 0%</span><div class="barwrap"><i id="loadBar"></i></div></div>
   </div>
   <div id="menu" class="screen">
     <div class="chapter" id="menuChapter">CHAPTER 6</div>
@@ -3202,7 +3285,7 @@ const SECTOR_NAMES = ['INTAKE LIFT', 'RECLAMATION HALL', 'PRESSURE GALLERY', 'SP
 const Level = {
   sectors: [], doors: [], batches: [], builders: [], portals: [],
   pegs: [], sources: [], receptacles: [], levers: [], tapes: [], steam: [], vents: [], triggers: [], lockers: [],
-  lightEntities: [], fixtures: [], decor: [], breakables: [], namedPanels: {}, cages: [], ducts: [],
+  lightEntities: [], fixtures: [], decor: [], breakables: [], namedPanels: {}, cages: [], ducts: [], screens: [],
   spawn: { pos: V3.create(0, 0, 5.5), yaw: 0 },
   menuCam: { pos: V3.create(-1.1, 1.2, -79.6), yaw: -0.02, pitch: 0.12 },
   menuMonster: { pos: V3.create(0.9, 0, -84.6), yaw: 0 },
@@ -3212,7 +3295,7 @@ const Level = {
     this.sectors.length = 0; this.doors.length = 0; this.batches.length = 0; this.builders.length = 0; this.portals.length = 0;
     this.pegs.length = 0; this.sources.length = 0; this.receptacles.length = 0; this.levers.length = 0; this.tapes.length = 0;
     this.steam.length = 0; this.vents.length = 0; this.triggers.length = 0; this.lockers.length = 0; this.lightEntities.length = 0; this.fixtures.length = 0;
-    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.cages.length = 0; this.ducts.length = 0;
+    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.cages.length = 0; this.ducts.length = 0; this.screens.length = 0;
   },
   // a cracked panel blocking a gap: solid until a BELLOWS blast shatters it
   breakable(sector, x0, y0, z0, x1, y1, z1) {
@@ -3507,6 +3590,33 @@ const Level = {
     this.builders[sector].cylinder(0, 0, 0, 0.1, 0.75, 16, MAT.copper, m);
     this.solid(sector, x - 0.9, 1.1, z - 0.6, x + 0.9, 2.5, z + 0.6, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
   },
+  // an extra CRT (no tape): yaw = the way its screen faces; it shows static, or the tape playing in this room
+  screen(sector, x, y, z, yaw, sc) { this.screens.push({ sector, x, y, z, yaw, sc }); },
+  // a straight flight of stairs from (x0..x1) rising along z from za (bottom, floor y0) to zb (top, height y1);
+  // every riser stays under the step height
+  stairs(sector, x0, x1, za, zb, y0, y1, mat) {
+    const n = Math.ceil((y1 - y0) / 0.3), dz = (zb - za) / n;
+    for (let i = 0; i < n; i++) {
+      const z0 = za + dz * i, z1 = za + dz * (i + 1), top = y0 + (y1 - y0) * (i + 1) / n;
+      this.solid(sector, x0, 0, Math.min(z0, z1), x1, top, Math.max(z0, z1), mat || MAT.steel, SURFACE.METAL);
+      this.geom(sector, x0, top - 0.02, Math.min(z0, z1), x1, top + 0.005, Math.min(z0, z1) + 0.05, MAT.hazard);
+    }
+  },
+  // a guard rail along a walkway edge (solid, so you cannot walk off): posts, a top rail and a mid rail
+  rail(sector, x0, z0, x1, z1, y) {
+    this.solid(sector, x0 - 0.03, y, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+    this.geom(sector, x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.06, z1 + 0.03, MAT.hazard);
+    this.geom(sector, x0 - 0.02, y + 0.5, z0 - 0.02, x1 + 0.02, y + 0.54, z1 + 0.02, MAT.steel);
+    const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = along ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(len / 1.2));
+    for (let i = 0; i <= n; i++) { const t = i / n, px = along ? x0 + len * t : x0, pz = along ? z0 : z0 + len * t; this.geom(sector, px - 0.03, y, pz - 0.03, px + 0.03, y + 1.0, pz + 0.03, MAT.steel); }
+  },
+  // a grating catwalk deck with its under-frame
+  catwalk(sector, x0, z0, x1, z1, y) {
+    this.solid(sector, x0, y - 0.12, z0, x1, y, z1, MAT.grating, SURFACE.METAL);
+    this.geom(sector, x0, y - 0.24, z0, x0 + 0.08, y - 0.12, z1, MAT.steel); this.geom(sector, x1 - 0.08, y - 0.24, z0, x1, y - 0.12, z1, MAT.steel);
+    if (x1 - x0 < z1 - z0) for (let z = z0; z < z1; z += 1.5) this.geom(sector, x0, y - 0.24, z, x1, y - 0.12, z + 0.06, MAT.steel);
+    else for (let x = x0; x < x1; x += 1.5) this.geom(sector, x, y - 0.24, z0, x + 0.06, y - 0.12, z1, MAT.steel);
+  },
   shelf(sector, x0, z0, x1, z1, h) {
     for (let y = 0.6; y < h; y += 1.0) this.geom(sector, x0, y, z0, x1, y + 0.06, z1, MAT.rustIron);
     this.solid(sector, x0, 0, z0, x1, h, z1, MAT.rustIron, SURFACE.METAL, LAYER.WORLD_STATIC, true);
@@ -3711,7 +3821,41 @@ const Level = {
 
     this.finishBatches();
     Physics.buildBVH();
+    for (const t of this.tapes) this.mountTv(t);
     this.nav = NavGrid.build();
+  },
+  // every tape's TV is hooked onto the nearest wall on a heavy steel shelf-bracket, big enough to watch from
+  // across the room, with the VCR and the tape sitting right beside it on the same shelf. The tape's pickup
+  // point moves up onto the shelf with them.
+  mountTv(t) {
+    if (t.mount) return t.mount;
+    const o = _lv.p, d = _lv.d, hit = _lv.hit || (_lv.hit = { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null });
+    let best = null;
+    for (let k = 0; k < 4; k++) {
+      const yw = k * Math.PI / 2;
+      V3.set(o, t.pos[0], t.pos[1] + 0.9, t.pos[2]); V3.set(d, -Math.sin(yw), 0, -Math.cos(yw));
+      if (!Physics.raycast(o, d, 5, LAYER.WORLD_STATIC, hit) || hit.t < 0.3) continue;
+      const c = hit.collider; if (!c || c.max[1] - c.min[1] < 2.2 || c.max[1] < t.pos[1] + 2) continue;   // only real walls
+      if (!best || hit.t < best.dist) best = { dist: hit.t, wx: hit.point[0], wz: hit.point[2], nx: -d[0], nz: -d[2] };
+    }
+    // as high as the room allows (rabbit ears clear the ceiling), never below the old desk top
+    const SC = 1.45;
+    let ceil = this.ceilingAt(t.pos[0], t.pos[2]);
+    V3.set(o, t.pos[0], t.pos[1] + 0.5, t.pos[2]); V3.set(d, 0, 1, 0);
+    if (Physics.raycast(o, d, 12, LAYER.WORLD_STATIC, hit)) ceil = Math.min(ceil, hit.point[1]);
+    const m = { sc: SC, y: Math.max(t.pos[1] + 0.1, Math.min(t.pos[1] + 0.6, ceil - 0.05 - 1.16 * SC)), wall: !!best };
+    if (best) { m.nx = best.nx; m.nz = best.nz; m.wx = best.wx; m.wz = best.wz; }
+    else { m.nx = 0; m.nz = 1; m.wx = t.pos[0]; m.wz = t.pos[2] - 0.5; }
+    m.yaw = Math.atan2(-m.nx, -m.nz);
+    // local frame on the wall: right = (cos yaw, -sin yaw), out = n
+    const rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw);
+    m.tv = [m.wx + m.nx * (0.62 * SC + 0.06) + rx * 0.42, m.y, m.wz + m.nz * (0.62 * SC + 0.06) + rz * 0.42];
+    m.vcr = [m.wx + m.nx * 0.4 - rx * (0.5 * SC + 0.32), m.y, m.wz + m.nz * 0.4 - rz * (0.5 * SC + 0.32)];
+    m.depth = 1.0 * SC + 0.14; m.width = 1.0 * SC + 1.25;
+    V3.set(t.pos, m.vcr[0], m.y + 0.13, m.vcr[2]);
+    if (t.light) V3.set(t.light.pos, m.vcr[0] + m.nx * 0.5, m.y + 0.6, m.vcr[2] + m.nz * 0.5);
+    t.mount = m;
+    return m;
   },
 
   finishBatches() {
@@ -3842,7 +3986,7 @@ const NavGrid = {
     return n;
   }
 };
-const _lv = { p: V3.create() };
+const _lv = { p: V3.create(), d: V3.create(), hit: null };
 const NAV_DIRS = new Int8Array([1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1]);
 
 // ===== module: 08_grabpack.js =====
@@ -6552,6 +6696,18 @@ const SFX = {
       Audio.noise(t, 0.04, 0.1, 2500, 'bandpass', out); Audio.noise(t + dur, 0.04, 0.1, 2500, 'bandpass', out);
     } else if (who === 'MARIGOLD') {
       Audio.ring(t, [1760, 2637, 3520], 0.9, 0.035, out);
+    } else if (who === 'CHERUB') {
+      // Chuckles: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
+      // much louder when he roars
+      const g = spk.loud ? 0.16 : 0.045;
+      Audio.tone(t, 'sawtooth', 52, 41, dur, g * 0.45, out, 0.35);
+      Audio.tone(t, 'square', 31, 28, dur, g * 0.25, out, 0.35);
+      for (let k = 0; k < Math.floor(dur * 3); k++) Audio.noise(t + k * 0.33 + Math.random() * 0.12, 0.16 + Math.random() * 0.1, g, 520 + Math.random() * 380, 'bandpass', out, 1.4);
+      if (spk.loud) Audio.noise(t, Math.min(dur, 1.6), 0.18, 1800, 'bandpass', out, 0.8);
+    } else if (who === 'CUTOUT') {
+      // a cheap toy speaker: hiss and crackle
+      Audio.noise(t, dur, 0.022, 5200, 'highpass', out);
+      for (let k = 0; k < Math.floor(dur * 2); k++) Audio.noise(t + Math.random() * dur, 0.03, 0.08, 3000, 'bandpass', out, 2);
     }
   },
   // a heartbeat: lub-dub, two soft low thumps (non-spatial, it is your own)
@@ -6715,7 +6871,9 @@ const SFX = {
   },
   cherubShriek(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.8); Audio.tone(t, 'sawtooth', 1400, 2600, 0.3, 0.08, out); Audio.ring(t, [2300, 4100], 0.3, 0.06, out); },
   cherubBite(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.ring(t, [2800, 5200], 0.08, 0.2, out); Audio.noise(t, 0.06, 0.3, 1500, 'bandpass', out, 2); },
-  // Cherub Cheeks: a warped, backwards music box over a muffled mechanical whimper (through a tinny chest speaker)
+  // Chuckles' pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
+  watchTick(t, pos, tock) { const out = Audio.dest(pos, 'sfx', 2.5, 1.1); Audio.noise(t, 0.012, tock ? 0.16 : 0.22, tock ? 2400 : 4200, 'bandpass', out, 6); Audio.tone(t, 'sine', tock ? 1300 : 2100, tock ? 1200 : 1900, 0.025, 0.04, out); },
+  // the cherub's lullaby: a warped, backwards music box from deep inside his body
   musicBox(t, pos) {
     const out = Audio.dest(pos, 'sfx', 3, 0.9);
     const NOTES = [1318, 1175, 1047, 988, 1047, 880, 784];
@@ -7730,6 +7888,26 @@ const VHS = {
 
 // ---------- settings ----------
 const pct = v => Math.round(v * 100) + '%';
+// =====================================================================================
+// BOOT SPLASH: a made-up studio's logo ("Moth Entertainment"), the opening credits and the title card play
+// while the game builds in the background; any key or click skips to the title card. When both the
+// loading and the credits are done, it goes to the main menu. Automated test runs skip it entirely.
+// =====================================================================================
+const SPLASH_LEN = 17.6;
+const Splash = {
+  t0: -1, skipped: false,
+  auto() { return /[?&](test=1|nosplash)/.test(location.search) || (typeof navigator !== 'undefined' && navigator.webdriver); },
+  start() {
+    const el = document.getElementById('loading'); if (!el) return;
+    this.t0 = performance.now(); this.skipped = this.auto();
+    el.classList.add('play'); if (this.skipped) el.classList.add('skip');
+    const skip = () => { if (!this.skipped) { this.skipped = true; el.classList.add('skip'); } };
+    window.addEventListener('keydown', skip, { once: true }); window.addEventListener('pointerdown', skip, { once: true });
+  },
+  over() { return this.skipped || this.t0 < 0 || (performance.now() - this.t0) / 1000 > SPLASH_LEN; },
+  ready() { const el = document.getElementById('loading'); if (el) el.classList.add('ready'); }
+};
+
 const Settings = {
   values: Object.assign({}, SETTINGS_DEFAULT),
   binds: {}, capturing: null, tab: 'CONTROLS', row: 0, showBinds: false,
@@ -8050,7 +8228,8 @@ const UI = {
     if (b && !b.disabled) { sfx('uiClick'); Game.uiAction(b.getAttribute('data-act')); }
   },
   setObjective(text) { this.objective = text; this.objectiveTimer = 9; },
-  setLoading(frac, msg) { this.el.loadBar.style.width = Math.round(frac * 100) + '%'; if (msg) this.el.loadMsg.textContent = msg; },
+  // the boot loader's progress: a quiet percentage in the corner of the splash (the details go to the console)
+  setLoading(frac, msg) { const pc = Math.round(frac * 100); this.el.loadBar.style.width = pc + '%'; this.el.loadMsg.textContent = pc >= 100 ? 'READY' : 'LOADING ' + pc + '%'; this.loadDetail = msg || this.loadDetail; },
 
   // Change-driven HUD writes (no DOM writes when nothing changed)
   updateHud(dt) {
@@ -8228,7 +8407,7 @@ const CHECKPOINT_POSES = [
 
 let state = null;
 const HANDLERS = {
-  BOOT_LOADING: { enter() { UI.show('loading'); }, exit() { UI.hide('loading'); }, update(dt) { Loader.step(); } },
+  BOOT_LOADING: { enter() { UI.show('loading'); Splash.start(); }, exit() { UI.hide('loading'); }, update(dt) { Loader.step(); } },
   MAIN_MENU: {
     enter() { UI.show('menu'); Input.exitLock(); Monster.setMenuPose(); Game.menuTime = 0; Game.refreshContinue(); UI.setMenuPage(UI.menuBooted ? UI.menuPage : 'title'); UI.menuBooted = true; Renderer.post.fade = 0; },
     exit() { UI.hide('menu'); UI.hideMenuPages(); },
@@ -9218,44 +9397,57 @@ const Game = {
     if (!this.tvAsset && VHS.canvas && Gear.canvasQuad) { this.tvAsset = Gear.canvasQuad(VHS.canvas, 'tv-screen', 1.5, false); this.tvAsset.materials[0].rough = 0.2; }
     for (const tp of Level.tapes) {
       if (!vis[tp.sector]) continue;
-      // the set sits on the desk beside its VCR, its screen facing the open room (the direction with the most
-      // free space), so it never backs into a wall
-      if (tp.tvYaw === undefined) {
-        let best = -1e9, by = 0;
-        for (let k = 0; k < 4; k++) {
-          const yw = k * Math.PI / 2; V3.set(_g.d, -Math.sin(yw), 0, -Math.cos(yw)); V3.set(_g.p0, tp.pos[0], tp.pos[1] + 0.35, tp.pos[2]);
-          const dist = Physics.raycast(_g.p0, _g.d, 12, LAYER.WORLD_STATIC, GrabPack.hit) ? GrabPack.hit.t : 12;
-          // face out into the middle of the room (where you walk up from), never into a wall or along it
-          const S = Level.sectors[tp.sector], cx = S ? (S.min[0] + S.max[0]) / 2 - tp.pos[0] : 0, cz = S ? (S.min[2] + S.max[2]) / 2 - tp.pos[2] : 0, cl = Math.hypot(cx, cz) || 1;
-          const score = (dist < 1.3 ? -10 : Math.min(dist, 5)) + 4 * ((_g.d[0] * cx + _g.d[2] * cz) / cl);
-          if (score > best) { best = score; by = yw; }
-        }
-        tp.tvYaw = by;
+      // the set hangs on the wall on a heavy steel shelf-bracket; the VCR (and the tape, until you take it) sit
+      // right beside it on the same shelf
+      const M = Level.mountTv(tp), ty = M.yaw, SC = M.sc, nx = M.nx, nz = M.nz, rx = Math.cos(ty), rz = -Math.sin(ty), y = M.y;
+      // the shelf, its front lip, two diagonal braces and the plates bolted to the wall
+      const cx = M.wx + nx * M.depth / 2 + rx * 0.05, cz = M.wz + nz * M.depth / 2 + rz * 0.05;
+      R.trs('box', MAT.steel, cx, y - 0.03, cz, ty, 0, 0, M.width, 0.06, M.depth);
+      R.trs('box', MAT.hazard, cx + nx * M.depth / 2, y - 0.01, cz + nz * M.depth / 2, ty, 0, 0, M.width, 0.1, 0.03, false);
+      for (const sd of [-1, 1]) {
+        const ox = rx * sd * (M.width / 2 - 0.2), oz = rz * sd * (M.width / 2 - 0.2);
+        V3.set(_g.p0, M.wx + ox + nx * 0.04, y - 0.8, M.wz + oz + nz * 0.04); V3.set(_g.p1, M.wx + ox + nx * M.depth * 0.85, y - 0.07, M.wz + oz + nz * M.depth * 0.85);
+        R.segBox(MAT.steel, _g.p0, _g.p1, 0.06);
+        if (M.wall) R.trs('box', MAT.rustIron, M.wx + ox + nx * 0.015, y - 0.45, M.wz + oz + nz * 0.015, ty, 0, 0, 0.16, 0.9, 0.03, false);
+        else { V3.set(_g.p0, cx + ox, 0, cz + oz); V3.set(_g.p1, cx + ox, y - 0.06, cz + oz); R.seg('cyl', MAT.steel, _g.p0, _g.p1, 0.05); }
       }
-      const ty = tp.tvYaw, cy = Math.cos(ty), syw = Math.sin(ty);
-      const top = tp.pos[1] - 0.05, sc = 0.6;
-      // local (lx right, lz back) -> world; the TV on the right half of the desk, the VCR and tape on the left
-      const lw = (lx, lz, o) => { o[0] = tp.pos[0] + lx * cy + lz * syw; o[2] = tp.pos[2] - lx * syw + lz * cy; return o; };
-      lw(0.36, 0.08, _g.p1); const x = _g.p1[0], z = _g.p1[2];
-      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, x, top, z, ty, 0, 0, sc, sc, sc); if (tv) { tv.tint[0] = 0.8; tv.tint[1] = 0.68; tv.tint[2] = 0.55; } }
-      else R.trs('box', MAT.wood, x, top + 0.4 * sc, z, ty, 0, 0, 0.84 * sc, 0.68 * sc, 0.6 * sc);
+      const x = M.tv[0], z = M.tv[2];
+      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, x, y, z, ty, 0, 0, SC, SC, SC); if (tv) { tv.tint[0] = 0.8; tv.tint[1] = 0.68; tv.tint[2] = 0.55; } }
+      else R.trs('box', MAT.wood, x, y + 0.4 * SC, z, ty, 0, 0, 0.84 * SC, 0.68 * SC, 0.6 * SC);
       const playing = this.tv && this.tv.tp === tp;
-      lw(0.36 - 0.07 * sc, 0.08 - 0.3 * sc, _g.p2);
+      _g.p2[0] = x - rx * 0.07 * SC + nx * 0.3 * SC; _g.p2[2] = z - rz * 0.07 * SC + nz * 0.3 * SC;
       if (playing && this.tvAsset) {
-        M4.compose(_g.m, _g.p2[0], top + 0.41 * sc, _g.p2[2], ty, 0, 0, 0.5 * sc, 0.44 * sc, 1);
+        M4.compose(_g.m, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 1);
         const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
       } else {
-        const sc2 = R.trs('box', MAT.screen, _g.p2[0], top + 0.41 * sc, _g.p2[2], ty, 0, 0, 0.5 * sc, 0.44 * sc, 0.01, false);
+        const sc2 = R.trs('box', MAT.screen, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 0.01, false);
         if (sc2) { const n = 0.12 + 0.08 * noise1(t * 40 + x); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
       }
-      const tsy = top;
-      lw(-0.4, 0.05, _g.p0); const vx = _g.p0[0], vz = _g.p0[2];
-      if (Sculpt.ready('vcr')) { const v = R.trs('vcr', MAT.rubber, vx, tsy, vz, ty, 0, 0, 1, 1, 1); if (v) { v.tint[0] = v.tint[1] = v.tint[2] = 1.6; } }
+      const vx = M.vcr[0], vz = M.vcr[2], tsy = y;
+      if (Sculpt.ready('vcr')) { const v = R.trs('vcr', MAT.rubber, vx, tsy, vz, ty, 0, 0, 1.15, 1.15, 1.15); if (v) { v.tint[0] = v.tint[1] = v.tint[2] = 1.6; } }
       // the VCR's clock blinks 12:00 (green while a tape plays)
-      lw(-0.4 + 0.14, 0.05 - 0.17, _g.p0);
-      const led = R.trs('box', MAT.screen, _g.p0[0], tsy + 0.064, _g.p0[2], ty, 0, 0, 0.1, 0.026, 0.004, false);
+      const lx = vx + rx * 0.16 + nx * 0.2, lz = vz + rz * 0.16 + nz * 0.2;
+      const led = R.trs('box', MAT.screen, lx, tsy + 0.074, lz, ty, 0, 0, 0.11, 0.03, 0.004, false);
       if (led) { const on = playing ? 1 : (Math.sin(t * 4) > 0 ? 1 : 0.1); if (playing) { led.emis[1] = 1.8 * on; led.emis[0] = 0.2; } else { led.emis[0] = 1.8 * on; led.emis[1] = 0.25 * on; } }
-      tp.vcr = tp.vcr || V3.create(); V3.set(tp.vcr, vx, tsy, vz);
+      // the cable from the VCR to the back of the set, sagging over the shelf
+      V3.set(_g.p0, vx + rx * 0.2 - nx * 0.15, tsy + 0.05, vz + rz * 0.2 - nz * 0.15); V3.set(_g.p1, (vx + x) / 2 - nx * 0.25, tsy + 0.02, (vz + z) / 2 - nz * 0.25);
+      R.seg('cylLow', MAT.cable, _g.p0, _g.p1, 0.012, false);
+      V3.set(_g.p0, x - rx * 0.4 * SC - nx * 0.3 * SC, tsy + 0.3, z - rz * 0.4 * SC - nz * 0.3 * SC); R.seg('cylLow', MAT.cable, _g.p1, _g.p0, 0.012, false);
+      tp.vcr = tp.vcr || V3.create(); V3.set(tp.vcr, vx, tsy + 0.015, vz); tp.tvYaw = ty;
+    }
+    // the extra monitors (the records office rack): static, or the same tape when one plays in their room
+    for (const S of Level.screens) {
+      if (!vis[S.sector]) continue;
+      const cy = Math.cos(S.yaw), syw = Math.sin(S.yaw), fx = -syw, fz = -cy;
+      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, S.x, S.y, S.z, S.yaw, 0, 0, S.sc, S.sc, S.sc); if (tv) { tv.tint[0] = 0.62; tv.tint[1] = 0.6; tv.tint[2] = 0.58; } }
+      const px = S.x - cy * 0.07 * S.sc + fx * 0.3 * S.sc, pz = S.z + syw * 0.07 * S.sc + fz * 0.3 * S.sc;
+      if (this.tv && this.tv.tp.sector === S.sector && this.tvAsset) {
+        M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1);
+        const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
+      } else {
+        const sc2 = R.trs('box', MAT.screen, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 0.01, false);
+        if (sc2) { const n = 0.12 + 0.1 * noise1(t * 37 + S.z * 3); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
+      }
     }
     for (const tp of Level.tapes) {
       if (!vis[tp.sector] || tp.collected) continue;
@@ -9574,6 +9766,8 @@ const Loader = {
   phase: 0, layer: 0, done: false,
   step() {
     try {
+      // loaded: wait for the opening credits to finish (or be skipped), then the main menu
+      if (this.phase === 4) { if (Splash.over()) setState(STATE.MAIN_MENU); return; }
       if (this.phase === 0) { UI.setLoading(0.03, 'Building factory geometry...'); Level.build(); this.phase = 1; return; }
       if (this.phase === 1) {
         if (!Renderer.albedoData) Renderer.allocMaterialData();
@@ -9606,7 +9800,8 @@ const Loader = {
         Admin.init();
         this.done = true;
         this.phase = 4;
-        setState(STATE.MAIN_MENU);
+        Splash.ready();
+        if (Splash.over()) setState(STATE.MAIN_MENU);
         window.__TEST__.ready = true;
         Assets.loadStartup();
         if (/[?&]test=1/.test(location.search)) runAll();
@@ -10109,7 +10304,8 @@ async function runAll() {
 
     await breathe();
     // ---------------- tape pickup ----------------
-    T.setPlayerPose(9.2, 0, -1.6, 0, 0); T.aimAt(9.2, 1.3, -2.9); T.step(DT, 2);
+    { const tp0 = Level.tapes[0], M = Level.mountTv(tp0); T.setPlayerPose(tp0.pos[0] + M.nx * 1.7, 0, tp0.pos[2] + M.nz * 1.7, 0, 0); T.aimAt(tp0.pos[0], tp0.pos[1], tp0.pos[2]); T.step(DT, 2);
+      check('tape: its TV hangs on a wall, big, with the VCR and tape beside it', M.wall && M.sc >= 1.4 && Math.hypot(tp0.pos[0] - M.vcr[0], tp0.pos[2] - M.vcr[2]) < 0.05, JSON.stringify([M.wall, M.sc])); }
     check('tape: interact prompt appears', Player.interactTarget === Level.tapes[0], '');
     tap('KeyE');
     check('tape: E plays the found tape on the TV beside it', T.getState() === 'GAMEPLAY_ACTIVE' && Game.tv && VHS.tapeId === 1, T.getState());
@@ -10485,8 +10681,8 @@ async function runAll() {
       A3t.swarm = 5; for (let i = 0; i < 40 && T.getState() === 'GAMEPLAY_ACTIVE'; i++) T.step(DT, 1);
       check('act3: cherub bites hurt but do not kill you outright', T.getState() === 'GAMEPLAY_ACTIVE' && Player.health < hp0, Player.health.toFixed(0) + ' ' + T.getState());
       Game.invulnerable = true; Player.health = 100; }
-    check('act3: some of the cherubs are little ones with poppies on their heads', A3t.cherubs.some(c => c.baby) && A3t.cherubs.filter(c => c.baby).length <= 3, '');
-    { const c0 = A3t.cherubs.find(c => !c.dead); A3t.breakCherub(c0); check('act3: a smashed cherub stays broken', c0.dead, ''); }
+    check('act3: some of the rafter dolls are little ones with poppies on their heads', A3t.cherubs.some(c => c.baby) && A3t.cherubs.filter(c => c.baby).length <= 3, '');
+    { const c0 = A3t.cherubs.find(c => !c.dead); A3t.breakCherub(c0); check('act3: a smashed rafter doll stays broken', c0.dead, ''); }
     goA3(10);
     A3t.action('A_SPRINGCAGE');
     check('act3: closing the pad circuit lifts the bars and opens the way down', Level.doorById('D11').target === 1 && Game.stage === 11, '');
@@ -10728,13 +10924,14 @@ async function runAll() {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
     }
 
-    // ---------------- Cherub Cheeks and Seraphim Sam ----------------
+    // ---------------- Chuckles the Cherub and Seraphim Sam ----------------
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE); Enemies.disabled = false; Enemies.reset();
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
       Game.stage = 2; Monster.reset(); Player.health = 100; Cast.plush.hidden = true; Cast.plush.mode = 'WAIT';
       for (const tr of Level.triggers) if (tr.action === 'enterGallery') tr.fired = true;
-      const c = Enemies.cherubs.find(cc => cc.sector === 2);
+      check('cherub: there is only one (Chuckles)', Enemies.cherubs.length === 1, Enemies.cherubs.length);
+      const c = Enemies.cherubs[0]; Enemies.placeCherub(c, 3);
       const S = Enemies.seraph;
       // it sits facing the wall; the seraph prowls up in the rafters
       T.setPlayerPose(0, 0, -34, 0, 0); T.step(DT, 4);
@@ -10744,11 +10941,17 @@ async function runAll() {
       V3.set(S.pos, c.home[0] + 6, S.pos[1], c.home[2]); S.cool = 0;
       T.setPlayerPose(c.home[0] + 3.5, 0, c.home[2], 0, 0); T.step(DT, 2);
       check('cherub: within 5 m its head snaps 180 degrees and it sirens', c.state === 'ALERT' && Math.abs(Math.abs(c.head) - Math.PI) < 1.2 && T.getSfxLog().includes('cherubSiren'), c.state + ' ' + c.head.toFixed(2));
+      check('cherub: he ROARS when woken (deep voice, loud line)', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => q.speaker === 'CHERUB' && LOUD_LINE.test(q.text)) && VOICE_PROFILES.CHERUB.pitch < 0.5, '');
+      check('cherub: the old doll line is gone', !Dialogue.queue.some(q => /P-p-play/.test(q.text)), '');
       check('cherub: the siren brings Seraphim Sam down', S.state === 'DROP' || S.state === 'CHASE', S.state);
       T.step(DT, 140);
       check('cherub: it drags itself into a vent and never attacks', (c.state === 'FLEE' || c.state === 'GONE') && Player.health >= 100 - 1e-6 || S.state !== 'CHASE', c.state + ' hp ' + Player.health.toFixed(0));
       for (let i = 0; i < 200 && c.state !== 'GONE'; i++) T.step(DT, 1);
       check('cherub: gone into the vent', c.state === 'GONE', c.state);
+      { const keep = [c.lair, c.state, c.timer], pb = [Player.body.pos[0], Player.body.pos[2]];
+        c.timer = 31; T.setPlayerPose(0, 0, -20, 0, 0); Enemies.update(DT);
+        check('cherub: later he comes out of another lair', c.state === 'SIT' && c.lair !== 3, c.state + ' lair ' + c.lair);
+        Enemies.placeCherub(c, keep[0]); c.state = keep[1]; c.timer = keep[2]; T.setPlayerPose(pb[0], 0, pb[1], 0, 0); }
       // the chase: PA voice, strike damage, then it climbs back up
       Player.health = 100;
       S.state = 'CHASE'; S.pos[1] = 0; S.lostT = 0; S.lineT = 0; V3.set(S.pos, Player.body.pos[0] + 4, 0, Player.body.pos[2]); Dialogue.reset();
@@ -12365,7 +12568,8 @@ const SPEAKERS = {
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
-  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
+  CUTOUT: { name: 'CHUCKLES THE CHERUB  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   SERAPH: { name: 'SERAPHIM SAM  (PA)', color: '#ff3b2e', pitch: 60, wobble: 0.1 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
@@ -12378,9 +12582,14 @@ const VOICE_PROFILES = {
   USHER: { pitch: 0.82, rate: 0.9, volume: 0.85, want: 'm', age: 'old' },
   PIP: { pitch: 1.5, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SPOOLWRIGHT: { pitch: 0.55, rate: 0.84, volume: 1.0, want: 'm', age: 'old' },
-  CHERUB: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
+  // Chuckles himself: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
+  CHERUB: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
+  // the cheery toy recording on the PRESS HERE cutout
+  CUTOUT: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SERAPH: { pitch: 0.5, rate: 0.86, volume: 1.0, want: 'm', age: 'old' }
 };
+// a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
+const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
 // the Epxirtype speaks in stolen voices, hopping between them mid-sentence
 const MIMIC_CAST = ['MARIGOLD', 'THIMBLE', 'USHER', 'PIP', 'SPOOLWRIGHT', 'CHERUB'];
 const VOICE_MALE = /david|mark|guy|ryan|christopher|eric|daniel|george|brian|andrew|davis|tony|fred|alex|tom|james|william|liam|oliver|thomas|arthur|male|man\b/i;
@@ -12422,9 +12631,10 @@ const Voices = {
     return best;
   },
   enabled() { return this.ok && Settings.values.voices && !Game.muted && Settings.values.master > 0.01; },
-  utter(text, speaker, whisper, jitter) {
+  utter(text, speaker, whisper, jitter, loud) {
     const P0 = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
-    const P = speaker === 'CHERUB' && /RUN/.test(text) ? { pitch: 0.2, rate: 0.55, volume: 1, want: P0.want } : P0;
+    // a roared line: same voice, a touch higher and faster, at full volume
+    const P = loud ? { pitch: P0.pitch + 0.15, rate: P0.rate * 1.15, volume: 1, want: P0.want } : P0;
     const u = new SpeechSynthesisUtterance(text);
     // a little natural variation from phrase to phrase instead of one flat contour
     u.pitch = clamp(P.pitch + jitter * 0.06, 0.1, 2); u.rate = clamp(P.rate * (whisper ? 0.85 : 1) * (1 + jitter * 0.03), 0.5, 1.6);
@@ -12434,7 +12644,7 @@ const Voices = {
   },
   speak(speaker, text) {
     if (!this.enabled()) return;
-    const whisper = /^\(whisper/i.test(text);
+    const whisper = /^\(whisper/i.test(text), loud = LOUD_LINE.test(text);
     // stage directions in brackets are not read; dashes become pauses; ellipses stay as hesitations
     const clean = text.replace(/\([^)]*\)/g, '').replace(/\s-\s|--/g, ', ').replace(/\s+/g, ' ').trim();
     if (!clean) return;
@@ -12452,7 +12662,7 @@ const Voices = {
           const u = this.utter(t, who, whisper, Math.sin(i * 2.7) * 1.5);
           u.onstart = () => { if (typeof sfx === 'function') sfx('usherGlitch'); };
           speechSynthesis.speak(u);
-        } else speechSynthesis.speak(this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length)));
+        } else speechSynthesis.speak(this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length), loud));
       }
       this.startedAt = performance.now();
     } catch (e) { /* speech unavailable */ }
@@ -12487,7 +12697,7 @@ const Dialogue = {
   update(dt) {
     if (!this.current && this.queue.length) {
       this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0; Voices.speak(this.current.speaker, this.current.text);
-      sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055 });
+      sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055, loud: LOUD_LINE.test(this.current.text) });
     }
     const c = this.current;
     if (c) {
@@ -13843,6 +14053,40 @@ const SCULPTS = {
     for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
     return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
   },
+  // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
+  // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines
+  cherub_glove: () => {
+    const W = -1, K = MAT.rubber, n = [
+      { t: 'cyl', c: [0, 0, 0.035], r: 0.082, h: 0.03, rr: 0.022, rot: [0, Math.PI / 2, 0], m: W, n: [0.003, 50] },
+      { t: 'tor', c: [0, 0, 0.005], R: 0.07, r: 0.022, rot: [0, Math.PI / 2, 0], m: W, k: 0.01 },
+      { t: 'cap', a: [0, 0, 0.07], b: [0, 0, -0.03], r: 0.052, m: W, k: 0.02 },
+      { t: 'ell', c: [0, -0.005, -0.1], r: [0.088, 0.05, 0.088], m: W, k: 0.03, n: [0.003, 50] }
+    ];
+    for (const x of [-0.032, 0, 0.032]) n.push({ t: 'cap', a: [x, 0.047, -0.06], b: [x, 0.046, -0.135], r: 0.0065, m: K, k: 0.002 });
+    // four fat fingers, each in two curled sections
+    [[-0.052, 0.029, 1], [-0.018, 0.03, 1.08], [0.018, 0.029, 1.02], [0.052, 0.025, 0.88]].forEach(([x, r, l]) => {
+      n.push({ t: 'cap', a: [x, 0.0, -0.165], b: [x * 1.05, -0.035, -0.165 - 0.075 * l], r, m: W, k: 0.016 });
+      n.push({ t: 'cap', a: [x * 1.05, -0.035, -0.165 - 0.075 * l], b: [x * 1.05, -0.1, -0.2 - 0.04 * l], r: r * 0.95, m: W, k: 0.012 });
+    });
+    n.push({ t: 'cap', a: [-0.07, -0.01, -0.07], b: [-0.115, -0.035, -0.15], r: 0.031, m: W, k: 0.02 });
+    n.push({ t: 'cap', a: [-0.115, -0.035, -0.15], b: [-0.085, -0.075, -0.19], r: 0.028, m: W, k: 0.012 });
+    return SDF.mesh(n, [-0.17, -0.16, -0.32], [0.13, 0.11, 0.1], 64);
+  },
+  // the rafter dolls of the Choir: little cracked porcelain baby-doll heads with hollow black eyes and an O mouth
+  doll_head: () => {
+    const P = -1, D = MAT.rubber, n = [
+      { t: 'sph', c: [0, 0, 0], r: 0.17, m: P, n: [0.002, 40] },
+      { t: 'ell', c: [0, -0.06, -0.08], r: [0.13, 0.1, 0.1], m: P, k: 0.05 },
+      { t: 'ell', c: [0, 0.1, 0.02], r: [0.12, 0.06, 0.12], m: MAT.hairDark, k: 0.02, n: [0.01, 30] },
+      { t: 'sph', c: [-0.06, 0.01, -0.155], r: 0.036, op: 's', k: 0.01, sm: D },
+      { t: 'sph', c: [0.06, 0.01, -0.155], r: 0.036, op: 's', k: 0.01, sm: D },
+      { t: 'tor', c: [0, -0.085, -0.165], R: 0.022, r: 0.009, rot: [0, Math.PI / 2, 0], m: P, k: 0.006 },
+      { t: 'sph', c: [0, -0.085, -0.17], r: 0.017, op: 's', sm: D },
+      { t: 'cap', a: [0.03, 0.16, -0.08], b: [0.07, 0.04, -0.15], r: 0.004, op: 's', sm: D, n: [0.003, 80] },
+      { t: 'cap', a: [-0.12, -0.02, -0.1], b: [-0.08, -0.12, -0.12], r: 0.004, op: 's', sm: D, n: [0.003, 80] }
+    ];
+    return SDF.mesh(n, [-0.22, -0.22, -0.24], [0.22, 0.22, 0.22], 52);
+  },
   // SERAPHIM SAM ----------------------------------------------------------------------------------------
   // cracked porcelain angel face in a dark hood (head origin, facing -z), dark tear streaks
   seraph_face: () => {
@@ -15066,7 +15310,7 @@ const COMPANION_LINES = {
   idle: ['Anything back there? Same as always, I bet - rust, lint and old memos nobody read. We should move.'],
   bump: ['Whoa - easy! You okay? That one sounded like it hurt.', 'Careful! The floors in here bite back.'],
   seraph: ['It\'s coming down! Run - find a locker!'],
-  cherubs: ['Shh... stay away from the dolls. If one of them screams, the thing up in the rafters comes down.'],
+  cherubs: ['Shh... hear that ticking? That\'s Chuckles. Don\'t wake him - if he roars, the thing up in the rafters comes down.'],
   threat: ['Shh! Do you hear that scraping up in the rafters? It\'s tracking the sound of your cables!',
     'Hide in a locker - quickly! I\'ll slip into the vents!'],
   safe: ['...Is it gone? Phew. My stuffing nearly jumped out of my seams.'],
@@ -15117,7 +15361,7 @@ const AREA_LINES = {
     ['THIMBLE', 'Funny how papers never stopped anything down here.'],
     ['SPOOLWRIGHT', '(from the cradle) There they are. My old co-workers. Did you miss the smell of the line?']],
   12: [['MARIGOLD', 'A chapel... they built a chapel inside the factory. For the toys, Augustus said. For prayers that never got answered.'],
-    ['THIMBLE', 'Stay low. The thing in the rafters is blind, but it hears like nothing else. And the cherubs scream for it.'],
+    ['THIMBLE', 'Stay low. The thing in the rafters is blind, but it hears like nothing else. And Chuckles roars for it.'],
     ['MARIGOLD', 'Run the circuit past the pews. It powers the pad, lifts the bars, and - if we are lucky - fries its lamp.']],
   13: [['MARIGOLD', 'The Sunken Toybox. Lovey and I used to sort the plush down here before the pipes burst.'],
     ['THIMBLE', 'The Puffers float when they\'re calm. Don\'t rush them - they pop into rose gas, and that gas burns.'],
@@ -15396,14 +15640,18 @@ const Ambush = {
 // =====================================================================================
 // EARLY ENEMIES (before the Spoolwright shows itself) - two old Playtime-style toys:
 //
-//   CHERUB CHEEKS - "the doll that cries real tears when it misses you" (1974). A 3-ft vinyl baby doll in a
-//     tattered sailor suit, glassy blue eyes, glowing acidic resin tears, a round "O" mouth with copper
-//     grinder teeth inside, and a red poppy growing out of its soft spot on a pulsing, fleshy stem.
-//       SIT    sits facing the wall, a backwards music box and a muffled whimper looping from its chest
-//       ALERT  come within 5 m and its head SNAPS round 180 degrees to face you, its face splits and it
-//              lets out an air-raid siren (which brings Seraphim Sam down from the rafters)
-//       FLEE   it drops on its belly and drags itself into the nearest vent. It never attacks you.
-//     Acid-tear puddles on the floor under the vents give away where they hide.
+//   CHUCKLES THE CHERUB - there is only ONE. A long furry caterpillar of armoured segments on thick, jointed
+//     mechanical legs, steel spines down its back, the vintage jester face on a ribbed neck. One real arm in a
+//     white glove dangles a pocket watch on a chain (you hear it ticking before you see him); his other "arm"
+//     is one of his legs, a big bladed limb he walks on like a crutch and raises when he wakes.
+//     He speaks deep, slow and raspy, mostly in a whisper - and ROARS when you wake him.
+//       SIT    curled up asleep facing the wall in one of his lairs, the watch ticking, a backwards lullaby
+//       ALERT  come within 5 m and his head SNAPS round 180 degrees, he roars and sirens (which brings
+//              Seraphim Sam down from the rafters)
+//       FLEE   he drops low and drags himself into the nearest vent. He never attacks you.
+//       GONE   a while later he comes out of another lair further on. Smash him and he pulls himself back
+//              together and returns later.
+//     Acid puddles under the vents give away where he hides.
 //
 //   SERAPHIM SAM - a towering parade marionette: a cracked porcelain angel face in a dark hood, a tattered
 //     purple-and-gold jester tunic hung with bells, six mechanical wings of rusted rods and brake lines
@@ -15414,11 +15662,36 @@ const Ambush = {
 //              or get into a locker; a strike hurts badly, then it climbs back up
 //       Your hands stun it for longer or shorter depending on the hand (charged hits the longest).
 // =====================================================================================
-const CHERUB_SPAWNS = [
-  // sector, x, z, facing yaw (toward the wall), flee point x, z
+// his lairs (he is only ever in one): sector, x, z, facing yaw (toward the wall), flee vent x, z
+const CHERUB_LAIRS = [
   [1, -11.2, -4.6, Math.PI / 2, -11.9, -4.6], [1, 11.2, -12.4, -Math.PI / 2, 11.9, -12.4], [1, -11.2, -18.6, Math.PI / 2, -11.9, -18.6],
   [2, -9.2, -27.6, Math.PI / 2, -9.0, -28.5], [2, 9.2, -36.4, -Math.PI / 2, 9.0, -35.0], [2, -9.2, -45.2, Math.PI / 2, -9.0, -46.5]
 ];
+// Chuckles' own voice: deep, slow and raspy; mostly quiet, a (roaring ...) line is LOUD
+const CHERUB_LINES = {
+  sleep: [
+    '(low and raspy, barely a breath) ...tick... tock... tick... I can hear you counting too.',
+    '(a deep, rattling whisper) Shhh. Don\'t wake me. You won\'t like me awake.',
+    '(raspy, slow, half asleep) Every minute you spend down here... is a minute I get to keep.',
+    '(a deep, wet breath) Closer... let me see what time you are.'
+  ],
+  wake: [
+    '(roaring, the voice tearing) YOU\'RE LATE!',
+    '(bellowing) TIME\'S UP!',
+    '(roaring) I SAID... DON\'T... WAKE ME!'
+  ],
+  flee: [
+    '(low, already somewhere in the walls) ...plenty of time. I have all of yours.',
+    '(raspy, fading into the vent) Tick... tock...'
+  ],
+  vent: [
+    '(deep, from inside the vent) ...I know where you\'re going. I got there first.',
+    '(a raspy chuckle in the walls) Heh... heh... heh... I hear your heart. It\'s running fast.',
+    '(whispering through the grate) The watch never stops. Neither do I.'
+  ],
+  broken: '(a roar breaking into static) YOU... BROKE... MY... CLOCK...'
+};
+const cherubLine = k => { const L = CHERUB_LINES[k]; return L[Math.floor(gameRng() * L.length) % L.length]; };
 const SERAPH_PATH = [[0, -28.5], [5.4, -31], [6.2, -40], [0.5, -42.5], [-5.2, -40.5], [-6, -33.5]];
 const SERAPH_PROWL_Y = 2.65;
 const SERAPH_LINES = {
@@ -15431,25 +15704,43 @@ const Enemies = {
   cherubs: [],
   seraph: { pos: V3.create(), yaw: 0, state: 'DORMANT', timer: 0, wp: 0, sector: 2, active: false, eye: V3.create(), face: V3.create(),
     eyeGlow: 0.3, wing: 0, litT: 0, lostT: 0, lineT: 0, cool: 0, stun: 0, wheel: 0, scrapeT: 3, spoke: false },
-  tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), hit: null, m: M4.create(),
+  tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), hit: null, m: M4.create(), m2: M4.create(), watchFace: null,
 
   init() {
     this.cherubs.length = 0;
-    for (const [sector, x, z, yaw, fx, fz] of CHERUB_SPAWNS) {
-      this.cherubs.push({ sector, home: V3.create(x, 0, z), pos: V3.create(x, 0, z), homeYaw: yaw, yaw, flee: V3.create(fx, 0, fz),
-        state: 'SIT', timer: 0, head: 0, split: 0, dead: false, boxT: gameRng() * 6, whispered: false, gears: 0 });
-    }
+    // only one cherub: Chuckles, moving between his lairs
+    this.cherubs.push({ sector: 1, lair: 0, home: V3.create(), pos: V3.create(), homeYaw: 0, yaw: 0, flee: V3.create(),
+      state: 'SIT', timer: 0, head: 0, split: 0, dead: false, deadT: 0, boxT: gameRng() * 6, whispered: false, ventSaid: false, gears: 0, tickT: 0, tock: false });
+    this.placeCherub(this.cherubs[0], 0);
     this.hit = makeHit();
     this.reset();
   },
 
   reset() {
-    for (const c of this.cherubs) {
-      V3.copy(c.pos, c.home); c.yaw = c.homeYaw; c.state = 'SIT'; c.timer = 0; c.head = 0; c.split = 0; c.dead = false; c.whispered = false;
-    }
+    for (const c of this.cherubs) { this.placeCherub(c, 0); c.dead = false; c.deadT = 0; }
     const S = this.seraph;
     S.state = 'DORMANT'; S.timer = 0; S.wp = 0; S.active = false; S.litT = 0; S.lostT = 0; S.lineT = 0; S.cool = 0; S.stun = 0; S.wing = 0; S.eyeGlow = 0.3; S.spoke = false;
     V3.set(S.pos, SERAPH_PATH[0][0], SERAPH_PROWL_Y, SERAPH_PATH[0][1]); S.yaw = 0;
+  },
+
+  // put Chuckles in lair i, curled up asleep
+  placeCherub(c, i) {
+    const [sector, x, z, yaw, fx, fz] = CHERUB_LAIRS[i];
+    c.lair = i; c.sector = sector; V3.set(c.home, x, 0, z); V3.copy(c.pos, c.home); c.homeYaw = yaw; c.yaw = yaw;
+    V3.set(c.flee, fx, 0, fz); c.state = 'SIT'; c.timer = 0; c.head = 0; c.split = 0; c.trail = null; c.whispered = false; c.ventSaid = false;
+  },
+  // after hiding (or being smashed), he comes out of another lair: one in a loaded sector, out of sight range
+  // of you (12-45 m away), preferring the ones further on
+  nextLair(c) {
+    const b = Player.body.pos;
+    let best = -1, bestS = -1e9;
+    for (let i = 0; i < CHERUB_LAIRS.length; i++) {
+      const L = CHERUB_LAIRS[i]; if (i === c.lair || !Streaming.visible[L[0]]) continue;
+      const d = Math.hypot(L[1] - b[0], L[2] - b[2]); if (d < 12 || d > 45) continue;
+      const sc = (b[2] - L[2]) - d * 0.3;
+      if (sc > bestS) { bestS = sc; best = i; }
+    }
+    return best;
   },
 
   // ---------- shared helpers ----------
@@ -15491,20 +15782,28 @@ const Enemies = {
     if (this.disabled || !this.cherubs.length) return;
     const b = Player.body.pos, eye = Player.eyePos;
     for (const c of this.cherubs) {
-      if (c.dead) continue;
+      if (c.dead) {
+        // smashed: he drags his pieces off and pulls himself back together, then turns up somewhere else
+        c.deadT = (c.deadT || 0) + dt;
+        if (c.deadT > 60) { const i = this.nextLair(c); if (i >= 0) { this.placeCherub(c, i); c.dead = false; c.deadT = 0; } }
+        continue;
+      }
       const awake = Game.stage >= 1 && Streaming.visible[c.sector];
       const dx = b[0] - c.pos[0], dz = b[2] - c.pos[2], d = Math.hypot(dx, dz);
+      // his pocket watch: tick... tock... you hear it before you see him
+      if (awake && c.state !== 'GONE' && d < 11) { c.tickT -= dt; if (c.tickT <= 0) { c.tickT = c.state === 'ALERT' ? 0.25 : 0.5; c.tock = !c.tock; V3.set(this.tmp, c.pos[0], 1.0, c.pos[2]); sfx('watchTick', this.tmp, c.tock); } }
       c.gears += dt * (c.state === 'ALERT' ? 18 : 1.5);
       if (c.state === 'SIT') {
         c.split = damp(c.split, 0, 6, dt); c.head = 0;
         c.boxT -= dt;
         if (awake && d < 13 && c.boxT <= 0) { c.boxT = 6.5 + gameRng() * 2; V3.set(this.tmp, c.pos[0], 0.6, c.pos[2]); sfx('musicBox', this.tmp); }
-        if (awake && d < 8.5 && !c.whispered && !Dialogue.busy()) { c.whispered = true; Dialogue.say('CHERUB', '(muffled, stuttering) P-p-play... with... m-me... forever...'); }
+        if (awake && d < 8.5 && !c.whispered && !Dialogue.busy()) { c.whispered = true; Dialogue.say('CHERUB', cherubLine('sleep')); }
         if (awake && d < 5 && !Player.hidden) {
           // the head snaps round 180 degrees with no in-between frames, the face splits, the siren starts
           c.state = 'ALERT'; c.timer = 0; c.head = Math.PI;
           V3.set(this.tmp, c.pos[0], 0.6, c.pos[2]);
           sfx('headSnap', this.tmp); sfx('cherubSiren', this.tmp);
+          Dialogue.say('CHERUB', cherubLine('wake'));
           Player.addTrauma(0.35);
           this.siren(c.pos);
           Pip.react('scared', 2.5);
@@ -15513,7 +15812,7 @@ const Enemies = {
         c.timer += dt; c.split = damp(c.split, 1, 10, dt);
         // keep staring at you over its shoulder
         c.head = wrapAngle(Math.atan2(-dx, -dz) - c.yaw);
-        if (c.timer > 1.7) { c.state = 'FLEE'; c.timer = 0; V3.set(this.tmp, c.pos[0], 0.3, c.pos[2]); sfx('cherubFlee', this.tmp); }
+        if (c.timer > 1.7) { c.state = 'FLEE'; c.timer = 0; V3.set(this.tmp, c.pos[0], 0.3, c.pos[2]); sfx('cherubFlee', this.tmp); if (!Dialogue.busy() || gameRng() < 0.5) Dialogue.say('CHERUB', cherubLine('flee')); }
       } else if (c.state === 'FLEE') {
         // flat on its belly, limbs twisting, dragging itself into the nearest vent at speed
         c.timer += dt;
@@ -15525,7 +15824,10 @@ const Enemies = {
         c.head = Math.sin(c.timer * 21) * 0.6;
       } else if (c.state === 'GONE') {
         c.timer += dt;
-        if (c.timer > 30 && d > 12) { V3.copy(c.pos, c.home); c.yaw = c.homeYaw; c.state = 'SIT'; c.split = 0; c.whispered = false; }
+        // walk past his vent and he talks to you from inside it, low and raspy
+        const vd = Math.hypot(b[0] - c.flee[0], b[2] - c.flee[2]);
+        if (awake && !c.ventSaid && c.timer > 6 && vd < 5 && !Dialogue.busy()) { c.ventSaid = true; Dialogue.say('CHERUB', cherubLine('vent')); }
+        if (c.timer > 30 && d > 12) { const i = this.nextLair(c); if (i >= 0) this.placeCherub(c, i); else c.timer = 22; }
       }
     }
     this.updateSeraph(dt, b, eye);
@@ -15636,7 +15938,7 @@ const Enemies = {
       V3.set(this.tmp, c.pos[0], c.state === 'FLEE' ? 0.75 : 1.3, c.pos[2]);
       if (test(this.tmp, 0.6)) {
         V3.copy(h.pos, this.tmp);
-        if (type === 'THUMPER') { c.dead = true; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); }
+        if (type === 'THUMPER') { c.dead = true; c.deadT = 0; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); Dialogue.say('CHERUB', CHERUB_LINES.broken); }
         else { c.state = 'FLEE'; c.timer = 0; sfx('handHit', this.tmp, SURFACE.METAL); sfx('cherubFlee', this.tmp); }
         return true;
       }
@@ -15675,6 +15977,84 @@ const Enemies = {
   },
 
   // ---------- rendering ----------
+  // a joint: a grey steel disc with a dark hub, its axis across the body
+  jointDisc(R, P, sy, r) {
+    const d = R.trs('cyl', MAT.steel, P[0] - Math.cos(sy) * 0.03, P[1], P[2] + Math.sin(sy) * 0.03, sy, 0, Math.PI / 2, r, 0.06, r, false); if (d) { d.tint[0] = 1.05; d.tint[1] = 1.05; d.tint[2] = 1.08; }
+    R.trs('cyl', MAT.rubber, P[0] - Math.cos(sy) * 0.04, P[1], P[2] + Math.sin(sy) * 0.04, sy, 0, Math.PI / 2, r * 0.35, 0.08, r * 0.35, false);
+  },
+  // one thick, articulated mechanical leg from the hip H to the foot F: a hip disc, a dark plated thigh with a
+  // brass piston along it, a big disc knee and a tapering steel blade to the floor. The knee comes from two-bone
+  // IK (thigh L1, shin L2), bent towards 'bend', so it folds and straightens as the foot steps
+  mechLeg(R, H, F, bend, L1, L2, w, sy) {
+    const K = _en.k, M = _en.m2, u = _en.u, n = _en.nn;
+    V3.sub(u, F, H); let d = V3.len(u); V3.scale(u, u, 1 / (d || 1));
+    if (d > (L1 + L2) * 0.995) { d = (L1 + L2) * 0.995; V3.set(F, H[0] + u[0] * d, H[1] + u[1] * d, H[2] + u[2] * d); }
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const bu = V3.dot(bend, u); V3.set(n, bend[0] - u[0] * bu, bend[1] - u[1] * bu, bend[2] - u[2] * bu); V3.normalize(n, n);
+    V3.set(K, H[0] + u[0] * a + n[0] * h, H[1] + u[1] * a + n[1] * h, H[2] + u[2] * a + n[2] * h);
+    let it = R.segBox(MAT.steel, H, K, 0.11 * w, false); if (it) { it.tint[0] = 0.8; it.tint[1] = 0.8; it.tint[2] = 0.85; }
+    // the piston: a brass cylinder and its bright rod, riding on top of the thigh
+    V3.set(_en.p1, H[0] + (K[0] - H[0]) * 0.18 + n[0] * 0.07 * w, H[1] + (K[1] - H[1]) * 0.18 + n[1] * 0.07 * w, H[2] + (K[2] - H[2]) * 0.18 + n[2] * 0.07 * w);
+    V3.set(_en.p2, H[0] + (K[0] - H[0]) * 0.62 + n[0] * 0.07 * w, H[1] + (K[1] - H[1]) * 0.62 + n[1] * 0.07 * w, H[2] + (K[2] - H[2]) * 0.62 + n[2] * 0.07 * w);
+    it = R.seg('cylLow', MAT.copper, _en.p1, _en.p2, 0.028 * w, false); if (it) { it.tint[0] = 1.5; it.tint[1] = 1.15; it.tint[2] = 0.45; }
+    V3.set(_en.p1, K[0] + n[0] * 0.05 * w, K[1] + n[1] * 0.05 * w, K[2] + n[2] * 0.05 * w);
+    it = R.seg('cylLow', MAT.steel, _en.p2, _en.p1, 0.012 * w, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.4; }
+    this.jointDisc(R, H, sy, 0.085 * w);
+    this.jointDisc(R, K, sy, 0.11 * w);
+    // the shin: a thick plate, then a thinner jagged blade to the point
+    V3.lerp(M, K, F, 0.55);
+    it = R.segBox(MAT.steel, K, M, 0.095 * w, false); if (it) { it.tint[0] = 0.85; it.tint[1] = 0.86; it.tint[2] = 0.9; }
+    it = R.segBox(MAT.steel, M, F, 0.05 * w, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.3; }
+    V3.lerp(_en.p1, K, F, 0.4); V3.set(_en.p2, _en.p1[0] - n[0] * 0.09 * w + u[0] * 0.1, _en.p1[1] - n[1] * 0.09 * w + u[1] * 0.1, _en.p1[2] - n[2] * 0.09 * w + u[2] * 0.1);
+    it = R.seg('cone', MAT.steel, _en.p1, _en.p2, 0.03 * w, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.2; }
+  },
+  // his pocket watch hanging from his glove at G on a gold chain, swinging like a pendulum (angle from 'ph',
+  // amplitude amp); a cream face with numerals, a gold case and bow, and hands that run BACKWARDS
+  pocketWatch(R, G, sy, ph, amp, t) {
+    const s = Math.sin(ph) * amp, fx = -Math.sin(sy), fz = -Math.cos(sy), rx = Math.cos(sy), rz = -Math.sin(sy);
+    const LC = 0.3, dx = fx * Math.sin(s), dy = -Math.cos(s), dz = fz * Math.sin(s);
+    const bow = _en.p1, W = _en.p2, nf = _en.nf, up = _en.up;
+    V3.set(bow, G[0] + dx * LC, G[1] + dy * LC, G[2] + dz * LC);
+    V3.set(W, G[0] + dx * (LC + 0.13), G[1] + dy * (LC + 0.13), G[2] + dz * (LC + 0.13));
+    V3.set(up, -dx, -dy, -dz);
+    V3.set(nf, fx * Math.cos(s), Math.sin(s), fz * Math.cos(s));
+    const GOLD = [1.6, 1.2, 0.42];
+    let it = R.seg('cylLow', MAT.copper, G, bow, 0.007, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    V3.set(_en.a, W[0] - nf[0] * 0.025, W[1] - nf[1] * 0.025, W[2] - nf[2] * 0.025); V3.set(_en.b, W[0] + nf[0] * 0.012, W[1] + nf[1] * 0.012, W[2] + nf[2] * 0.012);
+    it = R.seg('cyl', MAT.copper, _en.a, _en.b, 0.115, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, nf, 0.112); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = GOLD[0] * 1.1; it.tint[1] = GOLD[1] * 1.1; it.tint[2] = GOLD[2]; }
+    V3.set(_en.a, W[0] + up[0] * 0.11, W[1] + up[1] * 0.11, W[2] + up[2] * 0.11);
+    it = R.seg('cylLow', MAT.copper, _en.a, bow, 0.02, false); if (it) { it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    V3.set(_en.c, rx, 0, rz);
+    it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, bow, _en.c, 0.028); it.tint[0] = GOLD[0]; it.tint[1] = GOLD[1]; it.tint[2] = GOLD[2]; }
+    // the face (a printed card under the glass)
+    if (!this.watchFace && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) this.watchFace = Gear.canvasQuad(this.watchCanvas(), 'cherub-watch', 0, true);
+    if (this.watchFace) {
+      M4.compose(this.m2, W[0] + nf[0] * 0.014, W[1] + nf[1] * 0.014, W[2] + nf[2] * 0.014, sy, s, 0, 0.2, 0.2, 1);
+      const q = AssetQueue.push(this.watchFace, this.m2, false); if (q) { q.tint[0] = 1.05; q.tint[1] = 1.0; q.tint[2] = 0.92; }
+    }
+    // the hands, running backwards
+    V3.set(_en.a, W[0] + nf[0] * 0.02, W[1] + nf[1] * 0.02, W[2] + nf[2] * 0.02);
+    for (const [ang, len, wd] of [[-t * 1.4, 0.08, 0.009], [-t * 0.12 + 1.1, 0.055, 0.013]]) {
+      const ca = Math.cos(ang), sa = Math.sin(ang);
+      V3.set(_en.b, _en.a[0] + (up[0] * ca + rx * sa) * len, _en.a[1] + up[1] * ca * len, _en.a[2] + (up[2] * ca + rz * sa) * len);
+      R.segBox(MAT.rubber, _en.a, _en.b, wd, false);
+    }
+  },
+  // the watch face: cream card, a dark ring, twelve ticks, big numerals, and a little red heart where the hands meet
+  watchCanvas() {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 128;
+    const c = cv.getContext('2d'), ink = 'rgb(28,22,20)';
+    c.beginPath(); c.arc(64, 64, 62, 0, Math.PI * 2); c.fillStyle = 'rgb(238,228,204)'; c.fill();
+    c.lineWidth = 5; c.strokeStyle = ink; c.stroke();
+    c.lineWidth = 3;
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; c.beginPath(); c.moveTo(64 + Math.sin(a) * 54, 64 - Math.cos(a) * 54); c.lineTo(64 + Math.sin(a) * (i % 3 ? 49 : 45), 64 - Math.cos(a) * (i % 3 ? 49 : 45)); c.stroke(); }
+    c.fillStyle = ink; c.font = 'bold 18px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const [n, a] of [['12', 0], ['3', 0.25], ['6', 0.5], ['9', 0.75]]) c.fillText(n, 64 + Math.sin(a * Math.PI * 2) * 35, 65 - Math.cos(a * Math.PI * 2) * 35);
+    c.fillStyle = 'rgb(186,40,36)'; c.beginPath(); c.moveTo(64, 72); c.bezierCurveTo(52, 62, 56, 52, 64, 58); c.bezierCurveTo(72, 52, 76, 62, 64, 72); c.fill();
+    c.font = 'bold 8px Arial, sans-serif'; c.fillStyle = 'rgb(120,40,40)'; c.fillText('YOUR TIME', 64, 90);
+    return cv;
+  },
   submit(vis) {
     if (this.disabled) return;
     const R = RenderQueue, A = this.tmp, B = this.tmp2, X = this.tmp3, t = Game.time;
@@ -15687,11 +16067,11 @@ const Enemies = {
     for (const c of this.cherubs) {
       if (c.dead || c.state === 'GONE' || !vis[c.sector]) continue;
       const belly = c.state === 'FLEE';
-      // THE CHERUB (after the "Final Hour" sheet): a long, low caterpillar chassis of nine furry armoured segments,
-      // each on a pair of disc-jointed blade legs, following the path its head has crawled; no forelimbs. The
-      // jester head (the vintage poster face) rides up front on a ribbed neck above a pleated ruff. Poster
-      // colours: beige plush, cream face, red / yellow / blue stripes, grey steel.
-      const NSEG = 9, SP = 0.5, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
+      // CHUCKLES: a long, low caterpillar chassis of furry armoured segments following the path his head has
+      // crawled, each on a pair of thick jointed mechanical legs; one real arm (white glove, pocket watch) and a
+      // big bladed leg he uses as his other arm. The jester head rides up front on a ribbed neck above a pleated
+      // ruff. Poster colours: beige plush, cream face, red / yellow / blue stripes, grey steel, gold.
+      const NSEG = 8, SP = 0.52, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
       if (!c.trail) c.trail = [];
       const tr = c.trail;
       if (!tr.length || Math.hypot(c.pos[0] - tr[0][0], c.pos[2] - tr[0][1]) > 0.12) { tr.unshift([c.pos[0], c.pos[2]]); if (tr.length > 70) tr.pop(); }
@@ -15707,14 +16087,14 @@ const Enemies = {
       };
       const segs = this.segPts || (this.segPts = Array.from({ length: NSEG + 1 }, () => [0, 0]));
       for (let k = 0; k <= NSEG; k++) along(0.35 + k * SP, segs[k]);
-      const bodyY = belly ? 0.3 : 0.55, moving = c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.35;
-      const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue];
+      const bodyY = belly ? 0.32 : 0.62, moving = c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.3, alert = c.state === 'ALERT' ? 1 : 0;
+      const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue], H = _en.h, F = _en.f, BD = _en.n;
       for (let k = 0; k < NSEG; k++) {
         const p0 = segs[k], p1 = segs[k + 1], sy = Math.atan2(-(p0[0] - p1[0]), -(p0[1] - p1[1]));
-        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.03 * moving + (k === 0 ? 0.12 : 0) - k * 0.008;
+        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.03 * moving + (k === 0 ? 0.12 : 0) - k * 0.01;
         const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, 1, 1, 1) : null;
         if (it) { it.tint[0] = BEIGE[0]; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
-        // a row of steel spines down its back, raking backwards
+        // a row of steel spines down his back, raking backwards
         for (const [dz, h] of [[-0.08, 0.26], [0.1, 0.2]]) {
           V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2, p0[1] - Math.cos(sy) * dz);
           V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
@@ -15724,38 +16104,47 @@ const Enemies = {
         V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
         V3.set(B, p0[0] + A[0] * 0.17, y + 0.02, p0[1] + A[2] * 0.17);
         const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
-        // its legs: out to a knee disc above the body, then a long blade down to the floor; a wave runs down
-        // the body as it walks
+        // his legs (not on the first segment: that one carries the arms). Thick jointed machines: the foot steps
+        // forward and lifts in a wave down the body, and the knee works out where it has to bend
+        if (k === 0) continue;
         for (const sx of [-1, 1]) {
-          const ph = Math.sin(t * 9 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0)), rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx;
-          V3.set(A, p0[0] + rx * 0.3, y - 0.04, p0[1] + rz * 0.3);
-          V3.set(B, p0[0] + rx * 0.62 + fwdX * ph * 0.1, y + 0.34 + Math.max(0, ph) * 0.08, p0[1] + rz * 0.62 + fwdZ * ph * 0.1);
-          V3.set(X, p0[0] + rx * 0.92 - fwdX * ph * 0.14, 0.0, p0[1] + rz * 0.92 - fwdZ * ph * 0.14);
-          let lg = R.seg('cyl', MAT.steel, A, B, 0.035, false); if (lg) { lg.tint[0] = lg.tint[1] = lg.tint[2] = 0.95; }
-          lg = R.segBox(MAT.steel, B, X, 0.04, false); if (lg) { lg.tint[0] = lg.tint[1] = lg.tint[2] = 1.2; }
-          const dk = R.trs('cyl', MAT.porcelain, B[0], B[1], B[2], sy, 0, Math.PI / 2, 0.075, 0.035, 0.075, false); if (dk) { dk.tint[0] = 0.85; dk.tint[1] = 0.85; dk.tint[2] = 0.86; }
-          R.trs('cyl', MAT.rubber, B[0], B[1], B[2], sy, 0, Math.PI / 2, 0.025, 0.045, 0.025, false);
-          // a scruff of fur round the top of each leg
-          const fr = R.trs('sphereLow', MAT.furLight, A[0], A[1] + 0.04, A[2], sy, 0, 0, 0.09, 0.07, 0.09, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
+          const rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx, ph = t * 8 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0);
+          const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.2 * moving, lift = Math.max(0, Math.cos(ph)) * 0.13 * moving;
+          V3.set(H, p0[0] + rx * 0.3, y - 0.02, p0[1] + rz * 0.3);
+          // front legs reach forward, back legs trail behind: a spider's splay
+          const splay = step + (NSEG / 2 - k) * 0.09;
+          V3.set(F, p0[0] + rx * 1.15 + fx * splay, lift, p0[1] + rz * 1.15 + fz * splay);
+          V3.set(BD, rx * 0.25, 1, rz * 0.25);
+          this.mechLeg(R, H, F, BD, 0.78, 0.86, 1, sy);
+          const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05, H[2], sy, 0, 0, 0.1, 0.08, 0.1, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
         }
       }
-      // its two ARMS, back on the front segment: out from the shoulders to big disc elbows held high, then long
-      // jagged blades down to the floor ahead of it (the concept sheet's stilts)
-      if (!belly) for (const sx of [-1, 1]) {
-        const p0 = segs[0], sy = Math.atan2(-(p0[0] - segs[1][0]), -(p0[1] - segs[1][1])), rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx;
-        const ph = Math.sin(t * 7 + (sx > 0 ? Math.PI : 0)) * 0.08 * moving;
-        V3.set(A, p0[0] + rx * 0.28, bodyY + 0.32, p0[1] + rz * 0.28);
-        V3.set(B, p0[0] + rx * 0.85 + fwdX * (0.25 + ph), bodyY + 0.95, p0[1] + rz * 0.85 + fwdZ * (0.25 + ph));
-        V3.set(X, p0[0] + rx * 1.1 + fwdX * (0.85 - ph), 0.0, p0[1] + rz * 1.1 + fwdZ * (0.85 - ph));
-        let ar = R.seg('cyl', MAT.furLight, A, B, 0.06, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; }
-        ar = R.segBox(MAT.steel, B, X, 0.05, false); if (ar) { ar.tint[0] = ar.tint[1] = ar.tint[2] = 1.2; }
-        V3.lerp(_en.a, B, X, 0.4);
-        ar = R.segBox(MAT.steel, B, _en.a, 0.075, false); if (ar) { ar.tint[0] = ar.tint[1] = ar.tint[2] = 1.0; }
-        for (const [P, r] of [[B, 0.12], [A, 0.08]]) {
-          ar = R.trs('cyl', MAT.porcelain, P[0], P[1], P[2], sy, 0, Math.PI / 2, r, 0.04, r, false); if (ar) { ar.tint[0] = 0.85; ar.tint[1] = 0.85; ar.tint[2] = 0.86; }
-          R.trs('cyl', MAT.rubber, P[0], P[1], P[2], sy, 0, Math.PI / 2, r * 0.3, 0.05, r * 0.3, false);
-        }
-        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.13, 0.11, 0.13, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
+      // his arms, on the front segment
+      if (!belly) {
+        const p0 = segs[0], sy = Math.atan2(-(p0[0] - segs[1][0]), -(p0[1] - segs[1][1]));
+        const rx = Math.cos(sy), rz = -Math.sin(sy), fx = -Math.sin(sy), fz = -Math.cos(sy), bob = Math.sin(t * 1.6 + c.home[0]) * 0.04;
+        // LEFT: one of his legs, grown long and used as an arm - a big jointed limb ending in a jagged blade. He
+        // leans on it like a crutch, and raises it over you when he wakes
+        V3.set(H, p0[0] - rx * 0.3, bodyY + 0.4, p0[1] - rz * 0.3);
+        if (alert) V3.set(F, p0[0] - rx * 0.55 + fx * 1.05, bodyY + 1.75, p0[1] - rz * 0.55 + fz * 1.05);
+        else V3.set(F, p0[0] - rx * 0.8 + fx * 1.1, 0, p0[1] - rz * 0.8 + fz * 1.1);
+        V3.set(BD, -rx * 0.6 - fx * 0.3, 1, -rz * 0.6 - fz * 0.3);
+        this.mechLeg(R, H, F, BD, 0.85, 1.05, 1.35, sy);
+        // RIGHT: his one real arm - furry, disc-jointed, in a white cartoon glove, holding up his pocket watch on
+        // its chain so it swings in front of you
+        V3.set(A, p0[0] + rx * 0.3, bodyY + 0.4, p0[1] + rz * 0.3);
+        V3.set(B, p0[0] + rx * 0.72 + fx * 0.15, bodyY + 0.62 + alert * 0.3 + bob, p0[1] + rz * 0.72 + fz * 0.15);
+        V3.set(X, p0[0] + rx * 0.5 + fx * (0.62 + alert * 0.2), bodyY + 1.0 + alert * 0.55 + bob, p0[1] + rz * 0.5 + fz * (0.62 + alert * 0.2));
+        for (const [P0, P1, r] of [[A, B, 0.075], [B, X, 0.065]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
+        for (const [P, r] of [[A, 0.1], [B, 0.1]]) this.jointDisc(R, P, sy, r);
+        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.11, 0.1, 0.11, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
+        // the glove: palm down, fingers forward, curled round the chain
+        const gp = -0.35 - alert * 0.2;
+        M4.compose(this.m, X[0], X[1], X[2], sy, gp, 0, 1.15, 1.15, 1.15);
+        const gl = Sculpt.ready('cherub_glove') ? R.push('cherub_glove', MAT.porcelain) : null;
+        if (gl) { gl.model.set(this.m); gl.tint[0] = 1.12; gl.tint[1] = 1.1; gl.tint[2] = 1.06; }
+        V3.set(_en.l, -0.01, -0.13, -0.22); M4.transformPoint(_en.g, this.m, _en.l);
+        this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + c.home[0], 0.42 + alert * 0.25, t);
       }
       // the ribbed neck rising from the first segment, with a shaggy mane round its base
       const hy = c.yaw + c.head, hp = belly ? -0.3 : 0;
@@ -15906,7 +16295,7 @@ const Enemies = {
     }
   }
 };
-const _en = { l: V3.create(), o: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), boxUp: (() => { const m = M4.create(); m[13] = 0.5; return m; })() };
+const _en = { l: V3.create(), o: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), h: V3.create(), f: V3.create(), n: V3.create(), k: V3.create(), m2: V3.create(), u: V3.create(), nn: V3.create(), p1: V3.create(), p2: V3.create(), nf: V3.create(), up: V3.create(), g: V3.create(), boxUp: (() => { const m = M4.create(); m[13] = 0.5; return m; })() };
 
 // ===== module: 23_gear.js =====
 // =====================================================================================
@@ -15929,7 +16318,7 @@ const HAND_TYPES = [
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand):
   //   THUMPER gold-orange with a little face screen and a round wrist socket; STITCHER purple and mechanical
   //   with a rose circuit board on the back; CONDUIT glossy green; BELLOWS silver steel with a green gauge
-  { id: 'THUMPER', mat: MAT.porcelain, tint: [1.15, 0.72, 0.16], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes cherubs' },
+  { id: 'THUMPER', mat: MAT.porcelain, tint: [1.15, 0.72, 0.16], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
   { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.handRose, tint: [0.62, 0.48, 1.35], glow: [0.3, 0.1, 0.8], stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -15954,6 +16343,8 @@ const HAND_COUNT = HAND_TYPES.length;
 // you start with every hand except the ones you are here to find: THUMPER, STITCHER and LANTERN in the
 // first floors, and the ANCHOR - the ninth hand, counting the blue one - out in the Salvage Yards
 const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
+// the records-office roof (reached along the station-yard catwalk)
+const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
   { kind: 'mask', sector: 0, pos: [-2.6, 0.97, 2.2] },
   // the three new hands, each locked in a vault of its own (see HandVaults):
@@ -15978,11 +16369,13 @@ const PICKUP_SPOTS = [
   { kind: 'note', note: 1, sector: 1, pos: [-6.6, 0.97, -16.9] },
   { kind: 'note', note: 2, sector: 7, pos: [-4.6, 0.03, -177.4] },
   { kind: 'note', note: 3, sector: 10, pos: [2.2, 0.03, -294.2] },
-  { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] }
+  { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] },
+  { kind: 'note', note: 5, sector: 6, pos: [11.4, CW_ROOF, -143.6] },
+  { kind: 'note', note: 6, sector: 6, pos: [13.35, 0.03, -165.3] }
 ];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
-  { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THEY HATE THE LIGHT.', 'KEEP IT ON THE CHERUBS.'] },
+  { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THEY HATE THE LIGHT.', 'KEEP IT ON THE CHERUB.'] },
   { sector: 2, pos: [9.82, 2.1, -28.4], yaw: Math.PI / 2, lines: ['IT IS BLIND WHILE IT', 'HIDES ITS FACE. MOVE THEN.'] },
   // the foundry safe's combination, where the foreman left it (the STITCHER vault)
   { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['FOUNDRY SAFE:', '1   0   0   6'] },
@@ -16768,7 +17161,7 @@ const DeepWorks = {
     this.rails(S, -14, 14, -150); this.rails(S, -14, 14, -160);
     // a derelict boxcar on the first line
     L.solid(S, -13.6, 0.35, -151.3, -6.4, 3.2, -148.7, MAT.rustIron, SURFACE.METAL);
-    L.geom(S, -13.8, 3.2, -151.5, -6.2, 3.4, -148.5, MAT.steel);
+    L.solid(S, -13.8, 3.2, -151.5, -6.2, 3.4, -148.5, MAT.steel, SURFACE.METAL);   // you can walk on its roof
     for (let x = -12.8; x <= -7.2; x += 1.4) L.geom(S, x - 0.06, 0.6, -151.36, x + 0.06, 3.0, -151.3, MAT.steel);
     for (const x of [-12.6, -7.4]) for (const z of [-151.2, -148.8]) L.builders[S].cylinder(x, z, 0, 0.42, 0.42, 10, MAT.steel);
     // signal box with the power node, and two relay poles across the lines
@@ -16801,11 +17194,51 @@ const DeepWorks = {
     L.solid(S, 8.9, 0, -146.8, 9.1, 3.2, -144.6, MAT.paint); L.solid(S, 8.9, 0, -143.0, 9.1, 3.2, -141, MAT.paint);
     L.solid(S, 8.9, 2.6, -144.6, 9.1, 3.2, -143.0, MAT.paint);
     L.solid(S, 9, 0, -147.0, 14, 3.2, -146.8, MAT.paint);
-    L.geom(S, 9, 3.2, -147.0, 14, 3.3, -140, MAT.steel);
+    L.solid(S, 9, 3.2, -147.0, 14, 3.35, -140, MAT.steel, SURFACE.METAL);   // its flat roof joins the catwalk
     const od = L.door('DY_OFF', 6, 6, 'x', 9, -144.6, -143.0, 2.6, false); od.key = 'OFFICE';
     L.desk(S, 12.4, -145.6, true);
     L.tape(S, 12.4, 1.0, -145.6, 4);
     L.light(S, 11.5, 2.8, -143.5, LIGHTING.fillColor, 2.0, 5, 1, 'bulb', 0.3);
+    // the office is packed: a rack of monitors (every screen in here plays whatever tape is running), filing
+    // cabinets, a bookcase of labelled tapes, the clerk's chair, papers, a mug, a phone, a corkboard and a rug
+    L.solid(S, 13.25, 0, -144.5, 14, 2.3, -141.3, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+    for (const y of [0.0, 0.85, 1.75]) L.geom(S, 13.25, y, -144.5, 14, y + 0.05, -141.3, MAT.steel);
+    for (const z of [-144.5, -142.9, -141.38]) L.geom(S, 13.25, 0, z, 13.33, 2.3, z + 0.08, MAT.steel);
+    for (const y of [0.9, 1.8]) for (const z of [-143.7, -142.1]) L.screen(S, 13.66, y, z, Math.PI / 2, 0.62);
+    L.screen(S, 13.66, 0.05, -143.7, Math.PI / 2, 0.62);
+    for (const x0 of [9.25, 10.0]) {
+      L.solid(S, x0, 0, -140.7, x0 + 0.7, 1.4, -140.05, MAT.steel, SURFACE.METAL);
+      for (let k = 0; k < 4; k++) { const y = 0.12 + k * 0.33; L.geom(S, x0 + 0.04, y, -140.72, x0 + 0.66, y + 0.02, -140.7, MAT.rubber); L.geom(S, x0 + 0.27, y + 0.13, -140.74, x0 + 0.43, y + 0.17, -140.7, MAT.copper); }
+    }
+    L.solid(S, 11.0, 0, -140.5, 13.1, 2.1, -140.05, MAT.wood, SURFACE.WOOD);
+    for (let k = 0; k < 4; k++) {
+      const y = 0.12 + k * 0.5; L.geom(S, 11.0, y - 0.03, -140.52, 13.1, y, -140.05, MAT.wood);
+      for (let x = 11.08; x < 13.0; x += 0.06 + ((x * 31 + k * 7) % 1) * 0.015) { L.geom(S, x, y, -140.45, x + 0.045, y + 0.21, -140.1, MAT.rubber); L.geom(S, x + 0.005, y + 0.07, -140.46, x + 0.04, y + 0.15, -140.45, MAT.canvas); }
+    }
+    L.geom(S, 12.15, 0.45, -144.95, 12.65, 0.52, -144.45, MAT.rubber); L.geom(S, 12.36, 0, -144.74, 12.44, 0.45, -144.66, MAT.steel);
+    L.geom(S, 12.15, 0.52, -144.5, 12.65, 1.05, -144.42, MAT.rubber); L.geom(S, 12.05, 0, -144.75, 12.75, 0.04, -144.65, MAT.steel);
+    L.geom(S, 11.85, 0.95, -145.85, 12.25, 0.958, -145.5, MAT.canvas); L.geom(S, 11.9, 0.958, -145.8, 12.3, 0.964, -145.42, MAT.canvas);
+    L.builders[S].cylinder(12.9, -145.4, 0.95, 1.06, 0.045, 10, MAT.porcelain);
+    L.geom(S, 11.55, 0.95, -145.95, 11.8, 1.02, -145.75, MAT.rubber); L.geom(S, 11.58, 1.02, -145.9, 11.77, 1.05, -145.82, MAT.rubber);
+    L.geom(S, 9.1, 1.2, -146.5, 9.14, 2.2, -145.1, MAT.wood);
+    for (const [y, z, m] of [[1.9, -146.2, MAT.canvas], [1.6, -145.8, MAT.paint], [1.85, -145.5, MAT.canvas], [1.4, -146.25, MAT.canvas], [1.45, -145.4, MAT.lining]]) L.geom(S, 9.14, y, z - 0.12, 9.15, y + 0.2, z + 0.12, m);
+    L.geom(S, 10.2, 0, -145.6, 12.6, 0.012, -141.8, MAT.clothWine);
+    L.crate(S, 10.0, -146.1, 0.6, 1);
+    // ---- a catwalk loop up in the yard: stairs up beside the platform, along the east wall to the office roof,
+    // then a bridge right across the tracks to a west landing above the crawl duct, and down onto the boxcar ----
+    const CW = 3.35;
+    L.stairs(S, 10.8, 12.2, -167.4, -162.8, 0, CW, MAT.steel);
+    L.catwalk(S, 12.2, -167.5, 14, -147, CW);
+    L.rail(S, 12.2, -167.5, 12.2, -163.5, CW); L.rail(S, 12.2, -162.5, 12.2, -157.9, CW); L.rail(S, 12.2, -156.5, 12.2, -147.1, CW); L.rail(S, 12.2, -167.5, 14, -167.5, CW);
+    L.catwalk(S, -11.6, -157.8, 12.2, -156.6, CW);
+    L.rail(S, -11.6, -157.8, 12.2, -157.8, CW); L.rail(S, -11.6, -156.6, 12.2, -156.6, CW);
+    L.catwalk(S, -14, -157.8, -11.6, -151.6, CW);
+    L.rail(S, -11.6, -156.5, -11.6, -151.7, CW); L.rail(S, -14, -157.8, -11.6, -157.8, CW);
+    for (const x of [-11, -2, 7]) { L.pipeY(S, x, -157.2, 0, CW - 0.12, 0.09, MAT.steel); }
+    for (const z of [-165, -158, -151]) L.pipeY(S, 12.35, z, 0, CW - 0.12, 0.09, MAT.steel);
+    L.hazardLamp(S, 13.6, CW + 1.6, -166.8); L.hazardLamp(S, -13.6, CW + 1.6, -152.2);
+    // a second crawl duct under the east catwalk (a maintenance log lies at its dead end)
+    L.duct(S, 12.7, -166, 14, -158.6, 's', 12.9, 13.9);
     // a crawl duct along the west wall between the tracks: crouch [C] to get in; the OFFICE KEY lies at its dead end
     L.duct(S, -14, -158.8, -12.6, -152, 'e', -153.6, -152.2);
     // the shunter car patrols the second line
@@ -18278,7 +18711,7 @@ const Lovey = {
 // ACT III: THE UPPER WINGS (stages 10-17) - after the betrayal at the Core Vault
 //   10 CELESTIAL WING   the Choir loft: a theatre-church of pews and stained glass. A blind Seraph hangs in the
 //                       rafters sweeping a gold-orange searchlight; Choir masses lurk in the pews (ankle grab);
-//                       a cherub pack skitters on the ceiling and shrieks if you run. SPRING hand + spring pad up
+//                       a pack of rafter dolls skitters on the ceiling and shrieks if you run. SPRING hand + spring pad up
 //                       to the loft, where the Epxirtype's old workshop is; pull the organ lever.
 //   11 SUNKEN TOYBOX    flooded toy storage: walk the toy-block walkways. Puffers burst into rose gas if you rush
 //                       them, Anglers snap from the deep pools, Leeches latch on while you wade, Drowned Outimals
@@ -18414,10 +18847,10 @@ const Act3 = {
     this.pad('spring', S, 7.6, 0.12, -357.4, [13.2, 4.3, -359], this.springs);
     // lights: candelabra lamps along the aisle, gloom elsewhere
     for (let z = -336; z >= -372; z -= 9) { L.light(S, 0, 3, z, A3_COL.gold, 2.2, 7, 1, 'bulb', 0.4); }
-    // the Seraph, cherub pack and choir masses
+    // the Seraph, rafter dolls and choir masses
     this.seraph = { pos: V3.create(0, 11.5, -356), beam: V3.create(0, 0, -356), ang: 0, hold: 0, dive: 0, see: 0, light: L.light(S, 0, 0.6, -356, A3_COL.beam, 9, 6, 0, 'none', 0.9) };
     this.choirs = [[-9, -344.6], [5.5, -353.6], [-6, -362.6], [6.5, -365.6], [-12, -350.6], [3, -341.6], [-3.5, -368.6]].map(([x, z]) => ({ home: V3.create(x, 0, z), pos: V3.create(x, 0, z), stun: 0, lunge: 0, yaw: 0 }));
-    // four cherubs on the ceiling, and three little ones with poppies growing out of their heads
+    // four rafter dolls on the ceiling (cracked porcelain baby heads on steel legs), and three little ones with poppies growing out of their heads
     this.cherubs = [0, 1, 2, 3].map(i => ({ pos: V3.create(-8 + i * 5, 10.2, -340 - i * 8), ang: i * 1.3, shriek: 0, baby: false }))
       .concat([[-6, -347.65], [4.5, -353.65], [-9, -359.65]].map(([x, z], i) => ({ pos: V3.create(x, 1.3, z), perch: V3.create(x, 1.3, z), ang: i * 2.1 + 0.7, shriek: 0, baby: true })));
   },
@@ -18751,7 +19184,7 @@ const Act3 = {
       if (Lovey.active && !this.posieDone && Streaming.current === 12 && Game.stage === 10 && this.betrayal < 0 && b[2] < -334) {
         this.posie = { mode: 'ASK', t: 0, from: V3.create(), to: V3.create() };
         Dialogue.say('MARIGOLD', 'Lovey, put me down. Please - I can walk this one. I want to help.');
-        Dialogue.say('THIMBLE', 'Easy, Posie! Those cherubs scream at anything that moves.');
+        Dialogue.say('THIMBLE', 'Easy, Posie! Those rafter dolls scream at anything that moves.');
         Dialogue.say('MARIGOLD', 'Then they will have to scream at me.');
       }
       return;
@@ -18925,8 +19358,8 @@ const Act3 = {
     const inLoft = b[1] > 3.5, shaded = (b[0] > 9.8 && b[2] < -346 && b[2] > -372) || inLoft;
     const lit = !S.broken && !shaded && Math.hypot(b[0] - S.beam[0], b[2] - S.beam[2]) < 2.1;
     S.see = lit ? S.see + dt : Math.max(0, S.see - dt * 2);
-    // the searchlight doesn't kill: it calls the cherub pack down off the ceiling onto whoever stands in it
-    if (S.see > 0.35 && !(this.swarm > 0)) { this.swarm = 7; sfx('cherubSiren', V3.set(this.tmp, b[0], 6, b[2])); Player.addTrauma(0.3); GrabPack.showHint('THE LIGHT CALLED THE CHERUBS DOWN - get out of the beam and hit them!'); }
+    // the searchlight doesn't kill: it calls the rafter dolls down off the ceiling onto whoever stands in it
+    if (S.see > 0.35 && !(this.swarm > 0)) { this.swarm = 7; sfx('cherubSiren', V3.set(this.tmp, b[0], 6, b[2])); Player.addTrauma(0.3); GrabPack.showHint('THE LIGHT CALLED THE RAFTER DOLLS DOWN - get out of the beam and hit them!'); }
     this.swarm = Math.max(0, (this.swarm || 0) - dt);
     // cherubs on the ceiling. Called down, they drop to whatever floor you are on and scuttle after you; they
     // bite (it hurts, it doesn't kill outright), they bump into each other and the pews, and any hand, Lovey,
@@ -18961,7 +19394,7 @@ const Act3 = {
     }
     if (bite > 0) {
       this.biteT = (this.biteT || 0) + dt * bite;
-      if (this.biteT > 0.5) { this.biteT = 0; sfx('cherubBite', b); Player.addTrauma(0.15); DeepWorks.hurt(7, 'TORN APART BY THE CHERUB PACK'); }
+      if (this.biteT > 0.5) { this.biteT = 0; sfx('cherubBite', b); Player.addTrauma(0.15); DeepWorks.hurt(7, 'TORN APART BY THE RAFTER DOLLS'); }
     }
     this.alliesFight(dt, live);
     // the choir masses lunge from the pews and pin your ankles; fire a hand at one to make it let go
@@ -19181,7 +19614,7 @@ const Act3 = {
   // every broken toy in the walls: they pour out of the four vents, crawl across the floor and climb onto it;
   // it flings some off, they crawl straight back
   startSwarm() {
-    const kinds = ['a3_scrapling', 'a3_leechling', 'cherub_head', 'a3_scrapling', 'a3_leechling'];
+    const kinds = ['a3_scrapling', 'a3_leechling', 'doll_head', 'a3_scrapling', 'a3_leechling'];
     this.crawlers = [];
     for (let i = 0; i < 22; i++) {
       const v = Level.vents[this.heartVents[i % 4]];
@@ -19215,9 +19648,9 @@ const Act3 = {
   submitSwarm(R) {
     for (const c of this.crawlers) {
       if (c.delay > 0 || !Sculpt.ready(c.mesh)) continue;
-      const sc = c.mesh === 'cherub_head' ? 0.45 : c.mesh === 'a3_scrapling' ? 0.9 : 1.2, spin = c.fly > 0 ? Game.time * 9 : 0;
-      const it = R.trs(c.mesh, c.mesh === 'cherub_head' ? MAT.porcelain : c.mesh === 'a3_leechling' ? MAT.gel : MAT.handTeal, c.pos[0], c.pos[1], c.pos[2], c.yaw + spin, c.on ? 0.8 : spin, 0, sc, sc, sc);
-      if (it && c.mesh === 'cherub_head') { it.tint[0] = 0.9; it.tint[1] = 0.85; it.tint[2] = 0.8; }
+      const sc = c.mesh === 'doll_head' ? 0.9 : c.mesh === 'a3_scrapling' ? 0.9 : 1.2, spin = c.fly > 0 ? Game.time * 9 : 0;
+      const it = R.trs(c.mesh, c.mesh === 'doll_head' ? MAT.porcelain : c.mesh === 'a3_leechling' ? MAT.gel : MAT.handTeal, c.pos[0], c.pos[1], c.pos[2], c.yaw + spin, c.on ? 0.8 : spin, 0, sc, sc, sc);
+      if (it && c.mesh === 'doll_head') { it.tint[0] = 0.9; it.tint[1] = 0.85; it.tint[2] = 0.8; }
     }
   },
   // tear the Epxirtype apart into flying pieces (each drawn with its own sculpt, tumbling, bouncing, settling)
@@ -19470,7 +19903,7 @@ const Act3 = {
     for (const c of this.cherubs) {
       if (c.dead) continue;
       const onFloor = c.pos[1] < 3 + Player.body.pos[1], sc = c.baby ? 0.5 : 0.8, up = onFloor ? 1 : -1;
-      if (Sculpt.ready('cherub_head')) R.trs('cherub_head', MAT.porcelain, c.pos[0], c.pos[1] - (onFloor ? 0 : 0.4), c.pos[2], c.ang, onFloor ? 0 : Math.PI, 0, sc, sc, sc);
+      if (Sculpt.ready('doll_head')) R.trs('doll_head', MAT.porcelain, c.pos[0], c.pos[1] - (onFloor ? 0 : 0.4), c.pos[2], c.ang, onFloor ? 0 : Math.PI, 0, sc, sc, sc);
       for (let k = 0; k < 4; k++) { const a = k * 1.57 + t * 6; V3.set(this.tmp, c.pos[0], c.pos[1] - 0.3 * sc / 0.8, c.pos[2]); V3.set(this.tmp2, c.pos[0] + Math.cos(a) * 0.5 * sc, c.pos[1] - 0.05, c.pos[2] + Math.sin(a) * 0.5 * sc); R.seg('cylLow', MAT.steel, this.tmp, this.tmp2, 0.015); }
       if (c.baby) {
         // a poppy growing out of the top of its little head: a green stem, red petals, a black middle
@@ -19589,19 +20022,22 @@ const _a3 = { n1: V3.create(), n2: V3.create() };
 const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12: 3, 14: 3, 15: 1, 16: 4, 17: 8 };
 // what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
 // that, it is broken: it only stutters and loops
+// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Chuckles
+// starts talking through the speaker - deep, raspy and quiet - until he roars RUN and the speaker blows
 const CUTOUT_LINES = [
-  'Hiya, hiya, HIYA! I\'m Chuckles the Cherub! Press me again - it TICKLES! Hee-hee-hee!',
-  'Wanna hear a joke? What\'s a cherub\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!',
-  'Knock knock! Who\'s there? Cog. Cog who? Cog-ratulations, you found the factory floor! HONK HONK!',
-  'Do you like new friends? We LOVE new friends here. We love them so much, we keep them. Forever and ever.',
-  'The last friend pressed my button nine times. Then the lights went out. Then he went quiet. Hee... hee.',
-  'Why are you still here? Can\'t you hear it? It\'s coming down the vents. Every leg. Every blade.',
-  '(slow and low, crackling) ...RUN...'
+  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Chuckles the Cherub! Press me again - it TICKLES! Hee-hee-hee!'],
+  ['CUTOUT', 'Wanna hear a joke? What\'s a cherub\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!'],
+  ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
+  ['CUTOUT', '(the tape drags, slower and slower) Do you like new friends? We LOVE new friends... we love them so much... we keep them...'],
+  ['CHERUB', '(deep and raspy, right up against the speaker) ...that isn\'t the tape anymore, little friend. That\'s me.'],
+  ['CHERUB', '(quiet, slow) The last one pressed my button nine times. I counted every press. I\'m counting yours.'],
+  ['CHERUB', '(roaring through the speaker until it crackles) ...run... RUN!']
 ];
 const CUTOUT_BROKEN = [
-  '(crackling) Hiya, hi-hi-hi-hiya... I\'m Ch-Ch-Ch-Chuckles... R-RUN... hi-hi-hiya...',
-  '(static) ...press me again... it tick- tick- tick- ...RUN...',
-  '(a long electronic giggle that winds down like a dying toy)'
+  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m Ch-Ch-Ch-Chuckles... hi-hi-hiya...'],
+  ['CHERUB', '(a slow, raspy breath through the dead speaker) ...still pressing?'],
+  ['CUTOUT', '(static) ...press me again... it tick- tick- tick- tock...'],
+  ['CUTOUT', '(a long electronic giggle that winds down like a dying toy)']
 ];
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
@@ -19824,13 +20260,13 @@ const Dressing = {
     if (!q || !use || q.talkT > 0) return;
     sfx('click', _dr.c); sfx('relay', _dr.c);
     if (q.broken) {
-      Dialogue.say('CHERUB', CUTOUT_BROKEN[(q.step++) % CUTOUT_BROKEN.length]);
+      const L = CUTOUT_BROKEN[(q.step++) % CUTOUT_BROKEN.length]; Dialogue.say(L[0], L[1]);
       sfx('usherGlitch', _dr.c); Particles.burst(_dr.c, 12, 'spark'); q.talkT = 2.5;
       return;
     }
     const step = q.step || 0;
-    Dialogue.say('CHERUB', CUTOUT_LINES[step]);
-    q.step = step + 1; q.talkT = 2.2 + CUTOUT_LINES[step].length * 0.04;
+    Dialogue.say(CUTOUT_LINES[step][0], CUTOUT_LINES[step][1]);
+    q.step = step + 1; q.talkT = 2.2 + CUTOUT_LINES[step][1].length * 0.04;
     if (q.step >= CUTOUT_LINES.length) { q.broken = true; q.step = 0; sfx('overload', _dr.c); Particles.burst(_dr.c, 30, 'spark'); Lights.pulse(_dr.c, 1, 0.2, 0.1, 4, 3, 0.4, 0); }
   },
   // the cutout's printed face: the full cherub in the poster's colours and ink style, with the white die-cut
@@ -20480,7 +20916,9 @@ const NOTES = [
   { title: 'INTAKE CARD: EXPERIMENT 1006', stamp: 'ACTIVE', text: 'Subject: 1006 (the floor staff call it "the jester").\nStatus: uncooperative. Repaired itself overnight. Again.\n\nIt hums when it is pleased. If you hear it humming, leave the floor.\nIt keeps what it takes. Even arms.' },
   { title: 'MEMO: TRANSFER REQUEST', stamp: 'DENIED', text: 'Request from: Lovey (Line 7)\nRequest: move Hugsley to Line 7 so the two of them can work together again.\n\nDecision: DENIED. Experiment 1006 does not tolerate company on its floors. Keep them apart.\n\n- H. Smithers' },
   { title: 'TRANSFER SHEET 06-114', stamp: 'APPROVED', text: 'Children transferred to Sector 06 for "extended play testing": 14.\n\nAuthorised: H. Smithers, Director.\nCountersigned: Supervisor O______\n\n(The rest of the name has been torn away. The handwriting looks familiar.)' },
-  { title: 'NEGATION COMPOUND - BLUEPRINT, PAGE 1', stamp: 'CLASSIFIED', text: 'Purpose: strip the compound out of a bonded host. The gel is what lets 1006 heal. The negation compound stops it.\n\nDelivery: a needle long enough to reach the core. The Grand Stitchery needles will do.\n\nWarning: without the gel it is only cloth and wire. Anything it ever hurt will know that.' }
+  { title: 'NEGATION COMPOUND - BLUEPRINT, PAGE 1', stamp: 'CLASSIFIED', text: 'Purpose: strip the compound out of a bonded host. The gel is what lets 1006 heal. The negation compound stops it.\n\nDelivery: a needle long enough to reach the core. The Grand Stitchery needles will do.\n\nWarning: without the gel it is only cloth and wire. Anything it ever hurt will know that.' },
+  { title: 'SHIFT LOG - RECORDS OFFICE', stamp: 'NIGHT SHIFT', text: 'Night 3. The sets switched themselves on at 2 AM. All of them. The same tape on every screen, even the ones with no VCR.\n\nNight 4. Mr. Smithers says it is a wiring fault. Do not unplug anything.\n\nNight 5. I unplugged one. It kept playing.\n\nIf you are reading this up on the roof: stay off the catwalks after lights-out.' },
+  { title: 'MAINTENANCE: DUCT 6-E', stamp: 'DO NOT OPEN', text: 'Crews keep reporting a ticking inside the east duct. Like a pocket watch.\n\nWe opened the grate once. Nothing in there but a gold chain and a lot of beige fur.\n\nIf you hear ticking in a vent, close the grate and walk away. Do not knock. It knocks back.' }
 ];
 const INV_TABS = ['KEYS', 'VHS TAPES', 'NOTES', 'HANDS'];
 

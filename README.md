@@ -51,9 +51,14 @@ voices. **Interface** - language, subtitles, subtitle size, subtitle background 
 vignette, camera/UI shake. Factory defaults: fullscreen, native resolution, 60 FPS with VSync, FOV 90, everything
 EPIC, full volume.
 
-**Tapes and TVs:** every tape sits on a VCR beside a big wood-cased CRT on a cart. Press E and the tape plays on
-that set's screen while you keep moving; walk away to stop it. On some tapes Harlan Smithers
-breaks into the same screen when it ends.
+**Tapes and TVs:** every TV is a big wood-cased CRT hung on the nearest wall on a heavy steel shelf-bracket,
+with its VCR and the tape right beside it on the same shelf. Press E and the tape plays on that set's screen
+while you keep moving; walk away to stop it. On some tapes Harlan Smithers breaks into the same screen when it
+ends. In the records office every monitor on the rack plays the same tape.
+
+**Boot:** the game opens on a made-up studio logo (Moth Entertainment, a moth whose wing-spots open like eyes),
+then the opening credits and the title card while everything builds in the background, with a small loading
+percentage in the corner. Any key or click skips to the title card; the menu opens once loading is done.
 
 **The boss fight:** the freight lift drops into **The Loom**, a machine hall with pillars for cover and four live power nodes on the walls. Latch one hand onto a live node, then strike the Epxirtype with your other hand to shock it. Each shock stuns it and burns out that node for the rest of the phase. It takes six shocks over three phases: it hunts you, gets faster, and finally starts pouncing (it crouches first, so dodge sideways). Between phases it retreats into the ceiling ducts and drops back in from another vent.
 
@@ -173,7 +178,12 @@ An **ADMIN** button sits under the sound button. Click it and the game pauses wh
 - **Intake gate:** two scanners, blue and red. Each takes only its own hand.
 - **Fuses:** the gallery gate, the yard gate and the fabrication line's LINE POWER have empty fuse boxes.
   - The gallery fuse is on a crate.
-  - The yard fuse is in the locked records office (the key is at the end of the crawl duct).
+  - The yard fuse is in the locked records office (the key is at the end of the crawl duct). The office is
+    full: a rack of five monitors, filing cabinets, a bookcase of labelled tapes, the clerk's chair, papers,
+    a mug, a phone, a corkboard and a rug.
+  - The station yard has a catwalk loop: stairs up beside the platform, along the east wall to the office roof
+    (a shift log is up there), a bridge across the tracks to a west landing, and down onto the boxcar roof. A
+    second crawl duct runs under the east catwalk (a maintenance note at its dead end).
   - The line fuse is on a crate by the east wall.
 - **Hidden messages:** there are twelve blacklight messages, one on almost every floor.
 - **FLARE:** the flare gun fires burning pellets instead of launching the hand. Wherever one lands it starts
@@ -200,8 +210,9 @@ Posie Gel and come back. The third, in the Heart, tears it apart.
 
 - **Celestial Wing:** run the pad circuit past the pews: it powers the spring pad, lifts the bars and opens the
   door, and leaves the Seraph's lamp sparking - one hand hit smashes it. Stairs up the east wall lead to the loft.
-  Four cherubs and three little ones with poppies on their heads; they bite (it hurts, it doesn't kill outright)
-  and bump into each other and the pews. Lovey, Morsel and Posie smash them - Posie asks Lovey to put her down,
+  Four rafter dolls (cracked porcelain baby heads on steel legs) and three little ones with poppies on their
+  heads; they bite (it hurts, it doesn't kill outright) and bump into each other and the pews. Lovey, Morsel and
+  Posie smash them - Posie asks Lovey to put her down,
   fights, then Lovey lifts her back onto her shoulder.
 - **Sunken Toybox:** the far drain valve is boxed in behind a rotten panel (BELLOWS).
 - **Ghost Line:** a signal lever on the west wall holds both Conductors at red for 25 s.
@@ -217,7 +228,7 @@ and stairs; they are solid (you bump into them) and can't be pushed.
 
 At the Core Vault the containment works - until **Harlan Smithers** cracks the cradle open from every screen in the room. The Epxirtype tears loose and flees north through a door that was never there before, and you follow it up through five new wings to the factory's **Heart**:
 
-1. **Celestial Wing** (the Choir loft): a theatre-church of pews and stained glass. A blind **Seraph** hangs in the rafters sweeping a gold-orange searchlight over the floor - the light doesn't kill you, it calls the **cherub pack** down off the ceiling onto you (hit them with a hand, get out of the beam). **The Choir** - porcelain doll heads melted into one crawling mass on a skirt of metal arms - lunges from the pews and pins your ankles (fire a hand at it to break free) while the beam swings onto you. A **cherub pack** skitters across the ceiling and shrieks if you run. Run a cable from the east-wall node round the two relays in front of the altar to free the caged **SPRING** hand, then bounce off the spring pad up into the loft (the Epxirtype's old workshop, with a tape) and pull the organ lever.
+1. **Celestial Wing** (the Choir loft): a theatre-church of pews and stained glass. A blind **Seraph** hangs in the rafters sweeping a gold-orange searchlight over the floor - the light doesn't kill you, it calls the **rafter dolls** down off the ceiling onto you (hit them with a hand, get out of the beam). **The Choir** - porcelain doll heads melted into one crawling mass on a skirt of metal arms - lunges from the pews and pins your ankles (fire a hand at it to break free) while the beam swings onto you. A pack of **rafter dolls** skitters across the ceiling and shrieks if you run. Run a cable from the east-wall node round the two relays in front of the altar to free the caged **SPRING** hand, then bounce off the spring pad up into the loft (the Epxirtype's old workshop, with a tape) and pull the organ lever.
 2. **Sunken Toybox**: flooded toy storage. Keep to the toy-block walkways. **Puffers** (bloated vinyl fish around a rose gas core) burst into choking rose gas if you rush them - wear the mask; **Anglers** rise on telescoping necks from the deep pools and snap at anything moving close; **Leeches** (fused plush limbs) latch on while you wade and slow you - fire a hand to knock them off, three will drag you under; **Drowned Outimals** crawl after you through the water (your light holds them still). Open both drain valves - only then can you reach the **FLARE** hand lying at the bottom of the pool; it scatters them all.
 3. **Ghost Line**: a dead subway station. **Conductors** - faceless mannequins fused into the noses of the engines - hear you: sprint, jump or fire near a line and the next train comes early and fast. Carry a power cable from the node across both lines to the platform gate.
 4. **Executive Suite**: plush offices patrolled by empty 1950s **Suits** with brass lens-cluster heads sweeping teal laser grids - crouch under the beams or they draw and fire. Harlan's own office holds the executive key.
@@ -232,20 +243,29 @@ Every level is dressed with ceiling pipe runs, wall conduits and junction boxes,
 
 ## Enemies before the Epxirtype
 
-- **Cherub Cheeks** (sold in 1974 as the doll that "cries real tears when it misses you"): a 3-ft vinyl baby
-  doll in a tattered sailor suit and cap, with big glassy blue eyes and painted lashes, glowing acidic resin
-  tears, a round "O" mouth with copper grinder teeth spiralling inside, and a red poppy growing out of its soft
-  spot on a pulsing, fleshy stem. They sit facing the walls of the Reclamation Hall and the Pressure Gallery,
-  a backwards music box and a muffled whimper looping from their chests. Come within 5 m and the head snaps
-  round 180 degrees, the face splits and it lets out an air-raid siren; then it drags itself on its belly
-  into the nearest vent. It never attacks you, but its siren calls Seraphim Sam. Glowing acid puddles under
-  the vents give their hiding places away. A THUMPER hit shatters one.
+- **Chuckles the Cherub** - there is only one. A long furry caterpillar of armoured beige segments striped
+  red, yellow and blue, with steel spines down his back, on thick jointed mechanical legs (plated thighs with
+  brass pistons, disc knees, blade shins) whose knees fold as he walks. His jester face (black heart eyes, red
+  nose, a wide grin, a jester cap and a pleated ruff) rides on a ribbed neck. He has one real arm, furry and
+  disc-jointed in a white cartoon glove, holding up a gold pocket watch on a chain that swings like a pendulum
+  (its hands run backwards); his other "arm" is one of his legs, a big bladed limb he leans on like a crutch and
+  raises over you when he wakes. You hear the watch ticking before you see him.
+  He speaks deep, slow and raspy, mostly in a whisper ("Shhh. Don't wake me. You won't like me awake.") with a
+  growl under the words - and ROARS when you wake him ("YOU'RE LATE!"). He sleeps facing the wall in one of his
+  lairs in the Reclamation Hall and the Pressure Gallery. Come within 5 m and his head snaps round 180 degrees,
+  he roars and sirens, then drags himself into the nearest vent (he never attacks you, but the siren calls
+  Seraphim Sam). Walk past his vent and he talks to you from inside it. Later he comes out of another lair
+  further on. A THUMPER hit smashes him ("YOU... BROKE... MY... CLOCK..."); he pulls himself back together and
+  returns a minute later.
+- **The PRESS HERE cutout:** a cardboard Chuckles holding a sign with a real red button. The first presses play
+  a cheery toy recording (jokes), then the tape drags, the real Chuckles starts talking through the speaker,
+  deep and quiet, until he roars RUN and the speaker blows; after that it loops glitched lines.
 - **Seraphim Sam** (a parade marionette): a cracked porcelain angel face with dark tear streaks, a hood
   behind it, a tattered jester tunic split purple and gold down the middle with a big dagged gold collar, bells
   and a rope belt, six huge rusted lattice-truss wings fanned out like an angel's, hung with angular metal
   blade-feathers and carrying syringes, long blades and snapping scissors, and a braided cable bundle dragging
   down to a rig of two spoked, rusted wheels. It prowls the gallery rafters (you mostly see its red camera-eye, and hear metal
-  scraping overhead). A Cherub's siren, or your light held on its face for 2 s, brings it crashing down to
+  scraping overhead). Chuckles' siren, or your light held on its face for 2 s, brings it crashing down to
   chase you, booming over its chest PA ("SYSTEM ALERT. FORBIDDEN MATERIAL DETECTED..."). Sprint, break line of
   sight or get into a locker; its strike hurts badly, then it climbs back up. Your hands stun it (a charged
   hand the longest).
@@ -261,7 +281,7 @@ All original designs, built to read like the genre without copying any existing 
   - You meet him at the start of the Pressure Gallery. You never speak; he talks to you anyway, following your trail with a waddle: ambient chatter, remarks when you sprint ahead, stand still looking around, bump into things or switch your flashlight off (he then lights the way with a soft warm glow), hints if you are stuck on the gallery puzzle for 45 s, and a warning before he dives into the vents when the Epxirtype prowls close (he comes back once it has gone). The Epxirtype taunts you both over the PA.
   - At the start of the foundry chase the Epxirtype drops in front of you; you are pinned while it and Morsel trade words, until Morsel slams his needle into the floor and a purple blast stuns it. At the shutter he jams the needle into a broken socket; the surge overloads, and you clamp a hand on his staff and **hold** to ground it through your pack, which raises the shutter (the high lever still works too).
   - Down in the Loom he waits with Posie, and once the Epxirtype is beaten the two of them talk about the sky.
-- **Lovey (Lovey Girly)**: an original plush ally you find hiding on the fabrication line (follow the blood trail from where the Epxirtype stabbed her while she was with Hugsley). About 3.4 m tall, skinny and long-limbed in shaggy lavender-rose fur, with a broad head rising into two pointed tufts, big glossy black button eyes with lashes, a huge red sausage-lipped grin with sharp little teeth, a teal bow at her throat, and gold-orange felt hands and feet. She is badly hurt: her left arm is broken and strapped across her chest in a teal star-patterned sling over a wooden splint, the fur on that arm and the right half of her face is burnt black (that eye swollen shut), her shin is stitched, and her bandages are bloody. She never speaks - her voice box was pulled out - so Posie and Morsel speak for her. Gentle with friends: Posie rides on her shoulder, she follows a few steps behind and pats you if you stand beside her. Fierce with anything that comes for you: she charges and swats cherubs to pieces, knocks the seraph out of the air and slams the Epxirtype back for a long stun.
+- **Lovey (Lovey Girly)**: an original plush ally you find hiding on the fabrication line (follow the blood trail from where the Epxirtype stabbed her while she was with Hugsley). About 3.4 m tall, skinny and long-limbed in shaggy lavender-rose fur, with a broad head rising into two pointed tufts, big glossy black button eyes with lashes, a huge red sausage-lipped grin with sharp little teeth, a teal bow at her throat, and gold-orange felt hands and feet. She is badly hurt: her left arm is broken and strapped across her chest in a teal star-patterned sling over a wooden splint, the fur on that arm and the right half of her face is burnt black (that eye swollen shut), her shin is stitched, and her bandages are bloody. She never speaks - her voice box was pulled out - so Posie and Morsel speak for her. Gentle with friends: Posie rides on her shoulder, she follows a few steps behind and pats you if you stand beside her. Fierce with anything that comes for you: she charges and swats the cherub to pieces, knocks the seraph out of the air and slams the Epxirtype back for a long stun.
 - **STARBY**: your pocket companion on the HUD. A cog-shaped device with an LED dot-matrix face that talks with the hints, cheers when a circuit closes, sulks when one is refused, winks at relays, panics in chases and fills with static when you're caught.
 - **The LIFELINE pack**: two big sculpted padded gloves (teal left, rose right) with stitched seams and brass cuff rings, held up in view on corrugated hoses and fired with the mouse buttons; they switch to a clenched mesh when gripping.
 

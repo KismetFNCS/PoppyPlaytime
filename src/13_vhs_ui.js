@@ -458,6 +458,26 @@ const VHS = {
 
 // ---------- settings ----------
 const pct = v => Math.round(v * 100) + '%';
+// =====================================================================================
+// BOOT SPLASH: a made-up studio's logo ("Moth Entertainment"), the opening credits and the title card play
+// while the game builds in the background; any key or click skips to the title card. When both the
+// loading and the credits are done, it goes to the main menu. Automated test runs skip it entirely.
+// =====================================================================================
+const SPLASH_LEN = 17.6;
+const Splash = {
+  t0: -1, skipped: false,
+  auto() { return /[?&](test=1|nosplash)/.test(location.search) || (typeof navigator !== 'undefined' && navigator.webdriver); },
+  start() {
+    const el = document.getElementById('loading'); if (!el) return;
+    this.t0 = performance.now(); this.skipped = this.auto();
+    el.classList.add('play'); if (this.skipped) el.classList.add('skip');
+    const skip = () => { if (!this.skipped) { this.skipped = true; el.classList.add('skip'); } };
+    window.addEventListener('keydown', skip, { once: true }); window.addEventListener('pointerdown', skip, { once: true });
+  },
+  over() { return this.skipped || this.t0 < 0 || (performance.now() - this.t0) / 1000 > SPLASH_LEN; },
+  ready() { const el = document.getElementById('loading'); if (el) el.classList.add('ready'); }
+};
+
 const Settings = {
   values: Object.assign({}, SETTINGS_DEFAULT),
   binds: {}, capturing: null, tab: 'CONTROLS', row: 0, showBinds: false,
@@ -778,7 +798,8 @@ const UI = {
     if (b && !b.disabled) { sfx('uiClick'); Game.uiAction(b.getAttribute('data-act')); }
   },
   setObjective(text) { this.objective = text; this.objectiveTimer = 9; },
-  setLoading(frac, msg) { this.el.loadBar.style.width = Math.round(frac * 100) + '%'; if (msg) this.el.loadMsg.textContent = msg; },
+  // the boot loader's progress: a quiet percentage in the corner of the splash (the details go to the console)
+  setLoading(frac, msg) { const pc = Math.round(frac * 100); this.el.loadBar.style.width = pc + '%'; this.el.loadMsg.textContent = pc >= 100 ? 'READY' : 'LOADING ' + pc + '%'; this.loadDetail = msg || this.loadDetail; },
 
   // Change-driven HUD writes (no DOM writes when nothing changed)
   updateHud(dt) {

@@ -131,10 +131,54 @@
   #fail .big, #win .big, #loading .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
   #win .big { color: var(--titleText); font-size: clamp(22px, 6vh, 70px); }
   #fail .small, #win .small, #loading .small { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); font-size: clamp(14px, 2.4vh, 26px); color: var(--hudText); letter-spacing: 0.1em; text-align: center; width: 90vw; }
-  #loading { background: var(--void); }
-  #loading .big { color: var(--titleText); font-size: clamp(20px, 5vh, 60px); }
-  #loading .barwrap { position: absolute; left: 50%; top: 64%; transform: translateX(-50%); width: min(60vw, 520px); height: 8px; border: 1px solid var(--btnBorder); }
-  #loading .barwrap i { display: block; height: 100%; width: 0; background: var(--accent); transition: width 120ms; }
+  /* ---- boot: studio logo, opening credits, title card (timeline: logo 0.4-4.6 s, cards every 3.6 s, title from 15.8 s) ---- */
+  #loading { background: rgb(0,0,0); overflow: hidden; }
+  #loading .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; pointer-events: none; }
+  #loading.play .card { animation: spCard 3.4s ease-in-out both; }
+  #loading.play #spLogo { animation: spLogo 4.4s ease-in-out 0.4s both; }
+  #loading.play #spFan { animation-delay: 5.0s; }
+  #loading.play #spCredits { animation-delay: 8.6s; }
+  #loading.play #spWarn { animation-delay: 12.2s; }
+  #loading.play #spTitle { animation: spTitle 1.6s ease-out 15.8s both; }
+  #loading.skip .card { animation: none !important; opacity: 0; }
+  #loading.skip #spTitle { opacity: 1; }
+  @keyframes spCard { 0% { opacity: 0; transform: translateY(1.2vh) scale(0.98); } 18%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.02); } }
+  @keyframes spLogo { 0% { opacity: 0; transform: scale(0.94); } 8% { opacity: 0.7; } 10% { opacity: 0.1; } 13% { opacity: 1; transform: scale(0.97); } 52% { transform: scale(1.0); } 85% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.05); } }
+  @keyframes spTitle { 0% { opacity: 0; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
+  #loading .moth { width: min(50vw, 46vh); height: auto; overflow: visible; }
+  #loading .moth .w { fill: rgb(28,10,22); stroke: var(--danger); stroke-width: 2.2; stroke-linejoin: round; }
+  #loading .moth .body { fill: rgb(18,6,14); stroke: var(--danger); stroke-width: 2; }
+  #loading .moth .stripe { stroke: var(--accent); stroke-width: 2.4; fill: none; }
+  #loading .moth .ant path { fill: none; stroke: var(--danger); stroke-width: 2; stroke-linecap: round; }
+  #loading .moth .ring { fill: none; stroke: var(--accent); stroke-width: 2.4; }
+  #loading .moth .pupil { fill: rgb(240,236,228); }
+  #loading .moth .glint { fill: rgb(0,0,0); }
+  #loading .moth .wing { transform-box: view-box; transform-origin: 100px 76px; }
+  #loading.play .moth .wl { animation: spFlapL 4.4s ease-in-out 0.4s both; }
+  #loading.play .moth .wr { animation: spFlapR 4.4s ease-in-out 0.4s both; }
+  @keyframes spFlapL { 0%, 20% { transform: rotate(-14deg) scaleX(0.55); } 34% { transform: none; } 42% { transform: scaleX(0.7); } 50%, 100% { transform: none; } }
+  @keyframes spFlapR { 0%, 20% { transform: rotate(14deg) scaleX(0.55); } 34% { transform: none; } 42% { transform: scaleX(0.7); } 50%, 100% { transform: none; } }
+  /* the eye-spots on its wings open late, like it has noticed you */
+  #loading .moth .spot { transform-box: fill-box; transform-origin: center; }
+  #loading.play .moth .spot .pupil, #loading.play .moth .spot .glint { animation: spBlink 4.4s steps(1) 0.4s both; }
+  @keyframes spBlink { 0%, 55% { opacity: 0; } 56%, 100% { opacity: 1; } }
+  #loading .word { margin-top: 1.6vh; font-family: Impact, 'Arial Black', sans-serif; font-style: italic; font-weight: 900; font-size: clamp(40px, 13vh, 150px); line-height: 0.9; letter-spacing: 0.04em; color: rgb(244,238,230);
+    text-shadow: 0.35vh 0 var(--chromaA), -0.35vh 0 var(--chromaB), 0 0.9vh 2.4vh rgba(0,0,0,0.9); transform: skewX(-6deg); }
+  #loading .sub { margin-top: 1.2vh; font-size: clamp(11px, 2vh, 20px); letter-spacing: 0.32em; color: var(--accent); }
+  #loading .h { font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(22px, 5vh, 54px); letter-spacing: 0.1em; color: rgb(244,238,230); margin: 1.2vh 0; }
+  #loading .p { font-size: clamp(13px, 2.3vh, 24px); line-height: 1.6; letter-spacing: 0.06em; color: rgb(196,188,184); max-width: 80vw; }
+  #loading .p.dim { color: rgb(150,120,128); font-size: clamp(11px, 1.9vh, 19px); }
+  #loading .k { margin-top: 2.6vh; font-size: clamp(11px, 1.8vh, 18px); letter-spacing: 0.4em; color: var(--accent); }
+  #loading .v { margin-top: 0.8vh; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(16px, 3.4vh, 36px); line-height: 1.25; letter-spacing: 0.08em; color: rgb(244,238,230); }
+  #loading .t { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(34px, 10vh, 120px); letter-spacing: 0.12em; color: rgb(244,238,230); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
+  #loading .ch { margin-top: 1.4vh; font-size: clamp(13px, 2.6vh, 28px); letter-spacing: 0.4em; color: var(--danger); }
+  #spSkip { position: absolute; left: 3vw; bottom: 3.4vh; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.32); }
+  #loading.skip #spSkip, #loading.ready #spSkip { display: none; }
+  #spLoad { position: absolute; right: 3vw; bottom: 3vh; display: flex; align-items: center; gap: 0.8vw; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.5); }
+  #spLoad .reel { width: 2.2vh; height: 2.2vh; border-radius: 50%; border: 0.35vh dashed var(--danger); animation: spSpin 1.6s linear infinite; }
+  @keyframes spSpin { to { transform: rotate(360deg); } }
+  #spLoad .barwrap { width: min(14vw, 160px); height: 3px; background: rgba(255,255,255,0.12); }
+  #spLoad .barwrap i { display: block; height: 100%; width: 0; background: var(--danger); transition: width 200ms; }
 
   /* ---------- VHS transmission ---------- */
   #vhs { background: var(--void); }
@@ -245,9 +289,48 @@
 <canvas id="game" tabindex="0" aria-label="Game view"></canvas>
 <div id="ui">
   <div id="loading" class="screen">
-    <div class="big">MERRIWEATHER WORKS</div>
-    <div class="small" id="loadMsg">Synthesizing assets...</div>
-    <div class="barwrap"><i id="loadBar"></i></div>
+    <!-- the boot sequence: a made-up studio's logo, the opening credits, then the title card while the game finishes
+         loading (it all plays in CSS, so it stays smooth while the main thread builds the factory) -->
+    <div class="card" id="spLogo">
+      <svg class="moth" viewBox="0 0 200 150" aria-hidden="true">
+        <g class="ant"><path d="M96 38 C90 22 80 14 70 15 C66 16 66 21 70 21"/><path d="M104 38 C110 22 120 14 130 15 C134 16 134 21 130 21"/></g>
+        <g class="wing wl">
+          <path class="w" d="M94 54 C72 22 34 14 18 34 C8 50 30 76 94 76 Z"/>
+          <path class="w" d="M94 80 C62 84 34 100 42 120 C52 138 84 118 96 94 Z"/>
+          <g class="spot"><circle class="ring" cx="50" cy="48" r="12"/><circle class="pupil" cx="50" cy="48" r="5.5"/><circle class="glint" cx="47.5" cy="45.5" r="1.8"/></g>
+          <circle class="ring" cx="60" cy="112" r="5"/>
+        </g>
+        <g class="wing wr">
+          <path class="w" d="M106 54 C128 22 166 14 182 34 C192 50 170 76 106 76 Z"/>
+          <path class="w" d="M106 80 C138 84 166 100 158 120 C148 138 116 118 104 94 Z"/>
+          <g class="spot"><circle class="ring" cx="150" cy="48" r="12"/><circle class="pupil" cx="150" cy="48" r="5.5"/><circle class="glint" cx="147.5" cy="45.5" r="1.8"/></g>
+          <circle class="ring" cx="140" cy="112" r="5"/>
+        </g>
+        <ellipse class="body" cx="100" cy="76" rx="7.5" ry="32"/><circle class="body" cx="100" cy="41" r="7.5"/>
+        <path class="stripe" d="M93 66 H107 M93 78 H107 M94 90 H106"/>
+      </svg>
+      <div class="word">MOTH</div>
+      <div class="sub">E N T E R T A I N M E N T</div>
+    </div>
+    <div class="card" id="spFan">
+      <div class="h">A FAN-MADE HORROR GAME</div>
+      <div class="p">Moth Entertainment is a made-up studio.<br>This game is not affiliated with any real company.</div>
+    </div>
+    <div class="card" id="spCredits">
+      <div class="k">CREATED BY</div><div class="v">THE MERRIWEATHER WORKS FAN TEAM</div>
+      <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHUCKLES THE CHERUB<br>AND THE EPXIRTYPE</div>
+    </div>
+    <div class="card" id="spWarn">
+      <div class="p">Every model, texture, sound and song is built live in your browser.</div>
+      <div class="h">HEADPHONES RECOMMENDED</div>
+      <div class="p dim">Contains horror, blood, loud noises and flashing lights.</div>
+    </div>
+    <div class="card" id="spTitle">
+      <div class="t">MERRIWEATHER WORKS</div>
+      <div class="ch">CHAPTER 6 : RESURRECTION</div>
+    </div>
+    <div id="spSkip">[ANY KEY] SKIP</div>
+    <div id="spLoad"><i class="reel"></i><span id="loadMsg">LOADING 0%</span><div class="barwrap"><i id="loadBar"></i></div></div>
   </div>
   <div id="menu" class="screen">
     <div class="chapter" id="menuChapter">CHAPTER 6</div>

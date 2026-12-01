@@ -18,7 +18,7 @@ const HAND_TYPES = [
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand):
   //   THUMPER gold-orange with a little face screen and a round wrist socket; STITCHER purple and mechanical
   //   with a rose circuit board on the back; CONDUIT glossy green; BELLOWS silver steel with a green gauge
-  { id: 'THUMPER', mat: MAT.porcelain, tint: [1.15, 0.72, 0.16], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes cherubs' },
+  { id: 'THUMPER', mat: MAT.porcelain, tint: [1.15, 0.72, 0.16], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
   { id: 'STITCHER', mat: MAT.porcelain, tint: [0.4, 0.24, 0.8], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.handRose, tint: [0.62, 0.48, 1.35], glow: [0.3, 0.1, 0.8], stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -43,6 +43,8 @@ const HAND_COUNT = HAND_TYPES.length;
 // you start with every hand except the ones you are here to find: THUMPER, STITCHER and LANTERN in the
 // first floors, and the ANCHOR - the ninth hand, counting the blue one - out in the Salvage Yards
 const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
+// the records-office roof (reached along the station-yard catwalk)
+const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
   { kind: 'mask', sector: 0, pos: [-2.6, 0.97, 2.2] },
   // the three new hands, each locked in a vault of its own (see HandVaults):
@@ -67,11 +69,13 @@ const PICKUP_SPOTS = [
   { kind: 'note', note: 1, sector: 1, pos: [-6.6, 0.97, -16.9] },
   { kind: 'note', note: 2, sector: 7, pos: [-4.6, 0.03, -177.4] },
   { kind: 'note', note: 3, sector: 10, pos: [2.2, 0.03, -294.2] },
-  { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] }
+  { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] },
+  { kind: 'note', note: 5, sector: 6, pos: [11.4, CW_ROOF, -143.6] },
+  { kind: 'note', note: 6, sector: 6, pos: [13.35, 0.03, -165.3] }
 ];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
-  { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THEY HATE THE LIGHT.', 'KEEP IT ON THE CHERUBS.'] },
+  { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THEY HATE THE LIGHT.', 'KEEP IT ON THE CHERUB.'] },
   { sector: 2, pos: [9.82, 2.1, -28.4], yaw: Math.PI / 2, lines: ['IT IS BLIND WHILE IT', 'HIDES ITS FACE. MOVE THEN.'] },
   // the foundry safe's combination, where the foreman left it (the STITCHER vault)
   { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['FOUNDRY SAFE:', '1   0   0   6'] },

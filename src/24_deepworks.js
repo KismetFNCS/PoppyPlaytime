@@ -160,7 +160,7 @@ const DeepWorks = {
     this.rails(S, -14, 14, -150); this.rails(S, -14, 14, -160);
     // a derelict boxcar on the first line
     L.solid(S, -13.6, 0.35, -151.3, -6.4, 3.2, -148.7, MAT.rustIron, SURFACE.METAL);
-    L.geom(S, -13.8, 3.2, -151.5, -6.2, 3.4, -148.5, MAT.steel);
+    L.solid(S, -13.8, 3.2, -151.5, -6.2, 3.4, -148.5, MAT.steel, SURFACE.METAL);   // you can walk on its roof
     for (let x = -12.8; x <= -7.2; x += 1.4) L.geom(S, x - 0.06, 0.6, -151.36, x + 0.06, 3.0, -151.3, MAT.steel);
     for (const x of [-12.6, -7.4]) for (const z of [-151.2, -148.8]) L.builders[S].cylinder(x, z, 0, 0.42, 0.42, 10, MAT.steel);
     // signal box with the power node, and two relay poles across the lines
@@ -193,11 +193,51 @@ const DeepWorks = {
     L.solid(S, 8.9, 0, -146.8, 9.1, 3.2, -144.6, MAT.paint); L.solid(S, 8.9, 0, -143.0, 9.1, 3.2, -141, MAT.paint);
     L.solid(S, 8.9, 2.6, -144.6, 9.1, 3.2, -143.0, MAT.paint);
     L.solid(S, 9, 0, -147.0, 14, 3.2, -146.8, MAT.paint);
-    L.geom(S, 9, 3.2, -147.0, 14, 3.3, -140, MAT.steel);
+    L.solid(S, 9, 3.2, -147.0, 14, 3.35, -140, MAT.steel, SURFACE.METAL);   // its flat roof joins the catwalk
     const od = L.door('DY_OFF', 6, 6, 'x', 9, -144.6, -143.0, 2.6, false); od.key = 'OFFICE';
     L.desk(S, 12.4, -145.6, true);
     L.tape(S, 12.4, 1.0, -145.6, 4);
     L.light(S, 11.5, 2.8, -143.5, LIGHTING.fillColor, 2.0, 5, 1, 'bulb', 0.3);
+    // the office is packed: a rack of monitors (every screen in here plays whatever tape is running), filing
+    // cabinets, a bookcase of labelled tapes, the clerk's chair, papers, a mug, a phone, a corkboard and a rug
+    L.solid(S, 13.25, 0, -144.5, 14, 2.3, -141.3, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+    for (const y of [0.0, 0.85, 1.75]) L.geom(S, 13.25, y, -144.5, 14, y + 0.05, -141.3, MAT.steel);
+    for (const z of [-144.5, -142.9, -141.38]) L.geom(S, 13.25, 0, z, 13.33, 2.3, z + 0.08, MAT.steel);
+    for (const y of [0.9, 1.8]) for (const z of [-143.7, -142.1]) L.screen(S, 13.66, y, z, Math.PI / 2, 0.62);
+    L.screen(S, 13.66, 0.05, -143.7, Math.PI / 2, 0.62);
+    for (const x0 of [9.25, 10.0]) {
+      L.solid(S, x0, 0, -140.7, x0 + 0.7, 1.4, -140.05, MAT.steel, SURFACE.METAL);
+      for (let k = 0; k < 4; k++) { const y = 0.12 + k * 0.33; L.geom(S, x0 + 0.04, y, -140.72, x0 + 0.66, y + 0.02, -140.7, MAT.rubber); L.geom(S, x0 + 0.27, y + 0.13, -140.74, x0 + 0.43, y + 0.17, -140.7, MAT.copper); }
+    }
+    L.solid(S, 11.0, 0, -140.5, 13.1, 2.1, -140.05, MAT.wood, SURFACE.WOOD);
+    for (let k = 0; k < 4; k++) {
+      const y = 0.12 + k * 0.5; L.geom(S, 11.0, y - 0.03, -140.52, 13.1, y, -140.05, MAT.wood);
+      for (let x = 11.08; x < 13.0; x += 0.06 + ((x * 31 + k * 7) % 1) * 0.015) { L.geom(S, x, y, -140.45, x + 0.045, y + 0.21, -140.1, MAT.rubber); L.geom(S, x + 0.005, y + 0.07, -140.46, x + 0.04, y + 0.15, -140.45, MAT.canvas); }
+    }
+    L.geom(S, 12.15, 0.45, -144.95, 12.65, 0.52, -144.45, MAT.rubber); L.geom(S, 12.36, 0, -144.74, 12.44, 0.45, -144.66, MAT.steel);
+    L.geom(S, 12.15, 0.52, -144.5, 12.65, 1.05, -144.42, MAT.rubber); L.geom(S, 12.05, 0, -144.75, 12.75, 0.04, -144.65, MAT.steel);
+    L.geom(S, 11.85, 0.95, -145.85, 12.25, 0.958, -145.5, MAT.canvas); L.geom(S, 11.9, 0.958, -145.8, 12.3, 0.964, -145.42, MAT.canvas);
+    L.builders[S].cylinder(12.9, -145.4, 0.95, 1.06, 0.045, 10, MAT.porcelain);
+    L.geom(S, 11.55, 0.95, -145.95, 11.8, 1.02, -145.75, MAT.rubber); L.geom(S, 11.58, 1.02, -145.9, 11.77, 1.05, -145.82, MAT.rubber);
+    L.geom(S, 9.1, 1.2, -146.5, 9.14, 2.2, -145.1, MAT.wood);
+    for (const [y, z, m] of [[1.9, -146.2, MAT.canvas], [1.6, -145.8, MAT.paint], [1.85, -145.5, MAT.canvas], [1.4, -146.25, MAT.canvas], [1.45, -145.4, MAT.lining]]) L.geom(S, 9.14, y, z - 0.12, 9.15, y + 0.2, z + 0.12, m);
+    L.geom(S, 10.2, 0, -145.6, 12.6, 0.012, -141.8, MAT.clothWine);
+    L.crate(S, 10.0, -146.1, 0.6, 1);
+    // ---- a catwalk loop up in the yard: stairs up beside the platform, along the east wall to the office roof,
+    // then a bridge right across the tracks to a west landing above the crawl duct, and down onto the boxcar ----
+    const CW = 3.35;
+    L.stairs(S, 10.8, 12.2, -167.4, -162.8, 0, CW, MAT.steel);
+    L.catwalk(S, 12.2, -167.5, 14, -147, CW);
+    L.rail(S, 12.2, -167.5, 12.2, -163.5, CW); L.rail(S, 12.2, -162.5, 12.2, -157.9, CW); L.rail(S, 12.2, -156.5, 12.2, -147.1, CW); L.rail(S, 12.2, -167.5, 14, -167.5, CW);
+    L.catwalk(S, -11.6, -157.8, 12.2, -156.6, CW);
+    L.rail(S, -11.6, -157.8, 12.2, -157.8, CW); L.rail(S, -11.6, -156.6, 12.2, -156.6, CW);
+    L.catwalk(S, -14, -157.8, -11.6, -151.6, CW);
+    L.rail(S, -11.6, -156.5, -11.6, -151.7, CW); L.rail(S, -14, -157.8, -11.6, -157.8, CW);
+    for (const x of [-11, -2, 7]) { L.pipeY(S, x, -157.2, 0, CW - 0.12, 0.09, MAT.steel); }
+    for (const z of [-165, -158, -151]) L.pipeY(S, 12.35, z, 0, CW - 0.12, 0.09, MAT.steel);
+    L.hazardLamp(S, 13.6, CW + 1.6, -166.8); L.hazardLamp(S, -13.6, CW + 1.6, -152.2);
+    // a second crawl duct under the east catwalk (a maintenance log lies at its dead end)
+    L.duct(S, 12.7, -166, 14, -158.6, 's', 12.9, 13.9);
     // a crawl duct along the west wall between the tracks: crouch [C] to get in; the OFFICE KEY lies at its dead end
     L.duct(S, -14, -158.8, -12.6, -152, 'e', -153.6, -152.2);
     // the shunter car patrols the second line

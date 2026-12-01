@@ -752,7 +752,8 @@ const SPEAKERS = {
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
-  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
+  CUTOUT: { name: 'CHUCKLES THE CHERUB  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   SERAPH: { name: 'SERAPHIM SAM  (PA)', color: '#ff3b2e', pitch: 60, wobble: 0.1 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
@@ -765,9 +766,14 @@ const VOICE_PROFILES = {
   USHER: { pitch: 0.82, rate: 0.9, volume: 0.85, want: 'm', age: 'old' },
   PIP: { pitch: 1.5, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SPOOLWRIGHT: { pitch: 0.55, rate: 0.84, volume: 1.0, want: 'm', age: 'old' },
-  CHERUB: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
+  // Chuckles himself: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
+  CHERUB: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
+  // the cheery toy recording on the PRESS HERE cutout
+  CUTOUT: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SERAPH: { pitch: 0.5, rate: 0.86, volume: 1.0, want: 'm', age: 'old' }
 };
+// a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
+const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
 // the Epxirtype speaks in stolen voices, hopping between them mid-sentence
 const MIMIC_CAST = ['MARIGOLD', 'THIMBLE', 'USHER', 'PIP', 'SPOOLWRIGHT', 'CHERUB'];
 const VOICE_MALE = /david|mark|guy|ryan|christopher|eric|daniel|george|brian|andrew|davis|tony|fred|alex|tom|james|william|liam|oliver|thomas|arthur|male|man\b/i;
@@ -809,9 +815,10 @@ const Voices = {
     return best;
   },
   enabled() { return this.ok && Settings.values.voices && !Game.muted && Settings.values.master > 0.01; },
-  utter(text, speaker, whisper, jitter) {
+  utter(text, speaker, whisper, jitter, loud) {
     const P0 = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
-    const P = speaker === 'CHERUB' && /RUN/.test(text) ? { pitch: 0.2, rate: 0.55, volume: 1, want: P0.want } : P0;
+    // a roared line: same voice, a touch higher and faster, at full volume
+    const P = loud ? { pitch: P0.pitch + 0.15, rate: P0.rate * 1.15, volume: 1, want: P0.want } : P0;
     const u = new SpeechSynthesisUtterance(text);
     // a little natural variation from phrase to phrase instead of one flat contour
     u.pitch = clamp(P.pitch + jitter * 0.06, 0.1, 2); u.rate = clamp(P.rate * (whisper ? 0.85 : 1) * (1 + jitter * 0.03), 0.5, 1.6);
@@ -821,7 +828,7 @@ const Voices = {
   },
   speak(speaker, text) {
     if (!this.enabled()) return;
-    const whisper = /^\(whisper/i.test(text);
+    const whisper = /^\(whisper/i.test(text), loud = LOUD_LINE.test(text);
     // stage directions in brackets are not read; dashes become pauses; ellipses stay as hesitations
     const clean = text.replace(/\([^)]*\)/g, '').replace(/\s-\s|--/g, ', ').replace(/\s+/g, ' ').trim();
     if (!clean) return;
@@ -839,7 +846,7 @@ const Voices = {
           const u = this.utter(t, who, whisper, Math.sin(i * 2.7) * 1.5);
           u.onstart = () => { if (typeof sfx === 'function') sfx('usherGlitch'); };
           speechSynthesis.speak(u);
-        } else speechSynthesis.speak(this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length)));
+        } else speechSynthesis.speak(this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length), loud));
       }
       this.startedAt = performance.now();
     } catch (e) { /* speech unavailable */ }
@@ -874,7 +881,7 @@ const Dialogue = {
   update(dt) {
     if (!this.current && this.queue.length) {
       this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0; Voices.speak(this.current.speaker, this.current.text);
-      sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055 });
+      sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055, loud: LOUD_LINE.test(this.current.text) });
     }
     const c = this.current;
     if (c) {

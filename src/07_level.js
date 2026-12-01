@@ -14,7 +14,7 @@ const SECTOR_NAMES = ['INTAKE LIFT', 'RECLAMATION HALL', 'PRESSURE GALLERY', 'SP
 const Level = {
   sectors: [], doors: [], batches: [], builders: [], portals: [],
   pegs: [], sources: [], receptacles: [], levers: [], tapes: [], steam: [], vents: [], triggers: [], lockers: [],
-  lightEntities: [], fixtures: [], decor: [], breakables: [], namedPanels: {}, cages: [], ducts: [],
+  lightEntities: [], fixtures: [], decor: [], breakables: [], namedPanels: {}, cages: [], ducts: [], screens: [],
   spawn: { pos: V3.create(0, 0, 5.5), yaw: 0 },
   menuCam: { pos: V3.create(-1.1, 1.2, -79.6), yaw: -0.02, pitch: 0.12 },
   menuMonster: { pos: V3.create(0.9, 0, -84.6), yaw: 0 },
@@ -24,7 +24,7 @@ const Level = {
     this.sectors.length = 0; this.doors.length = 0; this.batches.length = 0; this.builders.length = 0; this.portals.length = 0;
     this.pegs.length = 0; this.sources.length = 0; this.receptacles.length = 0; this.levers.length = 0; this.tapes.length = 0;
     this.steam.length = 0; this.vents.length = 0; this.triggers.length = 0; this.lockers.length = 0; this.lightEntities.length = 0; this.fixtures.length = 0;
-    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.cages.length = 0; this.ducts.length = 0;
+    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.cages.length = 0; this.ducts.length = 0; this.screens.length = 0;
   },
   // a cracked panel blocking a gap: solid until a BELLOWS blast shatters it
   breakable(sector, x0, y0, z0, x1, y1, z1) {
@@ -319,6 +319,33 @@ const Level = {
     this.builders[sector].cylinder(0, 0, 0, 0.1, 0.75, 16, MAT.copper, m);
     this.solid(sector, x - 0.9, 1.1, z - 0.6, x + 0.9, 2.5, z + 0.6, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
   },
+  // an extra CRT (no tape): yaw = the way its screen faces; it shows static, or the tape playing in this room
+  screen(sector, x, y, z, yaw, sc) { this.screens.push({ sector, x, y, z, yaw, sc }); },
+  // a straight flight of stairs from (x0..x1) rising along z from za (bottom, floor y0) to zb (top, height y1);
+  // every riser stays under the step height
+  stairs(sector, x0, x1, za, zb, y0, y1, mat) {
+    const n = Math.ceil((y1 - y0) / 0.3), dz = (zb - za) / n;
+    for (let i = 0; i < n; i++) {
+      const z0 = za + dz * i, z1 = za + dz * (i + 1), top = y0 + (y1 - y0) * (i + 1) / n;
+      this.solid(sector, x0, 0, Math.min(z0, z1), x1, top, Math.max(z0, z1), mat || MAT.steel, SURFACE.METAL);
+      this.geom(sector, x0, top - 0.02, Math.min(z0, z1), x1, top + 0.005, Math.min(z0, z1) + 0.05, MAT.hazard);
+    }
+  },
+  // a guard rail along a walkway edge (solid, so you cannot walk off): posts, a top rail and a mid rail
+  rail(sector, x0, z0, x1, z1, y) {
+    this.solid(sector, x0 - 0.03, y, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+    this.geom(sector, x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.06, z1 + 0.03, MAT.hazard);
+    this.geom(sector, x0 - 0.02, y + 0.5, z0 - 0.02, x1 + 0.02, y + 0.54, z1 + 0.02, MAT.steel);
+    const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = along ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(len / 1.2));
+    for (let i = 0; i <= n; i++) { const t = i / n, px = along ? x0 + len * t : x0, pz = along ? z0 : z0 + len * t; this.geom(sector, px - 0.03, y, pz - 0.03, px + 0.03, y + 1.0, pz + 0.03, MAT.steel); }
+  },
+  // a grating catwalk deck with its under-frame
+  catwalk(sector, x0, z0, x1, z1, y) {
+    this.solid(sector, x0, y - 0.12, z0, x1, y, z1, MAT.grating, SURFACE.METAL);
+    this.geom(sector, x0, y - 0.24, z0, x0 + 0.08, y - 0.12, z1, MAT.steel); this.geom(sector, x1 - 0.08, y - 0.24, z0, x1, y - 0.12, z1, MAT.steel);
+    if (x1 - x0 < z1 - z0) for (let z = z0; z < z1; z += 1.5) this.geom(sector, x0, y - 0.24, z, x1, y - 0.12, z + 0.06, MAT.steel);
+    else for (let x = x0; x < x1; x += 1.5) this.geom(sector, x, y - 0.24, z0, x + 0.06, y - 0.12, z1, MAT.steel);
+  },
   shelf(sector, x0, z0, x1, z1, h) {
     for (let y = 0.6; y < h; y += 1.0) this.geom(sector, x0, y, z0, x1, y + 0.06, z1, MAT.rustIron);
     this.solid(sector, x0, 0, z0, x1, h, z1, MAT.rustIron, SURFACE.METAL, LAYER.WORLD_STATIC, true);
@@ -523,7 +550,41 @@ const Level = {
 
     this.finishBatches();
     Physics.buildBVH();
+    for (const t of this.tapes) this.mountTv(t);
     this.nav = NavGrid.build();
+  },
+  // every tape's TV is hooked onto the nearest wall on a heavy steel shelf-bracket, big enough to watch from
+  // across the room, with the VCR and the tape sitting right beside it on the same shelf. The tape's pickup
+  // point moves up onto the shelf with them.
+  mountTv(t) {
+    if (t.mount) return t.mount;
+    const o = _lv.p, d = _lv.d, hit = _lv.hit || (_lv.hit = { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null });
+    let best = null;
+    for (let k = 0; k < 4; k++) {
+      const yw = k * Math.PI / 2;
+      V3.set(o, t.pos[0], t.pos[1] + 0.9, t.pos[2]); V3.set(d, -Math.sin(yw), 0, -Math.cos(yw));
+      if (!Physics.raycast(o, d, 5, LAYER.WORLD_STATIC, hit) || hit.t < 0.3) continue;
+      const c = hit.collider; if (!c || c.max[1] - c.min[1] < 2.2 || c.max[1] < t.pos[1] + 2) continue;   // only real walls
+      if (!best || hit.t < best.dist) best = { dist: hit.t, wx: hit.point[0], wz: hit.point[2], nx: -d[0], nz: -d[2] };
+    }
+    // as high as the room allows (rabbit ears clear the ceiling), never below the old desk top
+    const SC = 1.45;
+    let ceil = this.ceilingAt(t.pos[0], t.pos[2]);
+    V3.set(o, t.pos[0], t.pos[1] + 0.5, t.pos[2]); V3.set(d, 0, 1, 0);
+    if (Physics.raycast(o, d, 12, LAYER.WORLD_STATIC, hit)) ceil = Math.min(ceil, hit.point[1]);
+    const m = { sc: SC, y: Math.max(t.pos[1] + 0.1, Math.min(t.pos[1] + 0.6, ceil - 0.05 - 1.16 * SC)), wall: !!best };
+    if (best) { m.nx = best.nx; m.nz = best.nz; m.wx = best.wx; m.wz = best.wz; }
+    else { m.nx = 0; m.nz = 1; m.wx = t.pos[0]; m.wz = t.pos[2] - 0.5; }
+    m.yaw = Math.atan2(-m.nx, -m.nz);
+    // local frame on the wall: right = (cos yaw, -sin yaw), out = n
+    const rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw);
+    m.tv = [m.wx + m.nx * (0.62 * SC + 0.06) + rx * 0.42, m.y, m.wz + m.nz * (0.62 * SC + 0.06) + rz * 0.42];
+    m.vcr = [m.wx + m.nx * 0.4 - rx * (0.5 * SC + 0.32), m.y, m.wz + m.nz * 0.4 - rz * (0.5 * SC + 0.32)];
+    m.depth = 1.0 * SC + 0.14; m.width = 1.0 * SC + 1.25;
+    V3.set(t.pos, m.vcr[0], m.y + 0.13, m.vcr[2]);
+    if (t.light) V3.set(t.light.pos, m.vcr[0] + m.nx * 0.5, m.y + 0.6, m.vcr[2] + m.nz * 0.5);
+    t.mount = m;
+    return m;
   },
 
   finishBatches() {
@@ -654,5 +715,5 @@ const NavGrid = {
     return n;
   }
 };
-const _lv = { p: V3.create() };
+const _lv = { p: V3.create(), d: V3.create(), hit: null };
 const NAV_DIRS = new Int8Array([1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1]);

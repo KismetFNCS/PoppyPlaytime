@@ -1154,6 +1154,40 @@ const SCULPTS = {
     for (let k = 0; k < 6; k++) { const x = -0.2 + k * 0.08; n.push({ t: 'cap', a: [x, 0.2, 0.18], b: [x + 0.02, 0.24, 0.3], r: 0.045, r2: 0.006, m: FU, k: 0.015, n: [0.012, 22] }); }
     return SDF.mesh(n, [-0.42, -0.3, -0.36], [0.42, 0.34, 0.36], 52);
   },
+  // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
+  // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines
+  cherub_glove: () => {
+    const W = -1, K = MAT.rubber, n = [
+      { t: 'cyl', c: [0, 0, 0.035], r: 0.082, h: 0.03, rr: 0.022, rot: [0, Math.PI / 2, 0], m: W, n: [0.003, 50] },
+      { t: 'tor', c: [0, 0, 0.005], R: 0.07, r: 0.022, rot: [0, Math.PI / 2, 0], m: W, k: 0.01 },
+      { t: 'cap', a: [0, 0, 0.07], b: [0, 0, -0.03], r: 0.052, m: W, k: 0.02 },
+      { t: 'ell', c: [0, -0.005, -0.1], r: [0.088, 0.05, 0.088], m: W, k: 0.03, n: [0.003, 50] }
+    ];
+    for (const x of [-0.032, 0, 0.032]) n.push({ t: 'cap', a: [x, 0.047, -0.06], b: [x, 0.046, -0.135], r: 0.0065, m: K, k: 0.002 });
+    // four fat fingers, each in two curled sections
+    [[-0.052, 0.029, 1], [-0.018, 0.03, 1.08], [0.018, 0.029, 1.02], [0.052, 0.025, 0.88]].forEach(([x, r, l]) => {
+      n.push({ t: 'cap', a: [x, 0.0, -0.165], b: [x * 1.05, -0.035, -0.165 - 0.075 * l], r, m: W, k: 0.016 });
+      n.push({ t: 'cap', a: [x * 1.05, -0.035, -0.165 - 0.075 * l], b: [x * 1.05, -0.1, -0.2 - 0.04 * l], r: r * 0.95, m: W, k: 0.012 });
+    });
+    n.push({ t: 'cap', a: [-0.07, -0.01, -0.07], b: [-0.115, -0.035, -0.15], r: 0.031, m: W, k: 0.02 });
+    n.push({ t: 'cap', a: [-0.115, -0.035, -0.15], b: [-0.085, -0.075, -0.19], r: 0.028, m: W, k: 0.012 });
+    return SDF.mesh(n, [-0.17, -0.16, -0.32], [0.13, 0.11, 0.1], 64);
+  },
+  // the rafter dolls of the Choir: little cracked porcelain baby-doll heads with hollow black eyes and an O mouth
+  doll_head: () => {
+    const P = -1, D = MAT.rubber, n = [
+      { t: 'sph', c: [0, 0, 0], r: 0.17, m: P, n: [0.002, 40] },
+      { t: 'ell', c: [0, -0.06, -0.08], r: [0.13, 0.1, 0.1], m: P, k: 0.05 },
+      { t: 'ell', c: [0, 0.1, 0.02], r: [0.12, 0.06, 0.12], m: MAT.hairDark, k: 0.02, n: [0.01, 30] },
+      { t: 'sph', c: [-0.06, 0.01, -0.155], r: 0.036, op: 's', k: 0.01, sm: D },
+      { t: 'sph', c: [0.06, 0.01, -0.155], r: 0.036, op: 's', k: 0.01, sm: D },
+      { t: 'tor', c: [0, -0.085, -0.165], R: 0.022, r: 0.009, rot: [0, Math.PI / 2, 0], m: P, k: 0.006 },
+      { t: 'sph', c: [0, -0.085, -0.17], r: 0.017, op: 's', sm: D },
+      { t: 'cap', a: [0.03, 0.16, -0.08], b: [0.07, 0.04, -0.15], r: 0.004, op: 's', sm: D, n: [0.003, 80] },
+      { t: 'cap', a: [-0.12, -0.02, -0.1], b: [-0.08, -0.12, -0.12], r: 0.004, op: 's', sm: D, n: [0.003, 80] }
+    ];
+    return SDF.mesh(n, [-0.22, -0.22, -0.24], [0.22, 0.22, 0.22], 52);
+  },
   // SERAPHIM SAM ----------------------------------------------------------------------------------------
   // cracked porcelain angel face in a dark hood (head origin, facing -z), dark tear streaks
   seraph_face: () => {

@@ -10,19 +10,22 @@
 const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12: 3, 14: 3, 15: 1, 16: 4, 17: 8 };
 // what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
 // that, it is broken: it only stutters and loops
+// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Chuckles
+// starts talking through the speaker - deep, raspy and quiet - until he roars RUN and the speaker blows
 const CUTOUT_LINES = [
-  'Hiya, hiya, HIYA! I\'m Chuckles the Cherub! Press me again - it TICKLES! Hee-hee-hee!',
-  'Wanna hear a joke? What\'s a cherub\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!',
-  'Knock knock! Who\'s there? Cog. Cog who? Cog-ratulations, you found the factory floor! HONK HONK!',
-  'Do you like new friends? We LOVE new friends here. We love them so much, we keep them. Forever and ever.',
-  'The last friend pressed my button nine times. Then the lights went out. Then he went quiet. Hee... hee.',
-  'Why are you still here? Can\'t you hear it? It\'s coming down the vents. Every leg. Every blade.',
-  '(slow and low, crackling) ...RUN...'
+  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Chuckles the Cherub! Press me again - it TICKLES! Hee-hee-hee!'],
+  ['CUTOUT', 'Wanna hear a joke? What\'s a cherub\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!'],
+  ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
+  ['CUTOUT', '(the tape drags, slower and slower) Do you like new friends? We LOVE new friends... we love them so much... we keep them...'],
+  ['CHERUB', '(deep and raspy, right up against the speaker) ...that isn\'t the tape anymore, little friend. That\'s me.'],
+  ['CHERUB', '(quiet, slow) The last one pressed my button nine times. I counted every press. I\'m counting yours.'],
+  ['CHERUB', '(roaring through the speaker until it crackles) ...run... RUN!']
 ];
 const CUTOUT_BROKEN = [
-  '(crackling) Hiya, hi-hi-hi-hiya... I\'m Ch-Ch-Ch-Chuckles... R-RUN... hi-hi-hiya...',
-  '(static) ...press me again... it tick- tick- tick- ...RUN...',
-  '(a long electronic giggle that winds down like a dying toy)'
+  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m Ch-Ch-Ch-Chuckles... hi-hi-hiya...'],
+  ['CHERUB', '(a slow, raspy breath through the dead speaker) ...still pressing?'],
+  ['CUTOUT', '(static) ...press me again... it tick- tick- tick- tock...'],
+  ['CUTOUT', '(a long electronic giggle that winds down like a dying toy)']
 ];
 // the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
@@ -245,13 +248,13 @@ const Dressing = {
     if (!q || !use || q.talkT > 0) return;
     sfx('click', _dr.c); sfx('relay', _dr.c);
     if (q.broken) {
-      Dialogue.say('CHERUB', CUTOUT_BROKEN[(q.step++) % CUTOUT_BROKEN.length]);
+      const L = CUTOUT_BROKEN[(q.step++) % CUTOUT_BROKEN.length]; Dialogue.say(L[0], L[1]);
       sfx('usherGlitch', _dr.c); Particles.burst(_dr.c, 12, 'spark'); q.talkT = 2.5;
       return;
     }
     const step = q.step || 0;
-    Dialogue.say('CHERUB', CUTOUT_LINES[step]);
-    q.step = step + 1; q.talkT = 2.2 + CUTOUT_LINES[step].length * 0.04;
+    Dialogue.say(CUTOUT_LINES[step][0], CUTOUT_LINES[step][1]);
+    q.step = step + 1; q.talkT = 2.2 + CUTOUT_LINES[step][1].length * 0.04;
     if (q.step >= CUTOUT_LINES.length) { q.broken = true; q.step = 0; sfx('overload', _dr.c); Particles.burst(_dr.c, 30, 'spark'); Lights.pulse(_dr.c, 1, 0.2, 0.1, 4, 3, 0.4, 0); }
   },
   // the cutout's printed face: the full cherub in the poster's colours and ink style, with the white die-cut

@@ -44,7 +44,7 @@ const CHECKPOINT_POSES = [
 
 let state = null;
 const HANDLERS = {
-  BOOT_LOADING: { enter() { UI.show('loading'); }, exit() { UI.hide('loading'); }, update(dt) { Loader.step(); } },
+  BOOT_LOADING: { enter() { UI.show('loading'); Splash.start(); }, exit() { UI.hide('loading'); }, update(dt) { Loader.step(); } },
   MAIN_MENU: {
     enter() { UI.show('menu'); Input.exitLock(); Monster.setMenuPose(); Game.menuTime = 0; Game.refreshContinue(); UI.setMenuPage(UI.menuBooted ? UI.menuPage : 'title'); UI.menuBooted = true; Renderer.post.fade = 0; },
     exit() { UI.hide('menu'); UI.hideMenuPages(); },
@@ -1034,44 +1034,57 @@ const Game = {
     if (!this.tvAsset && VHS.canvas && Gear.canvasQuad) { this.tvAsset = Gear.canvasQuad(VHS.canvas, 'tv-screen', 1.5, false); this.tvAsset.materials[0].rough = 0.2; }
     for (const tp of Level.tapes) {
       if (!vis[tp.sector]) continue;
-      // the set sits on the desk beside its VCR, its screen facing the open room (the direction with the most
-      // free space), so it never backs into a wall
-      if (tp.tvYaw === undefined) {
-        let best = -1e9, by = 0;
-        for (let k = 0; k < 4; k++) {
-          const yw = k * Math.PI / 2; V3.set(_g.d, -Math.sin(yw), 0, -Math.cos(yw)); V3.set(_g.p0, tp.pos[0], tp.pos[1] + 0.35, tp.pos[2]);
-          const dist = Physics.raycast(_g.p0, _g.d, 12, LAYER.WORLD_STATIC, GrabPack.hit) ? GrabPack.hit.t : 12;
-          // face out into the middle of the room (where you walk up from), never into a wall or along it
-          const S = Level.sectors[tp.sector], cx = S ? (S.min[0] + S.max[0]) / 2 - tp.pos[0] : 0, cz = S ? (S.min[2] + S.max[2]) / 2 - tp.pos[2] : 0, cl = Math.hypot(cx, cz) || 1;
-          const score = (dist < 1.3 ? -10 : Math.min(dist, 5)) + 4 * ((_g.d[0] * cx + _g.d[2] * cz) / cl);
-          if (score > best) { best = score; by = yw; }
-        }
-        tp.tvYaw = by;
+      // the set hangs on the wall on a heavy steel shelf-bracket; the VCR (and the tape, until you take it) sit
+      // right beside it on the same shelf
+      const M = Level.mountTv(tp), ty = M.yaw, SC = M.sc, nx = M.nx, nz = M.nz, rx = Math.cos(ty), rz = -Math.sin(ty), y = M.y;
+      // the shelf, its front lip, two diagonal braces and the plates bolted to the wall
+      const cx = M.wx + nx * M.depth / 2 + rx * 0.05, cz = M.wz + nz * M.depth / 2 + rz * 0.05;
+      R.trs('box', MAT.steel, cx, y - 0.03, cz, ty, 0, 0, M.width, 0.06, M.depth);
+      R.trs('box', MAT.hazard, cx + nx * M.depth / 2, y - 0.01, cz + nz * M.depth / 2, ty, 0, 0, M.width, 0.1, 0.03, false);
+      for (const sd of [-1, 1]) {
+        const ox = rx * sd * (M.width / 2 - 0.2), oz = rz * sd * (M.width / 2 - 0.2);
+        V3.set(_g.p0, M.wx + ox + nx * 0.04, y - 0.8, M.wz + oz + nz * 0.04); V3.set(_g.p1, M.wx + ox + nx * M.depth * 0.85, y - 0.07, M.wz + oz + nz * M.depth * 0.85);
+        R.segBox(MAT.steel, _g.p0, _g.p1, 0.06);
+        if (M.wall) R.trs('box', MAT.rustIron, M.wx + ox + nx * 0.015, y - 0.45, M.wz + oz + nz * 0.015, ty, 0, 0, 0.16, 0.9, 0.03, false);
+        else { V3.set(_g.p0, cx + ox, 0, cz + oz); V3.set(_g.p1, cx + ox, y - 0.06, cz + oz); R.seg('cyl', MAT.steel, _g.p0, _g.p1, 0.05); }
       }
-      const ty = tp.tvYaw, cy = Math.cos(ty), syw = Math.sin(ty);
-      const top = tp.pos[1] - 0.05, sc = 0.6;
-      // local (lx right, lz back) -> world; the TV on the right half of the desk, the VCR and tape on the left
-      const lw = (lx, lz, o) => { o[0] = tp.pos[0] + lx * cy + lz * syw; o[2] = tp.pos[2] - lx * syw + lz * cy; return o; };
-      lw(0.36, 0.08, _g.p1); const x = _g.p1[0], z = _g.p1[2];
-      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, x, top, z, ty, 0, 0, sc, sc, sc); if (tv) { tv.tint[0] = 0.8; tv.tint[1] = 0.68; tv.tint[2] = 0.55; } }
-      else R.trs('box', MAT.wood, x, top + 0.4 * sc, z, ty, 0, 0, 0.84 * sc, 0.68 * sc, 0.6 * sc);
+      const x = M.tv[0], z = M.tv[2];
+      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, x, y, z, ty, 0, 0, SC, SC, SC); if (tv) { tv.tint[0] = 0.8; tv.tint[1] = 0.68; tv.tint[2] = 0.55; } }
+      else R.trs('box', MAT.wood, x, y + 0.4 * SC, z, ty, 0, 0, 0.84 * SC, 0.68 * SC, 0.6 * SC);
       const playing = this.tv && this.tv.tp === tp;
-      lw(0.36 - 0.07 * sc, 0.08 - 0.3 * sc, _g.p2);
+      _g.p2[0] = x - rx * 0.07 * SC + nx * 0.3 * SC; _g.p2[2] = z - rz * 0.07 * SC + nz * 0.3 * SC;
       if (playing && this.tvAsset) {
-        M4.compose(_g.m, _g.p2[0], top + 0.41 * sc, _g.p2[2], ty, 0, 0, 0.5 * sc, 0.44 * sc, 1);
+        M4.compose(_g.m, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 1);
         const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
       } else {
-        const sc2 = R.trs('box', MAT.screen, _g.p2[0], top + 0.41 * sc, _g.p2[2], ty, 0, 0, 0.5 * sc, 0.44 * sc, 0.01, false);
+        const sc2 = R.trs('box', MAT.screen, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 0.01, false);
         if (sc2) { const n = 0.12 + 0.08 * noise1(t * 40 + x); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
       }
-      const tsy = top;
-      lw(-0.4, 0.05, _g.p0); const vx = _g.p0[0], vz = _g.p0[2];
-      if (Sculpt.ready('vcr')) { const v = R.trs('vcr', MAT.rubber, vx, tsy, vz, ty, 0, 0, 1, 1, 1); if (v) { v.tint[0] = v.tint[1] = v.tint[2] = 1.6; } }
+      const vx = M.vcr[0], vz = M.vcr[2], tsy = y;
+      if (Sculpt.ready('vcr')) { const v = R.trs('vcr', MAT.rubber, vx, tsy, vz, ty, 0, 0, 1.15, 1.15, 1.15); if (v) { v.tint[0] = v.tint[1] = v.tint[2] = 1.6; } }
       // the VCR's clock blinks 12:00 (green while a tape plays)
-      lw(-0.4 + 0.14, 0.05 - 0.17, _g.p0);
-      const led = R.trs('box', MAT.screen, _g.p0[0], tsy + 0.064, _g.p0[2], ty, 0, 0, 0.1, 0.026, 0.004, false);
+      const lx = vx + rx * 0.16 + nx * 0.2, lz = vz + rz * 0.16 + nz * 0.2;
+      const led = R.trs('box', MAT.screen, lx, tsy + 0.074, lz, ty, 0, 0, 0.11, 0.03, 0.004, false);
       if (led) { const on = playing ? 1 : (Math.sin(t * 4) > 0 ? 1 : 0.1); if (playing) { led.emis[1] = 1.8 * on; led.emis[0] = 0.2; } else { led.emis[0] = 1.8 * on; led.emis[1] = 0.25 * on; } }
-      tp.vcr = tp.vcr || V3.create(); V3.set(tp.vcr, vx, tsy, vz);
+      // the cable from the VCR to the back of the set, sagging over the shelf
+      V3.set(_g.p0, vx + rx * 0.2 - nx * 0.15, tsy + 0.05, vz + rz * 0.2 - nz * 0.15); V3.set(_g.p1, (vx + x) / 2 - nx * 0.25, tsy + 0.02, (vz + z) / 2 - nz * 0.25);
+      R.seg('cylLow', MAT.cable, _g.p0, _g.p1, 0.012, false);
+      V3.set(_g.p0, x - rx * 0.4 * SC - nx * 0.3 * SC, tsy + 0.3, z - rz * 0.4 * SC - nz * 0.3 * SC); R.seg('cylLow', MAT.cable, _g.p1, _g.p0, 0.012, false);
+      tp.vcr = tp.vcr || V3.create(); V3.set(tp.vcr, vx, tsy + 0.015, vz); tp.tvYaw = ty;
+    }
+    // the extra monitors (the records office rack): static, or the same tape when one plays in their room
+    for (const S of Level.screens) {
+      if (!vis[S.sector]) continue;
+      const cy = Math.cos(S.yaw), syw = Math.sin(S.yaw), fx = -syw, fz = -cy;
+      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, S.x, S.y, S.z, S.yaw, 0, 0, S.sc, S.sc, S.sc); if (tv) { tv.tint[0] = 0.62; tv.tint[1] = 0.6; tv.tint[2] = 0.58; } }
+      const px = S.x - cy * 0.07 * S.sc + fx * 0.3 * S.sc, pz = S.z + syw * 0.07 * S.sc + fz * 0.3 * S.sc;
+      if (this.tv && this.tv.tp.sector === S.sector && this.tvAsset) {
+        M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1);
+        const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
+      } else {
+        const sc2 = R.trs('box', MAT.screen, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 0.01, false);
+        if (sc2) { const n = 0.12 + 0.1 * noise1(t * 37 + S.z * 3); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
+      }
     }
     for (const tp of Level.tapes) {
       if (!vis[tp.sector] || tp.collected) continue;
@@ -1390,6 +1403,8 @@ const Loader = {
   phase: 0, layer: 0, done: false,
   step() {
     try {
+      // loaded: wait for the opening credits to finish (or be skipped), then the main menu
+      if (this.phase === 4) { if (Splash.over()) setState(STATE.MAIN_MENU); return; }
       if (this.phase === 0) { UI.setLoading(0.03, 'Building factory geometry...'); Level.build(); this.phase = 1; return; }
       if (this.phase === 1) {
         if (!Renderer.albedoData) Renderer.allocMaterialData();
@@ -1422,7 +1437,8 @@ const Loader = {
         Admin.init();
         this.done = true;
         this.phase = 4;
-        setState(STATE.MAIN_MENU);
+        Splash.ready();
+        if (Splash.over()) setState(STATE.MAIN_MENU);
         window.__TEST__.ready = true;
         Assets.loadStartup();
         if (/[?&]test=1/.test(location.search)) runAll();

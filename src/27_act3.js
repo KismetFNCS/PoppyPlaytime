@@ -2,7 +2,7 @@
 // ACT III: THE UPPER WINGS (stages 10-17) - after the betrayal at the Core Vault
 //   10 CELESTIAL WING   the Choir loft: a theatre-church of pews and stained glass. A blind Seraph hangs in the
 //                       rafters sweeping a gold-orange searchlight; Choir masses lurk in the pews (ankle grab);
-//                       a cherub pack skitters on the ceiling and shrieks if you run. SPRING hand + spring pad up
+//                       a pack of rafter dolls skitters on the ceiling and shrieks if you run. SPRING hand + spring pad up
 //                       to the loft, where the Epxirtype's old workshop is; pull the organ lever.
 //   11 SUNKEN TOYBOX    flooded toy storage: walk the toy-block walkways. Puffers burst into rose gas if you rush
 //                       them, Anglers snap from the deep pools, Leeches latch on while you wade, Drowned Outimals
@@ -138,10 +138,10 @@ const Act3 = {
     this.pad('spring', S, 7.6, 0.12, -357.4, [13.2, 4.3, -359], this.springs);
     // lights: candelabra lamps along the aisle, gloom elsewhere
     for (let z = -336; z >= -372; z -= 9) { L.light(S, 0, 3, z, A3_COL.gold, 2.2, 7, 1, 'bulb', 0.4); }
-    // the Seraph, cherub pack and choir masses
+    // the Seraph, rafter dolls and choir masses
     this.seraph = { pos: V3.create(0, 11.5, -356), beam: V3.create(0, 0, -356), ang: 0, hold: 0, dive: 0, see: 0, light: L.light(S, 0, 0.6, -356, A3_COL.beam, 9, 6, 0, 'none', 0.9) };
     this.choirs = [[-9, -344.6], [5.5, -353.6], [-6, -362.6], [6.5, -365.6], [-12, -350.6], [3, -341.6], [-3.5, -368.6]].map(([x, z]) => ({ home: V3.create(x, 0, z), pos: V3.create(x, 0, z), stun: 0, lunge: 0, yaw: 0 }));
-    // four cherubs on the ceiling, and three little ones with poppies growing out of their heads
+    // four rafter dolls on the ceiling (cracked porcelain baby heads on steel legs), and three little ones with poppies growing out of their heads
     this.cherubs = [0, 1, 2, 3].map(i => ({ pos: V3.create(-8 + i * 5, 10.2, -340 - i * 8), ang: i * 1.3, shriek: 0, baby: false }))
       .concat([[-6, -347.65], [4.5, -353.65], [-9, -359.65]].map(([x, z], i) => ({ pos: V3.create(x, 1.3, z), perch: V3.create(x, 1.3, z), ang: i * 2.1 + 0.7, shriek: 0, baby: true })));
   },
@@ -475,7 +475,7 @@ const Act3 = {
       if (Lovey.active && !this.posieDone && Streaming.current === 12 && Game.stage === 10 && this.betrayal < 0 && b[2] < -334) {
         this.posie = { mode: 'ASK', t: 0, from: V3.create(), to: V3.create() };
         Dialogue.say('MARIGOLD', 'Lovey, put me down. Please - I can walk this one. I want to help.');
-        Dialogue.say('THIMBLE', 'Easy, Posie! Those cherubs scream at anything that moves.');
+        Dialogue.say('THIMBLE', 'Easy, Posie! Those rafter dolls scream at anything that moves.');
         Dialogue.say('MARIGOLD', 'Then they will have to scream at me.');
       }
       return;
@@ -649,8 +649,8 @@ const Act3 = {
     const inLoft = b[1] > 3.5, shaded = (b[0] > 9.8 && b[2] < -346 && b[2] > -372) || inLoft;
     const lit = !S.broken && !shaded && Math.hypot(b[0] - S.beam[0], b[2] - S.beam[2]) < 2.1;
     S.see = lit ? S.see + dt : Math.max(0, S.see - dt * 2);
-    // the searchlight doesn't kill: it calls the cherub pack down off the ceiling onto whoever stands in it
-    if (S.see > 0.35 && !(this.swarm > 0)) { this.swarm = 7; sfx('cherubSiren', V3.set(this.tmp, b[0], 6, b[2])); Player.addTrauma(0.3); GrabPack.showHint('THE LIGHT CALLED THE CHERUBS DOWN - get out of the beam and hit them!'); }
+    // the searchlight doesn't kill: it calls the rafter dolls down off the ceiling onto whoever stands in it
+    if (S.see > 0.35 && !(this.swarm > 0)) { this.swarm = 7; sfx('cherubSiren', V3.set(this.tmp, b[0], 6, b[2])); Player.addTrauma(0.3); GrabPack.showHint('THE LIGHT CALLED THE RAFTER DOLLS DOWN - get out of the beam and hit them!'); }
     this.swarm = Math.max(0, (this.swarm || 0) - dt);
     // cherubs on the ceiling. Called down, they drop to whatever floor you are on and scuttle after you; they
     // bite (it hurts, it doesn't kill outright), they bump into each other and the pews, and any hand, Lovey,
@@ -685,7 +685,7 @@ const Act3 = {
     }
     if (bite > 0) {
       this.biteT = (this.biteT || 0) + dt * bite;
-      if (this.biteT > 0.5) { this.biteT = 0; sfx('cherubBite', b); Player.addTrauma(0.15); DeepWorks.hurt(7, 'TORN APART BY THE CHERUB PACK'); }
+      if (this.biteT > 0.5) { this.biteT = 0; sfx('cherubBite', b); Player.addTrauma(0.15); DeepWorks.hurt(7, 'TORN APART BY THE RAFTER DOLLS'); }
     }
     this.alliesFight(dt, live);
     // the choir masses lunge from the pews and pin your ankles; fire a hand at one to make it let go
@@ -905,7 +905,7 @@ const Act3 = {
   // every broken toy in the walls: they pour out of the four vents, crawl across the floor and climb onto it;
   // it flings some off, they crawl straight back
   startSwarm() {
-    const kinds = ['a3_scrapling', 'a3_leechling', 'cherub_head', 'a3_scrapling', 'a3_leechling'];
+    const kinds = ['a3_scrapling', 'a3_leechling', 'doll_head', 'a3_scrapling', 'a3_leechling'];
     this.crawlers = [];
     for (let i = 0; i < 22; i++) {
       const v = Level.vents[this.heartVents[i % 4]];
@@ -939,9 +939,9 @@ const Act3 = {
   submitSwarm(R) {
     for (const c of this.crawlers) {
       if (c.delay > 0 || !Sculpt.ready(c.mesh)) continue;
-      const sc = c.mesh === 'cherub_head' ? 0.45 : c.mesh === 'a3_scrapling' ? 0.9 : 1.2, spin = c.fly > 0 ? Game.time * 9 : 0;
-      const it = R.trs(c.mesh, c.mesh === 'cherub_head' ? MAT.porcelain : c.mesh === 'a3_leechling' ? MAT.gel : MAT.handTeal, c.pos[0], c.pos[1], c.pos[2], c.yaw + spin, c.on ? 0.8 : spin, 0, sc, sc, sc);
-      if (it && c.mesh === 'cherub_head') { it.tint[0] = 0.9; it.tint[1] = 0.85; it.tint[2] = 0.8; }
+      const sc = c.mesh === 'doll_head' ? 0.9 : c.mesh === 'a3_scrapling' ? 0.9 : 1.2, spin = c.fly > 0 ? Game.time * 9 : 0;
+      const it = R.trs(c.mesh, c.mesh === 'doll_head' ? MAT.porcelain : c.mesh === 'a3_leechling' ? MAT.gel : MAT.handTeal, c.pos[0], c.pos[1], c.pos[2], c.yaw + spin, c.on ? 0.8 : spin, 0, sc, sc, sc);
+      if (it && c.mesh === 'doll_head') { it.tint[0] = 0.9; it.tint[1] = 0.85; it.tint[2] = 0.8; }
     }
   },
   // tear the Epxirtype apart into flying pieces (each drawn with its own sculpt, tumbling, bouncing, settling)
@@ -1194,7 +1194,7 @@ const Act3 = {
     for (const c of this.cherubs) {
       if (c.dead) continue;
       const onFloor = c.pos[1] < 3 + Player.body.pos[1], sc = c.baby ? 0.5 : 0.8, up = onFloor ? 1 : -1;
-      if (Sculpt.ready('cherub_head')) R.trs('cherub_head', MAT.porcelain, c.pos[0], c.pos[1] - (onFloor ? 0 : 0.4), c.pos[2], c.ang, onFloor ? 0 : Math.PI, 0, sc, sc, sc);
+      if (Sculpt.ready('doll_head')) R.trs('doll_head', MAT.porcelain, c.pos[0], c.pos[1] - (onFloor ? 0 : 0.4), c.pos[2], c.ang, onFloor ? 0 : Math.PI, 0, sc, sc, sc);
       for (let k = 0; k < 4; k++) { const a = k * 1.57 + t * 6; V3.set(this.tmp, c.pos[0], c.pos[1] - 0.3 * sc / 0.8, c.pos[2]); V3.set(this.tmp2, c.pos[0] + Math.cos(a) * 0.5 * sc, c.pos[1] - 0.05, c.pos[2] + Math.sin(a) * 0.5 * sc); R.seg('cylLow', MAT.steel, this.tmp, this.tmp2, 0.015); }
       if (c.baby) {
         // a poppy growing out of the top of its little head: a green stem, red petals, a black middle

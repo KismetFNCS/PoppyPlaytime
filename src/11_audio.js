@@ -585,6 +585,18 @@ const SFX = {
       Audio.noise(t, 0.04, 0.1, 2500, 'bandpass', out); Audio.noise(t + dur, 0.04, 0.1, 2500, 'bandpass', out);
     } else if (who === 'MARIGOLD') {
       Audio.ring(t, [1760, 2637, 3520], 0.9, 0.035, out);
+    } else if (who === 'CHERUB') {
+      // Chuckles: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
+      // much louder when he roars
+      const g = spk.loud ? 0.16 : 0.045;
+      Audio.tone(t, 'sawtooth', 52, 41, dur, g * 0.45, out, 0.35);
+      Audio.tone(t, 'square', 31, 28, dur, g * 0.25, out, 0.35);
+      for (let k = 0; k < Math.floor(dur * 3); k++) Audio.noise(t + k * 0.33 + Math.random() * 0.12, 0.16 + Math.random() * 0.1, g, 520 + Math.random() * 380, 'bandpass', out, 1.4);
+      if (spk.loud) Audio.noise(t, Math.min(dur, 1.6), 0.18, 1800, 'bandpass', out, 0.8);
+    } else if (who === 'CUTOUT') {
+      // a cheap toy speaker: hiss and crackle
+      Audio.noise(t, dur, 0.022, 5200, 'highpass', out);
+      for (let k = 0; k < Math.floor(dur * 2); k++) Audio.noise(t + Math.random() * dur, 0.03, 0.08, 3000, 'bandpass', out, 2);
     }
   },
   // a heartbeat: lub-dub, two soft low thumps (non-spatial, it is your own)
@@ -748,7 +760,9 @@ const SFX = {
   },
   cherubShriek(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.8); Audio.tone(t, 'sawtooth', 1400, 2600, 0.3, 0.08, out); Audio.ring(t, [2300, 4100], 0.3, 0.06, out); },
   cherubBite(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.ring(t, [2800, 5200], 0.08, 0.2, out); Audio.noise(t, 0.06, 0.3, 1500, 'bandpass', out, 2); },
-  // Cherub Cheeks: a warped, backwards music box over a muffled mechanical whimper (through a tinny chest speaker)
+  // Chuckles' pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
+  watchTick(t, pos, tock) { const out = Audio.dest(pos, 'sfx', 2.5, 1.1); Audio.noise(t, 0.012, tock ? 0.16 : 0.22, tock ? 2400 : 4200, 'bandpass', out, 6); Audio.tone(t, 'sine', tock ? 1300 : 2100, tock ? 1200 : 1900, 0.025, 0.04, out); },
+  // the cherub's lullaby: a warped, backwards music box from deep inside his body
   musicBox(t, pos) {
     const out = Audio.dest(pos, 'sfx', 3, 0.9);
     const NOTES = [1318, 1175, 1047, 988, 1047, 880, 784];
