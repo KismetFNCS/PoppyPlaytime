@@ -283,6 +283,15 @@
   #fail .who { position: absolute; left: 50%; top: 67%; transform: translateX(-50%); font-size: clamp(14px, 2.6vh, 28px); color: rgb(236,222,200); width: 80vw; text-align: center; font-style: italic; }
   #fail .who b { color: rgb(255,214,120); font-style: normal; letter-spacing: 0.1em; }
   @media (prefers-reduced-motion: reduce) { .screen.on { animation: none; } }
+  /* cursor lock: a little hand inside the reticle when it is on something you can grab */
+  #hudCross .lockHand { position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; transform: translate(-50%, -50%); fill: rgb(170, 255, 170); opacity: 0; transition: opacity 0.12s; }
+  #hudCross.hot .lockHand { opacity: 0.95; }
+  /* the PRESSURE hand's gauge: an arc round the reticle filling green, then yellow, then a little red */
+  #pressArc { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none;
+    -webkit-mask: radial-gradient(circle, transparent 17px, #000 18px, #000 22px, transparent 23px); mask: radial-gradient(circle, transparent 17px, #000 18px, #000 22px, transparent 23px); }
+  #pressArc.on { opacity: 1; }
+  #hudCross.hot .lockHand, #hudCross.hot #pressArc { transform: translate(-50%, -50%) scale(0.45); }
+  #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
 </style>
 </head>
 <body>
@@ -422,7 +431,7 @@
   <div id="hud" class="screen">
     <div id="hudFps">FPS 60</div>
     <div class="objective" id="hudObjective"><b>OBJECTIVE</b><span id="hudObjText"></span></div>
-    <div class="cross" id="hudCross"></div>
+    <div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><div class="pressArc" id="pressArc"></div></div>
     <div class="prompt" id="hudPrompt"></div>
     <div id="hudVhs"><svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="60" height="34" rx="3"/><rect x="12" y="10" width="40" height="15" rx="2"/><g class="reel"><circle cx="21" cy="17.5" r="5"/><path d="M21 12.5v10M16 17.5h10"/></g><g class="reel"><circle cx="43" cy="17.5" r="5"/><path d="M43 12.5v10M38 17.5h10"/></g><path d="M20 37l4-7h16l4 7"/></svg><span id="hudVhsText">SAVING</span></div>
     <div class="boss" id="hudBoss"><b>THE EPXIRTYPE</b><div class="segs" id="hudBossSegs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>

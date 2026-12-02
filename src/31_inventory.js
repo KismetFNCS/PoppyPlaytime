@@ -14,7 +14,7 @@ const NOTES = [
 ,
   { title: 'PERSONNEL FILE: LOVEITZ, R.', stamp: 'REASSIGNED', text: 'Name: LOVEITZ, Richard ("Rich")\nPosition: Floor Supervisor, Sector 06 - GrabPack field trials\nClearance: Blue\n\nNotes: Designed the launcher couplings for the second-generation pack. Trusted by the children. Escorts transfers to the lift.\n\nStatus: "reassigned" (see H. Smithers). Do not discuss.\n\n(The photo clipped to the corner is of you.)' }
 ];
-const INV_TABS = ['KEYS', 'VHS TAPES', 'NOTES', 'HANDS'];
+const INV_TABS = ['KEYS', 'VHS TAPES', 'NOTES', 'HANDS', 'COLLECTIBLES'];
 
 const Inventory = {
   tab: 0, pick: 0, focusNote: -1,
@@ -31,6 +31,9 @@ const Inventory = {
     const J = Input.justPressed;
     if (J.has('KeyQ') || Input.padJust(4)) { this.tab = (this.tab + INV_TABS.length - 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
     if (J.has('KeyE') || Input.padJust(5)) { this.tab = (this.tab + 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
+    // Page Up / Page Down scroll a long list or note
+    const lst = document.getElementById('invList');
+    if (lst) { if (J.has('PageDown')) lst.scrollTop += lst.clientHeight * 0.8; if (J.has('PageUp')) lst.scrollTop -= lst.clientHeight * 0.8; }
     const btns = document.querySelectorAll('#pause .mbtn');
     let mv = 0;
     if (J.has('ArrowDown') || J.has('KeyS') || Input.padJust(13)) mv = 1;
@@ -45,6 +48,8 @@ const Inventory = {
     if (pr) { const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g); pr.textContent = pads ? '(' + Settings.padName('b') + ') BACK' : '[ESC] BACK'; }
     const tabs = document.getElementById('invTabs'), list = document.getElementById('invList');
     if (!tabs || !list) return;
+    // the list scrolls with the mouse wheel (the game swallows the wheel everywhere else)
+    if (!list.wheelHooked) { list.wheelHooked = true; list.addEventListener('wheel', e => { e.stopPropagation(); e.preventDefault(); list.scrollTop += e.deltaY; }, { passive: false }); }
     tabs.innerHTML = '<span class="qe">Q</span>' + INV_TABS.map((t, i) => '<span class="' + (i === this.tab ? 'on' : '') + '">' + t + '</span>').join('') + '<span class="qe">E</span>';
     list.textContent = '';
     const item = (name, sub) => { const d = document.createElement('div'); d.className = 'it'; d.textContent = name; if (sub) { const i = document.createElement('i'); i.textContent = '  -  ' + sub; d.appendChild(i); } list.appendChild(d); };
@@ -56,7 +61,8 @@ const Inventory = {
       if (fuses) item('FUSES x ' + fuses, 'each one fits a gate fuse box');
       if (!list.children.length) item('NOTHING YET');
     } else if (T === 'VHS TAPES') {
-      for (const t of Level.tapes) if (t.collected && TAPES[t.tapeId]) item(TAPES[t.tapeId].title, TAPES[t.tapeId].label || '');
+      // click a tape to watch it again
+      for (const t of Level.tapes) if (t.collected && TAPES[t.tapeId]) { item(TAPES[t.tapeId].title, (TAPES[t.tapeId].label || '') + '   [CLICK TO WATCH]'); const el = list.lastChild; el.classList.add('tape'); el.addEventListener('click', () => { sfx('tapeInsert'); Game.watchTape(t.tapeId); }); }
       if (!list.children.length) item('NO TAPES FOUND YET');
     } else if (T === 'NOTES') {
       const got = Gear.pickups.filter(p => p.kind === 'note' && p.taken).map(p => p.note);
@@ -69,9 +75,13 @@ const Inventory = {
         list.appendChild(d);
       }
       if (!list.children.length) item('NO NOTES READ YET');
+    } else if (T === 'COLLECTIBLES') {
+      const all = Gear.pickups.filter(p => p.kind === 'collect'), got = all.filter(p => p.taken);
+      item('LOST TOYS FOUND: ' + got.length + ' / ' + all.length);
+      for (const p of all) item(p.taken ? p.label : '? ? ?', p.taken ? 'found' : 'still hidden somewhere');
     } else {
       item('BLUE HAND (LEFT)', 'always on your left arm: grabs, carries power from the nodes');
-      for (let i = 0; i < HAND_COUNT; i++) if (Gear.owned[i]) item(HAND_TYPES[i].id + (i === Gear.cur ? '  (ON YOUR RIGHT ARM)' : ''), HAND_TYPES[i].desc || (i === 0 ? 'the red hand: closes circuits at receptacles' : ''));
+      for (let i = 0; i < HAND_COUNT; i++) if (Gear.owned[i]) item((HAND_TYPES[i].name || HAND_TYPES[i].id) + (i === Gear.cur ? '  (ON YOUR RIGHT ARM)' : ''), HAND_TYPES[i].desc || (i === 0 ? 'the red hand: closes circuits at receptacles' : ''));
     }
   }
 };

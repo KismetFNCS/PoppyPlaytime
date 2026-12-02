@@ -112,9 +112,11 @@ const Admin = {
   action(a) {
     switch (a) {
       case 'unlock':
-        Gear.owned.fill(1); Gear.hasMask = true; Gear.handsLost = false;
+        for (let i = 0; i < HAND_COUNT; i++) Gear.owned[i] = HAND_TYPES[i].id === 'BELLOWS' ? 0 : 1;
+        Gear.hasMask = true; Gear.handsLost = false;
         for (const p of Gear.pickups) p.taken = true;
-        toast('Unlocked every hand, key, fuse and the gas mask'); break;
+        for (const t of Level.tapes) t.collected = true;
+        toast('Unlocked every hand, key, fuse, note, tape and the gas mask'); break;
       case 'heal': Player.health = 100; toast('Full health'); break;
       case 'secrets': Gear.secretsFound.fill(1); toast('All hidden messages revealed'); break;
       case 'doors': {

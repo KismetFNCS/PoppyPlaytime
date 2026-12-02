@@ -82,11 +82,11 @@ const DeepWorks = {
     const b = Player.body, r = b.radius - 0.02;
     return Math.abs(b.pos[1] - c.max[1]) < 0.08 && b.pos[0] + r > c.min[0] && b.pos[0] - r < c.max[0] && b.pos[2] + r > c.min[2] && b.pos[2] - r < c.max[2];
   },
-  hurt(amount, reason, src) {
+  hurt(amount, reason, src, noSnap) {
     if (Admin.god) return;
     if (Game.invulnerable || !Game.isGameplay()) return;
     if (this.hurtCool <= 0) {
-      sfx('hurt'); this.hurtCool = 0.4; Player.snapTether();
+      sfx('hurt'); this.hurtCool = 0.4; if (!noSnap) Player.snapTether();
       const P = Renderer.post; P.flash = 0.3; P.flashTint[0] = 1; P.flashTint[1] = 0.35; P.flashTint[2] = 0.3;
     }
     Player.health -= amount; Player.hurtTimer = 2.2; Player.addTrauma(Math.min(0.6, amount * 0.02));

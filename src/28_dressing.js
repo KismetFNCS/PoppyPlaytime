@@ -7,7 +7,7 @@
 //   Poster palette: cream #efe3c4, faded rose #b8466a, teal #2a8f88, ink #1b1b1f.
 // =====================================================================================
 // how many Posie Gel pools (and wall runs) each floor gets
-const GEL_DENSITY = { 1: 1, 2: 2, 3: 3, 5: 2, 6: 2, 7: 3, 8: 7, 9: 3, 10: 5, 12: 3, 14: 3, 15: 1, 16: 4, 17: 8 };
+const GEL_DENSITY = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 6: 4, 7: 5, 8: 11, 9: 5, 10: 8, 12: 5, 13: 5, 14: 5, 15: 2, 16: 7, 17: 12 };
 // what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
 // that, it is broken: it only stutters and loops
 // the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Chuckles
@@ -293,7 +293,21 @@ const Dressing = {
     return out;
   },
   // [E] on the PRESS HERE button: the next line - silly, then goofy, then wrong, then RUN... and then it breaks
+  // Posie Gel: standing in it drags at your feet and it stings - you do not want to walk through it
+  updateGel(dt) {
+    const b = Player.body, sec = Streaming.current;
+    if (!b.grounded || Admin.noclip) return;
+    for (const g of this.gels) {
+      if (g.sector !== sec) continue;
+      if (Math.hypot(b.pos[0] - g.x, b.pos[2] - g.z) > g.r * 0.85) continue;
+      Player.gelT = 0.45;
+      this.gelHurt = (this.gelHurt || 0) - dt;
+      if (this.gelHurt <= 0) { this.gelHurt = 0.6; DeepWorks.hurt(4, 'SWALLOWED BY THE GEL', null, true); sfx('gelSquelch', b.pos); }
+      return;
+    }
+  },
   updatePress(use, dt) {
+    this.updateGel(dt);
     this.pressTarget = null;
     for (const q of this.cutouts) {
       q.talkT = Math.max(0, (q.talkT || 0) - dt);

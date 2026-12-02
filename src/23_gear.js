@@ -14,12 +14,12 @@
 // =====================================================================================
 const SWAP_TIME = 0.6;
 const HAND_TYPES = [
-  { id: 'ROSE', mat: MAT.paintMetal, tint: [0.7, 0.22, 0.24], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
+  { id: 'ROSE', mat: MAT.paintMetal, tint: [0.78, 0.09, 0.08], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
-  { id: 'THUMPER', mat: MAT.paintMetal, tint: [0.46, 0.47, 0.5], glow: null, stun: 3.2, cool: 0.9, desc: 'heavy brass punch - long stun, knock-back, smashes the cherub and rafter dolls' },
+  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.3, 0.31, 0.33], glow: null, stun: 3.2, cool: 0.9, desc: 'hold fire to build pressure (green, yellow, red) and let go: smashes closed vents, glass and cracked panels, shoves things and enemies back' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -37,7 +37,7 @@ const HAND_TYPES = [
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
   //           and stuns lurkers (Sunken Toybox)
   { id: 'SPRING', mat: MAT.paintMetal, tint: [0.72, 0.13, 0.12], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
-  { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.7, 0.26, 0.24], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
+  { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.26, 0.3, 0.38], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
   { id: 'FLARE', mat: MAT.paintMetal, tint: [0.92, 0.36, 0.16], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
@@ -59,10 +59,9 @@ const PICKUP_SPOTS = [
   { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
   // the ANCHOR, the ninth hand: chained to a scrap crate in the Salvage Yards, among the scraplings
   { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
-  // BELLOWS on a crate at the dead end of the catacombs; CONDUIT in the sorting hub's supply closet, sealed
-  // behind a cracked panel only a BELLOWS blast breaks; SPRING in the Celestial Wing's side chapel; MAGNET
+  // (the BELLOWS hand was lost in the Cat Nap fight) CONDUIT in the sorting hub's supply closet, sealed
+  // behind a cracked panel only a charged PRESSURE hand breaks; SPRING in the Celestial Wing's side chapel; MAGNET
   // in the director's office of the Executive Suite
-  { kind: 'hand', type: 5, sector: 8, pos: [-9.6, 0.96, -220.5] },
   { kind: 'hand', type: 4, sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
   { kind: 'hand', type: 7, sector: 12, pos: [12.4, 1.02, -338.5] },
   { kind: 'hand', type: 8, sector: 15, pos: [12.2, 1.02, -480.5] },
@@ -83,8 +82,22 @@ const PICKUP_SPOTS = [
   { kind: 'note', note: 5, sector: 6, pos: [11.4, CW_ROOF, -143.6] },
   { kind: 'note', note: 6, sector: 6, pos: [13.35, 0.03, -165.3] },
   // your own personnel file, on the records-office desk
-  { kind: 'note', note: 7, sector: 6, pos: [11.85, 0.98, -145.75] }
+  { kind: 'note', note: 7, sector: 6, pos: [11.85, 0.98, -145.75] },
+  // COLLECTIBLES: lost toys hidden round the factory (they live in their own inventory tab)
+  { kind: 'collect', c: 0, label: 'TIN ROBOT', sector: 0, pos: [3.1, 0.05, 7.0] },
+  { kind: 'collect', c: 1, label: 'RUBBER DUCK', sector: 1, pos: [10.8, 0.05, -22.6] },
+  { kind: 'collect', c: 2, label: 'SPINNING TOP', sector: 2, pos: [8.6, 0.05, -25.4] },
+  { kind: 'collect', c: 3, label: 'BAG OF MARBLES', sector: 3, pos: [-4.9, 0.05, -64.0] },
+  { kind: 'collect', c: 4, label: 'TOY TRAIN CAR', sector: 5, pos: [10.6, 0.05, -108.0] },
+  { kind: 'collect', c: 5, label: 'MUSIC BOX KEY', sector: 6, pos: [-12.6, 0.05, -143.0] },
+  { kind: 'collect', c: 6, label: 'PAPER CROWN', sector: 7, pos: [12.6, 0.05, -214.5] },
+  { kind: 'collect', c: 7, label: 'WIND-UP MOUSE', sector: 8, pos: [-9.6, 0.95, -220.5] },
+  { kind: 'collect', c: 8, label: 'YO-YO', sector: 9, pos: [-12.6, 0.05, -289.5] },
+  { kind: 'collect', c: 9, label: 'STAR STICKERS', sector: 12, pos: [14.5, 0.05, -332.0] },
+  { kind: 'collect', c: 10, label: 'BUTTON EYE', sector: 13, pos: [-14.5, 0.05, -382.0] },
+  { kind: 'collect', c: 11, label: 'CRAYON STUB', sector: 15, pos: [14.5, 0.05, -476.0] }
 ];
+const COLLECT_TINT = [[0.6, 0.62, 0.68], [1.6, 1.3, 0.2], [1.2, 0.25, 0.25], [0.3, 0.6, 1.3], [0.3, 0.9, 0.4], [1.3, 1.0, 0.45], [1.5, 1.3, 0.4], [0.7, 0.7, 0.72], [1.2, 0.3, 0.9], [1.6, 1.4, 0.3], [0.2, 0.2, 0.22], [0.3, 0.5, 1.4]];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
   { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THEY HATE THE LIGHT.', 'KEEP IT ON THE CHERUB.'] },
@@ -234,7 +247,6 @@ const Gear = {
     if (held) {
       this.holdT += dt;
       if (!this.wheelOpen && !this.handsLost && (K.Tab || this.holdT > 0.22)) this.openWheel();
-      if (this.wheelOpen) for (let k = 0; k < HAND_COUNT; k++) if (J.has('Digit' + (k + 1)) && this.owned[k]) this.wheelSel = k;
     } else if (this.holdT > 0) {
       if (this.wheelOpen) this.closeWheel(true);
       else if (!this.handsLost) dir = 1;
@@ -242,12 +254,6 @@ const Gear = {
     }
     // (the scroll wheel no longer swaps hands: one notch of a free-spinning wheel fired off several swaps)
     Input.wheel = 0;
-    // number keys equip a hand straight away (1 = the first slot on the wheel), when you have it
-    if (!this.wheelOpen && !this.handsLost && Game.isGameplay()) for (let k = 0; k < HAND_COUNT && k < 9; k++) {
-      if (!J.has('Digit' + (k + 1))) continue;
-      if (!this.owned[k]) GrabPack.showHint('You have not found the ' + HAND_TYPES[k].id + ' hand yet');
-      else if (k !== (this.swapT > 0 ? this.swapTo : this.cur)) this.equip(k);
-    }
     if (dir) this.cycle(dir);
     if (this.swapT > 0) {
       this.swapT -= dt;
@@ -331,7 +337,7 @@ const Gear = {
     for (let i = 0; i < slots.length; i++) {
       slots[i].classList.toggle('sel', i === this.wheelSel);
       slots[i].classList.toggle('locked', !this.owned[i]);
-      slots[i].querySelector('span').textContent = this.owned[i] ? HAND_TYPES[i].id : '? ? ?';
+      slots[i].querySelector('span').textContent = this.owned[i] ? (HAND_TYPES[i].name || HAND_TYPES[i].id) : '? ? ?';
     }
     const c = w.querySelector('.desc'); if (c) c.textContent = this.owned[this.wheelSel] ? HAND_TYPES[this.wheelSel].desc : '';
   },
@@ -340,7 +346,7 @@ const Gear = {
     if (h.state !== HAND.DOCKED) GrabPack.release(h, false);
     this.swapTo = n; this.swapT = SWAP_TIME;
     sfx('handSwap');
-    GrabPack.showHint('R HAND: ' + HAND_TYPES[n].id + ' - ' + HAND_TYPES[n].desc);
+    GrabPack.showHint('R HAND: ' + (HAND_TYPES[n].name || HAND_TYPES[n].id) + ' - ' + HAND_TYPES[n].desc);
   },
   cycle(dir) {
     let n = (this.swapT > 0 ? this.swapTo : this.cur);
@@ -371,10 +377,16 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
+  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
   take(p) {
     p.taken = true;
     if (p.kind === 'note') { Inventory.readNote(p.note); if (p.note === 7) Game.revealName('file'); return; }
+    if (p.kind === 'collect') {
+      sfx('pickup'); Pip.react('stars', 2);
+      const all = this.pickups.filter(q => q.kind === 'collect'), got = all.filter(q => q.taken).length;
+      GrabPack.showHint('COLLECTIBLE: ' + p.label + '  (' + got + ' of ' + all.length + ')');
+      return;
+    }
     sfx('pickup');
     if (p.kind === 'key') {
       GrabPack.showHint(p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate' : 'FOUND: ' + p.label + ' - it opens a locked door somewhere');
@@ -507,7 +519,8 @@ const Gear = {
   // ---------- hand stats ----------
   stunFor(side) { return side === 1 ? HAND_TYPES[this.cur].stun : 1.3; },
   effectFor(side) { return side === 1 ? HAND_TYPES[this.cur].id : 'ROSE'; },
-  // the BELLOWS hand's pneumatic blast: shatters cracked panels and throws enemies back
+  // the PRESSURE hand's charged hit: shatters cracked panels, closed vents and glass, throws enemies back
+  pressure: 0, pressureHeld: false, pressureShot: 0,
   bellowsBlast(pos) {
     sfx('blast', pos); Player.addTrauma(0.25);
     Particles.burst(pos, 24, 'steam'); Particles.burst(pos, 10, 'debris');
@@ -577,6 +590,11 @@ const Gear = {
         if (it) { it.tint[0] = 1.45; it.tint[1] = 1.12; it.tint[2] = 0.5; }
         Cast.pt(this.tmp, p.pos, ky, -0.06, 0.1 + bob, 0);
         const tg = R.trs('box', MAT.porcelain, this.tmp[0], this.tmp[1] - 0.04, this.tmp[2], ky, 0, 0.3, 0.07, 0.045, 0.004); if (tg) { tg.tint[0] = 1.1; tg.tint[1] = 1.0; tg.tint[2] = 0.8; }
+      } else if (p.kind === 'collect') {
+        // a small lost toy turning slowly on the floor, its colour its own
+        const tc = COLLECT_TINT[p.c % COLLECT_TINT.length], ky = t * 1.1, y = p.pos[1] + 0.08 + bob;
+        const a = R.trs(p.c % 3 === 0 ? 'box' : 'sphere', MAT.plastic, p.pos[0], y, p.pos[2], ky, 0, 0, 0.07, p.c % 3 === 0 ? 0.09 : 0.06, 0.07); if (a) { a.tint[0] = tc[0]; a.tint[1] = tc[1]; a.tint[2] = tc[2]; }
+        const b = R.trs(p.c % 2 ? 'cone' : 'sphereLow', MAT.plastic, p.pos[0], y + 0.07, p.pos[2], ky, 0, 0, 0.035, 0.04, 0.035); if (b) { b.tint[0] = tc[0] * 0.7; b.tint[1] = tc[1] * 0.7; b.tint[2] = tc[2] * 0.7; }
       } else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
       else if (p.kind === 'hand') {
         const T = HAND_TYPES[p.type], gm = 'glove_L_open';
@@ -745,15 +763,16 @@ const Gear = {
     }
     V3.addScaled(_gear.c, pos, toCam, 0.0215 * S);
     let it = R.push('torus', MAT.steel, false);
-    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.038 * S); it.model[4] *= 0.28; it.model[5] *= 0.28; it.model[6] *= 0.28; it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.039 * S); it.model[4] *= 0.34; it.model[5] *= 0.34; it.model[6] *= 0.34; it.tint[0] = 1.5; it.tint[1] = 1.48; it.tint[2] = 1.4; }   // a whitish ring round the screen
     // two buttons (green, orange) on the upper-right point, the antenna behind them, and the lamp on top
-    for (const [ox, oy, c] of [[0.036, 0.024, [0.35, 0.95, 0.35]], [0.046, 0.012, [1.4, 0.45, 0.25]]]) {
+    for (const [ox, oy, c] of [[0.036, 0.024, [0.2, 1.1, 1.0]], [0.046, 0.012, [1.5, 0.45, 0.55]]]) {   // teal and rose
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
       it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
       if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
     }
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.035 * S); V3.addScaled(_gear.c, _gear.c, right, 0.03 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.07 * S); V3.addScaled(_gear.d, _gear.d, right, 0.018 * S);
+    // the antenna stands straight up from behind his upper-right shoulder
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.04 * S); V3.addScaled(_gear.c, _gear.c, right, 0.034 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.1 * S);
     it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.003 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
     R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.006 * S, 0.006 * S, 0.006 * S, false);
     V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.078 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.002 * S);

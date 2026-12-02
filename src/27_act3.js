@@ -23,7 +23,7 @@
 const A3 = { S: [12, 13, 14, 15, 16, 17, 18], Z: [-330, -380, -428, -474, -516, -566, -612, -624] };
 const A3_OBJECTIVES = [
   'CELESTIAL WING. Stay out of the Seraph\'s searchlight and away from the pews. Run the pad circuit to power the spring pad, bounce up to the choir loft with the SPRING hand and pull the organ lever.',
-  'SUNKEN TOYBOX. Keep to the toy blocks where you can. Don\'t rush the Puffers. Open both drain valves (the far one is boxed in behind a rotten panel - BELLOWS).',
+  'SUNKEN TOYBOX. Keep to the toy blocks where you can. Don\'t rush the Puffers. Open both drain valves (the far one is boxed in behind a rotten panel - charge the PRESSURE hand and smash it).',
   'GHOST LINE. Quiet near the tracks - the Conductors hear you. The signal lever (west wall) holds both trains at red for a while. Run a cable from the node across both lines to the gate.',
   'EXECUTIVE SUITE. Crouch under the Suits\' laser grids. Harlan\'s desk drawer is on its own circuit: node on the west wall, round the relay, into the DESK LOCK behind his desk. Then take the executive key.',
   'SALVAGE YARDS. Your light scares the Scraplings. Power the gantry magnets, zip across the chasm with the MAGNET hand, then work the crane.',
@@ -570,7 +570,9 @@ const Act3 = {
       for (const a of this.anglers) { V3.set(this.tmp, a.pos[0], 0.6 + a.rise * 1.6, a.pos[2]); if (a.rise > 0.2 && test(this.tmp, 0.6)) { a.stun = 5; a.rise = 0; sfx('handHitFlesh', this.tmp); V3.copy(h.pos, this.tmp); return true; } }
       if (this.leeches > 0) { this.leeches--; sfx('cherubFlee', Player.body.pos); }
     }
-    if (st === 16) for (const s of this.scraps) { if (s.dead) continue; V3.set(this.tmp, s.pos[0], 0.35, s.pos[2]); if (test(this.tmp, 0.45)) { s.dead = true; Particles.burst(this.tmp, 18, 'debris'); sfx('shatter', this.tmp); V3.copy(h.pos, this.tmp); return true; } }
+    if (st === 16) for (const s of this.scraps) { if (s.dead) continue; V3.set(this.tmp, s.pos[0], 0.4, s.pos[2]); if (test(this.tmp, 0.8)) {
+      // the hit smashes it, and the shock knocks over any others right beside it
+      for (const o of this.scraps) if (!o.dead && o !== s && Math.hypot(o.pos[0] - s.pos[0], o.pos[2] - s.pos[2]) < 1.3) { o.dead = true; V3.set(this.tmp2, o.pos[0], 0.4, o.pos[2]); Particles.burst(this.tmp2, 12, 'debris'); } s.dead = true; Particles.burst(this.tmp, 18, 'debris'); sfx('shatter', this.tmp); V3.copy(h.pos, this.tmp); return true; } }
     return false;
   },
   pop(p) {
@@ -834,7 +836,7 @@ const Act3 = {
       if (s.pos[2] < this.chasm.z1 + 0.5 && s.pos[2] > this.chasm.z1 - 4) s.pos[2] = this.chasm.z1 + 0.5;
       if (s.pos[2] > this.chasm.z0 - 0.5 && s.pos[2] < this.chasm.z0 + 4 && s.pos[2] < this.chasm.z1) s.pos[2] = this.chasm.z0 - 0.5;
       s.yaw = Math.atan2(-vx, -vz);
-      if (d < 1.0) { close++; s.bite = (s.bite || 0) - dt; if (s.bite <= 0) { s.bite = 1.2; sfx('cherubBite', s.pos); Player.addTrauma(0.15); DeepWorks.hurt(6, 'TORN APART BY SCRAPLINGS'); } }
+      if (d < 1.0) { close++; s.bite = (s.bite || 0) - dt; if (s.bite <= 0) { s.bite = 1.4; s.flee = 0.9; sfx('cherubBite', s.pos); Player.addTrauma(0.12); DeepWorks.hurt(5, 'TORN APART BY SCRAPLINGS', null, true); } }
     }
 
   },

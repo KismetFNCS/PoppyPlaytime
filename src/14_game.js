@@ -158,7 +158,7 @@ const Game = {
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
     // the three hands you find on the way down: by the stage after the one they are in
-    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4, BELLOWS: 8, CONDUIT: 9, SPRING: 11, MAGNET: 14, ANCHOR: 15 };
+    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4, CONDUIT: 9, SPRING: 11, MAGNET: 14, ANCHOR: 15 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -243,6 +243,13 @@ const Game = {
   },
 
   // Resets every mutable gameplay field (the list is cross-checked against the declarations above)
+  // replay a found tape from the pause screen's VHS TAPES tab; back to the pause screen when it ends
+  watchTape(id) {
+    if (!TAPES[id]) return;
+    const back = state === STATE.PAUSED ? STATE.PAUSED : STATE.GAMEPLAY_ACTIVE;
+    VHS.play(id, () => { setState(back); if (back === STATE.PAUSED) Inventory.render(); });
+    setState(STATE.CINEMATIC_VHS);
+  },
   // YOUR NAME: nobody uses it until you find it out - your own personnel file in the records office, the
   // records phone, or (if you miss both) Harlan on the Intake monitor
   revealName(src) {
@@ -536,7 +543,17 @@ const Game = {
     Banter.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
-      const f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
+      let f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
+      // the PRESSURE hand: hold fire to build pressure (green, yellow, a little red - it steams), let go to fire
+      const pressureHand = HAND_TYPES[Gear.cur].id === 'THUMPER' && GrabPack.hands[1].state === HAND.DOCKED && !Gear.handsLost;
+      const holdR = Input.mouse[1] || !!Input.keys.KeyR || !!(Input.pad.buttons[7] || Input.pad.buttons[5]);
+      if (pressureHand) {
+        if (f1) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
+        if (Gear.pressureHeld && holdR) {
+          Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
+          if (Gear.pressure > 0.88 && gameRng() < dt * 14) Particles.burst(V3.set(_g.v, Player.eyePos[0] + Renderer.camRight[0] * 0.4, Player.eyePos[1] - 0.25, Player.eyePos[2] + Renderer.camRight[2] * 0.4), 2, 'steam');
+        } else if (Gear.pressureHeld) { Gear.pressureHeld = false; Gear.pressureShot = Gear.pressure; Gear.pressure = 0; f1 = true; if (Gear.pressureShot >= 0.45) sfx('blast', Player.body.pos); }
+      } else { Gear.pressureHeld = false; Gear.pressure = 0; }
       if ((f0 || f1) && Gear.handsLost) GrabPack.showHint('No hands on the pack yet - they are in the crate by the tracks.');
       else { if (f0) GrabPack.fire(0, Player.cam); if (f1) GrabPack.fire(1, Player.cam); }
       // keyed doors: walk up and press [E]; with the right key it unlocks and rolls up
@@ -1161,25 +1178,35 @@ const Game = {
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
       const gunHeld = docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
-      // swapping the right hand: the whole arm dips out of view while the wrist twists on the launcher (the hand
-      // never leaves its pipe); the new hand is fitted at the bottom of the dip and comes back up
+      // the FLARE stands upright like the other hands (mirrored), side-on with its readout toward you
+      if (gunHeld) { V3.copy(_g.hu, right); V3.addScaled(_g.hp, _g.hp, up, -0.03); }
+      // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
+      // the new hand is fitted at the bottom and spins round as it comes back up, then stops
       const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : -1;
-      const dip = swapK >= 0 ? Math.sin(swapK * Math.PI) : 0;
-      if (gunHeld) { V3.scale(_g.hf, fwd, 0.7); V3.addScaled(_g.hf, _g.hf, up, 0.4); V3.addScaled(_g.hf, _g.hf, right, -0.6); V3.normalize(_g.hf, _g.hf); V3.copy(_g.hu, up); V3.addScaled(_g.hp, _g.hp, right, -0.12); V3.addScaled(_g.hp, _g.hp, up, -0.055); V3.addScaled(_g.hp, _g.hp, fwd, 0.03); }
-      // the hand's own frame (as drawHand builds it) to find the socket: the glove's cuff end, or the gun's port
-      if (dip > 0) {
-        V3.addScaled(_g.hp, _g.hp, up, -dip * 0.46); V3.addScaled(_g.hp, _g.hp, right, dip * 0.06);
-        // twist the hand's up reference round the forearm axis (Rodrigues)
-        const ang = smoothstep(0, 1, swapK) * Math.PI * 2, c = Math.cos(ang), sn = Math.sin(ang), e = _g.hf, u = _g.hu;
-        const kd = e[0] * u[0] + e[1] * u[1] + e[2] * u[2];
-        V3.set(_g.e, u[0] * c + (e[1] * u[2] - e[2] * u[1]) * sn + e[0] * kd * (1 - c), u[1] * c + (e[2] * u[0] - e[0] * u[2]) * sn + e[1] * kd * (1 - c), u[2] * c + (e[0] * u[1] - e[1] * u[0]) * sn + e[2] * kd * (1 - c));
-        V3.copy(_g.hu, _g.e);
+      let dip = 0, spin = 0;
+      if (swapK >= 0) {
+        dip = swapK < 0.3 ? 0 : swapK < 0.45 ? smoothstep(0, 1, (swapK - 0.3) / 0.15) : swapK < 0.6 ? 1 : 1 - smoothstep(0, 1, (swapK - 0.6) / 0.35);
+        spin = swapK < 0.3 ? smoothstep(0, 1, swapK / 0.3) * Math.PI * 2 : swapK < 0.6 ? 0 : (1 - smoothstep(0, 1, (swapK - 0.6) / 0.4)) * Math.PI * 2;
+      }
+      if (dip > 0) { V3.addScaled(_g.hp, _g.hp, up, -dip * 0.5); V3.addScaled(_g.hp, _g.hp, right, dip * 0.05); }
+      if (spin > 0) {
+        // rotate the hand's frame about the view direction (Rodrigues), so it turns like a wheel in front of you
+        const c = Math.cos(spin), sn = Math.sin(spin), e = fwd;
+        for (const v of [_g.hf, _g.hu]) {
+          const kd = e[0] * v[0] + e[1] * v[1] + e[2] * v[2];
+          V3.set(_g.e, v[0] * c + (e[1] * v[2] - e[2] * v[1]) * sn + e[0] * kd * (1 - c), v[1] * c + (e[2] * v[0] - e[0] * v[2]) * sn + e[1] * kd * (1 - c), v[2] * c + (e[0] * v[1] - e[1] * v[0]) * sn + e[2] * kd * (1 - c));
+          V3.copy(v, _g.e);
+        }
       }
       V3.cross(_g.r, _g.hu, _g.hf); V3.normalize(_g.r, _g.r); V3.cross(_g.u, _g.hf, _g.r); V3.normalize(_g.u, _g.u);
       // the wrist (Starby straps on just above it) and the socket the pipe plugs into: on a glove that is the
       // round port on the back of the hand by the wrist; on the FLARE it is the port at the back of the gun
       V3.addScaled(_g.wrist, _g.hp, _g.hf, -0.126 * VM_SCALE[2]);
-      if (gunHeld) { V3.addScaled(_g.port, _g.hp, _g.hf, -0.142 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, -0.012 * VM_SCALE[1]); V3.copy(_g.pd, _g.hf); }
+      if (gunHeld) {
+        // its pipe runs straight forward into the port at the back of the gun, like the other arm
+        V3.addScaled(_g.port, _g.hp, _g.hf, -0.142 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, -0.012 * VM_SCALE[1]);
+        V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.32); V3.addScaled(_g.pd, _g.pd, right, -side * 0.2); V3.normalize(_g.pd, _g.pd);
+      }
       else {
         V3.addScaled(_g.port, _g.hp, _g.hf, -0.082 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, 0.04 * VM_SCALE[1]);
         // the pipe runs straight FORWARD from the bottom corner into the port on the back of the upright hand
@@ -1348,14 +1375,29 @@ const Game = {
     // (the back of the padded glove sits at about y 0.04); everything is painted, nothing glows
     const sock = (z, rr, col) => { put('cyl', MAT.rubber, 0, 0.041, z, rr, 0.006, rr, [0.45, 0.45, 0.45]); put('torus', MAT.copper, 0, 0.046, z, rr * 0.8, 0.004, rr * 0.8, col || [1.3, 0.85, 0.45]); put('cyl', MAT.steel, 0, 0.046, z, rr * 0.45, 0.003, rr * 0.45, [0.5, 0.5, 0.52]); };
     if (id === 'THUMPER') {
-      // grey steel: riveted knuckle plates, a big round gauge with a green face and a needle, a wrist socket
+      // the PRESSURE hand: riveted knuckle plate, and a round pressure gauge on the back - a white face with
+      // green, yellow and red bands set ABOVE its steel housing (no flicker), its needle showing your charge
       put('box', MAT.steel, 0, 0.044, 0.045, 0.06, 0.008, 0.016, [0.8, 0.8, 0.84]);
       for (const x of [-0.024, -0.008, 0.008, 0.024]) put('sphereLow', MAT.steel, x, 0.049, 0.045, 0.0035, 0.0035, 0.0035, [1.3, 1.3, 1.3]);
-      put('cyl', MAT.steel, 0, 0.044, 0.006, 0.026, 0.008, 0.026, [0.65, 0.65, 0.68]);
-      put('cyl', MAT.paint, 0, 0.0505, 0.006, 0.02, 0.0015, 0.02, [0.35, 0.75, 0.3]);
-      const a = -0.5 + 0.25 * Math.sin(Game.time * 1.7);
-      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0525, 0.006 + Math.cos(a) * 0.007, 0.0016, 0.001, 0.014, [0.2, 0.2, 0.2]);
+      put('cyl', MAT.steel, 0, 0.04, 0.006, 0.026, 0.012, 0.026, [0.65, 0.65, 0.68]);
+      put('cyl', MAT.porcelain, 0, 0.0523, 0.006, 0.021, 0.0016, 0.021, [1.25, 1.25, 1.2]);
+      for (const [a0, c] of [[-1.0, [0.3, 1.1, 0.35]], [0.0, [1.3, 1.1, 0.2]], [0.85, [1.3, 0.2, 0.15]]]) for (let k = 0; k < 3; k++) {
+        const a = a0 + k * 0.28; put('box', MAT.paint, Math.sin(a) * 0.016, 0.0542, 0.006 + Math.cos(a) * 0.016, 0.0055, 0.0006, 0.003, c);
+      }
+      const a = -1.0 + 2.1 * (Gear.pressureHeld ? Gear.pressure : 0.04 + 0.03 * Math.sin(Game.time * 1.7));
+      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0548, 0.006 + Math.cos(a) * 0.007, 0.0016, 0.0008, 0.014, [0.15, 0.15, 0.15]);
       sock(-0.042, 0.02);
+    } else if (id === 'MAGNET') {
+      // a horseshoe electromagnet across the back of the hand: a steel yoke, a red NORTH pole and a blue SOUTH
+      // pole wound with copper coils, white + and - pole marks, and a little polarity needle that swings
+      put('box', MAT.steel, 0, 0.044, 0.03, 0.054, 0.008, 0.012, [0.75, 0.75, 0.78]);
+      put('box', MAT.paint, -0.02, 0.046, 0.004, 0.014, 0.01, 0.042, [1.4, 0.15, 0.12]);
+      put('box', MAT.paint, 0.02, 0.046, 0.004, 0.014, 0.01, 0.042, [0.15, 0.3, 1.4]);
+      for (const x of [-0.02, 0.02]) for (const z of [0.014, 0.005, -0.004]) put('box', MAT.copper, x, 0.0465, z, 0.0165, 0.0112, 0.0024, [1.4, 0.9, 0.45]);
+      put('box', MAT.porcelain, -0.02, 0.0518, -0.012, 0.008, 0.0008, 0.0018, [1.4, 1.4, 1.4]); put('box', MAT.porcelain, -0.02, 0.0518, -0.012, 0.0018, 0.0008, 0.008, [1.4, 1.4, 1.4]);
+      put('box', MAT.porcelain, 0.02, 0.0518, -0.012, 0.008, 0.0008, 0.0018, [1.4, 1.4, 1.4]);
+      put('cyl', MAT.porcelain, 0, 0.0445, -0.034, 0.011, 0.0018, 0.011, [1.2, 1.2, 1.15]);
+      const na = Math.sin(Game.time * 2.2) * 0.7; put('box', MAT.rubber, Math.sin(na) * 0.004, 0.0468, -0.034 + Math.cos(na) * 0.004, 0.0014, 0.0008, 0.009, [0.2, 0.2, 0.2]);
     } else if (id === 'STITCHER') {
       // purple, mechanical: a circuit board on the back with rose traces and two chips
       put('box', MAT.rubber, 0, 0.042, 0.0, 0.044, 0.004, 0.056, [0.42, 0.3, 0.52]);

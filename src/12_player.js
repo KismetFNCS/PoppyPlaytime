@@ -234,7 +234,8 @@ const Player = {
     this.sprintKeyWas = sprintKey;
     const wantSprint = !this.crouching && (Settings.values.sprintToggle ? this.sprintLatch : sprintKey) && fz < -0.3;
     this.sprinting = wantSprint && il > 0.1;
-    const speed = (this.crouching ? FEEL.crouchSpeed : this.sprinting ? FEEL.sprintSpeed : FEEL.walkSpeed) * this.speedMul;
+    this.gelT = Math.max(0, (this.gelT || 0) - dt);
+    const speed = (this.crouching ? FEEL.crouchSpeed : this.sprinting ? FEEL.sprintSpeed : FEEL.walkSpeed) * this.speedMul * (this.gelT > 0 ? 0.45 : 1);
     // world wish velocity
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
     const wx = fx * c + fz * s, wz = -fx * s + fz * c;

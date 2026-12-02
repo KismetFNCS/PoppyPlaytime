@@ -236,14 +236,19 @@ function sculptGlove(mirror, grip, steel) {
       x = b[0]; y = b[1]; z = b[2];
     }
   }
-  // the thumb: ONE solid rounded block growing out of the lower side of the palm at about 45 degrees (no gap,
-  // no joint), swinging in toward the palm as the grip closes
+  // the thumb: out of the side of the palm, sticking UP and only a little outward; a longer base and a rounded
+  // tip joined solidly (a thin seam line where they meet, no gap), swinging in toward the palm as the grip closes
   {
-    const tdx = (-0.66 + grip * 0.5) * mirror, tdz = 0.72 + grip * 0.05, tdy = -0.06 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
+    const tdx = (-0.56 + grip * 0.5) * mirror, tdz = 0.83 - grip * 0.05, tdy = -0.05 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
     const ux = tdx / tl, uy = tdy / tl, uz = tdz / tl, yaw = Math.atan2(ux, uz), pitch = Math.asin(-uy);
-    const a = [-0.05 * mirror, 0.012, -0.036], len = 0.118;
-    seg(a, [a[0] + ux * len, a[1] + uy * len, a[2] + uz * len], 0.031, 0.029, 0.011, yaw, pitch);
-    n[n.length - 1].k = 0.008;
+    const a = [-0.058 * mirror, 0.012, -0.048], L1 = 0.07, L2 = 0.05;
+    const j1 = [a[0] + ux * L1, a[1] + uy * L1, a[2] + uz * L1];
+    seg(a, j1, 0.032, 0.03, 0.009, yaw, pitch); n[n.length - 1].k = 0.009;
+    seg([j1[0] - ux * 0.006, j1[1] - uy * 0.006, j1[2] - uz * 0.006], [j1[0] + ux * L2, j1[1] + uy * L2, j1[2] + uz * L2], 0.03, 0.028, 0.012, yaw, pitch); n[n.length - 1].k = 0.006;
+    // two dark joint lines across it, like the finger joints
+    n.push({ t: 'tor', c: j1, R: 0.0172, r: 0.0019, rot: [yaw, pitch + Math.PI / 2, 0], op: 's', k: 0.0006, sm: B });
+    const j0 = [a[0] + ux * L1 * 0.42, a[1] + uy * L1 * 0.42, a[2] + uz * L1 * 0.42];
+    n.push({ t: 'tor', c: j0, R: 0.0178, r: 0.0019, rot: [yaw, pitch + Math.PI / 2, 0], op: 's', k: 0.0006, sm: B });
   }
   if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
   return SDF.mesh(n, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);

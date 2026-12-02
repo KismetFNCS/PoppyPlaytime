@@ -921,6 +921,13 @@ const UI = {
     }
     const hot = Game.aimHot;
     if (H.hot !== hot) { H.hot = hot; E.hudCross.classList.toggle('hot', hot); }
+    // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
+    const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
+    if (pa) {
+      const on = Gear.pressureHeld, k = Math.round(Gear.pressure * 100);
+      if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); }
+      if (on && H.pk !== k) { H.pk = k; pa.style.background = 'conic-gradient(from -120deg, rgb(60,220,90) 0%, rgb(60,220,90) ' + Math.min(k, 50) * 0.667 + '%, rgb(240,210,40) ' + Math.min(k, 50) * 0.667 + '%, rgb(240,210,40) ' + Math.min(k, 85) * 0.667 + '%, rgb(230,50,40) ' + Math.min(k, 85) * 0.667 + '%, rgb(230,50,40) ' + k * 0.667 + '%, rgba(255,255,255,0.12) ' + k * 0.667 + '%, rgba(255,255,255,0.12) 66.7%, transparent 66.7%)'; }
+    }
   },
   refreshAssetList() {
     const ul = document.getElementById('assetList');

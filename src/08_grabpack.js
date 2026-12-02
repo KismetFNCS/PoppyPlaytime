@@ -153,7 +153,7 @@ const GrabPack = {
         if (Act3.takedownHit(h.side)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
         if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos);
         if (Boss.active && Boss.tryShock(h)) { h.state = HAND.RETRACTING; return; }
-        if (h.side === 1 && Gear.cur === 5) Gear.bellowsBlast(h.pos);
+        if (h.side === 1 && Gear.pressureShot >= 0.45) Gear.bellowsBlast(h.pos);
         if (!Boss.active) Monster.fightBack(h); else { Monster.flinch(h.side); if (h.side === 1 && Gear.cur > 0) Monster.stunTimer = Math.max(Monster.stunTimer, HAND_TYPES[Gear.cur].stun * 0.35); }
         if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos);
         sfx('handHitFlesh', h.pos);
@@ -198,8 +198,8 @@ const GrabPack = {
     }
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
     if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
-    // BELLOWS: every impact is a pneumatic blast
-    if (h.side === 1 && Gear.cur === 5) Gear.bellowsBlast(h.pos);
+    // PRESSURE: a charged hit (yellow or red) bursts on impact
+    if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos); Gear.pressureShot = 0; }
     // SPRING pads, MAGNET plates and the FLARE hand (Act III)
     if (Act3.handImpact(h, kind)) return;
     // CONDUIT: touching a live node stores its charge in the hand instead of running a cable
