@@ -1457,9 +1457,8 @@ const Game = {
     V3.addScaled(A.s, P, A.d, 0.08); V3.addScaled(A.s, A.s, right, 0.038); V3.addScaled(A.s, A.s, up, 0.012);
     // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
-    // (tipped back so you look down onto him a little, and turned square to your view - no sideways lean - so
-    // his face always sits level)
-    V3.scale(A.n, up, 0.62); V3.addScaled(A.n, A.n, fwd, -0.78); V3.normalize(A.n, A.n);
+    // (tipped up toward you as before, but square to your view - no sideways lean - so his face sits level)
+    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, fwd, -0.85); V3.normalize(A.n, A.n);
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
@@ -1581,24 +1580,26 @@ const Game = {
         const p0 = F === FJ.thumb ? along(F, 0, 0.1, top) : [F.pts[0][0] + side, F.pts[0][1] + top - 0.002, F.pts[0][2] - 0.026];
         const p1 = along(F, n - 1, 0.32, top);
         p1[0] += side;
-        rod('cylLow', MAT.screen, p0, p1, 0.0038, tcol, tem);
+        rod('cylLow', el ? MAT.screen : MAT.plastic, p0, p1, 0.0038, el ? tcol : [0.5, 0.5, 0.52], tem);
         // a steel clamp over the tube at the first joint
         const c = along(F, 0, 0.98, top + 0.001); c[0] += side;
         put('box', MAT.steel, c[0], c[1], c[2], 0.011, 0.006, 0.009, [0.55, 0.55, 0.58]);
       }
       // the screen: a steel bezel with the sign on a canvas behind glass
-      put('box', MAT.steel, -0.006, 0.043, 0.008, 0.046, 0.008, 0.042, [0.5, 0.5, 0.52]);
+      put('box', MAT.steel, -0.01, 0.043, 0.012, 0.056, 0.008, 0.05, [0.5, 0.5, 0.52]);
       if (Gear.conduitAsset) {
         Gear.drawConduitScreen(el);
-        V3.set(_g.e, -0.006, 0.0478, 0.008); M4.transformPoint(W0, model, _g.e);
+        V3.set(_g.e, -0.01, 0.0478, 0.012); M4.transformPoint(W0, model, _g.e);
         V3.scale(WD, u, -1);
-        basisMatrix(_g.m, W0, r, f, WD, 0.04 * rs, 0.036 * rs, 1);
+        basisMatrix(_g.m, W0, r, f, WD, 0.05 * rs, 0.045 * rs, 1);
         const q = AssetQueue.push(Gear.conduitAsset, _g.m, false);
         if (q) { q.tint[3] = lift; }
       }
       // the big round black port at the wrist
-      put('cyl', MAT.rubber, 0.004, 0.038, -0.076, 0.034, 0.012, 0.034, [0.13, 0.13, 0.14]);
-      put('torus', MAT.rubber, 0.004, 0.05, -0.076, 0.026, 0.006, 0.026, [0.22, 0.22, 0.23]);
+      // (out at the lower outer corner of the hand, beside the pipe's coupling, so it shows)
+      put('cyl', MAT.rubber, -0.036, 0.034, -0.064, 0.03, 0.016, 0.03, [0.13, 0.13, 0.14]);
+      put('torus', MAT.rubber, -0.036, 0.05, -0.064, 0.022, 0.006, 0.022, [0.24, 0.24, 0.25]);
+      put('cyl', MAT.rubber, -0.036, 0.049, -0.064, 0.012, 0.002, 0.012, [0.08, 0.08, 0.09]);
     } else if (id === 'BELLOWS') {
       // plain glossy green, a small vent grille by the wrist
       for (const x of [-0.01, 0, 0.01]) put('box', MAT.rubber, x, 0.043, -0.03, 0.003, 0.002, 0.02, [0.2, 0.3, 0.2]);

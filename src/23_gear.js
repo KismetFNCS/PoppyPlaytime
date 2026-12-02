@@ -821,7 +821,7 @@ const Gear = {
     const star = (back, grow, drop, tint) => {
       const g = grow * S, paint = (it) => { if (it) { it.tint[0] = tint[0]; it.tint[1] = tint[1]; it.tint[2] = tint[2]; } return it; };
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, -drop * S);
-      V3.addScaled(_gear.a, _gear.c, toCam, (back - 0.03) * S); V3.addScaled(_gear.b, _gear.c, toCam, (back + 0.01) * S);
+      V3.addScaled(_gear.a, _gear.c, toCam, (back - 0.024) * S); V3.addScaled(_gear.b, _gear.c, toCam, (back + 0.008) * S);
       paint(R.seg('cyl', MAT.plastic, _gear.a, _gear.b, 0.046 * g, false));
       for (let k = 0; k < 5; k++) {
         const an = -Math.PI / 2 + k * Math.PI * 2 / 5;
@@ -829,13 +829,13 @@ const Gear = {
         V3.cross(_gear.u2, _gear.d, toCam);                             // across the point
         V3.addScaled(this.tmp, _gear.c, _gear.d, 0.018 * g); V3.addScaled(this.tmp, this.tmp, toCam, (back - 0.004) * S);
         const it = R.push('cone', MAT.plastic, false);
-        if (it) { basisMatrix(it.model, this.tmp, _gear.u2, _gear.d, toCam, 0.074 * g, 0.084 * g, (back ? 0.034 : 0.024) * S); paint(it); }
+        if (it) { basisMatrix(it.model, this.tmp, _gear.u2, _gear.d, toCam, 0.074 * g, 0.084 * g, (back ? 0.024 : 0.017) * S); paint(it); }
         V3.addScaled(this.tmp, _gear.c, _gear.d, 0.093 * g); V3.addScaled(this.tmp, this.tmp, toCam, (back - 0.004) * S);
         const tip = R.push('sphereLow', MAT.plastic, false);
-        if (tip) { basisMatrix(tip.model, this.tmp, _gear.u2, _gear.d, toCam, 0.011 * g, 0.01 * g, (back ? 0.017 : 0.012) * S); paint(tip); }
+        if (tip) { basisMatrix(tip.model, this.tmp, _gear.u2, _gear.d, toCam, 0.011 * g, 0.01 * g, (back ? 0.013 : 0.009) * S); paint(tip); }
       }
     };
-    star(-0.017, 1.045, 0.008, [1.0, 0.96, 0.86]);   // the pale back shell
+    star(-0.013, 1.045, 0.007, [1.0, 0.96, 0.86]);   // the pale back shell
     star(0, 1, 0, Y);                                 // the yellow front
     // the speaker grille: a little triangle of holes on the bottom point, just left of its tip
     for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
@@ -866,9 +866,9 @@ const Gear = {
       if (it) { it.tint[0] = 0.86; it.tint[1] = 0.86; it.tint[2] = 0.84; }
     }
     // two round buttons side by side on the upper-right point, rose and teal, just outside the ring
-    for (const [ang, rad, c] of [[1.1, 0.066, [1.0, 0.36, 0.44]], [0.86, 0.07, [0.12, 0.78, 0.72]]]) {
+    for (const [ang, rad, c] of [[1.12, 0.066, [1.0, 0.36, 0.44]], [0.84, 0.071, [0.12, 0.78, 0.72]]]) {
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, Math.cos(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, up, Math.sin(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
-      it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0062 * S, 0.0062 * S, 0.0045 * S, false);
+      it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0076 * S, 0.0076 * S, 0.0055 * S, false);
       if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
     }
     // his antenna: a short, fairly thick rod in a paler shade of his body colour, standing up out of the top
