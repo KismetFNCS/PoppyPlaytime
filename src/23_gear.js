@@ -139,6 +139,10 @@ const Gear = {
       c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('MERRIWEATHER CO.', 256, 37);
       c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('MERRIWEATHER CO.', 256, 37);
       this.flareMark = this.canvasQuad(cv, 'flare-mark', 0, true); }
+    // a strip of masking tape on top of every world VHS with its owner's name in black marker
+    this.tapeLabels = {};
+    for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
+    for (const k in this.tapeLabels) this.tapeLabels[k].materials[0].rough = 0.92;
     // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
     // in red and in blue, each idle (bar part lit) and accepted (bar full)
     this.scanAssets = {};
@@ -167,6 +171,42 @@ const Gear = {
   type() { return HAND_TYPES[this.cur]; },
 
   // ---------- textured quads (canvas -> texture) ----------
+  // masking tape: creamy beige crepe paper with torn ends, a little see-through at the edges, and a name
+  // written across it in a fat felt-tip, slightly crooked, the way someone labels a tape in a hurry
+  tapeLabelCanvas(name, seed) {
+    const W = 512, H = 112, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
+    let h = 0; for (const ch of seed + name) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+    const rnd = () => { h = (h * 1664525 + 1013904223) >>> 0; return h / 4294967296; };
+    c.clearRect(0, 0, W, H);
+    // the strip outline: straight long edges, ragged torn ends
+    c.beginPath(); c.moveTo(18, 10);
+    for (let x = 18; x <= W - 18; x += 24) c.lineTo(x, 10 + rnd() * 1.5);
+    for (let y = 10; y <= H - 10; y += 6) c.lineTo(W - 14 - rnd() * 10, y);
+    for (let x = W - 18; x >= 18; x -= 24) c.lineTo(x, H - 10 - rnd() * 1.5);
+    for (let y = H - 10; y >= 10; y -= 6) c.lineTo(8 + rnd() * 10, y);
+    c.closePath();
+    const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#cdb27a'); g.addColorStop(0.5, '#d9c08a'); g.addColorStop(1, '#c4a76e');
+    c.fillStyle = g; c.fill();
+    c.save(); c.clip();
+    // crepe creases running across the strip, plus a little grime
+    for (let x = 0; x < W; x += 3) { c.fillStyle = 'rgba(120,96,54,' + (0.03 + rnd() * 0.06).toFixed(3) + ')'; c.fillRect(x, 0, 1, H); }
+    for (let i = 0; i < 26; i++) { c.fillStyle = 'rgba(90,70,40,' + (0.05 + rnd() * 0.08).toFixed(3) + ')'; c.beginPath(); c.arc(rnd() * W, rnd() * H, 1 + rnd() * 5, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = 'rgba(150,120,70,0.35)'; c.lineWidth = 2; c.strokeRect(0, 11, W, H - 22);
+    // the name in marker: a slight tilt, letters a touch uneven, ink bleeding at the stroke ends
+    c.translate(W / 2, H / 2 + 3); c.rotate((rnd() - 0.5) * 0.06);
+    const size = Math.min(64, Math.floor(860 / Math.max(6, name.length)));
+    c.font = 'bold ' + size + 'px "Permanent Marker", "Marker Felt", "Comic Sans MS", "Chalkboard SE", "Segoe Print", "Trebuchet MS", "DejaVu Sans", sans-serif';
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    const w = c.measureText(name).width, sx = Math.min(1, (W - 70) / w);
+    c.scale(sx, 1);
+    c.lineJoin = 'round'; c.lineCap = 'round';
+    c.strokeStyle = 'rgba(18,16,20,0.55)'; c.lineWidth = size * 0.12; c.strokeText(name, 0, 0);
+    let x = -w / 2;
+    for (const ch of name) { const cw = c.measureText(ch).width; c.save(); c.translate(x + cw / 2, (rnd() - 0.5) * 4); c.rotate((rnd() - 0.5) * 0.09); c.fillStyle = c.strokeStyle = 'rgba(14,12,16,0.94)'; c.lineWidth = size * 0.07; c.strokeText(ch, 0, 0); c.fillText(ch, 0, 0); c.restore(); x += cw; }
+    c.restore();
+    return cv;
+  },
+
   canvasQuad(cv, name, emissive, cutout) {
     const gl = Renderer.gl;
     const tex = gl.createTexture();

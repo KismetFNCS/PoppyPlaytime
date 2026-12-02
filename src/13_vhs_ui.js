@@ -145,6 +145,8 @@ for (const tp of TAPES) {
   tp.owner = /VARGA|WORKSHOP/.test(L) ? 'varga' : /FAMILY/.test(L) ? 'founders' : /FINAL TRANSMISSION/.test(L) ? 'harlan' : /SUBJECT FILE/.test(L) ? 'rnd' : /TRAINING/.test(L) ? 'rich' : 'company';
   tp.reveals = tp.owner === 'varga' ? ['varga'] : tp.owner === 'founders' ? ['augustus', 'nora', 'child'] : tp.owner === 'harlan' ? ['harlan', 'child2'] : [];
 }
+// whose name is written on the strip of masking tape across the top of each tape in the world
+const TAPE_LABEL_NAMES = { company: 'MERRIWEATHER', rich: 'RICH L.', varga: 'DR. VARGA', founders: 'AUGUSTUS M.', harlan: 'HARLAN S.', rnd: 'R&D FILES' };
 const TapeFaces = {
   set: null,
   load() { if (!this.set) { let a = []; try { a = JSON.parse(localStorage.getItem('mw6.tapeFaces') || '[]'); } catch (e) { a = []; } this.set = new Set(a); } return this.set; },
