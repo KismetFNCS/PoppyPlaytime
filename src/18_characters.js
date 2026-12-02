@@ -1241,17 +1241,16 @@ const Pip = {
     if (blinkShut) { this.dline(9, 8, 13, 8); this.dline(18, 8, 22, 8); }
     else if (mood === 'soft') { this.dline(9, 8, 13, 7); this.dline(18, 7, 22, 8); }
     else if (mood === 'wink') { for (let y = 5; y <= 10; y++) this.setDot(11, y); this.dline(18, 8, 22, 8); }
-    else eyes(6, 4);
+    else eyes(6, 4, 2);
     if (mood === 'soft') smile(12, 19, 14, 2);
     else if (mood === 'talk') { for (let x = 8; x <= 23; x++) this.setDot(x, 16 + Math.sin(x * 0.9 + t * 18) * (1.2 + Math.abs(Math.sin(t * 7)) * 1.4)); }
-    else smile(8, 23, 14, 3.4);
+    else { smile(9, 22, 13, 4); smile(9, 22, 14, 4); }   // a big bold U smile, two dots thick
   },
   draw(mood) {
     const c = this.ctx, W = this.canvas.width, H = this.canvas.height;
     c.clearRect(0, 0, W, H);
     const cx = W / 2, cy = H / 2 + 4, R = W * 0.46;
-    // the yellow star casing with an antenna, two buttons and a speaker grille, and the round black screen
-    c.strokeStyle = 'rgb(60,60,62)'; c.lineWidth = 2.5; c.beginPath(); c.moveTo(cx + R * 0.45, cy - R * 0.55); c.lineTo(cx + R * 0.62, cy - R * 1.05); c.stroke();
+    // the yellow star casing with two buttons and a speaker grille, and the round black screen
     c.fillStyle = 'rgb(236,192,40)'; c.strokeStyle = 'rgb(170,120,20)'; c.lineWidth = 3; c.beginPath();
     for (let k = 0; k < 10; k++) { const a = -Math.PI / 2 + k * Math.PI / 5, r = k % 2 ? R * 0.52 : R; c.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r); }
     c.closePath(); c.fill(); c.stroke();

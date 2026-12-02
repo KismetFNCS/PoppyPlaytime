@@ -153,7 +153,7 @@ const GrabPack = {
         if (Act3.takedownHit(h.side)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
         if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos);
         if (Boss.active && Boss.tryShock(h)) { h.state = HAND.RETRACTING; return; }
-        if (h.side === 1 && Gear.pressureShot >= 0.45) Gear.bellowsBlast(h.pos);
+        if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos, Gear.pressureShot); Gear.pressureShot = 0; }
         if (!Boss.active) Monster.fightBack(h); else { Monster.flinch(h.side); if (h.side === 1 && Gear.cur > 0) Monster.stunTimer = Math.max(Monster.stunTimer, HAND_TYPES[Gear.cur].stun * 0.35); }
         if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos);
         sfx('handHitFlesh', h.pos);
@@ -198,8 +198,23 @@ const GrabPack = {
     }
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
     if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // glass, vent covers and cracked boards; the heavy green-marked crates
+    const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
+    const pressureHit = h.side === 1 && HAND_TYPES[Gear.cur].id === 'THUMPER';
+    if (brk || crate) {
+      if (pressureHit) {
+        const shot = Gear.pressureShot; Gear.pressureShot = 0;
+        if (brk) Level.hitBreakable(brk, shot, h.pos); else Level.pushCrate(crate, h.dir, shot);
+        if (shot >= 0.45) Gear.bellowsBlast(h.pos, shot, brk);
+      } else {
+        sfx('thump', h.pos);
+        this.showHint(crate ? 'TOO HEAVY - it needs the PRESSURE hand' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
+      }
+      h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
+      return;
+    }
     // PRESSURE: a charged hit (yellow or red) bursts on impact
-    if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos); Gear.pressureShot = 0; }
+    if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos, Gear.pressureShot); Gear.pressureShot = 0; }
     // SPRING pads, MAGNET plates and the FLARE hand (Act III)
     if (Act3.handImpact(h, kind)) return;
     // CONDUIT: touching a live node stores its charge in the hand instead of running a cable
@@ -579,9 +594,18 @@ const CableMesh = {
       this.indexCount += rg.count;
       const X = h.nodes, radius = 0.022;
       // (drawn from the end of the arm's launcher pipe, wherever the physics pins its first node)
+      // the physics pins its first node at the muzzle; the drawn cable has to leave the arm's port instead, so the
+      // first few nodes are pulled over to it with a taper (a clean run out of the pipe, no kink and no gap)
       const P0 = typeof Game !== 'undefined' && Game.armPortSet && Game.armPortSet[c] ? Game.armPort[c] : null;
-      let s0 = 0, s1 = 0, s2 = 0;
-      if (P0) { s0 = X[0]; s1 = X[1]; s2 = X[2]; X[0] = P0[0]; X[1] = P0[1]; X[2] = P0[2]; }
+      const K = Math.min(7, N - 1), keep = this.keep || (this.keep = new Float32Array(24));
+      if (P0) {
+        const dx = P0[0] - X[0], dy = P0[1] - X[1], dz = P0[2] - X[2];
+        for (let i = 0; i < K; i++) {
+          const w = 1 - i / K, f = w * w * (3 - 2 * w);
+          keep[i * 3] = X[i * 3]; keep[i * 3 + 1] = X[i * 3 + 1]; keep[i * 3 + 2] = X[i * 3 + 2];
+          X[i * 3] += dx * f; X[i * 3 + 1] += dy * f; X[i * 3 + 2] += dz * f;
+        }
+      }
       for (let i = 0; i < N; i++) {
         const i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1);
         V3.set(this.t, X[i1 * 3] - X[i0 * 3], X[i1 * 3 + 1] - X[i0 * 3 + 1], X[i1 * 3 + 2] - X[i0 * 3 + 2]);
@@ -598,7 +622,7 @@ const CableMesh = {
           V[o + 3] = nx; V[o + 4] = ny; V[o + 5] = nz; V[o + 6] = MAT.cable;
         }
       }
-      if (P0) { X[0] = s0; X[1] = s1; X[2] = s2; }
+      if (P0) for (let i = 0; i < K * 3; i++) X[i] = keep[i];
     }
   }
 };

@@ -211,15 +211,21 @@ function sculptGlove(mirror, grip, steel) {
   // screws at the two wrist corners (steel)
   for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.042, 0.035, -0.096], r: 0.0048, m: S, k: 0.001 });
   // a finger segment: a rounded block from a to b, oriented by the finger's splay and curl
-  const seg = (a, b, w, t, rr, yaw, pitch) => {
+  // (the sculptor turns a shape by the INVERSE of its rot angles, so the angles are worked out from the a->b
+  // direction to land the block's long axis exactly along it - otherwise each block sits twisted off the line)
+  const seg = (a, b, w, t, rr) => {
     const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-    n.push({ t: 'box', c, h: [w / 2, t / 2, L / 2], rr, rot: [yaw, pitch, 0], m: G });
+    const dx = (b[0] - a[0]) / L, dy = (b[1] - a[1]) / L, dz = (b[2] - a[2]) / L;
+    n.push({ t: 'box', c, h: [w / 2, t / 2, L / 2], rr, rot: [-Math.asin(clamp(dx, -1, 1)), Math.atan2(dy, dz), 0], m: G });
   };
   // a hinge: a dark pin across the gap, with a steel pin end on each side
-  const hinge = (p, w, yaw, pitch) => {
-    n.push({ t: 'cyl', c: p, r: 0.0068, h: w * 0.42, rot: [yaw, pitch, Math.PI / 2], m: B });
+  // (the pin lies straight across the finger whatever its curl: these angles put the cylinder's axis along
+  // (cos yaw, 0, -sin yaw), allowing for the sculptor's inverted turn)
+  const hinge = (p, w, yaw) => {
+    const rot = [0, yaw, Math.PI / 2];
+    n.push({ t: 'cyl', c: p, r: 0.0068, h: w * 0.42, rot, m: B });
     const cx = Math.cos(yaw) * w * 0.5, cz = -Math.sin(yaw) * w * 0.5;
-    for (const sd of [-1, 1]) st.push({ t: 'cyl', c: [p[0] + sd * cx, p[1], p[2] + sd * cz], r: 0.0052, h: 0.0022, rot: [yaw, pitch, Math.PI / 2], m: S });
+    for (const sd of [-1, 1]) st.push({ t: 'cyl', c: [p[0] + sd * cx, p[1], p[2] + sd * cz], r: 0.0052, h: 0.0022, rot, m: S });
   };
   for (let i = 0; i < 4; i++) {
     // wide, flat block fingers that fill the width of the palm, with only a hairline between them
@@ -230,87 +236,87 @@ function sculptGlove(mirror, grip, steel) {
       ang += grip * (j === 0 ? 1.1 : 1.25);
       const len = L[j] * 1.32, gap = 0.007;
       const dx = Math.sin(yaw) * Math.cos(ang), dy = -Math.sin(ang), dz = Math.cos(yaw) * Math.cos(ang);
-      hinge([x, y, z], w, yaw, ang - (j === 0 ? grip * 0.55 : grip * 0.62));
+      hinge([x, y, z], w, yaw);
       const a = [x + dx * gap, y + dy * gap, z + dz * gap], b = [x + dx * len, y + dy * len, z + dz * len];
-      seg(a, b, w * (1 - j * 0.03), th * (1 - j * 0.04), j === 2 ? 0.0095 : 0.0065, yaw, ang);
+      seg(a, b, w * (1 - j * 0.03), th * (1 - j * 0.04), j === 2 ? 0.0095 : 0.0065);
       x = b[0]; y = b[1]; z = b[2];
     }
   }
-  // the thumb: out of the side of the palm, sticking UP and only a little outward; a longer base and a rounded
-  // tip joined solidly (a thin seam line where they meet, no gap), swinging in toward the palm as the grip closes
+  // the thumb: one solid piece grown out of the side of the palm. A wide fleshy base (the ball of the thumb)
+  // runs along the palm's edge from the wrist to halfway up, merged into it with no gap, and the thumb leans
+  // up and out from it at about forty degrees, tapering to a rounded tip level with the knuckles. Two dark
+  // joint lines cross it like the finger joints; as the grip closes it swings in across the palm.
   {
-    const tdx = (-0.56 + grip * 0.5) * mirror, tdz = 0.83 - grip * 0.05, tdy = -0.05 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
-    const ux = tdx / tl, uy = tdy / tl, uz = tdz / tl, yaw = Math.atan2(ux, uz), pitch = Math.asin(-uy);
-    const a = [-0.058 * mirror, 0.012, -0.048], L1 = 0.07, L2 = 0.05;
+    // the ball of the thumb along the palm's edge, blended into the palm (its top end flares outward)
+    const bx = -0.06 * mirror;
+    n.push({ t: 'box', c: [bx, 0.008, -0.048], h: [0.024, 0.022, 0.04], rr: 0.016, rot: [0.32 * mirror * (1 - grip * 0.6), 0, 0], m: G, k: 0.022 });
+    const tdx = (-0.66 + grip * 0.78) * mirror, tdz = 0.75 - grip * 0.12, tdy = -0.04 - grip * 0.5, tl = Math.hypot(tdx, tdy, tdz);
+    const ux = tdx / tl, uy = tdy / tl, uz = tdz / tl;
+    // it starts inside the ball (so the two are one piece) and runs out to the first joint, then the tip
+    const a = [-0.07 * mirror, 0.01, -0.03], L1 = 0.066, L2 = 0.046;
     const j1 = [a[0] + ux * L1, a[1] + uy * L1, a[2] + uz * L1];
-    seg(a, j1, 0.032, 0.03, 0.009, yaw, pitch); n[n.length - 1].k = 0.009;
-    seg([j1[0] - ux * 0.006, j1[1] - uy * 0.006, j1[2] - uz * 0.006], [j1[0] + ux * L2, j1[1] + uy * L2, j1[2] + uz * L2], 0.03, 0.028, 0.012, yaw, pitch); n[n.length - 1].k = 0.006;
-    // two dark joint lines across it, like the finger joints
-    n.push({ t: 'tor', c: j1, R: 0.0172, r: 0.0019, rot: [yaw, pitch + Math.PI / 2, 0], op: 's', k: 0.0006, sm: B });
-    const j0 = [a[0] + ux * L1 * 0.42, a[1] + uy * L1 * 0.42, a[2] + uz * L1 * 0.42];
-    n.push({ t: 'tor', c: j0, R: 0.0178, r: 0.0019, rot: [yaw, pitch + Math.PI / 2, 0], op: 's', k: 0.0006, sm: B });
+    seg(a, j1, 0.038, 0.032, 0.012); n[n.length - 1].k = 0.016;
+    seg([j1[0] - ux * 0.008, j1[1] - uy * 0.008, j1[2] - uz * 0.008], [j1[0] + ux * L2, j1[1] + uy * L2, j1[2] + uz * L2], 0.033, 0.029, 0.013); n[n.length - 1].k = 0.008;
+    // the two joint lines: where the thumb leaves the ball, and the knuckle below the tip (rings square
+    // across the thumb: the angles put the ring's axis along it, allowing for the inverted turn)
+    const rrot = [0, -Math.asin(clamp(uz, -1, 1)), Math.atan2(ux, uy)];
+    const ring = (p, R) => n.push({ t: 'tor', c: p, R, r: 0.0021, rot: rrot, op: 's', k: 0.0006, sm: B });
+    ring(j1, 0.0188);
+    ring([a[0] + ux * L1 * 0.4, a[1] + uy * L1 * 0.4, a[2] + uz * L1 * 0.4], 0.0205);
   }
   if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
   return SDF.mesh(n, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
 }
 
-// FLARE hand: a "finger gun". The index and middle fingers are fused into a double flare barrel pointing
-// straight ahead (a fat upper barrel with a ring groove near the muzzle, a slimmer one under it), the thumb
-// stands straight up in soft segments, the ring and little fingers are curled tight into a fist under the
-// barrels, a dark rubber grip pad sits on the outside of the hand, a small ammo display is set into the side
-// by the wrist, and the wrist ends in a round cable socket. Matte, rubbery, terracotta orange.
-// (x across the hand, y up = the thumb, z forward = the barrels; mirror flips x for the other hand)
+// FLARE hand: a "finger gun". The index and middle fingers are fused into two stacked flare barrels pointing
+// straight ahead (a fat upper barrel with grooves and a hollow muzzle, a slimmer one under it), a thick
+// two-part thumb stands up and leans back a little, the ring and little fingers are curled into a fist under
+// the barrels, the back of the hand carries a dark ammo screen (its glowing digit and round gauge are drawn
+// live) with a rubber grip pad below it, and the wrist ends in a round cable socket. Matte terracotta orange.
+// (x across the hand, y up = the thumb, z forward = the barrels; mirror flips x for the other hand; the screen
+// and grip pad are on the -mirror side)
 function sculptFlareGun(mirror) {
   const G = -1, K = MAT.rubber, S = MAT.steel, X = Math.PI / 2, m = mirror, n = [
     // the hand: a chunky rounded block, palm facing in, back of the hand facing out
-    { t: 'box', c: [0, -0.005, -0.012], h: [0.046, 0.066, 0.07], rr: 0.024, m: G, n: [0.0009, 90] },
-    { t: 'ell', c: [m * 0.012, 0.02, -0.03], r: [0.045, 0.06, 0.06], m: G, k: 0.018 },
+    { t: 'box', c: [0, -0.008, -0.014], h: [0.047, 0.068, 0.07], rr: 0.026, m: G, n: [0.0009, 90] },
+    { t: 'ell', c: [m * 0.012, 0.018, -0.03], r: [0.045, 0.06, 0.06], m: G, k: 0.018 },
     // wrist: a short cuff stepping down to the round cable socket at the back
-    { t: 'cyl', c: [0, -0.012, -0.095], r: 0.047, h: 0.03, rr: 0.012, rot: [0, X, 0], m: G, k: 0.02 },
-    { t: 'cyl', c: [0, -0.012, -0.128], r: 0.036, h: 0.012, rr: 0.006, rot: [0, X, 0], m: G, k: 0.008 },
-    { t: 'tor', c: [0, -0.012, -0.14], R: 0.022, r: 0.006, rot: [0, X, 0], m: G, k: 0.003 },
-    { t: 'cyl', c: [0, -0.012, -0.142], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    // ONE fat barrel over the index finger: a step at the knuckle, two grooves and a hollow muzzle
-    { t: 'cyl', c: [0, 0.028, 0.1], r: 0.036, h: 0.11, rr: 0.006, rot: [0, X, 0], m: G, k: 0.01 },
-    // a flat sighting rail along the top of the barrel with a front post and a notched rear sight
-    { t: 'box', c: [0, 0.064, 0.105], h: [0.011, 0.006, 0.095], rr: 0.003, m: G, k: 0.006 },
-    { t: 'box', c: [0, 0.073, 0.19], h: [0.004, 0.006, 0.006], rr: 0.002, m: G, k: 0.002 },
-    { t: 'box', c: [0, 0.073, 0.02], h: [0.011, 0.006, 0.005], rr: 0.002, m: G, k: 0.002 },
-    { t: 'box', c: [0, 0.078, 0.02], h: [0.003, 0.004, 0.007], op: 's', sm: K },
-    // a raised lip round the muzzle
-    { t: 'tor', c: [0, 0.028, 0.208], R: 0.031, r: 0.0055, rot: [0, X, 0], m: G, k: 0.003 },
-    { t: 'cyl', c: [0, 0.028, 0.008], r: 0.04, h: 0.022, rr: 0.009, rot: [0, X, 0], m: G, k: 0.012 },
-    { t: 'tor', c: [0, 0.028, 0.17], R: 0.036, r: 0.0035, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'tor', c: [0, 0.028, 0.055], R: 0.036, r: 0.0028, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [0, 0.028, 0.205], r: 0.022, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
-    // a seam down the side of the upper barrel
-    { t: 'box', c: [m * 0.031, 0.03, 0.1], h: [0.002, 0.003, 0.085], op: 's', sm: K }
+    { t: 'cyl', c: [0, -0.014, -0.095], r: 0.047, h: 0.03, rr: 0.012, rot: [0, X, 0], m: G, k: 0.02 },
+    { t: 'cyl', c: [0, -0.014, -0.128], r: 0.036, h: 0.012, rr: 0.006, rot: [0, X, 0], m: G, k: 0.008 },
+    { t: 'tor', c: [0, -0.014, -0.14], R: 0.022, r: 0.006, rot: [0, X, 0], m: G, k: 0.003 },
+    { t: 'cyl', c: [0, -0.014, -0.142], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    // the upper barrel (index finger): fat, a collar at the knuckle, a groove near the muzzle, hollow end
+    { t: 'cyl', c: [0, 0.03, 0.1], r: 0.034, h: 0.105, rr: 0.007, rot: [0, X, 0], m: G, k: 0.01 },
+    { t: 'cyl', c: [0, 0.03, 0.012], r: 0.038, h: 0.02, rr: 0.009, rot: [0, X, 0], m: G, k: 0.012 },
+    { t: 'tor', c: [0, 0.03, 0.172], R: 0.034, r: 0.0032, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'tor', c: [0, 0.03, 0.06], R: 0.034, r: 0.0026, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, 0.03, 0.2], r: 0.021, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
+    // the lower barrel (middle finger): slimmer and a little shorter, tucked right under the upper one
+    { t: 'cyl', c: [0, -0.012, 0.085], r: 0.022, h: 0.085, rr: 0.006, rot: [0, X, 0], m: G, k: 0.006 },
+    { t: 'tor', c: [0, -0.012, 0.15], R: 0.022, r: 0.0025, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, -0.012, 0.17], r: 0.012, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    // the crease between the two barrels
+    { t: 'box', c: [0, 0.006, 0.1], h: [0.04, 0.0018, 0.075], op: 's', sm: K }
   ];
-  // the thumb, straight up: three soft segments with grooves between them and a rounded tip
-  const TH = [[m * 0.006, 0.055, -0.03], [m * 0.004, 0.1, -0.026], [m * 0.002, 0.142, -0.022], [0, 0.178, -0.02]];
-  for (let i = 0; i < 3; i++) {
-    const r = 0.027 - i * 0.002;
-    n.push({ t: 'cap', a: TH[i], b: TH[i + 1], r, m: G, k: i ? 0.004 : 0.02, n: [0.001, 90] });
-    if (i) n.push({ t: 'tor', c: TH[i], R: r, r: 0.0028, op: 's', sm: K });
+  // the thumb: two thick segments with a joint line between them and a rounded tip, leaning back a little
+  const TH = [[m * 0.004, 0.05, -0.032], [m * 0.003, 0.108, -0.04], [0, 0.158, -0.048]];
+  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.03, m: G, k: 0.02, n: [0.001, 90] });
+  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.028, m: G, k: 0.005, n: [0.001, 90] });
+  n.push({ t: 'tor', c: TH[1], R: 0.0295, r: 0.0026, rot: [0, -0.14, 0], op: 's', sm: K });
+  // the ring and little fingers curled into a fist under the barrels: big rounded knuckles, tips tucked in
+  for (const [y, r] of [[-0.045, 0.022], [-0.074, 0.019]]) {
+    const xo = -m * 0.003;
+    n.push({ t: 'cap', a: [xo, y, 0.03], b: [xo, y, 0.062], r, m: G, k: 0.012 });
+    n.push({ t: 'cap', a: [xo, y, 0.062], b: [xo, y - r * 1.25, 0.056], r: r * 0.96, m: G, k: 0.008 });
+    n.push({ t: 'cap', a: [xo, y - r * 1.25, 0.056], b: [xo + m * 0.01, y - r * 1.35, 0.03], r: r * 0.9, m: G, k: 0.008 });
+    n.push({ t: 'tor', c: [xo, y, 0.062], R: r, r: 0.0025, rot: [0, 0, X], op: 's', sm: K });
   }
-  // the ring and little fingers curled tight into a fist under the barrels: knuckle, curl, tip tucked in
-  for (const [y, r] of [[-0.024, 0.023], [-0.053, 0.022], [-0.08, 0.019]]) {
-    const xo = -m * 0.004;
-    n.push({ t: 'cap', a: [xo, y, 0.035], b: [xo, y, 0.07], r, m: G, k: 0.012 });
-    n.push({ t: 'cap', a: [xo, y, 0.07], b: [xo, y - r * 1.3, 0.062], r: r * 0.96, m: G, k: 0.008 });
-    n.push({ t: 'cap', a: [xo, y - r * 1.3, 0.062], b: [xo + m * 0.01, y - r * 1.4, 0.035], r: r * 0.9, m: G, k: 0.008 });
-    n.push({ t: 'tor', c: [xo, y, 0.07], R: r, r: 0.0025, rot: [0, 0, X], op: 's', sm: K });
-  }
-  // the ammo screen on the back of the hand: a dark bezelled panel (its digit and lamp are drawn live)
-  n.push({ t: 'box', c: [-m * 0.047, 0.03, -0.045], h: [0.006, 0.026, 0.024], rr: 0.004, m: K, k: 0.004 });
-  for (const [yy, zz] of [[0.052, -0.066], [0.008, -0.066], [0.052, -0.024], [0.008, -0.024]]) n.push({ t: 'sph', c: [-m * 0.052, yy, zz], r: 0.0025, m: S });
-  // dark rubber grip pad on the outside of the hand, with little moulded dots
-  n.push({ t: 'box', c: [m * 0.047, -0.03, -0.012], h: [0.005, 0.036, 0.045], rr: 0.004, rot: [0.15, 0, 0], m: K, k: 0.003 });
-  for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) n.push({ t: 'sph', c: [m * 0.052, -0.055 + i * 0.022, -0.042 + j * 0.02], r: 0.0025, m: G });
-  // the ammo display: a dark bezel set into the side by the wrist, with screws (the glowing readout is drawn on top)
-  n.push({ t: 'box', c: [m * 0.046, 0.032, -0.055], h: [0.006, 0.027, 0.02], rr: 0.003, rot: [0, 0, 0], m: S, k: 0.003 });
-  n.push({ t: 'box', c: [m * 0.051, 0.032, -0.055], h: [0.003, 0.022, 0.015], rr: 0.002, m: K });
-  for (const [dy, dz] of [[0.024, 0.017], [-0.024, 0.017], [0.024, -0.017], [-0.024, -0.017]]) n.push({ t: 'sph', c: [m * 0.052, 0.032 + dy, -0.055 + dz], r: 0.0022, m: S });
+  // the ammo screen on the back of the hand by the thumb: a dark panel with a screw at each corner
+  n.push({ t: 'box', c: [-m * 0.047, 0.03, -0.045], h: [0.006, 0.028, 0.02], rr: 0.004, m: K, k: 0.004 });
+  for (const [yy, zz] of [[0.054, -0.062], [0.006, -0.062], [0.054, -0.028], [0.006, -0.028]]) n.push({ t: 'sph', c: [-m * 0.052, yy, zz], r: 0.0025, m: S });
+  // a dark rubber grip pad below it on the same side, a rounded slab with one screw
+  n.push({ t: 'box', c: [-m * 0.047, -0.048, -0.03], h: [0.005, 0.026, 0.03], rr: 0.01, rot: [0.12, 0, 0], m: K, k: 0.003 });
+  n.push({ t: 'sph', c: [-m * 0.052, -0.05, -0.03], r: 0.0024, m: S });
   return SDF.mesh(n, [-0.08, -0.12, -0.16], [0.08, 0.21, 0.23], 96);
 }
 

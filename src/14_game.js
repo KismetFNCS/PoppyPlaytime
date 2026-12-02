@@ -540,6 +540,7 @@ const Game = {
     CableCar.update(usePressed && !Player.interactTarget, dt);
     Phones.update(usePressed && !Player.interactTarget && !CableCar.target, dt);
     Chum.update(dt);
+    Level.updatePushables(dt);
     Banter.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
       const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
@@ -945,11 +946,97 @@ const Game = {
     sc.fractureAmt = this.fractureAmt;
   },
 
+  // a clear pane or display case: only its steel frame and a few faint reflections are drawn, so you see
+  // straight through it; once it has been hit, cracks spread from that spot (more of them after a second hit)
+  drawGlass(b) {
+    const R = RenderQueue, c = b.c, h = b.h, fr = 0.022;
+    // the frame: every edge of the box
+    for (const sy of [-1, 1]) for (const sz of [-1, 1]) R.trs('box', MAT.steel, c[0], c[1] + sy * h[1], c[2] + sz * h[2], 0, 0, 0, h[0] * 2 + fr * 2, fr * 2, fr * 2, false);
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) R.trs('box', MAT.steel, c[0] + sx * h[0], c[1], c[2] + sz * h[2], 0, 0, 0, fr * 2, h[1] * 2, fr * 2, false);
+    for (const sx of [-1, 1]) for (const sy of [-1, 1]) R.trs('box', MAT.steel, c[0] + sx * h[0], c[1] + sy * h[1], c[2], 0, 0, 0, fr * 2, fr * 2, h[2] * 2 + fr * 2, false);
+    // faint diagonal reflections on each upright face wide enough to be a pane
+    const line = (ax, sg, u0, v0, u1, v1, r, e) => {
+      const ox = ax === 0 ? c[0] + sg * (h[0] + 0.004) : 0, oz = ax === 2 ? c[2] + sg * (h[2] + 0.004) : 0;
+      if (ax === 0) { V3.set(_g.p0, ox, c[1] + v0, c[2] + u0); V3.set(_g.p1, ox, c[1] + v1, c[2] + u1); }
+      else { V3.set(_g.p0, c[0] + u0, c[1] + v0, oz); V3.set(_g.p1, c[0] + u1, c[1] + v1, oz); }
+      const q = R.seg('cylLow', MAT.porcelain, _g.p0, _g.p1, r, false);
+      if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.9; q.emis[0] = e; q.emis[1] = e; q.emis[2] = e * 1.15; }
+    };
+    for (const ax of [0, 2]) {
+      const wu = ax === 0 ? h[2] : h[0];
+      if (wu < 0.08) continue;
+      for (const sg of [-1, 1]) {
+        if ((ax === 0 ? h[0] : h[2]) < 0.05 && sg < 0) continue;   // a thin pane: its faces are the same sheet
+        line(ax, sg, -wu * 0.75, h[1] * 0.1, -wu * 0.15, h[1] * 0.8, 0.0035, 0.05);
+        line(ax, sg, -wu * 0.55, -h[1] * 0.3, wu * 0.1, h[1] * 0.55, 0.0025, 0.035);
+        line(ax, sg, wu * 0.3, -h[1] * 0.75, wu * 0.7, -h[1] * 0.2, 0.003, 0.03);
+      }
+    }
+    if (!b.cracks) return;
+    // the face nearest where it was hit; the cracks lie flat on it and stop at the frame
+    const p = b.hp, ax = Math.abs(p[0] - c[0]) / Math.max(h[0], 0.01) >= Math.abs(p[2] - c[2]) / Math.max(h[2], 0.01) ? 0 : 2;
+    const sg = (p[ax] - c[ax]) >= 0 ? 1 : -1, wu = ax === 0 ? h[2] : h[0];
+    const cu = clamp(ax === 0 ? p[2] - c[2] : p[0] - c[0], -wu * 0.8, wu * 0.8), cv = clamp(p[1] - c[1], -h[1] * 0.8, h[1] * 0.8);
+    const n = b.cracks >= 2 ? 15 : 8, ring = [];
+    for (let k = 0; k < n; k++) {
+      const a = k / n * Math.PI * 2 + Math.sin(k * 12.9898) * 0.35, ln = (0.25 + 0.6 * Math.abs(Math.sin(k * 78.233))) * (b.cracks >= 2 ? 1.6 : 1) * Math.min(wu, h[1]);
+      // each crack runs out in two kinked pieces
+      const u1 = clamp(cu + Math.cos(a) * ln * 0.5, -wu, wu), v1 = clamp(cv + Math.sin(a) * ln * 0.5, -h[1], h[1]);
+      const a2 = a + Math.sin(k * 3.7) * 0.4;
+      const u2 = clamp(u1 + Math.cos(a2) * ln * 0.5, -wu, wu), v2 = clamp(v1 + Math.sin(a2) * ln * 0.5, -h[1], h[1]);
+      line(ax, sg, cu, cv, u1, v1, 0.0045, 0.3); line(ax, sg, u1, v1, u2, v2, 0.0035, 0.26);
+      ring.push(u1, v1);
+    }
+    // the spider-web rings joining them
+    for (let k = 0; k < n; k++) { const j = (k + 1) % n; if (k % (b.cracks >= 2 ? 1 : 2) === 0) line(ax, sg, ring[k * 2] * 0.6 + cu * 0.4, ring[k * 2 + 1] * 0.6 + cv * 0.4, ring[j * 2] * 0.6 + cu * 0.4, ring[j * 2 + 1] * 0.6 + cv * 0.4, 0.003, 0.22); }
+  },
+  // a closed steel vent cover: a frame, angled louvers and a screw in each corner
+  drawVentCover(b) {
+    const R = RenderQueue, c = b.c, h = b.h, alongX = h[0] >= h[2], w = alongX ? h[0] : h[2], yaw = alongX ? 0 : Math.PI / 2;
+    const at = (u, v, out) => V3.set(_g.p0, c[0] + (alongX ? u : out), c[1] + v, c[2] + (alongX ? out : u));
+    const col = (q, k) => { if (q) { q.tint[0] = 0.62 * k; q.tint[1] = 0.64 * k; q.tint[2] = 0.66 * k; } };
+    // dark backing so it reads as a hole behind the slats
+    let q = R.trs('box', MAT.rubber, c[0], c[1], c[2], yaw, 0, 0, w * 2 - 0.06, h[1] * 2 - 0.06, 0.02, false);
+    for (const sv of [-1, 1]) { at(0, sv * (h[1] - 0.03), 0); col(R.trs('box', MAT.steel, _g.p0[0], _g.p0[1], _g.p0[2], yaw, 0, 0, w * 2, 0.06, 0.07, false), 1); }
+    for (const su of [-1, 1]) { at(su * (w - 0.03), 0, 0); col(R.trs('box', MAT.steel, _g.p0[0], _g.p0[1], _g.p0[2], yaw, 0, 0, 0.06, h[1] * 2, 0.07, false), 1); }
+    const n = Math.max(3, Math.floor((h[1] * 2 - 0.1) / 0.11));
+    for (let k = 0; k < n; k++) {
+      const v = -h[1] + 0.08 + (k + 0.5) * (h[1] * 2 - 0.16) / n;
+      at(0, v, 0); q = R.trs('box', MAT.steel, _g.p0[0], _g.p0[1], _g.p0[2], yaw, 0.65, 0, w * 2 - 0.08, 0.012, 0.085, false); col(q, 0.8);
+    }
+    for (const su of [-1, 1]) for (const sv of [-1, 1]) for (const so of [-1, 1]) {
+      at(su * (w - 0.035), sv * (h[1] - 0.035), so * 0.04);
+      q = R.trs('sphere', MAT.steel, _g.p0[0], _g.p0[1], _g.p0[2], 0, 0, 0, 0.02, 0.02, 0.02, false); col(q, 1.3);
+    }
+  },
+  // a heavy wooden crate with steel corners and the green hand-scanner mark on its sides
+  drawCrate(p) {
+    const R = RenderQueue, H = p.hgt;
+    let q = R.trs('box', MAT.wood, p.x, H / 2, p.z, 0, 0, 0, p.hx * 2, H, p.hz * 2);
+    if (q) { q.tint[0] = 0.85; q.tint[1] = 0.78; q.tint[2] = 0.68; }
+    for (const y of [0.08, H * 0.5, H - 0.08]) { q = R.trs('box', MAT.wood, p.x, y, p.z, 0, 0, 0, p.hx * 2 + 0.02, 0.1, p.hz * 2 + 0.02); if (q) { q.tint[0] = 0.5; q.tint[1] = 0.42; q.tint[2] = 0.34; } }
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) { q = R.trs('box', MAT.steel, p.x + sx * p.hx, H / 2, p.z + sz * p.hz, 0, 0, 0, 0.07, H + 0.01, 0.07); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.7; } }
+    const g = 0.6 + 0.25 * Math.sin(this.time * 2.2);
+    for (let f = 0; f < 4; f++) {
+      const nx = f === 0 ? 1 : f === 1 ? -1 : 0, nz = f === 2 ? 1 : f === 3 ? -1 : 0, yaw = nx !== 0 ? Math.PI / 2 : 0;
+      const ox = p.x + nx * (p.hx + 0.012), oz = p.z + nz * (p.hz + 0.012), y = H * 0.62;
+      q = R.trs('box', MAT.screen, ox, y, oz, yaw, 0, 0, 0.36, 0.42, 0.012, false);
+      const glow = (lx, ly, sx, sy) => {
+        const it = R.trs('box', MAT.screen, ox + (nz !== 0 ? lx : nx * 0.008), y + ly, oz + (nx !== 0 ? lx : nz * 0.008), yaw, 0, 0, sx, sy, 0.008, false);
+        if (it) { it.tint[0] = 0.2; it.tint[1] = 1; it.tint[2] = 0.35; it.emis[0] = 0.15 * g; it.emis[1] = 1.4 * g; it.emis[2] = 0.35 * g; }
+      };
+      glow(0, -0.06, 0.13, 0.12);                                                    // palm
+      for (let k = 0; k < 4; k++) glow(-0.048 + k * 0.032, 0.05 + (k === 1 || k === 2 ? 0.015 : 0), 0.022, 0.1 + (k === 1 || k === 2 ? 0.03 : 0));
+      glow(nx > 0 || nz < 0 ? 0.085 : -0.085, -0.04, 0.03, 0.08);                    // thumb
+    }
+  },
   submitPuzzles(vis) {
     const R = RenderQueue, t = this.time;
-    // cracked panels (shattered by a BELLOWS blast)
+    // things the PRESSURE hand breaks: cracked boards, closed vent covers and clear glass
     for (const b of Level.breakables) {
       if (b.broken || !vis[b.sector]) continue;
+      if (b.kind === 'glass') { this.drawGlass(b); continue; }
+      if (b.kind === 'vent') { this.drawVentCover(b); continue; }
       const it = R.trs('box', MAT.screen, b.c[0], b.c[1], b.c[2], 0, 0, 0, b.h[0] * 2, b.h[1] * 2, b.h[2] * 2);
       if (it) { it.tint[0] = 0.55; it.tint[1] = 0.6; it.tint[2] = 0.62; it.emis[1] = 0.02; it.emis[2] = 0.03; }
       for (let k = 0; k < 7; k++) {
@@ -960,6 +1047,7 @@ const Game = {
         const c = R.seg('cylLow', MAT.porcelain, _g.p0, _g.p1, 0.008, false); if (c) { c.emis[0] = 0.25; c.emis[1] = 0.25; c.emis[2] = 0.28; }
       }
     }
+    for (const p of Level.pushables) if (vis[p.sector]) this.drawCrate(p);
     // barred cages over caged pickups: the bars slide up into the ceiling once the lock is powered
     for (const C of Level.cages) {
       if (!vis[C.sector]) continue;
@@ -1178,8 +1266,13 @@ const Game = {
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
       const gunHeld = docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
-      // the FLARE stands upright like the other hands (mirrored), side-on with its readout toward you
-      if (gunHeld) { V3.copy(_g.hu, right); V3.addScaled(_g.hp, _g.hp, up, -0.03); }
+      // the FLARE is held like a pistol, big in the lower right: the barrels pointing FORWARD and in toward
+      // what you are aiming at, the thumb straight up, its readout and grip pad on the side facing you
+      if (gunHeld) {
+        V3.copy(_g.hf, fwd); V3.addScaled(_g.hf, _g.hf, up, 0.04); V3.addScaled(_g.hf, _g.hf, right, -side * 0.14); V3.normalize(_g.hf, _g.hf);
+        V3.copy(_g.hu, up);
+        V3.addScaled(_g.hp, _g.hp, up, -0.045); V3.addScaled(_g.hp, _g.hp, fwd, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.02);
+      }
       // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
       // the new hand is fitted at the bottom and spins round as it comes back up, then stops
       const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : -1;
@@ -1203,9 +1296,9 @@ const Game = {
       // round port on the back of the hand by the wrist; on the FLARE it is the port at the back of the gun
       V3.addScaled(_g.wrist, _g.hp, _g.hf, -0.126 * VM_SCALE[2]);
       if (gunHeld) {
-        // its pipe runs straight forward into the port at the back of the gun, like the other arm
-        V3.addScaled(_g.port, _g.hp, _g.hf, -0.142 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, -0.012 * VM_SCALE[1]);
-        V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.32); V3.addScaled(_g.pd, _g.pd, right, -side * 0.2); V3.normalize(_g.pd, _g.pd);
+        // its pipe comes up from the bottom-right corner into the round socket at the back of the gun
+        V3.addScaled(_g.port, _g.hp, _g.hf, -0.142 * VM_SCALE[2] * FLARE_VM); V3.addScaled(_g.port, _g.port, _g.u, -0.012 * VM_SCALE[1] * FLARE_VM);
+        V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.3); V3.addScaled(_g.pd, _g.pd, right, -side * 0.12); V3.normalize(_g.pd, _g.pd);
       }
       else {
         V3.addScaled(_g.port, _g.hp, _g.hf, -0.082 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, 0.04 * VM_SCALE[1]);
@@ -1218,14 +1311,14 @@ const Game = {
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
       if (s === 0) this.drawStarby(_g.port, _g.pd, cam.eye, right, up, fwd);
       if (docked) {
-        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true, VM_SCALE);
+        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
         V3.copy(_g.b, m);
         // on a power node or a scanner the hand goes all the way onto it: snap it onto the dome / plate face
         // (their grab boxes stand proud of the visible parts), and run the cable to it
         const onPlate = h.state === HAND.LATCHED && (h.latchKind === 'receptacle' || h.latchKind === 'source') && h.latchRef && h.latchRef.n;
         if (onPlate) { const P = h.latchRef, dd = h.latchKind === 'source' ? 0.34 : 0.09; V3.set(_g.b, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd); }
-        this.drawHose(_g.port, _g.b, up, h);
+        // (the cable itself runs out of the arm's port: see CableMesh)
         // out in the world: flying -> along velocity; latched -> palm pressed into the surface
         if (h.state === HAND.LATCHED) {
           // clamped: back of the hand out of the surface, fingers laid along it and curled shut around the edge
@@ -1286,12 +1379,14 @@ const Game = {
     const ring = (mat, k, rad, thick, c) => { at(k, A.e); const q = R.push('torus', mat, false); if (q) { ringMatrix(q.model, A.e, A.d, rad); q.model[4] *= thick; q.model[5] *= thick; q.model[6] *= thick; paint(q, c); } return q; };
     const tube = (k0, k1, mat, rad, c, mesh) => { at(k0, A.a); at(k1, A.b); return paint(R.seg(mesh || 'cyl', mat, A.a, A.b, rad, false), c); };
     const bolts = (k, rad, n, a0) => { for (let i = 0; i < n; i++) { off(k, a0 + i * Math.PI * 2 / n, rad, A.e); const b = R.trs('sphereLow', MAT.steel, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.0058, 0.0058, 0.0058, false); paint(b, [0.85, 0.85, 0.87]); } };
-    const RB = gun ? 0.043 : 0.05;                       // tube radius (the FLARE's matches its wrist)
+    const RB = gun ? 0.043 * FLARE_VM : 0.05;            // tube radius (the FLARE's matches its wrist)
     const BLACK = [0.07, 0.07, 0.075], STEEL = [0.8, 0.8, 0.82], DARK = [0.42, 0.42, 0.45], ORANGE = [1.0, 0.3, 0.02];
     // the orange connector ring flush on the socket, a bolted steel coupling right behind it (on a glove the
     // coupling starts at the size of the round port on the back of the hand and steps up to the tube)
     const RP = gun ? RB : 0.028;
-    ring(MAT.paintMetal, 0.004, RP + 0.004, 1.6, ORANGE);
+    // the coloured collar where the hand plugs in: orange for the FLARE, black on every other right hand, and
+    // none on the plain blue left hand
+    if (gun || s === 1) ring(MAT.paintMetal, 0.004, RP + 0.004, 1.6, gun ? ORANGE : [0.035, 0.035, 0.04]);
     tube(0.0, 0.04, MAT.steel, RP - 0.002, STEEL);
     if (!gun) { tube(0.035, 0.055, MAT.steel, 0.04, STEEL); ring(MAT.steel, 0.055, 0.042, 0.8, DARK); }
     bolts(0.022, RP - 0.001, 6, 0.3);
@@ -1325,9 +1420,10 @@ const Game = {
   // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
   // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
   drawStarby(P, hf, eye, right, up, fwd) {
-    const A = _arm, S = 0.8, R = RenderQueue;
+    const A = _arm, S = 0.74, R = RenderQueue;
     V3.scale(A.d, hf, -1);
-    V3.addScaled(A.s, P, A.d, 0.085); V3.addScaled(A.s, A.s, right, 0.03);   // a little way back along the pipe from the hand
+    // a little way back along the pipe from the hand, nudged up and in so his whole star stays in view
+    V3.addScaled(A.s, P, A.d, 0.08); V3.addScaled(A.s, A.s, right, 0.038); V3.addScaled(A.s, A.s, up, 0.012);
     // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
     V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
@@ -1336,27 +1432,12 @@ const Game = {
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
     // his centre: the tube's radius, the post, then half his thickness
     V3.addScaled(A.s, A.s, A.n, 0.05 + 0.012 + 0.017 * S + 0.004);
-    V3.scale(A.e, A.d, -1); V3.cross(A.b, A.e, A.n); V3.normalize(A.b, A.b);   // his right, so his top points along the pipe at the hand
+    V3.scale(A.e, A.d, -1); V3.copy(A.b, right);   // stood upright to your view, so his face is the right way up
     Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
     V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.05); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.5);
     this.lampSet = true;
-  },
-  // ribbed rubber hose with steel clamp rings, sagging slightly between its ends
-  drawHose(a, b, up, h) {
-    const R = RenderQueue, N = 7;
-    for (let i = 0; i < N; i++) {
-      const t0 = i / N, t1 = (i + 1) / N;
-      V3.lerp(_g.p0, a, b, t0); V3.addScaled(_g.p0, _g.p0, up, -Math.sin(t0 * Math.PI) * 0.035);
-      V3.lerp(_g.p1, a, b, t1); V3.addScaled(_g.p1, _g.p1, up, -Math.sin(t1 * Math.PI) * 0.035);
-      const it = R.seg('cylLow', MAT.rubber, _g.p0, _g.p1, 0.02, false);
-      if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.3; }
-    }
-    // hose clamp where it meets the gauntlet
-    V3.sub(_g.c, b, a); V3.normalize(_g.c, _g.c);
-    const clamp = R.push('torus', MAT.steel, false);
-    if (clamp) { ringMatrix(clamp.model, b, _g.c, 0.024); clamp.tint[0] = clamp.tint[1] = clamp.tint[2] = 0.5; if (h.tethered) { clamp.emis[0] = 0.1 * h.energized; clamp.emis[1] = 0.5 * h.energized; clamp.emis[2] = 0.7 * h.energized; } }
   },
   // per-hand details in glove space (x across the hand, y out of the back of the hand, z toward the fingers)
   handFittings(id, model, r, u, f, s, lift) {
@@ -1412,13 +1493,48 @@ const Game = {
       put('box', MAT.rubber, 0, 0.0482, 0.004, 0.011, 0.0008, 0.0022);
       sock(-0.04, 0.022);
     } else if (id === 'CONDUIT') {
-      // maroon, mechanical: a green circuit board with copper traces and chips, a little gauge and a big
-      // copper-ringed socket at the wrist
-      put('box', MAT.paint, 0, 0.0425, 0.012, 0.042, 0.004, 0.044, [0.2, 0.62, 0.3]);
-      for (const [x, z, w, d] of [[-0.012, 0.012, 0.002, 0.036], [0.012, 0.012, 0.002, 0.036], [0.0, 0.026, 0.026, 0.002], [0.0, 0.0, 0.026, 0.002]]) put('box', MAT.copper, x, 0.045, z, w, 0.001, d, [1.4, 0.95, 0.5]);
-      for (const [x, z] of [[-0.005, 0.018], [0.006, 0.006]]) put('box', MAT.rubber, x, 0.0455, z, 0.008, 0.003, 0.008, [0.25, 0.25, 0.25]);
-      put('cyl', MAT.porcelain, 0.016, 0.046, -0.016, 0.008, 0.002, 0.008, [1.2, 1.2, 1.15]);
-      sock(-0.04, 0.026);
+      // the CONDUIT: a maroon hand with a glass charge cell along its back on a steel plate, wound with copper
+      // coils, two copper contacts on the knuckles, a four-bar charge strip and insulated leads down to the
+      // wrist port. The cell's core sits dark until the hand drinks from a live node, then glows cyan and
+      // flickers as the charge drains (the bars go out one by one).
+      const ch = Gear.charge > 0 ? Math.min(1, Gear.charge / 5) * (0.75 + 0.25 * Math.sin(Game.time * 11)) : 0;
+      const rs = s * (_g.vs || VM_ONE)[0], A0 = _g.cA || (_g.cA = V3.create()), A1 = _g.cB || (_g.cB = V3.create());
+      const segL = (mesh, mat, ax, ay, az, bx, by, bz, rad, col, emis) => {
+        V3.set(_g.e, ax, ay, az); M4.transformPoint(A0, model, _g.e);
+        V3.set(_g.e, bx, by, bz); M4.transformPoint(A1, model, _g.e);
+        const q = R.seg(mesh, mat, A0, A1, rad * rs, false);
+        if (q) { if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } if (emis) { q.emis[0] = emis[0]; q.emis[1] = emis[1]; q.emis[2] = emis[2]; } q.tint[3] = lift; }
+        return q;
+      };
+      const TY = 0.057, Z0 = -0.05, Z1 = 0.032;
+      put('box', MAT.steel, 0, 0.041, -0.008, 0.042, 0.004, 0.1, [0.5, 0.5, 0.53]);
+      for (const [x, z] of [[-0.017, -0.052], [0.017, -0.052], [-0.017, 0.036], [0.017, 0.036]]) put('sphereLow', MAT.steel, x, 0.043, z, 0.004, 0.003, 0.004, [0.85, 0.85, 0.87]);
+      // the cell: steel end caps, a pale glass tube and the core inside it
+      segL('cyl', MAT.steel, 0, TY, Z0 - 0.009, 0, TY, Z0, 0.0165, [0.6, 0.6, 0.63]);
+      segL('cyl', MAT.steel, 0, TY, Z1, 0, TY, Z1 + 0.009, 0.0165, [0.6, 0.6, 0.63]);
+      for (const x of [-0.011, 0.011]) segL('cylLow', MAT.steel, x, 0.043, Z0 - 0.004, x, TY - 0.008, Z0 - 0.004, 0.003, [0.5, 0.5, 0.53]);
+      for (const x of [-0.011, 0.011]) segL('cylLow', MAT.steel, x, 0.043, Z1 + 0.004, x, TY - 0.008, Z1 + 0.004, 0.003, [0.5, 0.5, 0.53]);
+      segL('cyl', MAT.screen, 0, TY, Z0, 0, TY, Z1, 0.0125, [0.55, 0.7, 0.75], [0.02 + 0.1 * ch, 0.04 + 0.4 * ch, 0.05 + 0.55 * ch]);
+      segL('cylLow', MAT.screen, 0, TY, Z0, 0, TY, Z1, 0.0052, [0.4, 0.9, 1.0], [0.02 + 0.35 * ch, 0.05 + 1.7 * ch, 0.08 + 2.3 * ch]);
+      // copper coils wound round it
+      V3.copy(_g.cC || (_g.cC = V3.create()), f);
+      for (let k = 0; k < 5; k++) {
+        const z = Z0 + 0.012 + k * (Z1 - Z0 - 0.024) / 4;
+        V3.set(_g.e, 0, TY, z); M4.transformPoint(A0, model, _g.e);
+        const q = R.push('torus', MAT.copper, false);
+        if (q) { ringMatrix(q.model, A0, _g.cC, 0.0135 * rs); q.model[4] *= 0.5; q.model[5] *= 0.5; q.model[6] *= 0.5; q.tint[0] = 1.35; q.tint[1] = 0.85; q.tint[2] = 0.45; q.tint[3] = lift; }
+      }
+      // copper contacts on the knuckles, pointing along the fingers
+      for (const x of [-0.026, 0.026]) {
+        segL('cyl', MAT.rubber, x, 0.043, 0.048, x, 0.043, 0.056, 0.006, [0.3, 0.3, 0.3]);
+        segL('cyl', MAT.copper, x, 0.043, 0.056, x, 0.043, 0.074, 0.0042, [1.4, 0.9, 0.5], [0.05 * ch, 0.3 * ch, 0.4 * ch]);
+      }
+      // the charge strip: four bars that light cyan for the charge left (20 s)
+      const bars = Gear.charge > 0 ? Math.ceil(Gear.charge / 5) : 0;
+      for (let k = 0; k < 4; k++) put('box', MAT.screen, 0.0265, 0.0435, -0.03 + k * 0.014, 0.006, 0.002, 0.009, k < bars ? [0.4, 1, 1] : [0.3, 0.3, 0.32], k < bars ? [0.2, 1.2, 1.6] : [0.01, 0.01, 0.012]);
+      // insulated leads from the back of the cell down to the port by the wrist
+      segL('cylLow', MAT.rubber, -0.006, TY - 0.004, Z0 - 0.009, -0.012, 0.045, -0.07, 0.0026, [0.12, 0.12, 0.12]);
+      segL('cylLow', MAT.paint, 0.006, TY - 0.004, Z0 - 0.009, 0.012, 0.045, -0.07, 0.0026, [1.3, 1.0, 0.2]);
     } else if (id === 'BELLOWS') {
       // plain glossy green, a small vent grille by the wrist
       for (const x of [-0.01, 0, 0.01]) put('box', MAT.rubber, x, 0.043, -0.03, 0.003, 0.002, 0.02, [0.2, 0.3, 0.2]);
@@ -1464,14 +1580,17 @@ const Game = {
           const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s * V[0], sy * s * V[1], sz * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
           // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
-          const X0 = 0.0535, dz = -0.052, dy = 0.04;
-          for (const [yy, zz, sy, sz] of [[0.012, 0, 0.0018, 0.009], [0.006, 0.005, 0.009, 0.0018], [0, 0, 0.0018, 0.009], [-0.006, -0.005, 0.009, 0.0018], [-0.012, 0, 0.0018, 0.009]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
-          disp(X0, 0.015, -0.036, 0.0015, 0.008, 0.008, ready * (0.6 + 0.4 * Math.sin(Game.time * 6)));
+          const X0 = 0.0535, dz = -0.045, dy = 0.04;
+          for (const [yy, zz, sy, sz] of [[0.011, 0, 0.0018, 0.008], [0.0055, 0.0045, 0.008, 0.0018], [0, 0, 0.0018, 0.008], [-0.0055, -0.0045, 0.008, 0.0018], [-0.011, 0, 0.0018, 0.008]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
+          // a round green gauge under the digit: a ring of little segments round a bright centre
+          const pulse = ready * (0.6 + 0.4 * Math.sin(Game.time * 6));
+          disp(X0, 0.014, dz, 0.0015, 0.0035, 0.0035, pulse);
+          for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disp(X0, 0.014 + Math.sin(a) * 0.0068, dz + Math.cos(a) * 0.0068, 0.0015, 0.0022, 0.0022, ready); }
         }
         // the hand-specific fittings on the back of the right glove
         if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift);
         // a charged CONDUIT glows cyan, flickering as the charge runs down
-        if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.03 * p; it.emis[1] += 0.18 * p; it.emis[2] += 0.26 * p; }
+        if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.004 * p; it.emis[1] += 0.025 * p; it.emis[2] += 0.035 * p; }   // a faint cast: the charge cell carries the glow
       }
       return;
     }
@@ -1538,6 +1657,7 @@ const Game = {
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
 const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
+const FLARE_VM = 1.38;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
 const _g = {
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),

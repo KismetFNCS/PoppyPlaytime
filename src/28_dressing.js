@@ -95,9 +95,22 @@ const Dressing = {
       }
     }
   },
+  // PRESSURE hand targets: clear display cases over three of the hidden toys (crack them open), two heavy
+  // green-marked crates sat on top of two more (shove them off; the first is in the hall where you find the hand), and a closed vent cover over the Station
+  // Yard's east crawl duct (burst it to get at the maintenance log inside)
+  pressureProps(L) {
+    for (const [S, x, z, name] of [[2, 8.6, -25.4, 'caseA'], [12, 14.5, -332.0, 'caseB'], [13, -14.5, -382.0, 'caseC']]) {
+      L.namedPanels[name] = L.breakable(S, x - 0.28, 0.05, z - 0.28, x + 0.28, 0.8, z + 0.28, 'glass');
+      L.geom(S, x - 0.32, 0, z - 0.32, x + 0.32, 0.05, z + 0.32, MAT.steel);
+    }
+    L.pushable(1, 10.8, -22.6, 0.5, 0.5, 0.55, 'crateA');
+    L.pushable(5, 10.6, -108.0, 0.5, 0.5, 0.55, 'crateB');
+    L.breakable(6, 12.9, 0, -158.62, 13.9, 1.3, -158.5, 'vent');
+  },
   build(L) {
     this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
     this.utilities(L);
+    this.pressureProps(L);
     // the subject-file tapes: Seraphim Sam's in the Pressure Gallery, the second hand catalogue in the hub
     L.desk(2, 8.0, -46.6, true); L.tape(2, 8.0, 1.0, -46.6, 8);
     L.desk(9, -6.5, -258.8, true); L.tape(9, -6.5, 1.0, -258.8, 9);

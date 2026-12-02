@@ -894,6 +894,32 @@ const SFX = {
     Audio.noise(t, 0.6, 0.4, 1200, 'bandpass', out, 0.6);
     for (let k = 0; k < 8; k++) Audio.tone(t + k * 0.06, 'square', 120 + (k % 3) * 40, 60, 0.06, 0.12, out);
   },
+  // a pane taking a hit and cracking: a sharp tick and a thin splintering creak
+  glassCrack(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.7);
+    Audio.ring(t, [Audio.vary(3200), Audio.vary(6100)], 0.18, 0.06, out);
+    for (let k = 0; k < 5; k++) Audio.noise(t + 0.02 + k * 0.03 + Math.random() * 0.02, 0.025, 0.25, 5200 + k * 400, 'bandpass', out, 6);
+    Audio.tone(t, 'triangle', 900, 400, 0.12, 0.05, out);
+  },
+  // a whole pane coming down: the burst, then shards ringing and tinkling across the floor
+  glassShatter(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.95);
+    Audio.noise(t, 0.35, 0.55, 3000, 'highpass', out);
+    for (let k = 0; k < 14; k++) Audio.ring(t + 0.02 + k * 0.045 + Math.random() * 0.04, [Audio.vary(2800 + (k % 5) * 700), Audio.vary(6400 + (k % 3) * 500)], 0.2, 0.05 + 0.03 * Math.random(), out);
+    Audio.tone(t, 'sine', 180, 60, 0.2, 0.3, out);
+  },
+  // a steel vent cover bursting off its screws: a bang and a clattering bounce
+  ventBurst(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.9);
+    Audio.tone(t, 'square', 140, 50, 0.18, 0.35, out); Audio.noise(t, 0.2, 0.5, 1400, 'lowpass', out);
+    for (let k = 0; k < 4; k++) Audio.ring(t + 0.18 + k * 0.13 * (1 - k * 0.15), [Audio.vary(620), Audio.vary(1480)], 0.15, 0.12 / (k + 1), out);
+  },
+  // a heavy crate shoved across a concrete floor
+  crateScrape(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.8);
+    Audio.noise(t, 0.55, 0.45, 320, 'lowpass', out); Audio.noise(t, 0.5, 0.15, 1800, 'bandpass', out, 3);
+    Audio.tone(t, 'sawtooth', 70, 55, 0.5, 0.08, out);
+  },
   // porcelain shattering
   shatter(t, pos) {
     const out = Audio.dest(pos, 'sfx', 3, 0.8);

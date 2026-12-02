@@ -85,16 +85,16 @@ const PICKUP_SPOTS = [
   { kind: 'note', note: 7, sector: 6, pos: [11.85, 0.98, -145.75] },
   // COLLECTIBLES: lost toys hidden round the factory (they live in their own inventory tab)
   { kind: 'collect', c: 0, label: 'TIN ROBOT', sector: 0, pos: [3.1, 0.05, 7.0] },
-  { kind: 'collect', c: 1, label: 'RUBBER DUCK', sector: 1, pos: [10.8, 0.05, -22.6] },
-  { kind: 'collect', c: 2, label: 'SPINNING TOP', sector: 2, pos: [8.6, 0.05, -25.4] },
+  { kind: 'collect', c: 1, label: 'RUBBER DUCK', sector: 1, pos: [10.8, 0.05, -22.6], lockIf: 'push:crateA' },
+  { kind: 'collect', c: 2, label: 'SPINNING TOP', sector: 2, pos: [8.6, 0.1, -25.4], lockIf: 'panel:caseA' },
   { kind: 'collect', c: 3, label: 'BAG OF MARBLES', sector: 3, pos: [-4.9, 0.05, -64.0] },
-  { kind: 'collect', c: 4, label: 'TOY TRAIN CAR', sector: 5, pos: [10.6, 0.05, -108.0] },
+  { kind: 'collect', c: 4, label: 'TOY TRAIN CAR', sector: 5, pos: [10.6, 0.05, -108.0], lockIf: 'push:crateB' },
   { kind: 'collect', c: 5, label: 'MUSIC BOX KEY', sector: 6, pos: [-12.6, 0.05, -143.0] },
   { kind: 'collect', c: 6, label: 'PAPER CROWN', sector: 7, pos: [12.6, 0.05, -214.5] },
   { kind: 'collect', c: 7, label: 'WIND-UP MOUSE', sector: 8, pos: [-9.6, 0.95, -220.5] },
   { kind: 'collect', c: 8, label: 'YO-YO', sector: 9, pos: [-12.6, 0.05, -289.5] },
-  { kind: 'collect', c: 9, label: 'STAR STICKERS', sector: 12, pos: [14.5, 0.05, -332.0] },
-  { kind: 'collect', c: 10, label: 'BUTTON EYE', sector: 13, pos: [-14.5, 0.05, -382.0] },
+  { kind: 'collect', c: 9, label: 'STAR STICKERS', sector: 12, pos: [14.5, 0.1, -332.0], lockIf: 'panel:caseB' },
+  { kind: 'collect', c: 10, label: 'BUTTON EYE', sector: 13, pos: [-14.5, 0.1, -382.0], lockIf: 'panel:caseC' },
   { kind: 'collect', c: 11, label: 'CRAYON STUB', sector: 15, pos: [14.5, 0.05, -476.0] }
 ];
 const COLLECT_TINT = [[0.6, 0.62, 0.68], [1.6, 1.3, 0.2], [1.2, 0.25, 0.25], [0.3, 0.6, 1.3], [0.3, 0.9, 0.4], [1.3, 1.0, 0.45], [1.5, 1.3, 0.4], [0.7, 0.7, 0.72], [1.2, 0.3, 0.9], [1.6, 1.4, 0.3], [0.2, 0.2, 0.22], [0.3, 0.5, 1.4]];
@@ -363,7 +363,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
+  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {
@@ -521,10 +521,16 @@ const Gear = {
   effectFor(side) { return side === 1 ? HAND_TYPES[this.cur].id : 'ROSE'; },
   // the PRESSURE hand's charged hit: shatters cracked panels, closed vents and glass, throws enemies back
   pressure: 0, pressureHeld: false, pressureShot: 0,
-  bellowsBlast(pos) {
+  bellowsBlast(pos, charge, skip) {
+    const ch = charge === undefined ? 0.6 : charge;
     sfx('blast', pos); Player.addTrauma(0.25);
     Particles.burst(pos, 24, 'steam'); Particles.burst(pos, 10, 'debris');
-    for (const b of Level.breakables) if (!b.broken && Math.hypot(b.c[0] - pos[0], b.c[1] - pos[1], b.c[2] - pos[2]) < 2.4) Level.breakPanel(b);
+    // the burst also catches anything breakable close by (a pane beside the one you hit cracks too)
+    for (const b of Level.breakables) {
+      if (b === skip || b.broken) continue;
+      const dx = Math.max(0, Math.abs(pos[0] - b.c[0]) - b.h[0]), dy = Math.max(0, Math.abs(pos[1] - b.c[1]) - b.h[1]), dz = Math.max(0, Math.abs(pos[2] - b.c[2]) - b.h[2]);
+      if (Math.hypot(dx, dy, dz) < 1.2) Level.hitBreakable(b, ch, pos);
+    }
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 3.2) {
       const dx = Monster.pos[0] - Player.body.pos[0], dz = Monster.pos[2] - Player.body.pos[2], d = Math.hypot(dx, dz) || 1;
       Monster.pos[0] += dx / d * 1.4; Monster.pos[2] += dz / d * 1.4; Monster.stunTimer = Math.max(Monster.stunTimer, 1.8); Monster.flinchAmt = 1;
@@ -748,36 +754,45 @@ const Gear = {
     }
     // the speaker grille: a little triangle of holes in the lower-left point
     for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
-      const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = (0.058 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
+      const a = Math.PI / 2 + 2 * Math.PI * 2 / 5, d = (0.058 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * d); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * d);
       V3.addScaled(_gear.c, _gear.c, up, Math.cos(a) * o); V3.addScaled(_gear.c, _gear.c, right, -Math.sin(a) * o); V3.addScaled(_gear.c, _gear.c, toCam, 0.007 * S);
       R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0028 * S, 0.0028 * S, 0.0028 * S, false);
     }
-    // the screen: an opaque glass panel just in front of the casing, ringed by a grey bezel
+    // the screen: a big round black glass face over most of his middle, ringed by a slim pale-grey bezel
+    const SR = 0.05;   // screen radius
+    V3.addScaled(_gear.c, pos, toCam, 0.0205 * S);
+    let it = R.push('cyl', MAT.rubber, false);   // a black backing disc so no yellow shows round the glass
+    if (it) { V3.addScaled(this.tmp, pos, toCam, 0.014 * S); basisMatrix(it.model, this.tmp, up, toCam, right, SR * S, 0.006 * S, SR * S); it.tint[0] = it.tint[1] = it.tint[2] = 0.25; }
     if (this.pipAsset) {
       V3.addScaled(_gear.c, pos, toCam, 0.021 * S);
       V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.07 * S, 0.07 * S, 1);
+      basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, SR * 2 * S, SR * 2 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
       if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }   // dark glass: only the lit dots show
     }
-    V3.addScaled(_gear.c, pos, toCam, 0.0215 * S);
-    let it = R.push('torus', MAT.steel, false);
-    if (it) { ringMatrix(it.model, _gear.c, toCam, 0.039 * S); it.model[4] *= 0.34; it.model[5] *= 0.34; it.model[6] *= 0.34; it.tint[0] = 1.5; it.tint[1] = 1.48; it.tint[2] = 1.4; }   // a whitish ring round the screen
-    // two buttons (green, orange) on the upper-right point, the antenna behind them, and the lamp on top
-    for (const [ox, oy, c] of [[0.036, 0.024, [0.2, 1.1, 1.0]], [0.046, 0.012, [1.5, 0.45, 0.55]]]) {   // teal and rose
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, ox * S); V3.addScaled(_gear.c, _gear.c, up, oy * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
-      it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0045 * S, false);
+    // a slim pale-grey bezel hugging the edge of the glass (built from short rounded pieces, so it stays thin)
+    const NB = 28, BR = (SR + 0.0012) * S;
+    for (let k = 0; k < NB; k++) {
+      const a0 = k / NB * Math.PI * 2, a1 = (k + 1.15) / NB * Math.PI * 2;
+      V3.copy(_gear.a, pos); V3.addScaled(_gear.a, _gear.a, right, Math.cos(a0) * BR); V3.addScaled(_gear.a, _gear.a, up, Math.sin(a0) * BR); V3.addScaled(_gear.a, _gear.a, toCam, 0.021 * S);
+      V3.copy(_gear.b, pos); V3.addScaled(_gear.b, _gear.b, right, Math.cos(a1) * BR); V3.addScaled(_gear.b, _gear.b, up, Math.sin(a1) * BR); V3.addScaled(_gear.b, _gear.b, toCam, 0.021 * S);
+      it = R.seg('cylLow', MAT.plastic, _gear.a, _gear.b, 0.0032 * S, false);
+      if (it) { it.tint[0] = 0.86; it.tint[1] = 0.86; it.tint[2] = 0.84; }
+    }
+    // two round buttons, teal and rose, on the upper-right point just outside the ring
+    for (const [ang, rad, c] of [[0.66, 0.069, [0.12, 0.78, 0.72]], [0.44, 0.079, [1.0, 0.36, 0.44]]]) {
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, Math.cos(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, up, Math.sin(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
+      it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0062 * S, 0.0062 * S, 0.0045 * S, false);
       if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
     }
-    // the antenna stands straight up from behind his upper-right shoulder
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.04 * S); V3.addScaled(_gear.c, _gear.c, right, 0.034 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.008 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.1 * S);
-    it = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.003 * S, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.6; }
-    R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.006 * S, 0.006 * S, 0.006 * S, false);
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.078 * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.002 * S);
-    it = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.007 * S, 0.006 * S, 0.006 * S, false);
-    if (it) { const on = (Player.flashOn ? 1 : 0.05) * 0.25; if (this.blacklight) { it.emis[0] = 1.2 * on; it.emis[1] = 0.3 * on; it.emis[2] = 2.6 * on; } else { it.emis[0] = 2.6 * on; it.emis[1] = 2.4 * on; it.emis[2] = 2.0 * on; } }
+    // his antenna: a thin pale-grey rod up out of the back of his top-right, leaning a little outward, with a
+    // darker grey tip section
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.072 * S); V3.addScaled(_gear.c, _gear.c, right, 0.03 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.01 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.05 * S); V3.addScaled(_gear.d, _gear.d, right, 0.01 * S);
+    it = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0048 * S, false); if (it) { it.tint[0] = 0.84; it.tint[1] = 0.84; it.tint[2] = 0.82; }
+    V3.copy(_gear.a, _gear.d); V3.addScaled(_gear.a, _gear.a, up, 0.02 * S); V3.addScaled(_gear.a, _gear.a, right, 0.004 * S);
+    it = R.seg('cylLow', MAT.plastic, _gear.d, _gear.a, 0.0045 * S, false); if (it) { it.tint[0] = 0.4; it.tint[1] = 0.4; it.tint[2] = 0.42; }
   }
 };
 const _gear = { n: V3.create(), r: V3.create(), u: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create() };

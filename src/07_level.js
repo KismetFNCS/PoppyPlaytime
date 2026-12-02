@@ -24,21 +24,91 @@ const Level = {
     this.sectors.length = 0; this.doors.length = 0; this.batches.length = 0; this.builders.length = 0; this.portals.length = 0;
     this.pegs.length = 0; this.sources.length = 0; this.receptacles.length = 0; this.levers.length = 0; this.tapes.length = 0;
     this.steam.length = 0; this.vents.length = 0; this.triggers.length = 0; this.lockers.length = 0; this.lightEntities.length = 0; this.fixtures.length = 0;
-    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.cages.length = 0; this.ducts.length = 0; this.screens.length = 0;
+    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.pushables.length = 0; this.namedPush = {}; this.cages.length = 0; this.ducts.length = 0; this.screens.length = 0;
   },
-  // a cracked panel blocking a gap: solid until a BELLOWS blast shatters it
-  breakable(sector, x0, y0, z0, x1, y1, z1) {
-    const c = Physics.addBox(x0, y0, z0, x1, y1, z1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, sector);
-    const b = { sector, collider: c, broken: false, t: 0, c: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h: [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2] };
+  // things the PRESSURE hand breaks. kind:
+  //   'panel' - a cracked board over a gap: a charged (yellow or red) hit smashes it
+  //   'vent'  - a closed steel vent cover: same, a charged hit bursts it off its screws
+  //   'glass' - a clear pane or display case you see straight through; every hit cracks it a little more (a
+  //             weak hit one step, yellow two, red all three) and on the third step it shatters. The cracks are
+  //             only drawn once you have started cracking it, spreading from where it was hit.
+  breakable(sector, x0, y0, z0, x1, y1, z1, kind) {
+    const k = kind || 'panel';
+    const c = Physics.addBox(x0, y0, z0, x1, y1, z1, k === 'glass' ? LAYER.INTERACTIVE_PUZZLE : LAYER.WORLD_STATIC, k === 'panel' ? SURFACE.WOOD : SURFACE.METAL, -1, true, sector);
+    const b = { sector, kind: k, collider: c, broken: false, t: 0, cracks: 0, hp: V3.create(), c: [(x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2], h: [(x1 - x0) / 2, (y1 - y0) / 2, (z1 - z0) / 2] };
     this.breakables.push(b);
     return b;
   },
+  breakableFor(col) { for (const b of this.breakables) if (b.collider === col) return b; return null; },
   breakPanel(b) {
     b.broken = true; b.collider.enabled = false; b.t = 0;
     V3.set(_lv.p, b.c[0], b.c[1], b.c[2]);
-    sfx('shatter', _lv.p); Particles.burst(_lv.p, 40, 'debris'); Particles.burst(_lv.p, 16, 'spark');
+    if (b.kind === 'glass') { sfx('glassShatter', _lv.p); Particles.burst(_lv.p, 46, 'spark'); Particles.burst(_lv.p, 14, 'debris'); }
+    else { sfx(b.kind === 'vent' ? 'ventBurst' : 'shatter', _lv.p); Particles.burst(_lv.p, 40, 'debris'); Particles.burst(_lv.p, 16, 'spark'); }
+    EventBus.emit(EV.NOISE, b.c[0], b.c[1], b.c[2], 14, 0);
   },
-  resetBreakables() { for (const b of this.breakables) { b.broken = false; b.collider.enabled = true; } },
+  // one hit from the PRESSURE hand with this much charge (0..1), landing at 'at'
+  hitBreakable(b, charge, at) {
+    if (b.broken) return;
+    if (b.kind === 'glass') {
+      if (!b.cracks) V3.copy(b.hp, at || V3.set(_lv.p, b.c[0], b.c[1], b.c[2]));
+      b.cracks += charge >= 0.85 ? 3 : charge >= 0.45 ? 2 : 1;
+      if (b.cracks >= 3) this.breakPanel(b);
+      else { sfx('glassCrack', b.hp); Particles.burst(b.hp, 6, 'spark'); }
+      return;
+    }
+    if (charge >= 0.45) { this.breakPanel(b); return; }
+    sfx('thump', at || b.c);
+    GrabPack.showHint(b.kind === 'vent' ? 'THE COVER HOLDS - hold fire longer to build up pressure' : 'NOT ENOUGH PRESSURE - hold fire longer');
+  },
+  resetBreakables() {
+    for (const b of this.breakables) { b.broken = false; b.cracks = 0; b.collider.enabled = true; }
+    for (const p of this.pushables) this.placePushable(p, p.home[0], p.home[1]);
+  },
+  // a heavy crate stamped with the green hand-scanner mark: too heavy to move by hand, but a charged PRESSURE
+  // hit shoves it a few metres along whichever way you hit it (straight along a wall, it never twists)
+  pushables: [], namedPush: {},
+  pushable(sector, x, z, hx, hz, hy, name) {
+    const c = Physics.addBox(x - hx, 0, z - hz, x + hx, hy * 2, z + hz, LAYER.WORLD_STATIC, SURFACE.WOOD, -1, true, sector);
+    const p = { sector, collider: c, home: [x, z], x, z, hx, hz, hgt: hy * 2, fx: x, fz: z, tx: x, tz: z, t: 1, moved: false };
+    this.pushables.push(p);
+    if (name) this.namedPush[name] = p;
+    return p;
+  },
+  pushableFor(col) { for (const p of this.pushables) if (p.collider === col) return p; return null; },
+  placePushable(p, x, z) {
+    p.x = p.fx = p.tx = x; p.z = p.fz = p.tz = z; p.t = 1; p.moved = Math.hypot(x - p.home[0], z - p.home[1]) > 0.5;
+    V3.set(p.collider.min, x - p.hx, 0, z - p.hz); V3.set(p.collider.max, x + p.hx, p.hgt, z + p.hz);
+  },
+  pushCrate(p, dir, charge) {
+    if (p.t < 1) return;
+    if (charge < 0.45) { sfx('thump', V3.set(_lv.p, p.x, 0.6, p.z)); GrabPack.showHint('TOO HEAVY - build up pressure, then let go'); return; }
+    // slide along the main axis of the hit; stop short of whatever is in the way (checked along both edges)
+    const ax = Math.abs(dir[0]) > Math.abs(dir[2]), sg = (ax ? dir[0] : dir[2]) > 0 ? 1 : -1;
+    const want = 1.2 + charge * 2.2, half = ax ? p.hx : p.hz, side = ax ? p.hz : p.hx;
+    V3.set(_lv.d, ax ? sg : 0, 0, ax ? 0 : sg);
+    let free = want;
+    p.collider.enabled = false;
+    for (const o of [-0.85, 0, 0.85]) for (const y of [0.25, p.hgt - 0.15]) {
+      V3.set(_lv.p, p.x + (ax ? sg * half : o * side), y, p.z + (ax ? o * side : sg * half));
+      if (Physics.raycast(_lv.p, _lv.d, want + 0.05, LAYER.SOLID, _lv.hit)) free = Math.min(free, _lv.hit.t - 0.05);
+    }
+    p.collider.enabled = true;
+    V3.set(_lv.p, p.x, 0.6, p.z);
+    if (free < 0.15) { sfx('thump', _lv.p); Player.addTrauma(0.1); return; }
+    p.fx = p.x; p.fz = p.z; p.tx = p.x + (ax ? sg * free : 0); p.tz = p.z + (ax ? 0 : sg * free); p.t = 0;
+    sfx('crateScrape', _lv.p); Particles.burst(_lv.p, 10, 'debris'); EventBus.emit(EV.NOISE, p.x, 0.5, p.z, 9, 0);
+  },
+  updatePushables(dt) {
+    for (const p of this.pushables) {
+      if (p.t >= 1) continue;
+      p.t = Math.min(1, p.t + dt / 0.55);
+      const e = 1 - (1 - p.t) * (1 - p.t) * (1 - p.t);
+      p.x = p.fx + (p.tx - p.fx) * e; p.z = p.fz + (p.tz - p.fz) * e;
+      V3.set(p.collider.min, p.x - p.hx, 0, p.z - p.hz); V3.set(p.collider.max, p.x + p.hx, p.hgt, p.z + p.hz);
+      if (p.t >= 1) { p.moved = Math.hypot(p.x - p.home[0], p.z - p.home[1]) > 0.5; V3.set(_lv.p, p.x, 0.3, p.z); sfx('thump', _lv.p); Particles.burst(_lv.p, 8, 'debris'); }
+    }
+  },
   // a crawl duct: a low steel tunnel (1.3 m high - crouch to get through). axis 'x' or 'z' = its long direction;
   // open: the side ('n'|'s'|'e'|'w') that has the entrance (the rest is closed)
   // clad / cladTop: build it INTO the wall - the duct is cased in the room's wall material up to cladTop, so
@@ -752,5 +822,5 @@ const NavGrid = {
     return n;
   }
 };
-const _lv = { p: V3.create(), d: V3.create(), hit: null };
+const _lv = { p: V3.create(), d: V3.create(), hit: { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null } };
 const NAV_DIRS = new Int8Array([1, 0, -1, 0, 0, 1, 0, -1, 1, 1, 1, -1, -1, 1, -1, -1]);
