@@ -709,72 +709,41 @@ const Gear = {
     const up = V3.cross(_gear.u, toCam, right);
     const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; } return it; };
     const at = (x, y, z, o) => { V3.copy(o, pos); V3.addScaled(o, o, right, x * S); V3.addScaled(o, o, up, y * S); V3.addScaled(o, o, toCam, z * S); return o; };
-    if (Sculpt.ready('starby_case')) {
-      // the moulded star casing (one piece), glossy yellow plastic
-      const it = col(R.push('starby_case', MAT.plastic, false));
-      if (it) basisMatrix(it.model, pos, right, up, toCam, S, S, S);
-      // the screen: dark glass in the well, clipped to a circle
-      if (this.pipAsset) {
-        at(0, -0.002, 0.0178, _gear.c);   // 2 mm proud of the well floor, so the two never fight
-        V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.082 * S, 0.082 * S, 1);
-        const q = AssetQueue.push(this.pipAsset, this.m, false);
-        if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
-      }
-      // the speaker: a little triangle of holes in the lower-left point
-      for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) {
-        const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = 0.05 + i * 0.0075, o = (j - i / 2) * 0.0075;
-        at(Math.cos(a) * d - Math.sin(a) * o, Math.sin(a) * d + Math.cos(a) * o, 0.0176, _gear.c);
-        R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0026 * S, 0.0026 * S, 0.0026 * S, false);
-      }
-      // two buttons on the upper-right point: green and red
-      for (const [ox, oy, c] of [[0.05, 0.034, [0.3, 1.0, 0.3]], [0.064, 0.02, [1.3, 0.22, 0.12]]]) {
-        at(ox, oy, 0.017, _gear.c); at(ox, oy, 0.023, _gear.d);
-        const b = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0056 * S, false); if (b) { b.tint[0] = c[0]; b.tint[1] = c[1]; b.tint[2] = c[2]; }
-      }
-      // the antenna: a thin steel whip out of the top-right edge with a black ball tip
-      at(0.026, 0.07, -0.004, _gear.c); at(0.044, 0.158, -0.008, _gear.d);
-      let a = R.seg('cylLow', MAT.steel, _gear.c, _gear.d, 0.0026 * S, false); if (a) { a.tint[0] = a.tint[1] = a.tint[2] = 0.7; }
-      at(0.026, 0.068, -0.004, _gear.c); R.trs('cyl', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.006 * S, 0.006 * S, 0.006 * S, false);
-      R.trs('sphereLow', MAT.rubber, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0055 * S, 0.0055 * S, 0.0055 * S, false);
-      // the lamp: a small clear lens on the top point's edge (he is the flashlight)
-      at(0, 0.086, 0.0, _gear.c);
-      a = R.trs('sphereLow', MAT.screen, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.008 * S, 0.006 * S, 0.008 * S, false);
-      if (a) { const on = (Player.flashOn ? 1 : 0.05) * 0.25; if (this.blacklight) { a.emis[0] = 1.2 * on; a.emis[1] = 0.3 * on; a.emis[2] = 2.6 * on; } else { a.emis[0] = 2.6 * on; a.emis[1] = 2.4 * on; a.emis[2] = 2.0 * on; } }
-      return;
-    }
+    // (back to the original build: the old thick round body, just star-shaped, with his antenna, two buttons and
+    // speaker grille)
     // STARBY's yellow casing: a thick round body with five rounded star points (flattened cones, a soft bulb at
     // each tip) - the same build as the old round casing, just star-shaped
-    V3.addScaled(_gear.a, pos, toCam, -0.014 * S); V3.addScaled(_gear.b, pos, toCam, 0.006 * S);
-    col(R.seg('cyl', MAT.plastic, _gear.a, _gear.b, 0.052 * S, false));
+    // a bold five-pointed star: a small thick centre with five big wide points (flattened cones that overlap
+    // at their bases so the outline reads as a star), the tips only slightly rounded
+    V3.addScaled(_gear.a, pos, toCam, -0.016 * S); V3.addScaled(_gear.b, pos, toCam, 0.008 * S);
+    col(R.seg('cyl', MAT.plastic, _gear.a, _gear.b, 0.046 * S, false));
     for (let k = 0; k < 5; k++) {
       const a = Math.PI / 2 + k * Math.PI * 2 / 5;
       V3.scale(_gear.d, up, Math.sin(a)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(a));   // out along the point
       V3.cross(_gear.c, _gear.d, toCam);                                                          // across the point
-      // a chunky, puffy point: a wide flattened cone that ends in a broad rounded tip (no ball on the end)
-      V3.addScaled(this.tmp, pos, _gear.d, 0.028 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      V3.addScaled(this.tmp, pos, _gear.d, 0.018 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
       const it = R.push('cone', MAT.plastic, false);
-      if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.042 * S, 0.062 * S, 0.012 * S); col(it); }
-      V3.addScaled(this.tmp, pos, _gear.d, 0.068 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
+      if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.074 * S, 0.084 * S, 0.017 * S); col(it); }
+      V3.addScaled(this.tmp, pos, _gear.d, 0.093 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
       const tip = R.push('sphereLow', MAT.plastic, false);
-      if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.017 * S, 0.016 * S, 0.0105 * S); col(tip); }
+      if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.011 * S, 0.01 * S, 0.009 * S); col(tip); }
     }
     // the speaker grille: a little triangle of holes in the lower-left point
     for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
-      const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = (0.052 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
+      const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = (0.058 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * d); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * d);
       V3.addScaled(_gear.c, _gear.c, up, Math.cos(a) * o); V3.addScaled(_gear.c, _gear.c, right, -Math.sin(a) * o); V3.addScaled(_gear.c, _gear.c, toCam, 0.007 * S);
       R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0028 * S, 0.0028 * S, 0.0028 * S, false);
     }
     // the screen: an opaque glass panel just in front of the casing, ringed by a grey bezel
     if (this.pipAsset) {
-      V3.addScaled(_gear.c, pos, toCam, 0.0125 * S);
+      V3.addScaled(_gear.c, pos, toCam, 0.021 * S);
       V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
       basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.07 * S, 0.07 * S, 1);
       const q = AssetQueue.push(this.pipAsset, this.m, false);
       if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }   // dark glass: only the lit dots show
     }
-    V3.addScaled(_gear.c, pos, toCam, 0.013 * S);
+    V3.addScaled(_gear.c, pos, toCam, 0.0215 * S);
     let it = R.push('torus', MAT.steel, false);
     if (it) { ringMatrix(it.model, _gear.c, toCam, 0.038 * S); it.model[4] *= 0.28; it.model[5] *= 0.28; it.model[6] *= 0.28; it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
     // two buttons (green, orange) on the upper-right point, the antenna behind them, and the lamp on top
