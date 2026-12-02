@@ -689,6 +689,16 @@ const Cast = {
   // where the needle staff is this frame (also used by the socket check)
   poseStaff() {
     const P = this.plush, p = P.pos, yaw = P.yaw, S = PLUSH_SCALE, st = this.staff, sk = this.plushSocket;
+    if (P.mode === 'STAFF') {
+      // swinging it like a bat, two-handed in his left paw: raised high, then whipped forward and down
+      const a = (P.swingT || 0) > 0 ? 0.35 + (1 - P.swingT / 0.5) * 1.9 : 0.4, fx = -Math.sin(yaw), fz = -Math.cos(yaw), LEN = 1.4 * S;
+      this.pt(st.paw, p, yaw, -0.55 * S, 1.2 * S, -0.15 * S);
+      const vx = fx * Math.sin(a), vy = Math.cos(a), vz = fz * Math.sin(a);
+      V3.set(st.dir, -vx, -vy, -vz);
+      V3.set(st.top, st.paw[0] + vx * 0.95 * S, st.paw[1] + vy * 0.95 * S, st.paw[2] + vz * 0.95 * S);
+      V3.set(st.tip, st.top[0] + st.dir[0] * LEN, st.top[1] + st.dir[1] * LEN, st.top[2] + st.dir[2] * LEN);
+      return;
+    }
     const e = P.plug;
     const rx = -0.66 * S, ry = 0.78 * S, rz = -0.18 * S, qx = -0.7 * S, qy = 1.25 * S, qz = 0.25 * S;
     const swing = Math.sin(P.phase) * 0.14 * P.walk * S;
@@ -756,7 +766,7 @@ const Cast = {
     let it = R.push('th_body', MAT.furTan);
     if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.06 * P.walk, waddle, S, S, S);
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
-    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0;
+    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
     // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
     // waves when he greets you
     for (const sx of [-1, 1]) {

@@ -13576,6 +13576,16 @@ const Cast = {
   // where the needle staff is this frame (also used by the socket check)
   poseStaff() {
     const P = this.plush, p = P.pos, yaw = P.yaw, S = PLUSH_SCALE, st = this.staff, sk = this.plushSocket;
+    if (P.mode === 'STAFF') {
+      // swinging it like a bat, two-handed in his left paw: raised high, then whipped forward and down
+      const a = (P.swingT || 0) > 0 ? 0.35 + (1 - P.swingT / 0.5) * 1.9 : 0.4, fx = -Math.sin(yaw), fz = -Math.cos(yaw), LEN = 1.4 * S;
+      this.pt(st.paw, p, yaw, -0.55 * S, 1.2 * S, -0.15 * S);
+      const vx = fx * Math.sin(a), vy = Math.cos(a), vz = fz * Math.sin(a);
+      V3.set(st.dir, -vx, -vy, -vz);
+      V3.set(st.top, st.paw[0] + vx * 0.95 * S, st.paw[1] + vy * 0.95 * S, st.paw[2] + vz * 0.95 * S);
+      V3.set(st.tip, st.top[0] + st.dir[0] * LEN, st.top[1] + st.dir[1] * LEN, st.top[2] + st.dir[2] * LEN);
+      return;
+    }
     const e = P.plug;
     const rx = -0.66 * S, ry = 0.78 * S, rz = -0.18 * S, qx = -0.7 * S, qy = 1.25 * S, qz = 0.25 * S;
     const swing = Math.sin(P.phase) * 0.14 * P.walk * S;
@@ -13643,7 +13653,7 @@ const Cast = {
     let it = R.push('th_body', MAT.furTan);
     if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.06 * P.walk, waddle, S, S, S);
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
-    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0;
+    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
     // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
     // waves when he greets you
     for (const sx of [-1, 1]) {
@@ -23782,13 +23792,21 @@ const BUDDY_LINES = {
   ],
   fetch: ['Hang on, bud - I think I saw it! Wait here!', 'Stay put! I\'m small, I can get in there!'],
   give: ['Here you go! Found it under all that junk. You owe me a button.', 'Got it! It was right where nobody ever looks. Which is everywhere, down here.'],
-  open: ['Locked? Not for long. I fit through the mail slot!', 'Hold on... (a lot of squeezing) ...got it! It\'s open!']
+  open: ['Locked? Not for long. I fit through the mail slot!', 'Hold on... (a lot of squeezing) ...got it! It\'s open!'],
+  staff: ['Hey! HEY! Get away from my friend!', 'Oh, you want some of THIS? Batter up!', 'Not on my watch, you porcelain pest!'],
+  staffHit: ['HOME RUN!', 'And STAY down!', 'Ha! Still got it.', 'That\'s for my button eye!'],
+  vent: ['I\'ll take the vents - I\'m small, I go faster in the walls. See you up ahead!', 'Shortcut! Don\'t wait up - I\'ll find you.', 'Into the walls I go! Keep walking, bud.'],
+  wall: ['(from somewhere inside the wall) It\'s really dusty in here...', '(muffled, through the wall) I can hear you walking! Keep going!', '(from inside the vent) Something just ran past me in here. Probably a rat. Probably.', '(from above, in the ducts) I can see you through the grate! Hi!'],
+  pop: ['Ta-da! Told you I\'d find a shortcut.', '(climbing out of a vent) Phew! Did you miss me?', 'Made it! Only got stuck twice.'],
+  ride: ['Wait for me! ...Made it! I love these things. Don\'t look down.', 'Room for one more! Scoot over.'],
+  lever: ['You\'ve been at this a while, bud. Let me get that lever for you.', 'I\'ll pull this one - you look like you need a break.']
 };
 const Buddy = {
   t: 0, idleT: 0, sectorT: 0, lastSector: -1, cool: 25, stuckT: 0, waitT: 0, item: null, door: null,
   target: V3.create(), lastPos: V3.create(), tmp: V3.create(), tmp2: V3.create(),
-  owns(m) { return m === 'LEAD' || m === 'EXPLORE' || m === 'FETCH' || m === 'OPEN'; },
-  reset() { this.idleT = 0; this.sectorT = 0; this.cool = 25; this.item = null; this.door = null; this.lastSector = -1; },
+  owns(m) { return m === 'LEAD' || m === 'EXPLORE' || m === 'FETCH' || m === 'OPEN' || m === 'STAFF' || m === 'VENT' || m === 'LEVER'; },
+  ventCool: 80, wallT: 0, helped: {},
+  reset() { this.idleT = 0; this.sectorT = 0; this.cool = 25; this.item = null; this.door = null; this.lastSector = -1; this.ventCool = 80; this.helped = {}; this.foe = null; this.lever = null; },
   calm() {
     return Game.isGameplay() && state === STATE.GAMEPLAY_ACTIVE && !Game.chaseActive && Game.threat < 0.25 && !Boss.active && !Player.hidden &&
       !(Monster.active && Monster.seesPlayer) && !(typeof DeepWorks !== 'undefined' && DeepWorks.broadcastLocked());
@@ -23800,6 +23818,21 @@ const Buddy = {
     if (Streaming.current !== this.lastSector) { this.lastSector = Streaming.current; this.sectorT = 0; }
     this.sectorT += dt; this.cool -= dt;
     const dp = Math.hypot(b[0] - P.pos[0], b[2] - P.pos[2]);
+    this.ventCool -= dt;
+    // riding a cable car with you: he hops in too and rides along
+    const car = typeof CableCar !== 'undefined' && CableCar.cars && CableCar.cars.find(c => c.moving && CableCar.inside(c));
+    if (car) {
+      if (this.owns(P.mode)) this.end(P, true);
+      if (!P.riding) { P.riding = true; Dialogue.say('THIMBLE', BUDDY_LINES.ride[(gameRng() * BUDDY_LINES.ride.length) | 0]); }
+      V3.set(P.pos, car.pos[0] + 0.45, car.pos[1], car.pos[2] + 0.4); P.hidden = false; P.walk = damp(P.walk, 0, 8, dt);
+      return true;
+    }
+    P.riding = false;
+    // a fight he can take on with his staff (not the Prototype - that is far too big for him)
+    const brawl = Game.isGameplay() && !Game.chaseActive && !Boss.active && !Player.hidden;
+    if (P.mode === 'STAFF') { if (!brawl) { this.end(P, true); return false; } return this.act(dt, P, dp); }
+    if (P.mode === 'FOLLOW' && brawl && this.cool <= 0) { const f = this.findFoe(P); if (f) { this.start(P, 'STAFF', f.pos, 'staff', f); return this.act(dt, P, dp); } }
+    if (P.mode === 'VENT') { if (!Game.isGameplay()) { P.hidden = false; this.end(P, true); return false; } return this.act(dt, P, dp); }
     if (!this.calm() || dp > 20 || P.hidden && P.mode !== 'OPEN') { if (this.owns(P.mode)) this.end(P, true); return false; }
     if (P.mode === 'FOLLOW') this.decide(P, dp);
     if (!this.owns(P.mode)) return false;
@@ -23811,13 +23844,14 @@ const Buddy = {
   },
   start(P, mode, pos, lines, extra) {
     P.mode = mode; V3.set(this.target, pos[0], 0, pos[2]); this.t = 0; this.stuckT = 0; this.waitT = 0; V3.copy(this.lastPos, P.pos);
-    if (mode === 'FETCH') this.item = extra; if (mode === 'OPEN') this.door = extra;
+    if (mode === 'FETCH') this.item = extra; if (mode === 'OPEN') this.door = extra; if (mode === 'STAFF') this.foe = extra; if (mode === 'LEVER') this.lever = extra;
+    if (mode === 'STAFF') P.swingT = 0; if (mode === 'VENT') { this.wallT = 6; this.ventDur = 18 + gameRng() * 12; }
     const L = BUDDY_LINES[lines]; if (L && (mode !== 'EXPLORE' || gameRng() < 0.35)) Dialogue.say('THIMBLE', L[(gameRng() * L.length) | 0]);
     P.wave = mode === 'LEAD' ? 1 : P.wave;
   },
   end(P, quiet) {
     if (this.item && this.item.carried) { this.item.carried = false; V3.set(this.item.pos, P.pos[0], this.item.pos[1], P.pos[2]); }
-    P.mode = 'FOLLOW'; P.hidden = false; this.item = null; this.door = null; this.cool = quiet ? 12 : 22 + gameRng() * 18; this.idleT = 0;
+    P.mode = 'FOLLOW'; P.hidden = false; this.item = null; this.door = null; this.foe = null; this.lever = null; this.cool = quiet ? 12 : 22 + gameRng() * 18; this.idleT = 0;
   },
   // what you need next, on the ground in this area
   goal() {
@@ -23837,6 +23871,13 @@ const Buddy = {
   decide(P, dp) {
     if (this.cool > 0 || Dialogue.busy() || Game.stage === 4) return;
     const b = Player.body.pos, sec = Streaming.current;
+    // LEVER: you have been stuck in here a long time; he goes and pulls a lever you have not managed yet
+    if (this.sectorT > 150 && this.idleT > 6 && !this.helped[sec]) {
+      const lv = Level.levers.find(l => l.sector === sec && !l.pulled && !l.pair && l.action !== 'LOOM_BREAKER' && this.reachable(P, l.pos));
+      if (lv) { this.helped[sec] = true; this.start(P, 'LEVER', [lv.pos[0] + lv.n[0] * 0.8, 0, lv.pos[2] + lv.n[2] * 0.8], 'lever', lv); return; }
+    }
+    // VENT: now and then, while you are on the move, he takes a shortcut through the walls and pops out ahead
+    if (this.ventCool <= 0 && this.idleT < 1 && dp < 6) { this.ventCool = 70 + gameRng() * 50; this.start(P, 'VENT', P.pos, 'vent'); return; }
     // OPEN: hunting the yard fuse, it is behind the locked records office, and you still have no key
     if (Gear.fuseHunt === 'FUSE_Y' && Gear.fuseHuntT > 75 && !Gear.hasKey('OFFICE')) {
       const d = Level.doorById('DY_OFF');
@@ -23864,6 +23905,17 @@ const Buddy = {
       }
       this.cool = 6;
     }
+  },
+  // something small near you he can whack with his staff: an Act II cherub, a rafter doll that has come down,
+  // a scrapling - close to you, and not too far from him
+  findFoe(P) {
+    const b = Player.body.pos, near = (q, r) => Math.hypot(q[0] - b[0], q[2] - b[2]) < r && Math.hypot(q[0] - P.pos[0], q[2] - P.pos[2]) < 11;
+    for (const c of Enemies.cherubs) if (!c.dead && c.state !== 'GONE' && Streaming.visible[c.sector] && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'cherub', c, pos: c.pos };
+    if (typeof Act3 !== 'undefined') {
+      for (const c of Act3.cherubs || []) if (!c.dead && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'a3cherub', c, pos: c.pos };
+      for (const c of Act3.scraps || []) if (!c.dead && near(c.pos, 6)) return { kind: 'scrap', c, pos: c.pos };
+    }
+    return null;
   },
   // walk toward the target; false once there
   walk(dt, P, speed) {
@@ -23920,6 +23972,58 @@ const Buddy = {
       if (this.t > 40) this.end(P, true);
       return true;
     }
+    if (P.mode === 'STAFF') {
+      // staff off his back and swinging like a bat: run at it, wind up, whack
+      const F = this.foe;
+      if (!F || F.c.dead || F.c.state === 'GONE') { this.end(P, true); return false; }
+      V3.set(this.target, F.pos[0], 0, F.pos[2]);
+      P.swingT = Math.max(0, (P.swingT || 0) - dt);
+      if (Math.hypot(F.pos[0] - P.pos[0], F.pos[2] - P.pos[2]) > 1.3) this.walk(dt, P, 4.4);
+      else {
+        this.faceYou(dt, P); P.yaw = Math.atan2(-(F.pos[0] - P.pos[0]), -(F.pos[2] - P.pos[2]));
+        if (P.swingT <= 0 && !this.swung) { P.swingT = 0.5; this.swung = true; sfx('handSwap', P.pos); }
+        if (this.swung && P.swingT < 0.22) {
+          V3.set(this.tmp, F.pos[0], Math.max(0.6, F.pos[1]), F.pos[2]);
+          if (F.kind === 'a3cherub') Act3.breakCherub(F.c); else F.c.dead = true;
+          Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); sfx('thump', this.tmp); Player.addTrauma(0.08);
+          Dialogue.say('THIMBLE', BUDDY_LINES.staffHit[(gameRng() * BUDDY_LINES.staffHit.length) | 0]);
+          this.swung = false; this.end(P); this.cool = 6;
+        }
+      }
+      if (this.t > 12) { this.swung = false; this.end(P, true); }
+      return true;
+    }
+    if (P.mode === 'VENT') {
+      // a few steps to the wall, then gone into it; his voice comes out of the walls now and then; later he
+      // climbs out of a vent somewhere up ahead of you
+      if (this.t < 1.6) { V3.set(this.target, P.pos[0] + Math.sin(P.yaw) * -1, 0, P.pos[2] + Math.cos(P.yaw) * -1); this.walk(dt, P, 2.4); return true; }
+      if (!P.hidden) { P.hidden = true; sfx('ventClick', P.pos); }
+      this.wallT -= dt;
+      if (this.wallT <= 0) { this.wallT = 8 + gameRng() * 6; if (!Dialogue.busy()) Dialogue.say('THIMBLE', BUDDY_LINES.wall[(gameRng() * BUDDY_LINES.wall.length) | 0]); }
+      if (this.t > this.ventDur && Game.threat < 0.4) {
+        // out of a vent ahead of you: along your facing, just short of the wall (or 7 m out)
+        const e = Player.eyePos, f = Renderer.camFwd;
+        V3.set(this.tmp, e[0], 0.6, e[2]); V3.set(this.tmp2, f[0], 0, f[2]); V3.normalize(this.tmp2, this.tmp2);
+        let d = 7; if (Physics.raycast(this.tmp, this.tmp2, 9, LAYER.SOLID, _bud.hit)) d = Math.max(1.5, _bud.hit.t - 0.8);
+        const x = b[0] + this.tmp2[0] * d, z = b[2] + this.tmp2[2] * d;
+        if (Level.sectorAt(x, z) === Streaming.current) V3.set(P.pos, x, 0, z); else V3.copy(P.pos, Companion.trailPoint(3, this.tmp));
+        P.hidden = false; P.yaw = Math.atan2(-(b[0] - P.pos[0]), -(b[2] - P.pos[2]));
+        V3.set(this.tmp, P.pos[0], 0.7, P.pos[2]); sfx('ventBurst', this.tmp); Particles.burst(this.tmp, 12, 'debris');
+        Dialogue.say('THIMBLE', BUDDY_LINES.pop[(gameRng() * BUDDY_LINES.pop.length) | 0]); P.wave = 1;
+        this.end(P);
+      }
+      return true;
+    }
+    if (P.mode === 'LEVER') {
+      const lv = this.lever;
+      if (!lv || lv.pulled) { this.end(P, true); return false; }
+      if (!this.walk(dt, P, 3.4)) {
+        this.waitT += dt; P.yaw = Math.atan2(-(lv.pos[0] - P.pos[0]), -(lv.pos[2] - P.pos[2])); P.wave = 1;
+        if (this.waitT > 1.2) { lv.pulled = true; lv.wrench = 1; lv.angle = LEVER_DOWN; sfx('lever', lv.pos); Game.action(lv.action); this.end(P); }
+      }
+      if (this.t > 25) this.end(P, true);
+      return true;
+    }
     if (P.mode === 'OPEN') {
       const d = this.door;
       if (!d) { this.end(P, true); return false; }
@@ -23939,6 +24043,7 @@ const Buddy = {
     return false;
   }
 };
+const _bud = { hit: { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null } };
 </script>
 <div id="gasOverlay"></div>
 <div id="maskOverlay"><svg viewBox="0 0 1000 563" preserveAspectRatio="none" aria-hidden="true"><defs>
