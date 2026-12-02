@@ -7137,6 +7137,13 @@ const SFX = {
     Audio.ring(t + 0.01, [Audio.vary(310), Audio.vary(760), Audio.vary(1720)], 0.35, 0.09, out);
     Audio.noise(t + 0.05, 0.14, 0.08, Audio.vary(2400), 'bandpass', out, 3);
   },
+  // Lovey going for something: a deep, ragged growl through stuffing and a broken voice box
+  loveyGrowl(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.95);
+    const o = Audio.tone(t, 'sawtooth', 62, 48, 0.9, 0.09, out, 0.06);
+    const v = Audio.ctx.createOscillator(), vg = Audio.ctx.createGain(); v.frequency.value = 23; vg.gain.value = 14; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 1.0);
+    Audio.noise(t, 0.9, 0.22, 380, 'lowpass', out); Audio.noise(t + 0.1, 0.6, 0.06, 1300, 'bandpass', out, 3);
+  },
   // THE PROTOTYPE'S STEP, its signature: a heavy foot drop, a hard double clang of a steel claw ringing like
   // a struck girder, a ratchet of gear teeth catching as the leg locks, then a pneumatic exhale
   protoStep(t, pos) {
@@ -9836,8 +9843,10 @@ const Game = {
     CableCar.submit(vis);
     Phones.submit(vis);
     Chum.submit(vis);
-    if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
-    if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
+    // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
+    const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
+    if (overMenu && UI.menuPage === 'title') TitleScene.submit();
+    if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
@@ -10663,7 +10672,7 @@ const Game = {
   render() {
     if (!Renderer.ok || state === STATE.BOOT_LOADING) return;
     // the chapter select: each card shows one of our characters, rendered live (one card per frame)
-    const cards = state === STATE.MAIN_MENU && UI.menuPage === 'chapters' && ChapterCards.prepare();
+    const cards = (state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU)) && UI.menuPage === 'chapters' && ChapterCards.prepare();
     this.submitScene();
     if (cards) ChapterCards.light(this.scene);
     Renderer.render(this.scene, this.time + this.menuTime);
@@ -14409,6 +14418,65 @@ function sculptFlareGun(mirror) {
   return SDF.mesh(n, [-0.08, -0.12, -0.16], [0.08, 0.21, 0.23], 96);
 }
 
+// Lovey's head (shared by her plain face and her snarl)
+function sculptLoveyHead(snarl) {
+  const F = -1, K = MAT.rubber, W = MAT.porcelain, RL = MAT.lining, n = [
+    { t: 'ell', c: [0, 0.29, 0.0], r: [0.29, 0.27, 0.2], m: F, n: [0.012, 18] },
+    { t: 'ell', c: [0, 0.14, -0.04], r: [0.2, 0.15, 0.16], m: F, k: 0.1, n: [0.01, 18] },
+    { t: 'cap', a: [0, 0.12, 0.02], b: [0, -0.02, 0.02], r: 0.11, r2: 0.075, m: F, k: 0.08 },
+    // the two pointed tufts at the top corners
+    { t: 'cap', a: [-0.17, 0.42, 0.0], b: [-0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: MAT.hairDark, k: 0.08, n: [0.02, 20] },
+    { t: 'cap', a: [0.17, 0.42, 0.0], b: [0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: F, k: 0.08, n: [0.014, 20] },
+    // big round glossy eyes: a white rim round a huge wet black button
+    { t: 'sph', c: [-0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
+    { t: 'sph', c: [0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
+    // the burnt side of her face: charred, crusted fur over the right half, that eye swollen shut
+    { t: 'ell', c: [-0.17, 0.33, -0.06], r: [0.15, 0.26, 0.15], m: MAT.hairDark, k: 0.03, n: [0.016, 18] },
+    { t: 'ell', c: [-0.075, 0.335, -0.2], r: [0.062, 0.05, 0.03], m: MAT.hairDark, k: 0.015, n: [0.01, 30] },
+    { t: 'cap', a: [-0.12, 0.33, -0.232], b: [-0.03, 0.34, -0.232], r: 0.006, op: 's', sm: MAT.rubber },
+    { t: 'sph', c: [0.075, 0.335, -0.19], r: 0.048, m: MAT.screen }
+  ];
+  for (const ex of [0.075]) {
+    n.push({ t: 'sph', c: [ex - 0.016, 0.352, -0.234], r: 0.009, m: W });
+    // three lashes flicking up off the top of each eye
+    for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.45 + (ex < 0 ? -0.15 : 0.15); n.push({ t: 'cap', a: [ex + Math.sin(a) * 0.055, 0.34 + Math.cos(a) * 0.055, -0.205], b: [ex + Math.sin(a) * 0.085, 0.34 + Math.cos(a) * 0.088, -0.2], r: 0.006, m: K }); }
+  }
+  // the smile: thick glossy red sausage lips in a wide U from cheek to cheek, parted over a row of square
+  // teeth. When she attacks it gapes: the upper lip rises and the lower drops into a huge rounded opening,
+  // dark inside, rimmed all round with rows of needle teeth pointing in from both lips
+  const lip = t => [-0.21 + t * 0.42, 0.225 - Math.sin(t * Math.PI) * 0.085, -0.236 + Math.abs(t - 0.5) * 0.16];
+  const upY = t => snarl ? 0.03 + 0.035 * Math.sin(t * Math.PI) : 0.026;
+  const dnY = t => snarl ? 0.034 + 0.085 * Math.sin(t * Math.PI) : 0.028;
+  for (let i = 0; i < 14; i++) {
+    const t0 = i / 14, t1 = (i + 1) / 14, p0 = lip(t0), p1 = lip(t1);
+    n.push({ t: 'cap', a: [p0[0], p0[1] + upY(t0), p0[2]], b: [p1[0], p1[1] + upY(t1), p1[2]], r: snarl ? 0.023 : 0.021, m: RL, k: 0.012 });
+    n.push({ t: 'cap', a: [p0[0], p0[1] - dnY(t0), p0[2]], b: [p1[0], p1[1] - dnY(t1), p1[2]], r: snarl ? 0.025 : 0.023, m: RL, k: 0.012 });
+    // the dark of her mouth: a thin line when she smiles, the whole gaping opening when she snarls
+    if (!snarl) n.push({ t: 'cap', a: [p0[0], p0[1], p0[2] + 0.004], b: [p1[0], p1[1], p1[2] + 0.004], r: 0.014, m: K, k: 0.004 });
+    else { const tm = (t0 + t1) / 2, pm = lip(tm); n.push({ t: 'cap', a: [pm[0], pm[1] + upY(tm) - 0.012, pm[2] + 0.012], b: [pm[0], pm[1] - dnY(tm) + 0.012, pm[2] + 0.012], r: 0.02, m: K, k: 0.006 }); }
+  }
+  if (!snarl) {
+    for (let i = 0; i < 11; i++) { const t = 0.08 + i * 0.084, p = lip(t); n.push({ t: 'box', c: [p[0], p[1] + 0.002, p[2] - 0.006], h: [0.0135, 0.0125, 0.006], rr: 0.003, m: W, k: 0.002 }); }
+  } else {
+    // needle teeth: a row hanging from the upper lip and a row rising from the lower one, longest in the middle
+    for (let i = 0; i < 15; i++) {
+      const t = 0.06 + i * 0.0629, p = lip(t), len = 0.022 + 0.018 * Math.sin(t * Math.PI), z = p[2] - 0.002;
+      const yu = p[1] + upY(t) - 0.016, yl = p[1] - dnY(t) + 0.018;
+      n.push({ t: 'cap', a: [p[0], yu, z], b: [p[0] + 0.002, yu - len, z + 0.004], r: 0.0072, r2: 0.0011, m: W, k: 0.0015 });
+      const tl = t + 0.031, pl = lip(Math.min(0.95, tl));
+      n.push({ t: 'cap', a: [pl[0], pl[1] - dnY(tl) + 0.018, pl[2] - 0.002], b: [pl[0] - 0.002, pl[1] - dnY(tl) + 0.018 + len, pl[2] + 0.002], r: 0.0072, r2: 0.0011, m: W, k: 0.0015 });
+    }
+  }
+  // her injuries: a blood-spotted bandage round the left tuft, a stitched cut over the brow, a torn patch
+  for (let i = 0; i < 3; i++) n.push({ t: 'tor', c: [-0.2 - i * 0.035, 0.48 + i * 0.06, 0.0], R: 0.1 - i * 0.02, r: 0.016, rot: [0, 0, 0.5], m: W, k: 0.005, n: [0.004, 50] });
+  n.push({ t: 'sph', c: [-0.25, 0.53, -0.06], r: 0.026, m: MAT.clothWine, k: 0.008 });
+  for (let i = 0; i < 4; i++) n.push({ t: 'cap', a: [0.11 + i * 0.03, 0.46 - i * 0.012, -0.17], b: [0.12 + i * 0.03, 0.42 - i * 0.012, -0.18], r: 0.004, m: K });
+  n.push({ t: 'sph', c: [0.22, 0.24, -0.12], r: 0.035, op: 's', k: 0.01, sm: W, n: [0.012, 40] });
+  for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [0.215 + (i % 2) * 0.012, 0.235 + i * 0.012, -0.13], r: 0.016, m: W, k: 0.008, n: [0.01, 60] });
+  return SDF.mesh(n, [-0.48, -0.1, -0.3], [0.48, 0.86, 0.3], 104);
+
+}
+
 // Mister Thimble's head. open=false: a gentle closed, stitched smile; open=true: the same smile parted
 // into a friendly open mouth (warm lining, small rounded teeth, a tongue) used while he speaks.
 function sculptThimbleHead(open) {
@@ -15727,44 +15795,8 @@ const SCULPTS = {
   // pointed tufts, big glossy black eyes in white rims with three lashes each, and a huge red sausage-lipped
   // smile right across the face. Her injuries stay: a bloody bandage round the left tuft, a stitched cut over
   // the brow, a torn patch on the cheek.
-  lv_head: () => {
-    const F = -1, K = MAT.rubber, W = MAT.porcelain, RL = MAT.lining, n = [
-      { t: 'ell', c: [0, 0.29, 0.0], r: [0.29, 0.27, 0.2], m: F, n: [0.012, 18] },
-      { t: 'ell', c: [0, 0.14, -0.04], r: [0.2, 0.15, 0.16], m: F, k: 0.1, n: [0.01, 18] },
-      { t: 'cap', a: [0, 0.12, 0.02], b: [0, -0.02, 0.02], r: 0.11, r2: 0.075, m: F, k: 0.08 },
-      // the two pointed tufts at the top corners
-      { t: 'cap', a: [-0.17, 0.42, 0.0], b: [-0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: MAT.hairDark, k: 0.08, n: [0.02, 20] },
-      { t: 'cap', a: [0.17, 0.42, 0.0], b: [0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: F, k: 0.08, n: [0.014, 20] },
-      // big round glossy eyes: a white rim round a huge wet black button
-      { t: 'sph', c: [-0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
-      { t: 'sph', c: [0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
-      // the burnt side of her face: charred, crusted fur over the right half, that eye swollen shut
-      { t: 'ell', c: [-0.17, 0.33, -0.06], r: [0.15, 0.26, 0.15], m: MAT.hairDark, k: 0.03, n: [0.016, 18] },
-      { t: 'ell', c: [-0.075, 0.335, -0.2], r: [0.062, 0.05, 0.03], m: MAT.hairDark, k: 0.015, n: [0.01, 30] },
-      { t: 'cap', a: [-0.12, 0.33, -0.232], b: [-0.03, 0.34, -0.232], r: 0.006, op: 's', sm: MAT.rubber },
-      { t: 'sph', c: [0.075, 0.335, -0.19], r: 0.048, m: MAT.screen }
-    ];
-    for (const ex of [0.075]) {
-      n.push({ t: 'sph', c: [ex - 0.016, 0.352, -0.234], r: 0.009, m: W });
-      // three lashes flicking up off the top of each eye
-      for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.45 + (ex < 0 ? -0.15 : 0.15); n.push({ t: 'cap', a: [ex + Math.sin(a) * 0.055, 0.34 + Math.cos(a) * 0.055, -0.205], b: [ex + Math.sin(a) * 0.085, 0.34 + Math.cos(a) * 0.088, -0.2], r: 0.006, m: K }); }
-    }
-    // the smile: thick glossy red sausage lips in a wide U from cheek to cheek, a dark line between them
-    const lip = t => [-0.21 + t * 0.42, 0.225 - Math.sin(t * Math.PI) * 0.085, -0.236 + Math.abs(t - 0.5) * 0.16];
-    for (let i = 0; i < 12; i++) {
-      const p0 = lip(i / 12), p1 = lip((i + 1) / 12);
-      n.push({ t: 'cap', a: [p0[0], p0[1] + 0.022, p0[2]], b: [p1[0], p1[1] + 0.022, p1[2]], r: 0.022, m: RL, k: 0.012 });
-      n.push({ t: 'cap', a: [p0[0], p0[1] - 0.022, p0[2]], b: [p1[0], p1[1] - 0.022, p1[2]], r: 0.024, m: RL, k: 0.012 });
-      n.push({ t: 'cap', a: [p0[0], p0[1], p0[2] - 0.014], b: [p1[0], p1[1], p1[2] - 0.014], r: 0.007, m: K });
-    }
-    // her injuries: a blood-spotted bandage round the left tuft, a stitched cut over the brow, a torn patch
-    for (let i = 0; i < 3; i++) n.push({ t: 'tor', c: [-0.2 - i * 0.035, 0.48 + i * 0.06, 0.0], R: 0.1 - i * 0.02, r: 0.016, rot: [0, 0, 0.5], m: W, k: 0.005, n: [0.004, 50] });
-    n.push({ t: 'sph', c: [-0.25, 0.53, -0.06], r: 0.026, m: MAT.clothWine, k: 0.008 });
-    for (let i = 0; i < 4; i++) n.push({ t: 'cap', a: [0.11 + i * 0.03, 0.46 - i * 0.012, -0.17], b: [0.12 + i * 0.03, 0.42 - i * 0.012, -0.18], r: 0.004, m: K });
-    n.push({ t: 'sph', c: [0.22, 0.24, -0.12], r: 0.035, op: 's', k: 0.01, sm: W, n: [0.012, 40] });
-    for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [0.215 + (i % 2) * 0.012, 0.235 + i * 0.012, -0.13], r: 0.016, m: W, k: 0.008, n: [0.01, 60] });
-    return SDF.mesh(n, [-0.48, -0.1, -0.3], [0.48, 0.86, 0.3], 104);
-  },
+  lv_head: () => sculptLoveyHead(false),
+  lv_head_snarl: () => sculptLoveyHead(true),
   // her one remaining arm: very long and thin, hanging from the shoulder (y 0) down past her knee to a big soft
   // mitten (y -2.0), shaggy rose fur, a bandaged forearm
   lv_arm: () => {
@@ -15778,19 +15810,20 @@ const SCULPTS = {
   // Lovey's hand (same origin as lv_arm): a big soft red felt mitten with stitched finger lines and a worn
   // black square patch on the palm
   lv_hand: () => {
-    // a big yellow plush hand: a padded palm with a worn black square patch, four long stitched fingers and a
-    // thumb, each finger stuffed into soft segments
+    // a big yellow plush hand hanging with its palm turned in to her leg (-x): a padded palm with a worn black
+    // square patch IN the palm, four long stitched fingers hanging down side by side front to back, and a thumb
+    // out of the front edge curling in toward the palm
     const Y = -1, K = MAT.rubber, n = [
-      { t: 'ell', c: [0, -1.82, -0.04], r: [0.115, 0.13, 0.065], m: Y, n: [0.006, 40] },
-      { t: 'box', c: [0, -1.82, -0.1], h: [0.055, 0.055, 0.01], rr: 0.008, m: K, k: 0.004 }
+      { t: 'ell', c: [0, -1.82, -0.04], r: [0.065, 0.13, 0.115], m: Y, n: [0.006, 40] },
+      { t: 'box', c: [-0.058, -1.82, -0.04], h: [0.012, 0.055, 0.055], rr: 0.008, m: K, k: 0.004 }
     ];
     for (let i = 0; i < 4; i++) {
-      const x = -0.075 + i * 0.05, len = i === 1 || i === 2 ? 0.2 : 0.16;
-      n.push({ t: 'cap', a: [x, -1.93, -0.04], b: [x * 1.1, -1.93 - len, -0.07], r: 0.026, r2: 0.022, m: Y, k: 0.02, n: [0.004, 40] });
-      n.push({ t: 'cap', a: [x - 0.015, -1.95 - len * 0.5, -0.07], b: [x + 0.015, -1.95 - len * 0.5, -0.07], r: 0.004, m: K });
+      const z = -0.115 + i * 0.05, len = i === 1 || i === 2 ? 0.2 : 0.16;
+      n.push({ t: 'cap', a: [0, -1.93, z], b: [-0.03, -1.93 - len, z * 1.1], r: 0.026, r2: 0.022, m: Y, k: 0.02, n: [0.004, 40] });
+      n.push({ t: 'cap', a: [0.026 - 0.015 * 0.5, -1.95 - len * 0.5, z - 0.012], b: [0.022, -1.95 - len * 0.5, z + 0.012], r: 0.004, m: K });
     }
-    n.push({ t: 'cap', a: [-0.1, -1.78, -0.05], b: [-0.18, -1.9, -0.09], r: 0.03, r2: 0.025, m: Y, k: 0.03 });
-    return SDF.mesh(n, [-0.24, -2.2, -0.16], [0.2, -1.62, 0.08], 70);
+    n.push({ t: 'cap', a: [-0.01, -1.78, -0.14], b: [-0.07, -1.9, -0.2], r: 0.03, r2: 0.025, m: Y, k: 0.03 });
+    return SDF.mesh(n, [-0.2, -2.2, -0.3], [0.16, -1.62, 0.16], 70);
   },
   // a flared, stuffed sleeve puff (axis +y, 0..1): gathered at the top, belling out to a padded rim with folds
   sp_puff: () => {
@@ -20178,16 +20211,16 @@ const Lovey = {
     // look for something to fight: the Epxirtype near you first, then cherubs and the seraph
     if (this.mode === 'FOLLOW' && this.cool <= 0) {
       const M = Monster;
-      if (M.active && M.visible && !M.inVent && Math.hypot(M.pos[0] - b[0], M.pos[2] - b[2]) < (Streaming.current === 17 ? 13 : 8)) { this.mode = 'CHARGE'; this.target = { kind: 'monster', pos: M.pos }; }
+      if (M.active && M.visible && !M.inVent && Math.hypot(M.pos[0] - b[0], M.pos[2] - b[2]) < (Streaming.current === 17 ? 15 : 11)) { this.mode = 'CHARGE'; this.target = { kind: 'monster', pos: M.pos }; }
       else {
         for (const c of Enemies.cherubs) {
           if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-          if (Math.hypot(c.pos[0] - P[0], c.pos[2] - P[2]) < 7) { this.mode = 'CHARGE'; this.target = { kind: 'cherub', c, pos: c.pos }; break; }
+          if (Math.hypot(c.pos[0] - P[0], c.pos[2] - P[2]) < 10) { this.mode = 'CHARGE'; this.target = { kind: 'cherub', c, pos: c.pos }; break; }
         }
         const S = Enemies.seraph;
-        if (this.mode === 'FOLLOW' && S.active && (S.state === 'CHASE' || S.state === 'DROP') && Math.hypot(S.pos[0] - P[0], S.pos[2] - P[2]) < 8) { this.mode = 'CHARGE'; this.target = { kind: 'seraph', pos: S.pos }; }
+        if (this.mode === 'FOLLOW' && S.active && (S.state === 'CHASE' || S.state === 'DROP') && Math.hypot(S.pos[0] - P[0], S.pos[2] - P[2]) < 11) { this.mode = 'CHARGE'; this.target = { kind: 'seraph', pos: S.pos }; }
       }
-      if (this.mode === 'CHARGE') { sfx('cherubFlee', P); }
+      if (this.mode === 'CHARGE') { sfx('loveyGrowl', P); this.roam = null; }
     }
     let goal = null, speed = 0;
     if (this.mode === 'CHARGE') {
@@ -20198,10 +20231,26 @@ const Lovey = {
       else if (d > 20 || (T.kind === 'cherub' && (T.c.dead || T.c.state === 'GONE')) || (T.kind === 'a3cherub' && T.c.dead)) { this.mode = 'FOLLOW'; this.target = null; }
       speed = 6.5;
     } else {
-      // follow a few steps behind you (Morsel walks closer)
-      const tp = Companion.trailPoint(4.6, this.tmp);
-      if ((dp > 14 && !this.seen()) || dp > 26 || this.fell) { const back = Companion.trailPoint(5, this.tmp2); V3.copy(P, back); this.vy = 0; this.fell = false; return; }
-      if (Math.hypot(tp[0] - P[0], tp[2] - P[2]) > 0.4 && dp > 3.4) { goal = tp; speed = dp > 8 ? 5.0 : 2.6; }
+      // her own mind: she does not trail at your heel. Close by she wanders off on her own and keeps watch
+      // (often round a corner or out of sight); only once you have got well ahead does she come after you,
+      // and if she has fallen right behind she catches up somewhere you are not looking
+      this.roamCool = (this.roamCool === undefined ? 8 : this.roamCool) - dt;
+      if ((dp > 26 && !this.seen()) || dp > 42 || this.fell) { const back = Companion.trailPoint(7, this.tmp2); V3.copy(P, back); this.vy = 0; this.fell = false; this.roam = null; return; }
+      if (dp > 11) { this.roam = null; goal = Companion.trailPoint(6, this.tmp); speed = dp > 18 ? 5.0 : 3.0; }
+      else if (this.roam) {
+        if (Math.hypot(this.roam[0] - P[0], this.roam[2] - P[2]) > 0.6) { goal = this.roam; speed = 2.2; this.roamStuck = (this.roamStuck || 0) + dt; if (this.roamStuck > 9) this.roam = null; }
+        else { this.roamWait -= dt; if (this.roamWait <= 0) this.roam = null; }
+      } else if (this.roamCool <= 0 && Game.threat < 0.3) {
+        this.roamCool = 14 + gameRng() * 16;
+        for (let k = 0; k < 8; k++) {
+          const a = gameRng() * Math.PI * 2, r = 4 + gameRng() * 6;
+          const x = b[0] + Math.cos(a) * r, z = b[2] + Math.sin(a) * r;
+          if (Level.sectorAt(x, z) !== Streaming.current) continue;
+          V3.set(this.tmp, P[0], 1.2, P[2]); V3.set(this.tmp2, x, 1.2, z);
+          if (!Physics.lineOfSight(this.tmp, this.tmp2, LAYER.SOLID)) continue;
+          this.roam = V3.create(x, 0, z); this.roamWait = 6 + gameRng() * 10; this.roamStuck = 0; break;
+        }
+      }
     }
     if (goal) {
       const dx = goal[0] - P[0], dz = goal[2] - P[2], d = Math.hypot(dx, dz) || 1;
@@ -20210,7 +20259,8 @@ const Lovey = {
       this.yaw = this.yaw + wrapAngle(Math.atan2(-dx, -dz) - this.yaw) * Math.min(1, dt * 6);
       this.walk = damp(this.walk, clamp(v / 4, 0, 1), 6, dt);
     } else {
-      this.yaw = this.yaw + wrapAngle(Math.atan2(-(b[0] - P[0]), -(b[2] - P[2])) - this.yaw) * Math.min(1, dt * 2);
+      // standing guard: she turns her whole body slowly toward you now and then, never just her head
+      if (!this.roam && dp > 5) this.yaw = this.yaw + wrapAngle(Math.atan2(-(b[0] - P[0]), -(b[2] - P[2])) - this.yaw) * Math.min(1, dt * 0.6);
       this.walk = damp(this.walk, 0, 6, dt);
       CharPhys.move(this, P, 0, 0, 0.42, dt);
     }
@@ -20285,16 +20335,13 @@ const Lovey = {
     // local point helper: (x right, y up, z back) -> world
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const pt = (o, x, y, z) => { o[0] = P[0] + x * c + z * s; o[1] = P[1] + y + bob; o[2] = P[2] - x * s + z * c; return o; };
-    // head with a sad little tilt, turned toward you when you are near; it stoops a little to see you
+    // her head, stooped a little forward
     pt(this.head, 0, 2.94 - lean * 0.25, -lean * 0.7);
-    // shy: she glances at you, but when you stare straight at her she ducks her head and looks away, then
-    // peeks back a moment later
-    const toYou = clamp(wrapAngle(Math.atan2(-(Player.eyePos[0] - P[0]), -(Player.eyePos[2] - P[2])) - yaw), -0.8, 0.8) * 0.6;
-    V3.set(this.tmp2, this.head[0] - Player.eyePos[0], this.head[1] - Player.eyePos[1], this.head[2] - Player.eyePos[2]);
-    const stared = V3.dot(this.tmp2, Renderer.camFwd) / (V3.len(this.tmp2) || 1) > 0.93 && V3.len(this.tmp2) < 7;
-    this.shy = damp(this.shy || 0, stared ? 1 : 0, stared ? 3 : 0.8, 1 / 60);
-    const hy = yaw + toYou * (1 - this.shy) - this.shy * 0.75;
-    tint(R.trs('lv_head', MAT.furMagenta, this.head[0], this.head[1], this.head[2], hy, 0.18 + lean * 0.4 + this.shy * 0.35, 0.16 + this.shy * 0.12, 1.5, 1.5, 1.5));
+    // her head always faces straight ahead with her body (she never looks around), a toothy grin; when she goes
+    // for something the lips pull back off her fangs
+    const angry = this.mode === 'CHARGE' || this.swingT > 0 || (Monster.active && Monster.visible && Math.hypot(Monster.pos[0] - P[0], Monster.pos[2] - P[2]) < 9);
+    const hm = angry && Sculpt.ready('lv_head_snarl') ? 'lv_head_snarl' : 'lv_head';
+    tint(R.trs(hm, MAT.furMagenta, this.head[0], this.head[1], this.head[2], yaw, 0.18 + lean * 0.4 + (angry ? -0.08 : 0), 0, 1.5, 1.5, 1.5));
     // her one long arm swings as she walks and comes up high for a swat
     if (Sculpt.ready('lv_arm')) {
       pt(this.shoulder, 0.38, 2.74, 0);

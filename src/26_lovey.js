@@ -94,16 +94,16 @@ const Lovey = {
     // look for something to fight: the Epxirtype near you first, then cherubs and the seraph
     if (this.mode === 'FOLLOW' && this.cool <= 0) {
       const M = Monster;
-      if (M.active && M.visible && !M.inVent && Math.hypot(M.pos[0] - b[0], M.pos[2] - b[2]) < (Streaming.current === 17 ? 13 : 8)) { this.mode = 'CHARGE'; this.target = { kind: 'monster', pos: M.pos }; }
+      if (M.active && M.visible && !M.inVent && Math.hypot(M.pos[0] - b[0], M.pos[2] - b[2]) < (Streaming.current === 17 ? 15 : 11)) { this.mode = 'CHARGE'; this.target = { kind: 'monster', pos: M.pos }; }
       else {
         for (const c of Enemies.cherubs) {
           if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
-          if (Math.hypot(c.pos[0] - P[0], c.pos[2] - P[2]) < 7) { this.mode = 'CHARGE'; this.target = { kind: 'cherub', c, pos: c.pos }; break; }
+          if (Math.hypot(c.pos[0] - P[0], c.pos[2] - P[2]) < 10) { this.mode = 'CHARGE'; this.target = { kind: 'cherub', c, pos: c.pos }; break; }
         }
         const S = Enemies.seraph;
-        if (this.mode === 'FOLLOW' && S.active && (S.state === 'CHASE' || S.state === 'DROP') && Math.hypot(S.pos[0] - P[0], S.pos[2] - P[2]) < 8) { this.mode = 'CHARGE'; this.target = { kind: 'seraph', pos: S.pos }; }
+        if (this.mode === 'FOLLOW' && S.active && (S.state === 'CHASE' || S.state === 'DROP') && Math.hypot(S.pos[0] - P[0], S.pos[2] - P[2]) < 11) { this.mode = 'CHARGE'; this.target = { kind: 'seraph', pos: S.pos }; }
       }
-      if (this.mode === 'CHARGE') { sfx('cherubFlee', P); }
+      if (this.mode === 'CHARGE') { sfx('loveyGrowl', P); this.roam = null; }
     }
     let goal = null, speed = 0;
     if (this.mode === 'CHARGE') {
@@ -114,10 +114,26 @@ const Lovey = {
       else if (d > 20 || (T.kind === 'cherub' && (T.c.dead || T.c.state === 'GONE')) || (T.kind === 'a3cherub' && T.c.dead)) { this.mode = 'FOLLOW'; this.target = null; }
       speed = 6.5;
     } else {
-      // follow a few steps behind you (Morsel walks closer)
-      const tp = Companion.trailPoint(4.6, this.tmp);
-      if ((dp > 14 && !this.seen()) || dp > 26 || this.fell) { const back = Companion.trailPoint(5, this.tmp2); V3.copy(P, back); this.vy = 0; this.fell = false; return; }
-      if (Math.hypot(tp[0] - P[0], tp[2] - P[2]) > 0.4 && dp > 3.4) { goal = tp; speed = dp > 8 ? 5.0 : 2.6; }
+      // her own mind: she does not trail at your heel. Close by she wanders off on her own and keeps watch
+      // (often round a corner or out of sight); only once you have got well ahead does she come after you,
+      // and if she has fallen right behind she catches up somewhere you are not looking
+      this.roamCool = (this.roamCool === undefined ? 8 : this.roamCool) - dt;
+      if ((dp > 26 && !this.seen()) || dp > 42 || this.fell) { const back = Companion.trailPoint(7, this.tmp2); V3.copy(P, back); this.vy = 0; this.fell = false; this.roam = null; return; }
+      if (dp > 11) { this.roam = null; goal = Companion.trailPoint(6, this.tmp); speed = dp > 18 ? 5.0 : 3.0; }
+      else if (this.roam) {
+        if (Math.hypot(this.roam[0] - P[0], this.roam[2] - P[2]) > 0.6) { goal = this.roam; speed = 2.2; this.roamStuck = (this.roamStuck || 0) + dt; if (this.roamStuck > 9) this.roam = null; }
+        else { this.roamWait -= dt; if (this.roamWait <= 0) this.roam = null; }
+      } else if (this.roamCool <= 0 && Game.threat < 0.3) {
+        this.roamCool = 14 + gameRng() * 16;
+        for (let k = 0; k < 8; k++) {
+          const a = gameRng() * Math.PI * 2, r = 4 + gameRng() * 6;
+          const x = b[0] + Math.cos(a) * r, z = b[2] + Math.sin(a) * r;
+          if (Level.sectorAt(x, z) !== Streaming.current) continue;
+          V3.set(this.tmp, P[0], 1.2, P[2]); V3.set(this.tmp2, x, 1.2, z);
+          if (!Physics.lineOfSight(this.tmp, this.tmp2, LAYER.SOLID)) continue;
+          this.roam = V3.create(x, 0, z); this.roamWait = 6 + gameRng() * 10; this.roamStuck = 0; break;
+        }
+      }
     }
     if (goal) {
       const dx = goal[0] - P[0], dz = goal[2] - P[2], d = Math.hypot(dx, dz) || 1;
@@ -126,7 +142,8 @@ const Lovey = {
       this.yaw = this.yaw + wrapAngle(Math.atan2(-dx, -dz) - this.yaw) * Math.min(1, dt * 6);
       this.walk = damp(this.walk, clamp(v / 4, 0, 1), 6, dt);
     } else {
-      this.yaw = this.yaw + wrapAngle(Math.atan2(-(b[0] - P[0]), -(b[2] - P[2])) - this.yaw) * Math.min(1, dt * 2);
+      // standing guard: she turns her whole body slowly toward you now and then, never just her head
+      if (!this.roam && dp > 5) this.yaw = this.yaw + wrapAngle(Math.atan2(-(b[0] - P[0]), -(b[2] - P[2])) - this.yaw) * Math.min(1, dt * 0.6);
       this.walk = damp(this.walk, 0, 6, dt);
       CharPhys.move(this, P, 0, 0, 0.42, dt);
     }
@@ -201,16 +218,13 @@ const Lovey = {
     // local point helper: (x right, y up, z back) -> world
     const c = Math.cos(yaw), s = Math.sin(yaw);
     const pt = (o, x, y, z) => { o[0] = P[0] + x * c + z * s; o[1] = P[1] + y + bob; o[2] = P[2] - x * s + z * c; return o; };
-    // head with a sad little tilt, turned toward you when you are near; it stoops a little to see you
+    // her head, stooped a little forward
     pt(this.head, 0, 2.94 - lean * 0.25, -lean * 0.7);
-    // shy: she glances at you, but when you stare straight at her she ducks her head and looks away, then
-    // peeks back a moment later
-    const toYou = clamp(wrapAngle(Math.atan2(-(Player.eyePos[0] - P[0]), -(Player.eyePos[2] - P[2])) - yaw), -0.8, 0.8) * 0.6;
-    V3.set(this.tmp2, this.head[0] - Player.eyePos[0], this.head[1] - Player.eyePos[1], this.head[2] - Player.eyePos[2]);
-    const stared = V3.dot(this.tmp2, Renderer.camFwd) / (V3.len(this.tmp2) || 1) > 0.93 && V3.len(this.tmp2) < 7;
-    this.shy = damp(this.shy || 0, stared ? 1 : 0, stared ? 3 : 0.8, 1 / 60);
-    const hy = yaw + toYou * (1 - this.shy) - this.shy * 0.75;
-    tint(R.trs('lv_head', MAT.furMagenta, this.head[0], this.head[1], this.head[2], hy, 0.18 + lean * 0.4 + this.shy * 0.35, 0.16 + this.shy * 0.12, 1.5, 1.5, 1.5));
+    // her head always faces straight ahead with her body (she never looks around), a toothy grin; when she goes
+    // for something the lips pull back off her fangs
+    const angry = this.mode === 'CHARGE' || this.swingT > 0 || (Monster.active && Monster.visible && Math.hypot(Monster.pos[0] - P[0], Monster.pos[2] - P[2]) < 9);
+    const hm = angry && Sculpt.ready('lv_head_snarl') ? 'lv_head_snarl' : 'lv_head';
+    tint(R.trs(hm, MAT.furMagenta, this.head[0], this.head[1], this.head[2], yaw, 0.18 + lean * 0.4 + (angry ? -0.08 : 0), 0, 1.5, 1.5, 1.5));
     // her one long arm swings as she walks and comes up high for a swat
     if (Sculpt.ready('lv_arm')) {
       pt(this.shoulder, 0.38, 2.74, 0);

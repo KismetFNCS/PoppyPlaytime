@@ -916,8 +916,10 @@ const Game = {
     CableCar.submit(vis);
     Phones.submit(vis);
     Chum.submit(vis);
-    if (state === STATE.MAIN_MENU && UI.menuPage === 'title') TitleScene.submit();
-    if (state === STATE.MAIN_MENU && UI.menuPage === 'chapters') ChapterCards.submitActors();
+    // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
+    const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
+    if (overMenu && UI.menuPage === 'title') TitleScene.submit();
+    if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
@@ -1743,7 +1745,7 @@ const Game = {
   render() {
     if (!Renderer.ok || state === STATE.BOOT_LOADING) return;
     // the chapter select: each card shows one of our characters, rendered live (one card per frame)
-    const cards = state === STATE.MAIN_MENU && UI.menuPage === 'chapters' && ChapterCards.prepare();
+    const cards = (state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU)) && UI.menuPage === 'chapters' && ChapterCards.prepare();
     this.submitScene();
     if (cards) ChapterCards.light(this.scene);
     Renderer.render(this.scene, this.time + this.menuTime);

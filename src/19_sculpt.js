@@ -322,6 +322,65 @@ function sculptFlareGun(mirror) {
   return SDF.mesh(n, [-0.08, -0.12, -0.16], [0.08, 0.21, 0.23], 96);
 }
 
+// Lovey's head (shared by her plain face and her snarl)
+function sculptLoveyHead(snarl) {
+  const F = -1, K = MAT.rubber, W = MAT.porcelain, RL = MAT.lining, n = [
+    { t: 'ell', c: [0, 0.29, 0.0], r: [0.29, 0.27, 0.2], m: F, n: [0.012, 18] },
+    { t: 'ell', c: [0, 0.14, -0.04], r: [0.2, 0.15, 0.16], m: F, k: 0.1, n: [0.01, 18] },
+    { t: 'cap', a: [0, 0.12, 0.02], b: [0, -0.02, 0.02], r: 0.11, r2: 0.075, m: F, k: 0.08 },
+    // the two pointed tufts at the top corners
+    { t: 'cap', a: [-0.17, 0.42, 0.0], b: [-0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: MAT.hairDark, k: 0.08, n: [0.02, 20] },
+    { t: 'cap', a: [0.17, 0.42, 0.0], b: [0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: F, k: 0.08, n: [0.014, 20] },
+    // big round glossy eyes: a white rim round a huge wet black button
+    { t: 'sph', c: [-0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
+    { t: 'sph', c: [0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
+    // the burnt side of her face: charred, crusted fur over the right half, that eye swollen shut
+    { t: 'ell', c: [-0.17, 0.33, -0.06], r: [0.15, 0.26, 0.15], m: MAT.hairDark, k: 0.03, n: [0.016, 18] },
+    { t: 'ell', c: [-0.075, 0.335, -0.2], r: [0.062, 0.05, 0.03], m: MAT.hairDark, k: 0.015, n: [0.01, 30] },
+    { t: 'cap', a: [-0.12, 0.33, -0.232], b: [-0.03, 0.34, -0.232], r: 0.006, op: 's', sm: MAT.rubber },
+    { t: 'sph', c: [0.075, 0.335, -0.19], r: 0.048, m: MAT.screen }
+  ];
+  for (const ex of [0.075]) {
+    n.push({ t: 'sph', c: [ex - 0.016, 0.352, -0.234], r: 0.009, m: W });
+    // three lashes flicking up off the top of each eye
+    for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.45 + (ex < 0 ? -0.15 : 0.15); n.push({ t: 'cap', a: [ex + Math.sin(a) * 0.055, 0.34 + Math.cos(a) * 0.055, -0.205], b: [ex + Math.sin(a) * 0.085, 0.34 + Math.cos(a) * 0.088, -0.2], r: 0.006, m: K }); }
+  }
+  // the smile: thick glossy red sausage lips in a wide U from cheek to cheek, parted over a row of square
+  // teeth. When she attacks it gapes: the upper lip rises and the lower drops into a huge rounded opening,
+  // dark inside, rimmed all round with rows of needle teeth pointing in from both lips
+  const lip = t => [-0.21 + t * 0.42, 0.225 - Math.sin(t * Math.PI) * 0.085, -0.236 + Math.abs(t - 0.5) * 0.16];
+  const upY = t => snarl ? 0.03 + 0.035 * Math.sin(t * Math.PI) : 0.026;
+  const dnY = t => snarl ? 0.034 + 0.085 * Math.sin(t * Math.PI) : 0.028;
+  for (let i = 0; i < 14; i++) {
+    const t0 = i / 14, t1 = (i + 1) / 14, p0 = lip(t0), p1 = lip(t1);
+    n.push({ t: 'cap', a: [p0[0], p0[1] + upY(t0), p0[2]], b: [p1[0], p1[1] + upY(t1), p1[2]], r: snarl ? 0.023 : 0.021, m: RL, k: 0.012 });
+    n.push({ t: 'cap', a: [p0[0], p0[1] - dnY(t0), p0[2]], b: [p1[0], p1[1] - dnY(t1), p1[2]], r: snarl ? 0.025 : 0.023, m: RL, k: 0.012 });
+    // the dark of her mouth: a thin line when she smiles, the whole gaping opening when she snarls
+    if (!snarl) n.push({ t: 'cap', a: [p0[0], p0[1], p0[2] + 0.004], b: [p1[0], p1[1], p1[2] + 0.004], r: 0.014, m: K, k: 0.004 });
+    else { const tm = (t0 + t1) / 2, pm = lip(tm); n.push({ t: 'cap', a: [pm[0], pm[1] + upY(tm) - 0.012, pm[2] + 0.012], b: [pm[0], pm[1] - dnY(tm) + 0.012, pm[2] + 0.012], r: 0.02, m: K, k: 0.006 }); }
+  }
+  if (!snarl) {
+    for (let i = 0; i < 11; i++) { const t = 0.08 + i * 0.084, p = lip(t); n.push({ t: 'box', c: [p[0], p[1] + 0.002, p[2] - 0.006], h: [0.0135, 0.0125, 0.006], rr: 0.003, m: W, k: 0.002 }); }
+  } else {
+    // needle teeth: a row hanging from the upper lip and a row rising from the lower one, longest in the middle
+    for (let i = 0; i < 15; i++) {
+      const t = 0.06 + i * 0.0629, p = lip(t), len = 0.022 + 0.018 * Math.sin(t * Math.PI), z = p[2] - 0.002;
+      const yu = p[1] + upY(t) - 0.016, yl = p[1] - dnY(t) + 0.018;
+      n.push({ t: 'cap', a: [p[0], yu, z], b: [p[0] + 0.002, yu - len, z + 0.004], r: 0.0072, r2: 0.0011, m: W, k: 0.0015 });
+      const tl = t + 0.031, pl = lip(Math.min(0.95, tl));
+      n.push({ t: 'cap', a: [pl[0], pl[1] - dnY(tl) + 0.018, pl[2] - 0.002], b: [pl[0] - 0.002, pl[1] - dnY(tl) + 0.018 + len, pl[2] + 0.002], r: 0.0072, r2: 0.0011, m: W, k: 0.0015 });
+    }
+  }
+  // her injuries: a blood-spotted bandage round the left tuft, a stitched cut over the brow, a torn patch
+  for (let i = 0; i < 3; i++) n.push({ t: 'tor', c: [-0.2 - i * 0.035, 0.48 + i * 0.06, 0.0], R: 0.1 - i * 0.02, r: 0.016, rot: [0, 0, 0.5], m: W, k: 0.005, n: [0.004, 50] });
+  n.push({ t: 'sph', c: [-0.25, 0.53, -0.06], r: 0.026, m: MAT.clothWine, k: 0.008 });
+  for (let i = 0; i < 4; i++) n.push({ t: 'cap', a: [0.11 + i * 0.03, 0.46 - i * 0.012, -0.17], b: [0.12 + i * 0.03, 0.42 - i * 0.012, -0.18], r: 0.004, m: K });
+  n.push({ t: 'sph', c: [0.22, 0.24, -0.12], r: 0.035, op: 's', k: 0.01, sm: W, n: [0.012, 40] });
+  for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [0.215 + (i % 2) * 0.012, 0.235 + i * 0.012, -0.13], r: 0.016, m: W, k: 0.008, n: [0.01, 60] });
+  return SDF.mesh(n, [-0.48, -0.1, -0.3], [0.48, 0.86, 0.3], 104);
+
+}
+
 // Mister Thimble's head. open=false: a gentle closed, stitched smile; open=true: the same smile parted
 // into a friendly open mouth (warm lining, small rounded teeth, a tongue) used while he speaks.
 function sculptThimbleHead(open) {
@@ -1640,44 +1699,8 @@ const SCULPTS = {
   // pointed tufts, big glossy black eyes in white rims with three lashes each, and a huge red sausage-lipped
   // smile right across the face. Her injuries stay: a bloody bandage round the left tuft, a stitched cut over
   // the brow, a torn patch on the cheek.
-  lv_head: () => {
-    const F = -1, K = MAT.rubber, W = MAT.porcelain, RL = MAT.lining, n = [
-      { t: 'ell', c: [0, 0.29, 0.0], r: [0.29, 0.27, 0.2], m: F, n: [0.012, 18] },
-      { t: 'ell', c: [0, 0.14, -0.04], r: [0.2, 0.15, 0.16], m: F, k: 0.1, n: [0.01, 18] },
-      { t: 'cap', a: [0, 0.12, 0.02], b: [0, -0.02, 0.02], r: 0.11, r2: 0.075, m: F, k: 0.08 },
-      // the two pointed tufts at the top corners
-      { t: 'cap', a: [-0.17, 0.42, 0.0], b: [-0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: MAT.hairDark, k: 0.08, n: [0.02, 20] },
-      { t: 'cap', a: [0.17, 0.42, 0.0], b: [0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: F, k: 0.08, n: [0.014, 20] },
-      // big round glossy eyes: a white rim round a huge wet black button
-      { t: 'sph', c: [-0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
-      { t: 'sph', c: [0.075, 0.34, -0.165], r: 0.06, m: W, k: 0.008 },
-      // the burnt side of her face: charred, crusted fur over the right half, that eye swollen shut
-      { t: 'ell', c: [-0.17, 0.33, -0.06], r: [0.15, 0.26, 0.15], m: MAT.hairDark, k: 0.03, n: [0.016, 18] },
-      { t: 'ell', c: [-0.075, 0.335, -0.2], r: [0.062, 0.05, 0.03], m: MAT.hairDark, k: 0.015, n: [0.01, 30] },
-      { t: 'cap', a: [-0.12, 0.33, -0.232], b: [-0.03, 0.34, -0.232], r: 0.006, op: 's', sm: MAT.rubber },
-      { t: 'sph', c: [0.075, 0.335, -0.19], r: 0.048, m: MAT.screen }
-    ];
-    for (const ex of [0.075]) {
-      n.push({ t: 'sph', c: [ex - 0.016, 0.352, -0.234], r: 0.009, m: W });
-      // three lashes flicking up off the top of each eye
-      for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.45 + (ex < 0 ? -0.15 : 0.15); n.push({ t: 'cap', a: [ex + Math.sin(a) * 0.055, 0.34 + Math.cos(a) * 0.055, -0.205], b: [ex + Math.sin(a) * 0.085, 0.34 + Math.cos(a) * 0.088, -0.2], r: 0.006, m: K }); }
-    }
-    // the smile: thick glossy red sausage lips in a wide U from cheek to cheek, a dark line between them
-    const lip = t => [-0.21 + t * 0.42, 0.225 - Math.sin(t * Math.PI) * 0.085, -0.236 + Math.abs(t - 0.5) * 0.16];
-    for (let i = 0; i < 12; i++) {
-      const p0 = lip(i / 12), p1 = lip((i + 1) / 12);
-      n.push({ t: 'cap', a: [p0[0], p0[1] + 0.022, p0[2]], b: [p1[0], p1[1] + 0.022, p1[2]], r: 0.022, m: RL, k: 0.012 });
-      n.push({ t: 'cap', a: [p0[0], p0[1] - 0.022, p0[2]], b: [p1[0], p1[1] - 0.022, p1[2]], r: 0.024, m: RL, k: 0.012 });
-      n.push({ t: 'cap', a: [p0[0], p0[1], p0[2] - 0.014], b: [p1[0], p1[1], p1[2] - 0.014], r: 0.007, m: K });
-    }
-    // her injuries: a blood-spotted bandage round the left tuft, a stitched cut over the brow, a torn patch
-    for (let i = 0; i < 3; i++) n.push({ t: 'tor', c: [-0.2 - i * 0.035, 0.48 + i * 0.06, 0.0], R: 0.1 - i * 0.02, r: 0.016, rot: [0, 0, 0.5], m: W, k: 0.005, n: [0.004, 50] });
-    n.push({ t: 'sph', c: [-0.25, 0.53, -0.06], r: 0.026, m: MAT.clothWine, k: 0.008 });
-    for (let i = 0; i < 4; i++) n.push({ t: 'cap', a: [0.11 + i * 0.03, 0.46 - i * 0.012, -0.17], b: [0.12 + i * 0.03, 0.42 - i * 0.012, -0.18], r: 0.004, m: K });
-    n.push({ t: 'sph', c: [0.22, 0.24, -0.12], r: 0.035, op: 's', k: 0.01, sm: W, n: [0.012, 40] });
-    for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [0.215 + (i % 2) * 0.012, 0.235 + i * 0.012, -0.13], r: 0.016, m: W, k: 0.008, n: [0.01, 60] });
-    return SDF.mesh(n, [-0.48, -0.1, -0.3], [0.48, 0.86, 0.3], 104);
-  },
+  lv_head: () => sculptLoveyHead(false),
+  lv_head_snarl: () => sculptLoveyHead(true),
   // her one remaining arm: very long and thin, hanging from the shoulder (y 0) down past her knee to a big soft
   // mitten (y -2.0), shaggy rose fur, a bandaged forearm
   lv_arm: () => {
@@ -1691,19 +1714,20 @@ const SCULPTS = {
   // Lovey's hand (same origin as lv_arm): a big soft red felt mitten with stitched finger lines and a worn
   // black square patch on the palm
   lv_hand: () => {
-    // a big yellow plush hand: a padded palm with a worn black square patch, four long stitched fingers and a
-    // thumb, each finger stuffed into soft segments
+    // a big yellow plush hand hanging with its palm turned in to her leg (-x): a padded palm with a worn black
+    // square patch IN the palm, four long stitched fingers hanging down side by side front to back, and a thumb
+    // out of the front edge curling in toward the palm
     const Y = -1, K = MAT.rubber, n = [
-      { t: 'ell', c: [0, -1.82, -0.04], r: [0.115, 0.13, 0.065], m: Y, n: [0.006, 40] },
-      { t: 'box', c: [0, -1.82, -0.1], h: [0.055, 0.055, 0.01], rr: 0.008, m: K, k: 0.004 }
+      { t: 'ell', c: [0, -1.82, -0.04], r: [0.065, 0.13, 0.115], m: Y, n: [0.006, 40] },
+      { t: 'box', c: [-0.058, -1.82, -0.04], h: [0.012, 0.055, 0.055], rr: 0.008, m: K, k: 0.004 }
     ];
     for (let i = 0; i < 4; i++) {
-      const x = -0.075 + i * 0.05, len = i === 1 || i === 2 ? 0.2 : 0.16;
-      n.push({ t: 'cap', a: [x, -1.93, -0.04], b: [x * 1.1, -1.93 - len, -0.07], r: 0.026, r2: 0.022, m: Y, k: 0.02, n: [0.004, 40] });
-      n.push({ t: 'cap', a: [x - 0.015, -1.95 - len * 0.5, -0.07], b: [x + 0.015, -1.95 - len * 0.5, -0.07], r: 0.004, m: K });
+      const z = -0.115 + i * 0.05, len = i === 1 || i === 2 ? 0.2 : 0.16;
+      n.push({ t: 'cap', a: [0, -1.93, z], b: [-0.03, -1.93 - len, z * 1.1], r: 0.026, r2: 0.022, m: Y, k: 0.02, n: [0.004, 40] });
+      n.push({ t: 'cap', a: [0.026 - 0.015 * 0.5, -1.95 - len * 0.5, z - 0.012], b: [0.022, -1.95 - len * 0.5, z + 0.012], r: 0.004, m: K });
     }
-    n.push({ t: 'cap', a: [-0.1, -1.78, -0.05], b: [-0.18, -1.9, -0.09], r: 0.03, r2: 0.025, m: Y, k: 0.03 });
-    return SDF.mesh(n, [-0.24, -2.2, -0.16], [0.2, -1.62, 0.08], 70);
+    n.push({ t: 'cap', a: [-0.01, -1.78, -0.14], b: [-0.07, -1.9, -0.2], r: 0.03, r2: 0.025, m: Y, k: 0.03 });
+    return SDF.mesh(n, [-0.2, -2.2, -0.3], [0.16, -1.62, 0.16], 70);
   },
   // a flared, stuffed sleeve puff (axis +y, 0..1): gathered at the top, belling out to a padded rim with folds
   sp_puff: () => {

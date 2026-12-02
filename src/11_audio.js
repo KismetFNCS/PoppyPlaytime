@@ -750,6 +750,13 @@ const SFX = {
     Audio.ring(t + 0.01, [Audio.vary(310), Audio.vary(760), Audio.vary(1720)], 0.35, 0.09, out);
     Audio.noise(t + 0.05, 0.14, 0.08, Audio.vary(2400), 'bandpass', out, 3);
   },
+  // Lovey going for something: a deep, ragged growl through stuffing and a broken voice box
+  loveyGrowl(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.95);
+    const o = Audio.tone(t, 'sawtooth', 62, 48, 0.9, 0.09, out, 0.06);
+    const v = Audio.ctx.createOscillator(), vg = Audio.ctx.createGain(); v.frequency.value = 23; vg.gain.value = 14; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 1.0);
+    Audio.noise(t, 0.9, 0.22, 380, 'lowpass', out); Audio.noise(t + 0.1, 0.6, 0.06, 1300, 'bandpass', out, 3);
+  },
   // THE PROTOTYPE'S STEP, its signature: a heavy foot drop, a hard double clang of a steel claw ringing like
   // a struck girder, a ratchet of gear teeth catching as the leg locks, then a pneumatic exhale
   protoStep(t, pos) {
