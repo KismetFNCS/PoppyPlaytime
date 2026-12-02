@@ -237,15 +237,15 @@ function sculptGlove(mirror, grip, steel) {
     }
   }
   // the thumb: two blocks swinging from the side of the palm toward it as the grip closes
-  const tdx = (-0.72 + grip * 0.55) * mirror, tdz = 0.62 + grip * 0.1, tdy = -0.1 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
-  let ax = -0.044 * mirror, ay = 0.01, az = -0.024;
+  const tdx = (-0.66 + grip * 0.5) * mirror, tdz = 0.72 + grip * 0.05, tdy = -0.06 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
+  let ax = -0.062 * mirror, ay = 0.012, az = -0.03;
   for (let j = 0; j < 2; j++) {
-    const len = j === 0 ? 0.062 : 0.045, ux = tdx / tl, uy = tdy / tl, uz = tdz / tl;
+    const len = j === 0 ? 0.056 : 0.046, ux = tdx / tl, uy = tdy / tl, uz = tdz / tl;
     const yaw = Math.atan2(ux, uz), pitch = Math.asin(-uy), gap = j ? 0.0045 : 0;
     if (j) hinge([ax, ay, az], 0.03, yaw, pitch);
     const a = [ax + ux * gap, ay + uy * gap, az + uz * gap], b = [ax + ux * len + (j ? grip * 0.02 * mirror : 0), ay + uy * len, az + uz * len];
-    seg(a, b, 0.034, 0.032, j ? 0.0095 : 0.0075, yaw, pitch);
-    if (!j) n[n.length - 1].k = 0.03;
+    seg(a, b, 0.034, 0.031, j ? 0.011 : 0.008, yaw, pitch);
+    if (!j) n[n.length - 1].k = 0.007;   // its own block, just seated into the side of the palm
     ax = b[0]; ay = b[1]; az = b[2];
   }
   if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
@@ -533,8 +533,8 @@ function plushShark(n, c, r, yaw) {
 // itself are drawn live on top.)
 function sculptStarbyCase() {
   const Y = -1, D = MAT.rubber, X = Math.PI / 2;
-  const RT = 0.104, RI = 0.056, RO = 0.092, T = 0.019;   // tip line, inner corner and rim radii; half thickness
-  const n = [{ t: 'cyl', c: [0, 0, 0], r: RO, h: T, rr: 0.0095, rot: [0, X, 0], m: Y }];
+  const RT = 0.112, RI = 0.05, RO = 0.103, T = 0.02;   // tip line, inner corner and rim radii; half thickness
+  const n = [{ t: 'cyl', c: [0, 0, 0], r: RO, h: T, rr: 0.01, rot: [0, X, 0], m: Y }];
   // carve each notch with two blocks laid along its two edges (a notch is wider than a right angle, so a block
   // on one edge never reaches the next point)
   const P = k => { const a = Math.PI / 2 + k * Math.PI * 2 / 5; return [Math.cos(a) * RT, Math.sin(a) * RT]; };
@@ -545,12 +545,12 @@ function sculptStarbyCase() {
       let ex = ta[0] - v[0], ey = ta[1] - v[1]; const el = Math.hypot(ex, ey); ex /= el; ey /= el;
       let px = -ey, py = ex; if (px * (tb[0] - v[0]) + py * (tb[1] - v[1]) < 0) { px = -px; py = -py; }
       const L = 0.1, W = 0.06;
-      n.push({ t: 'box', c: [v[0] + ex * L / 2 + px * W / 2, v[1] + ey * L / 2 + py * W / 2, 0], h: [L / 2, W / 2, 0.05], rot: [0, 0, Math.atan2(ey, ex)], op: 's', k: 0.006, sm: Y });
+      n.push({ t: 'box', c: [v[0] + ex * L / 2 + px * W / 2, v[1] + ey * L / 2 + py * W / 2, 0], h: [L / 2, W / 2, 0.05], rot: [0, 0, Math.atan2(ey, ex)], op: 's', k: 0.007, sm: Y });
     }
   }
   // the screen well and its raised dark bezel
-  n.push({ t: 'cyl', c: [0, -0.002, T], r: 0.043, h: 0.0045, rot: [0, X, 0], op: 's', k: 0.002, sm: D });
-  n.push({ t: 'tor', c: [0, -0.002, T - 0.0005], R: 0.0475, r: 0.0058, rot: [0, X, 0], m: MAT.steel, k: 0.002 });
+  n.push({ t: 'cyl', c: [0, -0.002, T], r: 0.038, h: 0.0045, rot: [0, X, 0], op: 's', k: 0.002, sm: D });
+  n.push({ t: 'tor', c: [0, -0.002, T - 0.0005], R: 0.0418, r: 0.0052, rot: [0, X, 0], m: MAT.steel, k: 0.002 });
   // the mounting boss on the back
   n.push({ t: 'cyl', c: [0, -0.004, -T], r: 0.028, h: 0.006, rr: 0.002, rot: [0, X, 0], m: Y, k: 0.004 });
   return SDF.mesh(n, [-0.1, -0.1, -0.03], [0.1, 0.1, 0.03], 88);

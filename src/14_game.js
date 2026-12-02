@@ -1182,13 +1182,14 @@ const Game = {
       if (gunHeld) { V3.addScaled(_g.port, _g.hp, _g.hf, -0.142 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, -0.012 * VM_SCALE[1]); V3.copy(_g.pd, _g.hf); }
       else {
         V3.addScaled(_g.port, _g.hp, _g.hf, -0.082 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, 0.04 * VM_SCALE[1]);
-        // the pipe runs dead straight from the port, in line with the hand (so the hand stands straight on it)
-        V3.copy(_g.pd, _g.hf);
+        // the pipe runs straight FORWARD from the bottom corner into the port on the back of the upright hand
+        // (like a real launcher along your forearm): back toward you from the port, a little down and out
+        V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.32); V3.addScaled(_g.pd, _g.pd, right, -side * 0.2); V3.normalize(_g.pd, _g.pd);
       }
       this.drawArm(_g.port, _g.pd, s, gunHeld);
       V3.copy(this.armPort[s], _g.port); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
-      if (s === 0) this.drawStarby(_g.port, _g.hf, cam.eye, right, up, fwd);
+      if (s === 0) this.drawStarby(_g.port, _g.pd, cam.eye, right, up, fwd);
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true, VM_SCALE);
       } else {
@@ -1299,17 +1300,20 @@ const Game = {
   drawStarby(P, hf, eye, right, up, fwd) {
     const A = _arm, S = 0.8, R = RenderQueue;
     V3.scale(A.d, hf, -1);
-    V3.addScaled(A.s, P, A.d, 0.075); V3.addScaled(A.s, A.s, right, 0.02);   // on the pipe just under the hand, in front of it (never inside it)
-    V3.sub(A.n, eye, A.s); V3.addScaled(A.n, A.n, A.d, -V3.dot(A.n, A.d)); V3.normalize(A.n, A.n);   // the top of the tube, as you see it
+    V3.addScaled(A.s, P, A.d, 0.085); V3.addScaled(A.s, A.s, right, 0.03);   // a little way back along the pipe from the hand
+    // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
+    V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
+    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
     // his centre: the tube's radius, the post, then half his thickness
     V3.addScaled(A.s, A.s, A.n, 0.05 + 0.012 + 0.017 * S + 0.004);
-    V3.cross(A.b, hf, A.n); V3.normalize(A.b, A.b);                     // his right, so his top points at the hand
-    Gear.submitPip(A.s, hf, A.n, A.b, S);
+    V3.scale(A.e, A.d, -1); V3.cross(A.b, A.e, A.n); V3.normalize(A.b, A.b);   // his right, so his top points along the pipe at the hand
+    Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
-    V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.03); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.12);
+    // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
+    V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.05); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.5);
     this.lampSet = true;
   },
   // ribbed rubber hose with steel clamp rings, sagging slightly between its ends

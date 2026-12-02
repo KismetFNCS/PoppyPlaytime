@@ -715,21 +715,21 @@ const Gear = {
       if (it) basisMatrix(it.model, pos, right, up, toCam, S, S, S);
       // the screen: dark glass in the well, clipped to a circle
       if (this.pipAsset) {
-        at(0, -0.002, 0.0168, _gear.c);   // 2 mm proud of the well floor, so the two never fight
+        at(0, -0.002, 0.0178, _gear.c);   // 2 mm proud of the well floor, so the two never fight
         V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.092 * S, 0.092 * S, 1);
+        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.082 * S, 0.082 * S, 1);
         const q = AssetQueue.push(this.pipAsset, this.m, false);
         if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
       }
       // the speaker: a little triangle of holes in the lower-left point
       for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) {
         const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = 0.05 + i * 0.0075, o = (j - i / 2) * 0.0075;
-        at(Math.cos(a) * d - Math.sin(a) * o, Math.sin(a) * d + Math.cos(a) * o, 0.0166, _gear.c);
+        at(Math.cos(a) * d - Math.sin(a) * o, Math.sin(a) * d + Math.cos(a) * o, 0.0176, _gear.c);
         R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0026 * S, 0.0026 * S, 0.0026 * S, false);
       }
       // two buttons on the upper-right point: green and red
       for (const [ox, oy, c] of [[0.05, 0.034, [0.3, 1.0, 0.3]], [0.064, 0.02, [1.3, 0.22, 0.12]]]) {
-        at(ox, oy, 0.016, _gear.c); at(ox, oy, 0.021, _gear.d);
+        at(ox, oy, 0.017, _gear.c); at(ox, oy, 0.023, _gear.d);
         const b = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0056 * S, false); if (b) { b.tint[0] = c[0]; b.tint[1] = c[1]; b.tint[2] = c[2]; }
       }
       // the antenna: a thin steel whip out of the top-right edge with a black ball tip

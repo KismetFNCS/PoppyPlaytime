@@ -9840,13 +9840,14 @@ const Game = {
       if (gunHeld) { V3.addScaled(_g.port, _g.hp, _g.hf, -0.142 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, -0.012 * VM_SCALE[1]); V3.copy(_g.pd, _g.hf); }
       else {
         V3.addScaled(_g.port, _g.hp, _g.hf, -0.082 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, 0.04 * VM_SCALE[1]);
-        // the pipe runs dead straight from the port, in line with the hand (so the hand stands straight on it)
-        V3.copy(_g.pd, _g.hf);
+        // the pipe runs straight FORWARD from the bottom corner into the port on the back of the upright hand
+        // (like a real launcher along your forearm): back toward you from the port, a little down and out
+        V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.32); V3.addScaled(_g.pd, _g.pd, right, -side * 0.2); V3.normalize(_g.pd, _g.pd);
       }
       this.drawArm(_g.port, _g.pd, s, gunHeld);
       V3.copy(this.armPort[s], _g.port); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
-      if (s === 0) this.drawStarby(_g.port, _g.hf, cam.eye, right, up, fwd);
+      if (s === 0) this.drawStarby(_g.port, _g.pd, cam.eye, right, up, fwd);
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, 1.0, false, h, true, VM_SCALE);
       } else {
@@ -9957,17 +9958,20 @@ const Game = {
   drawStarby(P, hf, eye, right, up, fwd) {
     const A = _arm, S = 0.8, R = RenderQueue;
     V3.scale(A.d, hf, -1);
-    V3.addScaled(A.s, P, A.d, 0.075); V3.addScaled(A.s, A.s, right, 0.02);   // on the pipe just under the hand, in front of it (never inside it)
-    V3.sub(A.n, eye, A.s); V3.addScaled(A.n, A.n, A.d, -V3.dot(A.n, A.d)); V3.normalize(A.n, A.n);   // the top of the tube, as you see it
+    V3.addScaled(A.s, P, A.d, 0.085); V3.addScaled(A.s, A.s, right, 0.03);   // a little way back along the pipe from the hand
+    // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
+    V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
+    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
     // his centre: the tube's radius, the post, then half his thickness
     V3.addScaled(A.s, A.s, A.n, 0.05 + 0.012 + 0.017 * S + 0.004);
-    V3.cross(A.b, hf, A.n); V3.normalize(A.b, A.b);                     // his right, so his top points at the hand
-    Gear.submitPip(A.s, hf, A.n, A.b, S);
+    V3.scale(A.e, A.d, -1); V3.cross(A.b, A.e, A.n); V3.normalize(A.b, A.b);   // his right, so his top points along the pipe at the hand
+    Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
-    V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.03); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.12);
+    // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
+    V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.05); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.5);
     this.lampSet = true;
   },
   // ribbed rubber hose with steel clamp rings, sagging slightly between its ends
@@ -13777,15 +13781,15 @@ function sculptGlove(mirror, grip, steel) {
     }
   }
   // the thumb: two blocks swinging from the side of the palm toward it as the grip closes
-  const tdx = (-0.72 + grip * 0.55) * mirror, tdz = 0.62 + grip * 0.1, tdy = -0.1 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
-  let ax = -0.044 * mirror, ay = 0.01, az = -0.024;
+  const tdx = (-0.66 + grip * 0.5) * mirror, tdz = 0.72 + grip * 0.05, tdy = -0.06 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
+  let ax = -0.062 * mirror, ay = 0.012, az = -0.03;
   for (let j = 0; j < 2; j++) {
-    const len = j === 0 ? 0.062 : 0.045, ux = tdx / tl, uy = tdy / tl, uz = tdz / tl;
+    const len = j === 0 ? 0.056 : 0.046, ux = tdx / tl, uy = tdy / tl, uz = tdz / tl;
     const yaw = Math.atan2(ux, uz), pitch = Math.asin(-uy), gap = j ? 0.0045 : 0;
     if (j) hinge([ax, ay, az], 0.03, yaw, pitch);
     const a = [ax + ux * gap, ay + uy * gap, az + uz * gap], b = [ax + ux * len + (j ? grip * 0.02 * mirror : 0), ay + uy * len, az + uz * len];
-    seg(a, b, 0.034, 0.032, j ? 0.0095 : 0.0075, yaw, pitch);
-    if (!j) n[n.length - 1].k = 0.03;
+    seg(a, b, 0.034, 0.031, j ? 0.011 : 0.008, yaw, pitch);
+    if (!j) n[n.length - 1].k = 0.007;   // its own block, just seated into the side of the palm
     ax = b[0]; ay = b[1]; az = b[2];
   }
   if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
@@ -14073,8 +14077,8 @@ function plushShark(n, c, r, yaw) {
 // itself are drawn live on top.)
 function sculptStarbyCase() {
   const Y = -1, D = MAT.rubber, X = Math.PI / 2;
-  const RT = 0.104, RI = 0.056, RO = 0.092, T = 0.019;   // tip line, inner corner and rim radii; half thickness
-  const n = [{ t: 'cyl', c: [0, 0, 0], r: RO, h: T, rr: 0.0095, rot: [0, X, 0], m: Y }];
+  const RT = 0.112, RI = 0.05, RO = 0.103, T = 0.02;   // tip line, inner corner and rim radii; half thickness
+  const n = [{ t: 'cyl', c: [0, 0, 0], r: RO, h: T, rr: 0.01, rot: [0, X, 0], m: Y }];
   // carve each notch with two blocks laid along its two edges (a notch is wider than a right angle, so a block
   // on one edge never reaches the next point)
   const P = k => { const a = Math.PI / 2 + k * Math.PI * 2 / 5; return [Math.cos(a) * RT, Math.sin(a) * RT]; };
@@ -14085,12 +14089,12 @@ function sculptStarbyCase() {
       let ex = ta[0] - v[0], ey = ta[1] - v[1]; const el = Math.hypot(ex, ey); ex /= el; ey /= el;
       let px = -ey, py = ex; if (px * (tb[0] - v[0]) + py * (tb[1] - v[1]) < 0) { px = -px; py = -py; }
       const L = 0.1, W = 0.06;
-      n.push({ t: 'box', c: [v[0] + ex * L / 2 + px * W / 2, v[1] + ey * L / 2 + py * W / 2, 0], h: [L / 2, W / 2, 0.05], rot: [0, 0, Math.atan2(ey, ex)], op: 's', k: 0.006, sm: Y });
+      n.push({ t: 'box', c: [v[0] + ex * L / 2 + px * W / 2, v[1] + ey * L / 2 + py * W / 2, 0], h: [L / 2, W / 2, 0.05], rot: [0, 0, Math.atan2(ey, ex)], op: 's', k: 0.007, sm: Y });
     }
   }
   // the screen well and its raised dark bezel
-  n.push({ t: 'cyl', c: [0, -0.002, T], r: 0.043, h: 0.0045, rot: [0, X, 0], op: 's', k: 0.002, sm: D });
-  n.push({ t: 'tor', c: [0, -0.002, T - 0.0005], R: 0.0475, r: 0.0058, rot: [0, X, 0], m: MAT.steel, k: 0.002 });
+  n.push({ t: 'cyl', c: [0, -0.002, T], r: 0.038, h: 0.0045, rot: [0, X, 0], op: 's', k: 0.002, sm: D });
+  n.push({ t: 'tor', c: [0, -0.002, T - 0.0005], R: 0.0418, r: 0.0052, rot: [0, X, 0], m: MAT.steel, k: 0.002 });
   // the mounting boss on the back
   n.push({ t: 'cyl', c: [0, -0.004, -T], r: 0.028, h: 0.006, rr: 0.002, rot: [0, X, 0], m: Y, k: 0.004 });
   return SDF.mesh(n, [-0.1, -0.1, -0.03], [0.1, 0.1, 0.03], 88);
@@ -17848,21 +17852,21 @@ const Gear = {
       if (it) basisMatrix(it.model, pos, right, up, toCam, S, S, S);
       // the screen: dark glass in the well, clipped to a circle
       if (this.pipAsset) {
-        at(0, -0.002, 0.0168, _gear.c);   // 2 mm proud of the well floor, so the two never fight
+        at(0, -0.002, 0.0178, _gear.c);   // 2 mm proud of the well floor, so the two never fight
         V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.092 * S, 0.092 * S, 1);
+        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.082 * S, 0.082 * S, 1);
         const q = AssetQueue.push(this.pipAsset, this.m, false);
         if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
       }
       // the speaker: a little triangle of holes in the lower-left point
       for (let i = 0; i < 4; i++) for (let j = 0; j <= i; j++) {
         const a = Math.PI / 2 + 3 * Math.PI * 2 / 5, d = 0.05 + i * 0.0075, o = (j - i / 2) * 0.0075;
-        at(Math.cos(a) * d - Math.sin(a) * o, Math.sin(a) * d + Math.cos(a) * o, 0.0166, _gear.c);
+        at(Math.cos(a) * d - Math.sin(a) * o, Math.sin(a) * d + Math.cos(a) * o, 0.0176, _gear.c);
         R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0026 * S, 0.0026 * S, 0.0026 * S, false);
       }
       // two buttons on the upper-right point: green and red
       for (const [ox, oy, c] of [[0.05, 0.034, [0.3, 1.0, 0.3]], [0.064, 0.02, [1.3, 0.22, 0.12]]]) {
-        at(ox, oy, 0.016, _gear.c); at(ox, oy, 0.021, _gear.d);
+        at(ox, oy, 0.017, _gear.c); at(ox, oy, 0.023, _gear.d);
         const b = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0056 * S, false); if (b) { b.tint[0] = c[0]; b.tint[1] = c[1]; b.tint[2] = c[2]; }
       }
       // the antenna: a thin steel whip out of the top-right edge with a black ball tip
