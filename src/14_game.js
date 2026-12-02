@@ -281,7 +281,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -539,6 +539,7 @@ const Game = {
     Watchers.update(dt);
     CableCar.update(usePressed && !Player.interactTarget, dt);
     Puzzles.update(dt, usePressed && !Player.interactTarget && !CableCar.target);
+    Dread.update(dt);
     Phones.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active, dt);
     Chum.update(dt);
     Level.updatePushables(dt);
@@ -1091,6 +1092,7 @@ const Game = {
     for (const p of Level.pushables) if (vis[p.sector]) this.drawCrate(p);
     for (const o of Level.elements) if (vis[o.sector]) this.drawElementSource(o);
     Puzzles.submit(vis);
+    Dread.submit(vis);
     // barred cages over caged pickups: the bars slide up into the ceiling once the lock is powered
     for (const C of Level.cages) {
       if (!vis[C.sector]) continue;

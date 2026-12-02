@@ -764,6 +764,23 @@ const SFX = {
     const v = Audio.ctx.createOscillator(), vg = Audio.ctx.createGain(); v.frequency.value = 31; vg.gain.value = 22; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 0.6);
     Audio.noise(t, 0.5, 0.2, 900, 'bandpass', out, 1.2); Audio.noise(t + 0.35, 0.25, 0.12, 2400, 'bandpass', out, 2);
   },
+  // DREAD: a whisper of your name right behind you - two breathy syllables, "Ri... ich", no voice in it
+  whisper(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 1.5, 0.9);
+    Audio.noise(t, 0.28, 0.16, 2600, 'bandpass', out, 2.5); Audio.noise(t + 0.02, 0.22, 0.08, 1100, 'bandpass', out, 3);
+    Audio.noise(t + 0.42, 0.5, 0.13, 3300, 'bandpass', out, 2); Audio.noise(t + 0.5, 0.36, 0.05, 6000, 'highpass', out);
+  },
+  // DREAD: the hiss of something vanishing - a short burst of static
+  staticBurst(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 6, 0.7);
+    Audio.noise(t, 0.35, 0.22, 3200, 'bandpass', out, 0.7); Audio.tone(t, 'square', 60, 55, 0.3, 0.03, out);
+  },
+  // DREAD: the lights dying - a low electrical drone that sags in pitch
+  drone(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 8, 0.7);
+    Audio.tone(t, 'sawtooth', 120, 58, 2.6, 0.05, out, 0.1); Audio.tone(t, 'sine', 60, 30, 2.8, 0.12, out, 0.1);
+    Audio.noise(t, 2.4, 0.04, 400, 'lowpass', out);
+  },
   // THE PROTOTYPE'S STEP, its signature: a heavy foot drop, a hard double clang of a steel claw ringing like
   // a struck girder, a ratchet of gear teeth catching as the leg locks, then a pneumatic exhale
   protoStep(t, pos) {
