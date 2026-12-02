@@ -202,6 +202,13 @@ const Cast = {
       D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * 0.12) D.blink = 1;
       return;
     }
+    // in the Epxirtype's fist (he draws her there), or just dropped in A BETTER PLACE (the scene moves her)
+    if (typeof Act3 !== 'undefined' && (Act3.posieTaken || Act3.den)) {
+      if (Act3.posieTaken) D.sector = -1;
+      D.headYaw = damp(D.headYaw, 0, 4, dt); D.headPitch = damp(D.headPitch, 0.1, 4, dt);
+      D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * 0.3) D.blink = 1;
+      return;
+    }
     // off Lovey's shoulder in a fight (Act3 moves her): she looks where she is going and blinks
     if (Lovey.active && Act3.posie) { D.headYaw = damp(D.headYaw, 0, 4, dt); D.headPitch = damp(D.headPitch, 0, 4, dt); D.blink = Math.max(0, D.blink - dt * 5); return; }
     // relocate to the seat for the current stage while nobody can see her
@@ -1141,6 +1148,8 @@ const Pip = {
     else if (this.moodTimer <= 0 && carrying) mood = 'battery';
     // LOADING while a checkpoint saves or loads (instead of a cassette on the HUD)
     else if (document.getElementById('hudVhs') && document.getElementById('hudVhs').classList.contains('on')) mood = 'loading';
+    // ARROW: hunting a fuse (or lost for a while with nothing done) - an arrow turns to point the way
+    else if (this.moodTimer <= 0 && this.arrowTarget(dt)) mood = 'arrow';
     // SONAR: something worth picking up (a hand, key, note or tape) is close by and out of sight
     else if (this.moodTimer <= 0 && this.sonarNear()) mood = 'sonar';
     else if (this.moodTimer <= 0 && this.idleT > 30) mood = 'sleepy';
@@ -1161,6 +1170,24 @@ const Pip = {
     else if (/we did it|told you|nailed it|too easy|nice one|piece of cake/.test(s)) m = 'cool';
     else if (/\?$/.test(s.trim()) && s.length < 90) m = 'curious';
     if (m && this.moodTimer <= 0.3) { this.mood = m; this.moodTimer = Math.min(4, 1.5 + text.length * 0.03); }
+  },
+  // where Starby's arrow should point, if anywhere: the fuse you are hunting (anywhere on the floor), or - once
+  // you have been wandering a minute without getting anywhere - whatever you need next in this area (shown
+  // for 6 s out of every 14, so his other faces still get a look in). Sets this.arrowAng (0 = straight ahead,
+  // + = to your left) and this.arrowDist.
+  arrowTarget(dt) {
+    if (!Game.isGameplay() || Gear.handsLost) return false;
+    const key = Game.stage + '/' + (UI.el.hudObjText ? UI.el.hudObjText.textContent.length : 0);
+    if (key !== this.arrowKey) { this.arrowKey = key; this.lostT = 0; }
+    this.lostT = (this.lostT || 0) + dt;
+    let tp = null;
+    if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && !p.carried); if (f) tp = f.pos; }
+    if (!tp && this.lostT > 60 && (this.lostT % 14) < 6 && typeof Buddy !== 'undefined') tp = Buddy.goal();
+    if (!tp) return false;
+    const b = Player.body.pos, dx = tp[0] - b[0], dz = tp[2] - b[2], d = Math.hypot(dx, dz);
+    if (d < 1.6) return false;
+    this.arrowAng = wrapAngle(Math.atan2(-dx, -dz) - Player.yaw); this.arrowDist = d;
+    return true;
   },
   sonarNear() {
     this.sonarT = (this.sonarT || 0) - 1 / 60;
@@ -1203,6 +1230,18 @@ const Pip = {
       for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, lit = mood === 'boot' ? k % 2 === 0 : (((k - Math.floor(t * 30)) % 36) + 36) % 36 < 14; if (lit) this.setDot(CX + Math.cos(a) * 13, 11.5 + Math.sin(a) * 10.5); }
       if (mood === 'boot') { eyes(4, 7); smile(11, 20, 14, 2); }
       else for (let x = 9; x < 9 + Math.floor((t * 8) % 14); x++) this.setDot(x, 12);
+      return;
+    }
+    if (mood === 'arrow') {
+      // a bold arrow pointing the way (up = straight ahead), with a little row of dots under it that fills up
+      // as you get closer
+      const a = this.arrowAng || 0, ux = -Math.sin(a), uy = -Math.cos(a), px = -uy, py = ux, cx = CX, cy = 10.5;
+      const line = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let i = 0; i <= n; i++) { const k = i / n, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k; this.setDot(x, y); this.setDot(x + px * 0.6, y + py * 0.6); } };
+      const tx = cx + ux * 7, ty = cy + uy * 7;
+      line(cx - ux * 6, cy - uy * 6, tx, ty);
+      for (const s2 of [1, -1]) { const ca = Math.cos(2.5), sa = Math.sin(2.5) * s2; line(tx, ty, tx + (ux * ca - uy * sa) * 5.5, ty + (ux * sa + uy * ca) * 5.5); }
+      const near = Math.max(1, Math.min(5, 6 - Math.ceil((this.arrowDist || 30) / 8))), blinkOn = Math.floor(t * 4) % 2 === 0;
+      for (let k = 0; k < 5; k++) if (k < near - 1 || (k === near - 1 && blinkOn)) this.setDot(CX - 4 + k * 2, 21);
       return;
     }
     if (mood === 'sonar') {
@@ -1348,6 +1387,7 @@ const Pip = {
   // white dots normally; green for the battery, violet for the blacklight shades, a sick red when hacked
   moodColor(mood) {
     if (mood === 'battery') return 'rgb(120,255,120)';
+    if (mood === 'arrow') return 'rgb(150,255,205)';
     if (mood === 'uv') return 'rgb(196,120,255)';
     if (mood === 'hacked') return gameRng() < 0.5 ? 'rgb(255,70,70)' : 'rgb(140,30,30)';
     if (mood === 'love') return 'rgb(255,120,170)';

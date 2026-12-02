@@ -949,6 +949,13 @@ const UI = {
   setLoading(frac, msg) { const pc = Math.round(frac * 100); this.el.loadBar.style.width = pc + '%'; this.el.loadMsg.textContent = pc >= 100 ? 'READY' : 'LOADING ' + pc + '%'; this.loadDetail = msg || this.loadDetail; },
 
   // Change-driven HUD writes (no DOM writes when nothing changed)
+  // a place name faded in over the middle of the screen for a few seconds (A BETTER PLACE)
+  showAreaTitle(text) {
+    let el = this.areaTitleEl;
+    if (!el) { el = this.areaTitleEl = document.createElement('div'); el.id = 'hudArea'; (document.getElementById('hud') || document.body).appendChild(el); }
+    el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(this._areaT); this._areaT = setTimeout(() => el.classList.remove('on'), 4200);
+  },
   updateHud(dt) {
     const H = this.lastHud, E = this.el;
     this.objectiveTimer -= dt;
@@ -1002,6 +1009,9 @@ const UI = {
     }
     const hot = Game.aimHot;
     if (H.hot !== hot) { H.hot = hot; E.hudCross.classList.toggle('hot', hot); }
+    // the reticle steps aside while a cutscene or a screen holds the camera
+    const scene = Game.cutsceneActive() || !!Game.talkLock || !!Game.tv || Gear.wheelOpen;
+    if (H.scene !== scene) { H.scene = scene; E.hudCross.classList.toggle('scene', scene); }
     // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
     const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
     if (pa) {

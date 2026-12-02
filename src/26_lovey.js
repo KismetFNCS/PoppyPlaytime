@@ -68,7 +68,8 @@ const Lovey = {
     const b = Player.body.pos;
     if (Math.hypot(b[0] - LOVEY_HIDE[0], b[2] - LOVEY_HIDE[1]) < 4.2) this.discover();
   },
-  carrying() { return this.active && !(typeof Act3 !== 'undefined' && Act3.posieDown()); },
+  // Posie rides on her shoulder - unless she is down walking, or the Epxirtype has her (or is dropping her)
+  carrying() { return this.active && !(typeof Act3 !== 'undefined' && (Act3.posieDown() || Act3.posieTaken || Act3.den)); },
   // where Posie sits: on her shoulder
   seat(out) {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), bob = Math.abs(Math.sin(this.phase)) * 0.04 * this.walk;

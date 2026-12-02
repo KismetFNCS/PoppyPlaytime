@@ -840,8 +840,9 @@ async function runAll() {
     for (let i = 0; i < 400 && V.mode !== 'DONE'; i++) T.step(DT, 1);
     check('vault: the Epxirtype is contained (stage 10)', V.mode === 'DONE' && Game.stage === 10, V.mode + ' ' + Game.stage);
     check('betrayal: Harlan Smithers opens the cradle', Act3.betrayal >= 0 && (Dialogue.busy()), '');
-    for (let i = 0; i < 800 && Act3.betrayal >= 0; i++) T.step(DT, 1);
+    for (let i = 0; i < 1600 && Act3.betrayal >= 0; i++) T.step(DT, 1);
     check('betrayal: the Epxirtype escapes through the far door into the upper wings', Act3.betrayal < 0 && Level.doorById('D10').target === 1 && Game.checkpoint.stage === 10, '');
+    check('betrayal: he snatches Posie on his way out (Lovey no longer carries her)', Act3.posieTaken && !Lovey.carrying(), String(Act3.posieTaken));
     Dialogue.reset();
     // ---------------- Act III: the upper wings ----------------
     const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
@@ -856,6 +857,11 @@ async function runAll() {
     A3t.handImpact({ side: 1, latchRef: a3pad, pos: a3pad.pos, state: 0 }, 'spring');
     for (let i = 0; i < 120 && !(Player.body.grounded && Player.body.pos[1] > 3.5); i++) T.step(DT, 1);
     check('act3: the spring a3pad bounces you up into the choir loft', Player.body.pos[1] > 3.5, Player.body.pos[1].toFixed(2));
+    // A BETTER PLACE: up in the loft the Epxirtype has Posie; the circuit makes him drop her and he flees
+    check('act3: A BETTER PLACE - the Epxirtype holds Posie in his old loft workshop', !!A3t.den && Monster.cardHold && A3t.posieTaken && Cine.holding(), String(!!A3t.den) + ' ' + A3t.posieTaken);
+    for (let i = 0; i < 1400 && A3t.den; i++) T.step(DT, 1);
+    check('act3: the circuit hits him - he drops Posie and runs', !A3t.den && A3t.denDone && !A3t.posieTaken && !Monster.active && !Cine.holding() && Cast.doll.sector === 12, A3t.denDone + ' ' + A3t.posieTaken + ' ' + Monster.active);
+    Dialogue.reset();
     T.setPlayerPose(0, 0, -341, 0, 0); T.step(DT, 1);
     const a3ch = A3t.choirs[0]; T.setPlayerPose(a3ch.pos[0] + 1.0, 0, a3ch.pos[2], 0, 0); T.step(DT, 3);
     check('act3: a Choir mass grabs your ankles from the pews', A3t.grab > 0, A3t.grab.toFixed(2));

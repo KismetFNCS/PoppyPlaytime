@@ -76,14 +76,22 @@
   /* ---------- HUD ---------- */
   #hudFps { position: absolute; right: 1vw; top: 1vh; font: bold clamp(11px, 1.6vh, 16px) ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: rgb(236,236,236); text-shadow: 0 1px 2px #000; display: none; }
   #hudFps.on { display: block; }
-  /* clean gameplay screen: no crosshair, objective, cassette icon or hand chips (the objective is on the pause screen) */
-  #hud .cross, #hud .objective, #hud .hand, #hudVhs.on, #hud .mute { display: none !important; }
+  /* clean gameplay screen: no objective, cassette icon or hand chips (the objective is on the pause screen); the
+     reticle stays */
+  #hud .objective, #hud .hand, #hudVhs.on, #hud .mute { display: none !important; }
   @media (pointer: fine) { #hud .pausebtn { display: none; } }
-  /* the reticle: a small white ring with a little dot in the middle, always white */
-  #hud .cross { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 4px var(--void), inset 0 0 3px var(--void); opacity: 0.9; transition: border-color 90ms; }
-  #hud .cross::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,0.95); }
+  /* the reticle: a thin white ring with a dot in the middle. On something a hand can work it fills green and a
+     little white hand shows inside it; it hides while a cutscene holds the camera */
+  #hud .cross { position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; transform: translate(-50%, -50%); border-radius: 50%; border: 2px solid rgba(255,255,255,0.9); box-shadow: 0 0 3px rgba(0,0,0,0.75), inset 0 0 3px rgba(0,0,0,0.55); box-sizing: border-box; pointer-events: none; transition: width 120ms, height 120ms, background-color 120ms, border-color 120ms, opacity 200ms; }
+  #hud .cross::after { content: ''; position: absolute; left: 50%; top: 50%; width: 5px; height: 5px; transform: translate(-50%, -50%); border-radius: 50%; background: rgb(255,255,255); box-shadow: 0 0 2px rgba(0,0,0,0.8); transition: opacity 120ms; }
+  #hud .cross.hot { width: 34px; height: 34px; background: rgba(76,190,96,0.82); border-color: rgba(222,255,226,0.95); }
+  #hud .cross.hot::after { opacity: 0; }
+  #hud .cross.scene { opacity: 0; }
   #hud .objective { position: absolute; left: 3vw; top: 4vh; max-width: 46vw; font-size: clamp(14px, 2.1vh, 22px); letter-spacing: 0.05em; color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 600ms; }
   #hud .objective b { display: block; font-size: 0.75em; color: var(--dimText); letter-spacing: 0.18em; }
+  /* a place name faded in over the screen: thin wide-spaced capitals with a soft dark glow */
+  #hudArea { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); font: 300 clamp(20px, 4.4vh, 46px) Georgia, 'Times New Roman', serif; letter-spacing: 0.42em; color: rgb(236,222,200); text-shadow: 0 0 14px rgba(0,0,0,0.95), 0 0 4px rgba(0,0,0,0.9); opacity: 0; transition: opacity 1.4s; pointer-events: none; white-space: nowrap; }
+  #hudArea.on { opacity: 0.95; }
   #hud .prompt { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); font-size: clamp(14px, 2.2vh, 22px); padding: 0.6vh 1.2vw; background: var(--panelFill); border: 1px solid var(--btnBorder); color: var(--hudText); display: none; white-space: nowrap; }
   #hud .hand { position: absolute; bottom: 3.5vh; width: 12vh; min-width: 64px; font-size: clamp(14px, 1.7vh, 18px); letter-spacing: 0.1em; text-align: center; padding: 0.6vh 0; border: 1.5px solid currentColor; background: var(--panelFill); }
   #hud .hand.l { left: 3vw; color: var(--handL); }
@@ -278,22 +286,22 @@
   #pause .mbtn { margin: 0.4vh 0 0 12vw; width: 60%; background: none; border: 1.5px solid transparent; color: rgb(210,214,220); }
   #pause .mbtn.sel, #pause .mbtn:hover { border-color: rgb(236,236,236); background: rgba(255,255,255,0.04); box-shadow: -1.2vw 0 0 -0.85vw rgb(60,200,200); }
   /* ---- hand wheel ---- */
-  #handWheel { display: none; position: absolute; left: 50%; top: 50%; width: 46vh; height: 46vh; transform: translate(-50%, -50%); pointer-events: none; }
-  #handWheel .ring { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgba(10,10,12,0.15) 30%, rgba(10,10,12,0.78) 31%, rgba(10,10,12,0.78) 70%, rgba(10,10,12,0) 71%); border: 2px solid rgba(236,236,236,0.35); }
-  #handWheel .slot { position: absolute; width: 13vh; height: 13vh; margin: -6.5vh 0 0 -6.5vh; text-align: center; color: rgb(236,236,236); font-size: clamp(12px, 1.9vh, 20px); letter-spacing: 0.08em; transition: transform 120ms; }
-  #handWheel .slot i { visibility: hidden; display: block; width: 7vh; height: 8vh; margin: 0 auto 0.6vh; border-radius: 3vh 3vh 1.4vh 1.4vh; border: 2px solid rgb(30,30,30); }
-  #handWheel .s0 { left: 50%; top: 18%; } #handWheel .s1 { left: 82%; top: 50%; } #handWheel .s2 { left: 50%; top: 82%; } #handWheel .s3 { left: 18%; top: 50%; }
-  #handWheel .s0 i { background: rgb(232,150,160); } #handWheel .s1 i { background: rgb(190,130,60); } #handWheel .s2 i { background: rgb(160,166,176); } #handWheel .s3 i { background: rgb(150,110,230); }
-  #handWheel .slot.sel { transform: scale(1.2); color: rgb(255,214,120); }
-  #handWheel .slot.sel i { box-shadow: 0 0 2vh rgb(255,214,120); border-color: rgb(255,214,120); }
-  #handWheel .slot.locked { opacity: 0.3; } #handWheel .slot.locked i { background: rgb(60,60,60); }
-  #handWheel .desc { position: absolute; left: -20%; right: -20%; top: 104%; text-align: center; color: rgb(236,222,200); font-size: clamp(12px, 1.8vh, 18px); }
+  /* the hand wheel: a dark ring with one slot per hand round it (the real 3D hand floats over each slot's icon
+     space, its name underneath); the chosen hand's description sits in the clear middle of the ring */
+  #handWheel { display: none; position: absolute; left: 50%; top: 50%; width: 62vh; height: 62vh; transform: translate(-50%, -50%); pointer-events: none; }
+  #handWheel .ring { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle closest-side, rgba(10,10,12,0.3) 50%, rgba(10,10,12,0.42) 51%, rgba(10,10,12,0.42) 97%, rgba(10,10,12,0) 98%); border: 2px solid rgba(236,236,236,0.3); box-sizing: border-box; }
+  #handWheel .slot { position: absolute; width: 12vh; height: 11vh; margin: -6vh 0 0 -6vh; text-align: center; color: rgb(236,236,236); font-size: clamp(10px, 1.5vh, 16px); letter-spacing: 0.08em; white-space: nowrap; transition: transform 120ms, color 120ms; }
+  #handWheel .slot i { visibility: hidden; display: block; width: 7vh; height: 7vh; margin: 0 auto 0.4vh; }
+  #handWheel .slot.sel { transform: scale(1.12); color: rgb(255,214,120); }
+  #handWheel .slot.locked { opacity: 0.35; }
+  #handWheel .desc { position: absolute; left: 50%; top: 50%; width: 26vh; transform: translate(-50%, -50%); text-align: center; color: rgb(236,222,200); font-size: clamp(11px, 1.55vh, 16px); line-height: 1.35; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
   /* ---- death screen ---- */
   #fail .who { position: absolute; left: 50%; top: 67%; transform: translateX(-50%); font-size: clamp(14px, 2.6vh, 28px); color: rgb(236,222,200); width: 80vw; text-align: center; font-style: italic; }
   #fail .who b { color: rgb(255,214,120); font-style: normal; letter-spacing: 0.1em; }
   @media (prefers-reduced-motion: reduce) { .screen.on { animation: none; } }
   /* cursor lock: a little hand inside the reticle when it is on something you can grab */
-  #hudCross .lockHand { display: none; }
+  #hudCross .lockHand { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); fill: rgb(255,255,255); opacity: 0; transition: opacity 120ms; filter: drop-shadow(0 0 1px rgba(0,60,10,0.8)); }
+  #hudCross.hot .lockHand { opacity: 1; }
   /* the PRESSURE hand's gauge: an arc round the reticle filling green, then yellow, then a little red */
   /* the PRESSURE hand's build-up: an arc over the top of the reticle - green, then yellow, then red - dim
      until you hold fire, filling bright as the pressure climbs */
@@ -647,6 +655,8 @@ window.addEventListener('error', function (e) {
 //   Source: [ASSUMED].
 // ELEMENT: failure title "SIGNAL LOST" (FAILURE_STATE) center 50%, 42%, color #ff3b2e, chroma #ff0044 / #00e5ff.
 //   Source: [ASSUMED] VHS dropout card.
+// ELEMENT: masking-tape labels on world VHS tapes and the Hugsley place card: beige paper #cdb27a / #d9c08a,
+//   torn darker edge #c4a76e, black marker text. Source: [ASSUMED].
 // Panels: fill #0b0c10 at 0.82 alpha, border #bdbdbd; dim text #8b919c; focus ring #4fe3ff.
 //   Report background #050608, report text #d8dde6, fidelity grid line #ff00ff (25% alpha).
 //   Source: [ASSUMED] dark terminal styling consistent with the menu.
@@ -4284,9 +4294,11 @@ const GrabPack = {
     this.updateMuzzles(cam);
     // the FLARE hand never leaves your wrist: it fires a burning pellet down the barrel instead
     if (side === 1 && HAND_TYPES[Gear.cur].id === 'FLARE') {
+      // empty, or still recharging: just a dry click
+      if (!Gear.flareReady()) { sfx('click', this.muzzle[1]); h.cooldown = 0.3; return false; }
       const fwd0 = Renderer.camFwd;
       if (Physics.raycast(cam.eye, fwd0, 60, LAYER.HAND, this.hit)) V3.copy(this.aimPoint, this.hit.point); else V3.addScaled(this.aimPoint, cam.eye, fwd0, 60);
-      Gear.fireFlare(this.muzzle[1], this.aimPoint);
+      Gear.fireFlare(this.muzzle[1], this.aimPoint); Gear.flareSpent();
       h.cooldown = Math.max(FEEL.handCooldown, HAND_TYPES[Gear.cur].cool); h.recoil = 1;
       return true;
     }
@@ -8965,6 +8977,13 @@ const UI = {
   setLoading(frac, msg) { const pc = Math.round(frac * 100); this.el.loadBar.style.width = pc + '%'; this.el.loadMsg.textContent = pc >= 100 ? 'READY' : 'LOADING ' + pc + '%'; this.loadDetail = msg || this.loadDetail; },
 
   // Change-driven HUD writes (no DOM writes when nothing changed)
+  // a place name faded in over the middle of the screen for a few seconds (A BETTER PLACE)
+  showAreaTitle(text) {
+    let el = this.areaTitleEl;
+    if (!el) { el = this.areaTitleEl = document.createElement('div'); el.id = 'hudArea'; (document.getElementById('hud') || document.body).appendChild(el); }
+    el.textContent = text; el.classList.remove('on'); void el.offsetWidth; el.classList.add('on');
+    clearTimeout(this._areaT); this._areaT = setTimeout(() => el.classList.remove('on'), 4200);
+  },
   updateHud(dt) {
     const H = this.lastHud, E = this.el;
     this.objectiveTimer -= dt;
@@ -9018,6 +9037,9 @@ const UI = {
     }
     const hot = Game.aimHot;
     if (H.hot !== hot) { H.hot = hot; E.hudCross.classList.toggle('hot', hot); }
+    // the reticle steps aside while a cutscene or a screen holds the camera
+    const scene = Game.cutsceneActive() || !!Game.talkLock || !!Game.tv || Gear.wheelOpen;
+    if (H.scene !== scene) { H.scene = scene; E.hudCross.classList.toggle('scene', scene); }
     // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
     const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
     if (pa) {
@@ -9271,8 +9293,8 @@ const Game = {
     this.resetGame();
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the three NEW hands you find on the way down: by the stage after the one they are in
-    const byStage = { THUMPER: 2, CONDUIT: 9, SPRING: 11 };
+    // the three NEW hands (and the ANCHOR) you find on the way down: by the stage after the one they are in
+    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -9625,7 +9647,7 @@ const Game = {
       Player.yaw = Player.yaw + wrapAngle(0 - Player.yaw) * Math.min(1, dt * 2);
       Player.pitch = damp(Player.pitch, DeepWorks.toIntake > 0 ? 0 : this.stage === 0 ? 0.28 : -0.08, 2, dt);
       V3.set(Player.body.vel, 0, 0, 0);
-    } else Player.handleLook(dt);
+    } else if (!Cine.holding()) Player.handleLook(dt);
     if (broadcast) {
       // held in place
     } else if (Player.hidden) {
@@ -9641,12 +9663,16 @@ const Game = {
     } else if (Ambush.active) {
       // pinned in place while the Spoolwright and Thimble have words
       V3.copy(Player.body.pos, Ambush.pin); V3.set(Player.body.vel, 0, 0, 0);
+    } else if (Cine.holding()) {
+      // a scripted camera shot: you stand still while it plays
+      V3.set(Player.body.vel, 0, 0, 0); Player.sprinting = false;
     } else if (this.talkLock) {
       Player.body.vel[0] = 0; Player.body.vel[2] = 0; Player.sprinting = false;
     } else {
       Player.update(dt);
     }
     Player.updateCamera(dt, Settings.values.reduceMotion ? 0.3 : 1);
+    Cine.update(dt);
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
@@ -9817,7 +9843,7 @@ const Game = {
   // scripted scenes that hold the player: the opening broadcast, the ambush, the drop into the Deep Works
   // and the ride down the freight lift
   cutsceneActive() {
-    return DeepWorks.broadcastLocked() || Ambush.active || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38);
+    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38);
   },
   skipCutscene() {
     sfx('uiClick');
@@ -9826,6 +9852,7 @@ const Game = {
     if (DeepWorks.descent > 1.7) { DeepWorks.descent = 1.6; Dialogue.clear(); }
     if (DeepWorks.toIntake > 1.7) { DeepWorks.toIntake = 1.6; Dialogue.clear(); }
     if (typeof Chum !== 'undefined' && Chum.scene) Chum.skip();
+    if (Cine.holding()) Act3.skipScene();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -9918,6 +9945,9 @@ const Game = {
 
   // ---------- camera ----------
   applyCamera(eye, yaw, pitch, roll) {
+    // a cutscene shot (Cine) mixes over the player's view
+    const o = this._cineOut || (this._cineOut = { eye: V3.create(), yaw: 0, pitch: 0, roll: 0 });
+    if (state === STATE.GAMEPLAY_ACTIVE && Cine.mix(eye, yaw, pitch, roll, o)) { Renderer.setCamera(o.eye, o.yaw, o.pitch, o.roll, Settings.values.fov); return; }
     Renderer.setCamera(eye, yaw, pitch, roll, Settings.values.fov);
   },
   menuUpdate(dt) {
@@ -10045,7 +10075,7 @@ const Game = {
     if (overMenu && UI.menuPage === 'title') TitleScene.submit();
     if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false;
-    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
+    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25)) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
     CableMesh.build();
     const sc = this.scene;
@@ -10524,8 +10554,11 @@ const Game = {
       const keep = Gear.cur;
       for (let k = 0; k < HAND_COUNT; k++) {
         if (!Gear.owned[k]) continue;
-        const ang = k / HAND_COUNT * Math.PI * 2, ox = Math.sin(ang) * 0.15, oy = Math.cos(ang) * 0.14 - 0.01;
-        V3.copy(_g.hp, cam.eye); V3.addScaled(_g.hp, _g.hp, fwd, 0.72); V3.addScaled(_g.hp, _g.hp, right, ox); V3.addScaled(_g.hp, _g.hp, up, oy - 0.05);
+        // right over its slot's icon space on screen: the slot centre (WHEEL_R of a WHEEL_VH-tall wheel out from
+        // the middle) lifted 2.5vh, turned into a point 0.72 m ahead through the projection
+        const ang = k / HAND_COUNT * Math.PI * 2, D = 0.72, ty = 1 / Renderer.proj[5], rN = WHEEL_R * WHEEL_VH / 50;
+        const ox = Math.sin(ang) * rN * D * ty, oy = (Math.cos(ang) * rN + 0.05) * D * ty;
+        V3.copy(_g.hp, cam.eye); V3.addScaled(_g.hp, _g.hp, fwd, D); V3.addScaled(_g.hp, _g.hp, right, ox); V3.addScaled(_g.hp, _g.hp, up, oy - 0.045);
         V3.scale(_g.hf, up, 1); V3.addScaled(_g.hf, _g.hf, right, Math.sin(this.time * 2 + k) * 0.08); V3.normalize(_g.hf, _g.hf);
         V3.scale(_g.hu, fwd, -1);
         Gear.cur = k;
@@ -10830,33 +10863,20 @@ const Game = {
         if (gun) {
           // its grip pad: dark grey rubber over the lower palm
           if (Sculpt.ready('flare_pad')) { const pq = R.push('flare_pad', MAT.rubber, shadow); if (pq) { pq.model.set(it.model); pq.tint[0] = 10; pq.tint[1] = 9.4; pq.tint[2] = 8.9; pq.tint[3] = lift; } }
-          // the counter's screen (FLARE_COUNTER, behind the thumb, turned back toward you): its centre on the
-          // sunk window, the in-screen sideways axis T and the outward normal N, all in the gun's local frame
           // the counter's screen (FLARE_COUNTER: lying on the slope behind the thumb, facing you): its local frame
           // carried into the world - T across, U up the screen, N out of it
           const FC = flareCounterFrame(), dn = 2 * FLARE_COUNTER.th - 0.0004;
           const wv = (out, l) => { V3.set(out, 0, 0, 0); V3.addScaled(out, out, r, l[0]); V3.addScaled(out, out, u, l[1]); return V3.addScaled(out, out, f, l[2]); };
           wv(_g.fT, FC.T); wv(_g.fN, FC.N); wv(_g.fU, FC.U);
-          const disp = (lt, ly, st, sy, g) => {
-            V3.set(_g.fe, FC.c[0] + FC.N[0] * dn + FC.T[0] * lt + FC.U[0] * ly, FC.c[1] + FC.N[1] * dn + FC.U[1] * ly, FC.c[2] + FC.N[2] * dn + FC.U[2] * ly);
+          // the counter's screen: the live canvas (a green seven-segment shot count over a round eight-slice
+          // gauge) laid in the sunk window, its left edge at +T as you look at it
+          if (Gear.flareScreen) {
+            const D = Gear.flareDisplay(); Gear.drawFlareScreen(D.n, D.lit, D.ready, D.blink);
+            V3.set(_g.fe, FC.c[0] + FC.N[0] * (dn - 0.0003), FC.c[1] + FC.N[1] * (dn - 0.0003), FC.c[2] + FC.N[2] * (dn - 0.0003));
             M4.transformPoint(_g.p2, it.model, _g.fe);
-            const q = R.push('box', MAT.screen, false);
-            if (q) { basisMatrix(q.model, _g.p2, _g.fN, _g.fU, _g.fT, 0.0015 * s * V[0], sy * s * V[1], st * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; }
-          };
-          const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
-          // a green seven-segment "5" (shots left) in the top of the screen and a round green ready gauge below it
-          // (the screen's "left" as you look at it is +T)
-          for (const [yy, tt, sy, st] of [[0.0105, 0, 0.0018, 0.0082], [0.00525, 0.0041, 0.0082, 0.0018], [0, 0, 0.0018, 0.0082], [-0.00525, -0.0041, 0.0082, 0.0018], [-0.0105, 0, 0.0018, 0.0082]]) disp(tt, 0.0095 + yy, st, sy, ready);
-          // the round gauge under it: a glowing green disc cut into eight slices by dark spokes, like a lime slice
-          const pulse = ready * (0.75 + 0.25 * Math.sin(Game.time * 6));
-          V3.set(_g.fe, FC.c[0] + FC.N[0] * dn - FC.U[0] * 0.013, FC.c[1] + FC.N[1] * dn - FC.U[1] * 0.013, FC.c[2] + FC.N[2] * dn - FC.U[2] * 0.013); M4.transformPoint(_g.p2, it.model, _g.fe);
-          const dq = R.push('cyl', MAT.screen, false);
-          if (dq) { basisMatrix(dq.model, _g.p2, _g.fT, _g.fN, _g.fU, 0.0075 * s * V[0], 0.0006 * s * V[1], 0.0075 * s * V[2]); dq.emis[0] = 0.3 * pulse; dq.emis[1] = 2.2 * pulse; dq.emis[2] = 0.45 * pulse; dq.tint[3] = lift; }
-          V3.addScaled(_g.p2, _g.p2, _g.fN, 0.0007 * s);
-          for (let k = 0; k < 4; k++) {
-            const a = k / 4 * Math.PI; V3.set(_g.fe, 0, 0, 0); V3.addScaled(_g.fe, _g.fe, _g.fT, Math.cos(a)); V3.addScaled(_g.fe, _g.fe, _g.fU, Math.sin(a));
-            V3.cross(_g.v, _g.fN, _g.fe); const sq = R.push('box', MAT.rubber, false);
-            if (sq) { basisMatrix(sq.model, _g.p2, _g.fe, _g.v, _g.fN, 0.015 * s, 0.0008 * s, 0.0005 * s); sq.tint[3] = lift; }
+            V3.scale(_g.v, _g.fN, -1);
+            basisMatrix(_g.m, _g.p2, _g.fT, _g.fU, _g.v, 2 * (FLARE_COUNTER.w - 0.0042) * s * V[0], 2 * (FLARE_COUNTER.h - 0.0045) * s * V[1], 1);
+            const q = AssetQueue.push(Gear.flareScreen, _g.m, false); if (q) q.tint[3] = lift;
           }
           // the maker's mark stamped along the side of the lower barrel
           if (Gear.flareMark) {
@@ -11883,8 +11903,9 @@ async function runAll() {
     for (let i = 0; i < 400 && V.mode !== 'DONE'; i++) T.step(DT, 1);
     check('vault: the Epxirtype is contained (stage 10)', V.mode === 'DONE' && Game.stage === 10, V.mode + ' ' + Game.stage);
     check('betrayal: Harlan Smithers opens the cradle', Act3.betrayal >= 0 && (Dialogue.busy()), '');
-    for (let i = 0; i < 800 && Act3.betrayal >= 0; i++) T.step(DT, 1);
+    for (let i = 0; i < 1600 && Act3.betrayal >= 0; i++) T.step(DT, 1);
     check('betrayal: the Epxirtype escapes through the far door into the upper wings', Act3.betrayal < 0 && Level.doorById('D10').target === 1 && Game.checkpoint.stage === 10, '');
+    check('betrayal: he snatches Posie on his way out (Lovey no longer carries her)', Act3.posieTaken && !Lovey.carrying(), String(Act3.posieTaken));
     Dialogue.reset();
     // ---------------- Act III: the upper wings ----------------
     const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
@@ -11899,6 +11920,11 @@ async function runAll() {
     A3t.handImpact({ side: 1, latchRef: a3pad, pos: a3pad.pos, state: 0 }, 'spring');
     for (let i = 0; i < 120 && !(Player.body.grounded && Player.body.pos[1] > 3.5); i++) T.step(DT, 1);
     check('act3: the spring a3pad bounces you up into the choir loft', Player.body.pos[1] > 3.5, Player.body.pos[1].toFixed(2));
+    // A BETTER PLACE: up in the loft the Epxirtype has Posie; the circuit makes him drop her and he flees
+    check('act3: A BETTER PLACE - the Epxirtype holds Posie in his old loft workshop', !!A3t.den && Monster.cardHold && A3t.posieTaken && Cine.holding(), String(!!A3t.den) + ' ' + A3t.posieTaken);
+    for (let i = 0; i < 1400 && A3t.den; i++) T.step(DT, 1);
+    check('act3: the circuit hits him - he drops Posie and runs', !A3t.den && A3t.denDone && !A3t.posieTaken && !Monster.active && !Cine.holding() && Cast.doll.sector === 12, A3t.denDone + ' ' + A3t.posieTaken + ' ' + Monster.active);
+    Dialogue.reset();
     T.setPlayerPose(0, 0, -341, 0, 0); T.step(DT, 1);
     const a3ch = A3t.choirs[0]; T.setPlayerPose(a3ch.pos[0] + 1.0, 0, a3ch.pos[2], 0, 0); T.step(DT, 3);
     check('act3: a Choir mass grabs your ankles from the pews', A3t.grab > 0, A3t.grab.toFixed(2));
@@ -13251,6 +13277,13 @@ const Cast = {
       D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * 0.12) D.blink = 1;
       return;
     }
+    // in the Epxirtype's fist (he draws her there), or just dropped in A BETTER PLACE (the scene moves her)
+    if (typeof Act3 !== 'undefined' && (Act3.posieTaken || Act3.den)) {
+      if (Act3.posieTaken) D.sector = -1;
+      D.headYaw = damp(D.headYaw, 0, 4, dt); D.headPitch = damp(D.headPitch, 0.1, 4, dt);
+      D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * 0.3) D.blink = 1;
+      return;
+    }
     // off Lovey's shoulder in a fight (Act3 moves her): she looks where she is going and blinks
     if (Lovey.active && Act3.posie) { D.headYaw = damp(D.headYaw, 0, 4, dt); D.headPitch = damp(D.headPitch, 0, 4, dt); D.blink = Math.max(0, D.blink - dt * 5); return; }
     // relocate to the seat for the current stage while nobody can see her
@@ -14190,6 +14223,8 @@ const Pip = {
     else if (this.moodTimer <= 0 && carrying) mood = 'battery';
     // LOADING while a checkpoint saves or loads (instead of a cassette on the HUD)
     else if (document.getElementById('hudVhs') && document.getElementById('hudVhs').classList.contains('on')) mood = 'loading';
+    // ARROW: hunting a fuse (or lost for a while with nothing done) - an arrow turns to point the way
+    else if (this.moodTimer <= 0 && this.arrowTarget(dt)) mood = 'arrow';
     // SONAR: something worth picking up (a hand, key, note or tape) is close by and out of sight
     else if (this.moodTimer <= 0 && this.sonarNear()) mood = 'sonar';
     else if (this.moodTimer <= 0 && this.idleT > 30) mood = 'sleepy';
@@ -14210,6 +14245,24 @@ const Pip = {
     else if (/we did it|told you|nailed it|too easy|nice one|piece of cake/.test(s)) m = 'cool';
     else if (/\?$/.test(s.trim()) && s.length < 90) m = 'curious';
     if (m && this.moodTimer <= 0.3) { this.mood = m; this.moodTimer = Math.min(4, 1.5 + text.length * 0.03); }
+  },
+  // where Starby's arrow should point, if anywhere: the fuse you are hunting (anywhere on the floor), or - once
+  // you have been wandering a minute without getting anywhere - whatever you need next in this area (shown
+  // for 6 s out of every 14, so his other faces still get a look in). Sets this.arrowAng (0 = straight ahead,
+  // + = to your left) and this.arrowDist.
+  arrowTarget(dt) {
+    if (!Game.isGameplay() || Gear.handsLost) return false;
+    const key = Game.stage + '/' + (UI.el.hudObjText ? UI.el.hudObjText.textContent.length : 0);
+    if (key !== this.arrowKey) { this.arrowKey = key; this.lostT = 0; }
+    this.lostT = (this.lostT || 0) + dt;
+    let tp = null;
+    if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && !p.carried); if (f) tp = f.pos; }
+    if (!tp && this.lostT > 60 && (this.lostT % 14) < 6 && typeof Buddy !== 'undefined') tp = Buddy.goal();
+    if (!tp) return false;
+    const b = Player.body.pos, dx = tp[0] - b[0], dz = tp[2] - b[2], d = Math.hypot(dx, dz);
+    if (d < 1.6) return false;
+    this.arrowAng = wrapAngle(Math.atan2(-dx, -dz) - Player.yaw); this.arrowDist = d;
+    return true;
   },
   sonarNear() {
     this.sonarT = (this.sonarT || 0) - 1 / 60;
@@ -14252,6 +14305,18 @@ const Pip = {
       for (let k = 0; k < 36; k++) { const a = k / 36 * Math.PI * 2, lit = mood === 'boot' ? k % 2 === 0 : (((k - Math.floor(t * 30)) % 36) + 36) % 36 < 14; if (lit) this.setDot(CX + Math.cos(a) * 13, 11.5 + Math.sin(a) * 10.5); }
       if (mood === 'boot') { eyes(4, 7); smile(11, 20, 14, 2); }
       else for (let x = 9; x < 9 + Math.floor((t * 8) % 14); x++) this.setDot(x, 12);
+      return;
+    }
+    if (mood === 'arrow') {
+      // a bold arrow pointing the way (up = straight ahead), with a little row of dots under it that fills up
+      // as you get closer
+      const a = this.arrowAng || 0, ux = -Math.sin(a), uy = -Math.cos(a), px = -uy, py = ux, cx = CX, cy = 10.5;
+      const line = (x0, y0, x1, y1) => { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) * 2); for (let i = 0; i <= n; i++) { const k = i / n, x = x0 + (x1 - x0) * k, y = y0 + (y1 - y0) * k; this.setDot(x, y); this.setDot(x + px * 0.6, y + py * 0.6); } };
+      const tx = cx + ux * 7, ty = cy + uy * 7;
+      line(cx - ux * 6, cy - uy * 6, tx, ty);
+      for (const s2 of [1, -1]) { const ca = Math.cos(2.5), sa = Math.sin(2.5) * s2; line(tx, ty, tx + (ux * ca - uy * sa) * 5.5, ty + (ux * sa + uy * ca) * 5.5); }
+      const near = Math.max(1, Math.min(5, 6 - Math.ceil((this.arrowDist || 30) / 8))), blinkOn = Math.floor(t * 4) % 2 === 0;
+      for (let k = 0; k < 5; k++) if (k < near - 1 || (k === near - 1 && blinkOn)) this.setDot(CX - 4 + k * 2, 21);
       return;
     }
     if (mood === 'sonar') {
@@ -14397,6 +14462,7 @@ const Pip = {
   // white dots normally; green for the battery, violet for the blacklight shades, a sick red when hacked
   moodColor(mood) {
     if (mood === 'battery') return 'rgb(120,255,120)';
+    if (mood === 'arrow') return 'rgb(150,255,205)';
     if (mood === 'uv') return 'rgb(196,120,255)';
     if (mood === 'hacked') return gameRng() < 0.5 ? 'rgb(255,70,70)' : 'rgb(140,30,30)';
     if (mood === 'love') return 'rgb(255,120,170)';
@@ -16738,6 +16804,56 @@ const SCULPTS = {
     }
     return SDF.mesh(n, [-0.16, -0.01, -0.2], [0.17, 0.54, 0.14], 72);
   },
+  // an old Bakelite wall telephone (front = -z, its back flat against the wall at +z): a rounded body with a
+  // domed face on a thin back plate, two brass ringer bells on top with the striker between them, a chrome
+  // finger wheel with ten holes and a finger stop over a cream number ring, the switch hook on the +x side where
+  // the handset hangs, and the cord's grommet at the bottom. The body takes the per-draw paint (oxblood red).
+  phone_body: () => {
+    const P = -1, X = Math.PI / 2, S = MAT.steel, C = MAT.porcelain, B = MAT.copper, K = MAT.rubber, n = [
+      { t: 'box', c: [0, 0, 0.036], h: [0.098, 0.15, 0.008], rr: 0.012, m: P },
+      { t: 'box', c: [0, -0.005, 0.004], h: [0.084, 0.128, 0.036], rr: 0.03, m: P, k: 0.012 },
+      { t: 'ell', c: [0, -0.02, -0.02], r: [0.078, 0.112, 0.034], m: P, k: 0.02 },
+      // the number ring (cream) sunk into the face, the chrome finger wheel over it with ten holes round
+      // two-thirds of it, the dark hub with its paper card, and the finger stop at four o'clock
+      { t: 'cyl', c: [0, -0.04, -0.05], r: 0.056, h: 0.006, rot: [0, X, 0], op: 's', k: 0.003, sm: C },
+      { t: 'cyl', c: [0, -0.04, -0.048], r: 0.054, h: 0.004, rot: [0, X, 0], m: C },
+      { t: 'cyl', c: [0, -0.04, -0.054], r: 0.05, h: 0.0035, rr: 0.002, rot: [0, X, 0], m: S }
+    ];
+    for (let i = 0; i < 10; i++) { const a = -2.2 + i * 0.5, r = 0.034; n.push({ t: 'cyl', c: [Math.cos(a) * r, -0.04 + Math.sin(a) * r, -0.056], r: 0.0085, h: 0.006, rot: [0, X, 0], op: 's', k: 0.001, sm: C }); }
+    n.push({ t: 'cyl', c: [0, -0.04, -0.058], r: 0.019, h: 0.003, rot: [0, X, 0], m: C });
+    n.push({ t: 'tor', c: [0, -0.04, -0.058], R: 0.019, r: 0.0025, rot: [0, X, 0], m: S });
+    n.push({ t: 'cap', a: [0.046, -0.068, -0.056], b: [0.034, -0.08, -0.058], r: 0.003, m: S });
+    // the brass ringer bells and the striker post between them
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'ell', c: [sx * 0.042, 0.158, -0.008], r: [0.034, 0.024, 0.034], m: B, k: 0.003 });
+      n.push({ t: 'cyl', c: [sx * 0.042, 0.137, -0.008], r: 0.036, h: 0.006, op: 's', k: 0.002, sm: B });
+      n.push({ t: 'sph', c: [sx * 0.042, 0.183, -0.008], r: 0.006, m: S });
+      n.push({ t: 'cyl', c: [sx * 0.042, 0.135, -0.008], r: 0.006, h: 0.012, m: S });
+    }
+    n.push({ t: 'cap', a: [0, 0.12, -0.008], b: [0, 0.165, -0.008], r: 0.004, m: S });
+    n.push({ t: 'sph', c: [0, 0.168, -0.008], r: 0.008, m: S });
+    // the switch hook on the +x side (the handset hangs on it) and the cord grommet at the bottom
+    n.push({ t: 'box', c: [0.094, 0.088, -0.01], h: [0.016, 0.008, 0.02], rr: 0.004, m: S, k: 0.003 });
+    n.push({ t: 'box', c: [0.106, 0.097, -0.01], h: [0.005, 0.012, 0.016], rr: 0.003, m: S, k: 0.002 });
+    n.push({ t: 'cyl', c: [0.05, -0.135, -0.006], r: 0.008, h: 0.01, m: K });
+    // a little chrome name plate above the dial
+    n.push({ t: 'box', c: [0, 0.062, -0.049], h: [0.03, 0.007, 0.002], rr: 0.002, m: S });
+    return SDF.mesh(n, [-0.12, -0.16, -0.068], [0.12, 0.2, 0.05], 88);
+  },
+  // its handset: a curved handle bowed toward your face (-z) with a round earpiece on top and a mouthpiece below,
+  // each with a dark perforated cup on its face; hangs upright (y) from the switch hook
+  phone_handset: () => {
+    const P = -1, X = Math.PI / 2, K = MAT.rubber, n = [
+      { t: 'cap', a: [0, -0.07, -0.006], b: [0, 0, -0.016], r: 0.014, r2: 0.0125, m: P, k: 0.01 },
+      { t: 'cap', a: [0, 0, -0.016], b: [0, 0.07, -0.006], r: 0.0125, r2: 0.014, m: P, k: 0.01 }
+    ];
+    for (const sy of [-1, 1]) {
+      n.push({ t: 'ell', c: [0, sy * 0.092, -0.022], r: [0.028, 0.026, 0.022], m: P, k: 0.012 });
+      n.push({ t: 'cyl', c: [0, sy * 0.092, -0.045], r: 0.019, h: 0.006, rot: [0, X, 0], op: 's', k: 0.003, sm: K });
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.009, sy * 0.092 + Math.sin(a) * 0.009, -0.039], r: 0.0022, op: 's', sm: K }); }
+    }
+    return SDF.mesh(n, [-0.036, -0.13, -0.05], [0.036, 0.13, 0.008], 72);
+  },
   vhs_tape: () => {
     const G = -1, n = [
       { t: 'box', c: [0, 0.0125, 0], h: [0.095, 0.0125, 0.052], rr: 0.002, m: G, n: [0.0003, 90] },
@@ -18234,6 +18350,10 @@ const _en = { l: V3.create(), o: V3.create(), a: V3.create(), b: V3.create(), c:
 //   BLACKLIGHT [B] switches PIP's lamp to ultraviolet: it reveals messages painted in invisible ink.
 // =====================================================================================
 const SWAP_TIME = 0.6;
+// the hand wheel: slot centres sit this far out from its middle, as a fraction of its width (62vh)
+const WHEEL_R = 0.37, WHEEL_VH = 62;
+// the FLARE: shots per load, how long the empty gauge takes to go dark, and how long it takes to grow back
+const FLARE_SHOTS = 5, FLARE_DRAIN = 0.8, FLARE_REFILL = 3.4;
 const HAND_TYPES = [
   { id: 'ROSE', mat: MAT.paintMetal, tint: [0.78, 0.09, 0.08], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
@@ -18262,12 +18382,10 @@ const HAND_TYPES = [
   { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
-// the hand pickups: only the three NEW hands are out there to be found (PRESSURE in the Reclamation Hall hoist,
-// CONDUIT in the Core Vault's closet, SPRING on the Ghost Line) - the old ones you already carry
-// the hands you still have from before (Chapter 5): the red hand, the FLARE, the LANTERN, the STITCHER, the
-// MAGNET and the ANCHOR (the BELLOWS was lost in the fight with the cat). The three NEW ones - PRESSURE, CONDUIT
-// and SPRING - are found on the way, far apart
-const STARTER_HANDS = ['ROSE', 'FLARE', 'LANTERN', 'STITCHER', 'MAGNET', 'ANCHOR'];
+// the hands you still have from the chapters before: the red hand, the CONDUIT, the BELLOWS, the SPRING, the
+// MAGNET and the FLARE. The three NEW hands - THUMPER, STITCHER and LANTERN - are found in vaults on the first
+// floors, and the ANCHOR is chained up out in the Salvage Yards
+const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
@@ -18277,14 +18395,14 @@ const PICKUP_SPOTS = [
   //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
   //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
   { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
-  { kind: 'collect', c: 12, label: 'POSIE\'S MUSIC BOX', sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
-  { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
-  // the ANCHOR, the ninth hand: chained to a scrap crate in the Salvage Yards, among the scraplings
-  // (the BELLOWS hand was lost in the Cat Nap fight) CONDUIT in the sorting hub's supply closet, sealed
-  // behind a cracked panel only a charged PRESSURE hand breaks; SPRING in the Celestial Wing's side chapel; MAGNET
-  // in the director's office of the Executive Suite
-  { kind: 'hand', type: 4, sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
-  { kind: 'hand', type: 7, sector: 12, pos: [12.4, 1.02, -338.5] },
+  { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
+  { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
+  // the ANCHOR: chained to a scrap crate in the Salvage Yards, among the scraplings
+  { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
+  // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
+  // charged PRESSURE hand breaks; Posie's music box on the bench in A BETTER PLACE, where he kept her
+  { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
+  { kind: 'collect', c: 12, label: 'POSIE\'S MUSIC BOX', sector: 12, pos: [15.1, 5.24, -369.0] },
   // Act II: your GrabPack, torn off in the drop to the station yard
   { kind: 'hand', type: 0, restore: true, sector: 6, pos: [-4.2, 0.98, -146.5] },
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
@@ -18360,6 +18478,10 @@ const Gear = {
       c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('MERRIWEATHER CO.', 256, 37);
       c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('MERRIWEATHER CO.', 256, 37);
       this.flareMark = this.canvasQuad(cv, 'flare-mark', 0, true); }
+    // the FLARE's ammo counter screen: a seven-segment digit over a round eight-slice gauge, redrawn as they change
+    this.flareCanvas = document.createElement('canvas'); this.flareCanvas.width = 148; this.flareCanvas.height = 200;
+    this._fkey = ''; this.drawFlareScreen(FLARE_SHOTS, 8, true);
+    this.flareScreen = this.canvasQuad(this.flareCanvas, 'flare-screen', 1.5, false); this.flareScreen.materials[0].rough = 0.2;
     // a strip of masking tape on top of every world VHS with its owner's name in black marker
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
@@ -18381,6 +18503,7 @@ const Gear = {
     this.blacklight = false; this.secretsFound.fill(0); this.handsLost = false;
     for (const p of this.pickups) p.taken = false;
     this.pellets.length = 0;
+    this.flareAmmo = FLARE_SHOTS; this.flareReloadT = -1;
   },
   starters() { this.owned.fill(0); for (let i = 0; i < HAND_COUNT; i++) if (STARTER_HANDS.includes(HAND_TYPES[i].id)) this.owned[i] = 1; },
   // after a checkpoint restore: what you own follows from which pickups are gone
@@ -18509,6 +18632,7 @@ const Gear = {
   // ---------- per-frame ----------
   update(dt) {
     this.updatePellets(dt);
+    this.updateFlareAmmo(dt);
     const J = Input.justPressed;
     // swap the right hand (the teal hand never swaps)
     let dir = 0;
@@ -18598,7 +18722,7 @@ const Gear = {
       for (let k = 0; k < HAND_COUNT; k++) {
         const d = document.createElement('div'); d.className = 'slot';
         const a = k / HAND_COUNT * Math.PI * 2;
-        d.style.left = (50 + Math.sin(a) * 33).toFixed(1) + '%'; d.style.top = (50 - Math.cos(a) * 33).toFixed(1) + '%';
+        d.style.left = (50 + Math.sin(a) * WHEEL_R * 100).toFixed(1) + '%'; d.style.top = (50 - Math.cos(a) * WHEEL_R * 100).toFixed(1) + '%';
         d.append(document.createElement('i'), document.createElement('span'));
         w.insertBefore(d, w.querySelector('.desc'));
       }
@@ -18656,6 +18780,7 @@ const Gear = {
       sfx('pickup'); Pip.react('stars', 2);
       const all = this.pickups.filter(q => q.kind === 'collect'), got = all.filter(q => q.taken).length;
       GrabPack.showHint('COLLECTIBLE: ' + p.label + '  (' + got + ' of ' + all.length + ')');
+      if (p.c === 12) { Dialogue.say('MARIGOLD', '(very quietly) My music box. Oliver used to wind it for me every night, before... before all of it.'); Dialogue.say('MARIGOLD', 'He kept it. All this time, up here, he kept it wound.'); }
       return;
     }
     sfx('pickup');
@@ -18678,6 +18803,76 @@ const Gear = {
       GrabPack.showHint('NEW HAND: ' + HAND_TYPES[p.type].id + ' - ' + HAND_TYPES[p.type].desc + '  (tap [X] to swap, hold for the hand wheel)');
     }
     Pip.react('stars', 2.5);
+  },
+
+  // ---------- FLARE: five shots, then the counter empties and recharges ----------
+  // Each shot takes one off the green counter (5, 4, 3, 2, 1, 0). At 0 the round gauge loses its slices one by
+  // one, then grows them back slice by slice while the counter climbs 0, 1, 2, 3, 4, 5 - only then can it fire.
+  flareReady() { return this.flareAmmo > 0 && this.flareReloadT < 0; },
+  flareSpent() {
+    this.flareAmmo = Math.max(0, this.flareAmmo - 1);
+    if (this.flareAmmo === 0) this.flareReloadT = 0;
+  },
+  // what the screen shows right now: the digit, how many of the 8 slices are lit, and whether it is ready
+  flareDisplay() {
+    const t = this.flareReloadT;
+    if (t < 0) return { n: this.flareAmmo, lit: 8, ready: this.flareAmmo > 0, blink: -1 };
+    if (t < FLARE_DRAIN) return { n: 0, lit: 8 - Math.min(8, Math.floor(t / FLARE_DRAIN * 9)), ready: false, blink: -1 };
+    const k = Math.min(1, (t - FLARE_DRAIN) / FLARE_REFILL), lit = Math.min(8, Math.floor(k * 8 + 0.0001));
+    return { n: Math.min(FLARE_SHOTS, Math.floor(k * FLARE_SHOTS + 0.0001)), lit, ready: false, blink: lit < 8 ? lit : -1 };
+  },
+  updateFlareAmmo(dt) {
+    if (this.flareReloadT < 0) return;
+    const was = this.flareDisplay();
+    this.flareReloadT += dt;
+    const now = this.flareDisplay();
+    const at = GrabPack.muzzle ? GrabPack.muzzle[1] : Player.body.pos;
+    if (this.flareReloadT >= FLARE_DRAIN + FLARE_REFILL) { this.flareReloadT = -1; this.flareAmmo = FLARE_SHOTS; sfx('click', at); sfx('relay', at); return; }
+    // a soft tick as each slice grows back and each number comes up
+    if (now.n !== was.n || (now.lit > was.lit && this.flareReloadT > FLARE_DRAIN)) sfx('click', at);
+  },
+  drawFlareScreen(n, lit, ready, blink) {
+    const bl = blink >= 0 && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 6) & 1) ? blink : -1;
+    const key = n + '/' + lit + '/' + (ready ? 1 : 0) + '/' + bl;
+    if (key === this._fkey) return;
+    this._fkey = key;
+    const cv = this.flareCanvas, c = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const on = ready ? 'rgb(96,255,120)' : 'rgb(70,220,96)', ghost = 'rgba(70,200,90,0.09)';
+    c.fillStyle = 'rgb(4,14,7)'; c.fillRect(0, 0, W, H);
+    // faint scan lines
+    c.fillStyle = 'rgba(80,255,110,0.035)'; for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
+    // the seven-segment digit: unlit segments stay faintly visible like a real LCD
+    const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg' }[n] || '';
+    const dx = W / 2, top = 14, dw = 50, dh = 84, t = 11, half = dh / 2;
+    const segs = { a: [dx - dw / 2 + t / 2, top, dw - t, t], g: [dx - dw / 2 + t / 2, top + half - t / 2, dw - t, t], d: [dx - dw / 2 + t / 2, top + dh - t, dw - t, t],
+      f: [dx - dw / 2, top + t / 2, t, half - t / 2], b: [dx + dw / 2 - t, top + t / 2, t, half - t / 2],
+      e: [dx - dw / 2, top + half, t, half - t / 2], c: [dx + dw / 2 - t, top + half, t, half - t / 2] };
+    const seg = (r, lit) => {
+      const [x, y, w, h] = r, cut = Math.min(w, h) / 2;
+      c.beginPath();
+      if (w > h) { c.moveTo(x, y + h / 2); c.lineTo(x + cut, y); c.lineTo(x + w - cut, y); c.lineTo(x + w, y + h / 2); c.lineTo(x + w - cut, y + h); c.lineTo(x + cut, y + h); }
+      else { c.moveTo(x + w / 2, y); c.lineTo(x + w, y + cut); c.lineTo(x + w, y + h - cut); c.lineTo(x + w / 2, y + h); c.lineTo(x, y + h - cut); c.lineTo(x, y + cut); }
+      c.closePath(); c.fillStyle = lit ? on : ghost; c.shadowColor = lit ? 'rgba(90,255,120,0.9)' : 'transparent'; c.shadowBlur = lit ? 8 : 0; c.fill();
+    };
+    for (const k of 'abcdefg') seg(segs[k], SEG.includes(k));
+    c.shadowBlur = 0;
+    // the round gauge: eight pie slices with dark spokes between them, inside a thin ring
+    const cx = W / 2, cy = 148, R = 40, a0 = -Math.PI / 2;
+    c.lineWidth = 3; c.strokeStyle = 'rgba(80,230,100,0.55)'; c.beginPath(); c.arc(cx, cy, R + 4, 0, Math.PI * 2); c.stroke();
+    for (let i = 0; i < 8; i++) {
+      const lt = i < lit || i === bl;
+      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, a0 + i * Math.PI / 4, a0 + (i + 1) * Math.PI / 4); c.closePath();
+      c.fillStyle = lt ? (i === bl ? 'rgba(96,255,120,0.55)' : on) : ghost;
+      c.shadowColor = lt ? 'rgba(90,255,120,0.8)' : 'transparent'; c.shadowBlur = lt ? 6 : 0; c.fill();
+    }
+    c.shadowBlur = 0; c.strokeStyle = 'rgb(4,14,7)'; c.lineWidth = 4;
+    for (let i = 0; i < 4; i++) { const a = a0 + i * Math.PI / 4; c.beginPath(); c.moveTo(cx - Math.cos(a) * (R + 1), cy - Math.sin(a) * (R + 1)); c.lineTo(cx + Math.cos(a) * (R + 1), cy + Math.sin(a) * (R + 1)); c.stroke(); }
+    c.fillStyle = 'rgb(4,14,7)'; c.beginPath(); c.arc(cx, cy, 5, 0, Math.PI * 2); c.fill();
+    if (this.flareScreen) {
+      const gl = Renderer.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.flareScreen.materials[0].tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    }
   },
 
   // ---------- FLARE: burning pellets ----------
@@ -18812,6 +19007,7 @@ const Gear = {
   // it drinks in whatever it touches: a live node (SHOCK - the only thing a charge socket takes), a burner (FIRE)
   // or a coolant tank (ICE), and holds it for 20 seconds
   element: null, conduitCanvas: null, conduitAsset: null, flareMark: null,
+  flareAmmo: 5, flareReloadT: -1, flareCanvas: null, flareScreen: null, _fkey: '',
   absorb(el, pos) {
     this.element = el; this.charge = 20;
     const c = CONDUIT_COL[el];
@@ -20761,7 +20957,8 @@ const Lovey = {
     const b = Player.body.pos;
     if (Math.hypot(b[0] - LOVEY_HIDE[0], b[2] - LOVEY_HIDE[1]) < 4.2) this.discover();
   },
-  carrying() { return this.active && !(typeof Act3 !== 'undefined' && Act3.posieDown()); },
+  // Posie rides on her shoulder - unless she is down walking, or the Epxirtype has her (or is dropping her)
+  carrying() { return this.active && !(typeof Act3 !== 'undefined' && (Act3.posieDown() || Act3.posieTaken || Act3.den)); },
   // where Posie sits: on her shoulder
   seat(out) {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw), bob = Math.abs(Math.sin(this.phase)) * 0.04 * this.walk;
@@ -21058,6 +21255,17 @@ const A3_POSES = [
   { pos: [13, 0, -332.4], yaw: 0 }, { pos: [0, 0.8, -381.8], yaw: 0 }, { pos: [3, 0.95, -429.6], yaw: 0 },
   { pos: [0, 0, -475.8], yaw: 0 }, { pos: [0, 0, -517.8], yaw: 0 }, { pos: [0, 0, -567.8], yaw: 0 }, { pos: [0, 0, -567.8], yaw: 0 }
 ];
+// A BETTER PLACE: where the Epxirtype stands in his old loft workshop holding Posie up by her head, and the live
+// junction box on the east wall behind him that your hand closes the circuit through
+const DEN = { x: 12.6, y: 4.3, z: -366.3, yaw: Math.PI, box: [15.84, 5.4, -364.4] };
+// Posie, calling down from the loft while you work the chapel below
+const POSIE_DEN_CALLS = [
+  '(faint, from somewhere up in the loft) Rich? Rich! I am up here - he brought me up to his old workshop!',
+  '(from the loft, her voice cracking) He keeps tidying around me. Smoothing my cloak. He calls it a better place. Rich, PLEASE.',
+  '(from the loft, whispering as loud as she dares) There are stairs on the east wall. Quiet on them. He hears everything.',
+  '(from the loft) He is singing to me. It is the shift whistle, Rich. He is singing me the shift whistle.'
+];
+const A3_OBJECTIVE_POSIE = 'CELESTIAL WING. The Epxirtype has Posie. She is calling from the choir loft - his old workshop, A BETTER PLACE. Get up there (stairs on the east wall, or the spring pad) and get her back.';
 const A3_COL = { gold: '#f0a030', rose: '#c8285a', teal: '#1aa59a', beam: '#ffb347', gas: '#d0406e', arc: '#5ad0ff', laser: '#18d6c0', core: '#ff3c6e', fire: '#ff7a28' };
 
 const Act3 = {
@@ -21360,6 +21568,8 @@ const Act3 = {
     if (Game.scene && Game.scene.atmos) { Game.scene.atmos = null; Game.scene.fogDensity = LIGHTING.fogDensity; }
     this.heart = { clamps: 0, mode: 'WAIT', t: 0, hits: [false, false], hp: 6, loveyHit: false }; this.gibs = null; this.crawlers = null;
     if (this.seraph) { this.seraph.hold = 0; this.seraph.dive = 0; this.seraph.see = 0; }
+    // the Epxirtype snatches Posie as it escapes the Core Vault; she is his until you free her in A BETTER PLACE
+    this.posieTaken = Game.stage === 10; this.den = null; this.denDone = false; this.posieCallT = 18; this.posieCall = 0; this.scene = null;
     this.swarm = 0; this.biteT = 0; this.posie = null; this.posieDone = false; this.posieSaid = false; this.morselRebel = false; for (const c of this.cherubs) { c.down = 0; if (c.perch) V3.copy(c.pos, c.perch); else c.pos[1] = 10.2; c.dead = false; }
     if (this.seraph) { this.seraph.weak = false; this.seraph.broken = false; if (this.seraph.light) this.seraph.light.base = 9; }
     for (const c of this.choirs) { V3.copy(c.pos, c.home); c.stun = 0; c.lunge = 0; }
@@ -21390,14 +21600,29 @@ const Act3 = {
   },
 
   // ---------------------------------------------------------------- betrayal (Core Vault end)
+  // Harlan opens the cradle. The camera rushes up to his face on the nearest vault screen while he thanks you;
+  // a heavy switch thunks and he lets it out. CUT to the cradle: the Epxirtype cracks free, drops, and scuttles
+  // for the far door - snatching Posie off Lovey's shoulder on the way past. CUT back to Harlan, smiling.
   betray() {
-    this.betrayal = 0;
+    this.betrayal = 0; this.scene = 'betray'; this.posieTaken = false;
     Dialogue.clear();
+    const S = this.vaultScreen();
+    this.harlanShot = S;
+    Cine.rush(S.eye, S.look, 0.7); Cine.shake = 0.4;
+    sfx('tapeGlitch'); sfx('usherGlitch');
     Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
-    Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it. I am opening it.');
-    Dialogue.say('MARIGOLD', 'Harlan - NO! You were the one who locked him away in the first place!');
-    Dialogue.say('USHER', 'And now I need it upstairs. Follow it, if you like. The wings have been waiting for visitors.');
-    Dialogue.say('THIMBLE', 'The cradle\'s cracking - it\'s getting OUT! Through the far door - after it!');
+    Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it.');
+    Dialogue.say('USHER', '(he reaches for something just off the screen) Release.');
+  },
+  // the vault screen nearest you, and where the camera sits to look Harlan in the eye
+  vaultScreen() {
+    const e = Player.eyePos;
+    let best = null, bd = 1e9;
+    for (const [x, y, z, yaw] of [[-15.75, 6.2, -311, -Math.PI / 2], [15.75, 6.2, -311, Math.PI / 2], [0, 4.6, -292.35, 0]]) {
+      const d = Math.hypot(x - e[0], z - e[2]); if (d < bd) { bd = d; best = [x, y, z, yaw]; }
+    }
+    const [x, y, z, yaw] = best, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    return { eye: V3.create(x + fx * 3.3, y - 0.15, z + fz * 3.3), look: V3.create(x, y, z) };
   },
   // ---------------------------------------------------------------- actions
   action(id) {
@@ -21503,7 +21728,7 @@ const Act3 = {
   updatePosie(dt) {
     const D = Cast.doll, Q = this.posie, b = Player.body.pos;
     if (!Q) {
-      if (Lovey.active && !this.posieDone && Streaming.current === 12 && Game.stage === 10 && this.betrayal < 0 && b[2] < -334) {
+      if (Lovey.active && !this.posieDone && !this.posieTaken && !this.denDone && Streaming.current === 12 && Game.stage === 10 && this.betrayal < 0 && b[2] < -334) {
         this.posie = { mode: 'ASK', t: 0, from: V3.create(), to: V3.create() };
         Dialogue.say('MARIGOLD', 'Lovey, put me down. Please - I can walk this one. I want to help.');
         Dialogue.say('THIMBLE', 'Easy, Posie! Those rafter dolls scream at anything that moves.');
@@ -21621,8 +21846,9 @@ const Act3 = {
     for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.t -= dt; if (gameRng() < dt * 12) Particles.burst(f.pos, 2, 'ember'); if (f.t <= 0) this.flares.splice(i, 1); }
     if (!Game.isGameplay()) return;
     const sec = Streaming.current;
-    if (sec === 12) this.updateCelestial(dt);
-    if (Lovey.active) this.updatePosie(dt);
+    if (this.den) this.updateDen(dt); else if (sec === 12) this.updateDenWatch(dt);
+    if (sec === 12 && !this.den) this.updateCelestial(dt);
+    if (Lovey.active && !this.posieTaken && !this.den) this.updatePosie(dt);
     if (sec === 13 || this.drain > 0) this.updateToybox(dt, sec === 13);
     if (sec === 14) this.updateGhost(dt);
     if (sec === 15) this.updateSuite(dt);
@@ -21639,37 +21865,250 @@ const Act3 = {
   playerMoving() { return Math.hypot(Player.body.vel[0], Player.body.vel[2]) > 0.6; },
 
   updateBetrayal(dt) {
-    this.betrayal += dt;
-    const M = Monster, b = this.betrayal;
-    if (b < 6) {
+    const b0 = this.betrayal; this.betrayal += dt;
+    const M = Monster, b = this.betrayal, at = t => b0 < t && b >= t;
+    // 0 - 6.2: on Harlan's face; at 5.0 the switch thunks and the cradle starts to crack
+    if (at(5.0)) { sfx('lever', Player.body.pos); sfx('power', Player.body.pos); Audio.boom(); Player.addTrauma(0.3); Cine.shake = 0.6; }
+    if (b < 7.4) {
       // the cradle cracks open: sparks, shaking, the creature twitching free
-      if (gameRng() < dt * 10) { V3.set(this.tmp, (gameRng() - 0.5) * 3, 1 + gameRng() * 3, -313 + (gameRng() - 0.5) * 2); Particles.burst(this.tmp, 6, 'spark'); }
+      if (b > 5 && gameRng() < dt * 14) { V3.set(this.tmp, (gameRng() - 0.5) * 3, 1 + gameRng() * 3, -313 + (gameRng() - 0.5) * 2); Particles.burst(this.tmp, 6, 'spark'); }
       Player.addTrauma(dt * 0.25);
-      M.visible = true; M.active = true; M.bossHold = true; M.airborne = true; M.pos[1] = 1.3 + Math.sin(b * 9) * 0.05; M.lean = -0.3 + Math.sin(b * 13) * 0.05;
-    } else if (b < 9.5) {
-      // SECOND DEFEAT: it drops out of the cradle broken and glitching - flickering in and out, pulsing red,
-      // jerking - and scurries off low to the far door, promising to come back mended with Posie Gel
-      M.airborne = false; M.pos[1] = 0; M.bossHold = false;
-      const tx = 13 + (gameRng() - 0.5) * 0.6, tz = -333;
-      M.pos[0] = damp(M.pos[0], tx, 1.0, dt) + (gameRng() - 0.5) * 0.12; M.pos[2] = damp(M.pos[2], tz, 0.7, dt) + (gameRng() - 0.5) * 0.12; M.speed = 7;
-      M.yaw = M.yaw + wrapAngle(Math.atan2(-(13 - M.pos[0]), -(-333 - M.pos[2])) - M.yaw) * Math.min(1, dt * 6) + (gameRng() - 0.5) * 0.3;
-      M.lean = 0.7 + Math.sin(b * 23) * 0.1; M.bodyBob = -0.45; M.jaw = Math.abs(Math.sin(b * 17));
-      M.visible = gameRng() > 0.18;   // the glitch: it flickers out of existence for a frame now and then
-      if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
-      if (b - dt < 6) {
-        sfx('overload', M.pos); Doors.setOpen('D10', true); Audio.boom(); Player.addTrauma(0.7);
-        Dialogue.say('SPOOLWRIGHT', '(glitching, scuttling low across the floor) Broken... b-broken... but not FINISHED.');
-        Dialogue.say('SPOOLWRIGHT', 'There is gel in the wings above. Posie Gel. It mends anything. It will mend ME.');
-        Dialogue.say('SPOOLWRIGHT', 'I will be back, little employee. Just... wait for me.');
-      }
-    } else {
-      M.visible = false; M.active = false; M.boss = false;
-      this.betrayal = -1;
-      Game.invulnerable = false; Game.chaseActive = false;
-      this.setStage(10);
+      M.visible = true; M.active = true; M.bossHold = true; M.airborne = true; M.pos[0] = 0; M.pos[2] = -313; M.yaw = Math.PI * 0.85;
+      M.pos[1] = 1.3 + Math.sin(b * 9) * 0.05 * (b > 5 ? 2 : 1); M.lean = -0.3 + Math.sin(b * 13) * 0.05 * (b > 5 ? 3 : 1);
+      // Lovey stands guard with Posie on her shoulder, between the cradle and the far door
+      if (Lovey.active) { V3.set(Lovey.pos, 5.6, 0, -320.5); Lovey.yaw = Math.atan2(-(0 - 5.6), -(-313 + 320.5)); Lovey.sector = 10; Lovey.mode = 'FOLLOW'; Lovey.walk = 0; }
     }
+    // 6.2: CUT to the cradle
+    if (at(6.2)) {
+      V3.set(this.tmp, -7.5, 2.5, -318.5);
+      Cine.follow(this.tmp, () => { V3.set(this.tmp2, M.pos[0], 2.3, M.pos[2]); return this.tmp2; });
+      sfx('overload', M.pos); Player.addTrauma(0.5);
+    }
+    if (b >= 7.4 && b < 12) {
+      // it drops out of the cradle broken and glitching - flickering, pulsing red, jerking - and scuttles low,
+      // first at Lovey (it rips Posie off her shoulder) and then for the far door
+      if (at(7.4)) { Doors.setOpen('D10', true); Audio.boom(); sfx('bossDown', M.pos); Particles.burst(M.pos, 30, 'spark'); }
+      M.airborne = false; M.pos[1] = 0; M.bossHold = false;
+      const snatched = this.posieTaken, tx = snatched ? 13 : 5.2, tz = snatched ? -333 : -319.2;
+      const dx = tx - M.pos[0], dz = tz - M.pos[2], d = Math.hypot(dx, dz) || 1, v = 7.5 * dt;
+      if (d > 0.2) { M.pos[0] += dx / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; M.pos[2] += dz / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; }
+      M.speed = 7; M.yaw = M.yaw + wrapAngle(Math.atan2(-dx, -dz) - M.yaw) * Math.min(1, dt * 8);
+      M.lean = 0.7 + Math.sin(b * 23) * 0.1; M.bodyBob = -0.45; M.jaw = Math.abs(Math.sin(b * 17));
+      M.visible = gameRng() > 0.12;
+      if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
+      if (!snatched && d < 1.4) {
+        // the snatch: its claw closes round Posie's head and lifts her off Lovey's shoulder
+        this.posieTaken = true; M.cardHold = true; sfx('handHit', M.pos); Player.addTrauma(0.4);
+        if (Lovey.active) { Lovey.swingT = 0.6; Lovey.hurtT = 0.8; }
+        Dialogue.clear();
+        Dialogue.say('MARIGOLD', '(screaming as she is torn away) LOVEY! RICH - HELP ME!');
+        Dialogue.say('SPOOLWRIGHT', '(glitching, scuttling low, her hanging from his fist) Broken... b-broken... but not FINISHED. And not ALONE.');
+        Dialogue.say('SPOOLWRIGHT', 'There is gel in the wings above. And a better place for this one. Come and see it, little employee.');
+      }
+    }
+    // 12: CUT back to Harlan's screen
+    if (at(12)) {
+      M.visible = false; M.active = false; M.boss = false; M.cardHold = false;
+      if (!this.posieTaken) this.posieTaken = true;
+      const S = this.harlanShot || this.vaultScreen();
+      Cine.cut(S.eye, S.look); sfx('usherGlitch');
+      Dialogue.say('USHER', 'Run along, then. He has the doll - think of her as an incentive. The wings upstairs have been waiting for visitors.');
+    }
+    if (b >= 12) M.visible = false;
+    // 18.5: back to you
+    if (at(18.5)) {
+      Cine.release(0.8);
+      Dialogue.say('THIMBLE', 'He took Posie! He TOOK her! Through the far door - after him, Bud, now!');
+      if (Lovey.active) Lovey.patT = 1;
+    }
+    if (b >= 19.5) this.endBetrayal();
+  },
+  endBetrayal() {
+    const M = Monster;
+    M.visible = false; M.active = false; M.boss = false; M.cardHold = false; M.bossHold = false; M.airborne = false;
+    this.betrayal = -1; this.scene = null; this.posieTaken = true;
+    if (Cine.holding()) Cine.release(0.5);
+    Doors.setOpen('D10', true);
+    Game.invulnerable = false; Game.chaseActive = false;
+    this.setStage(10);
+    UI.setObjective(A3_OBJECTIVE_POSIE);
+  },
+  // the skip button during a scene: jump to its end state
+  skipScene() {
+    Dialogue.clear();
+    if (this.scene === 'betray') this.endBetrayal();
+    else if (this.scene === 'den') this.endDen();
   },
 
+  // ---------------------------------------------------------------- A BETTER PLACE
+  // the Epxirtype's old workshop up in the choir loft, made over into a nursery for the one toy he means to keep:
+  // he stands in it holding Posie up by her head. A live line from the workshop lamp arcs into him - the shock
+  // locks his whole arm, the claw springs open and he drops her by accident - and he flees off the loft.
+  updateDenWatch(dt) {
+    if (!this.posieTaken || this.denDone || this.den || Game.stage !== 10) return;
+    const b = Player.body.pos;
+    // Posie calling down from the loft while you work the chapel
+    this.posieCallT -= dt;
+    if (this.posieCallT <= 0 && !Dialogue.busy() && this.posieCall < POSIE_DEN_CALLS.length) { Dialogue.say('MARIGOLD', POSIE_DEN_CALLS[this.posieCall++]); this.posieCallT = 26; }
+    // up in the loft and close to the workshop: the scene
+    if (b[1] > 3.6 && b[0] > 10.2 && b[2] < -350.5 && b[2] > -372) this.beginDen();
+  },
+  beginDen() {
+    const M = Monster, D = DEN;
+    this.den = { t: 0 }; this.scene = 'den';
+    Dialogue.clear();
+    UI.showAreaTitle && UI.showAreaTitle('A BETTER PLACE');
+    M.active = true; M.visible = true; M.boss = false; M.bossHold = true; M.airborne = false; M.cardHold = true;
+    V3.set(M.pos, D.x, D.y, D.z); M.yaw = D.yaw; M.lean = 0.1; M.jaw = 0; M.stunTimer = 0;
+    M.sector = 12;
+    Game.invulnerable = true;
+    // look past him from where you came up, then closer
+    V3.set(this.tmp, Player.eyePos[0], Player.eyePos[1], Player.eyePos[2]);
+    V3.set(this.tmp2, D.x, D.y + 2.4, D.z);
+    Cine.rush(this.tmp, this.tmp2, 0.6);
+    sfx('cherubFlee', M.pos); Audio.boom && Audio.boom();
+    Dialogue.say('SPOOLWRIGHT', '(in Posie\'s own voice, sweet and small) Rich? Rich, is that you? ...(then his own) Welcome. Welcome to a better place.');
+    Dialogue.say('SPOOLWRIGHT', 'No shifts. No whistles. No Harlan. No one ever leaves a better place. She will be the first to stay. Forever.');
+    Dialogue.say('MARIGOLD', '(dangling from his fist, kicking) Rich - the lamp line! The live wire behind the lamp - USE IT!');
+  },
+  updateDen(dt) {
+    const Q = this.den, M = Monster, D = DEN, t0 = Q.t; Q.t += dt; const t = Q.t, at = k => t0 < k && t >= k;
+    if (at(1.2)) { V3.set(this.tmp, D.x - 2.6, D.y + 1.9, D.z + 3.4); V3.set(this.tmp2, D.x, D.y + 2.2, D.z); Cine.rush(this.tmp, this.tmp2, 1.4); }
+    // he sways, holding her up to the light; the jaw works with his words
+    if (t < 12.5) { M.pos[0] = D.x; M.pos[2] = D.z; M.pos[1] = D.y; M.yaw = D.yaw; M.lean = 0.1 + Math.sin(t * 1.3) * 0.04; M.jaw = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? Math.abs(Math.sin(t * 9)) * 0.6 : 0.1; }
+    // 10.6: a side shot - him, Posie, and the live junction box on the wall behind his shoulder
+    if (at(10.6)) { V3.set(this.tmp, 10.5, 6.2, -360.6); V3.set(this.tmp2, 14.2, 5.9, -365.4); Cine.rush(this.tmp, this.tmp2, 0.9); }
+    // 11.3: your blue hand shoots past the camera into the box; 11.75 it slams home and the box sparks
+    if (at(11.3)) { Q.hand = 0; V3.set(Q.from = Q.from || V3.create(), Player.eyePos[0] + 0.3, Player.eyePos[1] - 0.4, Player.eyePos[2]); sfx('handFire', Q.from); }
+    if (Q.hand !== undefined && Q.hand < 1) Q.hand = Math.min(1, Q.hand + dt / 0.45);
+    if (at(11.75)) { V3.set(this.tmp, DEN.box[0], DEN.box[1], DEN.box[2]); sfx('handHit', this.tmp); sfx('power', this.tmp); Particles.burst(this.tmp, 24, 'spark'); Lights.pulse(this.tmp, 0.5, 0.8, 1.0, 8, 4, 0.4, 0); }
+    // 12.5: the circuit - the current leaps from the box, down the lamp line and into his raised steel hand
+    if (at(12.5)) {
+      sfx('overload', M.pos); sfx('handHit', M.pos); Audio.boom && Audio.boom();
+      const P = Renderer.post; P.flash = 1; P.flashTint[0] = 0.5; P.flashTint[1] = 0.8; P.flashTint[2] = 1;
+      Lights.pulse(M.head, 0.5, 0.8, 1.0, 14, 7, 1.4, 0); Cine.shake = 1;
+      Dialogue.clear();
+      Dialogue.say('SPOOLWRIGHT', '(convulsing, every joint locked) GHH- GAAAHH! My HAND - no - the DOLL - !');
+    }
+    if (t >= 12.5 && t < 14.6) {
+      // the shock: arcs from the lamp to him, his whole body locked and jerking
+      M.lean = Math.sin(t * 61) * 0.25; M.jaw = 1; M.pos[0] = D.x + (gameRng() - 0.5) * 0.06;
+      if (gameRng() < dt * 30) { V3.set(this.tmp, D.x + (gameRng() - 0.5) * 1.2, D.y + 1 + gameRng() * 2.4, D.z + (gameRng() - 0.5) * 1.2); Particles.burst(this.tmp, 5, 'spark'); }
+      if (gameRng() < dt * 10) Lights.pulse(M.head, 0.5, 0.8, 1.0, 6, 5, 0.15, 0);
+    }
+    // 13.1: the claw springs open and she falls
+    if (at(13.1)) {
+      M.cardHold = false; this.posieTaken = false;
+      const Dl = Cast.doll; V3.set(Dl.pos, D.x + 0.35, D.y + 1.4, D.z + 1.0); Dl.yaw = D.yaw; Dl.sector = 12; Dl.vy = 0;
+      this.posieFall = 1; sfx('cherubFlee', Dl.pos);
+    }
+    if (this.posieFall) {
+      const Dl = Cast.doll; Dl.vy -= 12 * dt; Dl.pos[1] += Dl.vy * dt;
+      if (Dl.pos[1] <= D.y) { Dl.pos[1] = D.y; this.posieFall = 0; sfx('land', Dl.pos); Particles.burst(Dl.pos, 8, 'debris'); }
+    }
+    // 14.6: he flees - over the loft rail and down into the dark
+    if (t >= 14.6 && t < 17.2) {
+      if (at(14.6)) { Dialogue.say('SPOOLWRIGHT', '(backing off, smoking, hissing) This was MY place. MINE. You ruin everything you touch, employee!'); sfx('cherubFlee', M.pos); }
+      const k = (t - 14.6) / 2.6, tx = 9.0, tz = -359;
+      M.pos[0] = lerp(D.x, tx, Math.min(1, k * 1.4)); M.pos[2] = lerp(D.z, tz, Math.min(1, k * 1.4));
+      M.pos[1] = D.y + (k > 0.7 ? -(k - 0.7) * 14 : Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.6);
+      M.yaw = Math.atan2(-(tx - D.x), -(tz - D.z)); M.lean = 0.8; M.bodyBob = -0.45; M.jaw = 1;
+      if (k > 0.95) M.visible = false;
+    }
+    if (at(17.2)) {
+      M.visible = false; M.active = false; M.bossHold = false;
+      Cine.release(0.8);
+      Dialogue.say('MARIGOLD', '(scrambling up, shaking) You came. You actually came for me.');
+      Dialogue.say('MARIGOLD', 'He kept calling it a better place. Look at it, Rich. It is a cage with a ribbon on it.');
+      Dialogue.say('THIMBLE', 'Sparks and all, Bud - nice shot! C\'mon, kid. Let\'s get you back to Lovey and get OUT of this birdhouse.');
+    }
+    if (t >= 18.2) this.endDen();
+  },
+  endDen() {
+    const M = Monster, D = DEN;
+    M.visible = false; M.active = false; M.bossHold = false; M.cardHold = false; M.boss = false;
+    this.den = null; this.denDone = true; this.scene = null; this.posieTaken = false; this.posieFall = 0;
+    if (Cine.holding()) Cine.release(0.5);
+    Game.invulnerable = false;
+    const Dl = Cast.doll; if (Dl.pos[1] > D.y + 0.05 || Dl.sector !== 12) { V3.set(Dl.pos, D.x + 0.35, D.y, D.z + 1.0); Dl.sector = 12; }
+    // she walks with you (and fights) until you leave the chapel, then Lovey lifts her back up
+    if (Lovey.active) { this.posie = { mode: 'DOWN', t: 0, from: V3.create(), to: V3.create() }; this.posieDone = false; }
+    UI.setObjective(this.objective(10));
+  },
+  // A BETTER PLACE: the workshop made over into a nursery - a painted sign, a barred cot with a ribbon on it,
+  // candles on the bench, crayon drawings pinned up - and the live junction box with its line to the lamp.
+  // During the scene: your hand's cable to the box and the arc that jumps from it into the Epxirtype.
+  submitDen(t) {
+    const R = RenderQueue, D = DEN, B = D.box, a = _a3.n1, b = _a3.n2;
+    // the junction box: a grey steel case with a hazard band and a red pilot lamp, its line running to the lamp
+    R.trs('box', MAT.steel, B[0], B[1], B[2], 0, 0, 0, 0.12, 0.5, 0.42);
+    R.trs('box', MAT.hazard, B[0] - 0.065, B[1] + 0.17, B[2], 0, 0, 0, 0.02, 0.06, 0.4);
+    const pl = R.trs('sphereLow', MAT.screen, B[0] - 0.07, B[1] - 0.15, B[2] + 0.13, 0, 0, 0, 0.025, 0.025, 0.025);
+    if (pl) { pl.emis[0] = 3; pl.emis[1] = 0.2; pl.emis[2] = 0.1; }
+    V3.set(a, B[0] - 0.05, B[1] + 0.25, B[2]); V3.set(b, 15.84, 6.9, -366.2); R.seg('cyl', MAT.rubber, a, b, 0.018);
+    V3.set(a, 14.0, 6.9, -368); R.seg('cyl', MAT.rubber, b, a, 0.018);
+    V3.set(b, 14.0, 6.55, -368); R.seg('cyl', MAT.rubber, a, b, 0.012);
+    if (Game.stage < 10) return;
+    // the sign: a board on two posts behind him, A BETTER PLACE painted in a careful, childish hand
+    if (!this.denSign && typeof Gear !== 'undefined' && Gear.canvasQuad) this.denSign = Gear.canvasQuad(this.denSignCanvas(), 'den-sign', 0.15, false);
+    for (const x of [11.75, 13.45]) R.trs('box', MAT.wood, x, D.y + 1.05, -371.55, 0, 0, 0, 0.07, 2.1, 0.07);
+    R.trs('box', MAT.wood, 12.6, D.y + 2.0, -371.5, 0, 0, 0, 2.2, 0.66, 0.05);
+    if (this.denSign) { const m = this.denM || (this.denM = M4.create()); V3.set(a, 12.6, D.y + 2.0, -371.47); basisMatrix(m, a, [-1, 0, 0], [0, 1, 0], [0, 0, -1], 2.1, 0.6, 1); AssetQueue.push(this.denSign, m, false); }
+    // a barred cot with a pink ribbon tied on the rail - a cage with a ribbon on it
+    const cx = 11.0, cz = -368.6;
+    R.trs('box', MAT.wood, cx, D.y + 0.32, cz, 0, 0, 0, 0.7, 0.06, 1.1);
+    for (const [px, pz] of [[-0.33, -0.53], [0.33, -0.53], [-0.33, 0.53], [0.33, 0.53]]) R.trs('box', MAT.wood, cx + px, D.y + 0.45, cz + pz, 0, 0, 0, 0.06, 0.9, 0.06);
+    for (const y of [0.88, 0.5]) { R.trs('box', MAT.wood, cx - 0.33, D.y + y, cz, 0, 0, 0, 0.05, 0.05, 1.06); R.trs('box', MAT.wood, cx + 0.33, D.y + y, cz, 0, 0, 0, 0.05, 0.05, 1.06); R.trs('box', MAT.wood, cx, D.y + y, cz - 0.53, 0, 0, 0, 0.66, 0.05, 0.05); R.trs('box', MAT.wood, cx, D.y + y, cz + 0.53, 0, 0, 0, 0.66, 0.05, 0.05); }
+    for (let k = -4; k <= 4; k++) { R.trs('cyl', MAT.steel, cx - 0.33, D.y + 0.5, cz + k * 0.11, 0, 0, 0, 0.012, 0.38, 0.012); R.trs('cyl', MAT.steel, cx + 0.33, D.y + 0.5, cz + k * 0.11, 0, 0, 0, 0.012, 0.38, 0.012); }
+    { const mt = R.trs('box', MAT.plastic, cx, D.y + 0.39, cz, 0, 0, 0, 0.58, 0.08, 0.98); if (mt) mt.tint.set([0.85, 0.75, 0.8, 0]); }
+    { const rb = R.trs('box', MAT.plastic, cx + 0.35, D.y + 0.88, cz + 0.2, 0, 0, 0.6, 0.03, 0.16, 0.07); if (rb) rb.tint.set([1.1, 0.35, 0.55, 0]); const rc = R.trs('box', MAT.plastic, cx + 0.35, D.y + 0.88, cz + 0.2, 0, 0, -0.6, 0.03, 0.16, 0.07); if (rc) rc.tint.set([1.1, 0.35, 0.55, 0]); }
+    // candles along the front of the bench, flickering
+    for (let k = 0; k < 5; k++) {
+      const x = 13.75 + k * 0.38, z = -366.75 + (k & 1) * 0.08, h = 0.12 + (k % 3) * 0.05;
+      R.trs('cyl', MAT.paint, x, 5.2, z, 0, 0, 0, 0.025, h, 0.025);
+      const fl = 0.8 + 0.2 * Math.sin(t * (11 + k * 2.3) + k), f = R.trs('sphereLow', MAT.screen, x, 5.2 + h + 0.03, z, 0, 0, 0, 0.012, 0.03 * fl, 0.012);
+      if (f) { f.emis[0] = 3.2 * fl; f.emis[1] = 1.6 * fl; f.emis[2] = 0.3; }
+    }
+    // crayon drawings pinned up along the bench's back edge
+    for (let k = 0; k < 3; k++) { const d = R.trs('box', MAT.paint, 13.85 + k * 0.6, 5.55, -369.9, 0, 0, (k - 1) * 0.08, 0.42, 0.32, 0.01); if (d) d.tint.set([1.25, 1.2, 1.05, 0]); }
+    // the scene: your cable flying to the box, then the arc into him
+    const Q = this.den;
+    if (!Q || Q.hand === undefined || Q.t > 14.8) return;
+    V3.set(b, B[0] - 0.08, B[1], B[2]); V3.lerp(a, Q.from, b, Q.hand);
+    R.seg('cyl', MAT.rubber, Q.from, a, 0.016);
+    { const h = R.trs('sphere', MAT.plastic, a[0], a[1], a[2], 0, 0, 0, 0.09, 0.09, 0.09); if (h) h.tint.set([0.28, 0.4, 1.1, 0]); }
+    if (Q.t < 12.5) return;
+    const M = Monster, hx = M.head[0], hy = M.head[1] - 0.2, hz = M.head[2];
+    for (let br = 0; br < 3; br++) {
+      V3.set(a, B[0] - 0.08, B[1] + 0.1, B[2]); const N = 9;
+      for (let i = 1; i <= N; i++) {
+        const k = i / N, j = i === N ? 0 : 0.28 * Math.sin(k * Math.PI) * (br ? 0.7 : 1);
+        V3.set(b, lerp(B[0], hx, k) + (gameRng() - 0.5) * j, lerp(B[1], hy, k) + (gameRng() - 0.5) * j + Math.sin(k * Math.PI) * 0.4, lerp(B[2], hz, k) + (gameRng() - 0.5) * j);
+        const sg = R.seg('cyl', MAT.screen, a, b, br ? 0.006 : 0.013);
+        if (sg) { sg.emis[0] = 1.4 * (br ? 2 : 4); sg.emis[1] = 3.3 * (br ? 2 : 4); sg.emis[2] = 4 * (br ? 2 : 4); }
+        V3.copy(a, b);
+      }
+    }
+  },
+  denSignCanvas() {
+    const cv = document.createElement('canvas'); cv.width = 640; cv.height = 180; const c = cv.getContext('2d');
+    c.fillStyle = 'rgb(236,226,204)'; c.fillRect(0, 0, 640, 180);
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(120,90,60,' + (Math.random() * 0.06) + ')'; c.fillRect(Math.random() * 640, Math.random() * 180, 2 + Math.random() * 30, 1); }
+    // painted letters, a different colour each, wobbling up and down like a child did them
+    const word = 'A BETTER PLACE', cols = ['rgb(200,40,90)', 'rgb(240,160,48)', 'rgb(26,165,154)', 'rgb(110,70,170)'];
+    c.font = 'bold 92px "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif'; c.textBaseline = 'middle';
+    let x = 20 + (640 - 40 - c.measureText(word).width) / 2;
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i], w = c.measureText(ch).width;
+      c.save(); c.translate(x + w / 2, 92 + Math.sin(i * 1.7) * 7); c.rotate(Math.sin(i * 2.3) * 0.12);
+      c.fillStyle = cols[i % cols.length]; c.fillText(ch, -w / 2, 0);
+      c.restore(); x += w;
+    }
+    // drips running down from a few of the letters, and a little heart
+    c.fillStyle = 'rgba(200,40,90,0.85)'; for (const dx of [140, 330, 505]) c.fillRect(dx, 120, 5, 22 + (dx % 17));
+    c.beginPath(); c.moveTo(600, 150); c.bezierCurveTo(585, 132, 570, 150, 600, 170); c.bezierCurveTo(630, 150, 615, 132, 600, 150); c.fill();
+    return cv;
+  },
   updateCelestial(dt) {
     const S = this.seraph, b = Player.body.pos, t = Game.time;
     // the searchlight sweeps a slow figure-eight over the pews; under the loft you are in its shadow
@@ -22210,6 +22649,7 @@ const Act3 = {
     if (!this.built) return;
     const R = RenderQueue, t = Game.time;
     if (this.ending) { this.submitEnding(); return; }
+    if (vis[12]) this.submitDen(t);
     // spring pads and magnet plates
     for (const p of this.springs) if (vis[p.sector]) { const it = R.trs('cyl', MAT.copper, p.pos[0], p.pos[1], p.pos[2], 0, 0, 0, 0.6, 0.08, 0.6); for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, p.pos[0], p.pos[1] - 0.05 - k * 0.05, p.pos[2], 0, 0, 0, 0.55 - k * 0.05, 0.4, 0.55 - k * 0.05); }
     for (const p of this.magnets) if (vis[p.sector]) { R.trs('box', MAT.steel, p.pos[0], p.pos[1], p.pos[2], 0, 0, 0, 1.0, 1.0, 0.2); const r = R.trs('box', MAT.hazard, p.pos[0], p.pos[1], p.pos[2] - 0.11, 0, 0, 0, 0.7, 0.7, 0.02, false); }
@@ -22984,7 +23424,7 @@ const Admin = {
   action(a) {
     switch (a) {
       case 'unlock':
-        for (let i = 0; i < HAND_COUNT; i++) Gear.owned[i] = HAND_TYPES[i].id === 'BELLOWS' ? 0 : 1;
+        for (let i = 0; i < HAND_COUNT; i++) Gear.owned[i] = 1;
         Gear.hasMask = true; Gear.handsLost = false;
         for (const p of Gear.pickups) p.taken = true;
         for (const t of Level.tapes) t.collected = true;
@@ -23161,9 +23601,7 @@ const HandVaults = {
   // after a checkpoint load: a vault whose hand is gone (or whose levers are both down) stays open
   sync() {
     this.reset();
-    // (the LANTERN case now holds Posie's music box and the safe the needle case: collectibles 12 and 13)
-    const taken = id => id === 'LANTERN' ? Gear.pickups.some(p => p.kind === 'collect' && p.c === 12 && p.taken) : id === 'STITCHER' ? Gear.pickups.some(p => p.kind === 'collect' && p.c === 13 && p.taken)
-      : Gear.pickups.some(p => p.kind === 'hand' && !p.restore && HAND_TYPES[p.type].id === id && p.taken);
+    const taken = id => Gear.pickups.some(p => p.kind === 'hand' && !p.restore && HAND_TYPES[p.type].id === id && p.taken);
     if (taken('THUMPER') || this.levers.every(l => l.pulled)) { this.hoistDown = true; this.hoistY = HOIST.floor; for (const l of this.levers) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; } }
     if (taken('LANTERN')) { this.vitrineOpen = true; this.vitrineLift = 1; for (const L of this.lamps) L.lit = 1e9; }
     if (taken('STITCHER')) { this.safeOpen = true; this.safeDoor = 1; this.safeCol.enabled = false; for (const d of this.dials) { d.v = d.ang = SAFE.code[d.i]; d.col.enabled = false; } }
@@ -23205,8 +23643,8 @@ const HandVaults = {
       this.safeOpen = true;
       for (const q of this.dials) q.col.enabled = false;
       sfx('override', this.tmp); sfx('doorStart', this.tmp);
-      GrabPack.showHint('SAFE OPEN');
-      Dialogue.say('THIMBLE', '(whispering) One, oh, oh, six... it\'s open. His needle case - the one he sewed us up with. Grab it and don\'t you dare turn round slow.');
+      GrabPack.showHint('SAFE OPEN - the STITCHER hand');
+      Dialogue.say('THIMBLE', '(whispering) One, oh, oh, six... it\'s open. There\'s a STITCHER hand in there - needle fingers. Grab it and don\'t you dare turn round slow.');
     }
   },
 
@@ -23230,8 +23668,8 @@ const HandVaults = {
       this.vitrineOpen = true;
       V3.set(this.tmp, VITRINE.x, 1.2, VITRINE.z);
       sfx('steamBurst', this.tmp); sfx('override', this.tmp);
-      GrabPack.showHint('THE WAX SEAL MELTS - the case is open');
-      Dialogue.say('MARIGOLD', 'All three are burning... the wax is running. That is my music box. Oliver wound it for me every night. Take it - please.');
+      GrabPack.showHint('THE WAX SEAL MELTS - the LANTERN hand');
+      Dialogue.say('THIMBLE', 'All three burning... look, the wax is running! The case is open, Bud - take the LANTERN!');
       for (const q of this.lamps) q.lit = 1e9;   // once the seal is gone the lamps are left burning
     }
   },
@@ -23278,13 +23716,13 @@ const HandVaults = {
       ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a THUMPER hand in it. Brass knuckles. Hits like a dropped piano.'],
       ['THIMBLE', 'The brake\'s spring-loaded. Two levers on the back of that fence - both down at the same time, one in each hand. Hold \'em and haul.'],
       ['THIMBLE', 'Blue hand on one, red hand on the other, then pull down! I believe in you!']]);
-    if (st === 2 && !this.vitrineOpen && b[2] < -26) say('LANTERN', [
-      ['MARIGOLD', 'That case on the plinth... my music box is in there. Wax-sealed. The curators only ever opened it when all three gallery lamps were burning.'],
+    if (st === 2 && !owned('LANTERN') && b[2] < -26) say('LANTERN', [
+      ['THIMBLE', 'That case on the plinth - there\'s a LANTERN hand in it. Wax-sealed. The curators only ever opened it when all three gallery lamps were burning.'],
       ['THIMBLE', 'Three old gas lamps, and you\'ve got a hand that shoots fire. Light \'em fast, Bud - down here they don\'t burn for long.'],
       ['THIMBLE', 'One by the steam, one in the smog, one way up high. Hot hot hot!']]);
-    if (st === 3 && !this.safeOpen && Math.hypot(b[0] - 0.8, b[2] - SAFE.z) < 4.2) {
+    if (st === 3 && !owned('STITCHER') && Math.hypot(b[0] - 0.8, b[2] - SAFE.z) < 4.2) {
       say('STITCHER', [
-        ['THIMBLE', '(whispering) That safe... the floor boss kept his needle case in there. Blue hand turns a dial up, red hand turns it down. Four numbers.'],
+        ['THIMBLE', '(whispering) That safe... the STITCHER\'s in there. Blue hand turns a dial up, red hand turns it down. Four numbers.'],
         ['THIMBLE', '(whispering) And keep your eyes front, Bud. The safe faces the dark. It only moves when you look away.']]);
       if (!this.codeKnown()) say('STITCHERcode', [['THIMBLE', 'The fella who ran this floor wrote his numbers in glow-ink. Turn Starby\'s blacklight on [B] - try the gallery walls!']]);
     }
@@ -23887,15 +24325,13 @@ const Phones = {
       if (!vis[p.sector]) continue;
       const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw), q = p.pos;
       const ringing = !p.answered && p.ringT > 2.0, shake = ringing ? Math.sin(t * 60) * 0.004 : 0;
-      // the wall box, its rotary dial and the bell on top
-      R.trs('box', MAT.lining, q[0] + fx * 0.06, q[1], q[2] + fz * 0.06, p.yaw, 0, 0, 0.22, 0.34, 0.12);
-      R.trs('cyl', MAT.porcelain, q[0] + fx * 0.12, q[1] - 0.04, q[2] + fz * 0.12, p.yaw, Math.PI / 2, 0, 0.06, 0.012, 0.06);
-      R.trs('cyl', MAT.rubber, q[0] + fx * 0.125, q[1] - 0.04, q[2] + fz * 0.125, p.yaw, Math.PI / 2, 0, 0.022, 0.012, 0.022);
-      R.trs('sphereLow', MAT.copper, q[0] + fx * 0.07 + shake, q[1] + 0.2, q[2] + fz * 0.07, 0, 0, 0, 0.05, 0.04, 0.05);
-      // the receiver: on its hook, rattling while it rings; hanging down on its cord once answered
-      const hx = q[0] + rx * 0.14 + fx * 0.1, hy = q[1] + 0.06 - p.lift * 0.75, hz = q[2] + rz * 0.14 + fz * 0.1;
-      R.trs('box', MAT.rubber, hx + shake, hy, hz, p.yaw, 0, p.lift * 0.3, 0.06, 0.24, 0.07);
-      V3.set(_ph.a, q[0] + rx * 0.08 + fx * 0.08, q[1] - 0.12, q[2] + rz * 0.08 + fz * 0.08); V3.set(_ph.b, hx, hy - 0.1, hz);
+      // the sculpted wall telephone (oxblood Bakelite, brass bells, chrome dial) and its handset: on the switch
+      // hook, rattling while it rings; hanging down on its cord once answered
+      const red = it => { if (it) { it.tint[0] = 0.32; it.tint[1] = 0.05; it.tint[2] = 0.045; } };
+      if (Sculpt.ready('phone_body')) red(R.trs('phone_body', MAT.paintMetal, q[0] + fx * 0.052 + shake * 0.3, q[1], q[2] + fz * 0.052, p.yaw, 0, 0, 1.15, 1.15, 1.15));
+      const hx = q[0] + rx * 0.158 + fx * 0.05, hy = q[1] + 0.03 - p.lift * 0.75, hz = q[2] + rz * 0.158 + fz * 0.05;
+      if (Sculpt.ready('phone_handset')) red(R.trs('phone_handset', MAT.paintMetal, hx + shake, hy + (ringing ? Math.abs(shake) * 2 : 0), hz, p.yaw, 0, p.lift * 0.3, 1.15, 1.15, 1.15));
+      V3.set(_ph.a, q[0] + rx * 0.058 + fx * 0.06, q[1] - 0.158, q[2] + rz * 0.058 + fz * 0.06); V3.set(_ph.b, hx, hy - 0.14, hz);
       for (let k = 0; k < 6; k++) {
         V3.lerp(_ph.c, _ph.a, _ph.b, k / 6); V3.lerp(_ph.d, _ph.a, _ph.b, (k + 1) / 6);
         const sag = Math.sin((k + 0.5) / 6 * Math.PI) * 0.12; _ph.c[1] -= sag; _ph.d[1] -= Math.sin((k + 1.5) / 6 * Math.PI) * 0.12;
@@ -24913,6 +25349,88 @@ const Dread = {
     }
     // two pinpricks of eye, barely there
     for (const sx of [-1, 1]) { pt(sx * 0.06, 2.55, -0.16); const q = R.trs('sphereLow', MAT.screen, this.tmp2[0], this.tmp2[1], this.tmp2[2], 0, 0, 0, 0.012, 0.012, 0.012, false); if (q) { q.emis[0] = 0.9; q.emis[1] = 0.85; q.emis[2] = 0.7; } }
+  }
+};
+
+// ===== module: 40_cine.js =====
+// =====================================================================================
+// CINE: a scripted camera for in-game cutscenes. A scene sets shots - a hard cut, a fast rush from wherever
+// the view is now, or a tracking shot that keeps a moving target framed - and the camera holds the player
+// still while it runs. Releasing blends back to the player's own view.
+//   Cine.cut(eye, look)            jump straight to a shot
+//   Cine.rush(eye, look, time)     fly from the current view to a shot (eased: fast start, soft landing)
+//   Cine.track(eye, targetFn)      hold the eye still and keep turning to follow targetFn()
+//   Cine.release(time)             blend back to the player's view and hand control back
+// Game.applyCamera() mixes this in; Game.cutsceneActive() reports it so HUD prompts and screen turns wait.
+// =====================================================================================
+const Cine = {
+  on: false, w: 0, wTarget: 0, wRate: 4,
+  eye: V3.create(), yaw: 0, pitch: 0, roll: 0,
+  from: V3.create(), fromYaw: 0, fromPitch: 0,
+  to: V3.create(), toYaw: 0, toPitch: 0,
+  moveT: 0, moveDur: 0, track: null, shake: 0,
+  last: { eye: V3.create(), yaw: 0, pitch: 0 },
+  tmp: V3.create(),
+
+  aim(eye, look) {
+    const dx = look[0] - eye[0], dy = look[1] - eye[1], dz = look[2] - eye[2];
+    return [Math.atan2(-dx, -dz), Math.atan2(dy, Math.hypot(dx, dz))];
+  },
+  begin() { this.on = true; this.wTarget = 1; },
+  cut(eye, look) {
+    this.begin(); this.track = null; this.w = 1;
+    V3.copy(this.eye, eye); const [y, p] = this.aim(eye, look); this.yaw = y; this.pitch = p; this.roll = 0;
+    V3.copy(this.to, eye); this.toYaw = y; this.toPitch = p; this.moveDur = 0;
+  },
+  rush(eye, look, time) {
+    const wasOn = this.on && this.w > 0.99;
+    this.begin(); this.track = null;
+    // from the current view (the player's if no shot is up yet)
+    if (wasOn) { V3.copy(this.from, this.eye); this.fromYaw = this.yaw; this.fromPitch = this.pitch; }
+    else { V3.copy(this.from, this.last.eye); this.fromYaw = this.last.yaw; this.fromPitch = this.last.pitch; }
+    this.w = 1;
+    V3.copy(this.to, eye); const [y, p] = this.aim(eye, look); this.toYaw = y; this.toPitch = p;
+    this.moveT = 0; this.moveDur = Math.max(0.05, time);
+    V3.copy(this.eye, this.from); this.yaw = this.fromYaw; this.pitch = this.fromPitch;
+  },
+  follow(eye, targetFn) {
+    this.begin(); this.w = 1; this.moveDur = 0;
+    V3.copy(this.eye, eye); this.track = targetFn;
+    const t = targetFn(); if (t) { const [y, p] = this.aim(eye, t); this.yaw = y; this.pitch = p; }
+  },
+  release(time) { this.wTarget = 0; this.wRate = 1 / Math.max(0.05, time || 0.6); this.track = null; },
+  stop() { this.on = false; this.w = 0; this.wTarget = 0; this.track = null; },
+  // true while a scene holds the camera (the player can't move or look)
+  holding() { return this.on && this.wTarget > 0; },
+
+  update(dt) {
+    if (!this.on) return;
+    if (this.moveDur > 0 && this.moveT < this.moveDur) {
+      this.moveT = Math.min(this.moveDur, this.moveT + dt);
+      const k = this.moveT / this.moveDur, e = 1 - Math.pow(1 - k, 3);   // fast out, soft landing
+      V3.lerp(this.eye, this.from, this.to, e);
+      this.yaw = this.fromYaw + wrapAngle(this.toYaw - this.fromYaw) * e;
+      this.pitch = this.fromPitch + (this.toPitch - this.fromPitch) * e;
+    }
+    if (this.track) {
+      const t = this.track();
+      if (t) { const [y, p] = this.aim(this.eye, t), k = Math.min(1, dt * 5); this.yaw += wrapAngle(y - this.yaw) * k; this.pitch += (p - this.pitch) * k; }
+    }
+    this.shake = Math.max(0, this.shake - dt * 2);
+    if (this.wTarget > this.w) this.w = Math.min(this.wTarget, this.w + dt * 6);
+    else if (this.wTarget < this.w) { this.w = Math.max(this.wTarget, this.w - dt * this.wRate); if (this.w <= 0) this.stop(); }
+  },
+  // mix the scene camera over the player's: called from Game.applyCamera
+  mix(eye, yaw, pitch, roll, out) {
+    V3.copy(this.last.eye, eye); this.last.yaw = yaw; this.last.pitch = pitch;
+    if (!this.on || this.w <= 0) return false;
+    const w = this.w * this.w * (3 - 2 * this.w), s = this.shake;
+    V3.lerp(out.eye, eye, this.eye, w);
+    if (s > 0) { out.eye[0] += (Math.random() - 0.5) * s * 0.08; out.eye[1] += (Math.random() - 0.5) * s * 0.08; }
+    out.yaw = yaw + wrapAngle(this.yaw - yaw) * w;
+    out.pitch = pitch + (this.pitch - pitch) * w;
+    out.roll = roll * (1 - w) + this.roll * w;
+    return true;
   }
 };
 </script>

@@ -2309,6 +2309,56 @@ const SCULPTS = {
     }
     return SDF.mesh(n, [-0.16, -0.01, -0.2], [0.17, 0.54, 0.14], 72);
   },
+  // an old Bakelite wall telephone (front = -z, its back flat against the wall at +z): a rounded body with a
+  // domed face on a thin back plate, two brass ringer bells on top with the striker between them, a chrome
+  // finger wheel with ten holes and a finger stop over a cream number ring, the switch hook on the +x side where
+  // the handset hangs, and the cord's grommet at the bottom. The body takes the per-draw paint (oxblood red).
+  phone_body: () => {
+    const P = -1, X = Math.PI / 2, S = MAT.steel, C = MAT.porcelain, B = MAT.copper, K = MAT.rubber, n = [
+      { t: 'box', c: [0, 0, 0.036], h: [0.098, 0.15, 0.008], rr: 0.012, m: P },
+      { t: 'box', c: [0, -0.005, 0.004], h: [0.084, 0.128, 0.036], rr: 0.03, m: P, k: 0.012 },
+      { t: 'ell', c: [0, -0.02, -0.02], r: [0.078, 0.112, 0.034], m: P, k: 0.02 },
+      // the number ring (cream) sunk into the face, the chrome finger wheel over it with ten holes round
+      // two-thirds of it, the dark hub with its paper card, and the finger stop at four o'clock
+      { t: 'cyl', c: [0, -0.04, -0.05], r: 0.056, h: 0.006, rot: [0, X, 0], op: 's', k: 0.003, sm: C },
+      { t: 'cyl', c: [0, -0.04, -0.048], r: 0.054, h: 0.004, rot: [0, X, 0], m: C },
+      { t: 'cyl', c: [0, -0.04, -0.054], r: 0.05, h: 0.0035, rr: 0.002, rot: [0, X, 0], m: S }
+    ];
+    for (let i = 0; i < 10; i++) { const a = -2.2 + i * 0.5, r = 0.034; n.push({ t: 'cyl', c: [Math.cos(a) * r, -0.04 + Math.sin(a) * r, -0.056], r: 0.0085, h: 0.006, rot: [0, X, 0], op: 's', k: 0.001, sm: C }); }
+    n.push({ t: 'cyl', c: [0, -0.04, -0.058], r: 0.019, h: 0.003, rot: [0, X, 0], m: C });
+    n.push({ t: 'tor', c: [0, -0.04, -0.058], R: 0.019, r: 0.0025, rot: [0, X, 0], m: S });
+    n.push({ t: 'cap', a: [0.046, -0.068, -0.056], b: [0.034, -0.08, -0.058], r: 0.003, m: S });
+    // the brass ringer bells and the striker post between them
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'ell', c: [sx * 0.042, 0.158, -0.008], r: [0.034, 0.024, 0.034], m: B, k: 0.003 });
+      n.push({ t: 'cyl', c: [sx * 0.042, 0.137, -0.008], r: 0.036, h: 0.006, op: 's', k: 0.002, sm: B });
+      n.push({ t: 'sph', c: [sx * 0.042, 0.183, -0.008], r: 0.006, m: S });
+      n.push({ t: 'cyl', c: [sx * 0.042, 0.135, -0.008], r: 0.006, h: 0.012, m: S });
+    }
+    n.push({ t: 'cap', a: [0, 0.12, -0.008], b: [0, 0.165, -0.008], r: 0.004, m: S });
+    n.push({ t: 'sph', c: [0, 0.168, -0.008], r: 0.008, m: S });
+    // the switch hook on the +x side (the handset hangs on it) and the cord grommet at the bottom
+    n.push({ t: 'box', c: [0.094, 0.088, -0.01], h: [0.016, 0.008, 0.02], rr: 0.004, m: S, k: 0.003 });
+    n.push({ t: 'box', c: [0.106, 0.097, -0.01], h: [0.005, 0.012, 0.016], rr: 0.003, m: S, k: 0.002 });
+    n.push({ t: 'cyl', c: [0.05, -0.135, -0.006], r: 0.008, h: 0.01, m: K });
+    // a little chrome name plate above the dial
+    n.push({ t: 'box', c: [0, 0.062, -0.049], h: [0.03, 0.007, 0.002], rr: 0.002, m: S });
+    return SDF.mesh(n, [-0.12, -0.16, -0.068], [0.12, 0.2, 0.05], 88);
+  },
+  // its handset: a curved handle bowed toward your face (-z) with a round earpiece on top and a mouthpiece below,
+  // each with a dark perforated cup on its face; hangs upright (y) from the switch hook
+  phone_handset: () => {
+    const P = -1, X = Math.PI / 2, K = MAT.rubber, n = [
+      { t: 'cap', a: [0, -0.07, -0.006], b: [0, 0, -0.016], r: 0.014, r2: 0.0125, m: P, k: 0.01 },
+      { t: 'cap', a: [0, 0, -0.016], b: [0, 0.07, -0.006], r: 0.0125, r2: 0.014, m: P, k: 0.01 }
+    ];
+    for (const sy of [-1, 1]) {
+      n.push({ t: 'ell', c: [0, sy * 0.092, -0.022], r: [0.028, 0.026, 0.022], m: P, k: 0.012 });
+      n.push({ t: 'cyl', c: [0, sy * 0.092, -0.045], r: 0.019, h: 0.006, rot: [0, X, 0], op: 's', k: 0.003, sm: K });
+      for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.009, sy * 0.092 + Math.sin(a) * 0.009, -0.039], r: 0.0022, op: 's', sm: K }); }
+    }
+    return SDF.mesh(n, [-0.036, -0.13, -0.05], [0.036, 0.13, 0.008], 72);
+  },
   vhs_tape: () => {
     const G = -1, n = [
       { t: 'box', c: [0, 0.0125, 0], h: [0.095, 0.0125, 0.052], rr: 0.002, m: G, n: [0.0003, 90] },

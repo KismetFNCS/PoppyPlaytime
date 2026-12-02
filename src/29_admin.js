@@ -112,7 +112,7 @@ const Admin = {
   action(a) {
     switch (a) {
       case 'unlock':
-        for (let i = 0; i < HAND_COUNT; i++) Gear.owned[i] = HAND_TYPES[i].id === 'BELLOWS' ? 0 : 1;
+        for (let i = 0; i < HAND_COUNT; i++) Gear.owned[i] = 1;
         Gear.hasMask = true; Gear.handsLost = false;
         for (const p of Gear.pickups) p.taken = true;
         for (const t of Level.tapes) t.collected = true;

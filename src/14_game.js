@@ -157,8 +157,8 @@ const Game = {
     this.resetGame();
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the three NEW hands you find on the way down: by the stage after the one they are in
-    const byStage = { THUMPER: 2, CONDUIT: 9, SPRING: 11 };
+    // the three NEW hands (and the ANCHOR) you find on the way down: by the stage after the one they are in
+    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -511,7 +511,7 @@ const Game = {
       Player.yaw = Player.yaw + wrapAngle(0 - Player.yaw) * Math.min(1, dt * 2);
       Player.pitch = damp(Player.pitch, DeepWorks.toIntake > 0 ? 0 : this.stage === 0 ? 0.28 : -0.08, 2, dt);
       V3.set(Player.body.vel, 0, 0, 0);
-    } else Player.handleLook(dt);
+    } else if (!Cine.holding()) Player.handleLook(dt);
     if (broadcast) {
       // held in place
     } else if (Player.hidden) {
@@ -527,12 +527,16 @@ const Game = {
     } else if (Ambush.active) {
       // pinned in place while the Spoolwright and Thimble have words
       V3.copy(Player.body.pos, Ambush.pin); V3.set(Player.body.vel, 0, 0, 0);
+    } else if (Cine.holding()) {
+      // a scripted camera shot: you stand still while it plays
+      V3.set(Player.body.vel, 0, 0, 0); Player.sprinting = false;
     } else if (this.talkLock) {
       Player.body.vel[0] = 0; Player.body.vel[2] = 0; Player.sprinting = false;
     } else {
       Player.update(dt);
     }
     Player.updateCamera(dt, Settings.values.reduceMotion ? 0.3 : 1);
+    Cine.update(dt);
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
@@ -703,7 +707,7 @@ const Game = {
   // scripted scenes that hold the player: the opening broadcast, the ambush, the drop into the Deep Works
   // and the ride down the freight lift
   cutsceneActive() {
-    return DeepWorks.broadcastLocked() || Ambush.active || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38);
+    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38);
   },
   skipCutscene() {
     sfx('uiClick');
@@ -712,6 +716,7 @@ const Game = {
     if (DeepWorks.descent > 1.7) { DeepWorks.descent = 1.6; Dialogue.clear(); }
     if (DeepWorks.toIntake > 1.7) { DeepWorks.toIntake = 1.6; Dialogue.clear(); }
     if (typeof Chum !== 'undefined' && Chum.scene) Chum.skip();
+    if (Cine.holding()) Act3.skipScene();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -804,6 +809,9 @@ const Game = {
 
   // ---------- camera ----------
   applyCamera(eye, yaw, pitch, roll) {
+    // a cutscene shot (Cine) mixes over the player's view
+    const o = this._cineOut || (this._cineOut = { eye: V3.create(), yaw: 0, pitch: 0, roll: 0 });
+    if (state === STATE.GAMEPLAY_ACTIVE && Cine.mix(eye, yaw, pitch, roll, o)) { Renderer.setCamera(o.eye, o.yaw, o.pitch, o.roll, Settings.values.fov); return; }
     Renderer.setCamera(eye, yaw, pitch, roll, Settings.values.fov);
   },
   menuUpdate(dt) {
@@ -931,7 +939,7 @@ const Game = {
     if (overMenu && UI.menuPage === 'title') TitleScene.submit();
     if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false;
-    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden) this.submitHands();
+    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25)) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
     CableMesh.build();
     const sc = this.scene;
@@ -1410,8 +1418,11 @@ const Game = {
       const keep = Gear.cur;
       for (let k = 0; k < HAND_COUNT; k++) {
         if (!Gear.owned[k]) continue;
-        const ang = k / HAND_COUNT * Math.PI * 2, ox = Math.sin(ang) * 0.15, oy = Math.cos(ang) * 0.14 - 0.01;
-        V3.copy(_g.hp, cam.eye); V3.addScaled(_g.hp, _g.hp, fwd, 0.72); V3.addScaled(_g.hp, _g.hp, right, ox); V3.addScaled(_g.hp, _g.hp, up, oy - 0.05);
+        // right over its slot's icon space on screen: the slot centre (WHEEL_R of a WHEEL_VH-tall wheel out from
+        // the middle) lifted 2.5vh, turned into a point 0.72 m ahead through the projection
+        const ang = k / HAND_COUNT * Math.PI * 2, D = 0.72, ty = 1 / Renderer.proj[5], rN = WHEEL_R * WHEEL_VH / 50;
+        const ox = Math.sin(ang) * rN * D * ty, oy = (Math.cos(ang) * rN + 0.05) * D * ty;
+        V3.copy(_g.hp, cam.eye); V3.addScaled(_g.hp, _g.hp, fwd, D); V3.addScaled(_g.hp, _g.hp, right, ox); V3.addScaled(_g.hp, _g.hp, up, oy - 0.045);
         V3.scale(_g.hf, up, 1); V3.addScaled(_g.hf, _g.hf, right, Math.sin(this.time * 2 + k) * 0.08); V3.normalize(_g.hf, _g.hf);
         V3.scale(_g.hu, fwd, -1);
         Gear.cur = k;
@@ -1716,33 +1727,20 @@ const Game = {
         if (gun) {
           // its grip pad: dark grey rubber over the lower palm
           if (Sculpt.ready('flare_pad')) { const pq = R.push('flare_pad', MAT.rubber, shadow); if (pq) { pq.model.set(it.model); pq.tint[0] = 10; pq.tint[1] = 9.4; pq.tint[2] = 8.9; pq.tint[3] = lift; } }
-          // the counter's screen (FLARE_COUNTER, behind the thumb, turned back toward you): its centre on the
-          // sunk window, the in-screen sideways axis T and the outward normal N, all in the gun's local frame
           // the counter's screen (FLARE_COUNTER: lying on the slope behind the thumb, facing you): its local frame
           // carried into the world - T across, U up the screen, N out of it
           const FC = flareCounterFrame(), dn = 2 * FLARE_COUNTER.th - 0.0004;
           const wv = (out, l) => { V3.set(out, 0, 0, 0); V3.addScaled(out, out, r, l[0]); V3.addScaled(out, out, u, l[1]); return V3.addScaled(out, out, f, l[2]); };
           wv(_g.fT, FC.T); wv(_g.fN, FC.N); wv(_g.fU, FC.U);
-          const disp = (lt, ly, st, sy, g) => {
-            V3.set(_g.fe, FC.c[0] + FC.N[0] * dn + FC.T[0] * lt + FC.U[0] * ly, FC.c[1] + FC.N[1] * dn + FC.U[1] * ly, FC.c[2] + FC.N[2] * dn + FC.U[2] * ly);
+          // the counter's screen: the live canvas (a green seven-segment shot count over a round eight-slice
+          // gauge) laid in the sunk window, its left edge at +T as you look at it
+          if (Gear.flareScreen) {
+            const D = Gear.flareDisplay(); Gear.drawFlareScreen(D.n, D.lit, D.ready, D.blink);
+            V3.set(_g.fe, FC.c[0] + FC.N[0] * (dn - 0.0003), FC.c[1] + FC.N[1] * (dn - 0.0003), FC.c[2] + FC.N[2] * (dn - 0.0003));
             M4.transformPoint(_g.p2, it.model, _g.fe);
-            const q = R.push('box', MAT.screen, false);
-            if (q) { basisMatrix(q.model, _g.p2, _g.fN, _g.fU, _g.fT, 0.0015 * s * V[0], sy * s * V[1], st * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; }
-          };
-          const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
-          // a green seven-segment "5" (shots left) in the top of the screen and a round green ready gauge below it
-          // (the screen's "left" as you look at it is +T)
-          for (const [yy, tt, sy, st] of [[0.0105, 0, 0.0018, 0.0082], [0.00525, 0.0041, 0.0082, 0.0018], [0, 0, 0.0018, 0.0082], [-0.00525, -0.0041, 0.0082, 0.0018], [-0.0105, 0, 0.0018, 0.0082]]) disp(tt, 0.0095 + yy, st, sy, ready);
-          // the round gauge under it: a glowing green disc cut into eight slices by dark spokes, like a lime slice
-          const pulse = ready * (0.75 + 0.25 * Math.sin(Game.time * 6));
-          V3.set(_g.fe, FC.c[0] + FC.N[0] * dn - FC.U[0] * 0.013, FC.c[1] + FC.N[1] * dn - FC.U[1] * 0.013, FC.c[2] + FC.N[2] * dn - FC.U[2] * 0.013); M4.transformPoint(_g.p2, it.model, _g.fe);
-          const dq = R.push('cyl', MAT.screen, false);
-          if (dq) { basisMatrix(dq.model, _g.p2, _g.fT, _g.fN, _g.fU, 0.0075 * s * V[0], 0.0006 * s * V[1], 0.0075 * s * V[2]); dq.emis[0] = 0.3 * pulse; dq.emis[1] = 2.2 * pulse; dq.emis[2] = 0.45 * pulse; dq.tint[3] = lift; }
-          V3.addScaled(_g.p2, _g.p2, _g.fN, 0.0007 * s);
-          for (let k = 0; k < 4; k++) {
-            const a = k / 4 * Math.PI; V3.set(_g.fe, 0, 0, 0); V3.addScaled(_g.fe, _g.fe, _g.fT, Math.cos(a)); V3.addScaled(_g.fe, _g.fe, _g.fU, Math.sin(a));
-            V3.cross(_g.v, _g.fN, _g.fe); const sq = R.push('box', MAT.rubber, false);
-            if (sq) { basisMatrix(sq.model, _g.p2, _g.fe, _g.v, _g.fN, 0.015 * s, 0.0008 * s, 0.0005 * s); sq.tint[3] = lift; }
+            V3.scale(_g.v, _g.fN, -1);
+            basisMatrix(_g.m, _g.p2, _g.fT, _g.fU, _g.v, 2 * (FLARE_COUNTER.w - 0.0042) * s * V[0], 2 * (FLARE_COUNTER.h - 0.0045) * s * V[1], 1);
+            const q = AssetQueue.push(Gear.flareScreen, _g.m, false); if (q) q.tint[3] = lift;
           }
           // the maker's mark stamped along the side of the lower barrel
           if (Gear.flareMark) {

@@ -35,6 +35,17 @@ const A3_POSES = [
   { pos: [13, 0, -332.4], yaw: 0 }, { pos: [0, 0.8, -381.8], yaw: 0 }, { pos: [3, 0.95, -429.6], yaw: 0 },
   { pos: [0, 0, -475.8], yaw: 0 }, { pos: [0, 0, -517.8], yaw: 0 }, { pos: [0, 0, -567.8], yaw: 0 }, { pos: [0, 0, -567.8], yaw: 0 }
 ];
+// A BETTER PLACE: where the Epxirtype stands in his old loft workshop holding Posie up by her head, and the live
+// junction box on the east wall behind him that your hand closes the circuit through
+const DEN = { x: 12.6, y: 4.3, z: -366.3, yaw: Math.PI, box: [15.84, 5.4, -364.4] };
+// Posie, calling down from the loft while you work the chapel below
+const POSIE_DEN_CALLS = [
+  '(faint, from somewhere up in the loft) Rich? Rich! I am up here - he brought me up to his old workshop!',
+  '(from the loft, her voice cracking) He keeps tidying around me. Smoothing my cloak. He calls it a better place. Rich, PLEASE.',
+  '(from the loft, whispering as loud as she dares) There are stairs on the east wall. Quiet on them. He hears everything.',
+  '(from the loft) He is singing to me. It is the shift whistle, Rich. He is singing me the shift whistle.'
+];
+const A3_OBJECTIVE_POSIE = 'CELESTIAL WING. The Epxirtype has Posie. She is calling from the choir loft - his old workshop, A BETTER PLACE. Get up there (stairs on the east wall, or the spring pad) and get her back.';
 const A3_COL = { gold: '#f0a030', rose: '#c8285a', teal: '#1aa59a', beam: '#ffb347', gas: '#d0406e', arc: '#5ad0ff', laser: '#18d6c0', core: '#ff3c6e', fire: '#ff7a28' };
 
 const Act3 = {
@@ -337,6 +348,8 @@ const Act3 = {
     if (Game.scene && Game.scene.atmos) { Game.scene.atmos = null; Game.scene.fogDensity = LIGHTING.fogDensity; }
     this.heart = { clamps: 0, mode: 'WAIT', t: 0, hits: [false, false], hp: 6, loveyHit: false }; this.gibs = null; this.crawlers = null;
     if (this.seraph) { this.seraph.hold = 0; this.seraph.dive = 0; this.seraph.see = 0; }
+    // the Epxirtype snatches Posie as it escapes the Core Vault; she is his until you free her in A BETTER PLACE
+    this.posieTaken = Game.stage === 10; this.den = null; this.denDone = false; this.posieCallT = 18; this.posieCall = 0; this.scene = null;
     this.swarm = 0; this.biteT = 0; this.posie = null; this.posieDone = false; this.posieSaid = false; this.morselRebel = false; for (const c of this.cherubs) { c.down = 0; if (c.perch) V3.copy(c.pos, c.perch); else c.pos[1] = 10.2; c.dead = false; }
     if (this.seraph) { this.seraph.weak = false; this.seraph.broken = false; if (this.seraph.light) this.seraph.light.base = 9; }
     for (const c of this.choirs) { V3.copy(c.pos, c.home); c.stun = 0; c.lunge = 0; }
@@ -367,14 +380,29 @@ const Act3 = {
   },
 
   // ---------------------------------------------------------------- betrayal (Core Vault end)
+  // Harlan opens the cradle. The camera rushes up to his face on the nearest vault screen while he thanks you;
+  // a heavy switch thunks and he lets it out. CUT to the cradle: the Epxirtype cracks free, drops, and scuttles
+  // for the far door - snatching Posie off Lovey's shoulder on the way past. CUT back to Harlan, smiling.
   betray() {
-    this.betrayal = 0;
+    this.betrayal = 0; this.scene = 'betray'; this.posieTaken = false;
     Dialogue.clear();
+    const S = this.vaultScreen();
+    this.harlanShot = S;
+    Cine.rush(S.eye, S.look, 0.7); Cine.shake = 0.4;
+    sfx('tapeGlitch'); sfx('usherGlitch');
     Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
-    Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it. I am opening it.');
-    Dialogue.say('MARIGOLD', 'Harlan - NO! You were the one who locked him away in the first place!');
-    Dialogue.say('USHER', 'And now I need it upstairs. Follow it, if you like. The wings have been waiting for visitors.');
-    Dialogue.say('THIMBLE', 'The cradle\'s cracking - it\'s getting OUT! Through the far door - after it!');
+    Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it.');
+    Dialogue.say('USHER', '(he reaches for something just off the screen) Release.');
+  },
+  // the vault screen nearest you, and where the camera sits to look Harlan in the eye
+  vaultScreen() {
+    const e = Player.eyePos;
+    let best = null, bd = 1e9;
+    for (const [x, y, z, yaw] of [[-15.75, 6.2, -311, -Math.PI / 2], [15.75, 6.2, -311, Math.PI / 2], [0, 4.6, -292.35, 0]]) {
+      const d = Math.hypot(x - e[0], z - e[2]); if (d < bd) { bd = d; best = [x, y, z, yaw]; }
+    }
+    const [x, y, z, yaw] = best, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    return { eye: V3.create(x + fx * 3.3, y - 0.15, z + fz * 3.3), look: V3.create(x, y, z) };
   },
   // ---------------------------------------------------------------- actions
   action(id) {
@@ -480,7 +508,7 @@ const Act3 = {
   updatePosie(dt) {
     const D = Cast.doll, Q = this.posie, b = Player.body.pos;
     if (!Q) {
-      if (Lovey.active && !this.posieDone && Streaming.current === 12 && Game.stage === 10 && this.betrayal < 0 && b[2] < -334) {
+      if (Lovey.active && !this.posieDone && !this.posieTaken && !this.denDone && Streaming.current === 12 && Game.stage === 10 && this.betrayal < 0 && b[2] < -334) {
         this.posie = { mode: 'ASK', t: 0, from: V3.create(), to: V3.create() };
         Dialogue.say('MARIGOLD', 'Lovey, put me down. Please - I can walk this one. I want to help.');
         Dialogue.say('THIMBLE', 'Easy, Posie! Those rafter dolls scream at anything that moves.');
@@ -598,8 +626,9 @@ const Act3 = {
     for (let i = this.flares.length - 1; i >= 0; i--) { const f = this.flares[i]; f.t -= dt; if (gameRng() < dt * 12) Particles.burst(f.pos, 2, 'ember'); if (f.t <= 0) this.flares.splice(i, 1); }
     if (!Game.isGameplay()) return;
     const sec = Streaming.current;
-    if (sec === 12) this.updateCelestial(dt);
-    if (Lovey.active) this.updatePosie(dt);
+    if (this.den) this.updateDen(dt); else if (sec === 12) this.updateDenWatch(dt);
+    if (sec === 12 && !this.den) this.updateCelestial(dt);
+    if (Lovey.active && !this.posieTaken && !this.den) this.updatePosie(dt);
     if (sec === 13 || this.drain > 0) this.updateToybox(dt, sec === 13);
     if (sec === 14) this.updateGhost(dt);
     if (sec === 15) this.updateSuite(dt);
@@ -616,37 +645,250 @@ const Act3 = {
   playerMoving() { return Math.hypot(Player.body.vel[0], Player.body.vel[2]) > 0.6; },
 
   updateBetrayal(dt) {
-    this.betrayal += dt;
-    const M = Monster, b = this.betrayal;
-    if (b < 6) {
+    const b0 = this.betrayal; this.betrayal += dt;
+    const M = Monster, b = this.betrayal, at = t => b0 < t && b >= t;
+    // 0 - 6.2: on Harlan's face; at 5.0 the switch thunks and the cradle starts to crack
+    if (at(5.0)) { sfx('lever', Player.body.pos); sfx('power', Player.body.pos); Audio.boom(); Player.addTrauma(0.3); Cine.shake = 0.6; }
+    if (b < 7.4) {
       // the cradle cracks open: sparks, shaking, the creature twitching free
-      if (gameRng() < dt * 10) { V3.set(this.tmp, (gameRng() - 0.5) * 3, 1 + gameRng() * 3, -313 + (gameRng() - 0.5) * 2); Particles.burst(this.tmp, 6, 'spark'); }
+      if (b > 5 && gameRng() < dt * 14) { V3.set(this.tmp, (gameRng() - 0.5) * 3, 1 + gameRng() * 3, -313 + (gameRng() - 0.5) * 2); Particles.burst(this.tmp, 6, 'spark'); }
       Player.addTrauma(dt * 0.25);
-      M.visible = true; M.active = true; M.bossHold = true; M.airborne = true; M.pos[1] = 1.3 + Math.sin(b * 9) * 0.05; M.lean = -0.3 + Math.sin(b * 13) * 0.05;
-    } else if (b < 9.5) {
-      // SECOND DEFEAT: it drops out of the cradle broken and glitching - flickering in and out, pulsing red,
-      // jerking - and scurries off low to the far door, promising to come back mended with Posie Gel
-      M.airborne = false; M.pos[1] = 0; M.bossHold = false;
-      const tx = 13 + (gameRng() - 0.5) * 0.6, tz = -333;
-      M.pos[0] = damp(M.pos[0], tx, 1.0, dt) + (gameRng() - 0.5) * 0.12; M.pos[2] = damp(M.pos[2], tz, 0.7, dt) + (gameRng() - 0.5) * 0.12; M.speed = 7;
-      M.yaw = M.yaw + wrapAngle(Math.atan2(-(13 - M.pos[0]), -(-333 - M.pos[2])) - M.yaw) * Math.min(1, dt * 6) + (gameRng() - 0.5) * 0.3;
-      M.lean = 0.7 + Math.sin(b * 23) * 0.1; M.bodyBob = -0.45; M.jaw = Math.abs(Math.sin(b * 17));
-      M.visible = gameRng() > 0.18;   // the glitch: it flickers out of existence for a frame now and then
-      if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
-      if (b - dt < 6) {
-        sfx('overload', M.pos); Doors.setOpen('D10', true); Audio.boom(); Player.addTrauma(0.7);
-        Dialogue.say('SPOOLWRIGHT', '(glitching, scuttling low across the floor) Broken... b-broken... but not FINISHED.');
-        Dialogue.say('SPOOLWRIGHT', 'There is gel in the wings above. Posie Gel. It mends anything. It will mend ME.');
-        Dialogue.say('SPOOLWRIGHT', 'I will be back, little employee. Just... wait for me.');
-      }
-    } else {
-      M.visible = false; M.active = false; M.boss = false;
-      this.betrayal = -1;
-      Game.invulnerable = false; Game.chaseActive = false;
-      this.setStage(10);
+      M.visible = true; M.active = true; M.bossHold = true; M.airborne = true; M.pos[0] = 0; M.pos[2] = -313; M.yaw = Math.PI * 0.85;
+      M.pos[1] = 1.3 + Math.sin(b * 9) * 0.05 * (b > 5 ? 2 : 1); M.lean = -0.3 + Math.sin(b * 13) * 0.05 * (b > 5 ? 3 : 1);
+      // Lovey stands guard with Posie on her shoulder, between the cradle and the far door
+      if (Lovey.active) { V3.set(Lovey.pos, 5.6, 0, -320.5); Lovey.yaw = Math.atan2(-(0 - 5.6), -(-313 + 320.5)); Lovey.sector = 10; Lovey.mode = 'FOLLOW'; Lovey.walk = 0; }
     }
+    // 6.2: CUT to the cradle
+    if (at(6.2)) {
+      V3.set(this.tmp, -7.5, 2.5, -318.5);
+      Cine.follow(this.tmp, () => { V3.set(this.tmp2, M.pos[0], 2.3, M.pos[2]); return this.tmp2; });
+      sfx('overload', M.pos); Player.addTrauma(0.5);
+    }
+    if (b >= 7.4 && b < 12) {
+      // it drops out of the cradle broken and glitching - flickering, pulsing red, jerking - and scuttles low,
+      // first at Lovey (it rips Posie off her shoulder) and then for the far door
+      if (at(7.4)) { Doors.setOpen('D10', true); Audio.boom(); sfx('bossDown', M.pos); Particles.burst(M.pos, 30, 'spark'); }
+      M.airborne = false; M.pos[1] = 0; M.bossHold = false;
+      const snatched = this.posieTaken, tx = snatched ? 13 : 5.2, tz = snatched ? -333 : -319.2;
+      const dx = tx - M.pos[0], dz = tz - M.pos[2], d = Math.hypot(dx, dz) || 1, v = 7.5 * dt;
+      if (d > 0.2) { M.pos[0] += dx / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; M.pos[2] += dz / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; }
+      M.speed = 7; M.yaw = M.yaw + wrapAngle(Math.atan2(-dx, -dz) - M.yaw) * Math.min(1, dt * 8);
+      M.lean = 0.7 + Math.sin(b * 23) * 0.1; M.bodyBob = -0.45; M.jaw = Math.abs(Math.sin(b * 17));
+      M.visible = gameRng() > 0.12;
+      if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
+      if (!snatched && d < 1.4) {
+        // the snatch: its claw closes round Posie's head and lifts her off Lovey's shoulder
+        this.posieTaken = true; M.cardHold = true; sfx('handHit', M.pos); Player.addTrauma(0.4);
+        if (Lovey.active) { Lovey.swingT = 0.6; Lovey.hurtT = 0.8; }
+        Dialogue.clear();
+        Dialogue.say('MARIGOLD', '(screaming as she is torn away) LOVEY! RICH - HELP ME!');
+        Dialogue.say('SPOOLWRIGHT', '(glitching, scuttling low, her hanging from his fist) Broken... b-broken... but not FINISHED. And not ALONE.');
+        Dialogue.say('SPOOLWRIGHT', 'There is gel in the wings above. And a better place for this one. Come and see it, little employee.');
+      }
+    }
+    // 12: CUT back to Harlan's screen
+    if (at(12)) {
+      M.visible = false; M.active = false; M.boss = false; M.cardHold = false;
+      if (!this.posieTaken) this.posieTaken = true;
+      const S = this.harlanShot || this.vaultScreen();
+      Cine.cut(S.eye, S.look); sfx('usherGlitch');
+      Dialogue.say('USHER', 'Run along, then. He has the doll - think of her as an incentive. The wings upstairs have been waiting for visitors.');
+    }
+    if (b >= 12) M.visible = false;
+    // 18.5: back to you
+    if (at(18.5)) {
+      Cine.release(0.8);
+      Dialogue.say('THIMBLE', 'He took Posie! He TOOK her! Through the far door - after him, Bud, now!');
+      if (Lovey.active) Lovey.patT = 1;
+    }
+    if (b >= 19.5) this.endBetrayal();
+  },
+  endBetrayal() {
+    const M = Monster;
+    M.visible = false; M.active = false; M.boss = false; M.cardHold = false; M.bossHold = false; M.airborne = false;
+    this.betrayal = -1; this.scene = null; this.posieTaken = true;
+    if (Cine.holding()) Cine.release(0.5);
+    Doors.setOpen('D10', true);
+    Game.invulnerable = false; Game.chaseActive = false;
+    this.setStage(10);
+    UI.setObjective(A3_OBJECTIVE_POSIE);
+  },
+  // the skip button during a scene: jump to its end state
+  skipScene() {
+    Dialogue.clear();
+    if (this.scene === 'betray') this.endBetrayal();
+    else if (this.scene === 'den') this.endDen();
   },
 
+  // ---------------------------------------------------------------- A BETTER PLACE
+  // the Epxirtype's old workshop up in the choir loft, made over into a nursery for the one toy he means to keep:
+  // he stands in it holding Posie up by her head. A live line from the workshop lamp arcs into him - the shock
+  // locks his whole arm, the claw springs open and he drops her by accident - and he flees off the loft.
+  updateDenWatch(dt) {
+    if (!this.posieTaken || this.denDone || this.den || Game.stage !== 10) return;
+    const b = Player.body.pos;
+    // Posie calling down from the loft while you work the chapel
+    this.posieCallT -= dt;
+    if (this.posieCallT <= 0 && !Dialogue.busy() && this.posieCall < POSIE_DEN_CALLS.length) { Dialogue.say('MARIGOLD', POSIE_DEN_CALLS[this.posieCall++]); this.posieCallT = 26; }
+    // up in the loft and close to the workshop: the scene
+    if (b[1] > 3.6 && b[0] > 10.2 && b[2] < -350.5 && b[2] > -372) this.beginDen();
+  },
+  beginDen() {
+    const M = Monster, D = DEN;
+    this.den = { t: 0 }; this.scene = 'den';
+    Dialogue.clear();
+    UI.showAreaTitle && UI.showAreaTitle('A BETTER PLACE');
+    M.active = true; M.visible = true; M.boss = false; M.bossHold = true; M.airborne = false; M.cardHold = true;
+    V3.set(M.pos, D.x, D.y, D.z); M.yaw = D.yaw; M.lean = 0.1; M.jaw = 0; M.stunTimer = 0;
+    M.sector = 12;
+    Game.invulnerable = true;
+    // look past him from where you came up, then closer
+    V3.set(this.tmp, Player.eyePos[0], Player.eyePos[1], Player.eyePos[2]);
+    V3.set(this.tmp2, D.x, D.y + 2.4, D.z);
+    Cine.rush(this.tmp, this.tmp2, 0.6);
+    sfx('cherubFlee', M.pos); Audio.boom && Audio.boom();
+    Dialogue.say('SPOOLWRIGHT', '(in Posie\'s own voice, sweet and small) Rich? Rich, is that you? ...(then his own) Welcome. Welcome to a better place.');
+    Dialogue.say('SPOOLWRIGHT', 'No shifts. No whistles. No Harlan. No one ever leaves a better place. She will be the first to stay. Forever.');
+    Dialogue.say('MARIGOLD', '(dangling from his fist, kicking) Rich - the lamp line! The live wire behind the lamp - USE IT!');
+  },
+  updateDen(dt) {
+    const Q = this.den, M = Monster, D = DEN, t0 = Q.t; Q.t += dt; const t = Q.t, at = k => t0 < k && t >= k;
+    if (at(1.2)) { V3.set(this.tmp, D.x - 2.6, D.y + 1.9, D.z + 3.4); V3.set(this.tmp2, D.x, D.y + 2.2, D.z); Cine.rush(this.tmp, this.tmp2, 1.4); }
+    // he sways, holding her up to the light; the jaw works with his words
+    if (t < 12.5) { M.pos[0] = D.x; M.pos[2] = D.z; M.pos[1] = D.y; M.yaw = D.yaw; M.lean = 0.1 + Math.sin(t * 1.3) * 0.04; M.jaw = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? Math.abs(Math.sin(t * 9)) * 0.6 : 0.1; }
+    // 10.6: a side shot - him, Posie, and the live junction box on the wall behind his shoulder
+    if (at(10.6)) { V3.set(this.tmp, 10.5, 6.2, -360.6); V3.set(this.tmp2, 14.2, 5.9, -365.4); Cine.rush(this.tmp, this.tmp2, 0.9); }
+    // 11.3: your blue hand shoots past the camera into the box; 11.75 it slams home and the box sparks
+    if (at(11.3)) { Q.hand = 0; V3.set(Q.from = Q.from || V3.create(), Player.eyePos[0] + 0.3, Player.eyePos[1] - 0.4, Player.eyePos[2]); sfx('handFire', Q.from); }
+    if (Q.hand !== undefined && Q.hand < 1) Q.hand = Math.min(1, Q.hand + dt / 0.45);
+    if (at(11.75)) { V3.set(this.tmp, DEN.box[0], DEN.box[1], DEN.box[2]); sfx('handHit', this.tmp); sfx('power', this.tmp); Particles.burst(this.tmp, 24, 'spark'); Lights.pulse(this.tmp, 0.5, 0.8, 1.0, 8, 4, 0.4, 0); }
+    // 12.5: the circuit - the current leaps from the box, down the lamp line and into his raised steel hand
+    if (at(12.5)) {
+      sfx('overload', M.pos); sfx('handHit', M.pos); Audio.boom && Audio.boom();
+      const P = Renderer.post; P.flash = 1; P.flashTint[0] = 0.5; P.flashTint[1] = 0.8; P.flashTint[2] = 1;
+      Lights.pulse(M.head, 0.5, 0.8, 1.0, 14, 7, 1.4, 0); Cine.shake = 1;
+      Dialogue.clear();
+      Dialogue.say('SPOOLWRIGHT', '(convulsing, every joint locked) GHH- GAAAHH! My HAND - no - the DOLL - !');
+    }
+    if (t >= 12.5 && t < 14.6) {
+      // the shock: arcs from the lamp to him, his whole body locked and jerking
+      M.lean = Math.sin(t * 61) * 0.25; M.jaw = 1; M.pos[0] = D.x + (gameRng() - 0.5) * 0.06;
+      if (gameRng() < dt * 30) { V3.set(this.tmp, D.x + (gameRng() - 0.5) * 1.2, D.y + 1 + gameRng() * 2.4, D.z + (gameRng() - 0.5) * 1.2); Particles.burst(this.tmp, 5, 'spark'); }
+      if (gameRng() < dt * 10) Lights.pulse(M.head, 0.5, 0.8, 1.0, 6, 5, 0.15, 0);
+    }
+    // 13.1: the claw springs open and she falls
+    if (at(13.1)) {
+      M.cardHold = false; this.posieTaken = false;
+      const Dl = Cast.doll; V3.set(Dl.pos, D.x + 0.35, D.y + 1.4, D.z + 1.0); Dl.yaw = D.yaw; Dl.sector = 12; Dl.vy = 0;
+      this.posieFall = 1; sfx('cherubFlee', Dl.pos);
+    }
+    if (this.posieFall) {
+      const Dl = Cast.doll; Dl.vy -= 12 * dt; Dl.pos[1] += Dl.vy * dt;
+      if (Dl.pos[1] <= D.y) { Dl.pos[1] = D.y; this.posieFall = 0; sfx('land', Dl.pos); Particles.burst(Dl.pos, 8, 'debris'); }
+    }
+    // 14.6: he flees - over the loft rail and down into the dark
+    if (t >= 14.6 && t < 17.2) {
+      if (at(14.6)) { Dialogue.say('SPOOLWRIGHT', '(backing off, smoking, hissing) This was MY place. MINE. You ruin everything you touch, employee!'); sfx('cherubFlee', M.pos); }
+      const k = (t - 14.6) / 2.6, tx = 9.0, tz = -359;
+      M.pos[0] = lerp(D.x, tx, Math.min(1, k * 1.4)); M.pos[2] = lerp(D.z, tz, Math.min(1, k * 1.4));
+      M.pos[1] = D.y + (k > 0.7 ? -(k - 0.7) * 14 : Math.sin(Math.min(1, k * 1.4) * Math.PI) * 0.6);
+      M.yaw = Math.atan2(-(tx - D.x), -(tz - D.z)); M.lean = 0.8; M.bodyBob = -0.45; M.jaw = 1;
+      if (k > 0.95) M.visible = false;
+    }
+    if (at(17.2)) {
+      M.visible = false; M.active = false; M.bossHold = false;
+      Cine.release(0.8);
+      Dialogue.say('MARIGOLD', '(scrambling up, shaking) You came. You actually came for me.');
+      Dialogue.say('MARIGOLD', 'He kept calling it a better place. Look at it, Rich. It is a cage with a ribbon on it.');
+      Dialogue.say('THIMBLE', 'Sparks and all, Bud - nice shot! C\'mon, kid. Let\'s get you back to Lovey and get OUT of this birdhouse.');
+    }
+    if (t >= 18.2) this.endDen();
+  },
+  endDen() {
+    const M = Monster, D = DEN;
+    M.visible = false; M.active = false; M.bossHold = false; M.cardHold = false; M.boss = false;
+    this.den = null; this.denDone = true; this.scene = null; this.posieTaken = false; this.posieFall = 0;
+    if (Cine.holding()) Cine.release(0.5);
+    Game.invulnerable = false;
+    const Dl = Cast.doll; if (Dl.pos[1] > D.y + 0.05 || Dl.sector !== 12) { V3.set(Dl.pos, D.x + 0.35, D.y, D.z + 1.0); Dl.sector = 12; }
+    // she walks with you (and fights) until you leave the chapel, then Lovey lifts her back up
+    if (Lovey.active) { this.posie = { mode: 'DOWN', t: 0, from: V3.create(), to: V3.create() }; this.posieDone = false; }
+    UI.setObjective(this.objective(10));
+  },
+  // A BETTER PLACE: the workshop made over into a nursery - a painted sign, a barred cot with a ribbon on it,
+  // candles on the bench, crayon drawings pinned up - and the live junction box with its line to the lamp.
+  // During the scene: your hand's cable to the box and the arc that jumps from it into the Epxirtype.
+  submitDen(t) {
+    const R = RenderQueue, D = DEN, B = D.box, a = _a3.n1, b = _a3.n2;
+    // the junction box: a grey steel case with a hazard band and a red pilot lamp, its line running to the lamp
+    R.trs('box', MAT.steel, B[0], B[1], B[2], 0, 0, 0, 0.12, 0.5, 0.42);
+    R.trs('box', MAT.hazard, B[0] - 0.065, B[1] + 0.17, B[2], 0, 0, 0, 0.02, 0.06, 0.4);
+    const pl = R.trs('sphereLow', MAT.screen, B[0] - 0.07, B[1] - 0.15, B[2] + 0.13, 0, 0, 0, 0.025, 0.025, 0.025);
+    if (pl) { pl.emis[0] = 3; pl.emis[1] = 0.2; pl.emis[2] = 0.1; }
+    V3.set(a, B[0] - 0.05, B[1] + 0.25, B[2]); V3.set(b, 15.84, 6.9, -366.2); R.seg('cyl', MAT.rubber, a, b, 0.018);
+    V3.set(a, 14.0, 6.9, -368); R.seg('cyl', MAT.rubber, b, a, 0.018);
+    V3.set(b, 14.0, 6.55, -368); R.seg('cyl', MAT.rubber, a, b, 0.012);
+    if (Game.stage < 10) return;
+    // the sign: a board on two posts behind him, A BETTER PLACE painted in a careful, childish hand
+    if (!this.denSign && typeof Gear !== 'undefined' && Gear.canvasQuad) this.denSign = Gear.canvasQuad(this.denSignCanvas(), 'den-sign', 0.15, false);
+    for (const x of [11.75, 13.45]) R.trs('box', MAT.wood, x, D.y + 1.05, -371.55, 0, 0, 0, 0.07, 2.1, 0.07);
+    R.trs('box', MAT.wood, 12.6, D.y + 2.0, -371.5, 0, 0, 0, 2.2, 0.66, 0.05);
+    if (this.denSign) { const m = this.denM || (this.denM = M4.create()); V3.set(a, 12.6, D.y + 2.0, -371.47); basisMatrix(m, a, [-1, 0, 0], [0, 1, 0], [0, 0, -1], 2.1, 0.6, 1); AssetQueue.push(this.denSign, m, false); }
+    // a barred cot with a pink ribbon tied on the rail - a cage with a ribbon on it
+    const cx = 11.0, cz = -368.6;
+    R.trs('box', MAT.wood, cx, D.y + 0.32, cz, 0, 0, 0, 0.7, 0.06, 1.1);
+    for (const [px, pz] of [[-0.33, -0.53], [0.33, -0.53], [-0.33, 0.53], [0.33, 0.53]]) R.trs('box', MAT.wood, cx + px, D.y + 0.45, cz + pz, 0, 0, 0, 0.06, 0.9, 0.06);
+    for (const y of [0.88, 0.5]) { R.trs('box', MAT.wood, cx - 0.33, D.y + y, cz, 0, 0, 0, 0.05, 0.05, 1.06); R.trs('box', MAT.wood, cx + 0.33, D.y + y, cz, 0, 0, 0, 0.05, 0.05, 1.06); R.trs('box', MAT.wood, cx, D.y + y, cz - 0.53, 0, 0, 0, 0.66, 0.05, 0.05); R.trs('box', MAT.wood, cx, D.y + y, cz + 0.53, 0, 0, 0, 0.66, 0.05, 0.05); }
+    for (let k = -4; k <= 4; k++) { R.trs('cyl', MAT.steel, cx - 0.33, D.y + 0.5, cz + k * 0.11, 0, 0, 0, 0.012, 0.38, 0.012); R.trs('cyl', MAT.steel, cx + 0.33, D.y + 0.5, cz + k * 0.11, 0, 0, 0, 0.012, 0.38, 0.012); }
+    { const mt = R.trs('box', MAT.plastic, cx, D.y + 0.39, cz, 0, 0, 0, 0.58, 0.08, 0.98); if (mt) mt.tint.set([0.85, 0.75, 0.8, 0]); }
+    { const rb = R.trs('box', MAT.plastic, cx + 0.35, D.y + 0.88, cz + 0.2, 0, 0, 0.6, 0.03, 0.16, 0.07); if (rb) rb.tint.set([1.1, 0.35, 0.55, 0]); const rc = R.trs('box', MAT.plastic, cx + 0.35, D.y + 0.88, cz + 0.2, 0, 0, -0.6, 0.03, 0.16, 0.07); if (rc) rc.tint.set([1.1, 0.35, 0.55, 0]); }
+    // candles along the front of the bench, flickering
+    for (let k = 0; k < 5; k++) {
+      const x = 13.75 + k * 0.38, z = -366.75 + (k & 1) * 0.08, h = 0.12 + (k % 3) * 0.05;
+      R.trs('cyl', MAT.paint, x, 5.2, z, 0, 0, 0, 0.025, h, 0.025);
+      const fl = 0.8 + 0.2 * Math.sin(t * (11 + k * 2.3) + k), f = R.trs('sphereLow', MAT.screen, x, 5.2 + h + 0.03, z, 0, 0, 0, 0.012, 0.03 * fl, 0.012);
+      if (f) { f.emis[0] = 3.2 * fl; f.emis[1] = 1.6 * fl; f.emis[2] = 0.3; }
+    }
+    // crayon drawings pinned up along the bench's back edge
+    for (let k = 0; k < 3; k++) { const d = R.trs('box', MAT.paint, 13.85 + k * 0.6, 5.55, -369.9, 0, 0, (k - 1) * 0.08, 0.42, 0.32, 0.01); if (d) d.tint.set([1.25, 1.2, 1.05, 0]); }
+    // the scene: your cable flying to the box, then the arc into him
+    const Q = this.den;
+    if (!Q || Q.hand === undefined || Q.t > 14.8) return;
+    V3.set(b, B[0] - 0.08, B[1], B[2]); V3.lerp(a, Q.from, b, Q.hand);
+    R.seg('cyl', MAT.rubber, Q.from, a, 0.016);
+    { const h = R.trs('sphere', MAT.plastic, a[0], a[1], a[2], 0, 0, 0, 0.09, 0.09, 0.09); if (h) h.tint.set([0.28, 0.4, 1.1, 0]); }
+    if (Q.t < 12.5) return;
+    const M = Monster, hx = M.head[0], hy = M.head[1] - 0.2, hz = M.head[2];
+    for (let br = 0; br < 3; br++) {
+      V3.set(a, B[0] - 0.08, B[1] + 0.1, B[2]); const N = 9;
+      for (let i = 1; i <= N; i++) {
+        const k = i / N, j = i === N ? 0 : 0.28 * Math.sin(k * Math.PI) * (br ? 0.7 : 1);
+        V3.set(b, lerp(B[0], hx, k) + (gameRng() - 0.5) * j, lerp(B[1], hy, k) + (gameRng() - 0.5) * j + Math.sin(k * Math.PI) * 0.4, lerp(B[2], hz, k) + (gameRng() - 0.5) * j);
+        const sg = R.seg('cyl', MAT.screen, a, b, br ? 0.006 : 0.013);
+        if (sg) { sg.emis[0] = 1.4 * (br ? 2 : 4); sg.emis[1] = 3.3 * (br ? 2 : 4); sg.emis[2] = 4 * (br ? 2 : 4); }
+        V3.copy(a, b);
+      }
+    }
+  },
+  denSignCanvas() {
+    const cv = document.createElement('canvas'); cv.width = 640; cv.height = 180; const c = cv.getContext('2d');
+    c.fillStyle = 'rgb(236,226,204)'; c.fillRect(0, 0, 640, 180);
+    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(120,90,60,' + (Math.random() * 0.06) + ')'; c.fillRect(Math.random() * 640, Math.random() * 180, 2 + Math.random() * 30, 1); }
+    // painted letters, a different colour each, wobbling up and down like a child did them
+    const word = 'A BETTER PLACE', cols = ['rgb(200,40,90)', 'rgb(240,160,48)', 'rgb(26,165,154)', 'rgb(110,70,170)'];
+    c.font = 'bold 92px "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif'; c.textBaseline = 'middle';
+    let x = 20 + (640 - 40 - c.measureText(word).width) / 2;
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i], w = c.measureText(ch).width;
+      c.save(); c.translate(x + w / 2, 92 + Math.sin(i * 1.7) * 7); c.rotate(Math.sin(i * 2.3) * 0.12);
+      c.fillStyle = cols[i % cols.length]; c.fillText(ch, -w / 2, 0);
+      c.restore(); x += w;
+    }
+    // drips running down from a few of the letters, and a little heart
+    c.fillStyle = 'rgba(200,40,90,0.85)'; for (const dx of [140, 330, 505]) c.fillRect(dx, 120, 5, 22 + (dx % 17));
+    c.beginPath(); c.moveTo(600, 150); c.bezierCurveTo(585, 132, 570, 150, 600, 170); c.bezierCurveTo(630, 150, 615, 132, 600, 150); c.fill();
+    return cv;
+  },
   updateCelestial(dt) {
     const S = this.seraph, b = Player.body.pos, t = Game.time;
     // the searchlight sweeps a slow figure-eight over the pews; under the loft you are in its shadow
@@ -1187,6 +1429,7 @@ const Act3 = {
     if (!this.built) return;
     const R = RenderQueue, t = Game.time;
     if (this.ending) { this.submitEnding(); return; }
+    if (vis[12]) this.submitDen(t);
     // spring pads and magnet plates
     for (const p of this.springs) if (vis[p.sector]) { const it = R.trs('cyl', MAT.copper, p.pos[0], p.pos[1], p.pos[2], 0, 0, 0, 0.6, 0.08, 0.6); for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, p.pos[0], p.pos[1] - 0.05 - k * 0.05, p.pos[2], 0, 0, 0, 0.55 - k * 0.05, 0.4, 0.55 - k * 0.05); }
     for (const p of this.magnets) if (vis[p.sector]) { R.trs('box', MAT.steel, p.pos[0], p.pos[1], p.pos[2], 0, 0, 0, 1.0, 1.0, 0.2); const r = R.trs('box', MAT.hazard, p.pos[0], p.pos[1], p.pos[2] - 0.11, 0, 0, 0, 0.7, 0.7, 0.02, false); }

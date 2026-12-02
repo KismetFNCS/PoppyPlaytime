@@ -13,6 +13,10 @@
 //   BLACKLIGHT [B] switches PIP's lamp to ultraviolet: it reveals messages painted in invisible ink.
 // =====================================================================================
 const SWAP_TIME = 0.6;
+// the hand wheel: slot centres sit this far out from its middle, as a fraction of its width (62vh)
+const WHEEL_R = 0.37, WHEEL_VH = 62;
+// the FLARE: shots per load, how long the empty gauge takes to go dark, and how long it takes to grow back
+const FLARE_SHOTS = 5, FLARE_DRAIN = 0.8, FLARE_REFILL = 3.4;
 const HAND_TYPES = [
   { id: 'ROSE', mat: MAT.paintMetal, tint: [0.78, 0.09, 0.08], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
@@ -41,12 +45,10 @@ const HAND_TYPES = [
   { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
-// the hand pickups: only the three NEW hands are out there to be found (PRESSURE in the Reclamation Hall hoist,
-// CONDUIT in the Core Vault's closet, SPRING on the Ghost Line) - the old ones you already carry
-// the hands you still have from before (Chapter 5): the red hand, the FLARE, the LANTERN, the STITCHER, the
-// MAGNET and the ANCHOR (the BELLOWS was lost in the fight with the cat). The three NEW ones - PRESSURE, CONDUIT
-// and SPRING - are found on the way, far apart
-const STARTER_HANDS = ['ROSE', 'FLARE', 'LANTERN', 'STITCHER', 'MAGNET', 'ANCHOR'];
+// the hands you still have from the chapters before: the red hand, the CONDUIT, the BELLOWS, the SPRING, the
+// MAGNET and the FLARE. The three NEW hands - THUMPER, STITCHER and LANTERN - are found in vaults on the first
+// floors, and the ANCHOR is chained up out in the Salvage Yards
+const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
@@ -56,14 +58,14 @@ const PICKUP_SPOTS = [
   //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
   //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
   { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
-  { kind: 'collect', c: 12, label: 'POSIE\'S MUSIC BOX', sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
-  { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
-  // the ANCHOR, the ninth hand: chained to a scrap crate in the Salvage Yards, among the scraplings
-  // (the BELLOWS hand was lost in the Cat Nap fight) CONDUIT in the sorting hub's supply closet, sealed
-  // behind a cracked panel only a charged PRESSURE hand breaks; SPRING in the Celestial Wing's side chapel; MAGNET
-  // in the director's office of the Executive Suite
-  { kind: 'hand', type: 4, sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
-  { kind: 'hand', type: 7, sector: 12, pos: [12.4, 1.02, -338.5] },
+  { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
+  { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
+  // the ANCHOR: chained to a scrap crate in the Salvage Yards, among the scraplings
+  { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
+  // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
+  // charged PRESSURE hand breaks; Posie's music box on the bench in A BETTER PLACE, where he kept her
+  { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
+  { kind: 'collect', c: 12, label: 'POSIE\'S MUSIC BOX', sector: 12, pos: [15.1, 5.24, -369.0] },
   // Act II: your GrabPack, torn off in the drop to the station yard
   { kind: 'hand', type: 0, restore: true, sector: 6, pos: [-4.2, 0.98, -146.5] },
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
@@ -139,6 +141,10 @@ const Gear = {
       c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('MERRIWEATHER CO.', 256, 37);
       c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('MERRIWEATHER CO.', 256, 37);
       this.flareMark = this.canvasQuad(cv, 'flare-mark', 0, true); }
+    // the FLARE's ammo counter screen: a seven-segment digit over a round eight-slice gauge, redrawn as they change
+    this.flareCanvas = document.createElement('canvas'); this.flareCanvas.width = 148; this.flareCanvas.height = 200;
+    this._fkey = ''; this.drawFlareScreen(FLARE_SHOTS, 8, true);
+    this.flareScreen = this.canvasQuad(this.flareCanvas, 'flare-screen', 1.5, false); this.flareScreen.materials[0].rough = 0.2;
     // a strip of masking tape on top of every world VHS with its owner's name in black marker
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
@@ -160,6 +166,7 @@ const Gear = {
     this.blacklight = false; this.secretsFound.fill(0); this.handsLost = false;
     for (const p of this.pickups) p.taken = false;
     this.pellets.length = 0;
+    this.flareAmmo = FLARE_SHOTS; this.flareReloadT = -1;
   },
   starters() { this.owned.fill(0); for (let i = 0; i < HAND_COUNT; i++) if (STARTER_HANDS.includes(HAND_TYPES[i].id)) this.owned[i] = 1; },
   // after a checkpoint restore: what you own follows from which pickups are gone
@@ -288,6 +295,7 @@ const Gear = {
   // ---------- per-frame ----------
   update(dt) {
     this.updatePellets(dt);
+    this.updateFlareAmmo(dt);
     const J = Input.justPressed;
     // swap the right hand (the teal hand never swaps)
     let dir = 0;
@@ -377,7 +385,7 @@ const Gear = {
       for (let k = 0; k < HAND_COUNT; k++) {
         const d = document.createElement('div'); d.className = 'slot';
         const a = k / HAND_COUNT * Math.PI * 2;
-        d.style.left = (50 + Math.sin(a) * 33).toFixed(1) + '%'; d.style.top = (50 - Math.cos(a) * 33).toFixed(1) + '%';
+        d.style.left = (50 + Math.sin(a) * WHEEL_R * 100).toFixed(1) + '%'; d.style.top = (50 - Math.cos(a) * WHEEL_R * 100).toFixed(1) + '%';
         d.append(document.createElement('i'), document.createElement('span'));
         w.insertBefore(d, w.querySelector('.desc'));
       }
@@ -435,6 +443,7 @@ const Gear = {
       sfx('pickup'); Pip.react('stars', 2);
       const all = this.pickups.filter(q => q.kind === 'collect'), got = all.filter(q => q.taken).length;
       GrabPack.showHint('COLLECTIBLE: ' + p.label + '  (' + got + ' of ' + all.length + ')');
+      if (p.c === 12) { Dialogue.say('MARIGOLD', '(very quietly) My music box. Oliver used to wind it for me every night, before... before all of it.'); Dialogue.say('MARIGOLD', 'He kept it. All this time, up here, he kept it wound.'); }
       return;
     }
     sfx('pickup');
@@ -457,6 +466,76 @@ const Gear = {
       GrabPack.showHint('NEW HAND: ' + HAND_TYPES[p.type].id + ' - ' + HAND_TYPES[p.type].desc + '  (tap [X] to swap, hold for the hand wheel)');
     }
     Pip.react('stars', 2.5);
+  },
+
+  // ---------- FLARE: five shots, then the counter empties and recharges ----------
+  // Each shot takes one off the green counter (5, 4, 3, 2, 1, 0). At 0 the round gauge loses its slices one by
+  // one, then grows them back slice by slice while the counter climbs 0, 1, 2, 3, 4, 5 - only then can it fire.
+  flareReady() { return this.flareAmmo > 0 && this.flareReloadT < 0; },
+  flareSpent() {
+    this.flareAmmo = Math.max(0, this.flareAmmo - 1);
+    if (this.flareAmmo === 0) this.flareReloadT = 0;
+  },
+  // what the screen shows right now: the digit, how many of the 8 slices are lit, and whether it is ready
+  flareDisplay() {
+    const t = this.flareReloadT;
+    if (t < 0) return { n: this.flareAmmo, lit: 8, ready: this.flareAmmo > 0, blink: -1 };
+    if (t < FLARE_DRAIN) return { n: 0, lit: 8 - Math.min(8, Math.floor(t / FLARE_DRAIN * 9)), ready: false, blink: -1 };
+    const k = Math.min(1, (t - FLARE_DRAIN) / FLARE_REFILL), lit = Math.min(8, Math.floor(k * 8 + 0.0001));
+    return { n: Math.min(FLARE_SHOTS, Math.floor(k * FLARE_SHOTS + 0.0001)), lit, ready: false, blink: lit < 8 ? lit : -1 };
+  },
+  updateFlareAmmo(dt) {
+    if (this.flareReloadT < 0) return;
+    const was = this.flareDisplay();
+    this.flareReloadT += dt;
+    const now = this.flareDisplay();
+    const at = GrabPack.muzzle ? GrabPack.muzzle[1] : Player.body.pos;
+    if (this.flareReloadT >= FLARE_DRAIN + FLARE_REFILL) { this.flareReloadT = -1; this.flareAmmo = FLARE_SHOTS; sfx('click', at); sfx('relay', at); return; }
+    // a soft tick as each slice grows back and each number comes up
+    if (now.n !== was.n || (now.lit > was.lit && this.flareReloadT > FLARE_DRAIN)) sfx('click', at);
+  },
+  drawFlareScreen(n, lit, ready, blink) {
+    const bl = blink >= 0 && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 6) & 1) ? blink : -1;
+    const key = n + '/' + lit + '/' + (ready ? 1 : 0) + '/' + bl;
+    if (key === this._fkey) return;
+    this._fkey = key;
+    const cv = this.flareCanvas, c = cv.getContext('2d'), W = cv.width, H = cv.height;
+    const on = ready ? 'rgb(96,255,120)' : 'rgb(70,220,96)', ghost = 'rgba(70,200,90,0.09)';
+    c.fillStyle = 'rgb(4,14,7)'; c.fillRect(0, 0, W, H);
+    // faint scan lines
+    c.fillStyle = 'rgba(80,255,110,0.035)'; for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 2);
+    // the seven-segment digit: unlit segments stay faintly visible like a real LCD
+    const SEG = { 0: 'abcdef', 1: 'bc', 2: 'abdeg', 3: 'abcdg', 4: 'bcfg', 5: 'acdfg' }[n] || '';
+    const dx = W / 2, top = 14, dw = 50, dh = 84, t = 11, half = dh / 2;
+    const segs = { a: [dx - dw / 2 + t / 2, top, dw - t, t], g: [dx - dw / 2 + t / 2, top + half - t / 2, dw - t, t], d: [dx - dw / 2 + t / 2, top + dh - t, dw - t, t],
+      f: [dx - dw / 2, top + t / 2, t, half - t / 2], b: [dx + dw / 2 - t, top + t / 2, t, half - t / 2],
+      e: [dx - dw / 2, top + half, t, half - t / 2], c: [dx + dw / 2 - t, top + half, t, half - t / 2] };
+    const seg = (r, lit) => {
+      const [x, y, w, h] = r, cut = Math.min(w, h) / 2;
+      c.beginPath();
+      if (w > h) { c.moveTo(x, y + h / 2); c.lineTo(x + cut, y); c.lineTo(x + w - cut, y); c.lineTo(x + w, y + h / 2); c.lineTo(x + w - cut, y + h); c.lineTo(x + cut, y + h); }
+      else { c.moveTo(x + w / 2, y); c.lineTo(x + w, y + cut); c.lineTo(x + w, y + h - cut); c.lineTo(x + w / 2, y + h); c.lineTo(x, y + h - cut); c.lineTo(x, y + cut); }
+      c.closePath(); c.fillStyle = lit ? on : ghost; c.shadowColor = lit ? 'rgba(90,255,120,0.9)' : 'transparent'; c.shadowBlur = lit ? 8 : 0; c.fill();
+    };
+    for (const k of 'abcdefg') seg(segs[k], SEG.includes(k));
+    c.shadowBlur = 0;
+    // the round gauge: eight pie slices with dark spokes between them, inside a thin ring
+    const cx = W / 2, cy = 148, R = 40, a0 = -Math.PI / 2;
+    c.lineWidth = 3; c.strokeStyle = 'rgba(80,230,100,0.55)'; c.beginPath(); c.arc(cx, cy, R + 4, 0, Math.PI * 2); c.stroke();
+    for (let i = 0; i < 8; i++) {
+      const lt = i < lit || i === bl;
+      c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, R, a0 + i * Math.PI / 4, a0 + (i + 1) * Math.PI / 4); c.closePath();
+      c.fillStyle = lt ? (i === bl ? 'rgba(96,255,120,0.55)' : on) : ghost;
+      c.shadowColor = lt ? 'rgba(90,255,120,0.8)' : 'transparent'; c.shadowBlur = lt ? 6 : 0; c.fill();
+    }
+    c.shadowBlur = 0; c.strokeStyle = 'rgb(4,14,7)'; c.lineWidth = 4;
+    for (let i = 0; i < 4; i++) { const a = a0 + i * Math.PI / 4; c.beginPath(); c.moveTo(cx - Math.cos(a) * (R + 1), cy - Math.sin(a) * (R + 1)); c.lineTo(cx + Math.cos(a) * (R + 1), cy + Math.sin(a) * (R + 1)); c.stroke(); }
+    c.fillStyle = 'rgb(4,14,7)'; c.beginPath(); c.arc(cx, cy, 5, 0, Math.PI * 2); c.fill();
+    if (this.flareScreen) {
+      const gl = Renderer.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.flareScreen.materials[0].tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    }
   },
 
   // ---------- FLARE: burning pellets ----------
@@ -591,6 +670,7 @@ const Gear = {
   // it drinks in whatever it touches: a live node (SHOCK - the only thing a charge socket takes), a burner (FIRE)
   // or a coolant tank (ICE), and holds it for 20 seconds
   element: null, conduitCanvas: null, conduitAsset: null, flareMark: null,
+  flareAmmo: 5, flareReloadT: -1, flareCanvas: null, flareScreen: null, _fkey: '',
   absorb(el, pos) {
     this.element = el; this.charge = 20;
     const c = CONDUIT_COL[el];

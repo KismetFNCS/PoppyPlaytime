@@ -103,15 +103,13 @@ const Phones = {
       if (!vis[p.sector]) continue;
       const fx = -Math.sin(p.yaw), fz = -Math.cos(p.yaw), rx = Math.cos(p.yaw), rz = -Math.sin(p.yaw), q = p.pos;
       const ringing = !p.answered && p.ringT > 2.0, shake = ringing ? Math.sin(t * 60) * 0.004 : 0;
-      // the wall box, its rotary dial and the bell on top
-      R.trs('box', MAT.lining, q[0] + fx * 0.06, q[1], q[2] + fz * 0.06, p.yaw, 0, 0, 0.22, 0.34, 0.12);
-      R.trs('cyl', MAT.porcelain, q[0] + fx * 0.12, q[1] - 0.04, q[2] + fz * 0.12, p.yaw, Math.PI / 2, 0, 0.06, 0.012, 0.06);
-      R.trs('cyl', MAT.rubber, q[0] + fx * 0.125, q[1] - 0.04, q[2] + fz * 0.125, p.yaw, Math.PI / 2, 0, 0.022, 0.012, 0.022);
-      R.trs('sphereLow', MAT.copper, q[0] + fx * 0.07 + shake, q[1] + 0.2, q[2] + fz * 0.07, 0, 0, 0, 0.05, 0.04, 0.05);
-      // the receiver: on its hook, rattling while it rings; hanging down on its cord once answered
-      const hx = q[0] + rx * 0.14 + fx * 0.1, hy = q[1] + 0.06 - p.lift * 0.75, hz = q[2] + rz * 0.14 + fz * 0.1;
-      R.trs('box', MAT.rubber, hx + shake, hy, hz, p.yaw, 0, p.lift * 0.3, 0.06, 0.24, 0.07);
-      V3.set(_ph.a, q[0] + rx * 0.08 + fx * 0.08, q[1] - 0.12, q[2] + rz * 0.08 + fz * 0.08); V3.set(_ph.b, hx, hy - 0.1, hz);
+      // the sculpted wall telephone (oxblood Bakelite, brass bells, chrome dial) and its handset: on the switch
+      // hook, rattling while it rings; hanging down on its cord once answered
+      const red = it => { if (it) { it.tint[0] = 0.32; it.tint[1] = 0.05; it.tint[2] = 0.045; } };
+      if (Sculpt.ready('phone_body')) red(R.trs('phone_body', MAT.paintMetal, q[0] + fx * 0.052 + shake * 0.3, q[1], q[2] + fz * 0.052, p.yaw, 0, 0, 1.15, 1.15, 1.15));
+      const hx = q[0] + rx * 0.158 + fx * 0.05, hy = q[1] + 0.03 - p.lift * 0.75, hz = q[2] + rz * 0.158 + fz * 0.05;
+      if (Sculpt.ready('phone_handset')) red(R.trs('phone_handset', MAT.paintMetal, hx + shake, hy + (ringing ? Math.abs(shake) * 2 : 0), hz, p.yaw, 0, p.lift * 0.3, 1.15, 1.15, 1.15));
+      V3.set(_ph.a, q[0] + rx * 0.058 + fx * 0.06, q[1] - 0.158, q[2] + rz * 0.058 + fz * 0.06); V3.set(_ph.b, hx, hy - 0.14, hz);
       for (let k = 0; k < 6; k++) {
         V3.lerp(_ph.c, _ph.a, _ph.b, k / 6); V3.lerp(_ph.d, _ph.a, _ph.b, (k + 1) / 6);
         const sag = Math.sin((k + 0.5) / 6 * Math.PI) * 0.12; _ph.c[1] -= sag; _ph.d[1] -= Math.sin((k + 1.5) / 6 * Math.PI) * 0.12;

@@ -146,6 +146,8 @@
 //   Source: [ASSUMED].
 // ELEMENT: failure title "SIGNAL LOST" (FAILURE_STATE) center 50%, 42%, color #ff3b2e, chroma #ff0044 / #00e5ff.
 //   Source: [ASSUMED] VHS dropout card.
+// ELEMENT: masking-tape labels on world VHS tapes and the Hugsley place card: beige paper #cdb27a / #d9c08a,
+//   torn darker edge #c4a76e, black marker text. Source: [ASSUMED].
 // Panels: fill #0b0c10 at 0.82 alpha, border #bdbdbd; dim text #8b919c; focus ring #4fe3ff.
 //   Report background #050608, report text #d8dde6, fidelity grid line #ff00ff (25% alpha).
 //   Source: [ASSUMED] dark terminal styling consistent with the menu.

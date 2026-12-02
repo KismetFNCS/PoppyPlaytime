@@ -70,9 +70,11 @@ const GrabPack = {
     this.updateMuzzles(cam);
     // the FLARE hand never leaves your wrist: it fires a burning pellet down the barrel instead
     if (side === 1 && HAND_TYPES[Gear.cur].id === 'FLARE') {
+      // empty, or still recharging: just a dry click
+      if (!Gear.flareReady()) { sfx('click', this.muzzle[1]); h.cooldown = 0.3; return false; }
       const fwd0 = Renderer.camFwd;
       if (Physics.raycast(cam.eye, fwd0, 60, LAYER.HAND, this.hit)) V3.copy(this.aimPoint, this.hit.point); else V3.addScaled(this.aimPoint, cam.eye, fwd0, 60);
-      Gear.fireFlare(this.muzzle[1], this.aimPoint);
+      Gear.fireFlare(this.muzzle[1], this.aimPoint); Gear.flareSpent();
       h.cooldown = Math.max(FEEL.handCooldown, HAND_TYPES[Gear.cur].cool); h.recoil = 1;
       return true;
     }

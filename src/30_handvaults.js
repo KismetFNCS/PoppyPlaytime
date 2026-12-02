@@ -95,9 +95,7 @@ const HandVaults = {
   // after a checkpoint load: a vault whose hand is gone (or whose levers are both down) stays open
   sync() {
     this.reset();
-    // (the LANTERN case now holds Posie's music box and the safe the needle case: collectibles 12 and 13)
-    const taken = id => id === 'LANTERN' ? Gear.pickups.some(p => p.kind === 'collect' && p.c === 12 && p.taken) : id === 'STITCHER' ? Gear.pickups.some(p => p.kind === 'collect' && p.c === 13 && p.taken)
-      : Gear.pickups.some(p => p.kind === 'hand' && !p.restore && HAND_TYPES[p.type].id === id && p.taken);
+    const taken = id => Gear.pickups.some(p => p.kind === 'hand' && !p.restore && HAND_TYPES[p.type].id === id && p.taken);
     if (taken('THUMPER') || this.levers.every(l => l.pulled)) { this.hoistDown = true; this.hoistY = HOIST.floor; for (const l of this.levers) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; } }
     if (taken('LANTERN')) { this.vitrineOpen = true; this.vitrineLift = 1; for (const L of this.lamps) L.lit = 1e9; }
     if (taken('STITCHER')) { this.safeOpen = true; this.safeDoor = 1; this.safeCol.enabled = false; for (const d of this.dials) { d.v = d.ang = SAFE.code[d.i]; d.col.enabled = false; } }
@@ -139,8 +137,8 @@ const HandVaults = {
       this.safeOpen = true;
       for (const q of this.dials) q.col.enabled = false;
       sfx('override', this.tmp); sfx('doorStart', this.tmp);
-      GrabPack.showHint('SAFE OPEN');
-      Dialogue.say('THIMBLE', '(whispering) One, oh, oh, six... it\'s open. His needle case - the one he sewed us up with. Grab it and don\'t you dare turn round slow.');
+      GrabPack.showHint('SAFE OPEN - the STITCHER hand');
+      Dialogue.say('THIMBLE', '(whispering) One, oh, oh, six... it\'s open. There\'s a STITCHER hand in there - needle fingers. Grab it and don\'t you dare turn round slow.');
     }
   },
 
@@ -164,8 +162,8 @@ const HandVaults = {
       this.vitrineOpen = true;
       V3.set(this.tmp, VITRINE.x, 1.2, VITRINE.z);
       sfx('steamBurst', this.tmp); sfx('override', this.tmp);
-      GrabPack.showHint('THE WAX SEAL MELTS - the case is open');
-      Dialogue.say('MARIGOLD', 'All three are burning... the wax is running. That is my music box. Oliver wound it for me every night. Take it - please.');
+      GrabPack.showHint('THE WAX SEAL MELTS - the LANTERN hand');
+      Dialogue.say('THIMBLE', 'All three burning... look, the wax is running! The case is open, Bud - take the LANTERN!');
       for (const q of this.lamps) q.lit = 1e9;   // once the seal is gone the lamps are left burning
     }
   },
@@ -212,13 +210,13 @@ const HandVaults = {
       ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a THUMPER hand in it. Brass knuckles. Hits like a dropped piano.'],
       ['THIMBLE', 'The brake\'s spring-loaded. Two levers on the back of that fence - both down at the same time, one in each hand. Hold \'em and haul.'],
       ['THIMBLE', 'Blue hand on one, red hand on the other, then pull down! I believe in you!']]);
-    if (st === 2 && !this.vitrineOpen && b[2] < -26) say('LANTERN', [
-      ['MARIGOLD', 'That case on the plinth... my music box is in there. Wax-sealed. The curators only ever opened it when all three gallery lamps were burning.'],
+    if (st === 2 && !owned('LANTERN') && b[2] < -26) say('LANTERN', [
+      ['THIMBLE', 'That case on the plinth - there\'s a LANTERN hand in it. Wax-sealed. The curators only ever opened it when all three gallery lamps were burning.'],
       ['THIMBLE', 'Three old gas lamps, and you\'ve got a hand that shoots fire. Light \'em fast, Bud - down here they don\'t burn for long.'],
       ['THIMBLE', 'One by the steam, one in the smog, one way up high. Hot hot hot!']]);
-    if (st === 3 && !this.safeOpen && Math.hypot(b[0] - 0.8, b[2] - SAFE.z) < 4.2) {
+    if (st === 3 && !owned('STITCHER') && Math.hypot(b[0] - 0.8, b[2] - SAFE.z) < 4.2) {
       say('STITCHER', [
-        ['THIMBLE', '(whispering) That safe... the floor boss kept his needle case in there. Blue hand turns a dial up, red hand turns it down. Four numbers.'],
+        ['THIMBLE', '(whispering) That safe... the STITCHER\'s in there. Blue hand turns a dial up, red hand turns it down. Four numbers.'],
         ['THIMBLE', '(whispering) And keep your eyes front, Bud. The safe faces the dark. It only moves when you look away.']]);
       if (!this.codeKnown()) say('STITCHERcode', [['THIMBLE', 'The fella who ran this floor wrote his numbers in glow-ink. Turn Starby\'s blacklight on [B] - try the gallery walls!']]);
     }
