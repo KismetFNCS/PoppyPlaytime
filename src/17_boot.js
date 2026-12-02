@@ -76,6 +76,7 @@ function resize() {
 function init() {
   const canvas = document.getElementById('game');
   Settings.load();
+  if (Settings.values.quality === 'MOBILE') SDF.resMul = 0.62;
   UI.init();
   VHS.init();
   FidelityOverlay.init();

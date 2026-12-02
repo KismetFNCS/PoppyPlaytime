@@ -600,11 +600,13 @@ const Settings = {
     { tab: 'DISPLAY', key: 'vsync', label: 'VERTICAL SYNC', type: 'check', desc: 'Lock frames to your display refresh to stop tearing.' },
     { tab: 'DISPLAY', key: 'fov', label: 'FIELD OF VIEW', type: 'range', min: 80, max: 120, step: 1, fmt: v => v + '°', desc: 'How wide you can see, from 80 to 120 degrees. Default 90.' },
     { tab: 'DISPLAY', key: 'brightness', label: 'GAMMA', type: 'range', min: 0.5, max: 1.6, step: 0.02, fmt: v => (2.2 * v).toFixed(1), desc: 'Overall brightness. 2.2 is the intended look: the logo should be barely visible in the dark.' },
+    { tab: 'GRAPHICS', key: 'preset', label: 'SETTINGS PRESET', type: 'select', options: ['CUSTOM', 'MOBILE', 'LOW', 'MEDIUM', 'HIGH', 'EPIC', 'MY PRESET'], desc: 'Sets every graphics and display option at once. MOBILE is for phones and tablets: smooth and cool, no lag. MY PRESET loads the settings you saved below. Changing any option yourself makes it CUSTOM.' },
+    { tab: 'GRAPHICS', key: 'savePreset', label: 'SAVE MY PRESET', type: 'button', text: 'SAVE CURRENT SETTINGS', action: () => Settings.saveMyPreset(), desc: 'Stores every setting you have now (graphics, display, audio, controls, interface) as MY PRESET, so you can switch back to it any time.' },
     { tab: 'GRAPHICS', key: 'quality', label: 'OVERALL QUALITY PRESET', type: 'select', options: QUALITY_ORDER, desc: 'Sets render scale, ambient occlusion, volumetric light, bloom and the number of lights together.' },
     { tab: 'GRAPHICS', key: 'resScale', label: 'RESOLUTION SCALE', type: 'range', min: 50, max: 100, step: 5, fmt: v => v + '%', desc: 'Renders fewer pixels and scales them up. The biggest speed-up on a slow GPU.' },
     { tab: 'GRAPHICS', key: 'antiAliasing', label: 'ANTI-ALIASING', type: 'select', options: ['OFF', 'FXAA'], desc: 'Smooths jagged edges. FXAA is a fast post filter (temporal TAA and TSR are not available in this renderer).' },
     { tab: 'GRAPHICS', key: 'textureQuality', label: 'TEXTURE QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Texture sharpness and filtering. LOW saves video memory.' },
-    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Flashlight shadow resolution and softness.' },
+    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['OFF', 'LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Flashlight shadow resolution and softness.' },
     { tab: 'GRAPHICS', key: 'vfxQuality', label: 'EFFECTS / VFX QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Particles, sparks, steam, gel and how many small lights are drawn.' },
     { tab: 'GRAPHICS', key: 'postProcessing', label: 'POST-PROCESSING', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Ambient occlusion, bloom and light shafts in the haze.' },
     { tab: 'GRAPHICS', key: 'viewDistance', label: 'VIEW DISTANCE', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'How far you can see through the factory haze before it swallows everything.' },
@@ -637,12 +639,42 @@ const Settings = {
       if (saved.binds && typeof saved.binds === 'object') for (const a of KEY_ACTIONS) if (typeof saved.binds[a[0]] === 'string') this.binds[a[0]] = saved.binds[a[0]];
     }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saved) this.values.cameraShake = false;
+    // first boot on a phone or tablet: start on the MOBILE preset
+    if (!saved && this.isMobile()) { this.values.preset = 'MOBILE'; this.applyPreset('MOBILE'); }
+    this.values.flashlightShadows = this.values.shadowQuality !== 'OFF';
     this.values.reduceMotion = !this.values.cameraShake;
     this.rebuildKeyMap();
   },
   save() { save('settings', JSON.stringify(Object.assign({ binds: this.binds }, this.values))); },
+  isMobile() { const ua = (navigator.userAgent || ''); return /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua)); },
+  // the presets: every graphics and display option at once (MOBILE also turns the frame cap down and the
+  // grain and blur off, so phones stay smooth and cool)
+  PRESETS: {
+    MOBILE: { quality: 'MOBILE', resScale: 60, antiAliasing: 'OFF', textureQuality: 'LOW', shadowQuality: 'OFF', vfxQuality: 'LOW', postProcessing: 'LOW', viewDistance: 'LOW', fpsLimit: '30', resolution: 'NATIVE', motionBlur: 0, filmGrain: 0 },
+    LOW: { quality: 'LOW', resScale: 75, antiAliasing: 'OFF', textureQuality: 'LOW', shadowQuality: 'LOW', vfxQuality: 'LOW', postProcessing: 'LOW', viewDistance: 'LOW', fpsLimit: '60' },
+    MEDIUM: { quality: 'MEDIUM', resScale: 90, antiAliasing: 'FXAA', textureQuality: 'MEDIUM', shadowQuality: 'MEDIUM', vfxQuality: 'MEDIUM', postProcessing: 'MEDIUM', viewDistance: 'MEDIUM', fpsLimit: '60' },
+    HIGH: { quality: 'HIGH', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'HIGH', shadowQuality: 'HIGH', vfxQuality: 'HIGH', postProcessing: 'HIGH', viewDistance: 'HIGH', fpsLimit: '60' },
+    EPIC: { quality: 'EPIC', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'EPIC', shadowQuality: 'EPIC', vfxQuality: 'EPIC', postProcessing: 'EPIC', viewDistance: 'EPIC', fpsLimit: '60' }
+  },
+  applyPreset(name) {
+    let P = this.PRESETS[name];
+    if (name === 'MY PRESET') { P = loadJSON('myPreset'); if (!P) { this.values.preset = 'CUSTOM'; if (typeof GrabPack !== 'undefined') GrabPack.showHint('NO PRESET SAVED YET - use SAVE MY PRESET first'); return; } }
+    if (!P) return;
+    this._applying = true;
+    for (const k in P) if (k in SETTINGS_DEFAULT && k !== 'preset') this.values[k] = P[k];
+    this.values.flashlightShadows = this.values.shadowQuality !== 'OFF';
+    this._applying = false;
+  },
+  saveMyPreset() {
+    const o = {}; for (const s of this.schema) if (s.type !== 'button' && s.key !== 'preset') o[s.key] = this.values[s.key];
+    save('myPreset', JSON.stringify(o));
+    this.values.preset = 'MY PRESET'; this.save();
+    const el = document.getElementById('set_savePreset'); if (el) el.textContent = 'SAVED!';
+  },
   set(key, value) {
+    if (key === 'preset') { this.values.preset = value; this.applyPreset(value); this.apply(); this.applySubtitles(); this.save(); if (typeof this.buildUI === 'function' && document.getElementById('settingsRows')) this.buildUI(); return; }
     this.values[key] = value;
+    if (!this._applying && this.schema.some(s => s.key === key && s.tab === 'GRAPHICS' || s.key === key && key === 'fpsLimit')) this.values.preset = 'CUSTOM';
     // the vertical slider follows the main sensitivity unless it was set on its own
     if (key === 'sensX' && Math.abs(this.values.sensY - (this._lastSens || 1)) < 1e-6) this.values.sensY = value;
     if (key === 'sensX') this._lastSens = value;
@@ -664,6 +696,7 @@ const Settings = {
     else if (V.postProcessing === 'MEDIUM') { q.aoSamples = Math.min(q.aoSamples, 6); q.bloomPasses = Math.min(q.bloomPasses, 1); q.volSteps = Math.min(q.volSteps, 8); }
     if (V.vfxQuality === 'LOW') q.maxLights = Math.min(q.maxLights, 32); else if (V.vfxQuality === 'MEDIUM') q.maxLights = Math.min(q.maxLights, 64);
     q.vfx = V.vfxQuality === 'LOW' ? 0.4 : V.vfxQuality === 'MEDIUM' ? 0.7 : 1;
+    if (name === 'MOBILE') { q.vfx = 0.3; q.maxLights = Math.min(q.maxLights, 12); }
     if (V.resolution && V.resolution !== 'NATIVE') q.targetH = parseInt(V.resolution.split('x')[1], 10) || 0;
     return q;
   },
@@ -705,6 +738,7 @@ const Settings = {
     if (s.type === 'range') this.set(s.key, clamp(Math.round((v + dir * s.step * (s.max - s.min > 5 ? 1 : 2)) / s.step) * s.step, s.min, s.max));
     else if (s.type === 'check') this.set(s.key, !v);
     else if (s.type === 'flag') this.set(s.key, v > 0 ? 0 : s.on);
+    else if (s.type === 'button') { s.action(); sfx('uiClick'); return; }
     else { const k = s.options.indexOf(v); this.set(s.key, s.options[(k + dir + s.options.length) % s.options.length]); }
     sfx('uiClick'); this.buildUI();
   },
@@ -786,6 +820,9 @@ const Settings = {
         input = document.createElement('input'); input.type = 'checkbox'; input.checked = s.type === 'flag' ? this.values[s.key] > 0 : !!this.values[s.key];
         val.textContent = input.checked ? 'ON' : 'OFF';
         input.addEventListener('change', () => { this.set(s.key, s.type === 'flag' ? (input.checked ? s.on : 0) : input.checked); val.textContent = input.checked ? 'ON' : 'OFF'; sfx('uiClick'); });
+      } else if (s.type === 'button') {
+        input = document.createElement('button'); input.className = 'sbtn'; input.textContent = s.text; val.textContent = '';
+        input.addEventListener('click', () => { s.action(); sfx('uiClick'); });
       } else {
         input = document.createElement('select');
         for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = (s.names && s.names[o]) || o; input.appendChild(op); }

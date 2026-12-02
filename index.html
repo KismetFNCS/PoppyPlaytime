@@ -292,6 +292,8 @@
   #pressArc { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 0.15s;
     -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); }
   #pressArc.on { opacity: 1; }
+  #settingsRows .sbtn { font: inherit; font-size: 0.85em; letter-spacing: 0.08em; padding: 0.4em 1em; background: rgba(40,30,40,0.8); color: var(--hudText); border: 1px solid var(--btnBorder); cursor: pointer; }
+  #settingsRows .sbtn:hover { border-color: var(--accent); }
   #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
 </style>
 </head>
@@ -793,12 +795,14 @@ FEEL.jumpVelocity = 2 * FEEL.jumpApex / FEEL.timeToApex;
 FEEL.gravity = FEEL.jumpVelocity / FEEL.timeToApex;
 
 const QUALITY = {
+  // MOBILE: phones and tablets - well under half the pixels, no AO, no light shafts, few lights
+  MOBILE: { scale: 0.42, ssao: 0, aoSamples: 0, volSteps: 0, shadow: 512, bloomPasses: 1, maxLights: 12, pcf: 1 },
   LOW: { scale: 0.55, ssao: 0, aoSamples: 0, volSteps: 0, shadow: 512, bloomPasses: 1, maxLights: 24, pcf: 1 },
   MEDIUM: { scale: 0.75, ssao: 1, aoSamples: 6, volSteps: 8, shadow: 1024, bloomPasses: 1, maxLights: 48, pcf: 1 },
   HIGH: { scale: 1.0, ssao: 1, aoSamples: 10, volSteps: 14, shadow: 1024, bloomPasses: 2, maxLights: 96, pcf: 2 },
   EPIC: { scale: 1.0, ssao: 1, aoSamples: 16, volSteps: 24, shadow: 2048, bloomPasses: 3, maxLights: 256, pcf: 3 }
 };
-const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'EPIC'];
+const QUALITY_ORDER = ['MOBILE', 'LOW', 'MEDIUM', 'HIGH', 'EPIC'];
 
 const SETTINGS_DEFAULT = {
   // factory defaults (first boot): fullscreen, native resolution, 60 FPS with VSync, FOV 90, everything EPIC,
@@ -810,7 +814,7 @@ const SETTINGS_DEFAULT = {
   windowMode: 'FULLSCREEN', resolution: 'NATIVE', fpsLimit: '60', vsync: true, fov: 90, brightness: 1.0,
   // GRAPHICS
   quality: 'EPIC', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'EPIC', shadowQuality: 'EPIC', vfxQuality: 'EPIC',
-  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true,
+  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true, preset: 'CUSTOM',
   // AUDIO
   master: 1.0, music: 1.0, sfx: 1.0, dialogue: 1.0, voices: true,
   // INTERFACE
@@ -8565,11 +8569,13 @@ const Settings = {
     { tab: 'DISPLAY', key: 'vsync', label: 'VERTICAL SYNC', type: 'check', desc: 'Lock frames to your display refresh to stop tearing.' },
     { tab: 'DISPLAY', key: 'fov', label: 'FIELD OF VIEW', type: 'range', min: 80, max: 120, step: 1, fmt: v => v + '°', desc: 'How wide you can see, from 80 to 120 degrees. Default 90.' },
     { tab: 'DISPLAY', key: 'brightness', label: 'GAMMA', type: 'range', min: 0.5, max: 1.6, step: 0.02, fmt: v => (2.2 * v).toFixed(1), desc: 'Overall brightness. 2.2 is the intended look: the logo should be barely visible in the dark.' },
+    { tab: 'GRAPHICS', key: 'preset', label: 'SETTINGS PRESET', type: 'select', options: ['CUSTOM', 'MOBILE', 'LOW', 'MEDIUM', 'HIGH', 'EPIC', 'MY PRESET'], desc: 'Sets every graphics and display option at once. MOBILE is for phones and tablets: smooth and cool, no lag. MY PRESET loads the settings you saved below. Changing any option yourself makes it CUSTOM.' },
+    { tab: 'GRAPHICS', key: 'savePreset', label: 'SAVE MY PRESET', type: 'button', text: 'SAVE CURRENT SETTINGS', action: () => Settings.saveMyPreset(), desc: 'Stores every setting you have now (graphics, display, audio, controls, interface) as MY PRESET, so you can switch back to it any time.' },
     { tab: 'GRAPHICS', key: 'quality', label: 'OVERALL QUALITY PRESET', type: 'select', options: QUALITY_ORDER, desc: 'Sets render scale, ambient occlusion, volumetric light, bloom and the number of lights together.' },
     { tab: 'GRAPHICS', key: 'resScale', label: 'RESOLUTION SCALE', type: 'range', min: 50, max: 100, step: 5, fmt: v => v + '%', desc: 'Renders fewer pixels and scales them up. The biggest speed-up on a slow GPU.' },
     { tab: 'GRAPHICS', key: 'antiAliasing', label: 'ANTI-ALIASING', type: 'select', options: ['OFF', 'FXAA'], desc: 'Smooths jagged edges. FXAA is a fast post filter (temporal TAA and TSR are not available in this renderer).' },
     { tab: 'GRAPHICS', key: 'textureQuality', label: 'TEXTURE QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Texture sharpness and filtering. LOW saves video memory.' },
-    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Flashlight shadow resolution and softness.' },
+    { tab: 'GRAPHICS', key: 'shadowQuality', label: 'SHADOW QUALITY', type: 'select', options: ['OFF', 'LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Flashlight shadow resolution and softness.' },
     { tab: 'GRAPHICS', key: 'vfxQuality', label: 'EFFECTS / VFX QUALITY', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Particles, sparks, steam, gel and how many small lights are drawn.' },
     { tab: 'GRAPHICS', key: 'postProcessing', label: 'POST-PROCESSING', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Ambient occlusion, bloom and light shafts in the haze.' },
     { tab: 'GRAPHICS', key: 'viewDistance', label: 'VIEW DISTANCE', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'How far you can see through the factory haze before it swallows everything.' },
@@ -8602,12 +8608,42 @@ const Settings = {
       if (saved.binds && typeof saved.binds === 'object') for (const a of KEY_ACTIONS) if (typeof saved.binds[a[0]] === 'string') this.binds[a[0]] = saved.binds[a[0]];
     }
     if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches && !saved) this.values.cameraShake = false;
+    // first boot on a phone or tablet: start on the MOBILE preset
+    if (!saved && this.isMobile()) { this.values.preset = 'MOBILE'; this.applyPreset('MOBILE'); }
+    this.values.flashlightShadows = this.values.shadowQuality !== 'OFF';
     this.values.reduceMotion = !this.values.cameraShake;
     this.rebuildKeyMap();
   },
   save() { save('settings', JSON.stringify(Object.assign({ binds: this.binds }, this.values))); },
+  isMobile() { const ua = (navigator.userAgent || ''); return /Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua)); },
+  // the presets: every graphics and display option at once (MOBILE also turns the frame cap down and the
+  // grain and blur off, so phones stay smooth and cool)
+  PRESETS: {
+    MOBILE: { quality: 'MOBILE', resScale: 60, antiAliasing: 'OFF', textureQuality: 'LOW', shadowQuality: 'OFF', vfxQuality: 'LOW', postProcessing: 'LOW', viewDistance: 'LOW', fpsLimit: '30', resolution: 'NATIVE', motionBlur: 0, filmGrain: 0 },
+    LOW: { quality: 'LOW', resScale: 75, antiAliasing: 'OFF', textureQuality: 'LOW', shadowQuality: 'LOW', vfxQuality: 'LOW', postProcessing: 'LOW', viewDistance: 'LOW', fpsLimit: '60' },
+    MEDIUM: { quality: 'MEDIUM', resScale: 90, antiAliasing: 'FXAA', textureQuality: 'MEDIUM', shadowQuality: 'MEDIUM', vfxQuality: 'MEDIUM', postProcessing: 'MEDIUM', viewDistance: 'MEDIUM', fpsLimit: '60' },
+    HIGH: { quality: 'HIGH', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'HIGH', shadowQuality: 'HIGH', vfxQuality: 'HIGH', postProcessing: 'HIGH', viewDistance: 'HIGH', fpsLimit: '60' },
+    EPIC: { quality: 'EPIC', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'EPIC', shadowQuality: 'EPIC', vfxQuality: 'EPIC', postProcessing: 'EPIC', viewDistance: 'EPIC', fpsLimit: '60' }
+  },
+  applyPreset(name) {
+    let P = this.PRESETS[name];
+    if (name === 'MY PRESET') { P = loadJSON('myPreset'); if (!P) { this.values.preset = 'CUSTOM'; if (typeof GrabPack !== 'undefined') GrabPack.showHint('NO PRESET SAVED YET - use SAVE MY PRESET first'); return; } }
+    if (!P) return;
+    this._applying = true;
+    for (const k in P) if (k in SETTINGS_DEFAULT && k !== 'preset') this.values[k] = P[k];
+    this.values.flashlightShadows = this.values.shadowQuality !== 'OFF';
+    this._applying = false;
+  },
+  saveMyPreset() {
+    const o = {}; for (const s of this.schema) if (s.type !== 'button' && s.key !== 'preset') o[s.key] = this.values[s.key];
+    save('myPreset', JSON.stringify(o));
+    this.values.preset = 'MY PRESET'; this.save();
+    const el = document.getElementById('set_savePreset'); if (el) el.textContent = 'SAVED!';
+  },
   set(key, value) {
+    if (key === 'preset') { this.values.preset = value; this.applyPreset(value); this.apply(); this.applySubtitles(); this.save(); if (typeof this.buildUI === 'function' && document.getElementById('settingsRows')) this.buildUI(); return; }
     this.values[key] = value;
+    if (!this._applying && this.schema.some(s => s.key === key && s.tab === 'GRAPHICS' || s.key === key && key === 'fpsLimit')) this.values.preset = 'CUSTOM';
     // the vertical slider follows the main sensitivity unless it was set on its own
     if (key === 'sensX' && Math.abs(this.values.sensY - (this._lastSens || 1)) < 1e-6) this.values.sensY = value;
     if (key === 'sensX') this._lastSens = value;
@@ -8629,6 +8665,7 @@ const Settings = {
     else if (V.postProcessing === 'MEDIUM') { q.aoSamples = Math.min(q.aoSamples, 6); q.bloomPasses = Math.min(q.bloomPasses, 1); q.volSteps = Math.min(q.volSteps, 8); }
     if (V.vfxQuality === 'LOW') q.maxLights = Math.min(q.maxLights, 32); else if (V.vfxQuality === 'MEDIUM') q.maxLights = Math.min(q.maxLights, 64);
     q.vfx = V.vfxQuality === 'LOW' ? 0.4 : V.vfxQuality === 'MEDIUM' ? 0.7 : 1;
+    if (name === 'MOBILE') { q.vfx = 0.3; q.maxLights = Math.min(q.maxLights, 12); }
     if (V.resolution && V.resolution !== 'NATIVE') q.targetH = parseInt(V.resolution.split('x')[1], 10) || 0;
     return q;
   },
@@ -8670,6 +8707,7 @@ const Settings = {
     if (s.type === 'range') this.set(s.key, clamp(Math.round((v + dir * s.step * (s.max - s.min > 5 ? 1 : 2)) / s.step) * s.step, s.min, s.max));
     else if (s.type === 'check') this.set(s.key, !v);
     else if (s.type === 'flag') this.set(s.key, v > 0 ? 0 : s.on);
+    else if (s.type === 'button') { s.action(); sfx('uiClick'); return; }
     else { const k = s.options.indexOf(v); this.set(s.key, s.options[(k + dir + s.options.length) % s.options.length]); }
     sfx('uiClick'); this.buildUI();
   },
@@ -8751,6 +8789,9 @@ const Settings = {
         input = document.createElement('input'); input.type = 'checkbox'; input.checked = s.type === 'flag' ? this.values[s.key] > 0 : !!this.values[s.key];
         val.textContent = input.checked ? 'ON' : 'OFF';
         input.addEventListener('change', () => { this.set(s.key, s.type === 'flag' ? (input.checked ? s.on : 0) : input.checked); val.textContent = input.checked ? 'ON' : 'OFF'; sfx('uiClick'); });
+      } else if (s.type === 'button') {
+        input = document.createElement('button'); input.className = 'sbtn'; input.textContent = s.text; val.textContent = '';
+        input.addEventListener('click', () => { s.action(); sfx('uiClick'); });
       } else {
         input = document.createElement('select');
         for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = (s.names && s.names[o]) || o; input.appendChild(op); }
@@ -12860,6 +12901,7 @@ function resize() {
 function init() {
   const canvas = document.getElementById('game');
   Settings.load();
+  if (Settings.values.quality === 'MOBILE') SDF.resMul = 0.62;
   UI.init();
   VHS.init();
   FidelityOverlay.init();
@@ -14385,7 +14427,10 @@ const SDF = {
   },
 
   // Naive Surface Nets over [min, max] with roughly `res` cells on the longest axis.
+  // (on the MOBILE preset every sculpted model is meshed coarser: far fewer triangles, a faster load)
+  resMul: 1,
   mesh(nodes, min, max, res) {
+    res = Math.max(28, Math.round(res * this.resMul));
     this.prepare(nodes);
     const ext = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
     const h = ext / res;
@@ -24123,10 +24168,23 @@ const _bud = { hit: { hit: false, t: 0, point: V3.create(), normal: V3.create(),
 //   code is scrawled in glow-ink on a wall somewhere in the same room - you only see it under Starby's
 //   blacklight [B]. Walk up to the keypad, [E], type the code on the number keys; [Backspace] rubs one out.
 //   Colours: the smoke uses the existing smog colour; valve wheel and button red #c8281e, switch box grey
-//   #6a6e72, keypad lamp green #3cd25a when it opens, red #dc3a2a for a wrong code.
+//   #6a6e72, keypad lamp green #3cd25a when it opens, red #dc3a2a for a wrong code. Calendar paper #efe6cf,
+//   header #7a2a1e, ink #3a3026, red pencil #c0281e; clock rim #2a2622, face #ece4d2, hands #1a1612.
 // =====================================================================================
 const SMOKE_SECTORS = [1, 7, 8, 13, 14, 15];
-const KEYPAD_ROOMS = [[7, '0731', 14, 'TIN WHISTLE'], [13, '2814', 15, 'GLASS MARBLE EYE'], [15, '4126', 16, 'OLIVER\'S DRAWING']];
+// each keypad is a different puzzle:
+//   CIPHER   (Fabrication Line) a glow-ink key, A=1 B=2 ... I=9, and a word scrawled under it: spell the word
+//            in numbers. HIDE = 8 9 4 5
+//   CALENDAR (Sunken Toybox) a calendar page on the wall, one date circled in red, "the day the lights went
+//            out": the month, then the day. OCTOBER 31 = 1 0 3 1
+//   CLOCK    (Executive Suite) a big office clock, stopped dead; "every clock in here stopped when he left":
+//            the hour, then the minutes. 9:47 = 0 9 4 7
+const KEYPAD_ROOMS = [[7, 'cipher', '8945', 14, 'TIN WHISTLE'], [13, 'calendar', '1031', 15, 'GLASS MARBLE EYE'], [15, 'clock', '0947', 16, 'OLIVER\'S DRAWING']];
+const KEYPAD_TIPS = {
+  cipher: ['A is one, B is two... Somebody wrote a word under that letter key in glow-ink. Turn it into numbers, bud!', 'WRONG CODE - letters are numbers here: A=1, B=2... find the glow-ink word with the blacklight [B]'],
+  calendar: ['A calendar with one day circled in red. The month, then the day - four numbers, I bet.', 'WRONG CODE - the circled day on the calendar: the month (two numbers), then the day'],
+  clock: ['Every clock in this office stopped at the same time. Hours, then minutes...?', 'WRONG CODE - read the stopped clock: the hour (two numbers), then the minutes']
+};
 
 const Puzzles = {
   shutoffs: [], keypads: [], target: null, active: null, entry: '', flashT: 0, flashOk: false, said: {},
@@ -24159,22 +24217,64 @@ const Puzzles = {
       GAS_ZONES.push(zone);
       this.shutoffs.push(zone.ctl);
     });
-    for (const [S, code, c, label] of KEYPAD_ROOMS) {
+    for (const [S, type, code, c, label] of KEYPAD_ROOMS) {
       const sec = Level.sectors[S]; if (!sec) continue;
       const cx = (sec.min[0] + sec.max[0]) / 2, len = sec.max[2] - sec.min[2], zk = sec.min[2] + len * 0.72;
       const w = this.wall(cx, 1.4, zk, 1, 0) || this.wall(cx, 1.4, zk, -1, 0);
       if (!w || Level.sectorAt(w.x + w.nx * 0.6, zk) !== S) continue;
-      const kp = { sector: S, code, open: false, pos: V3.create(w.x + w.nx * 0.05, 1.4, zk), n: V3.create(w.nx, 0, w.nz), wrong: 0 };
+      const kp = { sector: S, type, code, open: false, pos: V3.create(w.x + w.nx * 0.05, 1.4, zk), n: V3.create(w.nx, 0, w.nz), wrong: 0, clue: null };
       // the cage: against the same wall, a little further along
       const cz = zk - 1.4, inX = w.x + w.nx * 0.55;
       const C = L.cage(S, Math.min(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz - 0.45, Math.max(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz + 0.45, 1.6, null, null, true);
       C.kp = kp; kp.cage = C;
       PICKUP_SPOTS.push({ kind: 'collect', c, label, sector: S, pos: [inX, 0.05, cz], lockIf: 'keypad:' + this.keypads.length });
-      // the code, in glow-ink on the opposite wall
+      // the clue, on the opposite wall
       const o = this.wall(cx, 1.6, zk + 3, -w.nx, 0);
-      if (o) UV_SECRETS.push({ sector: S, pos: [o.x + o.nx * 0.03, 1.9, zk + 3], yaw: Math.atan2(-o.nx, o.nz), lines: ['THE CAGE', code.split('').join(' ')] });
+      if (o) {
+        const yaw = Math.atan2(-o.nx, o.nz);
+        if (type === 'cipher') UV_SECRETS.push({ sector: S, pos: [o.x + o.nx * 0.03, 1.9, zk + 3], yaw, lines: ['A1  B2  C3  D4  E5', 'F6  G7  H8  I9', 'WHAT YOU SHOULD DO:', 'H   I   D   E'] });
+        else {
+          kp.clue = { pos: V3.create(o.x + o.nx * 0.03, 1.75, zk + 3), n: V3.create(o.nx, 0, o.nz) };
+          UV_SECRETS.push({ sector: S, pos: [w.x + w.nx * 0.03, 2.05, zk + 0.9], yaw: Math.atan2(-w.nx, w.nz), lines: type === 'calendar' ? ['THE DAY THE LIGHTS WENT OUT', 'MONTH  -  THEN THE DAY'] : ['EVERY CLOCK STOPPED WHEN HE LEFT', 'HOUR  -  THEN THE MINUTES'] });
+        }
+      }
       this.keypads.push(kp);
     }
+  },
+  // the calendar page and the stopped clock, painted once onto canvases
+  assets: {},
+  clueAsset(type) {
+    if (this.assets[type] !== undefined) return this.assets[type];
+    if (typeof Gear === 'undefined' || !Gear.canvasQuad || !Renderer.gl) return null;
+    const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    if (type === 'calendar') {
+      cv.width = 360; cv.height = 460;
+      c.fillStyle = '#efe6cf'; c.fillRect(0, 0, 360, 460);
+      c.fillStyle = '#7a2a1e'; c.fillRect(0, 0, 360, 70);
+      c.fillStyle = '#efe6cf'; c.font = 'bold 34px Georgia, serif'; c.textAlign = 'center'; c.fillText('OCTOBER  1958', 180, 48);
+      c.fillStyle = '#3a3026'; c.font = 'bold 15px Georgia, serif';
+      ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, i) => c.fillText(d, 30 + i * 50, 96));
+      c.font = '20px Georgia, serif';
+      for (let d = 1; d <= 31; d++) { const k = d + 2, col = k % 7, row = (k / 7) | 0; c.fillText(String(d), 30 + col * 50, 130 + row * 52); }
+      // the 31st, circled hard in red pencil, and a scrawl under the grid
+      const k = 33, cx = 30 + (k % 7) * 50, cy = 124 + ((k / 7) | 0) * 52;
+      c.strokeStyle = '#c0281e'; c.lineWidth = 4; c.beginPath(); c.ellipse(cx, cy, 22, 18, -0.2, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.ellipse(cx + 1, cy - 1, 24, 17, 0.15, 0, Math.PI * 1.7); c.stroke();
+      c.fillStyle = '#c0281e'; c.font = 'italic 19px Georgia, serif'; c.fillText('the lights went out', 180, 445);
+    } else {
+      cv.width = 300; cv.height = 300;
+      c.fillStyle = '#2a2622'; c.beginPath(); c.arc(150, 150, 148, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ece4d2'; c.beginPath(); c.arc(150, 150, 130, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2a2622'; c.font = 'bold 26px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let h = 1; h <= 12; h++) { const a = h / 12 * Math.PI * 2; c.fillText(String(h), 150 + Math.sin(a) * 104, 150 - Math.cos(a) * 104); }
+      for (let m = 0; m < 60; m++) { const a = m / 60 * Math.PI * 2, r0 = m % 5 ? 122 : 116; c.fillRect(150 + Math.sin(a) * r0 - 1, 150 - Math.cos(a) * r0 - 1, 2, 2); }
+      // stopped at 9:47: a crack across the glass
+      const hand = (a, len, wdt) => { c.strokeStyle = '#1a1612'; c.lineWidth = wdt; c.lineCap = 'round'; c.beginPath(); c.moveTo(150, 150); c.lineTo(150 + Math.sin(a) * len, 150 - Math.cos(a) * len); c.stroke(); };
+      hand((9 + 47 / 60) / 12 * Math.PI * 2, 64, 8); hand(47 / 60 * Math.PI * 2, 98, 5);
+      c.fillStyle = '#1a1612'; c.beginPath(); c.arc(150, 150, 8, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(60, 70); c.lineTo(140, 140); c.lineTo(200, 160); c.lineTo(250, 230); c.moveTo(140, 140); c.lineTo(120, 220); c.stroke();
+    }
+    this.assets[type] = Gear.canvasQuad(cv, 'clue-' + type, 0.15, false);
+    return this.assets[type];
   },
   isOpen(i) { const k = this.keypads[i]; return !!(k && k.open); },
   reset() {
@@ -24215,7 +24315,7 @@ const Puzzles = {
           GrabPack.showHint('ACCESS GRANTED - the cage lifts'); this.active = null; this.entry = '';
         } else {
           K.wrong++; this.flashOk = false; this.flashT = 0.8; sfx('deny', K.pos); this.entry = '';
-          GrabPack.showHint(K.wrong >= 2 ? 'WRONG CODE - somebody must have written it down. Try Starby\'s blacklight [B]' : 'WRONG CODE');
+          GrabPack.showHint(K.wrong >= 2 ? KEYPAD_TIPS[K.type][1] : 'WRONG CODE');
         }
       }
       if (use) { this.active = null; this.entry = ''; }
@@ -24229,7 +24329,7 @@ const Puzzles = {
     // Morsel points the keypads out
     for (const k of this.keypads) if (k.sector === sec && !k.open && !this.said[k.code] && Math.hypot(e[0] - k.pos[0], e[2] - k.pos[2]) < 5) {
       this.said[k.code] = true;
-      Dialogue.say('THIMBLE', 'A keypad on that cage. Folks down here always wrote their codes on the walls in glow-ink. Try Starby\'s blacklight, bud - [B]!');
+      Dialogue.say('THIMBLE', 'A keypad on that cage. ' + KEYPAD_TIPS[k.type][0]);
     }
     if (use && this.target) {
       if (this.target.kp) { this.active = this.target.kp; this.entry = ''; sfx('uiClick'); }
@@ -24278,6 +24378,14 @@ const Puzzles = {
       }
     }
     for (const k of this.keypads) {
+      if (!vis[k.sector] || !k.clue) continue;
+      const A = this.clueAsset(k.type); if (!A) continue;
+      const n = k.clue.n; V3.set(_pz.u, 0, 1, 0); V3.cross(_pz.r, n, _pz.u); V3.scale(_pz.q, n, -1);
+      const w = k.type === 'calendar' ? 0.72 : 0.62, h = k.type === 'calendar' ? 0.92 : 0.62;
+      basisMatrix(_pz.m, k.clue.pos, _pz.r, _pz.u, _pz.q, w, h, 1);
+      AssetQueue.push(A, _pz.m, false);
+    }
+    for (const k of this.keypads) {
       if (!vis[k.sector]) continue;
       const p = k.pos, n = k.n; frame(n);
       box(MAT.steel, p, n, 0, 0, 0.03, 0.22, 0.32, 0.06, [0.55, 0.56, 0.6]);
@@ -24288,7 +24396,7 @@ const Puzzles = {
     }
   }
 };
-const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create() };
+const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create(), m: M4.create() };
 </script>
 <div id="gasOverlay"></div>
 <div id="maskOverlay"><svg viewBox="0 0 1000 563" preserveAspectRatio="none" aria-hidden="true"><defs>

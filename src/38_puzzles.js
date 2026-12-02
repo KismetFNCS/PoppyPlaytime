@@ -8,10 +8,23 @@
 //   code is scrawled in glow-ink on a wall somewhere in the same room - you only see it under Starby's
 //   blacklight [B]. Walk up to the keypad, [E], type the code on the number keys; [Backspace] rubs one out.
 //   Colours: the smoke uses the existing smog colour; valve wheel and button red #c8281e, switch box grey
-//   #6a6e72, keypad lamp green #3cd25a when it opens, red #dc3a2a for a wrong code.
+//   #6a6e72, keypad lamp green #3cd25a when it opens, red #dc3a2a for a wrong code. Calendar paper #efe6cf,
+//   header #7a2a1e, ink #3a3026, red pencil #c0281e; clock rim #2a2622, face #ece4d2, hands #1a1612.
 // =====================================================================================
 const SMOKE_SECTORS = [1, 7, 8, 13, 14, 15];
-const KEYPAD_ROOMS = [[7, '0731', 14, 'TIN WHISTLE'], [13, '2814', 15, 'GLASS MARBLE EYE'], [15, '4126', 16, 'OLIVER\'S DRAWING']];
+// each keypad is a different puzzle:
+//   CIPHER   (Fabrication Line) a glow-ink key, A=1 B=2 ... I=9, and a word scrawled under it: spell the word
+//            in numbers. HIDE = 8 9 4 5
+//   CALENDAR (Sunken Toybox) a calendar page on the wall, one date circled in red, "the day the lights went
+//            out": the month, then the day. OCTOBER 31 = 1 0 3 1
+//   CLOCK    (Executive Suite) a big office clock, stopped dead; "every clock in here stopped when he left":
+//            the hour, then the minutes. 9:47 = 0 9 4 7
+const KEYPAD_ROOMS = [[7, 'cipher', '8945', 14, 'TIN WHISTLE'], [13, 'calendar', '1031', 15, 'GLASS MARBLE EYE'], [15, 'clock', '0947', 16, 'OLIVER\'S DRAWING']];
+const KEYPAD_TIPS = {
+  cipher: ['A is one, B is two... Somebody wrote a word under that letter key in glow-ink. Turn it into numbers, bud!', 'WRONG CODE - letters are numbers here: A=1, B=2... find the glow-ink word with the blacklight [B]'],
+  calendar: ['A calendar with one day circled in red. The month, then the day - four numbers, I bet.', 'WRONG CODE - the circled day on the calendar: the month (two numbers), then the day'],
+  clock: ['Every clock in this office stopped at the same time. Hours, then minutes...?', 'WRONG CODE - read the stopped clock: the hour (two numbers), then the minutes']
+};
 
 const Puzzles = {
   shutoffs: [], keypads: [], target: null, active: null, entry: '', flashT: 0, flashOk: false, said: {},
@@ -44,22 +57,64 @@ const Puzzles = {
       GAS_ZONES.push(zone);
       this.shutoffs.push(zone.ctl);
     });
-    for (const [S, code, c, label] of KEYPAD_ROOMS) {
+    for (const [S, type, code, c, label] of KEYPAD_ROOMS) {
       const sec = Level.sectors[S]; if (!sec) continue;
       const cx = (sec.min[0] + sec.max[0]) / 2, len = sec.max[2] - sec.min[2], zk = sec.min[2] + len * 0.72;
       const w = this.wall(cx, 1.4, zk, 1, 0) || this.wall(cx, 1.4, zk, -1, 0);
       if (!w || Level.sectorAt(w.x + w.nx * 0.6, zk) !== S) continue;
-      const kp = { sector: S, code, open: false, pos: V3.create(w.x + w.nx * 0.05, 1.4, zk), n: V3.create(w.nx, 0, w.nz), wrong: 0 };
+      const kp = { sector: S, type, code, open: false, pos: V3.create(w.x + w.nx * 0.05, 1.4, zk), n: V3.create(w.nx, 0, w.nz), wrong: 0, clue: null };
       // the cage: against the same wall, a little further along
       const cz = zk - 1.4, inX = w.x + w.nx * 0.55;
       const C = L.cage(S, Math.min(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz - 0.45, Math.max(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz + 0.45, 1.6, null, null, true);
       C.kp = kp; kp.cage = C;
       PICKUP_SPOTS.push({ kind: 'collect', c, label, sector: S, pos: [inX, 0.05, cz], lockIf: 'keypad:' + this.keypads.length });
-      // the code, in glow-ink on the opposite wall
+      // the clue, on the opposite wall
       const o = this.wall(cx, 1.6, zk + 3, -w.nx, 0);
-      if (o) UV_SECRETS.push({ sector: S, pos: [o.x + o.nx * 0.03, 1.9, zk + 3], yaw: Math.atan2(-o.nx, o.nz), lines: ['THE CAGE', code.split('').join(' ')] });
+      if (o) {
+        const yaw = Math.atan2(-o.nx, o.nz);
+        if (type === 'cipher') UV_SECRETS.push({ sector: S, pos: [o.x + o.nx * 0.03, 1.9, zk + 3], yaw, lines: ['A1  B2  C3  D4  E5', 'F6  G7  H8  I9', 'WHAT YOU SHOULD DO:', 'H   I   D   E'] });
+        else {
+          kp.clue = { pos: V3.create(o.x + o.nx * 0.03, 1.75, zk + 3), n: V3.create(o.nx, 0, o.nz) };
+          UV_SECRETS.push({ sector: S, pos: [w.x + w.nx * 0.03, 2.05, zk + 0.9], yaw: Math.atan2(-w.nx, w.nz), lines: type === 'calendar' ? ['THE DAY THE LIGHTS WENT OUT', 'MONTH  -  THEN THE DAY'] : ['EVERY CLOCK STOPPED WHEN HE LEFT', 'HOUR  -  THEN THE MINUTES'] });
+        }
+      }
       this.keypads.push(kp);
     }
+  },
+  // the calendar page and the stopped clock, painted once onto canvases
+  assets: {},
+  clueAsset(type) {
+    if (this.assets[type] !== undefined) return this.assets[type];
+    if (typeof Gear === 'undefined' || !Gear.canvasQuad || !Renderer.gl) return null;
+    const cv = document.createElement('canvas'), c = cv.getContext('2d');
+    if (type === 'calendar') {
+      cv.width = 360; cv.height = 460;
+      c.fillStyle = '#efe6cf'; c.fillRect(0, 0, 360, 460);
+      c.fillStyle = '#7a2a1e'; c.fillRect(0, 0, 360, 70);
+      c.fillStyle = '#efe6cf'; c.font = 'bold 34px Georgia, serif'; c.textAlign = 'center'; c.fillText('OCTOBER  1958', 180, 48);
+      c.fillStyle = '#3a3026'; c.font = 'bold 15px Georgia, serif';
+      ['S', 'M', 'T', 'W', 'T', 'F', 'S'].forEach((d, i) => c.fillText(d, 30 + i * 50, 96));
+      c.font = '20px Georgia, serif';
+      for (let d = 1; d <= 31; d++) { const k = d + 2, col = k % 7, row = (k / 7) | 0; c.fillText(String(d), 30 + col * 50, 130 + row * 52); }
+      // the 31st, circled hard in red pencil, and a scrawl under the grid
+      const k = 33, cx = 30 + (k % 7) * 50, cy = 124 + ((k / 7) | 0) * 52;
+      c.strokeStyle = '#c0281e'; c.lineWidth = 4; c.beginPath(); c.ellipse(cx, cy, 22, 18, -0.2, 0, Math.PI * 2); c.stroke(); c.beginPath(); c.ellipse(cx + 1, cy - 1, 24, 17, 0.15, 0, Math.PI * 1.7); c.stroke();
+      c.fillStyle = '#c0281e'; c.font = 'italic 19px Georgia, serif'; c.fillText('the lights went out', 180, 445);
+    } else {
+      cv.width = 300; cv.height = 300;
+      c.fillStyle = '#2a2622'; c.beginPath(); c.arc(150, 150, 148, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#ece4d2'; c.beginPath(); c.arc(150, 150, 130, 0, Math.PI * 2); c.fill();
+      c.fillStyle = '#2a2622'; c.font = 'bold 26px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for (let h = 1; h <= 12; h++) { const a = h / 12 * Math.PI * 2; c.fillText(String(h), 150 + Math.sin(a) * 104, 150 - Math.cos(a) * 104); }
+      for (let m = 0; m < 60; m++) { const a = m / 60 * Math.PI * 2, r0 = m % 5 ? 122 : 116; c.fillRect(150 + Math.sin(a) * r0 - 1, 150 - Math.cos(a) * r0 - 1, 2, 2); }
+      // stopped at 9:47: a crack across the glass
+      const hand = (a, len, wdt) => { c.strokeStyle = '#1a1612'; c.lineWidth = wdt; c.lineCap = 'round'; c.beginPath(); c.moveTo(150, 150); c.lineTo(150 + Math.sin(a) * len, 150 - Math.cos(a) * len); c.stroke(); };
+      hand((9 + 47 / 60) / 12 * Math.PI * 2, 64, 8); hand(47 / 60 * Math.PI * 2, 98, 5);
+      c.fillStyle = '#1a1612'; c.beginPath(); c.arc(150, 150, 8, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = 'rgba(255,255,255,0.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(60, 70); c.lineTo(140, 140); c.lineTo(200, 160); c.lineTo(250, 230); c.moveTo(140, 140); c.lineTo(120, 220); c.stroke();
+    }
+    this.assets[type] = Gear.canvasQuad(cv, 'clue-' + type, 0.15, false);
+    return this.assets[type];
   },
   isOpen(i) { const k = this.keypads[i]; return !!(k && k.open); },
   reset() {
@@ -100,7 +155,7 @@ const Puzzles = {
           GrabPack.showHint('ACCESS GRANTED - the cage lifts'); this.active = null; this.entry = '';
         } else {
           K.wrong++; this.flashOk = false; this.flashT = 0.8; sfx('deny', K.pos); this.entry = '';
-          GrabPack.showHint(K.wrong >= 2 ? 'WRONG CODE - somebody must have written it down. Try Starby\'s blacklight [B]' : 'WRONG CODE');
+          GrabPack.showHint(K.wrong >= 2 ? KEYPAD_TIPS[K.type][1] : 'WRONG CODE');
         }
       }
       if (use) { this.active = null; this.entry = ''; }
@@ -114,7 +169,7 @@ const Puzzles = {
     // Morsel points the keypads out
     for (const k of this.keypads) if (k.sector === sec && !k.open && !this.said[k.code] && Math.hypot(e[0] - k.pos[0], e[2] - k.pos[2]) < 5) {
       this.said[k.code] = true;
-      Dialogue.say('THIMBLE', 'A keypad on that cage. Folks down here always wrote their codes on the walls in glow-ink. Try Starby\'s blacklight, bud - [B]!');
+      Dialogue.say('THIMBLE', 'A keypad on that cage. ' + KEYPAD_TIPS[k.type][0]);
     }
     if (use && this.target) {
       if (this.target.kp) { this.active = this.target.kp; this.entry = ''; sfx('uiClick'); }
@@ -163,6 +218,14 @@ const Puzzles = {
       }
     }
     for (const k of this.keypads) {
+      if (!vis[k.sector] || !k.clue) continue;
+      const A = this.clueAsset(k.type); if (!A) continue;
+      const n = k.clue.n; V3.set(_pz.u, 0, 1, 0); V3.cross(_pz.r, n, _pz.u); V3.scale(_pz.q, n, -1);
+      const w = k.type === 'calendar' ? 0.72 : 0.62, h = k.type === 'calendar' ? 0.92 : 0.62;
+      basisMatrix(_pz.m, k.clue.pos, _pz.r, _pz.u, _pz.q, w, h, 1);
+      AssetQueue.push(A, _pz.m, false);
+    }
+    for (const k of this.keypads) {
       if (!vis[k.sector]) continue;
       const p = k.pos, n = k.n; frame(n);
       box(MAT.steel, p, n, 0, 0, 0.03, 0.22, 0.32, 0.06, [0.55, 0.56, 0.6]);
@@ -173,4 +236,4 @@ const Puzzles = {
     }
   }
 };
-const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create() };
+const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create(), m: M4.create() };

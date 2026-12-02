@@ -117,7 +117,10 @@ const SDF = {
   },
 
   // Naive Surface Nets over [min, max] with roughly `res` cells on the longest axis.
+  // (on the MOBILE preset every sculpted model is meshed coarser: far fewer triangles, a faster load)
+  resMul: 1,
   mesh(nodes, min, max, res) {
+    res = Math.max(28, Math.round(res * this.resMul));
     this.prepare(nodes);
     const ext = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
     const h = ext / res;

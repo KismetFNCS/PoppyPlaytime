@@ -303,12 +303,14 @@ FEEL.jumpVelocity = 2 * FEEL.jumpApex / FEEL.timeToApex;
 FEEL.gravity = FEEL.jumpVelocity / FEEL.timeToApex;
 
 const QUALITY = {
+  // MOBILE: phones and tablets - well under half the pixels, no AO, no light shafts, few lights
+  MOBILE: { scale: 0.42, ssao: 0, aoSamples: 0, volSteps: 0, shadow: 512, bloomPasses: 1, maxLights: 12, pcf: 1 },
   LOW: { scale: 0.55, ssao: 0, aoSamples: 0, volSteps: 0, shadow: 512, bloomPasses: 1, maxLights: 24, pcf: 1 },
   MEDIUM: { scale: 0.75, ssao: 1, aoSamples: 6, volSteps: 8, shadow: 1024, bloomPasses: 1, maxLights: 48, pcf: 1 },
   HIGH: { scale: 1.0, ssao: 1, aoSamples: 10, volSteps: 14, shadow: 1024, bloomPasses: 2, maxLights: 96, pcf: 2 },
   EPIC: { scale: 1.0, ssao: 1, aoSamples: 16, volSteps: 24, shadow: 2048, bloomPasses: 3, maxLights: 256, pcf: 3 }
 };
-const QUALITY_ORDER = ['LOW', 'MEDIUM', 'HIGH', 'EPIC'];
+const QUALITY_ORDER = ['MOBILE', 'LOW', 'MEDIUM', 'HIGH', 'EPIC'];
 
 const SETTINGS_DEFAULT = {
   // factory defaults (first boot): fullscreen, native resolution, 60 FPS with VSync, FOV 90, everything EPIC,
@@ -320,7 +322,7 @@ const SETTINGS_DEFAULT = {
   windowMode: 'FULLSCREEN', resolution: 'NATIVE', fpsLimit: '60', vsync: true, fov: 90, brightness: 1.0,
   // GRAPHICS
   quality: 'EPIC', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'EPIC', shadowQuality: 'EPIC', vfxQuality: 'EPIC',
-  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true,
+  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true, preset: 'CUSTOM',
   // AUDIO
   master: 1.0, music: 1.0, sfx: 1.0, dialogue: 1.0, voices: true,
   // INTERFACE
