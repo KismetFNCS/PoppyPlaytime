@@ -41,11 +41,12 @@ const HAND_TYPES = [
   { id: 'FLARE', mat: MAT.paintMetal, tint: [0.92, 0.36, 0.16], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
-// you start with every hand except the ones you are here to find: THUMPER, STITCHER and LANTERN in the
-// first floors, and the ANCHOR - the ninth hand, counting the blue one - out in the Salvage Yards
-// you start with only your old ROSE hand and the FLARE; every other hand is found somewhere further down,
-// one or two per floor, spread across the whole factory (see the hand pickups below)
-const STARTER_HANDS = ['ROSE', 'FLARE'];
+// the hand pickups: only the three NEW hands are out there to be found (PRESSURE in the Reclamation Hall hoist,
+// CONDUIT in the Core Vault's closet, SPRING on the Ghost Line) - the old ones you already carry
+// the hands you still have from before (Chapter 5): the red hand, the FLARE, the LANTERN, the STITCHER, the
+// MAGNET and the ANCHOR (the BELLOWS was lost in the fight with the cat). The three NEW ones - PRESSURE, CONDUIT
+// and SPRING - are found on the way, far apart
+const STARTER_HANDS = ['ROSE', 'FLARE', 'LANTERN', 'STITCHER', 'MAGNET', 'ANCHOR'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
@@ -55,16 +56,14 @@ const PICKUP_SPOTS = [
   //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
   //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
   { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
-  { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
-  { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
+  { kind: 'collect', c: 12, label: 'POSIE\'S MUSIC BOX', sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
+  { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
   // the ANCHOR, the ninth hand: chained to a scrap crate in the Salvage Yards, among the scraplings
-  { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
   // (the BELLOWS hand was lost in the Cat Nap fight) CONDUIT in the sorting hub's supply closet, sealed
   // behind a cracked panel only a charged PRESSURE hand breaks; SPRING in the Celestial Wing's side chapel; MAGNET
   // in the director's office of the Executive Suite
   { kind: 'hand', type: 4, sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
   { kind: 'hand', type: 7, sector: 12, pos: [12.4, 1.02, -338.5] },
-  { kind: 'hand', type: 8, sector: 15, pos: [12.2, 1.02, -480.5] },
   // Act II: your GrabPack, torn off in the drop to the station yard
   { kind: 'hand', type: 0, restore: true, sector: 6, pos: [-4.2, 0.98, -146.5] },
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
@@ -97,7 +96,7 @@ const PICKUP_SPOTS = [
   { kind: 'collect', c: 10, label: 'BUTTON EYE', sector: 13, pos: [-14.5, 0.1, -382.0], lockIf: 'panel:caseC' },
   { kind: 'collect', c: 11, label: 'CRAYON STUB', sector: 15, pos: [14.5, 0.05, -476.0] }
 ];
-const COLLECT_TINT = [[0.6, 0.62, 0.68], [1.6, 1.3, 0.2], [1.2, 0.25, 0.25], [0.3, 0.6, 1.3], [0.3, 0.9, 0.4], [1.3, 1.0, 0.45], [1.5, 1.3, 0.4], [0.7, 0.7, 0.72], [1.2, 0.3, 0.9], [1.6, 1.4, 0.3], [0.2, 0.2, 0.22], [0.3, 0.5, 1.4]];
+const COLLECT_TINT = [[0.6, 0.62, 0.68], [1.6, 1.3, 0.2], [1.2, 0.25, 0.25], [0.3, 0.6, 1.3], [0.3, 0.9, 0.4], [1.3, 1.0, 0.45], [1.5, 1.3, 0.4], [0.7, 0.7, 0.72], [1.2, 0.3, 0.9], [1.6, 1.4, 0.3], [0.2, 0.2, 0.22], [0.3, 0.5, 1.4], [1.3, 0.75, 0.85], [1.4, 1.05, 0.45]];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
   { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THEY HATE THE LIGHT.', 'KEEP IT ON THE CHERUB.'] },
