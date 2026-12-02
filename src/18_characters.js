@@ -477,19 +477,43 @@ const Cast = {
       if (!(y > 2.8)) y = 2.8;
       this.harlanScreens.push({ sector: S, x, y, z, sc });
     }
+    // the three big Core Vault screens are drawn with the vault, but the view turns to them all the same
+    for (const [x, y, z] of [[-15.6, 6.2, -311], [15.6, 6.2, -311], [0, 4.6, -292.5]]) this.harlanScreens.push({ sector: 10, x, y, z, sc: 1, noDraw: true });
+  },
+  // the screen to turn to: the nearest one in a sector you can see (the Intake / yard monitor too), preferring
+  // one with a clear line to it
+  nearestHarlanScreen() {
+    const e = Player.eyePos, vis = Streaming.visible, tmp = this._hsTmp || (this._hsTmp = V3.create());
+    let best = null, bs = 55;
+    const consider = (S) => {
+      if (!vis[S.sector]) return;
+      const d = Math.hypot(S.x - e[0], S.y - e[1], S.z - e[2]);
+      const toward = 0.5 / (d || 1);
+      V3.set(tmp, S.x + (e[0] - S.x) * toward, S.y + (e[1] - S.y) * toward, S.z + (e[2] - S.z) * toward);
+      const score = d + (S.sector === Streaming.current ? 0 : 6) + (Physics.lineOfSight(e, tmp, LAYER.SIGHT) ? 0 : 22);
+      if (score < bs) { bs = score; best = S; }
+    };
+    for (const S of this.harlanScreens) if (S.sector !== 10 || this.vaultScreensOn) consider(S);
+    if (this.monitor.active && this.monitor.on) consider(this.monitor);
+    return best;
   },
   submitHarlanScreens(vis) {
     if (!this.hsBuilt) this.buildHarlanScreens();
     if (!this.screen) return;
-    for (const S of this.harlanScreens) if (vis[S.sector]) this.drawHangingCrt(S.x, S.y, S.z, S.sc, true);
+    for (const S of this.harlanScreens) if (vis[S.sector] && !S.noDraw) this.drawHangingCrt(S.x, S.y, S.z, S.sc, true);
   },
   updateHarlanLook(dt) {
     const c = Dialogue.current;
+    // every new line of his turns your view to the nearest screen he is on. If you are busy when it starts (a
+    // chase, a phone, a cutscene), the turn waits and happens as soon as you are free, while he is still talking
     if (c && c.speaker === 'USHER' && c !== this.lastUsherLine) {
-      this.lastUsherLine = c;
-      const S = this.harlanScreens.find(q => q.sector === Streaming.current);
-      const free = Game.isGameplay() && !Game.chaseActive && !(Monster.active && Monster.seesPlayer) && !(typeof Phones !== 'undefined' && Phones.target);
-      if (S && free) { this.lookScreen = S; this.lookT = 1.4; }
+      const free = Game.isGameplay() && state === STATE.GAMEPLAY_ACTIVE && !Game.chaseActive && !(Monster.active && Monster.seesPlayer) &&
+        !(typeof Phones !== 'undefined' && Phones.target) && !Game.cutsceneActive() && !Player.hidden;
+      if (free) {
+        this.lastUsherLine = c;
+        const S = this.nearestHarlanScreen();
+        if (S) { this.lookScreen = S; this.lookT = 1.6; }
+      }
     }
     if (this.lookT > 0 && this.lookScreen) {
       this.lookT -= dt;
