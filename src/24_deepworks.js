@@ -302,7 +302,9 @@ const DeepWorks = {
     for (let z = -195; z <= -179; z += 2) L.geom(S, 10.95, 0, z - 0.06, 11.07, 4.3, z + 0.06, MAT.steel);
     L.geom(S, -14, 7.8, -190.5, 14, 8.2, -189.5, MAT.steel);     // gantry beam
     L.geom(S, -2, 6.6, -190.4, 0.4, 7.8, -189.6, MAT.hazard);    // gantry trolley
-    L.crate(S, -11, -196, 1.1, 2); L.crate(S, 12.5, -179.5, 1.0, 1);
+    L.crate(S, -8.6, -196.6, 1.1, 2); L.crate(S, 12.5, -179.5, 1.0, 1);
+    // Lovey's tea party table in the far west corner (see TEA_PARTY in 26_lovey.js): solid so you walk around it
+    L.solid(S, TEA_PARTY.x - 0.42, 0, TEA_PARTY.z - 0.42, TEA_PARTY.x + 0.42, TEA_PARTY.h + 0.2, TEA_PARTY.z + 0.42, MAT.wood, SURFACE.WOOD, 0, true);
     for (let z = -179; z >= -197; z -= 6) { L.tube(S, -6, 10.98, z, true, 1); L.tube(S, 6, 10.98, z, true, z === -191 ? 2 : 0); }
     L.emergency(S, -13.6, 5, -178); L.emergency(S, 13.6, 6, -196); L.emergency(S, 0, 6, -215.6);
     L.hazardLamp(S, -13.4, 2.6, -179.5); L.hazardLamp(S, 10, 2.8, -196.1); L.hazardLamp(S, -2.2, 2.6, -199.6);

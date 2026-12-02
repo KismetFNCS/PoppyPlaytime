@@ -143,6 +143,7 @@ const Gear = {
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
     for (const k in this.tapeLabels) this.tapeLabels[k].materials[0].rough = 0.92;
+    this.hugsleyCard = this.canvasQuad(this.tapeLabelCanvas('HUGSLEY', 'tea'), 'hugsley-card', 0, true); this.hugsleyCard.materials[0].rough = 0.92;
     // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
     // in red and in blue, each idle (bar part lit) and accepted (bar full)
     this.scanAssets = {};

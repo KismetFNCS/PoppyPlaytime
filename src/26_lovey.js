@@ -12,13 +12,21 @@ const LOVEY_TINT = [1.15, 1.0, 1.12];   // a touch of light on her own magenta f
 // Lovey is silent; the others speak for her
 const LOVEY_MEET = [
   ['MARIGOLD', 'She is alive... she is ALIVE! Lovey! Lovey, it is us. It is only us. You are safe now.'],
-  ['THIMBLE', 'Easy, big girl... easy. Look at you - shaking like a loose bolt. Did it find you down here?'],
+  ['THIMBLE', 'Is she... is she having a TEA PARTY? Down here? With her arm hanging off?'],
+  ['MARIGOLD', 'It is what she did in the playroom. When the little ones were frightened, Lovey poured the tea. She is trying to feel safe.'],
+  ['MARIGOLD', 'She set a place for Hugsley. Oh, Lovey... his cup is still full.'],
+  ['THIMBLE', 'Easy, big girl... easy. Look at you - shaking like a loose bolt. Party\'s over. Come on.'],
   ['MARIGOLD', 'Her arm... it is still spilling stuffing. It has only been a few hours since he did that to her. Let me up, Lovey. Like before.'],
   ['THIMBLE', 'There she goes. She\'s with us now, Bud - and anything that wants us goes through her first.'],
   ['MARIGOLD', 'We all saw what Oliver did to you, Lovey. And to Hugsley. We will find him. I promise.']
 ];
-// where she is hiding when you reach the fabrication line: curled up in the far west corner behind the crates
+// where she is hiding when you reach the fabrication line: the last place you would look for a 3.4 m monster.
+// In the far west corner, between the belts and the piston-hall wall, she has laid out a children's tea party -
+// a little round table, a pink tea set, three tiny chairs - and sits on the floor at it, shaking, holding a cup
+// in her one hand. A plush bear and a bunny are her guests; the third chair is set for Hugsley, his name on a
+// strip of masking tape, a tuft of his blue fur on the seat, and his cup still full. The set stays after she joins you.
 const LOVEY_HIDE = [-13.1, -196.6];
+const TEA_PARTY = { x: -11.75, z: -196.5, r: 0.42, h: 0.48 };
 
 const Lovey = {
   active: false, pos: V3.create(), yaw: 0, walk: 0, phase: 0, sector: 6,
@@ -203,14 +211,108 @@ const Lovey = {
   submitHiding(vis) {
     if (Game.stage !== 6 || !Sculpt.ready('lv_body')) return;
     const sec = Level.sectorAt(LOVEY_HIDE[0], LOVEY_HIDE[1]); if (!vis[sec]) return;
-    const R = RenderQueue, x = LOVEY_HIDE[0], z = LOVEY_HIDE[1], sh = Math.sin(this.shake * 31) * 0.012;
+    const R = RenderQueue, x = LOVEY_HIDE[0], z = LOVEY_HIDE[1], sh = Math.sin(this.shake * 31) * 0.012, Y = -Math.PI / 2;
     const tint = it => { if (it) { it.tint[0] = LOVEY_TINT[0]; it.tint[1] = LOVEY_TINT[1]; it.tint[2] = LOVEY_TINT[2]; } return it; };
-    // curled up against the wall: knees drawn up, body hunched forward, head buried, her arm around her legs
-    tint(R.trs('lv_body', MAT.furMagenta, x + sh, 0, z, Math.PI / 2, 0.55, sh * 3, 1, 0.55, 1));
-    tint(R.trs('lv_head', MAT.furMagenta, x - 0.5 + sh, 1.55, z, Math.PI / 2, 0.9, 0.2, 1.1, 1.1, 1.1));
-    if (Sculpt.ready('lv_arm')) tint(R.trs('lv_arm', MAT.furMagenta, x - 0.2, 1.5, z - 0.35, Math.PI / 2, 1.2, 0.4, 1, 0.75, 1));
+    // sitting on the floor at the little table (far too big for any chair): her hips on the floor (the standing
+    // legs are sunk out of sight and a seated pair drawn instead, stretched out under the table), hunched over,
+    // head bowed and tilted, her one long arm reaching across to hold the teapot by its handle
+    // (in compose, a positive pitch tips the top of a model backward, so a forward hunch is a negative pitch)
+    const lean = 0.1, hipY = 0.25, by = hipY - 1.62;
+    tint(R.trs('lv_body', MAT.furMagenta, x + sh, by, z, Y, -lean, sh * 3, 1, 1, 1));
+    tint(R.trs('lv_head', MAT.furMagenta, x + 2.94 * lean + sh, by + 2.92, z + 0.02, Y, -0.42, -0.24 + sh * 4, 1.5, 1.5, 1.5));
+    const hx = x + 1.62 * lean;
+    for (const side of [-1, 1]) {
+      const zz = z + side * 0.14;
+      V3.set(this.tmp, hx, hipY, zz); V3.set(this.tmp2, hx + 0.72, hipY + 0.12, zz + side * 0.05);
+      tint(R.seg('cyl', MAT.furMagenta, this.tmp, this.tmp2, 0.1));
+      tint(R.trs('sphere', MAT.furMagenta, this.tmp2[0], this.tmp2[1], this.tmp2[2], 0, 0, 0, 0.1, 0.1, 0.1));
+      V3.set(this.tmp, hx + 1.32, 0.13, zz + side * 0.08);
+      tint(R.seg('cyl', MAT.furMagenta, this.tmp2, this.tmp, 0.083));
+      // big flat yellow felt feet (like her hand) standing up on their heels, toes to the ceiling
+      const f = R.trs('sphere', MAT.paint, hx + 1.38, 0.2, zz + side * 0.08, 0, 0, 0, 0.06, 0.19, 0.095);
+      if (f) { f.tint[0] = 1.0; f.tint[1] = 0.95; f.tint[2] = 0.8; }
+    }
+    const sx = x + 2.74 * lean + sh, sy = by + 2.74, sz = z + 0.38, ap = 1.0 + Math.sin(this.shake * 23) * 0.012, ay = Y + 0.29;
+    if (Sculpt.ready('lv_arm')) tint(R.trs('lv_arm', MAT.furMagenta, sx, sy, sz, ay, ap, -0.05, 1, 0.7, 1));
+    if (Sculpt.ready('lv_hand')) { const h = R.trs('lv_hand', MAT.paint, sx, sy, sz, ay, ap, -0.05, 1, 0.7, 1); if (h) { h.tint[0] = 1.0; h.tint[1] = 0.95; h.tint[2] = 0.8; } }
+  },
+  // the tea party itself (drawn from the fabrication line on, before and after she joins you)
+  submitTeaParty(vis) {
+    if (Game.stage < 6 || Game.stage > 9) return;
+    const T = TEA_PARTY, sec = Level.sectorAt(T.x, T.z); if (!vis[sec]) return;
+    const R = RenderQueue, tc = (it, r, g, b) => { if (it) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } return it; };
+    const pink = [1.05, 0.62, 0.72], cream = [1.0, 0.92, 0.84];
+    // the table: a round pink top on one fat leg, a lace cloth over it
+    tc(R.trs('cyl', MAT.paint, T.x, T.h - 0.04, T.z, 0, 0, 0, T.r, 0.04, T.r), ...pink);
+    tc(R.trs('cyl', MAT.clothCream, T.x, T.h, T.z, 0, 0, 0, T.r + 0.05, 0.008, T.r + 0.05), ...cream);
+    for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; tc(R.trs('sphereLow', MAT.clothCream, T.x + Math.cos(a) * (T.r + 0.05), T.h - 0.022, T.z + Math.sin(a) * (T.r + 0.05), 0, 0, 0, 0.024, 0.026, 0.024, false), 0.85, 0.78, 0.7); }
+    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.055, T.h - 0.04, 0.055), ...pink);
+    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.2, 0.03, 0.2), ...pink);
+    // the teapot in the middle: pink with white dots of glaze, a spout, a lid and a loop handle
+    const ty = T.h + 0.008;
+    tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.085, T.z, 0, 0, 0, 0.1, 0.085, 0.1), 1.05, 0.7, 0.78);
+    tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.17, T.z, 0, 0, 0, 0.05, 0.02, 0.05), 1.05, 0.7, 0.78);
+    tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.195, T.z, 0, 0, 0, 0.016, 0.016, 0.016), 1.0, 0.95, 0.9);
+    tc(R.trs('cone', MAT.porcelain, T.x + 0.08, ty + 0.06, T.z, 0, 0, -0.9, 0.025, 0.12, 0.025), 1.05, 0.7, 0.78);
+    tc(R.trs('torus', MAT.porcelain, T.x - 0.1, ty + 0.1, T.z, 0, Math.PI / 2, 0, 0.045, 0.045, 0.045), 1.05, 0.7, 0.78);
+    // the places: Lovey's own (west, by her), the bear (north), the bunny (east), Hugsley (south)
+    const places = [[0, 1, 'bear'], [1, 0, 'bunny'], [0, -1, 'hugsley'], [-1, 0, 'lovey']];
+    for (const [dx, dz, who] of places) {
+      const px = T.x + dx * 0.3, pz = T.z + dz * 0.3;
+      tc(R.trs('cyl', MAT.porcelain, px, ty, pz, 0, 0, 0, 0.065, 0.006, 0.065), ...cream);
+      {
+        tc(R.trs('cyl', MAT.porcelain, px, ty + 0.006, pz, 0, 0, 0, 0.034, 0.045, 0.034), 1.05, 0.7, 0.78);
+        tc(R.trs('torus', MAT.porcelain, px + 0.04, ty + 0.03, pz, 0, Math.PI / 2, 0, 0.016, 0.016, 0.016), 1.05, 0.7, 0.78);
+        // tea in the cup: Hugsley's is full to the brim; the guests' are half drunk (pretend)
+        tc(R.trs('cyl', MAT.paint, px, ty + (who === 'hugsley' ? 0.048 : 0.03), pz, 0, 0, 0, 0.03, 0.003, 0.03), 0.42, 0.24, 0.12);
+      }
+      if (who === 'lovey') continue;
+      // a child's chair pulled up to the table, facing in
+      const cx = T.x + dx * 0.78, cz = T.z + dz * 0.78, cyw = Math.atan2(dx, dz);
+      const ca = Math.cos(cyw), sa = Math.sin(cyw);
+      const at = (lx, lz) => [cx + lx * ca + lz * sa, cz - lx * sa + lz * ca];
+      tc(R.trs('box', MAT.wood, cx, 0.28, cz, cyw, 0, 0, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
+      for (const [lx, lz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) { const [qx, qz] = at(lx, lz); tc(R.trs('box', MAT.wood, qx, 0.13, qz, cyw, 0, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76); }
+      { const [qx, qz] = at(0, 0.16); tc(R.trs('box', MAT.wood, qx, 0.52, qz, cyw, 0, 0, 0.34, 0.26, 0.035), 1.0, 0.78, 0.82); }
+      if (who === 'bear') {
+        // a worn plush bear, slumped, one button eye hanging by a thread
+        tc(R.trs('sphere', MAT.furTan, cx, 0.43, cz, cyw, 0, 0, 0.13, 0.14, 0.11), 1.0, 0.9, 0.8);
+        tc(R.trs('sphere', MAT.furTan, cx, 0.64, cz - dz * 0.02, cyw, 0.15, 0.1, 0.105, 0.1, 0.1), 1.0, 0.9, 0.8);
+        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.075, 0.0); tc(R.trs('sphere', MAT.furTan, qx, 0.73, qz, cyw, 0, 0, 0.04, 0.04, 0.025), 1.0, 0.9, 0.8); }
+        { const [qx, qz] = at(0, -0.095); tc(R.trs('sphere', MAT.furTan, qx, 0.61, qz, cyw, 0, 0, 0.045, 0.035, 0.03), 1.1, 1.0, 0.9); }
+        { const [qx, qz] = at(-0.04, -0.09); tc(R.trs('sphere', MAT.rubber, qx, 0.67, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
+        { const [qx, qz] = at(0.045, -0.1); tc(R.trs('sphere', MAT.rubber, qx, 0.6, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
+        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.13, -0.05); tc(R.trs('sphere', MAT.furTan, qx, 0.44, qz, cyw, 0.4, e * 0.3, 0.045, 0.09, 0.045), 1.0, 0.9, 0.8); }
+      } else if (who === 'bunny') {
+        // a grubby white bunny with long ears, one folded over
+        tc(R.trs('sphere', MAT.furLight, cx, 0.42, cz, cyw, 0, 0, 0.11, 0.13, 0.1), 0.95, 0.92, 0.9);
+        tc(R.trs('sphere', MAT.furLight, cx, 0.6, cz, cyw, 0, 0, 0.09, 0.085, 0.085), 0.95, 0.92, 0.9);
+        { const [qx, qz] = at(-0.04, 0.01); tc(R.trs('sphere', MAT.furLight, qx, 0.75, qz, cyw, 0, -0.15, 0.03, 0.11, 0.022), 0.95, 0.9, 0.88); }
+        { const [qx, qz] = at(0.06, 0.02); tc(R.trs('sphere', MAT.furLight, qx, 0.7, qz, cyw, 0, 1.2, 0.03, 0.1, 0.022), 0.95, 0.9, 0.88); }
+        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.035, -0.08); tc(R.trs('sphere', MAT.rubber, qx, 0.62, qz, 0, 0, 0, 0.012, 0.012, 0.01), 0.15, 0.12, 0.12); }
+        { const [qx, qz] = at(0, -0.085); tc(R.trs('sphere', MAT.furLight, qx, 0.585, qz, 0, 0, 0, 0.014, 0.01, 0.01), 1.2, 0.6, 0.7); }
+      } else {
+        // Hugsley's place: the chair is empty but for a tuft of his blue fur; his name is on the backrest
+        { const [qx, qz] = at(0.03, 0.02); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.315, qz, cyw + 0.6, 0, 0, 0.07, 0.03, 0.05), 1, 1, 1); }
+        { const [qx, qz] = at(-0.05, -0.05); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.31, qz, cyw - 0.4, 0, 0, 0.04, 0.02, 0.03), 1, 1, 1); }
+        if (Gear.hugsleyCard) {
+          const [qx, qz] = at(0, 0.14);
+          V3.set(this.tmp, qx, 0.55, qz);
+          V3.set(this.tmp2, ca, 0, -sa); const N = V3.set(this.head, sa, 0, ca);
+          V3.set(this.shoulder, 0, 1, 0);
+          basisMatrix(this.m, this.tmp, this.tmp2, this.shoulder, N, 0.26, 0.06, 1);
+          AssetQueue.push(Gear.hugsleyCard, this.m, false);
+        }
+      }
+    }
+    // her own chair: squashed flat under her when she tried to sit on it
+    const bx = LOVEY_HIDE[0] - 0.1, bz = LOVEY_HIDE[1] - 0.75;
+    tc(R.trs('box', MAT.wood, bx, 0.03, bz, 0.5, 0, 0.1, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
+    tc(R.trs('box', MAT.wood, bx + 0.18, 0.03, bz - 0.2, 1.3, 0, 0, 0.34, 0.035, 0.26), 1.0, 0.78, 0.82);
+    for (const [lx, lz, a] of [[0.25, 0.1, 0.3], [-0.2, 0.25, 1.9], [0.05, -0.35, 2.6]]) tc(R.trs('box', MAT.wood, bx + lx, 0.02, bz + lz, a, Math.PI / 2, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76);
   },
   submit(vis) {
+    this.submitTeaParty(vis);
     if (!this.found) { this.submitHiding(vis); return; }
     if (!this.active || !vis[this.sector] || !Sculpt.ready('lv_body')) return;
     const R = RenderQueue, P = this.pos, yaw = this.yaw, sw = Math.sin(this.phase), walk = this.walk;

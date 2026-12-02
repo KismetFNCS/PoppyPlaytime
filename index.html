@@ -10860,7 +10860,7 @@ const Game = {
           }
           // the maker's mark stamped along the side of the lower barrel
           if (Gear.flareMark) {
-            V3.set(_g.fe, 0.0266, -0.022, 0.1); M4.transformPoint(_g.p2, it.model, _g.fe);
+            V3.set(_g.fe, 0.0276, -0.004, 0.1); M4.transformPoint(_g.p2, it.model, _g.fe);
             V3.scale(_g.fT, r, -1);
             basisMatrix(_g.m, _g.p2, f, u, _g.fT, 0.1 * s * V[2], 0.024 * s * V[1], 1);
             const q = AssetQueue.push(Gear.flareMark, _g.m, false); if (q) q.tint[3] = lift;
@@ -14739,35 +14739,44 @@ function sculptFlareGun(mirror) {
     { t: 'tor', c: [o * 0.004, -0.08, -0.126], R: 0.029, r: 0.0024, rot: [0, X, 0], op: 's', sm: K },
     { t: 'cyl', c: [o * 0.004, -0.08, -0.129], r: 0.022, h: 0.004, rot: [0, X, 0], op: 's', k: 0.002 },
     { t: 'cyl', c: [o * 0.004, -0.08, -0.131], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    // the top barrel (index finger): round and plain, a dark bore, a flat rail along its top
-    { t: 'cyl', c: [0, 0.034, 0.1], r: 0.029, h: 0.1, rr: 0.008, rot: [0, X, 0], m: G, k: 0.008 },
-    { t: 'cyl', c: [0, 0.034, 0.2], r: 0.016, h: 0.022, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    { t: 'box', c: [0, 0.063, 0.09], h: [0.011, 0.005, 0.108], rr: 0.0032, m: G, k: 0.004 },
-    // the second barrel under it (middle finger): round too, a little slimmer and shorter, its own dark bore
-    { t: 'cyl', c: [0, -0.022, 0.086], r: 0.026, h: 0.088, rr: 0.008, rot: [0, X, 0], m: G, k: 0.006 },
-    { t: 'cyl', c: [0, -0.022, 0.174], r: 0.013, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    // the dark seam ringing both barrels where they leave the hand
-    { t: 'box', c: [0, 0.006, 0.042], h: [0.06, 0.06, 0.0016], op: 's', sm: K },
+    // the top barrel (index finger): round and plain, a dark bore, a flat rail along its top. It sits high, its
+    // top up level with the thumb's joint, and its back end runs right into the thumb
+    { t: 'cyl', c: [0, 0.052, 0.1], r: 0.03, h: 0.1, rr: 0.008, rot: [0, X, 0], m: G, k: 0.01 },
+    { t: 'cyl', c: [0, 0.052, 0.2], r: 0.016, h: 0.022, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    { t: 'box', c: [0, 0.083, 0.09], h: [0.011, 0.005, 0.108], rr: 0.0032, m: G, k: 0.004 },
+    // the second barrel stacked tight under it (middle finger): a little slimmer and shorter, its own dark bore
+    { t: 'cyl', c: [0, -0.004, 0.086], r: 0.027, h: 0.088, rr: 0.008, rot: [0, X, 0], m: G, k: 0.006 },
+    { t: 'cyl', c: [0, -0.004, 0.174], r: 0.013, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    // the dark seam ringing both barrels where they leave the hand (not reaching down into the fist)
+    { t: 'box', c: [0, 0.03, 0.042], h: [0.06, 0.06, 0.0016], op: 's', sm: K },
     // screw holes on the lower barrel: by the muzzle and by the seam
-    { t: 'sph', c: [o * 0.025, -0.03, 0.15], r: 0.0032, op: 's', sm: K },
-    { t: 'sph', c: [o * 0.025, -0.034, 0.058], r: 0.0032, op: 's', sm: K }
+    { t: 'sph', c: [o * 0.026, -0.012, 0.15], r: 0.0032, op: 's', sm: K },
+    { t: 'sph', c: [o * 0.026, -0.016, 0.058], r: 0.0032, op: 's', sm: K }
   );
-  // the thumb: slim and tall, standing up from the top of the hand just behind the barrels, a joint line where
-  // it leaves the hand, another halfway, a round end
-  const TH = [[o * 0.004, 0.05, -0.034], [o * 0.002, 0.12, -0.038], [0, 0.18, -0.041]];
-  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.028, m: G, k: 0.014 });
-  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.0295, m: G, k: 0.003 });
-  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] - 0.004, TH[1][2]], R: 0.0285, r: 0.0018, op: 's', sm: K });
-  n.push({ t: 'tor', c: [o * 0.004, 0.07, -0.035], R: 0.028, r: 0.0017, op: 's', sm: K });
-  // the ring and little fingers curled into a tight fist pressed into the palm under the barrels, one above the
-  // other: each a fat finger lying along the palm side with its tip pushed into the palm, rounded over a big
-  // knuckle at the front where it folds back from the far side; one clean dark line between the two fingers
-  for (const [y, r] of [[-0.072, 0.025], [-0.12, 0.023]]) {
-    n.push({ t: 'cap', a: [-o * 0.012, y + 0.003, 0.02], b: [-o * 0.012, y + 0.003, 0.066], r: r * 0.96, m: G, k: 0.012 });
-    n.push({ t: 'sph', c: [o * 0.006, y + 0.001, 0.076], r: r * 1.02, m: G, k: 0.012 });
-    n.push({ t: 'cap', a: [o * 0.022, y, 0.074], b: [o * 0.026, y, 0.026], r, m: G, k: 0.006 });
+  // the thumb, in two segments: a slimmer lower one rising from right behind the top barrel's back end, then a
+  // joint crease and a fatter, rounder top segment (wider than the one below it, so the joint shows as a step),
+  // its round end leaning a touch forward over the barrel
+  const TH = [[o * 0.004, 0.056, -0.034], [o * 0.002, 0.108, -0.037], [o * 0.001, 0.118, -0.037], [0, 0.186, -0.031]];
+  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.025, m: G, k: 0.012 });
+  n.push({ t: 'cap', a: TH[2], b: TH[3], r: 0.0325, m: G, k: 0.004 });
+  // the thumb's lines: a dark crease all the way round at the joint (under the fat top segment's lip), one round
+  // the base where it rises off the hand, and a short knuckle wrinkle on the front of the joint
+  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] + 0.005, TH[1][2]], R: 0.0272, r: 0.0032, op: 's', sm: K });
+  n.push({ t: 'tor', c: [o * 0.003, 0.08, -0.0355], R: 0.0252, r: 0.0028, op: 's', sm: K });
+  for (const dy of [-0.012, 0.022]) n.push({ t: 'cap', a: [o * 0.012, TH[1][1] + dy, TH[1][2] + 0.024 + (dy > 0 ? 0.006 : 0)], b: [-o * 0.012, TH[1][1] + dy, TH[1][2] + 0.024 + (dy > 0 ? 0.006 : 0)], r: 0.0022, op: 's', sm: K });
+  // the ring and little fingers curled into a big chunky fist under the barrels, one over the other, out where you
+  // can see them: each finger runs forward along the back side of the hand, rounds over a fat knuckle at the
+  // front, and folds back along the palm side - bulging well out of the palm - to a round fingertip tucked
+  // against the palm just in front of the grip pad. Dark creases at each fold, one dark line between the fingers.
+  for (const [y, r] of [[-0.057, 0.03], [-0.111, 0.028]]) {
+    n.push({ t: 'cap', a: [-o * 0.01, y + 0.002, 0.02], b: [-o * 0.01, y + 0.002, 0.078], r: r * 0.95, m: G, k: 0.012 });
+    n.push({ t: 'sph', c: [o * 0.008, y + 0.001, 0.092], r: r * 1.05, m: G, k: 0.012 });
+    n.push({ t: 'cap', a: [o * 0.036, y, 0.09], b: [o * 0.054, y - 0.002, 0.046], r: r * 0.95, m: G, k: 0.006 });
+    n.push({ t: 'sph', c: [o * 0.058, y - 0.003, 0.026], r: r * 0.86, m: G, k: 0.005 });
+    n.push({ t: 'tor', c: [o * 0.042, y - 0.001, 0.071], R: r * 0.96, r: 0.0028, rot: [0, X - 0.35 * o, 0], op: 's', sm: K });
+    n.push({ t: 'tor', c: [o * 0.056, y - 0.003, 0.038], R: r * 0.86, r: 0.0028, rot: [0, X, 0], op: 's', sm: K });
   }
-  n.push({ t: 'box', c: [o * 0.008, -0.097, 0.07], h: [0.045, 0.0014, 0.032], op: 's', sm: K });
+  n.push({ t: 'box', c: [o * 0.014, -0.084, 0.06], h: [0.06, 0.0016, 0.05], op: 's', sm: K });
   // the ammo counter: a thin dark plate lying flat on the slope behind the thumb, facing you, its screen window
   // just sunk into it (14_game lights the digit and the round gauge on it), a tiny screw at each corner
   n.push({ t: 'box', c: on(0, 0, C.th), h: [C.w, C.h, C.th], rr: 0.002, rot, m: K, k: 0.0015 });
@@ -14777,7 +14786,7 @@ function sculptFlareGun(mirror) {
   for (const [yy, zz] of [[0.036, -0.07], [-0.03, -0.088], [0.008, 0.024]]) n.push({ t: 'sph', c: [o * 0.0465, yy, zz], r: 0.0031, m: S, k: 0.001 });
   // the grip pad's screw (the pad itself is the separate flare_pad mesh, drawn dark over the lower palm)
   n.push({ t: 'sph', c: [o * 0.0498, -0.084, -0.05], r: 0.0023, m: S });
-  return SDF.mesh(n, [-0.08, -0.16, -0.16], [0.08, 0.21, 0.23], 116);
+  return SDF.mesh(n, [-0.095, -0.16, -0.16], [0.095, 0.21, 0.23], 120);
 }
 
 // the FLARE's grip pad, its own mesh so it can be cut to the exact outline: a thin rubber plate on the palm,
@@ -14859,11 +14868,9 @@ function sculptLoveyHead(snarl) {
       }
     }
   }
-  // she is hurt, not happy: the good eye's heavy lid droops half over it, the brow above it is knotted up at
-  // the inner end, a stitched gash runs down her cheek to the corner of her mouth, and a dark bruise sits
+  // she is hurt, not happy: the good eye's heavy lid droops half over it (she has no eyebrows), a stitched gash runs down her cheek to the corner of her mouth, and a dark bruise sits
   // under the eye
   n.push({ t: 'ell', c: [0.075, 0.372, -0.2], r: [0.068, 0.034, 0.048], rot: [0, 0, 0.18], m: F, k: 0.006, n: [0.01, 26] });
-  n.push({ t: 'cap', a: [0.03, 0.44, -0.205], b: [0.135, 0.415, -0.185], r: 0.011, m: MAT.hairDark, k: 0.006 });
   n.push({ t: 'ell', c: [0.085, 0.28, -0.205], r: [0.045, 0.02, 0.02], m: MAT.burnt, k: 0.012, n: [0.008, 30] });
   const zs = (x, y) => -0.2 * Math.sqrt(Math.max(0.02, 1 - (x / 0.29) ** 2 - ((y - 0.29) / 0.27) ** 2));
   n.push({ t: 'cap', a: [0.13, 0.32, zs(0.13, 0.32)], b: [0.14, 0.235, zs(0.14, 0.235)], r: 0.0045, op: 's', sm: K });
@@ -16174,7 +16181,7 @@ const SCULPTS = {
     // long, skinny legs with big soft feet; the left leg is bandaged and the knees are patched
     for (const sx of [-1, 1]) {
       n.push({ t: 'cap', a: [sx * 0.13, 1.62, 0], b: [sx * 0.15, 0.12, 0.02], r: 0.1, r2: 0.082, m: F, k: 0.08, n: fur });
-      // long flat red felt feet with stitched toes (after the reference)
+      // long flat yellow felt feet like her hands (no palm patch), stitched toes
       n.push({ t: 'ell', c: [sx * 0.15, 0.065, -0.17], r: [0.11, 0.07, 0.3], m: MAT.paint, k: 0.04, n: [0.004, 40] });
       for (let tz = 0; tz < 3; tz++) n.push({ t: 'cap', a: [sx * 0.15 - 0.05 + tz * 0.05, 0.13, -0.36], b: [sx * 0.15 - 0.05 + tz * 0.05, 0.12, -0.44], r: 0.005, m: MAT.rubber });
       n.push({ t: 'ell', c: [sx * 0.145, 0.86, -0.08], r: [0.075, 0.07, 0.025], m: sx < 0 ? C : L, k: 0.01, n: [0.004, 60] });
@@ -18265,6 +18272,7 @@ const Gear = {
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
     for (const k in this.tapeLabels) this.tapeLabels[k].materials[0].rough = 0.92;
+    this.hugsleyCard = this.canvasQuad(this.tapeLabelCanvas('HUGSLEY', 'tea'), 'hugsley-card', 0, true); this.hugsleyCard.materials[0].rough = 0.92;
     // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
     // in red and in blue, each idle (bar part lit) and accepted (bar full)
     this.scanAssets = {};
@@ -19361,7 +19369,9 @@ const DeepWorks = {
     for (let z = -195; z <= -179; z += 2) L.geom(S, 10.95, 0, z - 0.06, 11.07, 4.3, z + 0.06, MAT.steel);
     L.geom(S, -14, 7.8, -190.5, 14, 8.2, -189.5, MAT.steel);     // gantry beam
     L.geom(S, -2, 6.6, -190.4, 0.4, 7.8, -189.6, MAT.hazard);    // gantry trolley
-    L.crate(S, -11, -196, 1.1, 2); L.crate(S, 12.5, -179.5, 1.0, 1);
+    L.crate(S, -8.6, -196.6, 1.1, 2); L.crate(S, 12.5, -179.5, 1.0, 1);
+    // Lovey's tea party table in the far west corner (see TEA_PARTY in 26_lovey.js): solid so you walk around it
+    L.solid(S, TEA_PARTY.x - 0.42, 0, TEA_PARTY.z - 0.42, TEA_PARTY.x + 0.42, TEA_PARTY.h + 0.2, TEA_PARTY.z + 0.42, MAT.wood, SURFACE.WOOD, 0, true);
     for (let z = -179; z >= -197; z -= 6) { L.tube(S, -6, 10.98, z, true, 1); L.tube(S, 6, 10.98, z, true, z === -191 ? 2 : 0); }
     L.emergency(S, -13.6, 5, -178); L.emergency(S, 13.6, 6, -196); L.emergency(S, 0, 6, -215.6);
     L.hazardLamp(S, -13.4, 2.6, -179.5); L.hazardLamp(S, 10, 2.8, -196.1); L.hazardLamp(S, -2.2, 2.6, -199.6);
@@ -20603,13 +20613,21 @@ const LOVEY_TINT = [1.15, 1.0, 1.12];   // a touch of light on her own magenta f
 // Lovey is silent; the others speak for her
 const LOVEY_MEET = [
   ['MARIGOLD', 'She is alive... she is ALIVE! Lovey! Lovey, it is us. It is only us. You are safe now.'],
-  ['THIMBLE', 'Easy, big girl... easy. Look at you - shaking like a loose bolt. Did it find you down here?'],
+  ['THIMBLE', 'Is she... is she having a TEA PARTY? Down here? With her arm hanging off?'],
+  ['MARIGOLD', 'It is what she did in the playroom. When the little ones were frightened, Lovey poured the tea. She is trying to feel safe.'],
+  ['MARIGOLD', 'She set a place for Hugsley. Oh, Lovey... his cup is still full.'],
+  ['THIMBLE', 'Easy, big girl... easy. Look at you - shaking like a loose bolt. Party\'s over. Come on.'],
   ['MARIGOLD', 'Her arm... it is still spilling stuffing. It has only been a few hours since he did that to her. Let me up, Lovey. Like before.'],
   ['THIMBLE', 'There she goes. She\'s with us now, Bud - and anything that wants us goes through her first.'],
   ['MARIGOLD', 'We all saw what Oliver did to you, Lovey. And to Hugsley. We will find him. I promise.']
 ];
-// where she is hiding when you reach the fabrication line: curled up in the far west corner behind the crates
+// where she is hiding when you reach the fabrication line: the last place you would look for a 3.4 m monster.
+// In the far west corner, between the belts and the piston-hall wall, she has laid out a children's tea party -
+// a little round table, a pink tea set, three tiny chairs - and sits on the floor at it, shaking, holding a cup
+// in her one hand. A plush bear and a bunny are her guests; the third chair is set for Hugsley, his name on a
+// strip of masking tape, a tuft of his blue fur on the seat, and his cup still full. The set stays after she joins you.
 const LOVEY_HIDE = [-13.1, -196.6];
+const TEA_PARTY = { x: -11.75, z: -196.5, r: 0.42, h: 0.48 };
 
 const Lovey = {
   active: false, pos: V3.create(), yaw: 0, walk: 0, phase: 0, sector: 6,
@@ -20794,14 +20812,108 @@ const Lovey = {
   submitHiding(vis) {
     if (Game.stage !== 6 || !Sculpt.ready('lv_body')) return;
     const sec = Level.sectorAt(LOVEY_HIDE[0], LOVEY_HIDE[1]); if (!vis[sec]) return;
-    const R = RenderQueue, x = LOVEY_HIDE[0], z = LOVEY_HIDE[1], sh = Math.sin(this.shake * 31) * 0.012;
+    const R = RenderQueue, x = LOVEY_HIDE[0], z = LOVEY_HIDE[1], sh = Math.sin(this.shake * 31) * 0.012, Y = -Math.PI / 2;
     const tint = it => { if (it) { it.tint[0] = LOVEY_TINT[0]; it.tint[1] = LOVEY_TINT[1]; it.tint[2] = LOVEY_TINT[2]; } return it; };
-    // curled up against the wall: knees drawn up, body hunched forward, head buried, her arm around her legs
-    tint(R.trs('lv_body', MAT.furMagenta, x + sh, 0, z, Math.PI / 2, 0.55, sh * 3, 1, 0.55, 1));
-    tint(R.trs('lv_head', MAT.furMagenta, x - 0.5 + sh, 1.55, z, Math.PI / 2, 0.9, 0.2, 1.1, 1.1, 1.1));
-    if (Sculpt.ready('lv_arm')) tint(R.trs('lv_arm', MAT.furMagenta, x - 0.2, 1.5, z - 0.35, Math.PI / 2, 1.2, 0.4, 1, 0.75, 1));
+    // sitting on the floor at the little table (far too big for any chair): her hips on the floor (the standing
+    // legs are sunk out of sight and a seated pair drawn instead, stretched out under the table), hunched over,
+    // head bowed and tilted, her one long arm reaching across to hold the teapot by its handle
+    // (in compose, a positive pitch tips the top of a model backward, so a forward hunch is a negative pitch)
+    const lean = 0.1, hipY = 0.25, by = hipY - 1.62;
+    tint(R.trs('lv_body', MAT.furMagenta, x + sh, by, z, Y, -lean, sh * 3, 1, 1, 1));
+    tint(R.trs('lv_head', MAT.furMagenta, x + 2.94 * lean + sh, by + 2.92, z + 0.02, Y, -0.42, -0.24 + sh * 4, 1.5, 1.5, 1.5));
+    const hx = x + 1.62 * lean;
+    for (const side of [-1, 1]) {
+      const zz = z + side * 0.14;
+      V3.set(this.tmp, hx, hipY, zz); V3.set(this.tmp2, hx + 0.72, hipY + 0.12, zz + side * 0.05);
+      tint(R.seg('cyl', MAT.furMagenta, this.tmp, this.tmp2, 0.1));
+      tint(R.trs('sphere', MAT.furMagenta, this.tmp2[0], this.tmp2[1], this.tmp2[2], 0, 0, 0, 0.1, 0.1, 0.1));
+      V3.set(this.tmp, hx + 1.32, 0.13, zz + side * 0.08);
+      tint(R.seg('cyl', MAT.furMagenta, this.tmp2, this.tmp, 0.083));
+      // big flat yellow felt feet (like her hand) standing up on their heels, toes to the ceiling
+      const f = R.trs('sphere', MAT.paint, hx + 1.38, 0.2, zz + side * 0.08, 0, 0, 0, 0.06, 0.19, 0.095);
+      if (f) { f.tint[0] = 1.0; f.tint[1] = 0.95; f.tint[2] = 0.8; }
+    }
+    const sx = x + 2.74 * lean + sh, sy = by + 2.74, sz = z + 0.38, ap = 1.0 + Math.sin(this.shake * 23) * 0.012, ay = Y + 0.29;
+    if (Sculpt.ready('lv_arm')) tint(R.trs('lv_arm', MAT.furMagenta, sx, sy, sz, ay, ap, -0.05, 1, 0.7, 1));
+    if (Sculpt.ready('lv_hand')) { const h = R.trs('lv_hand', MAT.paint, sx, sy, sz, ay, ap, -0.05, 1, 0.7, 1); if (h) { h.tint[0] = 1.0; h.tint[1] = 0.95; h.tint[2] = 0.8; } }
+  },
+  // the tea party itself (drawn from the fabrication line on, before and after she joins you)
+  submitTeaParty(vis) {
+    if (Game.stage < 6 || Game.stage > 9) return;
+    const T = TEA_PARTY, sec = Level.sectorAt(T.x, T.z); if (!vis[sec]) return;
+    const R = RenderQueue, tc = (it, r, g, b) => { if (it) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } return it; };
+    const pink = [1.05, 0.62, 0.72], cream = [1.0, 0.92, 0.84];
+    // the table: a round pink top on one fat leg, a lace cloth over it
+    tc(R.trs('cyl', MAT.paint, T.x, T.h - 0.04, T.z, 0, 0, 0, T.r, 0.04, T.r), ...pink);
+    tc(R.trs('cyl', MAT.clothCream, T.x, T.h, T.z, 0, 0, 0, T.r + 0.05, 0.008, T.r + 0.05), ...cream);
+    for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; tc(R.trs('sphereLow', MAT.clothCream, T.x + Math.cos(a) * (T.r + 0.05), T.h - 0.022, T.z + Math.sin(a) * (T.r + 0.05), 0, 0, 0, 0.024, 0.026, 0.024, false), 0.85, 0.78, 0.7); }
+    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.055, T.h - 0.04, 0.055), ...pink);
+    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.2, 0.03, 0.2), ...pink);
+    // the teapot in the middle: pink with white dots of glaze, a spout, a lid and a loop handle
+    const ty = T.h + 0.008;
+    tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.085, T.z, 0, 0, 0, 0.1, 0.085, 0.1), 1.05, 0.7, 0.78);
+    tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.17, T.z, 0, 0, 0, 0.05, 0.02, 0.05), 1.05, 0.7, 0.78);
+    tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.195, T.z, 0, 0, 0, 0.016, 0.016, 0.016), 1.0, 0.95, 0.9);
+    tc(R.trs('cone', MAT.porcelain, T.x + 0.08, ty + 0.06, T.z, 0, 0, -0.9, 0.025, 0.12, 0.025), 1.05, 0.7, 0.78);
+    tc(R.trs('torus', MAT.porcelain, T.x - 0.1, ty + 0.1, T.z, 0, Math.PI / 2, 0, 0.045, 0.045, 0.045), 1.05, 0.7, 0.78);
+    // the places: Lovey's own (west, by her), the bear (north), the bunny (east), Hugsley (south)
+    const places = [[0, 1, 'bear'], [1, 0, 'bunny'], [0, -1, 'hugsley'], [-1, 0, 'lovey']];
+    for (const [dx, dz, who] of places) {
+      const px = T.x + dx * 0.3, pz = T.z + dz * 0.3;
+      tc(R.trs('cyl', MAT.porcelain, px, ty, pz, 0, 0, 0, 0.065, 0.006, 0.065), ...cream);
+      {
+        tc(R.trs('cyl', MAT.porcelain, px, ty + 0.006, pz, 0, 0, 0, 0.034, 0.045, 0.034), 1.05, 0.7, 0.78);
+        tc(R.trs('torus', MAT.porcelain, px + 0.04, ty + 0.03, pz, 0, Math.PI / 2, 0, 0.016, 0.016, 0.016), 1.05, 0.7, 0.78);
+        // tea in the cup: Hugsley's is full to the brim; the guests' are half drunk (pretend)
+        tc(R.trs('cyl', MAT.paint, px, ty + (who === 'hugsley' ? 0.048 : 0.03), pz, 0, 0, 0, 0.03, 0.003, 0.03), 0.42, 0.24, 0.12);
+      }
+      if (who === 'lovey') continue;
+      // a child's chair pulled up to the table, facing in
+      const cx = T.x + dx * 0.78, cz = T.z + dz * 0.78, cyw = Math.atan2(dx, dz);
+      const ca = Math.cos(cyw), sa = Math.sin(cyw);
+      const at = (lx, lz) => [cx + lx * ca + lz * sa, cz - lx * sa + lz * ca];
+      tc(R.trs('box', MAT.wood, cx, 0.28, cz, cyw, 0, 0, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
+      for (const [lx, lz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) { const [qx, qz] = at(lx, lz); tc(R.trs('box', MAT.wood, qx, 0.13, qz, cyw, 0, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76); }
+      { const [qx, qz] = at(0, 0.16); tc(R.trs('box', MAT.wood, qx, 0.52, qz, cyw, 0, 0, 0.34, 0.26, 0.035), 1.0, 0.78, 0.82); }
+      if (who === 'bear') {
+        // a worn plush bear, slumped, one button eye hanging by a thread
+        tc(R.trs('sphere', MAT.furTan, cx, 0.43, cz, cyw, 0, 0, 0.13, 0.14, 0.11), 1.0, 0.9, 0.8);
+        tc(R.trs('sphere', MAT.furTan, cx, 0.64, cz - dz * 0.02, cyw, 0.15, 0.1, 0.105, 0.1, 0.1), 1.0, 0.9, 0.8);
+        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.075, 0.0); tc(R.trs('sphere', MAT.furTan, qx, 0.73, qz, cyw, 0, 0, 0.04, 0.04, 0.025), 1.0, 0.9, 0.8); }
+        { const [qx, qz] = at(0, -0.095); tc(R.trs('sphere', MAT.furTan, qx, 0.61, qz, cyw, 0, 0, 0.045, 0.035, 0.03), 1.1, 1.0, 0.9); }
+        { const [qx, qz] = at(-0.04, -0.09); tc(R.trs('sphere', MAT.rubber, qx, 0.67, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
+        { const [qx, qz] = at(0.045, -0.1); tc(R.trs('sphere', MAT.rubber, qx, 0.6, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
+        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.13, -0.05); tc(R.trs('sphere', MAT.furTan, qx, 0.44, qz, cyw, 0.4, e * 0.3, 0.045, 0.09, 0.045), 1.0, 0.9, 0.8); }
+      } else if (who === 'bunny') {
+        // a grubby white bunny with long ears, one folded over
+        tc(R.trs('sphere', MAT.furLight, cx, 0.42, cz, cyw, 0, 0, 0.11, 0.13, 0.1), 0.95, 0.92, 0.9);
+        tc(R.trs('sphere', MAT.furLight, cx, 0.6, cz, cyw, 0, 0, 0.09, 0.085, 0.085), 0.95, 0.92, 0.9);
+        { const [qx, qz] = at(-0.04, 0.01); tc(R.trs('sphere', MAT.furLight, qx, 0.75, qz, cyw, 0, -0.15, 0.03, 0.11, 0.022), 0.95, 0.9, 0.88); }
+        { const [qx, qz] = at(0.06, 0.02); tc(R.trs('sphere', MAT.furLight, qx, 0.7, qz, cyw, 0, 1.2, 0.03, 0.1, 0.022), 0.95, 0.9, 0.88); }
+        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.035, -0.08); tc(R.trs('sphere', MAT.rubber, qx, 0.62, qz, 0, 0, 0, 0.012, 0.012, 0.01), 0.15, 0.12, 0.12); }
+        { const [qx, qz] = at(0, -0.085); tc(R.trs('sphere', MAT.furLight, qx, 0.585, qz, 0, 0, 0, 0.014, 0.01, 0.01), 1.2, 0.6, 0.7); }
+      } else {
+        // Hugsley's place: the chair is empty but for a tuft of his blue fur; his name is on the backrest
+        { const [qx, qz] = at(0.03, 0.02); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.315, qz, cyw + 0.6, 0, 0, 0.07, 0.03, 0.05), 1, 1, 1); }
+        { const [qx, qz] = at(-0.05, -0.05); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.31, qz, cyw - 0.4, 0, 0, 0.04, 0.02, 0.03), 1, 1, 1); }
+        if (Gear.hugsleyCard) {
+          const [qx, qz] = at(0, 0.14);
+          V3.set(this.tmp, qx, 0.55, qz);
+          V3.set(this.tmp2, ca, 0, -sa); const N = V3.set(this.head, sa, 0, ca);
+          V3.set(this.shoulder, 0, 1, 0);
+          basisMatrix(this.m, this.tmp, this.tmp2, this.shoulder, N, 0.26, 0.06, 1);
+          AssetQueue.push(Gear.hugsleyCard, this.m, false);
+        }
+      }
+    }
+    // her own chair: squashed flat under her when she tried to sit on it
+    const bx = LOVEY_HIDE[0] - 0.1, bz = LOVEY_HIDE[1] - 0.75;
+    tc(R.trs('box', MAT.wood, bx, 0.03, bz, 0.5, 0, 0.1, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
+    tc(R.trs('box', MAT.wood, bx + 0.18, 0.03, bz - 0.2, 1.3, 0, 0, 0.34, 0.035, 0.26), 1.0, 0.78, 0.82);
+    for (const [lx, lz, a] of [[0.25, 0.1, 0.3], [-0.2, 0.25, 1.9], [0.05, -0.35, 2.6]]) tc(R.trs('box', MAT.wood, bx + lx, 0.02, bz + lz, a, Math.PI / 2, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76);
   },
   submit(vis) {
+    this.submitTeaParty(vis);
     if (!this.found) { this.submitHiding(vis); return; }
     if (!this.active || !vis[this.sector] || !Sculpt.ready('lv_body')) return;
     const R = RenderQueue, P = this.pos, yaw = this.yaw, sw = Math.sin(this.phase), walk = this.walk;

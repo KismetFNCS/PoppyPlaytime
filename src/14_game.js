@@ -1746,7 +1746,7 @@ const Game = {
           }
           // the maker's mark stamped along the side of the lower barrel
           if (Gear.flareMark) {
-            V3.set(_g.fe, 0.0266, -0.022, 0.1); M4.transformPoint(_g.p2, it.model, _g.fe);
+            V3.set(_g.fe, 0.0276, -0.004, 0.1); M4.transformPoint(_g.p2, it.model, _g.fe);
             V3.scale(_g.fT, r, -1);
             basisMatrix(_g.m, _g.p2, f, u, _g.fT, 0.1 * s * V[2], 0.024 * s * V[1], 1);
             const q = AssetQueue.push(Gear.flareMark, _g.m, false); if (q) q.tint[3] = lift;

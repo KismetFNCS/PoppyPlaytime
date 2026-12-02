@@ -310,35 +310,44 @@ function sculptFlareGun(mirror) {
     { t: 'tor', c: [o * 0.004, -0.08, -0.126], R: 0.029, r: 0.0024, rot: [0, X, 0], op: 's', sm: K },
     { t: 'cyl', c: [o * 0.004, -0.08, -0.129], r: 0.022, h: 0.004, rot: [0, X, 0], op: 's', k: 0.002 },
     { t: 'cyl', c: [o * 0.004, -0.08, -0.131], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    // the top barrel (index finger): round and plain, a dark bore, a flat rail along its top
-    { t: 'cyl', c: [0, 0.034, 0.1], r: 0.029, h: 0.1, rr: 0.008, rot: [0, X, 0], m: G, k: 0.008 },
-    { t: 'cyl', c: [0, 0.034, 0.2], r: 0.016, h: 0.022, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    { t: 'box', c: [0, 0.063, 0.09], h: [0.011, 0.005, 0.108], rr: 0.0032, m: G, k: 0.004 },
-    // the second barrel under it (middle finger): round too, a little slimmer and shorter, its own dark bore
-    { t: 'cyl', c: [0, -0.022, 0.086], r: 0.026, h: 0.088, rr: 0.008, rot: [0, X, 0], m: G, k: 0.006 },
-    { t: 'cyl', c: [0, -0.022, 0.174], r: 0.013, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
-    // the dark seam ringing both barrels where they leave the hand
-    { t: 'box', c: [0, 0.006, 0.042], h: [0.06, 0.06, 0.0016], op: 's', sm: K },
+    // the top barrel (index finger): round and plain, a dark bore, a flat rail along its top. It sits high, its
+    // top up level with the thumb's joint, and its back end runs right into the thumb
+    { t: 'cyl', c: [0, 0.052, 0.1], r: 0.03, h: 0.1, rr: 0.008, rot: [0, X, 0], m: G, k: 0.01 },
+    { t: 'cyl', c: [0, 0.052, 0.2], r: 0.016, h: 0.022, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    { t: 'box', c: [0, 0.083, 0.09], h: [0.011, 0.005, 0.108], rr: 0.0032, m: G, k: 0.004 },
+    // the second barrel stacked tight under it (middle finger): a little slimmer and shorter, its own dark bore
+    { t: 'cyl', c: [0, -0.004, 0.086], r: 0.027, h: 0.088, rr: 0.008, rot: [0, X, 0], m: G, k: 0.006 },
+    { t: 'cyl', c: [0, -0.004, 0.174], r: 0.013, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    // the dark seam ringing both barrels where they leave the hand (not reaching down into the fist)
+    { t: 'box', c: [0, 0.03, 0.042], h: [0.06, 0.06, 0.0016], op: 's', sm: K },
     // screw holes on the lower barrel: by the muzzle and by the seam
-    { t: 'sph', c: [o * 0.025, -0.03, 0.15], r: 0.0032, op: 's', sm: K },
-    { t: 'sph', c: [o * 0.025, -0.034, 0.058], r: 0.0032, op: 's', sm: K }
+    { t: 'sph', c: [o * 0.026, -0.012, 0.15], r: 0.0032, op: 's', sm: K },
+    { t: 'sph', c: [o * 0.026, -0.016, 0.058], r: 0.0032, op: 's', sm: K }
   );
-  // the thumb: slim and tall, standing up from the top of the hand just behind the barrels, a joint line where
-  // it leaves the hand, another halfway, a round end
-  const TH = [[o * 0.004, 0.05, -0.034], [o * 0.002, 0.12, -0.038], [0, 0.18, -0.041]];
-  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.028, m: G, k: 0.014 });
-  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.0295, m: G, k: 0.003 });
-  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] - 0.004, TH[1][2]], R: 0.0285, r: 0.0018, op: 's', sm: K });
-  n.push({ t: 'tor', c: [o * 0.004, 0.07, -0.035], R: 0.028, r: 0.0017, op: 's', sm: K });
-  // the ring and little fingers curled into a tight fist pressed into the palm under the barrels, one above the
-  // other: each a fat finger lying along the palm side with its tip pushed into the palm, rounded over a big
-  // knuckle at the front where it folds back from the far side; one clean dark line between the two fingers
-  for (const [y, r] of [[-0.072, 0.025], [-0.12, 0.023]]) {
-    n.push({ t: 'cap', a: [-o * 0.012, y + 0.003, 0.02], b: [-o * 0.012, y + 0.003, 0.066], r: r * 0.96, m: G, k: 0.012 });
-    n.push({ t: 'sph', c: [o * 0.006, y + 0.001, 0.076], r: r * 1.02, m: G, k: 0.012 });
-    n.push({ t: 'cap', a: [o * 0.022, y, 0.074], b: [o * 0.026, y, 0.026], r, m: G, k: 0.006 });
+  // the thumb, in two segments: a slimmer lower one rising from right behind the top barrel's back end, then a
+  // joint crease and a fatter, rounder top segment (wider than the one below it, so the joint shows as a step),
+  // its round end leaning a touch forward over the barrel
+  const TH = [[o * 0.004, 0.056, -0.034], [o * 0.002, 0.108, -0.037], [o * 0.001, 0.118, -0.037], [0, 0.186, -0.031]];
+  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.025, m: G, k: 0.012 });
+  n.push({ t: 'cap', a: TH[2], b: TH[3], r: 0.0325, m: G, k: 0.004 });
+  // the thumb's lines: a dark crease all the way round at the joint (under the fat top segment's lip), one round
+  // the base where it rises off the hand, and a short knuckle wrinkle on the front of the joint
+  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] + 0.005, TH[1][2]], R: 0.0272, r: 0.0032, op: 's', sm: K });
+  n.push({ t: 'tor', c: [o * 0.003, 0.08, -0.0355], R: 0.0252, r: 0.0028, op: 's', sm: K });
+  for (const dy of [-0.012, 0.022]) n.push({ t: 'cap', a: [o * 0.012, TH[1][1] + dy, TH[1][2] + 0.024 + (dy > 0 ? 0.006 : 0)], b: [-o * 0.012, TH[1][1] + dy, TH[1][2] + 0.024 + (dy > 0 ? 0.006 : 0)], r: 0.0022, op: 's', sm: K });
+  // the ring and little fingers curled into a big chunky fist under the barrels, one over the other, out where you
+  // can see them: each finger runs forward along the back side of the hand, rounds over a fat knuckle at the
+  // front, and folds back along the palm side - bulging well out of the palm - to a round fingertip tucked
+  // against the palm just in front of the grip pad. Dark creases at each fold, one dark line between the fingers.
+  for (const [y, r] of [[-0.057, 0.03], [-0.111, 0.028]]) {
+    n.push({ t: 'cap', a: [-o * 0.01, y + 0.002, 0.02], b: [-o * 0.01, y + 0.002, 0.078], r: r * 0.95, m: G, k: 0.012 });
+    n.push({ t: 'sph', c: [o * 0.008, y + 0.001, 0.092], r: r * 1.05, m: G, k: 0.012 });
+    n.push({ t: 'cap', a: [o * 0.036, y, 0.09], b: [o * 0.054, y - 0.002, 0.046], r: r * 0.95, m: G, k: 0.006 });
+    n.push({ t: 'sph', c: [o * 0.058, y - 0.003, 0.026], r: r * 0.86, m: G, k: 0.005 });
+    n.push({ t: 'tor', c: [o * 0.042, y - 0.001, 0.071], R: r * 0.96, r: 0.0028, rot: [0, X - 0.35 * o, 0], op: 's', sm: K });
+    n.push({ t: 'tor', c: [o * 0.056, y - 0.003, 0.038], R: r * 0.86, r: 0.0028, rot: [0, X, 0], op: 's', sm: K });
   }
-  n.push({ t: 'box', c: [o * 0.008, -0.097, 0.07], h: [0.045, 0.0014, 0.032], op: 's', sm: K });
+  n.push({ t: 'box', c: [o * 0.014, -0.084, 0.06], h: [0.06, 0.0016, 0.05], op: 's', sm: K });
   // the ammo counter: a thin dark plate lying flat on the slope behind the thumb, facing you, its screen window
   // just sunk into it (14_game lights the digit and the round gauge on it), a tiny screw at each corner
   n.push({ t: 'box', c: on(0, 0, C.th), h: [C.w, C.h, C.th], rr: 0.002, rot, m: K, k: 0.0015 });
@@ -348,7 +357,7 @@ function sculptFlareGun(mirror) {
   for (const [yy, zz] of [[0.036, -0.07], [-0.03, -0.088], [0.008, 0.024]]) n.push({ t: 'sph', c: [o * 0.0465, yy, zz], r: 0.0031, m: S, k: 0.001 });
   // the grip pad's screw (the pad itself is the separate flare_pad mesh, drawn dark over the lower palm)
   n.push({ t: 'sph', c: [o * 0.0498, -0.084, -0.05], r: 0.0023, m: S });
-  return SDF.mesh(n, [-0.08, -0.16, -0.16], [0.08, 0.21, 0.23], 116);
+  return SDF.mesh(n, [-0.095, -0.16, -0.16], [0.095, 0.21, 0.23], 120);
 }
 
 // the FLARE's grip pad, its own mesh so it can be cut to the exact outline: a thin rubber plate on the palm,
@@ -430,11 +439,9 @@ function sculptLoveyHead(snarl) {
       }
     }
   }
-  // she is hurt, not happy: the good eye's heavy lid droops half over it, the brow above it is knotted up at
-  // the inner end, a stitched gash runs down her cheek to the corner of her mouth, and a dark bruise sits
+  // she is hurt, not happy: the good eye's heavy lid droops half over it (she has no eyebrows), a stitched gash runs down her cheek to the corner of her mouth, and a dark bruise sits
   // under the eye
   n.push({ t: 'ell', c: [0.075, 0.372, -0.2], r: [0.068, 0.034, 0.048], rot: [0, 0, 0.18], m: F, k: 0.006, n: [0.01, 26] });
-  n.push({ t: 'cap', a: [0.03, 0.44, -0.205], b: [0.135, 0.415, -0.185], r: 0.011, m: MAT.hairDark, k: 0.006 });
   n.push({ t: 'ell', c: [0.085, 0.28, -0.205], r: [0.045, 0.02, 0.02], m: MAT.burnt, k: 0.012, n: [0.008, 30] });
   const zs = (x, y) => -0.2 * Math.sqrt(Math.max(0.02, 1 - (x / 0.29) ** 2 - ((y - 0.29) / 0.27) ** 2));
   n.push({ t: 'cap', a: [0.13, 0.32, zs(0.13, 0.32)], b: [0.14, 0.235, zs(0.14, 0.235)], r: 0.0045, op: 's', sm: K });
@@ -1745,7 +1752,7 @@ const SCULPTS = {
     // long, skinny legs with big soft feet; the left leg is bandaged and the knees are patched
     for (const sx of [-1, 1]) {
       n.push({ t: 'cap', a: [sx * 0.13, 1.62, 0], b: [sx * 0.15, 0.12, 0.02], r: 0.1, r2: 0.082, m: F, k: 0.08, n: fur });
-      // long flat red felt feet with stitched toes (after the reference)
+      // long flat yellow felt feet like her hands (no palm patch), stitched toes
       n.push({ t: 'ell', c: [sx * 0.15, 0.065, -0.17], r: [0.11, 0.07, 0.3], m: MAT.paint, k: 0.04, n: [0.004, 40] });
       for (let tz = 0; tz < 3; tz++) n.push({ t: 'cap', a: [sx * 0.15 - 0.05 + tz * 0.05, 0.13, -0.36], b: [sx * 0.15 - 0.05 + tz * 0.05, 0.12, -0.44], r: 0.005, m: MAT.rubber });
       n.push({ t: 'ell', c: [sx * 0.145, 0.86, -0.08], r: [0.075, 0.07, 0.025], m: sx < 0 ? C : L, k: 0.01, n: [0.004, 60] });
