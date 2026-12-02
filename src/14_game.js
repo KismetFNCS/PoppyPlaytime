@@ -1457,14 +1457,19 @@ const Game = {
     V3.addScaled(A.s, P, A.d, 0.08); V3.addScaled(A.s, A.s, right, 0.038); V3.addScaled(A.s, A.s, up, 0.012);
     // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
-    // (tipped up toward you as before, but square to your view - no sideways lean - so his face sits level)
-    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, fwd, -0.85); V3.normalize(A.n, A.n);
+    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
     // his centre: the tube's radius, the post, then half his thickness
     V3.addScaled(A.s, A.s, A.n, 0.05 + 0.012 + 0.017 * S + 0.004);
-    V3.scale(A.e, A.d, -1); V3.copy(A.b, right);   // stood upright to your view, so his face is the right way up
+    // his face's 'across' direction: the one line in his face that looks exactly level on your screen from
+    // where he sits (perpendicular to his facing and to w = up*(P.fwd) - fwd*(P.up), P = him relative to your
+    // eye), so his face always sits level however he is angled toward you
+    V3.scale(A.e, A.d, -1);
+    V3.sub(A.a, A.s, eye); const pf = V3.dot(A.a, fwd), pu = V3.dot(A.a, up);
+    V3.scale(A.c, up, pf); V3.addScaled(A.c, A.c, fwd, -pu);
+    V3.cross(A.b, A.c, A.n); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
     Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
@@ -1676,8 +1681,6 @@ const Game = {
         }
         // the hand-specific fittings on the back of the right glove
         if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift, curl);
-        // a charged CONDUIT glows cyan, flickering as the charge runs down
-        if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.004 * p; it.emis[1] += 0.025 * p; it.emis[2] += 0.035 * p; }   // a faint cast: the charge cell carries the glow
       }
       return;
     }

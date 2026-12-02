@@ -873,8 +873,8 @@ const Gear = {
     }
     // his antenna: a short, fairly thick rod in a paler shade of his body colour, standing up out of the top
     // between his two upper points and leaning back a little, with a rounded end
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.048 * S); V3.addScaled(_gear.c, _gear.c, right, -0.008 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.012 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.05 * S); V3.addScaled(_gear.d, _gear.d, right, -0.004 * S); V3.addScaled(_gear.d, _gear.d, toCam, -0.014 * S);
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.05 * S); V3.addScaled(_gear.c, _gear.c, right, -0.008 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.004 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.056 * S); V3.addScaled(_gear.d, _gear.d, right, -0.005 * S); V3.addScaled(_gear.d, _gear.d, toCam, -0.008 * S);
     const AC = [0.95, 0.7, 0.36];
     it = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0068 * S, false); if (it) { it.tint[0] = AC[0]; it.tint[1] = AC[1]; it.tint[2] = AC[2]; }
     it = R.trs('sphereLow', MAT.plastic, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0068 * S, 0.0068 * S, 0.0068 * S, false); if (it) { it.tint[0] = AC[0]; it.tint[1] = AC[1]; it.tint[2] = AC[2]; }
