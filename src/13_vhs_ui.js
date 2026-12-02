@@ -921,20 +921,6 @@ const UI = {
     }
     const hot = Game.aimHot;
     if (H.hot !== hot) { H.hot = hot; E.hudCross.classList.toggle('hot', hot); }
-    // the lock badge, projected onto the target
-    const lb = this.lockBadge || (this.lockBadge = document.getElementById('lockBadge'));
-    if (lb) {
-      let show = false;
-      if (hot) {
-        const m = Renderer.viewProj, p = Game.aimPoint;
-        const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
-        if (w > 0.05) {
-          const sx = (x / w * 0.5 + 0.5) * innerWidth, sy = (0.5 - y / w * 0.5) * innerHeight;
-          if (sx > 0 && sx < innerWidth && sy > 0 && sy < innerHeight) { show = true; lb.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)'; }
-        }
-      }
-      if (H.lb !== show) { H.lb = show; lb.style.display = show ? 'block' : 'none'; }
-    }
     // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
     const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
     if (pa) {
