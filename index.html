@@ -18443,7 +18443,7 @@ const Gear = {
     if (this.pipAsset) {
       V3.addScaled(_gear.c, pos, toCam, 0.021 * S);
       // the face is turned a little to the left (anticlockwise as you look at it) on the glass
-      const fr = 0.36, cr = Math.cos(fr), sr = Math.sin(fr);
+      const fr = 0.44, cr = Math.cos(fr), sr = Math.sin(fr);
       V3.scale(_gear.d, right, -cr); V3.addScaled(_gear.d, _gear.d, up, -sr);                   // -(right turned toward up)
       V3.scale(_gear.b, up, cr); V3.addScaled(_gear.b, _gear.b, right, -sr);                    // up turned the same way
       V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
