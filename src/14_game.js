@@ -1345,7 +1345,7 @@ const Game = {
       V3.addScaled(_g.wrist, _g.hp, _g.hf, -0.126 * VM_SCALE[2]);
       if (gunHeld) {
         // its pipe comes up from the bottom-right corner into the round socket at the back of the gun
-        V3.addScaled(_g.port, _g.hp, _g.hf, -0.142 * VM_SCALE[2] * FLARE_VM); V3.addScaled(_g.port, _g.port, _g.u, -0.012 * VM_SCALE[1] * FLARE_VM);
+        V3.addScaled(_g.port, _g.hp, _g.hf, -0.136 * VM_SCALE[2] * FLARE_VM); V3.addScaled(_g.port, _g.port, _g.u, -0.08 * VM_SCALE[1] * FLARE_VM);
         V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.3); V3.addScaled(_g.pd, _g.pd, right, -side * 0.12); V3.normalize(_g.pd, _g.pd);
       }
       else {
@@ -1705,20 +1705,39 @@ const Game = {
         it.emis[0] = 0.12 * glow; it.emis[1] = 0.5 * glow; it.emis[2] = 0.8 * glow;
         // the FLARE's ammo readout: a green digit block and a round indicator glowing on the side display
         if (gun) {
-          const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s * V[0], sy * s * V[1], sz * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
+          // the counter's screen (FLARE_COUNTER, behind the thumb, turned back toward you): its centre on the
+          // sunk window, the in-screen sideways axis T and the outward normal N, all in the gun's local frame
+          // the counter's screen (FLARE_COUNTER: lying on the slope behind the thumb, facing you): its local frame
+          // carried into the world - T across, U up the screen, N out of it
+          const FC = flareCounterFrame(), dn = 2 * FLARE_COUNTER.th - 0.0004;
+          const wv = (out, l) => { V3.set(out, 0, 0, 0); V3.addScaled(out, out, r, l[0]); V3.addScaled(out, out, u, l[1]); return V3.addScaled(out, out, f, l[2]); };
+          wv(_g.fT, FC.T); wv(_g.fN, FC.N); wv(_g.fU, FC.U);
+          const disp = (lt, ly, st, sy, g) => {
+            V3.set(_g.fe, FC.c[0] + FC.N[0] * dn + FC.T[0] * lt + FC.U[0] * ly, FC.c[1] + FC.N[1] * dn + FC.U[1] * ly, FC.c[2] + FC.N[2] * dn + FC.U[2] * ly);
+            M4.transformPoint(_g.p2, it.model, _g.fe);
+            const q = R.push('box', MAT.screen, false);
+            if (q) { basisMatrix(q.model, _g.p2, _g.fN, _g.fU, _g.fT, 0.0015 * s * V[0], sy * s * V[1], st * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; }
+          };
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
-          // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
-          const X0 = 0.055, dz = -0.058, dy = 0.045;
-          for (const [yy, zz, sy, sz] of [[0.014, 0, 0.0022, 0.011], [0.007, 0.0055, 0.011, 0.0022], [0, 0, 0.0022, 0.011], [-0.007, -0.0055, 0.011, 0.0022], [-0.014, 0, 0.0022, 0.011]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
-          // a round green gauge under the digit: a ring of little segments round a bright centre
-          const pulse = ready * (0.6 + 0.4 * Math.sin(Game.time * 6));
-          disp(X0, 0.012, dz, 0.0015, 0.0042, 0.0042, pulse);
-          for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disp(X0, 0.012 + Math.sin(a) * 0.0085, dz + Math.cos(a) * 0.0085, 0.0015, 0.0022, 0.0022, ready); }
-          // the maker's mark stamped along the side of the upper barrel
+          // a green seven-segment "5" (shots left) in the top of the screen and a round green ready gauge below it
+          // (the screen's "left" as you look at it is +T)
+          for (const [yy, tt, sy, st] of [[0.0105, 0, 0.0018, 0.0082], [0.00525, 0.0041, 0.0082, 0.0018], [0, 0, 0.0018, 0.0082], [-0.00525, -0.0041, 0.0082, 0.0018], [-0.0105, 0, 0.0018, 0.0082]]) disp(tt, 0.0095 + yy, st, sy, ready);
+          // the round gauge under it: a glowing green disc cut into eight slices by dark spokes, like a lime slice
+          const pulse = ready * (0.75 + 0.25 * Math.sin(Game.time * 6));
+          V3.set(_g.fe, FC.c[0] + FC.N[0] * dn - FC.U[0] * 0.013, FC.c[1] + FC.N[1] * dn - FC.U[1] * 0.013, FC.c[2] + FC.N[2] * dn - FC.U[2] * 0.013); M4.transformPoint(_g.p2, it.model, _g.fe);
+          const dq = R.push('cyl', MAT.screen, false);
+          if (dq) { basisMatrix(dq.model, _g.p2, _g.fT, _g.fN, _g.fU, 0.0075 * s * V[0], 0.0006 * s * V[1], 0.0075 * s * V[2]); dq.emis[0] = 0.3 * pulse; dq.emis[1] = 2.2 * pulse; dq.emis[2] = 0.45 * pulse; dq.tint[3] = lift; }
+          V3.addScaled(_g.p2, _g.p2, _g.fN, 0.0007 * s);
+          for (let k = 0; k < 4; k++) {
+            const a = k / 4 * Math.PI; V3.set(_g.fe, 0, 0, 0); V3.addScaled(_g.fe, _g.fe, _g.fT, Math.cos(a)); V3.addScaled(_g.fe, _g.fe, _g.fU, Math.sin(a));
+            V3.cross(_g.v, _g.fN, _g.fe); const sq = R.push('box', MAT.rubber, false);
+            if (sq) { basisMatrix(sq.model, _g.p2, _g.fe, _g.v, _g.fN, 0.015 * s, 0.0008 * s, 0.0005 * s); sq.tint[3] = lift; }
+          }
+          // the maker's mark stamped along the side of the lower barrel
           if (Gear.flareMark) {
-            V3.set(_g.e, 0.0305, 0.034, 0.105); M4.transformPoint(_g.p2, it.model, _g.e);
-            V3.scale(_g.c, r, -1);
-            basisMatrix(_g.m, _g.p2, f, u, _g.c, 0.13 * s * V[2], 0.022 * s * V[1], 1);
+            V3.set(_g.fe, 0.0266, -0.022, 0.1); M4.transformPoint(_g.p2, it.model, _g.fe);
+            V3.scale(_g.fT, r, -1);
+            basisMatrix(_g.m, _g.p2, f, u, _g.fT, 0.1 * s * V[2], 0.024 * s * V[1], 1);
             const q = AssetQueue.push(Gear.flareMark, _g.m, false); if (q) q.tint[3] = lift;
           }
         }
@@ -1794,6 +1813,7 @@ const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the glov
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
 const _g = {
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
+  fe: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
   idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle)
 };

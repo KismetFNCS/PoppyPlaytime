@@ -45,7 +45,11 @@ const Input = {
   onMouseMove(e) {
     if (Input.locked) { Input.lookDX += e.movementX || 0; Input.lookDY += e.movementY || 0; }
   },
+  // a phone or tablet: never lock the pointer there - a locked pointer freezes every touch at one spot, so the
+  // look drag reads no movement and the stick reads one fixed direction (walking forward forever)
+  isTouchDevice() { return this.touchActive || !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches); },
   requestLock() {
+    if (this.isTouchDevice()) return;
     const c = document.getElementById('game');
     if (c.requestPointerLock) { try { const p = c.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (err) { /* lock refused */ } }
   },
@@ -55,12 +59,13 @@ const Input = {
   onPointer(e) {
     if (e.pointerType !== 'touch') return;
     Input.touchActive = true;
+    if (document.pointerLockElement) Input.exitLock();
     document.getElementById('touch').classList.add('on');
     const st = Input.stick, lk = Input.look;
     const stickEl = document.getElementById('touchStick');
     if (e.type === 'pointerdown') {
       Audio.init();
-      if (e.target === stickEl || (e.clientX < innerWidth * 0.45 && st.id < 0 && e.target.id === 'game')) {
+      if (stickEl.contains(e.target) || (e.clientX < innerWidth * 0.45 && st.id < 0 && e.target.id === 'game')) {
         st.id = e.pointerId;
         const r = stickEl.getBoundingClientRect();
         st.cx = r.left + r.width / 2; st.cy = r.top + r.height / 2;
