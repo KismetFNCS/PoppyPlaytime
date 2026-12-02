@@ -14763,6 +14763,8 @@ function sculptFlareGun(mirror) {
   n.push({ t: 'cap', a: TH[2], b: TH[3], r: 0.0315, m: G, k: 0.003 });
   // the thumb's line: a dark gap all round the joint where the top segment sits on the lower one
   n.push({ t: 'tor', c: [TH[1][0], TH[1][1] + 0.007, TH[1][2]], R: 0.0272, r: 0.0034, op: 's', sm: K });
+  // and a second line round the top segment, about halfway up it, where the tip joint bends
+  n.push({ t: 'tor', c: [o * 0.0005, 0.163, -0.0404], R: 0.031, r: 0.0032, rot: [0, 0.075, 0], op: 's', sm: K });
   // the ring and little fingers curled into a big chunky fist under the barrels, one over the other, out where you
   // can see them: each finger runs forward along the back side of the hand, rounds over a fat knuckle at the
   // front, and folds back along the palm side - bulging well out of the palm - to a round fingertip tucked
@@ -16644,6 +16646,98 @@ const SCULPTS = {
     return SDF.mesh(n, [-0.25, -0.005, -0.2], [0.25, 0.11, 0.19], 72);
   },
   // a VHS cassette: black shell, two reel windows with white hubs and wound tape, a paper label
+  // Lovey's tea party: a child's wooden chair painted pink, worn through to the wood on the edges, with a
+  // heart cut out of the backrest, turned spindles, stretchers between the legs and a little cream cushion.
+  // (floor at y 0, the backrest at +z, the seat facing -z; m -1 takes the paint colour per draw)
+  tea_chair: () => {
+    const P = -1, Wd = MAT.wood, C = MAT.clothCream, n = [
+      { t: 'box', c: [0, 0.28, 0], h: [0.165, 0.018, 0.155], rr: 0.012, m: P }
+    ];
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) n.push({ t: 'cap', a: [sx * 0.132, 0.27, sz * 0.122], b: [sx * 0.148, 0.004, sz * 0.138], r: 0.017, r2: 0.0135, m: P, k: 0.006 });
+    for (const sx of [-1, 1]) n.push({ t: 'cap', a: [sx * 0.143, 0.09, -0.13], b: [sx * 0.143, 0.09, 0.13], r: 0.008, m: P, k: 0.004 });
+    n.push({ t: 'cap', a: [-0.14, 0.12, -0.132], b: [0.14, 0.12, -0.132], r: 0.008, m: P, k: 0.004 });
+    // the back: two posts up from the back legs, a curved top rail with a heart cut out, three turned spindles
+    for (const sx of [-1, 1]) n.push({ t: 'cap', a: [sx * 0.135, 0.28, 0.13], b: [sx * 0.142, 0.64, 0.16], r: 0.016, r2: 0.014, m: P, k: 0.006 });
+    n.push({ t: 'box', c: [0, 0.585, 0.153], h: [0.15, 0.052, 0.013], rr: 0.011, rot: [0, -0.08, 0], m: P, k: 0.006 });
+    n.push({ t: 'ell', c: [0, 0.628, 0.154], r: [0.13, 0.03, 0.0125], rot: [0, -0.08, 0], m: P, k: 0.01 });
+    for (const sx of [-1, 1]) n.push({ t: 'cyl', c: [sx * 0.0145, 0.596, 0.153], r: 0.0175, h: 0.03, rot: [0, Math.PI / 2, 0], op: 's', k: 0.002, sm: Wd });
+    n.push({ t: 'box', c: [0, 0.582, 0.153], h: [0.0175, 0.0175, 0.03], rot: [0, 0, Math.PI / 4], op: 's', k: 0.002, sm: Wd });
+    for (const sx of [-0.07, 0, 0.07]) {
+      n.push({ t: 'cap', a: [sx, 0.295, 0.137], b: [sx, 0.535, 0.15], r: 0.0075, m: P, k: 0.003 });
+      for (const y of [0.36, 0.46]) n.push({ t: 'sph', c: [sx, y, 0.137 + (y - 0.295) * 0.054], r: 0.0115, m: P, k: 0.004 });
+    }
+    // worn paint: bare wood showing on the seat's front edge, the rail top and a front leg
+    for (const [x, y, z, rx, ry, rz] of [[0.06, 0.296, -0.15, 0.05, 0.01, 0.01], [-0.09, 0.636, 0.15, 0.04, 0.009, 0.016], [0.142, 0.2, -0.13, 0.012, 0.04, 0.012], [-0.15, 0.284, 0.04, 0.008, 0.01, 0.045]]) n.push({ t: 'ell', c: [x, y, z], r: [rx, ry, rz], m: Wd, k: 0.002 });
+    // the cushion
+    n.push({ t: 'ell', c: [0, 0.303, -0.008], r: [0.135, 0.016, 0.128], m: C, k: 0.01, n: [0.002, 60] });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.06, 0.318, sz * 0.055 - 0.008], r: 0.006, m: C, k: 0.003 });
+    return SDF.mesh(n, [-0.19, -0.002, -0.19], [0.19, 0.68, 0.2], 72);
+  },
+  // a worn plush teddy bear sitting with its legs out: round head, rounded ears with felt insides, a pale muzzle
+  // and belly patch, a stitched nose and mouth, one button eye - the other hangs loose on its thread - a sewn
+  // patch on one ear and a seam down its tummy (y 0 = the seat, facing -z; m -1 = its fur, tan)
+  plush_bear: () => {
+    const F = -1, L = MAT.furLight, K = MAT.rubber, fur = [0.004, 70], n = [
+      { t: 'ell', c: [0, 0.12, 0.012], r: [0.105, 0.125, 0.09], m: F, n: fur },
+      { t: 'ell', c: [0, 0.105, -0.05], r: [0.068, 0.078, 0.04], m: L, k: 0.02, n: fur },
+      { t: 'ell', c: [0, 0.315, -0.004], r: [0.1, 0.092, 0.09], m: F, k: 0.03, n: fur },
+      { t: 'ell', c: [0, 0.29, -0.078], r: [0.046, 0.036, 0.034], m: L, k: 0.012, n: fur },
+      { t: 'ell', c: [0, 0.307, -0.111], r: [0.017, 0.011, 0.009], m: K, k: 0.003 },
+      { t: 'cap', a: [0, 0.296, -0.112], b: [0, 0.279, -0.109], r: 0.0024, m: K },
+      { t: 'cap', a: [0, 0.279, -0.109], b: [-0.014, 0.274, -0.104], r: 0.0022, m: K },
+      { t: 'cap', a: [0, 0.279, -0.109], b: [0.014, 0.274, -0.104], r: 0.0022, m: K },
+      // the good eye, and where the other was: a cross of thread, the button hanging below on a long thread
+      { t: 'sph', c: [-0.036, 0.334, -0.08], r: 0.0125, m: K, k: 0.002 },
+      { t: 'cap', a: [0.026, 0.344, -0.081], b: [0.046, 0.326, -0.079], r: 0.0018, m: K },
+      { t: 'cap', a: [0.026, 0.326, -0.081], b: [0.046, 0.344, -0.079], r: 0.0018, m: K },
+      { t: 'cap', a: [0.036, 0.335, -0.084], b: [0.058, 0.262, -0.082], r: 0.0012, m: K },
+      { t: 'cyl', c: [0.058, 0.252, -0.084], r: 0.011, h: 0.003, rot: [0, Math.PI / 2, 0], m: K }
+    ];
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'sph', c: [sx * 0.072, 0.386, 0.004], r: 0.036, m: F, k: 0.012, n: fur });
+      n.push({ t: 'ell', c: [sx * 0.072, 0.386, -0.022], r: [0.021, 0.021, 0.008], m: L, k: 0.004 });
+      // arms resting forward on the thighs, legs straight out with pale foot pads
+      n.push({ t: 'cap', a: [sx * 0.085, 0.195, -0.005], b: [sx * 0.1, 0.085, -0.075], r: 0.034, r2: 0.03, m: F, k: 0.02, n: fur });
+      n.push({ t: 'cap', a: [sx * 0.055, 0.045, -0.03], b: [sx * 0.075, 0.04, -0.15], r: 0.042, r2: 0.04, m: F, k: 0.02, n: fur });
+      n.push({ t: 'ell', c: [sx * 0.075, 0.042, -0.19], r: [0.032, 0.036, 0.007], m: L, k: 0.004 });
+    }
+    // a square patch sewn on the left ear, the tummy seam
+    n.push({ t: 'box', c: [-0.098, 0.392, 0.0], h: [0.006, 0.016, 0.016], rr: 0.003, rot: [0.4, 0, 0], m: MAT.clothTeal, k: 0.002 });
+    for (let i = 0; i < 5; i++) n.push({ t: 'cap', a: [-0.01, 0.06 + i * 0.022, -0.091 + Math.abs(i - 2) * 0.002], b: [0.01, 0.06 + i * 0.022, -0.091 + Math.abs(i - 2) * 0.002], r: 0.0017, m: K });
+    return SDF.mesh(n, [-0.16, -0.01, -0.22], [0.16, 0.44, 0.12], 72);
+  },
+  // a grubby white plush bunny: long ears (one standing, one folded over), pink felt insides, black button
+  // eyes, a pink stitched nose, a teal ribbon at the neck, big feet out in front and a cotton tail
+  plush_bunny: () => {
+    const F = -1, Pk = MAT.handRose, K = MAT.rubber, fur = [0.004, 70], n = [
+      { t: 'ell', c: [0, 0.11, 0.012], r: [0.09, 0.115, 0.085], m: F, n: fur },
+      { t: 'ell', c: [0, 0.275, -0.004], r: [0.08, 0.074, 0.074], m: F, k: 0.03, n: fur },
+      { t: 'ell', c: [-0.036, 0.255, -0.058], r: [0.03, 0.026, 0.022], m: F, k: 0.012, n: fur },
+      { t: 'ell', c: [0.036, 0.255, -0.058], r: [0.03, 0.026, 0.022], m: F, k: 0.012, n: fur },
+      { t: 'ell', c: [0, 0.272, -0.079], r: [0.012, 0.009, 0.007], m: Pk, k: 0.003 },
+      { t: 'sph', c: [-0.033, 0.297, -0.064], r: 0.0115, m: K, k: 0.002 },
+      { t: 'sph', c: [0.033, 0.297, -0.064], r: 0.0115, m: K, k: 0.002 },
+      // the standing ear, and the one folded over at the middle, hanging down the side
+      { t: 'ell', c: [-0.034, 0.43, 0.004], r: [0.024, 0.098, 0.013], rot: [0, 0, 0.12], m: F, k: 0.012, n: fur },
+      { t: 'ell', c: [-0.035, 0.43, -0.008], r: [0.013, 0.075, 0.006], rot: [0, 0, 0.12], m: Pk, k: 0.003 },
+      { t: 'ell', c: [0.045, 0.37, 0.004], r: [0.022, 0.055, 0.013], rot: [0, 0, -0.35], m: F, k: 0.012, n: fur },
+      { t: 'ell', c: [0.098, 0.355, 0.004], r: [0.02, 0.062, 0.012], rot: [0, 0, -2.3], m: F, k: 0.01, n: fur },
+      { t: 'ell', c: [0.099, 0.352, -0.007], r: [0.011, 0.048, 0.006], rot: [0, 0, -2.3], m: Pk, k: 0.003 },
+      // the ribbon round the neck with a little bow, the cotton tail
+      { t: 'tor', c: [0, 0.212, 0.0], R: 0.062, r: 0.009, m: MAT.clothTeal, k: 0.004 },
+      { t: 'ell', c: [-0.022, 0.212, -0.066], r: [0.022, 0.013, 0.007], rot: [0, 0, 0.3], m: MAT.clothTeal, k: 0.003 },
+      { t: 'ell', c: [0.022, 0.212, -0.066], r: [0.022, 0.013, 0.007], rot: [0, 0, -0.3], m: MAT.clothTeal, k: 0.003 },
+      { t: 'sph', c: [0, 0.05, 0.098], r: 0.032, m: MAT.clothCream, k: 0.01, n: [0.006, 50] }
+    ];
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'cap', a: [sx * 0.075, 0.175, -0.005], b: [sx * 0.085, 0.08, -0.06], r: 0.026, r2: 0.023, m: F, k: 0.02, n: fur });
+      n.push({ t: 'ell', c: [sx * 0.055, 0.032, -0.105], r: [0.034, 0.03, 0.075], m: F, k: 0.02, n: fur });
+      n.push({ t: 'ell', c: [sx * 0.055, 0.032, -0.178], r: [0.024, 0.022, 0.006], m: Pk, k: 0.003 });
+      // whisker stitches
+      for (const dy of [-0.004, 0.004]) n.push({ t: 'cap', a: [sx * 0.03, 0.265 + dy, -0.077], b: [sx * 0.06, 0.262 + dy * 2, -0.066], r: 0.0011, m: K });
+    }
+    return SDF.mesh(n, [-0.16, -0.01, -0.2], [0.17, 0.54, 0.14], 72);
+  },
   vhs_tape: () => {
     const G = -1, n = [
       { t: 'box', c: [0, 0.0125, 0], h: [0.095, 0.0125, 0.052], rr: 0.002, m: G, n: [0.0003, 90] },
@@ -20840,13 +20934,13 @@ const Lovey = {
     if (Game.stage < 6 || Game.stage > 9) return;
     const T = TEA_PARTY, sec = Level.sectorAt(T.x, T.z); if (!vis[sec]) return;
     const R = RenderQueue, tc = (it, r, g, b) => { if (it) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } return it; };
-    const pink = [1.05, 0.62, 0.72], cream = [1.0, 0.92, 0.84];
+    const pink = [0.92, 0.8, 0.84], cream = [1.0, 0.92, 0.84];
     // the table: a round pink top on one fat leg, a lace cloth over it
-    tc(R.trs('cyl', MAT.paint, T.x, T.h - 0.04, T.z, 0, 0, 0, T.r, 0.04, T.r), ...pink);
+    tc(R.trs('cyl', MAT.handRose, T.x, T.h - 0.04, T.z, 0, 0, 0, T.r, 0.04, T.r), ...pink);
     tc(R.trs('cyl', MAT.clothCream, T.x, T.h, T.z, 0, 0, 0, T.r + 0.05, 0.008, T.r + 0.05), ...cream);
     for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; tc(R.trs('sphereLow', MAT.clothCream, T.x + Math.cos(a) * (T.r + 0.05), T.h - 0.022, T.z + Math.sin(a) * (T.r + 0.05), 0, 0, 0, 0.024, 0.026, 0.024, false), 0.85, 0.78, 0.7); }
-    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.055, T.h - 0.04, 0.055), ...pink);
-    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.2, 0.03, 0.2), ...pink);
+    tc(R.trs('cyl', MAT.handRose, T.x, 0, T.z, 0, 0, 0, 0.055, T.h - 0.04, 0.055), ...pink);
+    tc(R.trs('cyl', MAT.handRose, T.x, 0, T.z, 0, 0, 0, 0.2, 0.03, 0.2), ...pink);
     // the teapot in the middle: pink with white dots of glaze, a spout, a lid and a loop handle
     const ty = T.h + 0.008;
     tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.085, T.z, 0, 0, 0, 0.1, 0.085, 0.1), 1.05, 0.7, 0.78);
@@ -20870,45 +20964,30 @@ const Lovey = {
       const cx = T.x + dx * 0.78, cz = T.z + dz * 0.78, cyw = Math.atan2(dx, dz);
       const ca = Math.cos(cyw), sa = Math.sin(cyw);
       const at = (lx, lz) => [cx + lx * ca + lz * sa, cz - lx * sa + lz * ca];
-      tc(R.trs('box', MAT.wood, cx, 0.28, cz, cyw, 0, 0, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
-      for (const [lx, lz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) { const [qx, qz] = at(lx, lz); tc(R.trs('box', MAT.wood, qx, 0.13, qz, cyw, 0, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76); }
-      { const [qx, qz] = at(0, 0.16); tc(R.trs('box', MAT.wood, qx, 0.52, qz, cyw, 0, 0, 0.34, 0.26, 0.035), 1.0, 0.78, 0.82); }
+      if (Sculpt.ready('tea_chair')) tc(R.trs('tea_chair', MAT.handRose, cx, 0, cz, cyw, 0, 0, 1, 1, 1), 0.92, 0.8, 0.84);
       if (who === 'bear') {
-        // a worn plush bear, slumped, one button eye hanging by a thread
-        tc(R.trs('sphere', MAT.furTan, cx, 0.43, cz, cyw, 0, 0, 0.13, 0.14, 0.11), 1.0, 0.9, 0.8);
-        tc(R.trs('sphere', MAT.furTan, cx, 0.64, cz - dz * 0.02, cyw, 0.15, 0.1, 0.105, 0.1, 0.1), 1.0, 0.9, 0.8);
-        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.075, 0.0); tc(R.trs('sphere', MAT.furTan, qx, 0.73, qz, cyw, 0, 0, 0.04, 0.04, 0.025), 1.0, 0.9, 0.8); }
-        { const [qx, qz] = at(0, -0.095); tc(R.trs('sphere', MAT.furTan, qx, 0.61, qz, cyw, 0, 0, 0.045, 0.035, 0.03), 1.1, 1.0, 0.9); }
-        { const [qx, qz] = at(-0.04, -0.09); tc(R.trs('sphere', MAT.rubber, qx, 0.67, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
-        { const [qx, qz] = at(0.045, -0.1); tc(R.trs('sphere', MAT.rubber, qx, 0.6, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
-        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.13, -0.05); tc(R.trs('sphere', MAT.furTan, qx, 0.44, qz, cyw, 0.4, e * 0.3, 0.045, 0.09, 0.045), 1.0, 0.9, 0.8); }
+        if (Sculpt.ready('plush_bear')) tc(R.trs('plush_bear', MAT.furTan, cx, 0.32, cz + 0, cyw + 0.12, 0.08, 0.06, 1, 1, 1), 1.05, 0.95, 0.88);
       } else if (who === 'bunny') {
-        // a grubby white bunny with long ears, one folded over
-        tc(R.trs('sphere', MAT.furLight, cx, 0.42, cz, cyw, 0, 0, 0.11, 0.13, 0.1), 0.95, 0.92, 0.9);
-        tc(R.trs('sphere', MAT.furLight, cx, 0.6, cz, cyw, 0, 0, 0.09, 0.085, 0.085), 0.95, 0.92, 0.9);
-        { const [qx, qz] = at(-0.04, 0.01); tc(R.trs('sphere', MAT.furLight, qx, 0.75, qz, cyw, 0, -0.15, 0.03, 0.11, 0.022), 0.95, 0.9, 0.88); }
-        { const [qx, qz] = at(0.06, 0.02); tc(R.trs('sphere', MAT.furLight, qx, 0.7, qz, cyw, 0, 1.2, 0.03, 0.1, 0.022), 0.95, 0.9, 0.88); }
-        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.035, -0.08); tc(R.trs('sphere', MAT.rubber, qx, 0.62, qz, 0, 0, 0, 0.012, 0.012, 0.01), 0.15, 0.12, 0.12); }
-        { const [qx, qz] = at(0, -0.085); tc(R.trs('sphere', MAT.furLight, qx, 0.585, qz, 0, 0, 0, 0.014, 0.01, 0.01), 1.2, 0.6, 0.7); }
+        if (Sculpt.ready('plush_bunny')) tc(R.trs('plush_bunny', MAT.furLight, cx, 0.32, cz, cyw - 0.1, 0.05, -0.05, 1, 1, 1), 1.2, 1.17, 1.12);
       } else {
         // Hugsley's place: the chair is empty but for a tuft of his blue fur; his name is on the backrest
-        { const [qx, qz] = at(0.03, 0.02); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.315, qz, cyw + 0.6, 0, 0, 0.07, 0.03, 0.05), 1, 1, 1); }
-        { const [qx, qz] = at(-0.05, -0.05); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.31, qz, cyw - 0.4, 0, 0, 0.04, 0.02, 0.03), 1, 1, 1); }
+        { const [qx, qz] = at(0.03, 0.02); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.33, qz, cyw + 0.6, 0, 0, 0.06, 0.022, 0.045), 1.4, 1.4, 1.5); }
+        { const [qx, qz] = at(-0.05, -0.05); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.326, qz, cyw - 0.4, 0, 0, 0.035, 0.016, 0.026), 1.4, 1.4, 1.5); }
         if (Gear.hugsleyCard) {
-          const [qx, qz] = at(0, 0.14);
-          V3.set(this.tmp, qx, 0.55, qz);
+          const [qx, qz] = at(0, 0.128);
+          V3.set(this.tmp, qx, 0.43, qz);
           V3.set(this.tmp2, ca, 0, -sa); const N = V3.set(this.head, sa, 0, ca);
           V3.set(this.shoulder, 0, 1, 0);
-          basisMatrix(this.m, this.tmp, this.tmp2, this.shoulder, N, 0.26, 0.06, 1);
+          basisMatrix(this.m, this.tmp, this.tmp2, this.shoulder, N, 0.22, 0.05, 1);
           AssetQueue.push(Gear.hugsleyCard, this.m, false);
         }
       }
     }
     // her own chair: squashed flat under her when she tried to sit on it
     const bx = LOVEY_HIDE[0] - 0.1, bz = LOVEY_HIDE[1] - 0.75;
-    tc(R.trs('box', MAT.wood, bx, 0.03, bz, 0.5, 0, 0.1, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
-    tc(R.trs('box', MAT.wood, bx + 0.18, 0.03, bz - 0.2, 1.3, 0, 0, 0.34, 0.035, 0.26), 1.0, 0.78, 0.82);
-    for (const [lx, lz, a] of [[0.25, 0.1, 0.3], [-0.2, 0.25, 1.9], [0.05, -0.35, 2.6]]) tc(R.trs('box', MAT.wood, bx + lx, 0.02, bz + lz, a, Math.PI / 2, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76);
+    tc(R.trs('box', MAT.handRose, bx, 0.03, bz, 0.5, 0, 0.1, 0.34, 0.04, 0.34), 0.92, 0.8, 0.84);
+    tc(R.trs('box', MAT.handRose, bx + 0.18, 0.03, bz - 0.2, 1.3, 0, 0, 0.34, 0.035, 0.26), 0.92, 0.8, 0.84);
+    for (const [lx, lz, a] of [[0.25, 0.1, 0.3], [-0.2, 0.25, 1.9], [0.05, -0.35, 2.6]]) tc(R.trs('box', MAT.handRose, bx + lx, 0.02, bz + lz, a, Math.PI / 2, 0, 0.035, 0.26, 0.035), 0.86, 0.74, 0.78);
   },
   submit(vis) {
     this.submitTeaParty(vis);

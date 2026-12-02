@@ -241,13 +241,13 @@ const Lovey = {
     if (Game.stage < 6 || Game.stage > 9) return;
     const T = TEA_PARTY, sec = Level.sectorAt(T.x, T.z); if (!vis[sec]) return;
     const R = RenderQueue, tc = (it, r, g, b) => { if (it) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } return it; };
-    const pink = [1.05, 0.62, 0.72], cream = [1.0, 0.92, 0.84];
+    const pink = [0.92, 0.8, 0.84], cream = [1.0, 0.92, 0.84];
     // the table: a round pink top on one fat leg, a lace cloth over it
-    tc(R.trs('cyl', MAT.paint, T.x, T.h - 0.04, T.z, 0, 0, 0, T.r, 0.04, T.r), ...pink);
+    tc(R.trs('cyl', MAT.handRose, T.x, T.h - 0.04, T.z, 0, 0, 0, T.r, 0.04, T.r), ...pink);
     tc(R.trs('cyl', MAT.clothCream, T.x, T.h, T.z, 0, 0, 0, T.r + 0.05, 0.008, T.r + 0.05), ...cream);
     for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2; tc(R.trs('sphereLow', MAT.clothCream, T.x + Math.cos(a) * (T.r + 0.05), T.h - 0.022, T.z + Math.sin(a) * (T.r + 0.05), 0, 0, 0, 0.024, 0.026, 0.024, false), 0.85, 0.78, 0.7); }
-    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.055, T.h - 0.04, 0.055), ...pink);
-    tc(R.trs('cyl', MAT.paint, T.x, 0, T.z, 0, 0, 0, 0.2, 0.03, 0.2), ...pink);
+    tc(R.trs('cyl', MAT.handRose, T.x, 0, T.z, 0, 0, 0, 0.055, T.h - 0.04, 0.055), ...pink);
+    tc(R.trs('cyl', MAT.handRose, T.x, 0, T.z, 0, 0, 0, 0.2, 0.03, 0.2), ...pink);
     // the teapot in the middle: pink with white dots of glaze, a spout, a lid and a loop handle
     const ty = T.h + 0.008;
     tc(R.trs('sphere', MAT.porcelain, T.x, ty + 0.085, T.z, 0, 0, 0, 0.1, 0.085, 0.1), 1.05, 0.7, 0.78);
@@ -271,45 +271,30 @@ const Lovey = {
       const cx = T.x + dx * 0.78, cz = T.z + dz * 0.78, cyw = Math.atan2(dx, dz);
       const ca = Math.cos(cyw), sa = Math.sin(cyw);
       const at = (lx, lz) => [cx + lx * ca + lz * sa, cz - lx * sa + lz * ca];
-      tc(R.trs('box', MAT.wood, cx, 0.28, cz, cyw, 0, 0, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
-      for (const [lx, lz] of [[-0.14, -0.14], [0.14, -0.14], [-0.14, 0.14], [0.14, 0.14]]) { const [qx, qz] = at(lx, lz); tc(R.trs('box', MAT.wood, qx, 0.13, qz, cyw, 0, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76); }
-      { const [qx, qz] = at(0, 0.16); tc(R.trs('box', MAT.wood, qx, 0.52, qz, cyw, 0, 0, 0.34, 0.26, 0.035), 1.0, 0.78, 0.82); }
+      if (Sculpt.ready('tea_chair')) tc(R.trs('tea_chair', MAT.handRose, cx, 0, cz, cyw, 0, 0, 1, 1, 1), 0.92, 0.8, 0.84);
       if (who === 'bear') {
-        // a worn plush bear, slumped, one button eye hanging by a thread
-        tc(R.trs('sphere', MAT.furTan, cx, 0.43, cz, cyw, 0, 0, 0.13, 0.14, 0.11), 1.0, 0.9, 0.8);
-        tc(R.trs('sphere', MAT.furTan, cx, 0.64, cz - dz * 0.02, cyw, 0.15, 0.1, 0.105, 0.1, 0.1), 1.0, 0.9, 0.8);
-        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.075, 0.0); tc(R.trs('sphere', MAT.furTan, qx, 0.73, qz, cyw, 0, 0, 0.04, 0.04, 0.025), 1.0, 0.9, 0.8); }
-        { const [qx, qz] = at(0, -0.095); tc(R.trs('sphere', MAT.furTan, qx, 0.61, qz, cyw, 0, 0, 0.045, 0.035, 0.03), 1.1, 1.0, 0.9); }
-        { const [qx, qz] = at(-0.04, -0.09); tc(R.trs('sphere', MAT.rubber, qx, 0.67, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
-        { const [qx, qz] = at(0.045, -0.1); tc(R.trs('sphere', MAT.rubber, qx, 0.6, qz, 0, 0, 0, 0.014, 0.014, 0.01), 0.2, 0.2, 0.2); }
-        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.13, -0.05); tc(R.trs('sphere', MAT.furTan, qx, 0.44, qz, cyw, 0.4, e * 0.3, 0.045, 0.09, 0.045), 1.0, 0.9, 0.8); }
+        if (Sculpt.ready('plush_bear')) tc(R.trs('plush_bear', MAT.furTan, cx, 0.32, cz + 0, cyw + 0.12, 0.08, 0.06, 1, 1, 1), 1.05, 0.95, 0.88);
       } else if (who === 'bunny') {
-        // a grubby white bunny with long ears, one folded over
-        tc(R.trs('sphere', MAT.furLight, cx, 0.42, cz, cyw, 0, 0, 0.11, 0.13, 0.1), 0.95, 0.92, 0.9);
-        tc(R.trs('sphere', MAT.furLight, cx, 0.6, cz, cyw, 0, 0, 0.09, 0.085, 0.085), 0.95, 0.92, 0.9);
-        { const [qx, qz] = at(-0.04, 0.01); tc(R.trs('sphere', MAT.furLight, qx, 0.75, qz, cyw, 0, -0.15, 0.03, 0.11, 0.022), 0.95, 0.9, 0.88); }
-        { const [qx, qz] = at(0.06, 0.02); tc(R.trs('sphere', MAT.furLight, qx, 0.7, qz, cyw, 0, 1.2, 0.03, 0.1, 0.022), 0.95, 0.9, 0.88); }
-        for (const e of [-1, 1]) { const [qx, qz] = at(e * 0.035, -0.08); tc(R.trs('sphere', MAT.rubber, qx, 0.62, qz, 0, 0, 0, 0.012, 0.012, 0.01), 0.15, 0.12, 0.12); }
-        { const [qx, qz] = at(0, -0.085); tc(R.trs('sphere', MAT.furLight, qx, 0.585, qz, 0, 0, 0, 0.014, 0.01, 0.01), 1.2, 0.6, 0.7); }
+        if (Sculpt.ready('plush_bunny')) tc(R.trs('plush_bunny', MAT.furLight, cx, 0.32, cz, cyw - 0.1, 0.05, -0.05, 1, 1, 1), 1.2, 1.17, 1.12);
       } else {
         // Hugsley's place: the chair is empty but for a tuft of his blue fur; his name is on the backrest
-        { const [qx, qz] = at(0.03, 0.02); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.315, qz, cyw + 0.6, 0, 0, 0.07, 0.03, 0.05), 1, 1, 1); }
-        { const [qx, qz] = at(-0.05, -0.05); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.31, qz, cyw - 0.4, 0, 0, 0.04, 0.02, 0.03), 1, 1, 1); }
+        { const [qx, qz] = at(0.03, 0.02); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.33, qz, cyw + 0.6, 0, 0, 0.06, 0.022, 0.045), 1.4, 1.4, 1.5); }
+        { const [qx, qz] = at(-0.05, -0.05); tc(R.trs('sphereLow', MAT.furBlue, qx, 0.326, qz, cyw - 0.4, 0, 0, 0.035, 0.016, 0.026), 1.4, 1.4, 1.5); }
         if (Gear.hugsleyCard) {
-          const [qx, qz] = at(0, 0.14);
-          V3.set(this.tmp, qx, 0.55, qz);
+          const [qx, qz] = at(0, 0.128);
+          V3.set(this.tmp, qx, 0.43, qz);
           V3.set(this.tmp2, ca, 0, -sa); const N = V3.set(this.head, sa, 0, ca);
           V3.set(this.shoulder, 0, 1, 0);
-          basisMatrix(this.m, this.tmp, this.tmp2, this.shoulder, N, 0.26, 0.06, 1);
+          basisMatrix(this.m, this.tmp, this.tmp2, this.shoulder, N, 0.22, 0.05, 1);
           AssetQueue.push(Gear.hugsleyCard, this.m, false);
         }
       }
     }
     // her own chair: squashed flat under her when she tried to sit on it
     const bx = LOVEY_HIDE[0] - 0.1, bz = LOVEY_HIDE[1] - 0.75;
-    tc(R.trs('box', MAT.wood, bx, 0.03, bz, 0.5, 0, 0.1, 0.34, 0.04, 0.34), 1.0, 0.78, 0.82);
-    tc(R.trs('box', MAT.wood, bx + 0.18, 0.03, bz - 0.2, 1.3, 0, 0, 0.34, 0.035, 0.26), 1.0, 0.78, 0.82);
-    for (const [lx, lz, a] of [[0.25, 0.1, 0.3], [-0.2, 0.25, 1.9], [0.05, -0.35, 2.6]]) tc(R.trs('box', MAT.wood, bx + lx, 0.02, bz + lz, a, Math.PI / 2, 0, 0.035, 0.26, 0.035), 0.95, 0.72, 0.76);
+    tc(R.trs('box', MAT.handRose, bx, 0.03, bz, 0.5, 0, 0.1, 0.34, 0.04, 0.34), 0.92, 0.8, 0.84);
+    tc(R.trs('box', MAT.handRose, bx + 0.18, 0.03, bz - 0.2, 1.3, 0, 0, 0.34, 0.035, 0.26), 0.92, 0.8, 0.84);
+    for (const [lx, lz, a] of [[0.25, 0.1, 0.3], [-0.2, 0.25, 1.9], [0.05, -0.35, 2.6]]) tc(R.trs('box', MAT.handRose, bx + lx, 0.02, bz + lz, a, Math.PI / 2, 0, 0.035, 0.26, 0.035), 0.86, 0.74, 0.78);
   },
   submit(vis) {
     this.submitTeaParty(vis);
