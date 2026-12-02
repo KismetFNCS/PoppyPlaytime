@@ -290,6 +290,20 @@ const TexSynth = {
       out[4] = 1;
       out[5] = crack > 0.5 ? 2.2 : 0.75 + stain * 0.5;
     },
+    // shaggy plush fur: long soft strands that flow in waves, lighter tips catching the light, gentle clumping
+    // between the locks, no bald patches
+    furShag(s, t, out) {
+      const wave = Math.sin(t * 9 + TexSynth.fbm(s, t, 3, 2, 191) * 6) * 0.04;
+      const strands = TexSynth.fbmA(s + wave, t, 190, 7, 4, 192);
+      const fine = TexSynth.fbmA(s + wave * 1.5, t, 380, 12, 2, 193);
+      const lock = TexSynth.worley(s, t * 0.6, 7, 194), between = clamp(lock[0] * 1.6, 0, 1);
+      const tips = smoothstep(0.62, 0.9, strands);
+      let g = (0.5 + strands * 0.42 + fine * 0.12) * (1 - between * 0.28) + tips * 0.16;
+      out[0] = g; out[1] = g; out[2] = g;
+      out[3] = strands * 0.6 + fine * 0.25 + (1 - between) * 0.3;
+      out[4] = 1;
+      out[5] = 0.95 - tips * 0.15;
+    },
     // matted fur: directional strands, clumps, bald patches, dried stains
     furMatted(s, t, out) {
       const strands = TexSynth.fbmA(s, t, 128, 10, 4, 171);
@@ -386,7 +400,7 @@ const TexSynth = {
     ['concrete', 3.0], ['rustIron', 4.0], ['hazard', 2.0], ['grating', 6.0], ['porcelainAged', 3.5], ['furMatted', 6.5],
     ['furMatted', 6.5], ['steelGrime', 2.5], ['glove', 3.0], ['glove', 3.0], ['cable', 3.0], ['wood', 3.0],
     ['paint', 2.5], ['copper', 2.0], ['lens', 1.0], ['rubber', 1.5],
-    ['furMatted', 4.0], ['clothRot', 3.5], ['glass', 0.5], ['furMatted', 5.0], ['furMatted', 4.5], ['clothRot', 3.5], ['lining', 3.0], ['clothRot', 3.0], ['clothRot', 3.0], ['gelBlobs', 4.0], ['furMatted', 4.5], ['clothRot', 3.0], ['furMatted', 5.0],
+    ['furShag', 5.0], ['clothRot', 3.5], ['glass', 0.5], ['furMatted', 5.0], ['furMatted', 4.5], ['clothRot', 3.5], ['lining', 3.0], ['clothRot', 3.0], ['clothRot', 3.0], ['gelBlobs', 4.0], ['furMatted', 4.5], ['clothRot', 3.0], ['furShag', 6.0],
     ['paintedMetal', 1.2], ['plastic', 0.6], ['clothRot', 2.5], ['furMatted', 3.5], ['paintedMetal', 1.0]
   ],
 

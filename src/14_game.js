@@ -1708,12 +1708,12 @@ const Game = {
           const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s * V[0], sy * s * V[1], sz * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
           // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
-          const X0 = 0.0535, dz = -0.064, dy = 0.044;
-          for (const [yy, zz, sy, sz] of [[0.011, 0, 0.0018, 0.008], [0.0055, 0.0045, 0.008, 0.0018], [0, 0, 0.0018, 0.008], [-0.0055, -0.0045, 0.008, 0.0018], [-0.011, 0, 0.0018, 0.008]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
+          const X0 = 0.055, dz = -0.058, dy = 0.045;
+          for (const [yy, zz, sy, sz] of [[0.014, 0, 0.0022, 0.011], [0.007, 0.0055, 0.011, 0.0022], [0, 0, 0.0022, 0.011], [-0.007, -0.0055, 0.011, 0.0022], [-0.014, 0, 0.0022, 0.011]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
           // a round green gauge under the digit: a ring of little segments round a bright centre
           const pulse = ready * (0.6 + 0.4 * Math.sin(Game.time * 6));
-          disp(X0, 0.017, dz, 0.0015, 0.0035, 0.0035, pulse);
-          for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disp(X0, 0.017 + Math.sin(a) * 0.0068, dz + Math.cos(a) * 0.0068, 0.0015, 0.0022, 0.0022, ready); }
+          disp(X0, 0.012, dz, 0.0015, 0.0042, 0.0042, pulse);
+          for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disp(X0, 0.012 + Math.sin(a) * 0.0085, dz + Math.cos(a) * 0.0085, 0.0015, 0.0022, 0.0022, ready); }
           // the maker's mark stamped along the side of the upper barrel
           if (Gear.flareMark) {
             V3.set(_g.e, 0.0305, 0.034, 0.105); M4.transformPoint(_g.p2, it.model, _g.e);
@@ -1790,7 +1790,7 @@ const Game = {
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
 const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
-const FLARE_VM = 1.38;   // the FLARE gun is drawn this much bigger than the gloves in your hand
+const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
 const _g = {
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),

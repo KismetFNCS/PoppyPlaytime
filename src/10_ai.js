@@ -753,18 +753,19 @@ const Monster = {
       this.bodyPoint(B, ax, ay, az);
       this.bodyPoint(H, ax * 1.5 + (k - 1) * 0.12, 0.07, az - len * 0.82 + drag * 0.5);
       V3.sub(_mh.dir, H, B); const L = V3.len(_mh.dir); V3.scale(_mh.dir, _mh.dir, 1 / L);
-      it = Sculpt.ready(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm') ? R.push(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm', smooth ? MAT.handRose : MAT.furLight) : null;
+      // Lovey's arm in her very own fur; Hugsley's in the same shaggy fur, teal
+      it = Sculpt.ready(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm') ? R.push(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm', smooth ? MAT.handRose : k === 1 ? MAT.furMagenta : MAT.furLight) : null;
       if (!it) continue;
       M4.segment(it.model, B, H, AW);
-      if (!smooth) { const c = TROPHY_TINT[k]; it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
+      if (!smooth) { const c = k === 1 ? LOVEY_TINT : TROPHY_TINT[k]; it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
       // the hand, at full size (not stretched with the arm), its wrist meeting the end of the sleeve
-      const hs = 1.55, wristAt = (smooth ? 0.76 : 0.78) * L, hm = smooth ? 'sp_trophyHandSmooth' : 'sp_trophyHand';
+      const hs = 1.55, wristAt = (smooth ? 0.76 : 0.78) * L, hm = smooth ? 'sp_trophyHandSmooth' : Sculpt.ready('sp_trophyHandLv') ? 'sp_trophyHandLv' : 'sp_trophyHand';
       V3.addScaled(X, B, _mh.dir, wristAt - 0.76 * hs);
       V3.addScaled(this.tmp4 || (this.tmp4 = V3.create()), X, _mh.dir, hs);
-      const hd = Sculpt.ready(hm) ? R.push(hm, smooth ? MAT.handRose : MAT.furLight) : null;
+      const hd = Sculpt.ready(hm) ? R.push(hm, smooth ? MAT.handRose : hm === 'sp_trophyHandLv' ? MAT.paint : MAT.furLight) : null;
       if (hd) {
         M4.segment(hd.model, X, this.tmp4, hs);
-        if (smooth) { hd.tint[0] = 0.95; hd.tint[1] = 0.8; hd.tint[2] = 0.85; } else { hd.tint[0] = 2.3; hd.tint[1] = 1.95; hd.tint[2] = 0.45; }   // yellow fur
+        if (smooth) { hd.tint[0] = 0.95; hd.tint[1] = 0.8; hd.tint[2] = 0.85; } else if (hm === 'sp_trophyHandLv') { hd.tint[0] = 1.0; hd.tint[1] = 0.95; hd.tint[2] = 0.8; } else { hd.tint[0] = 2.3; hd.tint[1] = 1.95; hd.tint[2] = 0.45; }   // her yellow
       }
       if (smooth) {
         V3.addScaled(X, B, _mh.dir, wristAt - 0.02);

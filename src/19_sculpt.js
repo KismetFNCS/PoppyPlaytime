@@ -283,7 +283,7 @@ function sculptGlove(mirror, grip, steel) {
 function sculptFlareGun(mirror) {
   const G = -1, K = MAT.rubber, S = MAT.steel, X = Math.PI / 2, m = mirror, n = [
     // the hand: a chunky rounded block, palm facing in, back of the hand facing out
-    { t: 'box', c: [0, -0.008, -0.014], h: [0.047, 0.068, 0.07], rr: 0.026, m: G, n: [0.0009, 90] },
+    { t: 'box', c: [0, -0.008, -0.022], h: [0.047, 0.068, 0.062], rr: 0.026, m: G, n: [0.0009, 90] },
     { t: 'ell', c: [m * 0.012, 0.018, -0.03], r: [0.045, 0.06, 0.06], m: G, k: 0.018 },
     // wrist: a short cuff stepping down to the round cable socket at the back
     { t: 'cyl', c: [0, -0.014, -0.095], r: 0.047, h: 0.03, rr: 0.012, rot: [0, X, 0], m: G, k: 0.02 },
@@ -291,48 +291,54 @@ function sculptFlareGun(mirror) {
     { t: 'tor', c: [0, -0.014, -0.14], R: 0.022, r: 0.006, rot: [0, X, 0], m: G, k: 0.003 },
     { t: 'cyl', c: [0, -0.014, -0.142], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
     // the upper barrel (index finger): fat, a collar at the knuckle, a groove near the muzzle, hollow end
-    { t: 'cyl', c: [0, 0.031, 0.1], r: 0.029, h: 0.105, rr: 0.006, rot: [0, X, 0], m: G, k: 0.01 },
-    { t: 'cyl', c: [0, 0.031, 0.012], r: 0.033, h: 0.02, rr: 0.008, rot: [0, X, 0], m: G, k: 0.012 },
-    { t: 'tor', c: [0, 0.031, 0.172], R: 0.029, r: 0.003, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'tor', c: [0, 0.031, 0.06], R: 0.029, r: 0.0024, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [0, 0.031, 0.2], r: 0.018, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
+    { t: 'cyl', c: [0, 0.031, 0.095], r: 0.031, h: 0.1, rr: 0.006, rot: [0, X, 0], m: G, k: 0.01 },
+    { t: 'cyl', c: [0, 0.031, 0.012], r: 0.035, h: 0.02, rr: 0.008, rot: [0, X, 0], m: G, k: 0.012 },
+    { t: 'tor', c: [0, 0.031, 0.165], R: 0.031, r: 0.003, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'tor', c: [0, 0.031, 0.06], R: 0.031, r: 0.0024, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, 0.031, 0.19], r: 0.019, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
     // the lower barrel (middle finger): slimmer and a little shorter, tucked right under the upper one
-    { t: 'cyl', c: [0, -0.008, 0.085], r: 0.019, h: 0.085, rr: 0.005, rot: [0, X, 0], m: G, k: 0.006 },
-    { t: 'tor', c: [0, -0.008, 0.15], R: 0.019, r: 0.0023, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [0, -0.008, 0.17], r: 0.0105, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    { t: 'cyl', c: [0, -0.008, 0.08], r: 0.021, h: 0.075, rr: 0.005, rot: [0, X, 0], m: G, k: 0.006 },
+    { t: 'tor', c: [0, -0.008, 0.135], R: 0.021, r: 0.0023, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, -0.008, 0.155], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
     // the crease between the two barrels
     { t: 'box', c: [0, 0.006, 0.1], h: [0.04, 0.0018, 0.075], op: 's', sm: K }
   ];
   // the thumb: two thick segments with a joint line between them and a rounded tip, leaning back a little
-  const TH = [[m * 0.004, 0.05, -0.032], [m * 0.003, 0.108, -0.04], [0, 0.158, -0.048]];
-  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.03, m: G, k: 0.02, n: [0.001, 90] });
-  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.028, m: G, k: 0.005, n: [0.001, 90] });
-  n.push({ t: 'tor', c: TH[1], R: 0.0295, r: 0.0026, rot: [0, -0.14, 0], op: 's', sm: K });
+  // (it stands from the middle of the hand, so the counter sits right behind it, toward the wrist)
+  const TH = [[m * 0.004, 0.048, -0.006], [m * 0.003, 0.11, -0.014], [0, 0.162, -0.022]];
+  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.034, m: G, k: 0.022, n: [0.001, 90] });
+  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.031, m: G, k: 0.005, n: [0.001, 90] });
+  n.push({ t: 'tor', c: TH[1], R: 0.033, r: 0.0026, op: 's', sm: K });
   // the ring and little fingers curled into a fist under the barrels: big rounded knuckles, tips tucked in
-  for (const [y, r] of [[-0.045, 0.022], [-0.074, 0.019]]) {
-    const xo = -m * 0.003;
-    n.push({ t: 'cap', a: [xo, y, 0.03], b: [xo, y, 0.062], r, m: G, k: 0.012 });
-    n.push({ t: 'cap', a: [xo, y, 0.062], b: [xo, y - r * 1.25, 0.056], r: r * 0.96, m: G, k: 0.008 });
-    n.push({ t: 'cap', a: [xo, y - r * 1.25, 0.056], b: [xo + m * 0.01, y - r * 1.35, 0.03], r: r * 0.9, m: G, k: 0.008 });
-    n.push({ t: 'tor', c: [xo, y, 0.062], R: r, r: 0.0025, rot: [0, 0, X], op: 's', sm: K });
+  // (they stick out in front of the palm under the barrels, as a fist does, so you can see them)
+  // the ring and little fingers: two clean, rounded fingers curled into a fist UNDER the barrels - each runs
+  // forward from the palm, folds down round a big rounded knuckle, and tucks its tip back into the palm
+  for (const [y, r, k] of [[-0.034, 0.026, 0.006], [-0.09, 0.024, 0.0015]]) {
+    const xo = -m * 0.002;
+    n.push({ t: 'cap', a: [xo, y, 0.02], b: [xo, y, 0.07], r, m: G, k });
+    n.push({ t: 'sph', c: [xo, y - r * 0.45, 0.074], r: r * 1.04, m: G, k: 0.004 });
+    n.push({ t: 'cap', a: [xo, y - r * 0.95, 0.07], b: [xo, y - r * 1.05, 0.03], r: r * 0.9, m: G, k: 0.004 });
   }
+  // the dark crease between the two curled fingers, round the front of the fist
+  n.push({ t: 'tor', c: [0, -0.064, 0.05], R: 0.03, r: 0.0022, rot: [0, 0, X], op: 's', sm: K });
   // the ammo screen (the tracker) on the back of the hand right behind the thumb: a dark panel with a screw
   // at each corner
-  n.push({ t: 'box', c: [-m * 0.047, 0.032, -0.064], h: [0.006, 0.03, 0.02], rr: 0.004, m: K, k: 0.004 });
-  for (const [yy, zz] of [[0.058, -0.081], [0.006, -0.081], [0.058, -0.047], [0.006, -0.047]]) n.push({ t: 'sph', c: [-m * 0.052, yy, zz], r: 0.0026, m: S });
+  // (high on the back corner of the hand, its top level with the knuckles, right behind the thumb)
+  n.push({ t: 'box', c: [-m * 0.047, 0.03, -0.058], h: [0.007, 0.036, 0.024], rr: 0.005, m: K, k: 0.004 });
+  for (const [yy, zz] of [[0.062, -0.078], [-0.002, -0.078], [0.062, -0.038], [-0.002, -0.038]]) n.push({ t: 'sph', c: [-m * 0.053, yy, zz], r: 0.003, m: S });
   // screws holding the casing together: by the knuckle, low by the wrist, and over the barrel's collar
   for (const [yy, zz] of [[0.034, 0.03], [-0.062, -0.07], [-0.03, 0.04]]) n.push({ t: 'sph', c: [-m * 0.047, yy, zz], r: 0.0034, m: S, k: 0.001 });
   // a dark rubber grip pad below it on the same side, a rounded slab with one screw
-  n.push({ t: 'box', c: [-m * 0.047, -0.048, -0.03], h: [0.005, 0.026, 0.03], rr: 0.01, rot: [0.12, 0, 0], m: K, k: 0.003 });
-  n.push({ t: 'sph', c: [-m * 0.052, -0.05, -0.03], r: 0.0024, m: S });
+  n.push({ t: 'box', c: [-m * 0.047, -0.046, -0.022], h: [0.006, 0.03, 0.036], rr: 0.013, m: K, k: 0.003 });
+  n.push({ t: 'sph', c: [-m * 0.053, -0.05, -0.022], r: 0.0028, m: S });
   return SDF.mesh(n, [-0.08, -0.12, -0.16], [0.08, 0.21, 0.23], 96);
 }
 
 // Lovey's head (shared by her plain face and her snarl)
 function sculptLoveyHead(snarl) {
   const F = -1, K = MAT.rubber, W = MAT.porcelain, RL = MAT.lining, n = [
-    { t: 'ell', c: [0, 0.29, 0.0], r: [0.29, 0.27, 0.2], m: F, n: [0.012, 18] },
-    { t: 'ell', c: [0, 0.14, -0.04], r: [0.2, 0.15, 0.16], m: F, k: 0.1, n: [0.01, 18] },
+    { t: 'ell', c: [0, 0.29, 0.0], r: [0.29, 0.27, 0.2], m: F, n: [0.015, 26] },
+    { t: 'ell', c: [0, 0.14, -0.04], r: [0.2, 0.15, 0.16], m: F, k: 0.1, n: [0.012, 26] },
     { t: 'cap', a: [0, 0.12, 0.02], b: [0, -0.02, 0.02], r: 0.11, r2: 0.075, m: F, k: 0.08 },
     // the two pointed tufts at the top corners
     { t: 'cap', a: [-0.17, 0.42, 0.0], b: [-0.31, 0.72, 0.02], r: 0.13, r2: 0.012, m: MAT.hairDark, k: 0.08, n: [0.02, 20] },
@@ -355,8 +361,8 @@ function sculptLoveyHead(snarl) {
   // teeth. When she attacks it gapes: the upper lip rises and the lower drops into a huge rounded opening,
   // dark inside, rimmed all round with rows of needle teeth pointing in from both lips
   const lip = t => [-0.21 + t * 0.42, 0.225 - Math.sin(t * Math.PI) * 0.085, -0.236 + Math.abs(t - 0.5) * 0.16];
-  const upY = t => snarl ? 0.03 + 0.035 * Math.sin(t * Math.PI) : 0.026;
-  const dnY = t => snarl ? 0.034 + 0.085 * Math.sin(t * Math.PI) : 0.028;
+  const upY = t => snarl ? 0.03 + 0.035 * Math.sin(t * Math.PI) : 0.036;
+  const dnY = t => snarl ? 0.034 + 0.085 * Math.sin(t * Math.PI) : 0.038;
   for (let i = 0; i < 14; i++) {
     const t0 = i / 14, t1 = (i + 1) / 14, p0 = lip(t0), p1 = lip(t1);
     n.push({ t: 'cap', a: [p0[0], p0[1] + upY(t0), p0[2]], b: [p1[0], p1[1] + upY(t1), p1[2]], r: snarl ? 0.023 : 0.021, m: RL, k: 0.012 });
@@ -366,7 +372,8 @@ function sculptLoveyHead(snarl) {
     else { const tm = (t0 + t1) / 2, pm = lip(tm); n.push({ t: 'cap', a: [pm[0], pm[1] + upY(tm) - 0.012, pm[2] + 0.012], b: [pm[0], pm[1] - dnY(tm) + 0.012, pm[2] + 0.012], r: 0.02, m: K, k: 0.006 }); }
   }
   if (!snarl) {
-    for (let i = 0; i < 11; i++) { const t = 0.08 + i * 0.084, p = lip(t); n.push({ t: 'box', c: [p[0], p[1] + 0.002, p[2] - 0.006], h: [0.0135, 0.0125, 0.006], rr: 0.003, m: W, k: 0.002 }); }
+    // a full row of big square teeth top and bottom, set right out at the front of the parted lips
+    for (let i = 0; i < 11; i++) { const t = 0.08 + i * 0.084, p = lip(t); for (const dy of [0.0095, -0.0095]) n.push({ t: 'box', c: [p[0], p[1] + dy, p[2] - 0.012], h: [0.0145, 0.0095, 0.007], rr: 0.0025, m: W, k: 0.0015 }); }
   } else {
     // needle teeth: a row hanging from the upper lip and a row rising from the lower one, longest in the middle
     for (let i = 0; i < 15; i++) {
@@ -377,9 +384,7 @@ function sculptLoveyHead(snarl) {
       n.push({ t: 'cap', a: [pl[0], pl[1] - dnY(tl) + 0.018, pl[2] - 0.002], b: [pl[0] - 0.002, pl[1] - dnY(tl) + 0.018 + len, pl[2] + 0.002], r: 0.0072, r2: 0.0011, m: W, k: 0.0015 });
     }
   }
-  // her injuries: a blood-spotted bandage round the left tuft, a stitched cut over the brow, a torn patch
-  for (let i = 0; i < 3; i++) n.push({ t: 'tor', c: [-0.2 - i * 0.035, 0.48 + i * 0.06, 0.0], R: 0.1 - i * 0.02, r: 0.016, rot: [0, 0, 0.5], m: W, k: 0.005, n: [0.004, 50] });
-  n.push({ t: 'sph', c: [-0.25, 0.53, -0.06], r: 0.026, m: MAT.clothWine, k: 0.008 });
+  // her injuries: a stitched cut over the brow, a torn patch
   for (let i = 0; i < 4; i++) n.push({ t: 'cap', a: [0.11 + i * 0.03, 0.46 - i * 0.012, -0.17], b: [0.12 + i * 0.03, 0.42 - i * 0.012, -0.18], r: 0.004, m: K });
   n.push({ t: 'sph', c: [0.22, 0.24, -0.12], r: 0.035, op: 's', k: 0.01, sm: W, n: [0.012, 40] });
   for (let i = 0; i < 3; i++) n.push({ t: 'sph', c: [0.215 + (i % 2) * 0.012, 0.235 + i * 0.012, -0.13], r: 0.016, m: W, k: 0.008, n: [0.01, 60] });
@@ -883,6 +888,22 @@ const SCULPTS = {
       n.push({ t: 'sph', c: [Math.cos(a) * rr, y, -0.012 + Math.sin(a) * 0.028], r: 0.014 + (i % 3) * 0.004, m: M, k: 0.02, n: [0.006, 70] });
     }
     return SDF.mesh(n, [-0.13, 0.7, -0.11], [0.13, 1.06, 0.07], 56);
+  },
+  // a stolen plush hand in Lovey's design (wrist at y 0.76, fingertips at y 1.06): a padded yellow palm with
+  // a worn black square patch IN the palm, four long stitched fingers and a thumb (drawn in her yellow)
+  sp_trophyHandLv: () => {
+    const Y = -1, K = MAT.rubber, n = [
+      { t: 'cap', a: [0, 0.74, 0], b: [0, 0.79, -0.005], r: 0.05, m: Y },
+      { t: 'ell', c: [0, 0.86, -0.012], r: [0.075, 0.085, 0.038], m: Y, k: 0.03, n: [0.004, 40] },
+      { t: 'box', c: [0, 0.86, -0.05], h: [0.036, 0.036, 0.006], rr: 0.005, m: K, k: 0.003 }
+    ];
+    for (let i = 0; i < 4; i++) {
+      const x = -0.05 + i * 0.033, len = i === 1 || i === 2 ? 0.13 : 0.105;
+      n.push({ t: 'cap', a: [x, 0.93, -0.012], b: [x * 1.1, 0.93 + len, -0.03], r: 0.017, r2: 0.0145, m: Y, k: 0.014, n: [0.003, 40] });
+      n.push({ t: 'cap', a: [x - 0.01, 0.93 + len * 0.5, -0.044], b: [x + 0.01, 0.93 + len * 0.5, -0.044], r: 0.0028, m: K });
+    }
+    n.push({ t: 'cap', a: [0.066, 0.83, -0.016], b: [0.118, 0.91, -0.042], r: 0.02, r2: 0.017, m: Y, k: 0.02 });
+    return SDF.mesh(n, [-0.14, 0.7, -0.11], [0.16, 1.1, 0.07], 58);
   },
   // the smooth pink arm's hand: a slim palm and long, thin, jointed fingers (wrist at y 0.76, tips at y 1.1)
   sp_trophyHandSmooth: () => {
@@ -1629,7 +1650,7 @@ const SCULPTS = {
   // stump spilling stuffing, bound in bandages), a sewn heart patch on her chest, a split seam on her side,
   // bandages round her middle and her left leg, patched knees. Origin at her feet; shoulders at y 2.75.
   lv_body: () => {
-    const F = -1, W = MAT.porcelain, K = MAT.rubber, L = MAT.lining, C = MAT.canvas, fur = [0.014, 22], n = [
+    const F = -1, W = MAT.porcelain, K = MAT.rubber, L = MAT.lining, C = MAT.canvas, fur = [0.018, 30], n = [
       { t: 'ell', c: [0, 2.38, 0], r: [0.3, 0.48, 0.22], m: F, n: fur },
       { t: 'ell', c: [0, 1.86, 0.02], r: [0.24, 0.34, 0.2], m: F, k: 0.14, n: fur },
       { t: 'cap', a: [-0.34, 2.75, 0], b: [0.34, 2.75, 0], r: 0.1, m: F, k: 0.1, n: fur },
@@ -1710,7 +1731,7 @@ const SCULPTS = {
   // her one remaining arm: very long and thin, hanging from the shoulder (y 0) down past her knee to a big soft
   // mitten (y -2.0), shaggy rose fur, a bandaged forearm
   lv_arm: () => {
-    const F = -1, W = MAT.porcelain, fur = [0.012, 22], n = [
+    const F = -1, W = MAT.porcelain, fur = [0.016, 30], n = [
       { t: 'cap', a: [0, 0, 0], b: [0, -1.65, -0.03], r: 0.082, r2: 0.066, m: F, n: fur },
       { t: 'cap', a: [0, -1.6, -0.03], b: [0, -1.7, -0.035], r: 0.07, m: F, k: 0.03, n: fur }
     ];
