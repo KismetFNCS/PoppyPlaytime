@@ -315,6 +315,7 @@ function sculptFlareGun(mirror) {
     { t: 'cyl', c: [0, 0.052, 0.1], r: 0.03, h: 0.1, rr: 0.008, rot: [0, X, 0], m: G, k: 0.01 },
     { t: 'cyl', c: [0, 0.052, 0.2], r: 0.016, h: 0.022, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
     { t: 'box', c: [0, 0.083, 0.09], h: [0.011, 0.005, 0.108], rr: 0.0032, m: G, k: 0.004 },
+    { t: 'tor', c: [0, 0.052, 0.068], R: 0.0305, r: 0.0026, rot: [0, X, 0], op: 's', sm: K },
     // the second barrel stacked tight under it (middle finger): a little slimmer and shorter, its own dark bore
     { t: 'cyl', c: [0, -0.004, 0.086], r: 0.027, h: 0.088, rr: 0.008, rot: [0, X, 0], m: G, k: 0.006 },
     { t: 'cyl', c: [0, -0.004, 0.174], r: 0.013, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
@@ -327,14 +328,12 @@ function sculptFlareGun(mirror) {
   // the thumb, in two segments: a slimmer lower one rising from right behind the top barrel's back end, then a
   // joint crease and a fatter, rounder top segment (wider than the one below it, so the joint shows as a step),
   // its round end leaning a touch forward over the barrel
-  const TH = [[o * 0.004, 0.056, -0.034], [o * 0.002, 0.108, -0.037], [o * 0.001, 0.118, -0.037], [0, 0.186, -0.031]];
-  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.025, m: G, k: 0.012 });
-  n.push({ t: 'cap', a: TH[2], b: TH[3], r: 0.0325, m: G, k: 0.004 });
-  // the thumb's lines: a dark crease all the way round at the joint (under the fat top segment's lip), one round
-  // the base where it rises off the hand, and a short knuckle wrinkle on the front of the joint
-  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] + 0.005, TH[1][2]], R: 0.0272, r: 0.0032, op: 's', sm: K });
-  n.push({ t: 'tor', c: [o * 0.003, 0.08, -0.0355], R: 0.0252, r: 0.0028, op: 's', sm: K });
-  for (const dy of [-0.012, 0.022]) n.push({ t: 'cap', a: [o * 0.012, TH[1][1] + dy, TH[1][2] + 0.024 + (dy > 0 ? 0.006 : 0)], b: [-o * 0.012, TH[1][1] + dy, TH[1][2] + 0.024 + (dy > 0 ? 0.006 : 0)], r: 0.0022, op: 's', sm: K });
+  const TH = [[o * 0.004, 0.056, -0.034], [o * 0.002, 0.108, -0.037], [o * 0.001, 0.12, -0.037], [0, 0.184, -0.042]];
+  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.0265, m: G, k: 0.012 });
+  // the top segment: a fat round-ended cylinder (a little wider than the lower one), tipped back a touch
+  n.push({ t: 'cap', a: TH[2], b: TH[3], r: 0.0315, m: G, k: 0.003 });
+  // the thumb's line: a dark gap all round the joint where the top segment sits on the lower one
+  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] + 0.007, TH[1][2]], R: 0.0272, r: 0.0034, op: 's', sm: K });
   // the ring and little fingers curled into a big chunky fist under the barrels, one over the other, out where you
   // can see them: each finger runs forward along the back side of the hand, rounds over a fat knuckle at the
   // front, and folds back along the palm side - bulging well out of the palm - to a round fingertip tucked
@@ -342,10 +341,9 @@ function sculptFlareGun(mirror) {
   for (const [y, r] of [[-0.057, 0.03], [-0.111, 0.028]]) {
     n.push({ t: 'cap', a: [-o * 0.01, y + 0.002, 0.02], b: [-o * 0.01, y + 0.002, 0.078], r: r * 0.95, m: G, k: 0.012 });
     n.push({ t: 'sph', c: [o * 0.008, y + 0.001, 0.092], r: r * 1.05, m: G, k: 0.012 });
-    n.push({ t: 'cap', a: [o * 0.036, y, 0.09], b: [o * 0.054, y - 0.002, 0.046], r: r * 0.95, m: G, k: 0.006 });
-    n.push({ t: 'sph', c: [o * 0.058, y - 0.003, 0.026], r: r * 0.86, m: G, k: 0.005 });
-    n.push({ t: 'tor', c: [o * 0.042, y - 0.001, 0.071], R: r * 0.96, r: 0.0028, rot: [0, X - 0.35 * o, 0], op: 's', sm: K });
-    n.push({ t: 'tor', c: [o * 0.056, y - 0.003, 0.038], R: r * 0.86, r: 0.0028, rot: [0, X, 0], op: 's', sm: K });
+    n.push({ t: 'cap', a: [o * 0.032, y, 0.09], b: [o * 0.044, y - 0.002, 0.046], r: r * 0.95, m: G, k: 0.008 });
+    n.push({ t: 'sph', c: [o * 0.047, y - 0.003, 0.028], r: r * 0.86, m: G, k: 0.008 });
+    n.push({ t: 'tor', c: [o * 0.037, y - 0.001, 0.071], R: r * 0.96, r: 0.0028, rot: [0, X - 0.3 * o, 0], op: 's', sm: K });
   }
   n.push({ t: 'box', c: [o * 0.014, -0.084, 0.06], h: [0.06, 0.0016, 0.05], op: 's', sm: K });
   // the ammo counter: a thin dark plate lying flat on the slope behind the thumb, facing you, its screen window
