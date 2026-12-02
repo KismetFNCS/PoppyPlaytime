@@ -1705,6 +1705,8 @@ const Game = {
         it.emis[0] = 0.12 * glow; it.emis[1] = 0.5 * glow; it.emis[2] = 0.8 * glow;
         // the FLARE's ammo readout: a green digit block and a round indicator glowing on the side display
         if (gun) {
+          // its grip pad: dark grey rubber over the lower palm
+          if (Sculpt.ready('flare_pad')) { const pq = R.push('flare_pad', MAT.rubber, shadow); if (pq) { pq.model.set(it.model); pq.tint[0] = 10; pq.tint[1] = 9.4; pq.tint[2] = 8.9; pq.tint[3] = lift; } }
           // the counter's screen (FLARE_COUNTER, behind the thumb, turned back toward you): its centre on the
           // sunk window, the in-screen sideways axis T and the outward normal N, all in the gun's local frame
           // the counter's screen (FLARE_COUNTER: lying on the slope behind the thumb, facing you): its local frame

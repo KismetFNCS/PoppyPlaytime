@@ -323,22 +323,22 @@ function sculptFlareGun(mirror) {
     { t: 'sph', c: [o * 0.025, -0.03, 0.15], r: 0.0032, op: 's', sm: K },
     { t: 'sph', c: [o * 0.025, -0.034, 0.058], r: 0.0032, op: 's', sm: K }
   );
-  // the thumb: standing up from the top of the hand just behind the barrels, a joint line where it leaves the
-  // hand, another halfway, a round end
-  const TH = [[o * 0.004, 0.05, -0.034], [o * 0.002, 0.112, -0.038], [0, 0.164, -0.041]];
-  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.033, m: G, k: 0.016 });
-  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.035, m: G, k: 0.003 });
-  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] - 0.004, TH[1][2]], R: 0.034, r: 0.002, op: 's', sm: K });
-  n.push({ t: 'tor', c: [o * 0.004, 0.068, -0.035], R: 0.033, r: 0.0018, op: 's', sm: K });
-  // the ring and little fingers curled into a tight fist pressed into the palm under the barrels: each one
-  // leaves the front of the hand on the far side, turns round a big round knuckle and comes straight back on
-  // the palm side, its tip pressed into the palm - fat, short segments with a dark line at the bend
-  for (const [y, r] of [[-0.074, 0.026], [-0.124, 0.024]]) {
-    n.push({ t: 'cap', a: [-o * 0.012, y, 0.0], b: [-o * 0.01, y, 0.058], r, m: G, k: 0.006 });
-    n.push({ t: 'sph', c: [o * 0.008, y, 0.066], r: r * 1.06, m: G, k: 0.01 });
-    n.push({ t: 'cap', a: [o * 0.025, y, 0.06], b: [o * 0.029, y, 0.03], r: r * 0.98, m: G, k: 0.008 });
-    n.push({ t: 'tor', c: [o * 0.026, y, 0.05], R: r * 0.98, r: 0.0017, rot: [0, X, 0], op: 's', sm: K });
+  // the thumb: slim and tall, standing up from the top of the hand just behind the barrels, a joint line where
+  // it leaves the hand, another halfway, a round end
+  const TH = [[o * 0.004, 0.05, -0.034], [o * 0.002, 0.12, -0.038], [0, 0.18, -0.041]];
+  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.028, m: G, k: 0.014 });
+  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.0295, m: G, k: 0.003 });
+  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] - 0.004, TH[1][2]], R: 0.0285, r: 0.0018, op: 's', sm: K });
+  n.push({ t: 'tor', c: [o * 0.004, 0.07, -0.035], R: 0.028, r: 0.0017, op: 's', sm: K });
+  // the ring and little fingers curled into a tight fist pressed into the palm under the barrels, one above the
+  // other: each a fat finger lying along the palm side with its tip pushed into the palm, rounded over a big
+  // knuckle at the front where it folds back from the far side; one clean dark line between the two fingers
+  for (const [y, r] of [[-0.072, 0.025], [-0.12, 0.023]]) {
+    n.push({ t: 'cap', a: [-o * 0.012, y + 0.003, 0.02], b: [-o * 0.012, y + 0.003, 0.066], r: r * 0.96, m: G, k: 0.012 });
+    n.push({ t: 'sph', c: [o * 0.006, y + 0.001, 0.076], r: r * 1.02, m: G, k: 0.012 });
+    n.push({ t: 'cap', a: [o * 0.022, y, 0.074], b: [o * 0.026, y, 0.026], r, m: G, k: 0.006 });
   }
+  n.push({ t: 'box', c: [o * 0.008, -0.097, 0.07], h: [0.045, 0.0014, 0.032], op: 's', sm: K });
   // the ammo counter: a thin dark plate lying flat on the slope behind the thumb, facing you, its screen window
   // just sunk into it (14_game lights the digit and the round gauge on it), a tiny screw at each corner
   n.push({ t: 'box', c: on(0, 0, C.th), h: [C.w, C.h, C.th], rr: 0.002, rot, m: K, k: 0.0015 });
@@ -346,12 +346,24 @@ function sculptFlareGun(mirror) {
   for (const [dt, du] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) n.push({ t: 'sph', c: on(dt * (C.w - 0.0022), du * (C.h - 0.0022), 2 * C.th), r: 0.0013, m: S });
   // screws on the palm: two near the back edge, one by the knuckle
   for (const [yy, zz] of [[0.036, -0.07], [-0.03, -0.088], [0.008, 0.024]]) n.push({ t: 'sph', c: [o * 0.0465, yy, zz], r: 0.0031, m: S, k: 0.001 });
-  // the grip pad: a rough dark rubber plate over the lower palm, wide at the bottom with a tongue running up the
-  // back edge, so its upper front edge is a smooth scooped notch; one screw in its middle
-  n.push({ t: 'box', c: [o * 0.046, -0.098, -0.044], h: [0.0032, 0.024, 0.038], rr: 0.019, m: P, k: 0.003 });
-  n.push({ t: 'box', c: [o * 0.046, -0.064, -0.064], h: [0.0032, 0.036, 0.019], rr: 0.017, m: P, k: 0.018 });
-  n.push({ t: 'sph', c: [o * 0.0495, -0.09, -0.05], r: 0.0023, m: S });
+  // the grip pad's screw (the pad itself is the separate flare_pad mesh, drawn dark over the lower palm)
+  n.push({ t: 'sph', c: [o * 0.0498, -0.084, -0.05], r: 0.0023, m: S });
   return SDF.mesh(n, [-0.08, -0.16, -0.16], [0.08, 0.21, 0.23], 116);
+}
+
+// the FLARE's grip pad, its own mesh so it can be cut to the exact outline: a thin rubber plate on the palm,
+// narrow along the top at the back, wide and rounded along the bottom, its upper front edge a smooth scooped
+// curve (drawn with the gun's matrix, dark grey)
+function sculptFlarePad(mirror) {
+  const o = -mirror, x = o * 0.0468, t = 0.0034, RX = [0, 0, Math.PI / 2], n = [];
+  // a rounded rectangle y -0.105..-0.023, z -0.085..0.0: two crossed slabs and a round post at each corner
+  const cy = -0.064, cz = -0.0425, hy = 0.041, hz = 0.0425, rc = 0.011;
+  n.push({ t: 'box', c: [x, cy, cz], h: [t, hy - rc, hz], rr: 0.0022, m: -1 });
+  n.push({ t: 'box', c: [x, cy, cz], h: [t, hy, hz - rc], rr: 0.0022, m: -1 });
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) n.push({ t: 'cyl', c: [x, cy + sy * (hy - rc), cz + sz * (hz - rc)], r: rc, h: t, rr: 0.0022, rot: RX, m: -1 });
+  // the scoop out of its upper front corner: a circle through the top edge and the front edge
+  n.push({ t: 'cyl', c: [x, -0.0139, 0.0213], r: 0.06, h: 0.02, rot: RX, op: 's', k: 0.004 });
+  return SDF.mesh(n, [x - 0.01, -0.11, -0.09], [x + 0.01, -0.018, 0.005], 70);
 }
 
 // Lovey's head (shared by her plain face and her snarl)
@@ -661,6 +673,7 @@ const SCULPTS = {
   glove_L_open_st: () => sculptGlove(-1, 0.04, true),
   glove_L_grip_st: () => sculptGlove(-1, 0.95, true),
   flare_gun: () => sculptFlareGun(-1),
+  flare_pad: () => sculptFlarePad(-1),
   // the Epxirtype's hand: a grimy, shield-shaped steel back plate pointed toward the wrist, with bolts, wire
   // slots and a knuckle bar across the front that the finger rods hinge from (x lateral, y back, z to fingers)
   sp_palm: () => {

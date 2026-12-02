@@ -60,6 +60,7 @@
   #settingsDesc { position: absolute; right: 5vw; top: 22vh; width: min(32vw, 480px); }
   #settingsDesc b { display: block; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(18px, 3.2vh, 34px); letter-spacing: 0.04em; color: rgb(214,54,96); }
   #settingsDesc p { margin: 1.2vh 0 0; font-size: clamp(14px, 2vh, 20px); line-height: 1.45; color: rgb(220,220,224); }
+  .prompts span[data-k] { pointer-events: auto; cursor: pointer; }
   .prompts { position: absolute; right: 3vw; bottom: 3vh; padding: 8px 16px; font-size: clamp(12px, 1.8vh, 18px); letter-spacing: 0.14em; white-space: pre; color: rgb(236,236,236); background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3); }
   #settings #btnSettingsBack { display: none; }
   .sscroll { max-height: 66vh; overflow-y: auto; padding-right: 6px; }
@@ -127,6 +128,7 @@
   #touch .tj { right: 6vmin; bottom: 12vmin; color: var(--hudText); }
   #touch .te { right: 22vmin; bottom: 6vmin; color: var(--hudText); }
   #touch .ts { left: 5vw; bottom: calc(8vh + 24vmin); color: var(--hudText); }
+  #touch .tp { left: 2vmin; top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; color: var(--hudText); }
 
   /* ---------- failure / victory / loading ---------- */
   #fail .big, #win .big, #loading .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
@@ -171,8 +173,8 @@
   #loading .p.dim { color: rgb(150,120,128); font-size: clamp(11px, 1.9vh, 19px); }
   #loading .k { margin-top: 2.6vh; font-size: clamp(11px, 1.8vh, 18px); letter-spacing: 0.4em; color: var(--accent); }
   #loading .v { margin-top: 0.8vh; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(16px, 3.4vh, 36px); line-height: 1.25; letter-spacing: 0.08em; color: rgb(244,238,230); }
-  #loading .t { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(34px, 10vh, 120px); letter-spacing: 0.12em; color: rgb(244,238,230); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
-  #loading .ch { margin-top: 1.4vh; font-size: clamp(13px, 2.6vh, 28px); letter-spacing: 0.4em; color: var(--danger); }
+  #loading .t { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(20px, min(10vh, 7vw), 120px); letter-spacing: 0.12em; color: rgb(244,238,230); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
+  #loading .ch { margin-top: 1.4vh; font-size: clamp(9px, min(2.6vh, 2.8vw), 28px); letter-spacing: 0.32em; white-space: nowrap; color: var(--danger); }
   #spSkip { position: absolute; left: 3vw; bottom: 3.4vh; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.32); }
   #loading.skip #spSkip, #loading.ready #spSkip { display: none; }
   #spLoad { position: absolute; right: 3vw; bottom: 3vh; display: flex; align-items: center; gap: 0.8vw; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.5); }
@@ -219,10 +221,16 @@
   #titlePage { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 72%, rgba(20,8,12,0.75) 100%); overflow: hidden; }
   #titlePage svg.sky { display: none; }
   #titlePage .logo { position: absolute; left: 50%; top: 7vh; transform: translateX(-50%) rotate(-2deg); text-align: center; white-space: nowrap; }
-  #titlePage .logo b { display: block; font-size: clamp(34px, 11vh, 140px); font-weight: 900; letter-spacing: 0.02em; color: rgb(246,240,232); text-shadow: 0.5vh 0.5vh 0 rgb(170,40,72), -0.3vh -0.2vh 0 rgb(30,140,140); font-style: italic; }
-  #titlePage .logo i { display: block; font-size: clamp(18px, 5vh, 64px); font-weight: 900; letter-spacing: 0.24em; color: rgb(190,46,82); text-shadow: 0.3vh 0.3vh 0 rgb(246,240,232); font-style: normal; margin-top: -1vh; }
+  #titlePage .logo b { display: block; font-size: clamp(24px, min(11vh, 12vw), 140px); font-weight: 900; letter-spacing: 0.02em; color: rgb(246,240,232); text-shadow: 0.5vh 0.5vh 0 rgb(170,40,72), -0.3vh -0.2vh 0 rgb(30,140,140); font-style: italic; }
+  #titlePage .logo i { display: block; font-size: clamp(13px, min(5vh, 5.4vw), 64px); font-weight: 900; letter-spacing: 0.24em; color: rgb(190,46,82); text-shadow: 0.3vh 0.3vh 0 rgb(246,240,232); font-style: normal; margin-top: -1vh; }
   #titlePage .tbtns { position: absolute; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center; gap: 7vw; }
-  #titlePage .mbtn { width: auto; height: auto; min-height: 44px; padding: 0.6vh 1.2vw; background: none; border: 0; text-align: center; color: rgb(246,240,232); font-size: clamp(16px, 4.4vh, 52px); letter-spacing: 0.1em; text-shadow: 0 0.4vh 0 rgb(40,14,22); }
+  /* a phone held upright: the title buttons stack in a column instead of running off the sides */
+  @media (max-aspect-ratio: 1/1) {
+    #titlePage .tbtns { flex-direction: column; align-items: center; gap: 0.6vh; bottom: 5vh; }
+    #titlePage .mbtn { font-size: clamp(18px, 3.6vh, 40px); }
+    #titlePage .logo { top: 9vh; }
+  }
+  #titlePage .mbtn { width: auto; height: auto; min-height: 44px; padding: 0.6vh 1.2vw; background: none; border: 0; text-align: center; color: rgb(246,240,232); font-size: clamp(15px, min(4.4vh, 4.6vw), 52px); letter-spacing: 0.1em; text-shadow: 0 0.4vh 0 rgb(40,14,22); }
   #titlePage .mbtn.sel, #titlePage .mbtn:hover { color: rgb(255,214,120); background: none; transform: scale(1.06); }
   #chapterPage { background: radial-gradient(ellipse at 50% 40%, rgb(26,24,28), rgb(6,6,8) 80%); }
   #chapterPage h1 { position: absolute; left: 50%; top: 9vh; transform: translateX(-50%); margin: 0; font-size: clamp(22px, 6vh, 64px); font-weight: 600; letter-spacing: 0.14em; color: rgb(236,236,236); white-space: nowrap; }
@@ -457,6 +465,7 @@
       <button class="tb tj" id="touchJ">JUMP</button>
       <button class="tb te" id="touchE">USE</button>
       <button class="tb ts" id="touchS">RUN</button>
+      <button class="tb tp" id="touchP">II</button>
     </div>
   </div>
   <div id="fail" class="screen">
@@ -7699,6 +7708,7 @@ const Input = {
     else if (id === 'touchJ') { if (down) this.justPressed.add('Space'); this.keys.Space = down; }
     else if (id === 'touchE') { if (down) this.justPressed.add('KeyE'); this.keys.KeyE = down; }
     else if (id === 'touchS' && down) this.touchRun = !this.touchRun;
+    else if (id === 'touchP' && down) this.justPressed.add('Escape');   // the on-screen pause button
   },
 
   pollGamepad() {
@@ -8805,7 +8815,7 @@ const Settings = {
     const head = document.getElementById('settingsHead'); if (head) head.textContent = this.tab;
     const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g);
     const pr = document.getElementById('settingsPrompts');
-    if (pr) pr.textContent = pads ? '(' + this.padName('y') + ') RESET TO DEFAULTS     (' + this.padName('b') + ') BACK' : '[R] RESET TO DEFAULTS     [ESC] BACK';
+    if (pr) UI.setPrompts(pr, pads ? [['(' + this.padName('y') + ') RESET TO DEFAULTS', 'KeyR'], ['(' + this.padName('b') + ') BACK', 'Escape']] : [[Input.isTouchDevice() ? 'RESET TO DEFAULTS' : '[R] RESET TO DEFAULTS', 'KeyR'], [Input.isTouchDevice() ? '< BACK' : '[ESC] BACK', 'Escape']]);
     const root = document.getElementById('settingsRows');
     root.textContent = '';
     let vis = 0;
@@ -8883,7 +8893,7 @@ const UI = {
     });
     for (const b of document.querySelectorAll('#menu .mbtn')) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(b.parentNode.children, b)); });
     for (const sel of ['#titlePage .mbtn', '#chapterPage .mbtn']) for (const b of document.querySelectorAll(sel)) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(this.menuButtons(), b)); });
-    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS']) {
+    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP']) {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', e => { e.preventDefault(); Input.touchButton(id, true); });
       el.addEventListener('pointerup', e => { e.preventDefault(); Input.touchButton(id, false); });
@@ -8909,6 +8919,19 @@ const UI = {
   hide(name) { const e = this.el[name]; if (e) e.classList.remove('on'); },
   // the main menu has three pages: the factory title, the chapter select, and the Chapter 6 screen
   menuPage: 'title', menuBooted: false,
+  // the corner prompts ("[ESC] BACK" ...): each part is its own tappable span that presses its key, so on a phone
+  // (no Esc key) you tap BACK to go back
+  setPrompts(el, parts) {
+    el.textContent = '';
+    parts.forEach(([text, key], i) => {
+      if (i) el.appendChild(document.createTextNode('     '));
+      const sp = document.createElement('span'); sp.textContent = text; sp.dataset.k = key; el.appendChild(sp);
+    });
+    if (!el.dataset.wired) {
+      el.dataset.wired = '1';
+      el.addEventListener('pointerdown', e => { const k = e.target && e.target.dataset ? e.target.dataset.k : null; if (k) { e.preventDefault(); sfx('uiClick'); Input.justPressed.add(k); } });
+    }
+  },
   menuButtons() { return document.querySelectorAll(this.menuPage === 'title' ? '#titlePage .mbtn' : this.menuPage === 'chapters' ? '#chapterPage .mbtn' : '#menu .mbtn'); },
   setMenuPage(p) {
     this.menuPage = p;
@@ -10794,6 +10817,8 @@ const Game = {
         it.emis[0] = 0.12 * glow; it.emis[1] = 0.5 * glow; it.emis[2] = 0.8 * glow;
         // the FLARE's ammo readout: a green digit block and a round indicator glowing on the side display
         if (gun) {
+          // its grip pad: dark grey rubber over the lower palm
+          if (Sculpt.ready('flare_pad')) { const pq = R.push('flare_pad', MAT.rubber, shadow); if (pq) { pq.model.set(it.model); pq.tint[0] = 10; pq.tint[1] = 9.4; pq.tint[2] = 8.9; pq.tint[3] = lift; } }
           // the counter's screen (FLARE_COUNTER, behind the thumb, turned back toward you): its centre on the
           // sunk window, the in-screen sideways axis T and the outward normal N, all in the gun's local frame
           // the counter's screen (FLARE_COUNTER: lying on the slope behind the thumb, facing you): its local frame
@@ -14692,22 +14717,22 @@ function sculptFlareGun(mirror) {
     { t: 'sph', c: [o * 0.025, -0.03, 0.15], r: 0.0032, op: 's', sm: K },
     { t: 'sph', c: [o * 0.025, -0.034, 0.058], r: 0.0032, op: 's', sm: K }
   );
-  // the thumb: standing up from the top of the hand just behind the barrels, a joint line where it leaves the
-  // hand, another halfway, a round end
-  const TH = [[o * 0.004, 0.05, -0.034], [o * 0.002, 0.112, -0.038], [0, 0.164, -0.041]];
-  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.033, m: G, k: 0.016 });
-  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.035, m: G, k: 0.003 });
-  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] - 0.004, TH[1][2]], R: 0.034, r: 0.002, op: 's', sm: K });
-  n.push({ t: 'tor', c: [o * 0.004, 0.068, -0.035], R: 0.033, r: 0.0018, op: 's', sm: K });
-  // the ring and little fingers curled into a tight fist pressed into the palm under the barrels: each one
-  // leaves the front of the hand on the far side, turns round a big round knuckle and comes straight back on
-  // the palm side, its tip pressed into the palm - fat, short segments with a dark line at the bend
-  for (const [y, r] of [[-0.074, 0.026], [-0.124, 0.024]]) {
-    n.push({ t: 'cap', a: [-o * 0.012, y, 0.0], b: [-o * 0.01, y, 0.058], r, m: G, k: 0.006 });
-    n.push({ t: 'sph', c: [o * 0.008, y, 0.066], r: r * 1.06, m: G, k: 0.01 });
-    n.push({ t: 'cap', a: [o * 0.025, y, 0.06], b: [o * 0.029, y, 0.03], r: r * 0.98, m: G, k: 0.008 });
-    n.push({ t: 'tor', c: [o * 0.026, y, 0.05], R: r * 0.98, r: 0.0017, rot: [0, X, 0], op: 's', sm: K });
+  // the thumb: slim and tall, standing up from the top of the hand just behind the barrels, a joint line where
+  // it leaves the hand, another halfway, a round end
+  const TH = [[o * 0.004, 0.05, -0.034], [o * 0.002, 0.12, -0.038], [0, 0.18, -0.041]];
+  n.push({ t: 'cap', a: TH[0], b: TH[1], r: 0.028, m: G, k: 0.014 });
+  n.push({ t: 'cap', a: TH[1], b: TH[2], r: 0.0295, m: G, k: 0.003 });
+  n.push({ t: 'tor', c: [TH[1][0], TH[1][1] - 0.004, TH[1][2]], R: 0.0285, r: 0.0018, op: 's', sm: K });
+  n.push({ t: 'tor', c: [o * 0.004, 0.07, -0.035], R: 0.028, r: 0.0017, op: 's', sm: K });
+  // the ring and little fingers curled into a tight fist pressed into the palm under the barrels, one above the
+  // other: each a fat finger lying along the palm side with its tip pushed into the palm, rounded over a big
+  // knuckle at the front where it folds back from the far side; one clean dark line between the two fingers
+  for (const [y, r] of [[-0.072, 0.025], [-0.12, 0.023]]) {
+    n.push({ t: 'cap', a: [-o * 0.012, y + 0.003, 0.02], b: [-o * 0.012, y + 0.003, 0.066], r: r * 0.96, m: G, k: 0.012 });
+    n.push({ t: 'sph', c: [o * 0.006, y + 0.001, 0.076], r: r * 1.02, m: G, k: 0.012 });
+    n.push({ t: 'cap', a: [o * 0.022, y, 0.074], b: [o * 0.026, y, 0.026], r, m: G, k: 0.006 });
   }
+  n.push({ t: 'box', c: [o * 0.008, -0.097, 0.07], h: [0.045, 0.0014, 0.032], op: 's', sm: K });
   // the ammo counter: a thin dark plate lying flat on the slope behind the thumb, facing you, its screen window
   // just sunk into it (14_game lights the digit and the round gauge on it), a tiny screw at each corner
   n.push({ t: 'box', c: on(0, 0, C.th), h: [C.w, C.h, C.th], rr: 0.002, rot, m: K, k: 0.0015 });
@@ -14715,12 +14740,24 @@ function sculptFlareGun(mirror) {
   for (const [dt, du] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) n.push({ t: 'sph', c: on(dt * (C.w - 0.0022), du * (C.h - 0.0022), 2 * C.th), r: 0.0013, m: S });
   // screws on the palm: two near the back edge, one by the knuckle
   for (const [yy, zz] of [[0.036, -0.07], [-0.03, -0.088], [0.008, 0.024]]) n.push({ t: 'sph', c: [o * 0.0465, yy, zz], r: 0.0031, m: S, k: 0.001 });
-  // the grip pad: a rough dark rubber plate over the lower palm, wide at the bottom with a tongue running up the
-  // back edge, so its upper front edge is a smooth scooped notch; one screw in its middle
-  n.push({ t: 'box', c: [o * 0.046, -0.098, -0.044], h: [0.0032, 0.024, 0.038], rr: 0.019, m: P, k: 0.003 });
-  n.push({ t: 'box', c: [o * 0.046, -0.064, -0.064], h: [0.0032, 0.036, 0.019], rr: 0.017, m: P, k: 0.018 });
-  n.push({ t: 'sph', c: [o * 0.0495, -0.09, -0.05], r: 0.0023, m: S });
+  // the grip pad's screw (the pad itself is the separate flare_pad mesh, drawn dark over the lower palm)
+  n.push({ t: 'sph', c: [o * 0.0498, -0.084, -0.05], r: 0.0023, m: S });
   return SDF.mesh(n, [-0.08, -0.16, -0.16], [0.08, 0.21, 0.23], 116);
+}
+
+// the FLARE's grip pad, its own mesh so it can be cut to the exact outline: a thin rubber plate on the palm,
+// narrow along the top at the back, wide and rounded along the bottom, its upper front edge a smooth scooped
+// curve (drawn with the gun's matrix, dark grey)
+function sculptFlarePad(mirror) {
+  const o = -mirror, x = o * 0.0468, t = 0.0034, RX = [0, 0, Math.PI / 2], n = [];
+  // a rounded rectangle y -0.105..-0.023, z -0.085..0.0: two crossed slabs and a round post at each corner
+  const cy = -0.064, cz = -0.0425, hy = 0.041, hz = 0.0425, rc = 0.011;
+  n.push({ t: 'box', c: [x, cy, cz], h: [t, hy - rc, hz], rr: 0.0022, m: -1 });
+  n.push({ t: 'box', c: [x, cy, cz], h: [t, hy, hz - rc], rr: 0.0022, m: -1 });
+  for (const sy of [-1, 1]) for (const sz of [-1, 1]) n.push({ t: 'cyl', c: [x, cy + sy * (hy - rc), cz + sz * (hz - rc)], r: rc, h: t, rr: 0.0022, rot: RX, m: -1 });
+  // the scoop out of its upper front corner: a circle through the top edge and the front edge
+  n.push({ t: 'cyl', c: [x, -0.0139, 0.0213], r: 0.06, h: 0.02, rot: RX, op: 's', k: 0.004 });
+  return SDF.mesh(n, [x - 0.01, -0.11, -0.09], [x + 0.01, -0.018, 0.005], 70);
 }
 
 // Lovey's head (shared by her plain face and her snarl)
@@ -15030,6 +15067,7 @@ const SCULPTS = {
   glove_L_open_st: () => sculptGlove(-1, 0.04, true),
   glove_L_grip_st: () => sculptGlove(-1, 0.95, true),
   flare_gun: () => sculptFlareGun(-1),
+  flare_pad: () => sculptFlarePad(-1),
   // the Epxirtype's hand: a grimy, shield-shaped steel back plate pointed toward the wrist, with bolts, wire
   // slots and a knuckle bar across the front that the finger rods hinge from (x lateral, y back, z to fingers)
   sp_palm: () => {
@@ -22641,14 +22679,14 @@ const Admin = {
     window.addEventListener('keydown', e => {
       if (e.code === 'F9' || (e.ctrlKey && e.shiftKey && e.code === 'KeyA')) { e.preventDefault(); this.showButton(!this.buttonShown()); }
     });
-    this.showButton(this.buttonShown());
+    this.showButton(this.buttonShown(), true);
   },
   buttonShown() { try { return localStorage.getItem('adminBtn') !== '0'; } catch (e) { return true; } },
-  showButton(on) {
+  showButton(on, quiet) {
     try { localStorage.setItem('adminBtn', on ? '1' : '0'); } catch (e) { /* private mode */ }
     if (this.btn) this.btn.style.display = on ? 'block' : 'none';
     if (!on) this.close();
-    if (typeof toast === 'function') toast(on ? 'ADMIN button shown (F9 hides it)' : 'ADMIN button hidden - press F9 to bring it back');
+    if (!quiet && typeof toast === 'function') toast(on ? 'ADMIN button shown (F9 hides it)' : 'ADMIN button hidden - press F9 to bring it back');
   },
   toggle() { if (this.open) this.close(); else this.show(); },
   show() {
@@ -23132,7 +23170,7 @@ const Inventory = {
   render() {
     const ob = document.getElementById('pauseObjText'); if (ob) ob.textContent = UI.objective || '';
     const pr = document.getElementById('pausePrompts');
-    if (pr) { const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g); pr.textContent = pads ? '(' + Settings.padName('b') + ') BACK' : '[ESC] BACK'; }
+    if (pr) { const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g); UI.setPrompts(pr, [[pads ? '(' + Settings.padName('b') + ') BACK' : Input.isTouchDevice() ? '< BACK' : '[ESC] BACK', 'Escape']]); }
     const tabs = document.getElementById('invTabs'), list = document.getElementById('invList');
     if (!tabs || !list) return;
     // the list scrolls with the mouse wheel (the game swallows the wheel everywhere else)

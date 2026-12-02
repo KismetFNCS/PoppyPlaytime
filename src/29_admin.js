@@ -71,14 +71,14 @@ const Admin = {
     window.addEventListener('keydown', e => {
       if (e.code === 'F9' || (e.ctrlKey && e.shiftKey && e.code === 'KeyA')) { e.preventDefault(); this.showButton(!this.buttonShown()); }
     });
-    this.showButton(this.buttonShown());
+    this.showButton(this.buttonShown(), true);
   },
   buttonShown() { try { return localStorage.getItem('adminBtn') !== '0'; } catch (e) { return true; } },
-  showButton(on) {
+  showButton(on, quiet) {
     try { localStorage.setItem('adminBtn', on ? '1' : '0'); } catch (e) { /* private mode */ }
     if (this.btn) this.btn.style.display = on ? 'block' : 'none';
     if (!on) this.close();
-    if (typeof toast === 'function') toast(on ? 'ADMIN button shown (F9 hides it)' : 'ADMIN button hidden - press F9 to bring it back');
+    if (!quiet && typeof toast === 'function') toast(on ? 'ADMIN button shown (F9 hides it)' : 'ADMIN button hidden - press F9 to bring it back');
   },
   toggle() { if (this.open) this.close(); else this.show(); },
   show() {

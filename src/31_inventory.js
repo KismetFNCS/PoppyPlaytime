@@ -45,7 +45,7 @@ const Inventory = {
   render() {
     const ob = document.getElementById('pauseObjText'); if (ob) ob.textContent = UI.objective || '';
     const pr = document.getElementById('pausePrompts');
-    if (pr) { const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g); pr.textContent = pads ? '(' + Settings.padName('b') + ') BACK' : '[ESC] BACK'; }
+    if (pr) { const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g); UI.setPrompts(pr, [[pads ? '(' + Settings.padName('b') + ') BACK' : Input.isTouchDevice() ? '< BACK' : '[ESC] BACK', 'Escape']]); }
     const tabs = document.getElementById('invTabs'), list = document.getElementById('invList');
     if (!tabs || !list) return;
     // the list scrolls with the mouse wheel (the game swallows the wheel everywhere else)

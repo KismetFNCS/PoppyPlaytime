@@ -799,7 +799,7 @@ const Settings = {
     const head = document.getElementById('settingsHead'); if (head) head.textContent = this.tab;
     const pads = navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g);
     const pr = document.getElementById('settingsPrompts');
-    if (pr) pr.textContent = pads ? '(' + this.padName('y') + ') RESET TO DEFAULTS     (' + this.padName('b') + ') BACK' : '[R] RESET TO DEFAULTS     [ESC] BACK';
+    if (pr) UI.setPrompts(pr, pads ? [['(' + this.padName('y') + ') RESET TO DEFAULTS', 'KeyR'], ['(' + this.padName('b') + ') BACK', 'Escape']] : [[Input.isTouchDevice() ? 'RESET TO DEFAULTS' : '[R] RESET TO DEFAULTS', 'KeyR'], [Input.isTouchDevice() ? '< BACK' : '[ESC] BACK', 'Escape']]);
     const root = document.getElementById('settingsRows');
     root.textContent = '';
     let vis = 0;
@@ -877,7 +877,7 @@ const UI = {
     });
     for (const b of document.querySelectorAll('#menu .mbtn')) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(b.parentNode.children, b)); });
     for (const sel of ['#titlePage .mbtn', '#chapterPage .mbtn']) for (const b of document.querySelectorAll(sel)) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(this.menuButtons(), b)); });
-    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS']) {
+    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP']) {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', e => { e.preventDefault(); Input.touchButton(id, true); });
       el.addEventListener('pointerup', e => { e.preventDefault(); Input.touchButton(id, false); });
@@ -903,6 +903,19 @@ const UI = {
   hide(name) { const e = this.el[name]; if (e) e.classList.remove('on'); },
   // the main menu has three pages: the factory title, the chapter select, and the Chapter 6 screen
   menuPage: 'title', menuBooted: false,
+  // the corner prompts ("[ESC] BACK" ...): each part is its own tappable span that presses its key, so on a phone
+  // (no Esc key) you tap BACK to go back
+  setPrompts(el, parts) {
+    el.textContent = '';
+    parts.forEach(([text, key], i) => {
+      if (i) el.appendChild(document.createTextNode('     '));
+      const sp = document.createElement('span'); sp.textContent = text; sp.dataset.k = key; el.appendChild(sp);
+    });
+    if (!el.dataset.wired) {
+      el.dataset.wired = '1';
+      el.addEventListener('pointerdown', e => { const k = e.target && e.target.dataset ? e.target.dataset.k : null; if (k) { e.preventDefault(); sfx('uiClick'); Input.justPressed.add(k); } });
+    }
+  },
   menuButtons() { return document.querySelectorAll(this.menuPage === 'title' ? '#titlePage .mbtn' : this.menuPage === 'chapters' ? '#chapterPage .mbtn' : '#menu .mbtn'); },
   setMenuPage(p) {
     this.menuPage = p;

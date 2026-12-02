@@ -97,6 +97,7 @@ const Input = {
     else if (id === 'touchJ') { if (down) this.justPressed.add('Space'); this.keys.Space = down; }
     else if (id === 'touchE') { if (down) this.justPressed.add('KeyE'); this.keys.KeyE = down; }
     else if (id === 'touchS' && down) this.touchRun = !this.touchRun;
+    else if (id === 'touchP' && down) this.justPressed.add('Escape');   // the on-screen pause button
   },
 
   pollGamepad() {

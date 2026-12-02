@@ -60,6 +60,7 @@
   #settingsDesc { position: absolute; right: 5vw; top: 22vh; width: min(32vw, 480px); }
   #settingsDesc b { display: block; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(18px, 3.2vh, 34px); letter-spacing: 0.04em; color: rgb(214,54,96); }
   #settingsDesc p { margin: 1.2vh 0 0; font-size: clamp(14px, 2vh, 20px); line-height: 1.45; color: rgb(220,220,224); }
+  .prompts span[data-k] { pointer-events: auto; cursor: pointer; }
   .prompts { position: absolute; right: 3vw; bottom: 3vh; padding: 8px 16px; font-size: clamp(12px, 1.8vh, 18px); letter-spacing: 0.14em; white-space: pre; color: rgb(236,236,236); background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3); }
   #settings #btnSettingsBack { display: none; }
   .sscroll { max-height: 66vh; overflow-y: auto; padding-right: 6px; }
@@ -127,6 +128,7 @@
   #touch .tj { right: 6vmin; bottom: 12vmin; color: var(--hudText); }
   #touch .te { right: 22vmin; bottom: 6vmin; color: var(--hudText); }
   #touch .ts { left: 5vw; bottom: calc(8vh + 24vmin); color: var(--hudText); }
+  #touch .tp { left: 2vmin; top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; color: var(--hudText); }
 
   /* ---------- failure / victory / loading ---------- */
   #fail .big, #win .big, #loading .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
@@ -171,8 +173,8 @@
   #loading .p.dim { color: rgb(150,120,128); font-size: clamp(11px, 1.9vh, 19px); }
   #loading .k { margin-top: 2.6vh; font-size: clamp(11px, 1.8vh, 18px); letter-spacing: 0.4em; color: var(--accent); }
   #loading .v { margin-top: 0.8vh; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(16px, 3.4vh, 36px); line-height: 1.25; letter-spacing: 0.08em; color: rgb(244,238,230); }
-  #loading .t { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(34px, 10vh, 120px); letter-spacing: 0.12em; color: rgb(244,238,230); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
-  #loading .ch { margin-top: 1.4vh; font-size: clamp(13px, 2.6vh, 28px); letter-spacing: 0.4em; color: var(--danger); }
+  #loading .t { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(20px, min(10vh, 7vw), 120px); letter-spacing: 0.12em; color: rgb(244,238,230); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
+  #loading .ch { margin-top: 1.4vh; font-size: clamp(9px, min(2.6vh, 2.8vw), 28px); letter-spacing: 0.32em; white-space: nowrap; color: var(--danger); }
   #spSkip { position: absolute; left: 3vw; bottom: 3.4vh; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.32); }
   #loading.skip #spSkip, #loading.ready #spSkip { display: none; }
   #spLoad { position: absolute; right: 3vw; bottom: 3vh; display: flex; align-items: center; gap: 0.8vw; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.5); }
@@ -219,10 +221,16 @@
   #titlePage { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 72%, rgba(20,8,12,0.75) 100%); overflow: hidden; }
   #titlePage svg.sky { display: none; }
   #titlePage .logo { position: absolute; left: 50%; top: 7vh; transform: translateX(-50%) rotate(-2deg); text-align: center; white-space: nowrap; }
-  #titlePage .logo b { display: block; font-size: clamp(34px, 11vh, 140px); font-weight: 900; letter-spacing: 0.02em; color: rgb(246,240,232); text-shadow: 0.5vh 0.5vh 0 rgb(170,40,72), -0.3vh -0.2vh 0 rgb(30,140,140); font-style: italic; }
-  #titlePage .logo i { display: block; font-size: clamp(18px, 5vh, 64px); font-weight: 900; letter-spacing: 0.24em; color: rgb(190,46,82); text-shadow: 0.3vh 0.3vh 0 rgb(246,240,232); font-style: normal; margin-top: -1vh; }
+  #titlePage .logo b { display: block; font-size: clamp(24px, min(11vh, 12vw), 140px); font-weight: 900; letter-spacing: 0.02em; color: rgb(246,240,232); text-shadow: 0.5vh 0.5vh 0 rgb(170,40,72), -0.3vh -0.2vh 0 rgb(30,140,140); font-style: italic; }
+  #titlePage .logo i { display: block; font-size: clamp(13px, min(5vh, 5.4vw), 64px); font-weight: 900; letter-spacing: 0.24em; color: rgb(190,46,82); text-shadow: 0.3vh 0.3vh 0 rgb(246,240,232); font-style: normal; margin-top: -1vh; }
   #titlePage .tbtns { position: absolute; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center; gap: 7vw; }
-  #titlePage .mbtn { width: auto; height: auto; min-height: 44px; padding: 0.6vh 1.2vw; background: none; border: 0; text-align: center; color: rgb(246,240,232); font-size: clamp(16px, 4.4vh, 52px); letter-spacing: 0.1em; text-shadow: 0 0.4vh 0 rgb(40,14,22); }
+  /* a phone held upright: the title buttons stack in a column instead of running off the sides */
+  @media (max-aspect-ratio: 1/1) {
+    #titlePage .tbtns { flex-direction: column; align-items: center; gap: 0.6vh; bottom: 5vh; }
+    #titlePage .mbtn { font-size: clamp(18px, 3.6vh, 40px); }
+    #titlePage .logo { top: 9vh; }
+  }
+  #titlePage .mbtn { width: auto; height: auto; min-height: 44px; padding: 0.6vh 1.2vw; background: none; border: 0; text-align: center; color: rgb(246,240,232); font-size: clamp(15px, min(4.4vh, 4.6vw), 52px); letter-spacing: 0.1em; text-shadow: 0 0.4vh 0 rgb(40,14,22); }
   #titlePage .mbtn.sel, #titlePage .mbtn:hover { color: rgb(255,214,120); background: none; transform: scale(1.06); }
   #chapterPage { background: radial-gradient(ellipse at 50% 40%, rgb(26,24,28), rgb(6,6,8) 80%); }
   #chapterPage h1 { position: absolute; left: 50%; top: 9vh; transform: translateX(-50%); margin: 0; font-size: clamp(22px, 6vh, 64px); font-weight: 600; letter-spacing: 0.14em; color: rgb(236,236,236); white-space: nowrap; }
@@ -457,6 +465,7 @@
       <button class="tb tj" id="touchJ">JUMP</button>
       <button class="tb te" id="touchE">USE</button>
       <button class="tb ts" id="touchS">RUN</button>
+      <button class="tb tp" id="touchP">II</button>
     </div>
   </div>
   <div id="fail" class="screen">
