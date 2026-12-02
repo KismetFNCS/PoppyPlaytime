@@ -14,15 +14,15 @@
 
 const BOSS_PHASES = [
   { speed: 5.4, leap: false, leapCd: 0, power: 'all', line: 'It is learning your hands... keep moving between the nodes!' },
-  { speed: 6.0, leap: true, leapCd: 7.5, power: 'breakers', line: 'It tore out the power! The breakers by the lift gate - throw BOTH of them!' },
-  { speed: 6.6, leap: true, leapCd: 5.0, power: 'rotate', line: 'The loom is waking up! Stay off the shuttle rails - and only one node will hold current now!' }
+  { speed: 6.3, leap: true, leapCd: 6.5, power: 'breakers', line: 'It tore out the power! The breakers by the lift gate - throw BOTH of them!' },
+  { speed: 6.9, leap: true, leapCd: 4.4, power: 'rotate', line: 'The loom is waking up! Stay off the shuttle rails - and only one node will hold current now!' }
 ];
 const LOOM_LANES = [-110, -119.5];
 const LOOM_SHOCKS_PER_PHASE = 3;
 
 const Boss = {
   active: false, armTimer: 0, hp: 9, maxHp: 9, phase: 0, mode: 'IDLE', timer: 0, leapCd: 4,
-  pendingRetreat: 0, ventPick: 0, defeatedFired: false,
+  pendingRetreat: 0, ventPick: 0, defeatedFired: false, recoverT: 0, guards: 0,
   power: true, rotT: 0, liveIdx: 0, shuttle: null, shuttleTalk: false,
   leapFrom: V3.create(), leapTo: V3.create(), tmp: V3.create(), knock: [0, 0, 1], flee: null,
 
@@ -113,6 +113,19 @@ const Boss = {
 
   tryShock(h) {
     if (this.mode !== 'FIGHT' || Monster.stunTimer > 0 && !Monster.shuttleStun) return false;
+    // from the second phase it GUARDS: facing you, it takes the hit on its crossed steel forearms. Get round
+    // to its side or back, or catch it in the moment after a pounce lands (or while the shuttle has it)
+    const M = Monster;
+    if (this.phase >= 1 && this.recoverT <= 0 && !M.shuttleStun && GrabPack.tetheredHand() && GrabPack.tetheredHand() !== h) {
+      const fx = -Math.sin(M.yaw), fz = -Math.cos(M.yaw), px = Player.body.pos[0] - M.pos[0], pz = Player.body.pos[2] - M.pos[2], pl = Math.hypot(px, pz) || 1;
+      if ((fx * px + fz * pz) / pl > 0.55) {
+        sfx('thump', M.hitPoint); sfx('handHit', M.hitPoint, SURFACE.METAL); Particles.burst(M.hitPoint, 14, 'spark');
+        M.flinchAmt = 0.3; this.guards = (this.guards || 0) + 1;
+        GrabPack.showHint(this.guards < 3 ? 'IT BLOCKED - it guards from the front. Get round its side, or hit it right after a pounce lands' : 'IT KEEPS BLOCKING - bait a pounce, dodge it, then hit it while it recovers');
+        if (this.guards === 1) Dialogue.say('THIMBLE', 'It\'s blocking with its arms! Go round it, bud - or make it jump at you and miss!');
+        return true;
+      }
+    }
     const t = GrabPack.tetheredHand();
     if (!t || t === h) {
       GrabPack.showHint(this.power ? 'No current in that hand - latch your other hand onto a live wall node first' : 'NO POWER - throw both breakers by the lift gate first');
@@ -215,7 +228,7 @@ const Boss = {
       return;
     }
     if (!this.active) return;
-    this.timer += dt;
+    this.timer += dt; this.recoverT = Math.max(0, this.recoverT - dt);
     const M = Monster, PH = BOSS_PHASES[this.phase];
     if (M.stunTimer <= 0) M.shuttleStun = false;
     // the dark stays until the breakers are thrown
@@ -268,7 +281,7 @@ const Boss = {
         M.pos[1] = Math.sin(t * Math.PI) * 2.1;
         if (t >= 1) {
           M.pos[1] = 0; M.airborne = false; M.bossHold = false; M.snapLegs();
-          this.mode = 'FIGHT'; this.leapCd = PH.leapCd;
+          this.mode = 'FIGHT'; this.leapCd = PH.leapCd; this.recoverT = 2.4;   // it is off guard for a moment after landing
           sfx('doorSlam', M.pos);
           Player.addTrauma(0.5);
           Particles.burst(M.pos, 26, 'debris');

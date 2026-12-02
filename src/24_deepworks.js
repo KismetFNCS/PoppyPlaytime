@@ -927,12 +927,12 @@ const DeepWorks = {
         }
         break;
       case 'P1':
-        M.bossSpeed = 4.4;
+        M.bossSpeed = 5.0;
         V.trainCd -= dt;
         if (V.trainCd <= 0 && !this.trains.length) { V.trainCd = 9 + gameRng() * 4; this.dispatchTrain(gameRng() < 0.5 ? 0 : 1, 2.4, false); }
         break;
       case 'P2':
-        M.bossSpeed = 4.0;
+        M.bossSpeed = 4.6;
         break;
       case 'CONTAIN': {
         const k = Math.min(1, V.t / 2.2);

@@ -348,6 +348,14 @@ const GrabPack = {
 
   wrench(h, dt) {
     const lv = h.latchRef;
+    // the vault cores: the Prototype guards them - drag one with him close and not stunned, and he tears your
+    // hand off it (stun him first: a light burst, a flare, ice, pressure, or Lovey)
+    if (lv && lv.style === 'core' && Monster.active && Monster.visible && !Monster.inVent && Monster.stunTimer <= 0 && V3.distXZ(Monster.pos, lv.pos) < 6.5) {
+      this.release(h, true); sfx('screech', Monster.pos); sfx('handHitFlesh', lv.pos); Player.addTrauma(0.35);
+      Particles.burst(lv.pos, 14, 'spark');
+      this.showHint('HE TORE YOUR HAND OFF THE CORE - stun him first, then pull');
+      return;
+    }
     const dPitch = h.prevPitch - Player.pitch, dist = V3.dist(Player.eyePos, lv.pos), dDist = dist - h.prevDist;
     h.prevPitch = Player.pitch; h.prevDist = dist;
     const before = lv.wrench;

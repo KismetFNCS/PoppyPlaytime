@@ -4535,6 +4535,14 @@ const GrabPack = {
 
   wrench(h, dt) {
     const lv = h.latchRef;
+    // the vault cores: the Prototype guards them - drag one with him close and not stunned, and he tears your
+    // hand off it (stun him first: a light burst, a flare, ice, pressure, or Lovey)
+    if (lv && lv.style === 'core' && Monster.active && Monster.visible && !Monster.inVent && Monster.stunTimer <= 0 && V3.distXZ(Monster.pos, lv.pos) < 6.5) {
+      this.release(h, true); sfx('screech', Monster.pos); sfx('handHitFlesh', lv.pos); Player.addTrauma(0.35);
+      Particles.burst(lv.pos, 14, 'spark');
+      this.showHint('HE TORE YOUR HAND OFF THE CORE - stun him first, then pull');
+      return;
+    }
     const dPitch = h.prevPitch - Player.pitch, dist = V3.dist(Player.eyePos, lv.pos), dDist = dist - h.prevDist;
     h.prevPitch = Player.pitch; h.prevDist = dist;
     const before = lv.wrench;
@@ -16438,15 +16446,15 @@ const Sculpt = {
 
 const BOSS_PHASES = [
   { speed: 5.4, leap: false, leapCd: 0, power: 'all', line: 'It is learning your hands... keep moving between the nodes!' },
-  { speed: 6.0, leap: true, leapCd: 7.5, power: 'breakers', line: 'It tore out the power! The breakers by the lift gate - throw BOTH of them!' },
-  { speed: 6.6, leap: true, leapCd: 5.0, power: 'rotate', line: 'The loom is waking up! Stay off the shuttle rails - and only one node will hold current now!' }
+  { speed: 6.3, leap: true, leapCd: 6.5, power: 'breakers', line: 'It tore out the power! The breakers by the lift gate - throw BOTH of them!' },
+  { speed: 6.9, leap: true, leapCd: 4.4, power: 'rotate', line: 'The loom is waking up! Stay off the shuttle rails - and only one node will hold current now!' }
 ];
 const LOOM_LANES = [-110, -119.5];
 const LOOM_SHOCKS_PER_PHASE = 3;
 
 const Boss = {
   active: false, armTimer: 0, hp: 9, maxHp: 9, phase: 0, mode: 'IDLE', timer: 0, leapCd: 4,
-  pendingRetreat: 0, ventPick: 0, defeatedFired: false,
+  pendingRetreat: 0, ventPick: 0, defeatedFired: false, recoverT: 0, guards: 0,
   power: true, rotT: 0, liveIdx: 0, shuttle: null, shuttleTalk: false,
   leapFrom: V3.create(), leapTo: V3.create(), tmp: V3.create(), knock: [0, 0, 1], flee: null,
 
@@ -16537,6 +16545,19 @@ const Boss = {
 
   tryShock(h) {
     if (this.mode !== 'FIGHT' || Monster.stunTimer > 0 && !Monster.shuttleStun) return false;
+    // from the second phase it GUARDS: facing you, it takes the hit on its crossed steel forearms. Get round
+    // to its side or back, or catch it in the moment after a pounce lands (or while the shuttle has it)
+    const M = Monster;
+    if (this.phase >= 1 && this.recoverT <= 0 && !M.shuttleStun && GrabPack.tetheredHand() && GrabPack.tetheredHand() !== h) {
+      const fx = -Math.sin(M.yaw), fz = -Math.cos(M.yaw), px = Player.body.pos[0] - M.pos[0], pz = Player.body.pos[2] - M.pos[2], pl = Math.hypot(px, pz) || 1;
+      if ((fx * px + fz * pz) / pl > 0.55) {
+        sfx('thump', M.hitPoint); sfx('handHit', M.hitPoint, SURFACE.METAL); Particles.burst(M.hitPoint, 14, 'spark');
+        M.flinchAmt = 0.3; this.guards = (this.guards || 0) + 1;
+        GrabPack.showHint(this.guards < 3 ? 'IT BLOCKED - it guards from the front. Get round its side, or hit it right after a pounce lands' : 'IT KEEPS BLOCKING - bait a pounce, dodge it, then hit it while it recovers');
+        if (this.guards === 1) Dialogue.say('THIMBLE', 'It\'s blocking with its arms! Go round it, bud - or make it jump at you and miss!');
+        return true;
+      }
+    }
     const t = GrabPack.tetheredHand();
     if (!t || t === h) {
       GrabPack.showHint(this.power ? 'No current in that hand - latch your other hand onto a live wall node first' : 'NO POWER - throw both breakers by the lift gate first');
@@ -16639,7 +16660,7 @@ const Boss = {
       return;
     }
     if (!this.active) return;
-    this.timer += dt;
+    this.timer += dt; this.recoverT = Math.max(0, this.recoverT - dt);
     const M = Monster, PH = BOSS_PHASES[this.phase];
     if (M.stunTimer <= 0) M.shuttleStun = false;
     // the dark stays until the breakers are thrown
@@ -16692,7 +16713,7 @@ const Boss = {
         M.pos[1] = Math.sin(t * Math.PI) * 2.1;
         if (t >= 1) {
           M.pos[1] = 0; M.airborne = false; M.bossHold = false; M.snapLegs();
-          this.mode = 'FIGHT'; this.leapCd = PH.leapCd;
+          this.mode = 'FIGHT'; this.leapCd = PH.leapCd; this.recoverT = 2.4;   // it is off guard for a moment after landing
           sfx('doorSlam', M.pos);
           Player.addTrauma(0.5);
           Particles.burst(M.pos, 26, 'debris');
@@ -19684,12 +19705,12 @@ const DeepWorks = {
         }
         break;
       case 'P1':
-        M.bossSpeed = 4.4;
+        M.bossSpeed = 5.0;
         V.trainCd -= dt;
         if (V.trainCd <= 0 && !this.trains.length) { V.trainCd = 9 + gameRng() * 4; this.dispatchTrain(gameRng() < 0.5 ? 0 : 1, 2.4, false); }
         break;
       case 'P2':
-        M.bossSpeed = 4.0;
+        M.bossSpeed = 4.6;
         break;
       case 'CONTAIN': {
         const k = Math.min(1, V.t / 2.2);
@@ -20845,6 +20866,9 @@ const Act3 = {
     const clamps = [[-11, -578], [11, -582], [0, -605]];
     clamps.forEach(([x, z], i) => { L.solid(S, x - 0.8, 0, z - 0.8, x + 0.8, 3.2, z + 0.8, MAT.steel, SURFACE.METAL); L.lever(S, x, 1.6, z + (i === 2 ? 0.82 : 0), i === 2 ? 0 : (x < 0 ? 1 : -1), i === 2 ? 1 : 0, 'H_CLAMP'); });
     for (const [x, z] of [[-8, -596], [8, -598], [-6, -572], [6, -571]]) L.solid(S, x - 0.6, 0, z - 0.6, x + 0.6, 6, z + 0.6, MAT.concrete);
+    // four thick rubber mats on the floor beside the cover pillars: the only safe ground when the reactor surges
+    this.heartMats = [[-8, -593.6], [8, -595.6], [-6, -574.6], [6, -573.6]];
+    for (const [x, z] of this.heartMats) { L.geom(S, x - 0.85, 0, z - 0.85, x + 0.85, 0.05, z + 0.85, MAT.rubber); L.geom(S, x - 0.88, 0, z - 0.88, x + 0.88, 0.02, z + 0.88, MAT.hazard); }
     this.heartVents = [L.vents.length, L.vents.length + 1, L.vents.length + 2, L.vents.length + 3];
     L.vent(S, -15.8, 1.2, -585, 1, 0); L.vent(S, 15.8, 1.2, -592, -1, 0); L.vent(S, -15.8, 1.2, -600, 1, 0); L.vent(S, 15.8, 1.2, -575, -1, 0);
     for (const [x, z] of [[-12, -570], [12, -570], [-12, -606], [12, -606]]) L.emergency(S, x, 8, z);
@@ -21403,7 +21427,30 @@ const Act3 = {
       }
     }
     if (H.mode === 'FIGHT') {
-      M.bossSpeed = 4.3 + H.clamps * 0.45;
+      M.bossSpeed = 4.6 + H.clamps * 0.5;
+      // REACTOR SURGES: every so often (more often with each clamp pulled) the floor is electrified for a
+      // moment - a hum and blue sparks for two seconds first. Only the rubber mats are safe. Lure him off the
+      // mats when it comes and the surge stuns him: the time to pull a clamp
+      const mats = this.heartMats || [], onMat = (p) => mats.some(([x, z]) => Math.abs(p[0] - x) < 0.9 && Math.abs(p[2] - z) < 0.9);
+      H.surgeT = (H.surgeT === undefined ? 12 : H.surgeT) - dt;
+      if (H.surgeT <= 2 && !H.warned) {
+        H.warned = true; sfx('overload', V3.set(this.tmp, 0, 1, -589)); sfx('seraphHum', this.tmp);
+        GrabPack.showHint('REACTOR SURGE COMING - get onto a rubber mat!');
+        if (!H.surgeTold) { H.surgeTold = true; Dialogue.say('MARIGOLD', 'The floor - it is going to surge! The black mats, Rich, stand on the mats!'); }
+      }
+      if (H.surgeT <= 2 && H.surgeT > 0 && gameRng() < dt * 30) { V3.set(this.tmp, (gameRng() - 0.5) * 28, 0.05, -589 + (gameRng() - 0.5) * 34); Particles.burst(this.tmp, 3, 'spark'); }
+      if (H.surgeT <= 0) {
+        H.surgeT = Math.max(7, 15 - H.clamps * 3); H.warned = false; H.surge = 1.6; H.surgeHit = false;
+        sfx('shock', V3.set(this.tmp, 0, 1, -589)); sfx('overload', this.tmp); Player.addTrauma(0.4);
+        const P = Renderer.post; P.flash = 0.45; P.flashTint[0] = 0.4; P.flashTint[1] = 0.75; P.flashTint[2] = 1.0;
+        if (M.active && M.visible && !onMat(M.pos)) { M.stunTimer = Math.max(M.stunTimer, 3.6); M.flinchAmt = 1; sfx('monsterHurt', M.pos); GrabPack.showHint('THE SURGE CAUGHT HIM - pull a clamp, NOW!'); }
+      }
+      if (H.surge > 0) {
+        H.surge -= dt;
+        for (let k = 0; k < 6; k++) { V3.set(this.tmp, (gameRng() - 0.5) * 30, 0.08, -589 + (gameRng() - 0.5) * 36); if (!onMat(this.tmp)) Particles.burst(this.tmp, 2, 'spark'); }
+        Lights.pulse(V3.set(this.tmp2, 0, 0.5, -589), 0.4, 0.7, 1.0, 3, 18, 0.1, 0);
+        if (!H.surgeHit && Player.body.grounded && !onMat(Player.body.pos) && !Game.invulnerable) { H.surgeHit = true; DeepWorks.hurt(30, 'FRIED BY THE REACTOR SURGE'); }
+      }
       // Lovey and Morsel fight beside you (Lovey's own slam is in Lovey.update)
       if (Cast.plush.mode === 'FOLLOW' && M.active && !M.inVent && V3.dist(M.pos, Cast.plush.pos) < 3 && (this.morselCd = (this.morselCd || 0) - dt) <= 0) {
         this.morselCd = 16; M.stunTimer = Math.max(M.stunTimer, 2); Companion.plasmaBurst(Cast.plush.pos); sfx('shock', M.pos);

@@ -313,6 +313,9 @@ const Act3 = {
     const clamps = [[-11, -578], [11, -582], [0, -605]];
     clamps.forEach(([x, z], i) => { L.solid(S, x - 0.8, 0, z - 0.8, x + 0.8, 3.2, z + 0.8, MAT.steel, SURFACE.METAL); L.lever(S, x, 1.6, z + (i === 2 ? 0.82 : 0), i === 2 ? 0 : (x < 0 ? 1 : -1), i === 2 ? 1 : 0, 'H_CLAMP'); });
     for (const [x, z] of [[-8, -596], [8, -598], [-6, -572], [6, -571]]) L.solid(S, x - 0.6, 0, z - 0.6, x + 0.6, 6, z + 0.6, MAT.concrete);
+    // four thick rubber mats on the floor beside the cover pillars: the only safe ground when the reactor surges
+    this.heartMats = [[-8, -593.6], [8, -595.6], [-6, -574.6], [6, -573.6]];
+    for (const [x, z] of this.heartMats) { L.geom(S, x - 0.85, 0, z - 0.85, x + 0.85, 0.05, z + 0.85, MAT.rubber); L.geom(S, x - 0.88, 0, z - 0.88, x + 0.88, 0.02, z + 0.88, MAT.hazard); }
     this.heartVents = [L.vents.length, L.vents.length + 1, L.vents.length + 2, L.vents.length + 3];
     L.vent(S, -15.8, 1.2, -585, 1, 0); L.vent(S, 15.8, 1.2, -592, -1, 0); L.vent(S, -15.8, 1.2, -600, 1, 0); L.vent(S, 15.8, 1.2, -575, -1, 0);
     for (const [x, z] of [[-12, -570], [12, -570], [-12, -606], [12, -606]]) L.emergency(S, x, 8, z);
@@ -871,7 +874,30 @@ const Act3 = {
       }
     }
     if (H.mode === 'FIGHT') {
-      M.bossSpeed = 4.3 + H.clamps * 0.45;
+      M.bossSpeed = 4.6 + H.clamps * 0.5;
+      // REACTOR SURGES: every so often (more often with each clamp pulled) the floor is electrified for a
+      // moment - a hum and blue sparks for two seconds first. Only the rubber mats are safe. Lure him off the
+      // mats when it comes and the surge stuns him: the time to pull a clamp
+      const mats = this.heartMats || [], onMat = (p) => mats.some(([x, z]) => Math.abs(p[0] - x) < 0.9 && Math.abs(p[2] - z) < 0.9);
+      H.surgeT = (H.surgeT === undefined ? 12 : H.surgeT) - dt;
+      if (H.surgeT <= 2 && !H.warned) {
+        H.warned = true; sfx('overload', V3.set(this.tmp, 0, 1, -589)); sfx('seraphHum', this.tmp);
+        GrabPack.showHint('REACTOR SURGE COMING - get onto a rubber mat!');
+        if (!H.surgeTold) { H.surgeTold = true; Dialogue.say('MARIGOLD', 'The floor - it is going to surge! The black mats, Rich, stand on the mats!'); }
+      }
+      if (H.surgeT <= 2 && H.surgeT > 0 && gameRng() < dt * 30) { V3.set(this.tmp, (gameRng() - 0.5) * 28, 0.05, -589 + (gameRng() - 0.5) * 34); Particles.burst(this.tmp, 3, 'spark'); }
+      if (H.surgeT <= 0) {
+        H.surgeT = Math.max(7, 15 - H.clamps * 3); H.warned = false; H.surge = 1.6; H.surgeHit = false;
+        sfx('shock', V3.set(this.tmp, 0, 1, -589)); sfx('overload', this.tmp); Player.addTrauma(0.4);
+        const P = Renderer.post; P.flash = 0.45; P.flashTint[0] = 0.4; P.flashTint[1] = 0.75; P.flashTint[2] = 1.0;
+        if (M.active && M.visible && !onMat(M.pos)) { M.stunTimer = Math.max(M.stunTimer, 3.6); M.flinchAmt = 1; sfx('monsterHurt', M.pos); GrabPack.showHint('THE SURGE CAUGHT HIM - pull a clamp, NOW!'); }
+      }
+      if (H.surge > 0) {
+        H.surge -= dt;
+        for (let k = 0; k < 6; k++) { V3.set(this.tmp, (gameRng() - 0.5) * 30, 0.08, -589 + (gameRng() - 0.5) * 36); if (!onMat(this.tmp)) Particles.burst(this.tmp, 2, 'spark'); }
+        Lights.pulse(V3.set(this.tmp2, 0, 0.5, -589), 0.4, 0.7, 1.0, 3, 18, 0.1, 0);
+        if (!H.surgeHit && Player.body.grounded && !onMat(Player.body.pos) && !Game.invulnerable) { H.surgeHit = true; DeepWorks.hurt(30, 'FRIED BY THE REACTOR SURGE'); }
+      }
       // Lovey and Morsel fight beside you (Lovey's own slam is in Lovey.update)
       if (Cast.plush.mode === 'FOLLOW' && M.active && !M.inVent && V3.dist(M.pos, Cast.plush.pos) < 3 && (this.morselCd = (this.morselCd || 0) - dt) <= 0) {
         this.morselCd = 16; M.stunTimer = Math.max(M.stunTimer, 2); Companion.plasmaBurst(Cast.plush.pos); sfx('shock', M.pos);
