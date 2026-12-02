@@ -205,8 +205,8 @@ function sculptGlove(mirror, grip, steel) {
     // the knuckle ridge across the top of the palm
     { t: 'cap', a: [-0.052, 0.012, 0.066], b: [0.052, 0.012, 0.066], r: 0.02, m: G, k: 0.012 },
     // the cable port on the back by the wrist: a raised ring with a dark socket
-    { t: 'tor', c: [0, 0.039, -0.082], R: 0.012, r: 0.0042, m: G, k: 0.003 },
-    { t: 'cyl', c: [0, 0.04, -0.082], r: 0.0085, h: 0.008, op: 's', k: 0.001, sm: B }
+    { t: 'tor', c: [0, 0.039, -0.082], R: 0.022, r: 0.0055, m: G, k: 0.003 },
+    { t: 'cyl', c: [0, 0.04, -0.082], r: 0.016, h: 0.008, op: 's', k: 0.001, sm: B }
   ];
   // screws at the two wrist corners (steel)
   for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.042, 0.035, -0.096], r: 0.0048, m: S, k: 0.001 });
@@ -238,14 +238,14 @@ function sculptGlove(mirror, grip, steel) {
   }
   // the thumb: two blocks swinging from the side of the palm toward it as the grip closes
   const tdx = (-0.72 + grip * 0.55) * mirror, tdz = 0.62 + grip * 0.1, tdy = -0.1 - grip * 0.45, tl = Math.hypot(tdx, tdy, tdz);
-  let ax = -0.052 * mirror, ay = 0.008, az = -0.018;
+  let ax = -0.044 * mirror, ay = 0.01, az = -0.024;
   for (let j = 0; j < 2; j++) {
     const len = j === 0 ? 0.062 : 0.045, ux = tdx / tl, uy = tdy / tl, uz = tdz / tl;
-    const yaw = Math.atan2(ux, uz), pitch = Math.asin(-uy), gap = j ? 0.0075 : 0;
+    const yaw = Math.atan2(ux, uz), pitch = Math.asin(-uy), gap = j ? 0.0045 : 0;
     if (j) hinge([ax, ay, az], 0.03, yaw, pitch);
     const a = [ax + ux * gap, ay + uy * gap, az + uz * gap], b = [ax + ux * len + (j ? grip * 0.02 * mirror : 0), ay + uy * len, az + uz * len];
     seg(a, b, 0.034, 0.032, j ? 0.0095 : 0.0075, yaw, pitch);
-    if (!j) n[n.length - 1].k = 0.022;
+    if (!j) n[n.length - 1].k = 0.03;
     ax = b[0]; ay = b[1]; az = b[2];
   }
   if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
@@ -533,7 +533,7 @@ function plushShark(n, c, r, yaw) {
 // itself are drawn live on top.)
 function sculptStarbyCase() {
   const Y = -1, D = MAT.rubber, X = Math.PI / 2;
-  const RT = 0.104, RI = 0.049, RO = 0.091, T = 0.017;   // tip line, inner corner and rim radii; half thickness
+  const RT = 0.104, RI = 0.056, RO = 0.092, T = 0.019;   // tip line, inner corner and rim radii; half thickness
   const n = [{ t: 'cyl', c: [0, 0, 0], r: RO, h: T, rr: 0.0095, rot: [0, X, 0], m: Y }];
   // carve each notch with two blocks laid along its two edges (a notch is wider than a right angle, so a block
   // on one edge never reaches the next point)
@@ -549,8 +549,8 @@ function sculptStarbyCase() {
     }
   }
   // the screen well and its raised dark bezel
-  n.push({ t: 'cyl', c: [0, -0.002, T], r: 0.037, h: 0.0045, rot: [0, X, 0], op: 's', k: 0.002, sm: D });
-  n.push({ t: 'tor', c: [0, -0.002, T - 0.0005], R: 0.0405, r: 0.0046, rot: [0, X, 0], m: D, k: 0.002 });
+  n.push({ t: 'cyl', c: [0, -0.002, T], r: 0.043, h: 0.0045, rot: [0, X, 0], op: 's', k: 0.002, sm: D });
+  n.push({ t: 'tor', c: [0, -0.002, T - 0.0005], R: 0.0475, r: 0.0058, rot: [0, X, 0], m: MAT.steel, k: 0.002 });
   // the mounting boss on the back
   n.push({ t: 'cyl', c: [0, -0.004, -T], r: 0.028, h: 0.006, rr: 0.002, rot: [0, X, 0], m: Y, k: 0.004 });
   return SDF.mesh(n, [-0.1, -0.1, -0.03], [0.1, 0.1, 0.03], 88);
@@ -1547,33 +1547,37 @@ const SCULPTS = {
   // in thick rims, a teal ribbed filter snout, gold-orange canisters on both cheeks, a teal strap; hollow at
   // the back so you see the inside as it comes down over your face
   gasmask: () => {
-    // after the reference: a bulbous rose rubber face, big round lenses in thick raised ROSE frames, a ribbed
-    // TEAL snout (the threads) with a round valve, and two fat GOLD-ORANGE filter canisters on the cheeks with
-    // teal rims and grooved faces. (No straps or ribbons.)
-    const RO = MAT.handRose, TE = MAT.handTeal, GO = MAT.paint, K = MAT.rubber, n = [
-      { t: 'ell', c: [0, 0.005, 0], r: [0.122, 0.152, 0.108], m: RO, n: [0.003, 50] },
-      { t: 'ell', c: [0, -0.072, -0.03], r: [0.085, 0.092, 0.085], m: RO, k: 0.04, n: [0.003, 50] },
-      { t: 'ell', c: [0, 0.01, 0.038], r: [0.106, 0.136, 0.094], op: 's', k: 0.01, sm: K },          // hollow back
-      // thick raised lens frames and the lens holes
-      { t: 'tor', c: [-0.056, 0.038, -0.095], R: 0.047, r: 0.017, rot: [0, Math.PI / 2, 0], m: RO, k: 0.014 },
-      { t: 'tor', c: [0.056, 0.038, -0.095], R: 0.047, r: 0.017, rot: [0, Math.PI / 2, 0], m: RO, k: 0.014 },
-      { t: 'sph', c: [-0.056, 0.038, -0.098], r: 0.04, op: 's', k: 0.004, sm: K },
-      { t: 'sph', c: [0.056, 0.038, -0.098], r: 0.04, op: 's', k: 0.004, sm: K },
-      // the ribbed teal snout: a collar, then corrugated rings tapering forward, a valve ring and its hole
-      { t: 'cyl', c: [0, -0.078, -0.112], r: 0.046, h: 0.028, rot: [0, Math.PI / 2, 0], rr: 0.01, m: TE, k: 0.02 },
-      { t: 'cyl', c: [0, -0.078, -0.168], r: 0.016, h: 0.02, rot: [0, Math.PI / 2, 0], op: 's', k: 0.004, sm: K },
-      // two big gold-orange canisters set sideways at the jaw
-      { t: 'cyl', c: [-0.132, -0.088, -0.078], r: 0.06, h: 0.046, rot: [0, 0, Math.PI / 2], rr: 0.008, m: GO, k: 0.02, n: [0.0015, 70] },
-      { t: 'cyl', c: [0.132, -0.088, -0.078], r: 0.06, h: 0.046, rot: [0, 0, Math.PI / 2], rr: 0.008, m: GO, k: 0.02, n: [0.0015, 70] }
+    // a worn old-style respirator: a bulbous brick-red rubber hood (drawn in the draw material, tinted), two
+    // big round fogged lenses in thick raised rims, a ribbed blue rubber snout ending in a round blue valve
+    // ring, and two fat yellow filter canisters angled forward and out beside the snout, each capped in blue
+    // with concentric grooves; black straps round the back. (x across, y up, -z out of the face)
+    const RB = -1, BL = MAT.rubberBlue, Y = MAT.lens, K = MAT.rubber, X = Math.PI / 2, n = [
+      { t: 'ell', c: [0, 0.01, 0], r: [0.118, 0.155, 0.11], m: RB, n: [0.0025, 46] },
+      { t: 'ell', c: [0, -0.07, -0.035], r: [0.082, 0.09, 0.085], m: RB, k: 0.045, n: [0.0025, 46] },
+      { t: 'ell', c: [0, 0.015, 0.04], r: [0.104, 0.138, 0.094], op: 's', k: 0.01, sm: K },          // hollow back
+      // thick raised lens rims and the lens holes
+      { t: 'tor', c: [-0.054, 0.04, -0.097], R: 0.046, r: 0.0145, rot: [0, X, 0], m: RB, k: 0.012 },
+      { t: 'tor', c: [0.054, 0.04, -0.097], R: 0.046, r: 0.0145, rot: [0, X, 0], m: RB, k: 0.012 },
+      { t: 'sph', c: [-0.054, 0.04, -0.1], r: 0.04, op: 's', k: 0.003, sm: K },
+      { t: 'sph', c: [0.054, 0.04, -0.1], r: 0.04, op: 's', k: 0.003, sm: K },
+      // the blue snout: a collar out of the chin, ribs stepping down toward a fat round valve ring
+      { t: 'cyl', c: [0, -0.08, -0.112], r: 0.047, h: 0.026, rot: [0, X, 0], rr: 0.01, m: BL, k: 0.02 },
+      { t: 'cyl', c: [0, -0.08, -0.172], r: 0.017, h: 0.02, rot: [0, X, 0], op: 's', k: 0.004, sm: K },
+      // black straps round the back of the head and under the jaw
+      { t: 'tor', c: [0, 0.03, 0.02], R: 0.119, r: 0.009, rot: [0.25, 0, 0], m: K, k: 0.002 },
+      { t: 'tor', c: [0, -0.06, 0.03], R: 0.1, r: 0.008, rot: [-0.35, 0, 0], m: K, k: 0.002 }
     ];
-    for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: [0, -0.078, -0.124 - i * 0.011], R: 0.043 - i * 0.003, r: 0.0075, rot: [0, Math.PI / 2, 0], m: TE, k: 0.003 });
-    n.push({ t: 'tor', c: [0, -0.078, -0.168], R: 0.023, r: 0.009, rot: [0, Math.PI / 2, 0], m: TE, k: 0.004 });
-    // teal rims round the canister faces, and the filter grooves inside them
+    for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: [0, -0.08, -0.125 - i * 0.011], R: 0.044 - i * 0.0035, r: 0.0078, rot: [0, X, 0], m: BL, k: 0.003 });
+    n.push({ t: 'tor', c: [0, -0.08, -0.172], R: 0.024, r: 0.0095, rot: [0, X, 0], m: BL, k: 0.004 });
+    // the two yellow canisters, set low beside the snout and turned forward-and-out, blue grooved caps
     for (const sx of [-1, 1]) {
-      n.push({ t: 'tor', c: [sx * 0.177, -0.088, -0.078], R: 0.055, r: 0.007, rot: [0, 0, Math.PI / 2], m: TE, k: 0.004 });
-      for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: [sx * 0.179, -0.088, -0.078], R: 0.012 + i * 0.01, r: 0.0025, rot: [0, 0, Math.PI / 2], op: 's', sm: K });
+      const ax = sx * 0.78, az = -0.62, cx = sx * 0.112, cy = -0.1, cz = -0.1, yaw = Math.atan2(ax, az);
+      const at = k => [cx + ax * k, cy, cz + az * k];
+      n.push({ t: 'cyl', c: at(0), r: 0.056, h: 0.042, rr: 0.008, rot: [yaw, X, 0], m: Y, k: 0.02, n: [0.0012, 70] });
+      n.push({ t: 'cyl', c: at(0.047), r: 0.057, h: 0.008, rr: 0.004, rot: [yaw, X, 0], m: BL, k: 0.003 });
+      for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: at(0.056), R: 0.011 + i * 0.011, r: 0.0026, rot: [yaw, X, 0], op: 's', sm: K });
     }
-    return SDF.mesh(n, [-0.2, -0.2, -0.2], [0.2, 0.18, 0.17], 64);
+    return SDF.mesh(n, [-0.22, -0.21, -0.22], [0.22, 0.18, 0.17], 70);
   },
   // LOVEY (our own rose-pink plush ally, drawn in rose-tinted shaggy fur): very tall (about 3.4 m to the top of
   // her head), skinny and long-limbed, badly hurt - her left arm torn clean off at the shoulder (a ragged

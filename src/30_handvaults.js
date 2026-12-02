@@ -224,11 +224,11 @@ const HandVaults = {
       ['THIMBLE', 'Glow-ink! FOUNDRY SAFE... one, zero, zero, six!'],
       ['MARIGOLD', 'One thousand and six. That was its number, before it had a name. Experiment 1006.']]);
     if (st === 7 && !Lovey.found && Math.hypot(b[0] - STAB_SITE[0], b[2] - STAB_SITE[1]) < 3.2) say('stab', [
-      ['MARIGOLD', 'I remember... Lovey was here. She was with Hugsley when the Epxirtype stabbed her.'],
-      ['MARIGOLD', 'Why did it do this...? She just wanted to be reunited with him...'],
-      ['THIMBLE', 'Hugsley. Big blue fella, arms like ladders, hugs like a bear trap. Nobody\'s seen him since that night, Bud.'],
-      ['THIMBLE', '...There\'s blood on the floor. A lot of it. And it goes that way, into the dark.'],
-      ['MARIGOLD', 'Then she got up and walked away from here. She could still be alive. Follow it - quietly. If she is hiding, she is frightened.']]);
+      ['MARIGOLD', 'Right here. A few hours ago. We all stood and watched him put his blade through Lovey... and through Hugsley, when Hugsley tried to pull him off her.'],
+      ['MARIGOLD', 'Oliver... why? She only wanted to be with Hugsley again. You used to carry her picture in your pocket.'],
+      ['THIMBLE', 'Hugsley went down fighting, bud. Fell off the end of the belts into the dark. I can still hear the sound he made.'],
+      ['THIMBLE', '...The stuffing on the floor is still fresh. And it goes that way, into the dark.'],
+      ['MARIGOLD', 'Then she got up and crawled away. She could still be alive. Follow it - quietly. If she is hiding, she is frightened.']]);
   },
   codeKnown() { const i = UV_SECRETS.findIndex(s => s.lines[0] === 'FOUNDRY SAFE:'); return i >= 0 && !!Gear.secretsFound[i]; },
 

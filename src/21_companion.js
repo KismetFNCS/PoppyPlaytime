@@ -45,6 +45,9 @@ const COMPANION_LINES = {
     ['THIMBLE', '(whispering) When my staff hits the floor... run. Don\'t look back for me.']
   ],
   banter: [
+    ['MARIGOLD', '(staring at the pit where he fell) He was my brother, you know. Oliver. Mother and Father adopted him the winter I turned six.'],
+    ['MARIGOLD', 'He was frightened of the dark. He slept with my nightlight. Then Smithers took him down to the workshop... and sent THAT back up.'],
+    ['THIMBLE', '...I didn\'t know he was your brother, Posie. I\'m sorry. I\'m so sorry.'],
     ['THIMBLE', 'Posie, if we reach the main lift, we might finally see the sky again. Real light. Not these humming tubes.'],
     ['MARIGOLD', 'I remember it, Morsel. Gold over the rooftops when the whistle blew for the end of the shift. We will see it again.'],
     ['THIMBLE', 'You hear that, Bud? Posie\'s planning our escape. Again.'],

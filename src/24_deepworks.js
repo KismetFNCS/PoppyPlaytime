@@ -246,9 +246,9 @@ const DeepWorks = {
     for (const z of [-165, -158, -151]) L.pipeY(S, 12.35, z, 0, CW - 0.12, 0.09, MAT.steel);
     L.hazardLamp(S, 13.6, CW + 1.6, -166.8); L.hazardLamp(S, -13.6, CW + 1.6, -152.2);
     // a second crawl duct under the east catwalk (a maintenance log lies at its dead end)
-    L.duct(S, 12.7, -166, 14, -158.6, 's', 12.9, 13.9);
+    L.duct(S, 12.7, -166, 14, -158.6, 's', 12.9, 13.9, MAT.rustIron, 3.25);
     // a crawl duct along the west wall between the tracks: crouch [C] to get in; the OFFICE KEY lies at its dead end
-    L.duct(S, -14, -158.8, -12.6, -152, 'e', -153.6, -152.2);
+    L.duct(S, -14, -158.8, -12.6, -152, 'e', -153.6, -152.2, MAT.rustIron, 3.0);   // (kept under the cable car's landing)
     // the shunter car patrols the second line
     this.shunter = { x: -8, dir: 1, wait: 1.5, speed: 2.4, c: this.dyn(S, -10.3, 0, -161.2, -5.7, 2.8, -158.8), moving: false, lamp: 0 };
     // lights
@@ -392,7 +392,7 @@ const DeepWorks = {
     // a supply closet at the west end of the entry hall, sealed by a cracked panel (BELLOWS) - the CONDUIT inside
     L.solid(S, -14, 0, -261.8, -11.5, 2.8, -261.6, MAT.steel, SURFACE.METAL); L.solid(S, -14, 0, -257.6, -11.5, 2.8, -257.4, MAT.steel, SURFACE.METAL);
     L.solid(S, -14, 2.8, -261.8, -11.5, 3.0, -257.4, MAT.steel, SURFACE.METAL);
-    L.breakable(S, -11.6, 0, -261.6, -11.4, 2.8, -257.6);
+    L.namedPanels.conduitCloset = L.breakable(S, -11.6, 0, -261.6, -11.4, 2.8, -257.6);
     L.crate(S, -12.8, -259.6, 0.9, 1);
     L.light(S, -12.8, 2.4, -259.6, LIGHTING.fillColor, 1.6, 3.5, 2, 'bulb', 0.3);
     // lights
@@ -492,7 +492,7 @@ const DeepWorks = {
   beginDescent() {
     this.descent = 6.5;
     Dialogue.say('SPOOLWRIGHT', '(from somewhere up in the dark) Not... finished. Downstairs. Come and find me in the Vault.');
-    Dialogue.say('MARIGOLD', 'It fell through the drain. The freight lift goes deeper - into the Deep Works.');
+    Dialogue.say('MARIGOLD', 'He fell through the drain. ...Oliver always ran when he was hurt. The freight lift goes deeper - into the Deep Works.');
     Dialogue.say('THIMBLE', 'Oh no. Oh no no no. We\'re going after it, aren\'t we?');
   },
   // NEW GAME: the story opens in the station yard under the main office, facing the Usher's computer
@@ -878,7 +878,7 @@ const DeepWorks = {
     V.active = true; V.mode = 'INTRO'; V.t = 0; V.hp = 6; V.trainCd = 7; V.coreN = 0;
     Game.chaseActive = true;
     Lights.blackout = 0.4;
-    sfx('screech', V3.set(this.tmp, 0, 10, -312)); Player.addTrauma(0.6);
+    sfx('monsterStep', V3.set(this.tmp, 0, 0, -291)); Player.addTrauma(0.3);
     Dialogue.clear();
     Dialogue.say('SPOOLWRIGHT', 'You followed me all the way down. Good. I was running out of parts.');
     Dialogue.say('MARIGOLD', 'The trains still run through the vault. Use them - Morsel, take the switch!');
@@ -918,10 +918,12 @@ const DeepWorks = {
       case 'INTRO':
         if (V.t > 2.2) {
           Lights.blackout = 0;
-          M.startScriptedChase(this.vaultVents[0]);
+          // he comes in through the main door behind you (no more dropping out of the roof)
+          Doors.setOpen('D9', true);
+          M.startChaseFrom(V3.set(this.tmp, 0, 0, -293.6));
           M.boss = true; M.bossHold = false; M.bossSpeed = 4.4;
           V.mode = 'P1'; V.t = 0;
-          V3.set(this.tmp, 0, 11.5, -312); Particles.burst(this.tmp, 40, 'debris');
+          sfx('doorSlam', this.tmp); sfx('screech', this.tmp); Player.addTrauma(0.5);
         }
         break;
       case 'P1':

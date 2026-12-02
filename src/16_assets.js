@@ -208,7 +208,7 @@ function computeNormals(pos, idx) {
 
 // ---------- per-frame queue of asset draws (preallocated) ----------
 const AssetQueue = {
-  items: [], count: 0, cap: 128, tmp: M4.create(),
+  items: [], count: 0, cap: 320, tmp: M4.create(),
   init() { for (let i = 0; i < this.cap; i++) this.items.push({ asset: null, matrix: M4.create(), tint: new Float32Array([1, 1, 1, 0]), emis: new Float32Array(3), shadow: true }); },
   begin() { this.count = 0; },
   push(asset, placement, shadow) {

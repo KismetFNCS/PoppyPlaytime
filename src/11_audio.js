@@ -986,6 +986,14 @@ const SFX = {
     Audio.ring(t, [2900, 4100], 0.08, 0.12, out);
     Audio.noise(t, 0.03, 0.15, 3000, 'highpass', out);
   },
+  // Chumley never speaks, but he can growl and scream: a deep wet growl, a huge torn howl
+  chumGrowl(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.8); Audio.tone(t, 'sawtooth', 62, 55, 0.9, 0.22, out, 0.3); Audio.noise(t, 0.9, 0.18, 380, 'lowpass', out); },
+  chumScream(t, pos) { const out = Audio.dest(pos, 'sfx', 8, 0.9); Audio.tone(t, 'sawtooth', 180, 420, 0.5, 0.35, out, 0.6); Audio.tone(t + 0.4, 'sawtooth', 420, 120, 1.4, 0.32, out, 0.8); Audio.noise(t, 1.6, 0.3, 1400, 'bandpass', out, 1.5); },
+  // cloth and stuffing torn apart, and something heavy hitting the far wall
+  fleshTear(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.8); for (let k = 0; k < 6; k++) Audio.noise(t + k * 0.05, 0.08, 0.35, 2400 - k * 250, 'bandpass', out, 2); Audio.tone(t, 'sine', 90, 40, 0.3, 0.4, out); },
+  crash(t, pos) { const out = Audio.dest(pos, 'sfx', 8, 0.7); Audio.noise(t, 0.7, 0.6, 700, 'lowpass', out); Audio.ring(t + 0.02, [180, 410, 870], 0.8, 0.2, out); Audio.tone(t, 'sine', 70, 30, 0.6, 0.7, out); },
+  // a live fuse: a mains buzz with crackles, and a glassy tick from the filament
+  fuseHum(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.7); Audio.tone(t, 'sawtooth', 100, 100, 0.9, 0.035, out, 0.1); Audio.tone(t, 'square', 200, 200, 0.9, 0.012, out, 0.1); for (let k = 0; k < 3; k++) Audio.noise(t + 0.1 + k * 0.23, 0.03, 0.06, 4200, 'highpass', out); Audio.ring(t + 0.5, [3300], 0.05, 0.03, out); },
   pipChirp(t) { Audio.tone(t, 'square', 1180, 1560, 0.05, 0.05, Audio.buses.ui); Audio.tone(t + 0.06, 'square', 1560, 1320, 0.05, 0.04, Audio.buses.ui); },
   // STARBY never speaks: he whirrs his little servos, clicks his relays and beeps how he feels
   pipWhir(t) { const o = Audio.buses.ui; Audio.tone(t, 'sawtooth', 220, 340, 0.18, 0.025, o, 0.05); Audio.noise(t, 0.16, 0.03, 1800, 'bandpass', o, 3); Audio.tone(t + 0.19, 'square', 2400, 2400, 0.012, 0.03, o); },

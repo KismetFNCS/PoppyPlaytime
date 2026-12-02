@@ -820,7 +820,7 @@ const UI = {
     }
     document.getElementById('fail').addEventListener('pointerdown', () => Game.uiAction('rewind'));
     document.getElementById('win').addEventListener('pointerdown', () => Game.uiAction('winDone'));
-    document.getElementById('vhsCanvas').addEventListener('pointerdown', () => { Audio.init(); VHS.advance(); });
+    document.getElementById('vhsCanvas').addEventListener('pointerdown', () => { Audio.init(); if (typeof Admin !== 'undefined' && Admin.skipScenes) VHS.advance(); });
     // apply palette from the contract (the stylesheet carries no literal colors)
     const root = document.documentElement.style;
     const P = PALETTE;
@@ -906,7 +906,7 @@ const UI = {
     if (H.prompt !== prompt) { H.prompt = prompt; E.hudPrompt.textContent = prompt; E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }
-    Renderer.post.slats = Player.hidden ? 1 : 0;
+    Renderer.post.slats = Player.hidden && !Player.hidden.chum ? 1 : 0;
     const AH = Act3.heart, heartOn = AH && (AH.mode === 'FIGHT' || AH.mode === 'SWARM' || AH.mode === 'TAKEDOWN');
     const bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
     if (H.boss !== bossKey) {

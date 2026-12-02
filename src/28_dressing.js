@@ -101,13 +101,6 @@ const Dressing = {
     // the subject-file tapes: Seraphim Sam's in the Pressure Gallery, the second hand catalogue in the hub
     L.desk(2, 8.0, -46.6, true); L.tape(2, 8.0, 1.0, -46.6, 8);
     L.desk(9, -6.5, -258.8, true); L.tape(9, -6.5, 1.0, -258.8, 9);
-    // ONE life-size cardboard cutout of Chuckles (with its PRESS HERE button), propped up in the Sorting Hub's
-    // entry hall facing the door - well into the game, not at the start; a thin collider so you bump into it
-    for (const [S, x, z, yaw] of [[9, 5.6, -258.2, Math.PI - 0.3]]) {
-      const cx = x, cz = z, fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-      this.cutouts.push({ sector: S, x: cx, z: cz, yaw, lean: 0.06 });
-      Physics.addBox(cx - 0.65 * Math.abs(fz) - 0.12 * Math.abs(fx), 0, cz - 0.65 * Math.abs(fx) - 0.12 * Math.abs(fz), cx + 0.65 * Math.abs(fz) + 0.12 * Math.abs(fx), 1.75, cz + 0.65 * Math.abs(fx) + 0.12 * Math.abs(fz), LAYER.WORLD_STATIC, SURFACE.WOOD, -1, false, S);
-    }
     let seed = 1337;
     const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
     // keep-outs: doors, levers, receptacles, sources, pegs, tapes, lockers, vents, pickups

@@ -46,7 +46,8 @@ const PHONE_CALLS = {
     ['SPOOLWRIGHT', '(in Posie\'s voice) Rich? Rich, it\'s me. I\'m hurt. I\'m in the foundry. Please come quickly.'],
     ['SPOOLWRIGHT', '(the voice slips and deepens) ...She sounds like that when she is frightened. I listened very carefully.'],
     ['SPOOLWRIGHT', '(in Mr. Morsel\'s voice) Bud? Don\'t go in there, Bud! (then its own) ...Too late.'],
-    ['THIMBLE', 'That wasn\'t them. That was IT. It can copy anyone it has ever heard.']
+    ['THIMBLE', 'That wasn\'t them. That was HIM. He can copy anyone he has ever heard.'],
+    ['MARIGOLD', '(very quietly) He used to do my voice when we were little, to get me into trouble with Mother. It was funny, then.']
   ],
   safety: [
     ['STAFF', '(a recorded safety message) Attention, Fabrication Line staff. The end stampers do not stop for limbs.'],

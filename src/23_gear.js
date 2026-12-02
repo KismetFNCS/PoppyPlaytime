@@ -43,7 +43,9 @@ const HAND_TYPES = [
 const HAND_COUNT = HAND_TYPES.length;
 // you start with every hand except the ones you are here to find: THUMPER, STITCHER and LANTERN in the
 // first floors, and the ANCHOR - the ninth hand, counting the blue one - out in the Salvage Yards
-const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
+// you start with only your old ROSE hand and the FLARE; every other hand is found somewhere further down,
+// one or two per floor, spread across the whole factory (see the hand pickups below)
+const STARTER_HANDS = ['ROSE', 'FLARE'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
@@ -57,6 +59,13 @@ const PICKUP_SPOTS = [
   { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
   // the ANCHOR, the ninth hand: chained to a scrap crate in the Salvage Yards, among the scraplings
   { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
+  // BELLOWS on a crate at the dead end of the catacombs; CONDUIT in the sorting hub's supply closet, sealed
+  // behind a cracked panel only a BELLOWS blast breaks; SPRING in the Celestial Wing's side chapel; MAGNET
+  // in the director's office of the Executive Suite
+  { kind: 'hand', type: 5, sector: 8, pos: [-9.6, 0.96, -220.5] },
+  { kind: 'hand', type: 4, sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
+  { kind: 'hand', type: 7, sector: 12, pos: [12.4, 1.02, -338.5] },
+  { kind: 'hand', type: 8, sector: 15, pos: [12.2, 1.02, -480.5] },
   // Act II: your GrabPack, torn off in the drop to the station yard
   { kind: 'hand', type: 0, restore: true, sector: 6, pos: [-4.2, 0.98, -146.5] },
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
@@ -96,7 +105,7 @@ const UV_SECRETS = [
 ];
 
 const Gear = {
-  owned: new Uint8Array(HAND_COUNT), cur: 0, charge: 0, swapT: 0, swapTo: 0, handsLost: false,
+  owned: new Uint8Array(HAND_COUNT), cur: 0, charge: 0, swapT: 0, swapTo: 0, handsLost: false, fuseHunt: null, fuseHuntT: 0, fuseT: 0,
   wheelOpen: false, wheelSel: 0, wheelV: new Float32Array(2), holdT: 0, wheelDom: -2,
   hasMask: false, maskOn: false, maskT: 0, maskShowT: 0, packShowT: 0, breathT: 0, gasT: 0, coughT: 0, gasHinted: false, gasDisabled: false,
   blacklight: false, secretsFound: new Uint8Array(UV_SECRETS.length),
@@ -118,7 +127,8 @@ const Gear = {
   },
   reset() {
     this.starters();
-    this.cur = 0; this.swapT = 0; this.wheelOpen = false; this.holdT = 0; this.charge = 0;
+    this.cur = 0; this.swapT = 0; this.wheelOpen = false; this.holdT = 0; this.charge = 0; this.fuseHunt = null; this.fuseHuntT = 0;
+    for (const p of this.pickups) p.carried = false;
     this.hasMask = false; this.maskOn = false; this.maskT = 0; this.gasT = 0; this.gasHinted = false;
     this.blacklight = false; this.secretsFound.fill(0); this.handsLost = false;
     for (const p of this.pickups) p.taken = false;
@@ -244,6 +254,7 @@ const Gear = {
       // the old hand spins as it drops out of view; at the bottom the new one is fitted and rises
       if (this.swapT < SWAP_TIME / 2 && this.cur !== this.swapTo) { this.cur = this.swapTo; sfx('dock', Player.body.pos); }
     }
+    this.updateFuses(dt);
     if (J.has('KeyG') && this.hasMask) this.toggleMask();
     if (J.has('KeyB')) { this.blacklight = !this.blacklight; sfx('uiClick'); GrabPack.showHint(this.blacklight ? 'STARBY: BLACKLIGHT ON - hidden ink glows in the beam' : 'STARBY: FLASHLIGHT'); }
     this.maskT = damp(this.maskT, this.maskOn ? 1 : 0, this.maskOn ? 4 : 8, dt);
@@ -260,6 +271,21 @@ const Gear = {
       const gl = Renderer.gl;
       gl.bindTexture(gl.TEXTURE_2D, this.pipAsset.materials[0].tex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.pipAsset.canvas);
+    }
+  },
+  // fuses you have not found hum and give off a slow amber pulse; once you have tried the empty fuse box,
+  // Starby points at it (his compass face) and Morsel will go and fetch it if you stay stuck
+  updateFuses(dt) {
+    if (this.fuseHunt) { const f = this.pickups.find(p => p.kind === 'key' && p.key === this.fuseHunt); if (!f || f.taken) this.fuseHunt = null; else this.fuseHuntT += dt; }
+    this.fuseT -= dt;
+    if (this.fuseT > 0 || !Game.isGameplay()) return;
+    this.fuseT = 1.3;
+    const e = Player.body.pos;
+    for (const p of this.pickups) {
+      if (p.kind !== 'key' || p.key.indexOf('FUSE') !== 0 || p.taken || p.carried || p.sector !== Streaming.current) continue;
+      const d = Math.hypot(p.pos[0] - e[0], p.pos[2] - e[2]), hunt = this.fuseHunt === p.key;
+      if (d < (hunt ? 18 : 11)) sfx('fuseHum', p.pos);
+      Lights.pulse(V3.set(this.tmp, p.pos[0], p.pos[1] + 0.25, p.pos[2]), 1.0, 0.55, 0.12, hunt ? 4.5 : 2.6, hunt ? 1.6 : 0.9, 1.1, 0.2);
     }
   },
   openWheel() {
@@ -335,7 +361,7 @@ const Gear = {
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {
-      if (p.taken || this.locked(p)) continue;
+      if (p.taken || p.carried || this.locked(p)) continue;
       const d = V3.dist(p.pos, Player.eyePos);
       if (d > bd) continue;
       V3.sub(this.tmp, p.pos, Player.eyePos); V3.normalize(this.tmp, this.tmp);
@@ -513,7 +539,7 @@ const Gear = {
     }
     for (const p of this.pickups) {
       if (p.taken || !vis[p.sector]) continue;
-      const bob = Math.sin(t * 2 + p.pos[0]) * 0.03;
+      const bob = p.carried ? 0 : Math.sin(t * 2 + p.pos[0]) * 0.03;
       if (p.kind === 'note') {
         // a sheet of aged paper: pinned flat to a wall, or lying on a desk / the floor, with a few ruled lines
         const w = p.wall, P = p.pos, yaw = w ? Math.atan2(w[0], w[1]) : 0.35 + p.note;
@@ -529,12 +555,21 @@ const Gear = {
         continue;
       }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {
-        // a big ceramic cartridge fuse with copper end caps, turning slowly
-        const ky = t * 1.2, y = p.pos[1] + 0.1 + bob, cx = Math.cos(ky) * 0.09, cz = -Math.sin(ky) * 0.09;
-        V3.set(this.tmp, p.pos[0] - cx, y, p.pos[2] - cz); V3.set(this.tmp2 || (this.tmp2 = V3.create()), p.pos[0] + cx, y, p.pos[2] + cz);
-        R.seg('cyl', MAT.porcelain, this.tmp, this.tmp2, 0.035);
-        for (const k of [-1, 1]) { const c = R.trs('cyl', MAT.copper, p.pos[0] + k * cx * 1.15, y, p.pos[2] + k * cz * 1.15, ky, 0, Math.PI / 2, 0.042, 0.03, 0.042); if (c) { c.tint[0] = 1.5; c.tint[1] = 1.1; c.tint[2] = 0.5; } }
-        const g = R.trs('sphereLow', MAT.screen, p.pos[0], y, p.pos[2], 0, 0, 0, 0.02, 0.02, 0.02, false); if (g) { g.emis[0] = 1.2; g.emis[1] = 0.7; g.emis[2] = 0.15; }
+        // a heavy industrial cartridge fuse: a ribbed ceramic body with an amber glass window running along
+        // it (the filament inside glows), knurled brass end caps, flat contact blades and a red rating band
+        const ky = t * 1.2, y = p.pos[1] + 0.12 + bob, ax = Math.cos(ky), az = -Math.sin(ky);
+        const P0 = this.tmp, P1 = this.tmp2 || (this.tmp2 = V3.create()), at = (k, o, dy) => V3.set(o, p.pos[0] + ax * k, y + (dy || 0), p.pos[2] + az * k);
+        const glow = 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0);
+        at(-0.085, P0); at(0.085, P1); const body = R.seg('cyl', MAT.porcelain, P0, P1, 0.036); if (body) { body.tint[0] = 0.92; body.tint[1] = 0.88; body.tint[2] = 0.8; }
+        for (const k of [-0.06, 0.06]) { at(k - 0.004, P0); at(k + 0.004, P1); R.seg('cyl', MAT.porcelain, P0, P1, 0.0385); }
+        at(-0.015, P0); at(0.015, P1); const band = R.seg('cyl', MAT.lining, P0, P1, 0.0375); if (band) { band.tint[0] = 1.3; band.tint[1] = 0.25; band.tint[2] = 0.2; }
+        at(0, P0, 0.034); const win = R.trs('box', MAT.screen, P0[0], P0[1], P0[2], ky, 0, 0, 0.12, 0.008, 0.018, false);
+        if (win) { win.emis[0] = 2.2 * glow; win.emis[1] = 1.2 * glow; win.emis[2] = 0.25 * glow; }
+        for (const k of [-1, 1]) {
+          at(k * 0.085, P0); at(k * 0.112, P1); const c = R.seg('cyl', MAT.copper, P0, P1, 0.042); if (c) { c.tint[0] = 1.5; c.tint[1] = 1.1; c.tint[2] = 0.5; }
+          for (const kk of [0.093, 0.104]) { at(k * kk, P0); const kn = R.push('torus', MAT.copper, false); if (kn) { V3.set(P1, ax * k, 0, az * k); ringMatrix(kn.model, P0, P1, 0.043); kn.model[4] *= 0.4; kn.model[5] *= 0.4; kn.model[6] *= 0.4; } }
+          at(k * 0.13, P0); const bl = R.trs('box', MAT.copper, P0[0], P0[1], P0[2], ky, 0, 0, 0.04, 0.032, 0.007); if (bl) { bl.tint[0] = 1.5; bl.tint[1] = 1.1; bl.tint[2] = 0.5; }
+        }
       } else if (p.kind === 'key') {
         // an old brass key on a loop of string with a paper tag, turning slowly
         const ky = t * 1.2;
@@ -570,17 +605,18 @@ const Gear = {
   drawMask(x, y, z, yaw, sc, basis) {
     const R = RenderQueue;
     if (!Sculpt.ready('gasmask')) return;
-    const it = R.push('gasmask', MAT.paint);
+    const it = R.push('gasmask', MAT.handRose);
     if (!it) return;
+    it.tint[0] = 1.0; it.tint[1] = 0.42; it.tint[2] = 0.4;   // brick-red rubber
     if (basis) it.model.set(basis); else M4.compose(it.model, x, y, z, yaw, 0, 0, sc, sc, sc);
     for (const sx of [-1, 1]) {
-      V3.set(this.tmp, sx * 0.056, 0.038, -0.088); M4.transformPoint(this.tmp, it.model, this.tmp);
+      V3.set(this.tmp, sx * 0.054, 0.04, -0.09); M4.transformPoint(this.tmp, it.model, this.tmp);
       const g = R.push('sphere', MAT.screen, false);
       if (g) { g.model.set(it.model); g.model[12] = this.tmp[0]; g.model[13] = this.tmp[1]; g.model[14] = this.tmp[2];
         for (let k = 0; k < 3; k++) { g.model[k] *= 0.041; g.model[4 + k] *= 0.041; g.model[8 + k] *= 0.014; }
         g.tint[0] = 0.85; g.tint[1] = 0.88; g.tint[2] = 0.9; g.emis[0] = 0.09; g.emis[1] = 0.1; g.emis[2] = 0.11; }
       // the dark reflection band across each fogged lens
-      V3.set(this.tmp, sx * 0.056, 0.034, -0.104); M4.transformPoint(this.tmp, it.model, this.tmp);
+      V3.set(this.tmp, sx * 0.054, 0.036, -0.105); M4.transformPoint(this.tmp, it.model, this.tmp);
       const band = R.push('box', MAT.rubber, false);
       if (band) { band.model.set(it.model); band.model[12] = this.tmp[0]; band.model[13] = this.tmp[1]; band.model[14] = this.tmp[2];
         for (let k = 0; k < 3; k++) { band.model[k] *= 0.07; band.model[4 + k] *= 0.012; band.model[8 + k] *= 0.004; } }
@@ -666,7 +702,7 @@ const Gear = {
   // PIP strapped to the back of the teal glove's wrist, facing you (called from Game.submitHands)
   submitPip(pos, up0, toCam0, right0, sc) {
     const S = sc || 1;
-    const R = RenderQueue, Y = [0.74, 0.47, 0.07];
+    const R = RenderQueue, Y = [0.82, 0.48, 0.06];
     // a clean orthonormal frame so the screen sits flat against the casing
     const toCam = V3.normalize(_gear.n, toCam0), right = _gear.r;
     V3.addScaled(right, right0, toCam, -V3.dot(right0, toCam)); V3.normalize(right, right);
@@ -679,9 +715,9 @@ const Gear = {
       if (it) basisMatrix(it.model, pos, right, up, toCam, S, S, S);
       // the screen: dark glass in the well, clipped to a circle
       if (this.pipAsset) {
-        at(0, -0.002, 0.0148, _gear.c);   // 2 mm proud of the well floor, so the two never fight
+        at(0, -0.002, 0.0168, _gear.c);   // 2 mm proud of the well floor, so the two never fight
         V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.08 * S, 0.08 * S, 1);
+        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, 0.092 * S, 0.092 * S, 1);
         const q = AssetQueue.push(this.pipAsset, this.m, false);
         if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
       }

@@ -124,7 +124,7 @@ const Cast = {
     MO.active = Game.stage === 0 || yard; MO.said = false; MO.t = 0; MO.stage = Game.stage;
     // the Intake's screen is dark when you arrive: it flicks on once you walk in off the lift
     MO.on = yard; MO.onT = yard ? 1 : 0;
-    MO.x = 0; MO.y = yard ? 1.36 : 3.42; MO.z = yard ? -145.62 : 0.45; MO.sector = yard ? 6 : 0; MO.sc = yard ? 0.42 : 1; MO.computer = yard;
+    MO.x = 0; MO.y = yard ? 1.36 : 2.92; MO.z = yard ? -145.62 : 0.85; MO.sector = yard ? 6 : 0; MO.sc = yard ? 0.42 : 0.78; MO.computer = yard;
   },
 
   update(dt) {
@@ -259,14 +259,15 @@ const Cast = {
     const eye = Player.eyePos, sk = this.plushSocket;
     const d = Math.hypot(eye[0] - P.pos[0], eye[2] - P.pos[2]);
     const ds = Level.doorById('DS');
-    if (P.mode === 'FOLLOW') this.followPlayer(dt);
+    // his own mind first (lead the way, look around, fetch, open things); otherwise he follows you
+    if (P.mode === 'FOLLOW' || Buddy.owns(P.mode)) { if (!Buddy.update(dt, P)) this.followPlayer(dt); }
     else P.walk = damp(P.walk, 0, 8, dt);
     P.sector = Level.sectorAt(P.pos[0], P.pos[2]);
     P.phase += dt * (2 + P.walk * 9);
     // he looks at you; while plugging he glances at the socket
     const tx = P.plugState === 1 ? sk[0] : eye[0], tz = P.plugState === 1 ? sk[2] : eye[2];
     const want = clamp(wrapAngle(Math.atan2(-(tx - P.pos[0]), -(tz - P.pos[2])) - P.yaw), -1.3, 1.3);
-    P.headYaw = damp(P.headYaw, d < 16 || P.plugState === 1 ? want : 0, 3, dt);
+    if (P.mode !== 'EXPLORE') P.headYaw = damp(P.headYaw, d < 16 || P.plugState === 1 ? want : 0, 3, dt);
     if (P.mode === 'WAIT' && Game.stage >= 2 && d < 8 && Streaming.visible[P.sector]) {
       P.talked = true; P.wave = 1; P.mode = 'FOLLOW';
       Dialogue.say('THIMBLE', 'There you are! Don\'t wander off like that - this place eats people who wander.');
@@ -915,7 +916,9 @@ const Dialogue = {
   queue: [], current: null, chars: 0, acc: 0, hold: 0, el: null, nameEl: null, textEl: null, shown: '',
   init() { this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText'); },
   // the same line is never queued twice in a row, and the queue is long enough for a whole scene
-  say(speaker, text) {
+  say(speaker, text, force) {
+    // a scripted scene can hold the floor: nothing else is queued while it plays
+    if (this.scriptOnly && !force) return;
     // STARBY does not talk: he feels it, and his screen and his servos show it
     if (speaker === 'PIP') { if (typeof Pip !== 'undefined') Pip.emote(text); return; }
     if (typeof Game !== 'undefined' && !Game.nameKnown) text = nameless(speaker, text);
@@ -927,7 +930,7 @@ const Dialogue = {
   // the new scene's lines follow straight after it
   clear() { this.queue.length = 0; if (this.current) this.current.finishing = true; },
   // hard stop (new game, death, loading a checkpoint, leaving a tape)
-  reset() { this.queue.length = 0; this.current = null; Voices.stop(); this.render(); },
+  reset() { this.queue.length = 0; this.current = null; this.scriptOnly = false; Voices.stop(); this.render(); },
   // skip the line being spoken; a second press soon after skips the rest of the conversation
   skip() {
     const now = performance.now();

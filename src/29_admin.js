@@ -148,7 +148,8 @@ const Admin = {
   // end whatever scripted scene is holding you: the broadcast, the ambush, a lift ride, Harlan taking over a
   // screen, a tape on a TV - and the lines queued up for it
   skipScene(manual) {
-    const any = Game.cutsceneActive() || Game.talkLock || !!Game.tv;
+    const any = Game.cutsceneActive() || Game.talkLock || !!Game.tv || (state === STATE.CINEMATIC_VHS && !!VHS.tape);
+    if (state === STATE.CINEMATIC_VHS && VHS.tape) VHS.finish();
     if (any || manual) {
       Game.skipCutscene();
       if (Game.tv) Game.stopTv();

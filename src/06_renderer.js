@@ -1309,13 +1309,13 @@ function inverseToneMapHex(hex, exposure, out) {
 
 // ---------- render queue: logic pushes draw items, the renderer consumes them ----------
 const RenderQueue = {
-  items: [], count: 0, cap: 1100,
+  items: [], count: 0, cap: 3500,   // (busy rooms plus both GrabPack arms and Starby need well over a thousand)
   init() {
     for (let i = 0; i < this.cap; i++) this.items.push({ mesh: 'box', model: M4.create(), mat: 0, tint: new Float32Array([1, 1, 1, 0]), emis: new Float32Array(3), castShadow: true });
   },
   begin() { this.count = 0; },
   push(mesh, mat, castShadow) {
-    if (this.count >= this.cap) return null;
+    if (this.count >= this.cap) { if (!this.warned) { this.warned = true; console.warn('RenderQueue full: ' + this.cap + ' items - later draws are dropped'); } return null; }
     const it = this.items[this.count++];
     it.mesh = mesh; it.mat = mat; it.castShadow = castShadow !== false;
     it.tint[0] = 1; it.tint[1] = 1; it.tint[2] = 1; it.tint[3] = 0;

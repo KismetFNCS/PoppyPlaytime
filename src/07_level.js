@@ -41,7 +41,10 @@ const Level = {
   resetBreakables() { for (const b of this.breakables) { b.broken = false; b.collider.enabled = true; } },
   // a crawl duct: a low steel tunnel (1.3 m high - crouch to get through). axis 'x' or 'z' = its long direction;
   // open: the side ('n'|'s'|'e'|'w') that has the entrance (the rest is closed)
-  duct(sector, x0, z0, x1, z1, open, openA, openB) {
+  // clad / cladTop: build it INTO the wall - the duct is cased in the room's wall material up to cladTop, so
+  // all you see is a thick section of wall with a framed vent opening at floor level (its grate kicked out
+  // onto the floor) and a dim caged bulb down inside
+  duct(sector, x0, z0, x1, z1, open, openA, openB, clad, cladTop) {
     const H = 1.3, T = 0.1;
     this.solid(sector, x0, H, z0, x1, H + T, z1, MAT.steel, SURFACE.METAL);
     const wall = (side, a0, a1) => {
@@ -56,6 +59,34 @@ const Level = {
       wall(side, lo, openA); wall(side, openB, hi);
     }
     for (let k = 0; k < 6; k++) { const t = (k + 0.5) / 6; this.geom(sector, x0 + (x1 - x0) * t - 0.02, H - 0.04, z0, x0 + (x1 - x0) * t + 0.02, H, z1, MAT.rustIron); }
+    if (clad) {
+      const top = cladTop || H + 1.5, e = 0.03;
+      // the mass of wall over the duct
+      this.solid(sector, x0 - T, H + T, z0 - T, x1 + T, top, z1 + T, clad, SURFACE.CONCRETE);
+      // facings on every side, leaving the entrance open
+      const face = (side, a0, a1, y0, y1) => {
+        if (side === 'w') this.geom(sector, x0 - T - e, y0, a0, x0 - T, y1, a1, clad);
+        if (side === 'e') this.geom(sector, x1 + T, y0, a0, x1 + T + e, y1, a1, clad);
+        if (side === 'n') this.geom(sector, a0, y0, z0 - T - e, a1, y1, z0 - T, clad);
+        if (side === 's') this.geom(sector, a0, y0, z1 + T, a1, y1, z1 + T + e, clad);
+      };
+      for (const side of ['w', 'e', 'n', 's']) {
+        const lo = (side === 'w' || side === 'e' ? z0 : x0) - T, hi = (side === 'w' || side === 'e' ? z1 : x1) + T;
+        if (side !== open) { face(side, lo, hi, 0, top); continue; }
+        face(side, lo, openA, 0, top); face(side, openB, hi, 0, top); face(side, openA, openB, H, top);
+        // the vent frame: two steel posts and a lintel standing proud of the wall, with a row of bolts
+        const o = 0.07, xz = side === 'w' ? x0 - T - o : side === 'e' ? x1 + T : side === 'n' ? z0 - T - o : z1 + T;
+        const post = (a) => side === 'w' || side === 'e' ? this.geom(sector, xz, 0, a - 0.05, xz + o, H + 0.08, a + 0.05, MAT.steel) : this.geom(sector, a - 0.05, 0, xz, a + 0.05, H + 0.08, xz + o, MAT.steel);
+        post(openA); post(openB);
+        if (side === 'w' || side === 'e') this.geom(sector, xz, H, openA - 0.05, xz + o, H + 0.1, openB + 0.05, MAT.steel); else this.geom(sector, openA - 0.05, H, xz, openB + 0.05, H + 0.1, xz + o, MAT.steel);
+        // its grate, knocked out and lying on the floor in front of the hole
+        const mid = (openA + openB) / 2, out = side === 'w' || side === 'n' ? -1 : 1;
+        if (side === 'w' || side === 'e') this.geom(sector, xz + out * 0.5 - 0.45, 0.01, mid - 0.45, xz + out * 0.5 + 0.45, 0.045, mid + 0.45, MAT.grating);
+        else this.geom(sector, mid - 0.45, 0.01, xz + out * 0.5 - 0.45, mid + 0.45, 0.045, xz + out * 0.5 + 0.45, MAT.grating);
+      }
+      // a caged bulb down inside, so you can see the way in
+      this.light(sector, (x0 + x1) / 2, H - 0.15, (z0 + z1) / 2, LIGHTING.fillColor, 0.9, 2.6, 1, 'bulb', 0.2);
+    }
     this.ducts.push({ sector, x0, z0, x1, z1 });
   },
   // a barred cage over a pickup (drawn until its lock receptacle is powered)

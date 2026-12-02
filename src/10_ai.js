@@ -127,6 +127,18 @@ const Monster = {
     this.setState(MSTATE.EMERGE);
   },
 
+  // Scripted chase straight from where he stands (walking in through a door, or after a scene) - no vent drop
+  startChaseFrom(pos) {
+    const keep = V3.create(pos[0], 0, pos[2]);
+    this.reset();
+    this.active = true; this.scripted = true; this.inVent = false; this.visible = true;
+    V3.copy(this.pos, keep);
+    this.sector = Level.sectorAt(keep[0], keep[2]);
+    this.yaw = Math.atan2(-(Player.body.pos[0] - keep[0]), -(Player.body.pos[2] - keep[2]));
+    V3.copy(this.lastSeen, Player.body.pos); this.lastSeenTime = this.time; this.seesPlayer = true;
+    this.snapLegs();
+    this.setState(MSTATE.LINE_OF_SIGHT_CHASE);
+  },
   // (the Spoolwright no longer appears in the menu backdrop: he is revealed later in the chapter)
   setMenuPose() {
     this.reset();

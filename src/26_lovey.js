@@ -13,9 +13,9 @@ const LOVEY_TINT = [1.15, 1.0, 1.12];   // a touch of light on her own magenta f
 const LOVEY_MEET = [
   ['MARIGOLD', 'She is alive... she is ALIVE! Lovey! Lovey, it is us. It is only us. You are safe now.'],
   ['THIMBLE', 'Easy, big girl... easy. Look at you - shaking like a loose bolt. Did it find you down here?'],
-  ['MARIGOLD', 'Her arm is still gone, and she has been hiding in the dark all this time. Let me up, Lovey. Like before.'],
+  ['MARIGOLD', 'Her arm... it is still spilling stuffing. It has only been a few hours since he did that to her. Let me up, Lovey. Like before.'],
   ['THIMBLE', 'There she goes. She\'s with us now, Bud - and anything that wants us goes through her first.'],
-  ['MARIGOLD', 'We will find Hugsley too, Lovey. I promise. Whatever that thing did to you both.']
+  ['MARIGOLD', 'We all saw what Oliver did to you, Lovey. And to Hugsley. We will find him. I promise.']
 ];
 // where she is hiding when you reach the fabrication line: curled up in the far west corner behind the crates
 const LOVEY_HIDE = [-13.1, -196.6];
@@ -43,7 +43,7 @@ const Lovey = {
   meet() {
     this.reset();
     if (this.found) return;
-    Dialogue.say('MARIGOLD', 'Lovey came down to this line looking for Hugsley, the night the lights went out. She never came back up. She has to be here somewhere.');
+    Dialogue.say('MARIGOLD', 'This is the line where it happened. A few hours ago. Lovey crawled away down here after he stabbed her - she has to be here somewhere.');
   },
   // you find her, curled up and trembling
   discover() {

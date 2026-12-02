@@ -249,7 +249,8 @@ const GrabPack = {
     // an empty fuse box: nothing works until you have found the fuse
     if (r.needKey && !Gear.hasKey(r.needKey)) {
       r.denyFlash = 1; sfx('deny', r.pos);
-      this.showHint('FUSE BOX EMPTY - find a fuse somewhere on this floor');
+      if (Gear.fuseHunt !== r.needKey) { Gear.fuseHunt = r.needKey; Gear.fuseHuntT = 0; }
+      this.showHint('FUSE BOX EMPTY - find the fuse on this floor: listen for its buzz, follow the arrow on Starby\'s screen');
       EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
       return;
     }

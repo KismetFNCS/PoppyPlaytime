@@ -26,8 +26,14 @@
 // his lairs (he is only ever in one): sector, x, z, facing yaw (toward the wall), flee vent x, z
 const CHERUB_LAIRS = [
   [1, -11.2, -4.6, Math.PI / 2, -11.9, -4.6], [1, 11.2, -12.4, -Math.PI / 2, 11.9, -12.4], [1, -11.2, -18.6, Math.PI / 2, -11.9, -18.6],
-  [2, -9.2, -27.6, Math.PI / 2, -9.0, -28.5], [2, 9.2, -36.4, -Math.PI / 2, 9.0, -35.0], [2, -9.2, -45.2, Math.PI / 2, -9.0, -46.5]
+  [2, -9.2, -27.6, Math.PI / 2, -9.0, -28.5], [2, 9.2, -36.4, -Math.PI / 2, 9.0, -35.0], [2, -9.2, -45.2, Math.PI / 2, -9.0, -46.5],
+  // further down he follows you: the fabrication line (where he reveals himself) and the catacombs
+  [7, -12.9, -197.6, Math.PI / 2, -13.9, -197.6], [8, 12.9, -236.0, -Math.PI / 2, 13.9, -236.0], [8, -12.9, -246.5, Math.PI / 2, -13.9, -246.5]
 ];
+// THE REVEAL (the fabrication line): you walk in, the lights stutter, his watch starts ticking somewhere, and
+// the view is drawn to him crawling out across the floor; he stops, his head snaps round to you, he roars and
+// drags himself into the vent on the west wall
+const CHERUB_REVEAL = { sector: 7, from: [-4.5, -199.2], to: [-12.9, -197.6], trigger: -181.5 };
 // Chuckles' own voice: deep, slow and raspy; mostly quiet, a (roaring ...) line is LOUD
 const CHERUB_LINES = {
   sleep: [
@@ -81,6 +87,8 @@ const Enemies = {
 
   reset() {
     for (const c of this.cherubs) { this.placeCherub(c, 0); c.dead = false; c.deadT = 0; }
+    // the fabrication line reveal plays once; past it (a checkpoint further on) it is already done
+    this.reveal = { t: -1, done: Game.stage >= 7 && Game.stage <= 10, look: V3.create() };
     const S = this.seraph;
     S.state = 'DORMANT'; S.timer = 0; S.wp = 0; S.active = false; S.litT = 0; S.lostT = 0; S.lineT = 0; S.cool = 0; S.stun = 0; S.wing = 0; S.eyeGlow = 0.3; S.spoke = false;
     V3.set(S.pos, SERAPH_PATH[0][0], SERAPH_PROWL_Y, SERAPH_PATH[0][1]); S.yaw = 0;
@@ -141,9 +149,59 @@ const Enemies = {
     sfx('seraphShriek', S.pos);
   },
 
+  // Chuckles shows himself properly, once, in the fabrication line
+  updateReveal(dt, c) {
+    const R = this.reveal || (this.reveal = { t: -1, done: false, look: V3.create() }), b = Player.body.pos;
+    if (R.done) return false;
+    if (R.t < 0) {
+      if (Game.stage < 6 || Streaming.current !== CHERUB_REVEAL.sector || b[2] > CHERUB_REVEAL.trigger || !Game.isGameplay() || Game.chaseActive) return false;
+      R.t = 0; c.dead = false; c.sector = CHERUB_REVEAL.sector;
+      V3.set(c.pos, CHERUB_REVEAL.from[0], 0, CHERUB_REVEAL.from[1]); V3.set(c.flee, CHERUB_REVEAL.to[0], 0, CHERUB_REVEAL.to[1]);
+      c.yaw = -Math.PI / 2; c.state = 'REVEAL'; c.head = 0; c.split = 0;
+      Dialogue.clear(); Lights.flicker && Lights.flicker(1.2);
+      sfx('watchTick', V3.set(this.tmp, c.pos[0], 1, c.pos[2]), true); Player.addTrauma(0.2);
+      Player.lockTarget = R.look; Player.lockAmt = 0;
+      Dialogue.say('THIMBLE', '(whispering) Bud. Bud. Don\'t move. ...Over by the belts.');
+    }
+    R.t += dt;
+    V3.set(R.look, c.pos[0], 0.7, c.pos[2]);
+    Player.lockAmt = R.t < 5.6 ? Math.min(0.12, Player.lockAmt + dt * 0.08) : Math.max(0, Player.lockAmt - dt * 0.3);
+    c.gears += dt * 3;
+    c.tickT -= dt; if (c.tickT <= 0) { c.tickT = R.t > 2.6 ? 0.22 : 0.5; c.tock = !c.tock; V3.set(this.tmp, c.pos[0], 1.0, c.pos[2]); sfx('watchTick', this.tmp, c.tock); }
+    if (R.t < 2.4) {
+      // he drags himself slowly across the floor, not looking at you, humming his backwards lullaby
+      const fx = c.flee[0] - c.pos[0], fz = c.flee[2] - c.pos[2], fd = Math.hypot(fx, fz);
+      c.pos[0] += fx / fd * 0.9 * dt; c.pos[2] += fz / fd * 0.9 * dt; c.yaw = Math.atan2(-fx, -fz);
+      if (R.t - dt <= 0.6 && R.t > 0.6) { sfx('musicBox', V3.set(this.tmp, c.pos[0], 0.6, c.pos[2])); Dialogue.say('CHERUB', '(low, raspy, to nobody) ...tick... tock... somebody new on the line today...'); }
+    } else if (R.t < 4.4) {
+      // he stops; the head SNAPS round to face you, the face splits, he roars
+      if (c.state === 'REVEAL' && R.t - dt < 2.4) {
+        c.head = wrapAngle(Math.atan2(-(b[0] - c.pos[0]), -(b[2] - c.pos[2])) - c.yaw);
+        V3.set(this.tmp, c.pos[0], 0.6, c.pos[2]); sfx('headSnap', this.tmp); sfx('cherubSiren', this.tmp);
+        Dialogue.say('CHERUB', '(roaring, the voice tearing) THERE you are! You\'re LATE! You\'re ALWAYS LATE!');
+        Player.addTrauma(0.5); Pip.react('scared', 3);
+      }
+      c.split = damp(c.split, 1, 10, dt);
+      c.head = wrapAngle(Math.atan2(-(b[0] - c.pos[0]), -(b[2] - c.pos[2])) - c.yaw);
+    } else {
+      // and he is gone: flat on his belly, dragging himself into the vent at speed
+      if (R.t - dt < 4.4) { sfx('cherubFlee', V3.set(this.tmp, c.pos[0], 0.3, c.pos[2])); Dialogue.say('CHERUB', '(fading into the wall, a deep rattling laugh) ...I\'ll see you on every floor. Every... single... floor.'); }
+      const fx = c.flee[0] - c.pos[0], fz = c.flee[2] - c.pos[2], fd = Math.hypot(fx, fz);
+      c.split = damp(c.split, 0, 4, dt); c.head = Math.sin(R.t * 21) * 0.6;
+      if (fd > 0.3) { const st = Math.min(fd, 5.5 * dt); c.pos[0] += fx / fd * st; c.pos[2] += fz / fd * st; c.yaw = Math.atan2(-fx, -fz); }
+      else {
+        R.done = true; Player.lockTarget = null; Player.lockAmt = 0;
+        c.state = 'GONE'; c.timer = 0; c.lair = 6;
+        Dialogue.say('THIMBLE', 'That was Chuckles. He came down with us. ...He follows the ticking. Or the ticking follows him. I never worked out which.');
+        if (typeof Banter !== 'undefined' && Banter.note) Banter.note('cherubSeen');
+      }
+    }
+    return true;
+  },
   update(dt) {
     if (this.disabled || !this.cherubs.length) return;
     const b = Player.body.pos, eye = Player.eyePos;
+    if (this.updateReveal(dt, this.cherubs[0])) { this.updateSeraph(dt, b, eye); return; }
     for (const c of this.cherubs) {
       if (c.dead) {
         // smashed: he drags his pieces off and pulls himself back together, then turns up somewhere else
