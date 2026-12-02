@@ -30,7 +30,7 @@ const HAND_TYPES = [
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
   { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'drinks in an element for 20 s: a live node gives ELECTRIC (fire it into a charge socket), a burner gives FIRE (burns gel and wooden boards), a coolant tank gives ICE (freezes steam vents and gel); fire or ice also stun monsters' },
   { id: 'BELLOWS', mat: MAT.paintMetal, tint: [0.22, 0.58, 0.26], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
-  { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
+  { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)
   //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps (Salvage Yards)

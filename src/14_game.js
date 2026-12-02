@@ -1282,8 +1282,11 @@ const Game = {
         continue;
       }
       const g = 0.12 + 0.12 * Math.sin(t * 3);
-      const it = Sculpt.ready('vhs_tape') ? R.trs('vhs_tape', MAT.rubber, tx, ty, tz, tyaw, 0, 0, 1, 1, 1) : R.trs('box', MAT.rubber, tx, ty + 0.0125, tz, tyaw, 0, 0, 0.19, 0.025, 0.105);
-      if (it) { it.emis[0] = g; it.emis[1] = g * 0.7; it.emis[2] = g * 0.2; }
+      // the shell in its owner's colour (Harlan's black with grey accents)
+      const TP = TAPES[tp.tapeId], sc = TapeFaces.shell(TP);
+      const it = Sculpt.ready('vhs_tape') ? R.trs('vhs_tape', MAT.plastic, tx, ty, tz, tyaw, 0, 0, 1, 1, 1) : R.trs('box', MAT.plastic, tx, ty + 0.0125, tz, tyaw, 0, 0, 0.19, 0.025, 0.105);
+      if (it) { it.tint[0] = sc[0]; it.tint[1] = sc[1]; it.tint[2] = sc[2]; it.emis[0] = g; it.emis[1] = g * 0.7; it.emis[2] = g * 0.2; }
+      if (TP && TP.owner === 'harlan') for (const o of [-0.08, 0.08]) { const a = R.trs('box', MAT.plastic, tx + Math.cos(tyaw) * o, ty + 0.0125, tz - Math.sin(tyaw) * o, tyaw, 0, 0, 0.018, 0.027, 0.107); if (a) { a.tint[0] = a.tint[1] = 0.55; a.tint[2] = 0.58; } }
     }
   },
 

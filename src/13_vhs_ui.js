@@ -134,6 +134,31 @@ TAPES.push({
   ]
 });
 
+// whose tape it is: the colour of its shell (in the world and on the inventory list), and whose faces a tape
+// gives away once you have watched it to the end. Everyone's face on a tape is covered by a black square until
+// you know who they are; yours (Rich's - the training host) never shows.
+//   company tapes: plain black; Rich's own: purple (or orange - switch it in the VHS tab); Dr. Varga's: green;
+//   the founders' family films: gold; Harlan's: black with grey accents; R&D subject files: a lighter black
+const TAPE_SHELL = { company: [0.07, 0.07, 0.08], rich: [0.42, 0.16, 0.62], richAlt: [1.0, 0.42, 0.08], varga: [0.14, 0.48, 0.2], founders: [0.95, 0.74, 0.14], harlan: [0.06, 0.06, 0.07], rnd: [0.2, 0.2, 0.22] };
+for (const tp of TAPES) {
+  const L = tp.label || '';
+  tp.owner = /VARGA|WORKSHOP/.test(L) ? 'varga' : /FAMILY/.test(L) ? 'founders' : /FINAL TRANSMISSION/.test(L) ? 'harlan' : /SUBJECT FILE/.test(L) ? 'rnd' : /TRAINING/.test(L) ? 'rich' : 'company';
+  tp.reveals = tp.owner === 'varga' ? ['varga'] : tp.owner === 'founders' ? ['augustus', 'nora', 'child'] : tp.owner === 'harlan' ? ['harlan', 'child2'] : [];
+}
+const TapeFaces = {
+  set: null,
+  load() { if (!this.set) { let a = []; try { a = JSON.parse(localStorage.getItem('mw6.tapeFaces') || '[]'); } catch (e) { a = []; } this.set = new Set(a); } return this.set; },
+  // a person whose face can show: anyone not in the cast list (monsters, hands) always; Rich never
+  revealed(who) {
+    if (!PORTRAIT_PEOPLE[who]) return true;
+    if (who === 'host' || who === 'rich') return false;
+    return this.load().has(who);
+  },
+  reveal(list) { const S = this.load(); let n = 0; for (const w of list) if (!S.has(w)) { S.add(w); n++; } if (n) { try { localStorage.setItem('mw6.tapeFaces', JSON.stringify([...S])); } catch (e) { /* private mode */ } } },
+  richOrange() { try { return localStorage.getItem('mw6.richTape') === 'orange'; } catch (e) { return false; } },
+  toggleRich() { try { localStorage.setItem('mw6.richTape', this.richOrange() ? 'purple' : 'orange'); } catch (e) { /* private mode */ } },
+  shell(tp) { const o = tp && tp.owner || 'company'; return o === 'rich' ? (this.richOrange() ? TAPE_SHELL.richAlt : TAPE_SHELL.rich) : TAPE_SHELL[o] || TAPE_SHELL.company; }
+};
 // showcase footage on a tape: one of the hands, an item, or a creature, filmed on the R&D bench
 const SHOW_HANDS = {
   ROSE: [214, 120, 132], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
@@ -273,7 +298,7 @@ const MISSING_KIDS = [
   ['child4', 'OLIVER PIKE', 10, 'THE FREIGHT YARD'], ['child5', 'SAMUEL ODUYA', 6, 'THE INFIRMARY'], ['child6', 'IVY CALLOWAY', 8, 'GAME STATION 3'],
   ['child7', 'HENRY VOSS', 11, 'THE CHAPEL'], ['child8', 'NELL BRANNIGAN', 9, 'THE TOYBOX']
 ];
-function drawPortrait(c, x, y, w, h, who, t, talking) {
+function drawPortrait(c, x, y, w, h, who, t, talking, hideFace) {
   const P = PORTRAIT_PEOPLE[who];
   c.save();
   c.beginPath(); c.rect(x, y, w, h); c.clip();
@@ -346,6 +371,8 @@ function drawPortrait(c, x, y, w, h, who, t, talking) {
     if (P.age > 0.5) { c.strokeStyle = shade(0.65, 0.6); c.lineWidth = 1.5; c.beginPath(); c.moveTo(cx - hs * 0.32, cy + hs * 0.35); c.quadraticCurveTo(cx - hs * 0.36, cy + hs * 0.55, cx - hs * 0.3, cy + hs * 0.66); c.moveTo(cx + hs * 0.32, cy + hs * 0.35); c.quadraticCurveTo(cx + hs * 0.36, cy + hs * 0.55, cx + hs * 0.3, cy + hs * 0.66); c.stroke(); }
     // blush on the children
     if (kid) { c.fillStyle = 'rgba(220,100,100,0.25)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(cx + sx * hs * 0.45, cy + hs * 0.25, hs * 0.16, 0, Math.PI * 2); c.fill(); } }
+    // not known yet: the face is blacked out with a square
+    if (hideFace) { c.fillStyle = 'rgb(0,0,0)'; c.fillRect(cx - hs * 1.12, cy - hs * 1.18, hs * 2.24, hs * 2.2); }
   }
   // old film: sepia wash, grain and a vignette
   c.fillStyle = 'rgba(120,90,50,0.18)'; c.fillRect(x, y, w, h);
@@ -378,6 +405,7 @@ const VHS = {
     if (this.line >= this.tape.lines.length) this.finish();
   },
   finish() {
+    if (this.tape && this.tape.reveals) TapeFaces.reveal(this.tape.reveals);
     const cb = this.done;
     this.tape = null; this.done = null;
     if (cb) cb();
@@ -433,7 +461,7 @@ const VHS = {
     // presenter
     const talking = this.chars < tp.lines[this.line].length;
     if (tp.presenter === 'mascot') this.drawMascot(c, 470, 170, t, talking);
-    else if (tp.presenter === 'portrait') { const who = tp.people[Math.min(this.line, tp.people.length - 1)]; drawPortrait(c, 360, 50, 250, 190, who, t, talking); }
+    else if (tp.presenter === 'portrait') { const who = tp.people[Math.min(this.line, tp.people.length - 1)]; drawPortrait(c, 360, 50, 250, 190, who, t, talking, !TapeFaces.revealed(who)); }
     else this.drawWave(c, 360, 90, 250, 140, t, talking);
     // subtitle box with chroma-fringed text
     c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(24, 250, W - 48, 86);
