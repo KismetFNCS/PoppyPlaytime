@@ -335,6 +335,8 @@ const _dc = V3.create();
 const Steam = {
   update(dt, time) {
     for (const s of Level.steam) {
+      // frozen by the ICE CONDUIT: capped in ice, no jet, until it thaws
+      if (s.frozenT > 0) { s.frozenT -= dt; s.burst = damp(s.burst, 0, 12, dt); continue; }
       const t = ((time + s.phase) % s.period + s.period) % s.period;
       const on = s.active && t < s.period * s.duty;
       s.burst = damp(s.burst, on ? 1 : 0, 10, dt);

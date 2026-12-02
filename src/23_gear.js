@@ -19,7 +19,7 @@ const HAND_TYPES = [
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
-  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.3, 0.31, 0.33], glow: null, stun: 3.2, cool: 0.9, desc: 'hold fire to build pressure (green, yellow, red) and let go: smashes closed vents, glass and cracked panels, shoves things and enemies back' },
+  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.48, 0.47, 0.46], glow: null, stun: 3.2, cool: 0.9, desc: 'hold fire to build pressure (green, yellow, red) and let go: smashes closed vents, glass and cracked panels, shoves things and enemies back' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -28,7 +28,7 @@ const HAND_TYPES = [
   //   BELLOWS   pneumatic air-blast hand: shatters cracked panels and blows enemies back (catacomb alcove)
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
-  { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.45, 0.09, 0.1], glow: null, stun: 1.0, cool: 0.5, desc: 'stores current: touch a live node, then fire it into a charge socket (20 s)' },
+  { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'drinks in an element for 20 s: a live node gives ELECTRIC (fire it into a charge socket), a burner gives FIRE (burns gel and wooden boards), a coolant tank gives ICE (freezes steam vents and gel); fire or ice also stun monsters' },
   { id: 'BELLOWS', mat: MAT.paintMetal, tint: [0.22, 0.58, 0.26], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Epxirtype and chains it to the floor for 4.5 s' },
   // Act III hands (our own designs):
@@ -36,8 +36,8 @@ const HAND_TYPES = [
   //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps (Salvage Yards)
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
   //           and stuns lurkers (Sunken Toybox)
-  { id: 'SPRING', mat: MAT.paintMetal, tint: [0.72, 0.13, 0.12], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
-  { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.26, 0.3, 0.38], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
+  { id: 'SPRING', mat: MAT.paintMetal, tint: [0.36, 0.16, 0.5], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
+  { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.82, 0.82, 0.85], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
   { id: 'FLARE', mat: MAT.paintMetal, tint: [0.92, 0.36, 0.16], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
@@ -130,6 +130,10 @@ const Gear = {
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
     if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 1.2, true);
+    // the CONDUIT's little screen: a canvas redrawn whenever the element it holds changes
+    this.conduitCanvas = document.createElement('canvas'); this.conduitCanvas.width = 128; this.conduitCanvas.height = 116;
+    this._cscreen = undefined; this.drawConduitScreen(null, true);
+    this.conduitAsset = this.canvasQuad(this.conduitCanvas, 'conduit-screen', 0.75, true);
     // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
     // in red and in blue, each idle (bar part lit) and accepted (bar full)
     this.scanAssets = {};
@@ -140,7 +144,7 @@ const Gear = {
   },
   reset() {
     this.starters();
-    this.cur = 0; this.swapT = 0; this.wheelOpen = false; this.holdT = 0; this.charge = 0; this.fuseHunt = null; this.fuseHuntT = 0;
+    this.cur = 0; this.swapT = 0; this.wheelOpen = false; this.holdT = 0; this.charge = 0; this.element = null; this.fuseHunt = null; this.fuseHuntT = 0;
     for (const p of this.pickups) p.carried = false;
     this.hasMask = false; this.maskOn = false; this.maskT = 0; this.gasT = 0; this.gasHinted = false;
     this.blacklight = false; this.secretsFound.fill(0); this.handsLost = false;
@@ -265,7 +269,7 @@ const Gear = {
     if (J.has('KeyB')) { this.blacklight = !this.blacklight; sfx('uiClick'); GrabPack.showHint(this.blacklight ? 'STARBY: BLACKLIGHT ON - hidden ink glows in the beam' : 'STARBY: FLASHLIGHT'); }
     this.maskT = damp(this.maskT, this.maskOn ? 1 : 0, this.maskOn ? 4 : 8, dt);
     this.maskShowT = Math.max(0, (this.maskShowT || 0) - dt);
-    if (this.charge > 0) { this.charge -= dt; if (this.charge <= 0) { this.charge = 0; GrabPack.showHint('CONDUIT: the stored charge has drained away'); } }
+    if (this.charge > 0) { this.charge -= dt; if (this.charge <= 0) { this.charge = 0; this.element = null; GrabPack.showHint('CONDUIT: the stored ' + 'charge has drained away'); } }
     this.updateGas(dt);
     this.updateSecrets(dt);
     this.updateOverlays(dt);
@@ -537,6 +541,82 @@ const Gear = {
     }
     Enemies.burst(pos);
   },
+  // ---------- the CONDUIT's elements ----------
+  // it drinks in whatever it touches: a live node (SHOCK - the only thing a charge socket takes), a burner (FIRE)
+  // or a coolant tank (ICE), and holds it for 20 seconds
+  element: null, conduitCanvas: null, conduitAsset: null,
+  absorb(el, pos) {
+    this.element = el; this.charge = 20;
+    const c = CONDUIT_COL[el];
+    Lights.pulse(pos, c[0], c[1], c[2], 3.5, 3, 0.45, 0);
+    sfx(el === 'SHOCK' ? 'tether' : el === 'FIRE' ? 'flameBurst' : 'iceBurst', pos);
+    Particles.burst(pos, 16, el === 'ICE' ? 'steam' : 'spark');
+    GrabPack.showHint(el === 'SHOCK' ? 'CONDUIT: ELECTRIC (20 s) - fire it into a CHARGE SOCKET'
+      : el === 'FIRE' ? 'CONDUIT: FIRE (20 s) - fire it at gel or wooden boards to burn them away, or at a monster'
+      : 'CONDUIT: ICE (20 s) - fire it at a steam vent or gel to freeze it solid, or at a monster to freeze it');
+  },
+  // a FIRE or ICE CONDUIT hand landing: it lets the whole charge go at once
+  elementBurst(pos) {
+    const el = this.element; if (!el || el === 'SHOCK' || !(this.charge > 0)) return false;
+    this.charge = 0; this.element = null;
+    const near = (x, z, r) => Math.hypot(x - pos[0], z - pos[2]) < r;
+    let hit = 0;
+    if (el === 'FIRE') {
+      sfx('flameBurst', pos); Particles.burst(pos, 34, 'spark'); Particles.burst(pos, 12, 'steam'); Lights.pulse(pos, 1.0, 0.45, 0.1, 7, 5, 0.7, 0);
+      for (const g of Dressing.gels) if (!g.burnt && near(g.x, g.z, 2.4 + g.r * 0.5)) { g.burnt = true; hit++; }
+      for (const b of Level.breakables) {
+        if (b.broken || b.kind !== 'panel') continue;
+        const dx = Math.max(0, Math.abs(pos[0] - b.c[0]) - b.h[0]), dy = Math.max(0, Math.abs(pos[1] - b.c[1]) - b.h[1]), dz = Math.max(0, Math.abs(pos[2] - b.c[2]) - b.h[2]);
+        if (Math.hypot(dx, dy, dz) < 1.4) { Level.breakPanel(b); hit++; }
+      }
+      if (hit) GrabPack.showHint('IT GOES UP IN FLAMES');
+    } else {
+      sfx('iceBurst', pos); Particles.burst(pos, 26, 'steam'); Particles.burst(pos, 14, 'spark'); Lights.pulse(pos, 0.45, 0.85, 1.0, 6, 5, 0.7, 0);
+      for (const v of Level.steam) if (near(v.pos[0], v.pos[2], 3.2)) { v.frozenT = 15; hit++; }
+      for (const g of Dressing.gels) if (!g.burnt && near(g.x, g.z, 2.4 + g.r * 0.5)) { g.frozenT = 30; hit++; }
+      if (hit) GrabPack.showHint('FROZEN SOLID - for now');
+    }
+    if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 3.6) { Monster.stunTimer = Math.max(Monster.stunTimer, el === 'ICE' ? 3.2 : 2.2); Monster.flinchAmt = 1; }
+    Enemies.burst(pos);
+    return true;
+  },
+  // the screen: a rounded panel in the element's colour with its sign and a little face; plain grey with a
+  // flat face when empty
+  // Source: [ASSUMED] screen colours: bezel #3a3d40; empty panel #c3c8c4 with a face disc #d8dcd8 and grey ink
+  // #6b706d; electric #5ccf55, fire #e2552a, ice #5cc6e2, each with a cream sign #fff7e8 and a darker face of
+  // its own (electric #2f6b2a, fire #7a2a10, ice #2a6a80)
+  drawConduitScreen(el, force) {
+    const key = el || 'NONE';
+    if (!force && key === this._cscreen) return;
+    this._cscreen = key;
+    const cv = this.conduitCanvas, c = cv.getContext('2d'), W = cv.width, H = cv.height;
+    c.clearRect(0, 0, W, H);
+    const bg = { NONE: '#c3c8c4', SHOCK: '#5ccf55', FIRE: '#e2552a', ICE: '#5cc6e2' }[key];
+    c.fillStyle = '#3a3d40'; c.beginPath(); c.roundRect(2, 2, W - 4, H - 4, 18); c.fill();
+    c.fillStyle = bg; c.beginPath(); c.roundRect(10, 10, W - 20, H - 20, 12); c.fill();
+    const ink = key === 'NONE' ? '#6b706d' : '#fff7e8';
+    c.fillStyle = ink; c.strokeStyle = key === 'NONE' ? '#6b706d' : '#7a2a10'; c.lineWidth = 4; c.lineCap = 'round';
+    const cx = W / 2, cy = H / 2 + 2;
+    if (key === 'NONE') {
+      c.beginPath(); c.arc(cx, cy, 30, 0, Math.PI * 2); c.fillStyle = '#d8dcd8'; c.fill();
+      c.fillStyle = ink; c.fillRect(cx - 14, cy - 8, 6, 6); c.fillRect(cx + 8, cy - 8, 6, 6); c.fillRect(cx - 10, cy + 10, 20, 4);
+    } else {
+      c.beginPath();
+      if (key === 'FIRE') { c.moveTo(cx, cy - 38); c.bezierCurveTo(cx + 30, cy - 10, cx + 30, cy + 30, cx, cy + 32); c.bezierCurveTo(cx - 30, cy + 30, cx - 30, cy - 4, cx - 10, cy - 18); c.quadraticCurveTo(cx - 6, cy - 4, cx, cy - 38); }
+      else if (key === 'SHOCK') { c.moveTo(cx + 6, cy - 38); c.lineTo(cx - 20, cy + 4); c.lineTo(cx - 2, cy + 4); c.lineTo(cx - 8, cy + 36); c.lineTo(cx + 22, cy - 8); c.lineTo(cx + 4, cy - 8); c.closePath(); }
+      if (key !== 'ICE') c.fill();
+      else { c.strokeStyle = ink; c.lineWidth = 6; for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; c.moveTo(cx - Math.cos(a) * 34, cy - Math.sin(a) * 34); c.lineTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34); } c.stroke(); c.beginPath(); c.arc(cx, cy, 16, 0, Math.PI * 2); c.fillStyle = ink; c.fill(); }
+      // a little smile
+      const ec = key === 'ICE' ? '#2a6a80' : key === 'SHOCK' ? '#2f6b2a' : '#7a2a10';
+      c.fillStyle = ec; c.fillRect(cx - 9, cy + 2, 4, 6); c.fillRect(cx + 5, cy + 2, 4, 6);
+      c.strokeStyle = ec; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy + 10, 7, 0.2, Math.PI - 0.2); c.stroke();
+    }
+    if (this.conduitAsset) {
+      const gl = Renderer.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.conduitAsset.materials[0].tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    }
+  },
   // the Lantern hand's blinding burst (also fired when it hits a wall)
   lanternBurst(pos) {
     Lights.pulse(pos, 0.75, 0.55, 1.0, 9, 9, 0.7, 0);
@@ -733,28 +813,33 @@ const Gear = {
     const up = V3.cross(_gear.u, toCam, right);
     const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; } return it; };
     const at = (x, y, z, o) => { V3.copy(o, pos); V3.addScaled(o, o, right, x * S); V3.addScaled(o, o, up, y * S); V3.addScaled(o, o, toCam, z * S); return o; };
-    // (back to the original build: the old thick round body, just star-shaped, with his antenna, two buttons and
-    // speaker grille)
-    // STARBY's yellow casing: a thick round body with five rounded star points (flattened cones, a soft bulb at
-    // each tip) - the same build as the old round casing, just star-shaped
-    // a bold five-pointed star: a small thick centre with five big wide points (flattened cones that overlap
-    // at their bases so the outline reads as a star), the tips only slightly rounded
-    V3.addScaled(_gear.a, pos, toCam, -0.016 * S); V3.addScaled(_gear.b, pos, toCam, 0.008 * S);
-    col(R.seg('cyl', MAT.plastic, _gear.a, _gear.b, 0.046 * S, false));
-    for (let k = 0; k < 5; k++) {
-      const a = Math.PI / 2 + k * Math.PI * 2 / 5;
-      V3.scale(_gear.d, up, Math.sin(a)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(a));   // out along the point
-      V3.cross(_gear.c, _gear.d, toCam);                                                          // across the point
-      V3.addScaled(this.tmp, pos, _gear.d, 0.018 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
-      const it = R.push('cone', MAT.plastic, false);
-      if (it) { basisMatrix(it.model, this.tmp, _gear.c, _gear.d, toCam, 0.074 * S, 0.084 * S, 0.017 * S); col(it); }
-      V3.addScaled(this.tmp, pos, _gear.d, 0.093 * S); V3.addScaled(this.tmp, this.tmp, toCam, -0.004 * S);
-      const tip = R.push('sphereLow', MAT.plastic, false);
-      if (tip) { basisMatrix(tip.model, this.tmp, _gear.c, _gear.d, toCam, 0.011 * S, 0.01 * S, 0.009 * S); col(tip); }
-    }
-    // the speaker grille: a little triangle of holes in the lower-left point
+    // STARBY's casing: a thick, soft five-pointed star turned "sideways" - one point straight down and two up
+    // (his face stays level). It is built in two layers: a cream-white back shell a little bigger and set lower,
+    // so its rounded side shows as a pale 3D band along his bottom edges, and the yellow front over it. Each
+    // layer is a thick centre with five wide points (flattened cones overlapping at their bases) and a soft
+    // bulb at each tip.
+    const star = (back, grow, drop, tint) => {
+      const g = grow * S, paint = (it) => { if (it) { it.tint[0] = tint[0]; it.tint[1] = tint[1]; it.tint[2] = tint[2]; } return it; };
+      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, -drop * S);
+      V3.addScaled(_gear.a, _gear.c, toCam, (back - 0.03) * S); V3.addScaled(_gear.b, _gear.c, toCam, (back + 0.01) * S);
+      paint(R.seg('cyl', MAT.plastic, _gear.a, _gear.b, 0.046 * g, false));
+      for (let k = 0; k < 5; k++) {
+        const an = -Math.PI / 2 + k * Math.PI * 2 / 5;
+        V3.scale(_gear.d, up, Math.sin(an)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(an));   // out along the point
+        V3.cross(_gear.u2, _gear.d, toCam);                             // across the point
+        V3.addScaled(this.tmp, _gear.c, _gear.d, 0.018 * g); V3.addScaled(this.tmp, this.tmp, toCam, (back - 0.004) * S);
+        const it = R.push('cone', MAT.plastic, false);
+        if (it) { basisMatrix(it.model, this.tmp, _gear.u2, _gear.d, toCam, 0.074 * g, 0.084 * g, (back ? 0.034 : 0.024) * S); paint(it); }
+        V3.addScaled(this.tmp, _gear.c, _gear.d, 0.093 * g); V3.addScaled(this.tmp, this.tmp, toCam, (back - 0.004) * S);
+        const tip = R.push('sphereLow', MAT.plastic, false);
+        if (tip) { basisMatrix(tip.model, this.tmp, _gear.u2, _gear.d, toCam, 0.011 * g, 0.01 * g, (back ? 0.017 : 0.012) * S); paint(tip); }
+      }
+    };
+    star(-0.017, 1.045, 0.008, [1.0, 0.96, 0.86]);   // the pale back shell
+    star(0, 1, 0, Y);                                 // the yellow front
+    // the speaker grille: a little triangle of holes on the bottom point, just left of its tip
     for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
-      const a = Math.PI / 2 + 2 * Math.PI * 2 / 5, d = (0.058 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
+      const a = Math.PI * 1.42, d = (0.058 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * d); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * d);
       V3.addScaled(_gear.c, _gear.c, up, Math.cos(a) * o); V3.addScaled(_gear.c, _gear.c, right, -Math.sin(a) * o); V3.addScaled(_gear.c, _gear.c, toCam, 0.007 * S);
       R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0028 * S, 0.0028 * S, 0.0028 * S, false);
@@ -780,19 +865,19 @@ const Gear = {
       it = R.seg('cylLow', MAT.plastic, _gear.a, _gear.b, 0.0032 * S, false);
       if (it) { it.tint[0] = 0.86; it.tint[1] = 0.86; it.tint[2] = 0.84; }
     }
-    // two round buttons, teal and rose, on the upper-right point just outside the ring
-    for (const [ang, rad, c] of [[0.66, 0.069, [0.12, 0.78, 0.72]], [0.44, 0.079, [1.0, 0.36, 0.44]]]) {
+    // two round buttons side by side on the upper-right point, rose and teal, just outside the ring
+    for (const [ang, rad, c] of [[1.1, 0.066, [1.0, 0.36, 0.44]], [0.86, 0.07, [0.12, 0.78, 0.72]]]) {
       V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, Math.cos(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, up, Math.sin(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
       it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0062 * S, 0.0062 * S, 0.0045 * S, false);
       if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
     }
-    // his antenna: a thin pale-grey rod up out of the back of his top-right, leaning a little outward, with a
-    // darker grey tip section
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.072 * S); V3.addScaled(_gear.c, _gear.c, right, 0.03 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.01 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.05 * S); V3.addScaled(_gear.d, _gear.d, right, 0.01 * S);
-    it = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0048 * S, false); if (it) { it.tint[0] = 0.84; it.tint[1] = 0.84; it.tint[2] = 0.82; }
-    V3.copy(_gear.a, _gear.d); V3.addScaled(_gear.a, _gear.a, up, 0.02 * S); V3.addScaled(_gear.a, _gear.a, right, 0.004 * S);
-    it = R.seg('cylLow', MAT.plastic, _gear.d, _gear.a, 0.0045 * S, false); if (it) { it.tint[0] = 0.4; it.tint[1] = 0.4; it.tint[2] = 0.42; }
+    // his antenna: a short, fairly thick rod in a paler shade of his body colour, standing up out of the top
+    // between his two upper points and leaning back a little, with a rounded end
+    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.048 * S); V3.addScaled(_gear.c, _gear.c, right, -0.008 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.012 * S);
+    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.05 * S); V3.addScaled(_gear.d, _gear.d, right, -0.004 * S); V3.addScaled(_gear.d, _gear.d, toCam, -0.014 * S);
+    const AC = [0.95, 0.7, 0.36];
+    it = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0068 * S, false); if (it) { it.tint[0] = AC[0]; it.tint[1] = AC[1]; it.tint[2] = AC[2]; }
+    it = R.trs('sphereLow', MAT.plastic, _gear.d[0], _gear.d[1], _gear.d[2], 0, 0, 0, 0.0068 * S, 0.0068 * S, 0.0068 * S, false); if (it) { it.tint[0] = AC[0]; it.tint[1] = AC[1]; it.tint[2] = AC[2]; }
   }
 };
-const _gear = { n: V3.create(), r: V3.create(), u: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create() };
+const _gear = { n: V3.create(), r: V3.create(), u: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), u2: V3.create() };

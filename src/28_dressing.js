@@ -311,7 +311,8 @@ const Dressing = {
     const b = Player.body, sec = Streaming.current;
     if (!b.grounded || Admin.noclip) return;
     for (const g of this.gels) {
-      if (g.sector !== sec) continue;
+      if (g.frozenT > 0) g.frozenT -= dt;
+      if (g.sector !== sec || g.burnt || g.frozenT > 0) continue;
       if (Math.hypot(b.pos[0] - g.x, b.pos[2] - g.z) > g.r * 0.85) continue;
       Player.gelT = 0.45;
       this.gelHurt = (this.gelHurt || 0) - dt;
@@ -458,7 +459,10 @@ const Dressing = {
     }
     for (const g of this.gels) {
       if (!vis[g.sector]) continue;
+      // burnt away by the FIRE CONDUIT: just a black scorch; frozen by the ICE one: a pale crust over it
+      if (g.burnt) { const q = R.trs('sphere', MAT.burnt, g.x, 0, g.z, g.ph, 0, 0, g.r * 1.2, 0.012, g.r, false); if (q) { q.tint[0] = 0.25; q.tint[1] = 0.22; q.tint[2] = 0.2; } continue; }
       Dressing.gelPile(R, g.x, g.z, g.r, g.ph, t);
+      if (g.frozenT > 0) { const q = R.trs('sphere', MAT.porcelain, g.x, 0.02, g.z, g.ph, 0, 0, g.r * 1.42, 0.09, g.r * 1.12, false); if (q) { q.tint[0] = 0.75; q.tint[1] = 0.9; q.tint[2] = 1.1; q.emis[0] = 0.02; q.emis[1] = 0.05; q.emis[2] = 0.08; } }
     }
     for (const d of this.drips) if (vis[d.sector]) Dressing.gelDrip(R, d, t);
     // the cardboard cutouts: the printed front, the brown back a card's thickness behind it, and an easel strut

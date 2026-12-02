@@ -24,7 +24,7 @@ const Level = {
     this.sectors.length = 0; this.doors.length = 0; this.batches.length = 0; this.builders.length = 0; this.portals.length = 0;
     this.pegs.length = 0; this.sources.length = 0; this.receptacles.length = 0; this.levers.length = 0; this.tapes.length = 0;
     this.steam.length = 0; this.vents.length = 0; this.triggers.length = 0; this.lockers.length = 0; this.lightEntities.length = 0; this.fixtures.length = 0;
-    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.pushables.length = 0; this.namedPush = {}; this.cages.length = 0; this.ducts.length = 0; this.screens.length = 0;
+    this.decor.length = 0; this.breakables.length = 0; this.namedPanels = {}; this.pushables.length = 0; this.namedPush = {}; this.elements.length = 0; this.cages.length = 0; this.ducts.length = 0; this.screens.length = 0;
   },
   // things the PRESSURE hand breaks. kind:
   //   'panel' - a cracked board over a gap: a charged (yellow or red) hit smashes it
@@ -64,6 +64,40 @@ const Level = {
   resetBreakables() {
     for (const b of this.breakables) { b.broken = false; b.cracks = 0; b.collider.enabled = true; }
     for (const p of this.pushables) this.placePushable(p, p.home[0], p.home[1]);
+  },
+  // a CONDUIT element source on the wall (its face points along n): 'FIRE' (a burner) or 'ICE' (a coolant tank)
+  elements: [],
+  elementSource(sector, x, y, z, nx, nz, el) {
+    const o = { sector, el, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz) };
+    o.collider = Physics.addBox(x - 0.36 + nx * 0.2, y - 0.45, z - 0.36 + nz * 0.2, x + 0.36 + nx * 0.2, y + 0.45, z + 0.36 + nz * 0.2, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, true, sector);
+    o.collider.kind = 'element'; o.collider.ref = o;
+    this.elements.push(o);
+    return o;
+  },
+  // put a burner or a coolant tank on the wall a little way along from power nodes in the CONDUIT's levels
+  // (alternating), wherever the wall carries on and the floor in front of it is open
+  placeElementSources() {
+    const hit = _lv.hit; let flip = 0;
+    for (const S of [9, 10, 12, 13, 14, 15, 16, 17]) {
+      let placed = 0;
+      for (const q of this.sources) {
+        if (q.sector !== S || placed >= 2 || !q.n) continue;
+        const n = q.n, tx = n[2], tz = -n[0];
+        for (const sg of [1.8, -1.8, 2.6, -2.6]) {
+          const x = q.pos[0] + tx * sg, z = q.pos[2] + tz * sg, y = Math.max(1.0, Math.min(1.5, q.pos[1]));
+          if (this.sectorAt(x + n[0] * 0.8, z + n[2] * 0.8) !== S) continue;
+          // clear path along the wall to it, and a wall right behind it
+          V3.set(_lv.p, q.pos[0] + n[0] * 0.55, y, q.pos[2] + n[2] * 0.55); V3.set(_lv.d, tx * Math.sign(sg), 0, tz * Math.sign(sg));
+          if (Physics.raycast(_lv.p, _lv.d, Math.abs(sg) + 0.45, LAYER.SOLID | LAYER.GRAB_RECEPTACLE, hit)) continue;
+          V3.set(_lv.p, x + n[0] * 0.55, y, z + n[2] * 0.55); V3.set(_lv.d, -n[0], 0, -n[2]);
+          if (!Physics.raycast(_lv.p, _lv.d, 0.8, LAYER.SOLID, hit)) continue;
+          const wx = hit.point[0], wz = hit.point[2];
+          if (this.receptacles.some(r => Math.hypot(r.pos[0] - wx, r.pos[2] - wz) < 1.1) || this.elements.some(e => Math.hypot(e.pos[0] - wx, e.pos[2] - wz) < 1.5)) continue;
+          this.elementSource(S, wx, y, wz, n[0], n[2], flip++ % 2 ? 'ICE' : 'FIRE');
+          placed++; break;
+        }
+      }
+    }
   },
   // a heavy crate stamped with the green hand-scanner mark: too heavy to move by hand, but a charged PRESSURE
   // hit shoves it a few metres along whichever way you hit it (straight along a wall, it never twists)
@@ -655,6 +689,7 @@ const Level = {
 
     this.finishBatches();
     Physics.buildBVH();
+    this.placeElementSources();
     for (const t of this.tapes) this.mountTv(t);
     this.nav = NavGrid.build();
   },

@@ -154,6 +154,7 @@ const GrabPack = {
         if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos);
         if (Boss.active && Boss.tryShock(h)) { h.state = HAND.RETRACTING; return; }
         if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos, Gear.pressureShot); Gear.pressureShot = 0; }
+        if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos);
         if (!Boss.active) Monster.fightBack(h); else { Monster.flinch(h.side); if (h.side === 1 && Gear.cur > 0) Monster.stunTimer = Math.max(Monster.stunTimer, HAND_TYPES[Gear.cur].stun * 0.35); }
         if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos);
         sfx('handHitFlesh', h.pos);
@@ -163,7 +164,7 @@ const GrabPack = {
       }
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
-      if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); h.state = HAND.RETRACTING; return; }
+      if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); h.state = HAND.RETRACTING; return; }
       if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {
         V3.copy(h.pos, this.hit.point);
@@ -198,6 +199,15 @@ const GrabPack = {
     }
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
     if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // a CONDUIT element source: a burner (FIRE) or a coolant tank (ICE); only the CONDUIT can draw from it
+    if (kind === 'element') {
+      if (h.side === 1 && Gear.cur === 4 && h.latchRef) Gear.absorb(h.latchRef.el, h.pos);
+      else { sfx('thump', h.pos); this.showHint('ONLY THE CONDUIT HAND CAN DRAW FROM THIS'); }
+      h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
+      return;
+    }
+    // a FIRE or ICE CONDUIT hand lets its whole charge go wherever it lands
+    if (h.side === 1 && Gear.cur === 4 && kind !== 'source' && Gear.elementBurst(h.pos)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // glass, vent covers and cracked boards; the heavy green-marked crates
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
     const pressureHit = h.side === 1 && HAND_TYPES[Gear.cur].id === 'THUMPER';
@@ -219,8 +229,7 @@ const GrabPack = {
     if (Act3.handImpact(h, kind)) return;
     // CONDUIT: touching a live node stores its charge in the hand instead of running a cable
     if (kind === 'source' && h.side === 1 && Gear.cur === 4) {
-      Gear.charge = 20; sfx('tether', h.pos); Lights.pulse(h.pos, 0.4, 0.8, 1.0, 3, 3, 0.4, 0);
-      this.showHint('CONDUIT CHARGED (20 s) - fire it into a CHARGE SOCKET');
+      Gear.absorb('SHOCK', h.pos);
       h.state = HAND.RETRACTING; h.retractT = 0;
       return;
     }
@@ -274,7 +283,7 @@ const GrabPack = {
       // a charged CONDUIT hand powers it on its own; so does running a live cable to it (latch a node with one
       // hand, then fire the other hand into the socket)
       const tt = this.tetheredHand(), cable = tt && tt !== h;
-      if ((h.side === 1 && Gear.cur === 4 && Gear.charge > 0) || cable) {
+      if ((h.side === 1 && Gear.cur === 4 && Gear.charge > 0 && Gear.element === 'SHOCK') || cable) {
         r.powered = true; if (!cable) Gear.charge = 0; else this.release(tt, false);
         sfx('power', r.pos); Particles.burst(r.pos, 20, 'spark');
         Game.action(r.action);

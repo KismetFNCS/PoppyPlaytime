@@ -894,6 +894,19 @@ const SFX = {
     Audio.noise(t, 0.6, 0.4, 1200, 'bandpass', out, 0.6);
     for (let k = 0; k < 8; k++) Audio.tone(t + k * 0.06, 'square', 120 + (k % 3) * 40, 60, 0.06, 0.12, out);
   },
+  // the FIRE CONDUIT letting go: a whumping roar of flame
+  flameBurst(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.9);
+    Audio.noise(t, 0.7, 0.6, 700, 'lowpass', out); Audio.noise(t, 0.4, 0.25, 2600, 'bandpass', out, 1.5);
+    Audio.tone(t, 'sawtooth', 90, 45, 0.5, 0.18, out);
+  },
+  // the ICE CONDUIT letting go: a cold hiss and a crackle of ice forming
+  iceBurst(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.85);
+    Audio.noise(t, 0.6, 0.35, 6000, 'highpass', out);
+    for (let k = 0; k < 8; k++) Audio.ring(t + 0.05 + k * 0.05 + Math.random() * 0.03, [Audio.vary(2600 + k * 180), Audio.vary(5200)], 0.12, 0.05, out);
+    Audio.tone(t, 'sine', 900, 300, 0.4, 0.06, out);
+  },
   // a pane taking a hit and cracking: a sharp tick and a thin splintering creak
   glassCrack(t, pos) {
     const out = Audio.dest(pos, 'sfx', 3, 0.7);

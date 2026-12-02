@@ -260,9 +260,11 @@ function sculptGlove(mirror, grip, steel) {
     // the two joint lines: where the thumb leaves the ball, and the knuckle below the tip (rings square
     // across the thumb: the angles put the ring's axis along it, allowing for the inverted turn)
     const rrot = [0, -Math.asin(clamp(uz, -1, 1)), Math.atan2(ux, uy)];
-    const ring = (p, R) => n.push({ t: 'tor', c: p, R, r: 0.0021, rot: rrot, op: 's', k: 0.0006, sm: B });
-    ring(j1, 0.0188);
-    ring([a[0] + ux * L1 * 0.4, a[1] + uy * L1 * 0.4, a[2] + uz * L1 * 0.4], 0.0205);
+    // (the ring is sized to the thumb's flatter top and bottom faces, so the groove shows all the way round
+    // on the back of the thumb you look at, not only on its sides)
+    const ring = (p, R) => n.push({ t: 'tor', c: p, R, r: 0.0034, rot: rrot, op: 's', k: 0.0008, sm: B });
+    ring(j1, 0.0158);
+    ring([a[0] + ux * L1 * 0.4, a[1] + uy * L1 * 0.4, a[2] + uz * L1 * 0.4], 0.0172);
   }
   if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
   return SDF.mesh(n, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);

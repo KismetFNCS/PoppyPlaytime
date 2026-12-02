@@ -1009,6 +1009,36 @@ const Game = {
       q = R.trs('sphere', MAT.steel, _g.p0[0], _g.p0[1], _g.p0[2], 0, 0, 0, 0.02, 0.02, 0.02, false); col(q, 1.3);
     }
   },
+  // the CONDUIT's element sources, mounted on the wall beside a power node: a burner (a squat iron firebox with a
+  // glowing grate and a flue) gives it FIRE, a coolant tank (a frosted blue cylinder in steel bands, breathing
+  // cold vapour) gives it ICE
+  drawElementSource(o) {
+    const R = RenderQueue, n = o.n, t = this.time;
+    V3.set(_g.u, 0, 1, 0); V3.cross(_g.r, _g.u, n); V3.normalize(_g.r, _g.r);
+    const at = (x, y, z) => V3.set(_g.p0, o.pos[0] + _g.r[0] * x + n[0] * z, o.pos[1] + y, o.pos[2] + _g.r[2] * x + n[2] * z);
+    const box = (mat, x, y, z, sx, sy, sz, col, emis) => { at(x, y, z); const q = R.push('box', mat, true); if (q) { basisMatrix(q.model, _g.p0, _g.r, _g.u, n, sx, sy, sz); if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } if (emis) { q.emis[0] = emis[0]; q.emis[1] = emis[1]; q.emis[2] = emis[2]; } } return q; };
+    if (o.el === 'FIRE') {
+      const fl = 0.75 + 0.25 * Math.sin(t * 13 + o.pos[0]) * Math.sin(t * 7.3);
+      box(MAT.rustIron, 0, 0, 0.17, 0.62, 0.72, 0.32, [0.55, 0.45, 0.4]);
+      box(MAT.steel, 0, 0.38, 0.17, 0.66, 0.05, 0.36, [0.5, 0.5, 0.52]);
+      box(MAT.steel, 0, -0.38, 0.17, 0.66, 0.05, 0.36, [0.5, 0.5, 0.52]);
+      box(MAT.screen, 0, -0.02, 0.33, 0.4, 0.3, 0.01, [1, 0.5, 0.2], [2.4 * fl, 0.8 * fl, 0.15 * fl]);
+      for (let k = 0; k < 5; k++) box(MAT.rustIron, -0.16 + k * 0.08, -0.02, 0.34, 0.025, 0.32, 0.02, [0.3, 0.26, 0.24]);
+      for (let k = 0; k < 3; k++) box(MAT.rustIron, 0, -0.12 + k * 0.1, 0.341, 0.4, 0.02, 0.02, [0.3, 0.26, 0.24]);
+      at(0.18, 0.4, 0.12); V3.copy(_g.p1, _g.p0); _g.p1[1] += 1.3; R.seg('cyl', MAT.rustIron, _g.p0, _g.p1, 0.07);
+      if (gameRng() < 0.15) { at((gameRng() - 0.5) * 0.3, 0.05, 0.4); Particles.burst(_g.p0, 1, 'spark'); }
+      Lights.pulse(at(0, 0, 0.6), 1.0, 0.45, 0.12, 2.2 * fl, 2.5, 0.05, 0);
+    } else {
+      at(0, 0, 0.2); V3.copy(_g.p1, _g.p0); _g.p0[1] -= 0.42; _g.p1[1] += 0.42;
+      let q = R.seg('cyl', MAT.porcelain, _g.p0, _g.p1, 0.18);
+      if (q) { q.tint[0] = 0.72; q.tint[1] = 0.88; q.tint[2] = 1.05; q.emis[0] = 0.02; q.emis[1] = 0.06; q.emis[2] = 0.1; }
+      for (const y of [-0.36, 0, 0.36]) { at(0, y, 0.2); const b = R.push('torus', MAT.steel, true); if (b) { ringMatrix(b.model, _g.p0, _g.u, 0.185); b.model[4] *= 0.6; b.model[5] *= 0.6; b.model[6] *= 0.6; b.tint[0] = b.tint[1] = b.tint[2] = 0.6; } }
+      box(MAT.steel, 0, 0, 0.02, 0.3, 0.9, 0.04, [0.45, 0.45, 0.48]);
+      at(0, 0.48, 0.2); V3.copy(_g.p1, _g.p0); _g.p1[1] += 0.08; R.seg('cyl', MAT.steel, _g.p0, _g.p1, 0.05);
+      box(MAT.screen, 0, 0.12, 0.385, 0.12, 0.12, 0.01, [0.5, 0.9, 1], [0.2, 0.8, 1.2]);
+      if (gameRng() < 0.08) { at((gameRng() - 0.5) * 0.25, -0.3, 0.38); Particles.burst(_g.p0, 1, 'steam'); }
+    }
+  },
   // a heavy wooden crate with steel corners and the green hand-scanner mark on its sides
   drawCrate(p) {
     const R = RenderQueue, H = p.hgt;
@@ -1048,6 +1078,7 @@ const Game = {
       }
     }
     for (const p of Level.pushables) if (vis[p.sector]) this.drawCrate(p);
+    for (const o of Level.elements) if (vis[o.sector]) this.drawElementSource(o);
     // barred cages over caged pickups: the bars slide up into the ceiling once the lock is powered
     for (const C of Level.cages) {
       if (!vis[C.sector]) continue;
@@ -1426,7 +1457,9 @@ const Game = {
     V3.addScaled(A.s, P, A.d, 0.08); V3.addScaled(A.s, A.s, right, 0.038); V3.addScaled(A.s, A.s, up, 0.012);
     // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
-    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
+    // (tipped back so you look down onto him a little, and turned square to your view - no sideways lean - so
+    // his face always sits level)
+    V3.scale(A.n, up, 0.62); V3.addScaled(A.n, A.n, fwd, -0.78); V3.normalize(A.n, A.n);
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
@@ -1440,8 +1473,8 @@ const Game = {
     this.lampSet = true;
   },
   // per-hand details in glove space (x across the hand, y out of the back of the hand, z toward the fingers)
-  handFittings(id, model, r, u, f, s, lift) {
-    const R = RenderQueue;
+  handFittings(id, model, r, u, f, s, lift, curl) {
+    const R = RenderQueue, open = !(curl > 0.5), FJ = fingerJoints();
     const put = (mesh, mat, lx, ly, lz, sx, sy, sz, col, emis) => {
       V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, model, _g.e);
       const q = R.push(mesh, mat, false);
@@ -1455,30 +1488,72 @@ const Game = {
     };
     // (the back of the padded glove sits at about y 0.04); everything is painted, nothing glows
     const sock = (z, rr, col) => { put('cyl', MAT.rubber, 0, 0.041, z, rr, 0.006, rr, [0.45, 0.45, 0.45]); put('torus', MAT.copper, 0, 0.046, z, rr * 0.8, 0.004, rr * 0.8, col || [1.3, 0.85, 0.45]); put('cyl', MAT.steel, 0, 0.046, z, rr * 0.45, 0.003, rr * 0.45, [0.5, 0.5, 0.52]); };
+    // world-space helpers for parts that follow the fingers: a point / a rod / a ring given in glove space
+    const rs = s * (_g.vs || VM_ONE)[0], W0 = _g.fA || (_g.fA = V3.create()), W1 = _g.fB || (_g.fB = V3.create()), WD = _g.fC || (_g.fC = V3.create());
+    const tint = (q, col, emis) => { if (q) { if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } if (emis) { q.emis[0] = emis[0]; q.emis[1] = emis[1]; q.emis[2] = emis[2]; } q.tint[3] = lift; } return q; };
+    const rod = (mesh, mat, a, b, rad, col, emis) => {
+      V3.set(_g.e, a[0], a[1], a[2]); M4.transformPoint(W0, model, _g.e);
+      V3.set(_g.e, b[0], b[1], b[2]); M4.transformPoint(W1, model, _g.e);
+      return tint(R.seg(mesh, mat, W0, W1, rad * rs, false), col, emis);
+    };
+    const ring = (mat, c, d, rad, thick, col, emis) => {
+      V3.set(_g.e, c[0], c[1], c[2]); M4.transformPoint(W0, model, _g.e);
+      V3.set(_g.e, c[0] + d[0], c[1] + d[1], c[2] + d[2]); M4.transformPoint(W1, model, _g.e);
+      V3.sub(WD, W1, W0); V3.normalize(WD, WD);
+      const q = R.push('torus', mat, false);
+      if (q) { ringMatrix(q.model, W0, WD, rad * rs); q.model[4] *= thick; q.model[5] *= thick; q.model[6] *= thick; }
+      return tint(q, col, emis);
+    };
+    const ball = (mat, c, rad, col, emis) => { V3.set(_g.e, c[0], c[1], c[2]); M4.transformPoint(W0, model, _g.e); return tint(R.trs('sphereLow', mat, W0[0], W0[1], W0[2], 0, 0, 0, rad * rs, rad * rs, rad * rs, false), col, emis); };
+    const along = (F, j, t, up, out) => { const a = F.pts[j], b = F.pts[j + 1]; out = out || []; out[0] = a[0] + (b[0] - a[0]) * t; out[1] = a[1] + (b[1] - a[1]) * t + up; out[2] = a[2] + (b[2] - a[2]) * t; return out; };
+    // every finger (and the thumb) with its three points: knuckle, joints, tip
+    const digits = open ? FJ.fingers.concat([FJ.thumb]) : [];
+    // a dark rubber cap over the end of each finger and the thumb
+    const caps = (col) => { for (const F of digits) { const n = F.pts.length - 1, d = F.dirs[n - 1]; rod('cyl', MAT.rubber, along(F, n - 1, 0.32, 0), F.pts[n], F.w * 0.58, col || [0.16, 0.16, 0.17]); ball(MAT.rubber, [F.pts[n][0] - d[0] * 0.004, F.pts[n][1] - d[1] * 0.004, F.pts[n][2] - d[2] * 0.004], F.w * 0.58, col || [0.16, 0.16, 0.17]); } };
     if (id === 'THUMPER') {
-      // the PRESSURE hand: riveted knuckle plate, and a round pressure gauge on the back - a white face with
-      // green, yellow and red bands set ABOVE its steel housing (no flicker), its needle showing your charge
-      put('box', MAT.steel, 0, 0.044, 0.045, 0.06, 0.008, 0.016, [0.8, 0.8, 0.84]);
-      for (const x of [-0.024, -0.008, 0.008, 0.024]) put('sphereLow', MAT.steel, x, 0.049, 0.045, 0.0035, 0.0035, 0.0035, [1.3, 1.3, 1.3]);
-      put('cyl', MAT.steel, 0, 0.04, 0.006, 0.026, 0.012, 0.026, [0.65, 0.65, 0.68]);
-      put('cyl', MAT.porcelain, 0, 0.0523, 0.006, 0.021, 0.0016, 0.021, [1.25, 1.25, 1.2]);
+      // the PRESSURE hand: worn steel. Black ribbed rubber bellows over the first section of every finger and
+      // the thumb, a round steel knob on each middle joint, the round gauge in the middle of the back (green,
+      // yellow and red bands, its needle showing your charge), a big round steel plate over the wrist port
+      // and a little adjuster knob on each side of the palm
+      for (const F of digits) {
+        const d = F.dirs[0];
+        for (let k = 0; k < 5; k++) ring(MAT.rubber, along(F, 0, 0.18 + k * 0.16, 0), d, F.w * 0.6, 0.55, [0.14, 0.14, 0.15]);
+        if (F !== FJ.thumb) {
+          put('cyl', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.001, F.pts[1][2], 0.011, 0.004, 0.011, [0.8, 0.8, 0.82]);
+          put('torus', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.005, F.pts[1][2], 0.008, 0.003, 0.008, [0.45, 0.45, 0.47]);
+        }
+      }
+      put('cyl', MAT.steel, 0, 0.04, 0.012, 0.027, 0.012, 0.027, [0.62, 0.62, 0.65]);
+      put('torus', MAT.rubber, 0, 0.0522, 0.012, 0.025, 0.006, 0.025, [0.12, 0.12, 0.13]);
+      put('cyl', MAT.porcelain, 0, 0.0523, 0.012, 0.021, 0.0016, 0.021, [1.25, 1.25, 1.2]);
       for (const [a0, c] of [[-1.0, [0.3, 1.1, 0.35]], [0.0, [1.3, 1.1, 0.2]], [0.85, [1.3, 0.2, 0.15]]]) for (let k = 0; k < 3; k++) {
-        const a = a0 + k * 0.28; put('box', MAT.paint, Math.sin(a) * 0.016, 0.0542, 0.006 + Math.cos(a) * 0.016, 0.0055, 0.0006, 0.003, c);
+        const a = a0 + k * 0.28; put('box', MAT.paint, Math.sin(a) * 0.016, 0.0542, 0.012 + Math.cos(a) * 0.016, 0.0055, 0.0006, 0.003, c);
       }
       const a = -1.0 + 2.1 * (Gear.pressureHeld ? Gear.pressure : 0.04 + 0.03 * Math.sin(Game.time * 1.7));
-      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0548, 0.006 + Math.cos(a) * 0.007, 0.0016, 0.0008, 0.014, [0.15, 0.15, 0.15]);
-      sock(-0.042, 0.02);
+      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0548, 0.012 + Math.cos(a) * 0.007, 0.0016, 0.0008, 0.014, [0.15, 0.15, 0.15]);
+      // the wrist plate: a broad steel disc with a raised rim round the port
+      put('cyl', MAT.steel, 0, 0.038, -0.074, 0.036, 0.006, 0.036, [0.66, 0.64, 0.62]);
+      put('torus', MAT.steel, 0, 0.044, -0.074, 0.033, 0.006, 0.033, [0.8, 0.78, 0.76]);
+      put('torus', MAT.steel, 0, 0.045, -0.08, 0.021, 0.008, 0.021, [0.5, 0.5, 0.52]);
+      for (const sx of [-1, 1]) { rod('cyl', MAT.steel, [sx * 0.064, 0.016, -0.04], [sx * 0.08, 0.016, -0.04], 0.011, [0.7, 0.7, 0.72]); rod('cyl', MAT.steel, [sx * 0.08, 0.016, -0.04], [sx * 0.084, 0.016, -0.04], 0.007, [0.45, 0.45, 0.47]); }
     } else if (id === 'MAGNET') {
-      // a horseshoe electromagnet across the back of the hand: a steel yoke, a red NORTH pole and a blue SOUTH
-      // pole wound with copper coils, white + and - pole marks, and a little polarity needle that swings
-      put('box', MAT.steel, 0, 0.044, 0.03, 0.054, 0.008, 0.012, [0.75, 0.75, 0.78]);
-      put('box', MAT.paint, -0.02, 0.046, 0.004, 0.014, 0.01, 0.042, [1.4, 0.15, 0.12]);
-      put('box', MAT.paint, 0.02, 0.046, 0.004, 0.014, 0.01, 0.042, [0.15, 0.3, 1.4]);
-      for (const x of [-0.02, 0.02]) for (const z of [0.014, 0.005, -0.004]) put('box', MAT.copper, x, 0.0465, z, 0.0165, 0.0112, 0.0024, [1.4, 0.9, 0.45]);
-      put('box', MAT.porcelain, -0.02, 0.0518, -0.012, 0.008, 0.0008, 0.0018, [1.4, 1.4, 1.4]); put('box', MAT.porcelain, -0.02, 0.0518, -0.012, 0.0018, 0.0008, 0.008, [1.4, 1.4, 1.4]);
-      put('box', MAT.porcelain, 0.02, 0.0518, -0.012, 0.008, 0.0008, 0.0018, [1.4, 1.4, 1.4]);
-      put('cyl', MAT.porcelain, 0, 0.0445, -0.034, 0.011, 0.0018, 0.011, [1.2, 1.2, 1.15]);
-      const na = Math.sin(Game.time * 2.2) * 0.7; put('box', MAT.rubber, Math.sin(na) * 0.004, 0.0468, -0.034 + Math.cos(na) * 0.004, 0.0014, 0.0008, 0.009, [0.2, 0.2, 0.2]);
+      // the MAGNET: white with a big red-and-blue horseshoe electromagnet across the back - a bolted steel yoke,
+      // a red NORTH pole and a blue SOUTH pole wound with copper coils, white N and S letters, a polarity
+      // needle that swings; red caps on the first two fingers, blue on the last two, a steel knuckle bar
+      put('box', MAT.steel, 0, 0.044, 0.034, 0.058, 0.009, 0.014, [0.7, 0.7, 0.73]);
+      for (const x of [-0.022, 0, 0.022]) put('sphereLow', MAT.steel, x, 0.049, 0.034, 0.003, 0.003, 0.003, [1.3, 1.3, 1.3]);
+      put('box', MAT.paint, -0.02, 0.046, 0.006, 0.016, 0.011, 0.044, [1.4, 0.12, 0.1]);
+      put('box', MAT.paint, 0.02, 0.046, 0.006, 0.016, 0.011, 0.044, [0.12, 0.28, 1.4]);
+      for (const x of [-0.02, 0.02]) for (const z of [0.017, 0.009, 0.001]) put('box', MAT.copper, x, 0.0466, z, 0.0182, 0.0118, 0.0026, [1.4, 0.9, 0.45]);
+      const W = [1.5, 1.5, 1.5];
+      // N on the red pole, S on the blue one (little white strokes)
+      put('box', MAT.porcelain, -0.025, 0.0523, -0.01, 0.0018, 0.0008, 0.011, W); put('box', MAT.porcelain, -0.015, 0.0523, -0.01, 0.0018, 0.0008, 0.011, W);
+      for (let k = 0; k < 4; k++) put('box', MAT.porcelain, -0.0225 + k * 0.0017 * 1.0 + 0.0003, 0.0523, -0.0045 - k * 0.0037, 0.0026, 0.0008, 0.003, W);
+      put('box', MAT.porcelain, 0.02, 0.0523, -0.0045, 0.008, 0.0008, 0.0018, W); put('box', MAT.porcelain, 0.02, 0.0523, -0.01, 0.008, 0.0008, 0.0018, W); put('box', MAT.porcelain, 0.02, 0.0523, -0.0155, 0.008, 0.0008, 0.0018, W);
+      put('box', MAT.porcelain, 0.0164, 0.0523, -0.0072, 0.0018, 0.0008, 0.0055, W); put('box', MAT.porcelain, 0.0236, 0.0523, -0.0128, 0.0018, 0.0008, 0.0055, W);
+      put('cyl', MAT.porcelain, 0, 0.0445, -0.036, 0.011, 0.0018, 0.011, [1.2, 1.2, 1.15]);
+      const na = Math.sin(Game.time * 2.2) * 0.7; put('box', MAT.rubber, Math.sin(na) * 0.004, 0.0468, -0.036 + Math.cos(na) * 0.004, 0.0014, 0.0008, 0.009, [0.2, 0.2, 0.2]);
+      FJ.fingers.forEach((F, i) => { if (!open) return; const n = F.pts.length - 1, c = i < 2 ? [1.3, 0.12, 0.1] : [0.12, 0.26, 1.3]; rod('cyl', MAT.paint, along(F, n - 1, 0.35, 0), F.pts[n], F.w * 0.57, c); ball(MAT.paint, F.pts[n], F.w * 0.56, c); });
     } else if (id === 'STITCHER') {
       // purple, mechanical: a circuit board on the back with rose traces and two chips
       put('box', MAT.rubber, 0, 0.042, 0.0, 0.044, 0.004, 0.056, [0.42, 0.3, 0.52]);
@@ -1493,54 +1568,65 @@ const Game = {
       put('box', MAT.rubber, 0, 0.0482, 0.004, 0.011, 0.0008, 0.0022);
       sock(-0.04, 0.022);
     } else if (id === 'CONDUIT') {
-      // the CONDUIT: a maroon hand with a glass charge cell along its back on a steel plate, wound with copper
-      // coils, two copper contacts on the knuckles, a four-bar charge strip and insulated leads down to the
-      // wrist port. The cell's core sits dark until the hand drinks from a live node, then glows cyan and
-      // flickers as the charge drains (the bars go out one by one).
-      const ch = Gear.charge > 0 ? Math.min(1, Gear.charge / 5) * (0.75 + 0.25 * Math.sin(Game.time * 11)) : 0;
-      const rs = s * (_g.vs || VM_ONE)[0], A0 = _g.cA || (_g.cA = V3.create()), A1 = _g.cB || (_g.cB = V3.create());
-      const segL = (mesh, mat, ax, ay, az, bx, by, bz, rad, col, emis) => {
-        V3.set(_g.e, ax, ay, az); M4.transformPoint(A0, model, _g.e);
-        V3.set(_g.e, bx, by, bz); M4.transformPoint(A1, model, _g.e);
-        const q = R.seg(mesh, mat, A0, A1, rad * rs, false);
-        if (q) { if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } if (emis) { q.emis[0] = emis[0]; q.emis[1] = emis[1]; q.emis[2] = emis[2]; } q.tint[3] = lift; }
-        return q;
-      };
-      const TY = 0.057, Z0 = -0.05, Z1 = 0.032;
-      put('box', MAT.steel, 0, 0.041, -0.008, 0.042, 0.004, 0.1, [0.5, 0.5, 0.53]);
-      for (const [x, z] of [[-0.017, -0.052], [0.017, -0.052], [-0.017, 0.036], [0.017, 0.036]]) put('sphereLow', MAT.steel, x, 0.043, z, 0.004, 0.003, 0.004, [0.85, 0.85, 0.87]);
-      // the cell: steel end caps, a pale glass tube and the core inside it
-      segL('cyl', MAT.steel, 0, TY, Z0 - 0.009, 0, TY, Z0, 0.0165, [0.6, 0.6, 0.63]);
-      segL('cyl', MAT.steel, 0, TY, Z1, 0, TY, Z1 + 0.009, 0.0165, [0.6, 0.6, 0.63]);
-      for (const x of [-0.011, 0.011]) segL('cylLow', MAT.steel, x, 0.043, Z0 - 0.004, x, TY - 0.008, Z0 - 0.004, 0.003, [0.5, 0.5, 0.53]);
-      for (const x of [-0.011, 0.011]) segL('cylLow', MAT.steel, x, 0.043, Z1 + 0.004, x, TY - 0.008, Z1 + 0.004, 0.003, [0.5, 0.5, 0.53]);
-      segL('cyl', MAT.screen, 0, TY, Z0, 0, TY, Z1, 0.0125, [0.55, 0.7, 0.75], [0.02 + 0.1 * ch, 0.04 + 0.4 * ch, 0.05 + 0.55 * ch]);
-      segL('cylLow', MAT.screen, 0, TY, Z0, 0, TY, Z1, 0.0052, [0.4, 0.9, 1.0], [0.02 + 0.35 * ch, 0.05 + 1.7 * ch, 0.08 + 2.3 * ch]);
-      // copper coils wound round it
-      V3.copy(_g.cC || (_g.cC = V3.create()), f);
-      for (let k = 0; k < 5; k++) {
-        const z = Z0 + 0.012 + k * (Z1 - Z0 - 0.024) / 4;
-        V3.set(_g.e, 0, TY, z); M4.transformPoint(A0, model, _g.e);
-        const q = R.push('torus', MAT.copper, false);
-        if (q) { ringMatrix(q.model, A0, _g.cC, 0.0135 * rs); q.model[4] *= 0.5; q.model[5] *= 0.5; q.model[6] *= 0.5; q.tint[0] = 1.35; q.tint[1] = 0.85; q.tint[2] = 0.45; q.tint[3] = lift; }
+      // the CONDUIT: mustard-olive with dark rubber fingertip caps, a tube along the back of every finger and
+      // the thumb (held down by little steel clamps), a screen on the back of the hand and a big round black
+      // port at the wrist. Empty, the tubes are grey and the screen shows a plain face; holding an element they
+      // glow its colour and the screen shows its sign: electric green, fire orange, ice blue.
+      const el = Gear.charge > 0 ? Gear.element : null, ec = CONDUIT_COL[el || 'NONE'];
+      const pulse = el ? Math.min(1, Gear.charge / 5) * (0.8 + 0.2 * Math.sin(Game.time * 9)) : 0;
+      const tcol = el ? ec : [0.42, 0.42, 0.44], tem = el ? [ec[0] * 1.4 * pulse, ec[1] * 1.4 * pulse, ec[2] * 1.4 * pulse] : [0, 0, 0];
+      caps();
+      for (const F of digits) {
+        const top = F.th / 2 + 0.003, n = F.pts.length - 1, side = F === FJ.thumb ? 0 : 0.006;
+        const p0 = F === FJ.thumb ? along(F, 0, 0.1, top) : [F.pts[0][0] + side, F.pts[0][1] + top - 0.002, F.pts[0][2] - 0.026];
+        const p1 = along(F, n - 1, 0.32, top);
+        p1[0] += side;
+        rod('cylLow', MAT.screen, p0, p1, 0.0038, tcol, tem);
+        // a steel clamp over the tube at the first joint
+        const c = along(F, 0, 0.98, top + 0.001); c[0] += side;
+        put('box', MAT.steel, c[0], c[1], c[2], 0.011, 0.006, 0.009, [0.55, 0.55, 0.58]);
       }
-      // copper contacts on the knuckles, pointing along the fingers
-      for (const x of [-0.026, 0.026]) {
-        segL('cyl', MAT.rubber, x, 0.043, 0.048, x, 0.043, 0.056, 0.006, [0.3, 0.3, 0.3]);
-        segL('cyl', MAT.copper, x, 0.043, 0.056, x, 0.043, 0.074, 0.0042, [1.4, 0.9, 0.5], [0.05 * ch, 0.3 * ch, 0.4 * ch]);
+      // the screen: a steel bezel with the sign on a canvas behind glass
+      put('box', MAT.steel, -0.006, 0.043, 0.008, 0.046, 0.008, 0.042, [0.5, 0.5, 0.52]);
+      if (Gear.conduitAsset) {
+        Gear.drawConduitScreen(el);
+        V3.set(_g.e, -0.006, 0.0478, 0.008); M4.transformPoint(W0, model, _g.e);
+        V3.scale(WD, u, -1);
+        basisMatrix(_g.m, W0, r, f, WD, 0.04 * rs, 0.036 * rs, 1);
+        const q = AssetQueue.push(Gear.conduitAsset, _g.m, false);
+        if (q) { q.tint[3] = lift; }
       }
-      // the charge strip: four bars that light cyan for the charge left (20 s)
-      const bars = Gear.charge > 0 ? Math.ceil(Gear.charge / 5) : 0;
-      for (let k = 0; k < 4; k++) put('box', MAT.screen, 0.0265, 0.0435, -0.03 + k * 0.014, 0.006, 0.002, 0.009, k < bars ? [0.4, 1, 1] : [0.3, 0.3, 0.32], k < bars ? [0.2, 1.2, 1.6] : [0.01, 0.01, 0.012]);
-      // insulated leads from the back of the cell down to the port by the wrist
-      segL('cylLow', MAT.rubber, -0.006, TY - 0.004, Z0 - 0.009, -0.012, 0.045, -0.07, 0.0026, [0.12, 0.12, 0.12]);
-      segL('cylLow', MAT.paint, 0.006, TY - 0.004, Z0 - 0.009, 0.012, 0.045, -0.07, 0.0026, [1.3, 1.0, 0.2]);
+      // the big round black port at the wrist
+      put('cyl', MAT.rubber, 0.004, 0.038, -0.076, 0.034, 0.012, 0.034, [0.13, 0.13, 0.14]);
+      put('torus', MAT.rubber, 0.004, 0.05, -0.076, 0.026, 0.006, 0.026, [0.22, 0.22, 0.23]);
     } else if (id === 'BELLOWS') {
       // plain glossy green, a small vent grille by the wrist
       for (const x of [-0.01, 0, 0.01]) put('box', MAT.rubber, x, 0.043, -0.03, 0.003, 0.002, 0.02, [0.2, 0.3, 0.2]);
     } else if (id === 'SPRING') {
-      // the classic red hand: just a socket at the wrist
-      sock(-0.042, 0.018, [0.9, 0.85, 0.8]);
+      // the SPRING: purple, with its workings showing. A grey steel plate over the back of the hand carries
+      // glowing pink circuit traces and solder dots; braided grey cables run from under it along every finger
+      // and the thumb to a little glowing pink socket on each fingertip; a big purple port with a steel housing
+      // sits at the wrist
+      const PK = [1.0, 0.5, 1.0], PKE = [0.9, 0.35, 0.95];
+      put('box', MAT.steel, 0.0, 0.041, 0.004, 0.084, 0.006, 0.07, [0.5, 0.5, 0.53]);
+      put('box', MAT.steel, 0.0, 0.041, 0.04, 0.07, 0.006, 0.014, [0.5, 0.5, 0.53]);
+      for (const [x, z] of [[-0.036, 0.034], [0.036, 0.034], [-0.036, -0.026], [0.036, -0.026]]) put('sphereLow', MAT.steel, x, 0.045, z, 0.0035, 0.0028, 0.0035, [0.9, 0.9, 0.92]);
+      for (const [x0, z0, x1, z1] of [[-0.024, 0.02, -0.024, -0.004], [-0.024, -0.004, -0.008, -0.016], [0.0, 0.026, 0.0, 0.004], [0.0, 0.004, 0.014, -0.008], [0.022, 0.022, 0.022, 0.006], [0.022, 0.006, 0.03, -0.004], [-0.012, 0.012, 0.012, 0.012]]) {
+        const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dx = Math.abs(x1 - x0), dz = Math.abs(z1 - z0);
+        put('box', MAT.paint, cx, 0.0444, cz, Math.max(dx, 0.0022), 0.0008, Math.max(dz, 0.0022), PK, PKE);
+      }
+      for (const [x, z] of [[-0.024, 0.02], [-0.008, -0.016], [0, 0.026], [0.014, -0.008], [0.022, 0.022], [0.03, -0.004], [-0.012, 0.012], [0.012, 0.012]]) put('cyl', MAT.paint, x, 0.0446, z, 0.0034, 0.0008, 0.0034, PK, PKE);
+      for (const F of digits) {
+        const top = F.th / 2 + 0.0035, n = F.pts.length - 1, start = F === FJ.thumb ? along(F, 0, 0.05, top) : [F.pts[0][0], 0.044, F.pts[0][2] - 0.03];
+        const mid = along(F, 0, 0.55, top + 0.002), end = along(F, n - 1, 0.6, top);
+        rod('cylLow', MAT.steel, start, mid, 0.0034, [0.55, 0.55, 0.58]); rod('cylLow', MAT.steel, mid, end, 0.0032, [0.55, 0.55, 0.58]);
+        rod('cylLow', MAT.steel, [start[0] + 0.004, start[1], start[2]], [mid[0] + 0.004, mid[1], mid[2]], 0.0024, [0.4, 0.4, 0.43]);
+        put('cyl', MAT.steel, end[0], end[1] - 0.002, end[2], 0.008, 0.003, 0.008, [0.6, 0.6, 0.63]);
+        put('cyl', MAT.paint, end[0], end[1] + 0.0012, end[2], 0.0048, 0.001, 0.0048, PK, PKE);
+      }
+      put('cyl', MAT.steel, 0, 0.037, -0.077, 0.034, 0.01, 0.034, [0.55, 0.55, 0.58]);
+      put('cyl', MAT.paintMetal, 0, 0.047, -0.077, 0.027, 0.004, 0.027, [0.36, 0.16, 0.5]);
+      put('torus', MAT.steel, 0, 0.051, -0.08, 0.013, 0.006, 0.013, [0.45, 0.45, 0.48]);
     }
   },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel, vs) {
@@ -1588,7 +1674,7 @@ const Game = {
           for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disp(X0, 0.014 + Math.sin(a) * 0.0068, dz + Math.cos(a) * 0.0068, 0.0015, 0.0022, 0.0022, ready); }
         }
         // the hand-specific fittings on the back of the right glove
-        if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift);
+        if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift, curl);
         // a charged CONDUIT glows cyan, flickering as the charge runs down
         if (side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0) { const p = (0.6 + 0.4 * Math.sin(Game.time * 9)) * Math.min(1, Gear.charge / 5); it.emis[0] += 0.004 * p; it.emis[1] += 0.025 * p; it.emis[2] += 0.035 * p; }   // a faint cast: the charge cell carries the glow
       }
@@ -1666,6 +1752,31 @@ const _g = {
 };
 // Finger phalanx lengths (index, middle, ring, little), metres at scale 1.
 const HAND_FINGERS = [[0.048, 0.035, 0.028], [0.053, 0.039, 0.03], [0.05, 0.036, 0.029], [0.041, 0.03, 0.024]];
+// where the fingers and thumb of the OPEN right glove (the 'glove_L_open' sculpt, mirror -1) run, in glove
+// space, worked out exactly as sculptGlove lays them: knuckle, two joints, tip (the thumb: base, joint, tip)
+let _fingerJoints = null;
+function fingerJoints() {
+  if (_fingerJoints) return _fingerJoints;
+  const m = -1, grip = 0.04, fingers = [];
+  for (let i = 0; i < 4; i++) {
+    const L = HAND_FINGERS[i]; let x = (-0.0515 + i * 0.0343) * m, y = 0.012, z = 0.074, ang = 0;
+    const yaw = (i - 1.5) * 0.08 * (1 - grip) * m, pts = [[x, y, z]], dirs = [];
+    for (let j = 0; j < 3; j++) {
+      ang += grip * (j === 0 ? 1.1 : 1.25);
+      const len = L[j] * 1.32, dx = Math.sin(yaw) * Math.cos(ang), dy = -Math.sin(ang), dz = Math.cos(yaw) * Math.cos(ang);
+      x += dx * len; y += dy * len; z += dz * len; pts.push([x, y, z]); dirs.push([dx, dy, dz]);
+    }
+    fingers.push({ pts, dirs, w: 0.0325 - (i === 3 ? 0.003 : 0), th: 0.031 - (i === 3 ? 0.002 : 0) });
+  }
+  const tdx = (-0.66 + grip * 0.78) * m, tdz = 0.75 - grip * 0.12, tdy = -0.04 - grip * 0.5, tl = Math.hypot(tdx, tdy, tdz);
+  const d = [tdx / tl, tdy / tl, tdz / tl], a = [-0.07 * m, 0.01, -0.03];
+  const j1 = [a[0] + d[0] * 0.066, a[1] + d[1] * 0.066, a[2] + d[2] * 0.066], tip = [j1[0] + d[0] * 0.046, j1[1] + d[1] * 0.046, j1[2] + d[2] * 0.046];
+  const thumb = { pts: [[a[0] + d[0] * 0.02, a[1] + d[1] * 0.02, a[2] + d[2] * 0.02], j1, tip], dirs: [d, d], w: 0.036, th: 0.031 };
+  _fingerJoints = { fingers, thumb };
+  return _fingerJoints;
+}
+// the CONDUIT's element colours (tubes, screen): none = grey, electric = green, fire = orange, ice = blue
+const CONDUIT_COL = { NONE: [0.62, 0.64, 0.62], SHOCK: [0.35, 1.0, 0.35], FIRE: [1.0, 0.42, 0.12], ICE: [0.35, 0.88, 1.0] };
 // Torus (ring around local Y) oriented so its axis follows direction d, radius rad.
 function ringMatrix(o, p, d, rad) {
   let hx = 0, hy = 1, hz = 0;
