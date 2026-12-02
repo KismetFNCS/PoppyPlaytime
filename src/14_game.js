@@ -281,7 +281,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset();
+    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -538,7 +538,8 @@ const Game = {
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
     Watchers.update(dt);
     CableCar.update(usePressed && !Player.interactTarget, dt);
-    Phones.update(usePressed && !Player.interactTarget && !CableCar.target, dt);
+    Puzzles.update(dt, usePressed && !Player.interactTarget && !CableCar.target);
+    Phones.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active, dt);
     Chum.update(dt);
     Level.updatePushables(dt);
     Banter.update(dt);
@@ -1089,10 +1090,11 @@ const Game = {
     }
     for (const p of Level.pushables) if (vis[p.sector]) this.drawCrate(p);
     for (const o of Level.elements) if (vis[o.sector]) this.drawElementSource(o);
+    Puzzles.submit(vis);
     // barred cages over caged pickups: the bars slide up into the ceiling once the lock is powered
     for (const C of Level.cages) {
       if (!vis[C.sector]) continue;
-      const r = Level.receptacles.find(q => q.action === C.lock), dd = C.door && Level.doorById(C.door), open = (r && r.powered) || (dd && dd.target === 1);
+      const r = C.lock && Level.receptacles.find(q => q.action === C.lock), dd = C.door && Level.doorById(C.door), open = (r && r.powered) || (dd && dd.target === 1) || (C.kp && C.kp.open);
       C.lift = damp(C.lift, open ? 1 : 0, 2, 1 / 60);
       if (C.col) C.col.enabled = C.lift < 0.6;
       if (C.lift > 0.98) continue;

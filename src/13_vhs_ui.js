@@ -902,7 +902,8 @@ const UI = {
       }
     }
     const tape = Player.interactTarget;
-    const prompt = Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
+    const pzp = Puzzles.prompt();
+    const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
     if (H.prompt !== prompt) { H.prompt = prompt; E.hudPrompt.textContent = prompt; E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }

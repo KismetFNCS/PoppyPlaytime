@@ -690,6 +690,7 @@ const Level = {
     this.finishBatches();
     Physics.buildBVH();
     this.placeElementSources();
+    Puzzles.place(this);
     for (const t of this.tapes) this.mountTv(t);
     this.nav = NavGrid.build();
   },
