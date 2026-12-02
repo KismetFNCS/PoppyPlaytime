@@ -141,6 +141,11 @@ const Act3 = {
     // the Seraph, rafter dolls and choir masses
     this.seraph = { pos: V3.create(0, 11.5, -356), beam: V3.create(0, 0, -356), ang: 0, hold: 0, dive: 0, see: 0, light: L.light(S, 0, 0.6, -356, A3_COL.beam, 9, 6, 0, 'none', 0.9) };
     this.choirs = [[-9, -344.6], [5.5, -353.6], [-6, -362.6], [6.5, -365.6], [-12, -350.6], [3, -341.6], [-3.5, -368.6]].map(([x, z]) => ({ home: V3.create(x, 0, z), pos: V3.create(x, 0, z), stun: 0, lunge: 0, yaw: 0 }));
+    // THE CHOIR proper: two tiers of choir masses on risers across the altar either side of the way out, facing
+    // the pews, swaying and singing; their heads follow you down the aisle
+    this.choirStand = [];
+    for (const [z, y] of [[-374.6, 0.8], [-376.6, 1.25]]) for (const x of [-8.4, -5.9, -3.4, 3.4, 5.9, 8.4]) this.choirStand.push({ pos: V3.create(x + (y > 1 ? 0.6 : 0), y, z), yaw: Math.PI, ph: x * 1.7 + z });
+    this.hymnT = 2;
     // four rafter dolls on the ceiling (cracked porcelain baby heads on steel legs), and three little ones with poppies growing out of their heads
     this.cherubs = [0, 1, 2, 3].map(i => ({ pos: V3.create(-8 + i * 5, 10.2, -340 - i * 8), ang: i * 1.3, shriek: 0, baby: false }))
       .concat([[-6, -347.65], [4.5, -353.65], [-9, -359.65]].map(([x, z], i) => ({ pos: V3.create(x, 1.3, z), perch: V3.create(x, 1.3, z), ang: i * 2.1 + 0.7, shriek: 0, baby: true })));
@@ -690,6 +695,9 @@ const Act3 = {
       if (this.biteT > 0.5) { this.biteT = 0; sfx('cherubBite', b); Player.addTrauma(0.15); DeepWorks.hurt(7, 'TORN APART BY THE RAFTER DOLLS'); }
     }
     this.alliesFight(dt, live);
+    // the choir sings: a slow, thin, slightly wrong hymn rising from the stand every few seconds
+    this.hymnT = (this.hymnT || 2) - dt;
+    if (this.hymnT <= 0) { this.hymnT = 5.5 + gameRng() * 3; V3.set(this.tmp3, 0, 2.2, -375.6); sfx('choirHymn', this.tmp3); }
     // the choir masses lunge from the pews and pin your ankles; fire a hand at one to make it let go
     for (const c of this.choirs) {
       c.stun = Math.max(0, c.stun - dt);
@@ -1189,9 +1197,24 @@ const Act3 = {
     this.submitCherubs(R, t);
     for (const c of this.choirs) {
       if (!Sculpt.ready('a3_choir')) break;
-      const lunge = c.lunge, rise = 0.15 + lunge * 0.4 + Math.sin(t * 2 + c.home[0]) * 0.03;
-      const it = R.trs('a3_choir', MAT.porcelain, c.pos[0], -0.15 + rise * 0.6, c.pos[2], c.yaw, lunge * 0.4, 0, 0.9, 0.9, 0.9);
+      // standing up between the pews, big enough to see over them; they rear up when they lunge
+      const lunge = c.lunge, rise = lunge * 0.35 + Math.sin(t * 2 + c.home[0]) * 0.03;
+      const it = R.trs('a3_choir', MAT.porcelain, c.pos[0], rise, c.pos[2], c.yaw, lunge * 0.4, 0, 1.12, 1.12, 1.12);
       if (it) { it.tint[0] = 0.85; it.tint[1] = 0.8; it.tint[2] = 0.74; }
+    }
+    // the choir stand: wooden risers under them, and the singers swaying as they sing, turning to watch you
+    if (this.choirStand && Sculpt.ready('a3_choir')) {
+      for (const [z, y] of [[-374.6, 0.8], [-376.6, 1.25]]) for (const sx of [-1, 1]) { const q = R.trs('box', MAT.wood, sx * 6.1, (y + 0.8) / 2, z, 0, 0, 0, 7.4, y - 0.8 + 0.02 + (y > 1 ? 0.45 : 0.02), 1.6); if (q) { q.tint[0] = 0.55; q.tint[1] = 0.42; q.tint[2] = 0.36; } }
+      const b = Player.body.pos;
+      for (const c of this.choirStand) {
+        const want = Math.atan2(-(b[0] - c.pos[0]), -(b[2] - c.pos[2]));
+        c.yaw = c.yaw + wrapAngle(Math.PI + clamp(wrapAngle(want - Math.PI), -0.7, 0.7) - c.yaw) * 0.05;
+        const sway = Math.sin(t * 1.3 + c.ph) * 0.06, bob = Math.abs(Math.sin(t * 2.6 + c.ph)) * 0.04;
+        const it = R.trs('a3_choir', MAT.porcelain, c.pos[0], c.pos[1] + bob, c.pos[2], c.yaw, 0.06, sway, 0.82, 0.82, 0.82);
+        if (it) { it.tint[0] = 0.9; it.tint[1] = 0.84; it.tint[2] = 0.78; }
+      }
+      // a dim gold wash over the stand so you can see them from the pews
+      Lights.pulse(V3.set(this.tmp, 0, 3.2, -373.5), 1.0, 0.72, 0.4, 2.2, 9, 0.05, 0);
     }
   },
   submitCherubs(R, t) {

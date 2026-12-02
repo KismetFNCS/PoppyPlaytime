@@ -1008,6 +1008,18 @@ const SFX = {
     for (let k = 0; k < 6; k++) Audio.ring(t + k * 0.025 + Math.random() * 0.02, [Audio.vary(2400 + k * 500), Audio.vary(5100 + k * 300)], 0.25, 0.08, out);
     Audio.noise(t, 0.25, 0.3, 4000, 'highpass', out);
   },
+  // the Choir singing: a thin chorus of children's voices on one long minor chord, slightly out of tune with
+  // itself, a slow wobble on each voice, and one note that bends down at the end
+  choirHymn(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 14, 0.55);
+    const ch = [[523.3, 0.032], [622.3, 0.026], [784.0, 0.024], [1046.5, 0.012], [392.0, 0.02]];
+    ch.forEach(([f, v], i) => {
+      const d = 1.0 + (i % 2 ? 0.004 : -0.003) * (i + 1);
+      const o = Audio.tone(t + i * 0.05, i === 2 ? 'triangle' : 'sine', f * d, i === 4 ? f * 0.94 : f * d * 0.997, 3.6, v, out, 0.9);
+      const lfo = Audio.ctx.createOscillator(), g = Audio.ctx.createGain(); lfo.frequency.value = 4.6 + i * 0.37; g.gain.value = f * 0.009; lfo.connect(g); g.connect(o.frequency); lfo.start(t); lfo.stop(t + 3.8);
+    });
+    Audio.noise(t, 3.2, 0.012, 2400, 'bandpass', out, 2);
+  },
   // the seraph: a rising, choir-like hum before it unveils, and a piercing shriek when it swoops
   seraphHum(t, pos) {
     const out = Audio.dest(pos, 'sfx', 8, 0.4);

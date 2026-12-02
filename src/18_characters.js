@@ -135,9 +135,11 @@ const Cast = {
     Companion.update(dt);
     Enemies.update(dt);
     this.updateMonitor(dt);
+    this.updateHarlanLook(dt);
     // CRT face animation at ~15 fps
     this.screenTimer -= dt;
-    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || (Streaming.visible[10] && this.vaultScreensOn))) {
+    const hsOn = this.harlanScreens.some(S => Streaming.visible[S.sector]);
+    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || (Streaming.visible[10] && this.vaultScreensOn))) {
       this.screenTimer = 1 / 15;
       this.drawScreen(Game.time);
       const gl = Renderer.gl;
@@ -437,9 +439,13 @@ const Cast = {
       AssetQueue.push(this.screen, this.monM, false);
       return;
     }
-    // a big old CRT hung over the gate on chains, tipped down toward you: a deep steel cabinet, a thick
-    // rubber bezel round the glass, and the picture set flush in the bezel (housing and glass share one
-    // frame, so the picture can never sink into the cabinet), 4:3 like the tape it plays
+    this.drawHangingCrt(x, y, z, s, MO.on);
+  },
+  // a big old CRT hung on chains, tipped down toward you: a deep steel cabinet, a thick rubber bezel round the
+  // glass, and the picture set flush in the bezel (housing and glass share one frame, so the picture can never
+  // sink into the cabinet), 4:3 like the tape it plays; Harlan's face is on it
+  drawHangingCrt(x, y, z, s, on) {
+    const R = RenderQueue, MO = { on };
     const a = 0.16, ca = Math.cos(a), sa = Math.sin(a), M = _mon;
     V3.set(M.r, 1, 0, 0); V3.set(M.u, 0, ca, sa); V3.set(M.n, 0, -sa, ca);           // across, up, out toward you
     const at = (dx, dy, dz, o) => V3.set(o, x + M.r[0] * dx + M.u[0] * dy + M.n[0] * dz, y + M.u[1] * dy + M.n[1] * dz, z + M.u[2] * dy + M.n[2] * dz);
@@ -456,6 +462,43 @@ const Cast = {
     at(0, 0, 0.29 * s, M.p); V3.scale(M.q, M.r, -1); V3.scale(M.w, M.n, -1);
     basisMatrix(this.monM, M.p, M.q, M.u, M.w, 1.6 * s, 1.2 * s, 1);
     AssetQueue.push(this.screen, this.monM, false);
+  },
+
+  // ---------- Harlan's screens through the rest of the factory ----------
+  // a hanging CRT at the far end of each floor below where he talks to you (over the altar in the Celestial
+  // Wing); whenever he starts a new line your view swings round to the nearest one, so you look him in the face
+  harlanScreens: [], hsBuilt: false, lookT: 0, lookScreen: null, lastUsherLine: null,
+  buildHarlanScreens() {
+    this.hsBuilt = true; this.harlanScreens.length = 0;
+    for (const S of [7, 8, 9, 12, 13, 14, 15, 16]) {
+      const sec = Level.sectors[S]; if (!sec) continue;
+      let x = (sec.min[0] + sec.max[0]) / 2, z = sec.min[2] + 1.5, y = Math.min(Level.ceilingAt(x, z) - 1.5, 5.4), sc = 0.9;
+      if (S === 12) { x = 0; z = -376.2; y = 7.0; sc = 1.35; }
+      if (!(y > 2.8)) y = 2.8;
+      this.harlanScreens.push({ sector: S, x, y, z, sc });
+    }
+  },
+  submitHarlanScreens(vis) {
+    if (!this.hsBuilt) this.buildHarlanScreens();
+    if (!this.screen) return;
+    for (const S of this.harlanScreens) if (vis[S.sector]) this.drawHangingCrt(S.x, S.y, S.z, S.sc, true);
+  },
+  updateHarlanLook(dt) {
+    const c = Dialogue.current;
+    if (c && c.speaker === 'USHER' && c !== this.lastUsherLine) {
+      this.lastUsherLine = c;
+      const S = this.harlanScreens.find(q => q.sector === Streaming.current);
+      const free = Game.isGameplay() && !Game.chaseActive && !(Monster.active && Monster.seesPlayer) && !(typeof Phones !== 'undefined' && Phones.target);
+      if (S && free) { this.lookScreen = S; this.lookT = 1.4; }
+    }
+    if (this.lookT > 0 && this.lookScreen) {
+      this.lookT -= dt;
+      const S = this.lookScreen, e = Player.eyePos, dx = S.x - e[0], dy = S.y - e[1], dz = S.z - e[2];
+      const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, Math.hypot(dx, dz));
+      const k = Math.min(1, dt * 4.5);
+      Player.yaw += wrapAngle(yaw - Player.yaw) * k;
+      Player.pitch += (clamp(pitch, -1.2, 1.2) - Player.pitch) * k;
+    }
   },
 
   // ---------- CRT face ----------
@@ -519,6 +562,7 @@ const Cast = {
     if (vis[this.doll.sector]) this.submitDoll();
     Lovey.submit(vis);
     if (this.monitor.active && vis[this.monitor.sector] && this.screen) this.submitMonitor();
+    this.submitHarlanScreens(vis);
     // three big CRT screens high on the Core Vault walls: Harlan watches the whole fight
     if (vis[10] && this.screen) {
       const R = RenderQueue;
