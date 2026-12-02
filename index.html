@@ -17296,7 +17296,7 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
-    this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
     if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 1.2, true);
