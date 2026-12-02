@@ -134,6 +134,12 @@ const Gear = {
     this.conduitCanvas = document.createElement('canvas'); this.conduitCanvas.width = 128; this.conduitCanvas.height = 116;
     this._cscreen = undefined; this.drawConduitScreen(null, true);
     this.conduitAsset = this.canvasQuad(this.conduitCanvas, 'conduit-screen', 0.75, true);
+    // the FLARE gun's maker's mark: raised lettering, a darker shade of its own orange with a light edge
+    { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 72; const c = cv.getContext('2d');
+      c.clearRect(0, 0, 512, 72); c.font = 'bold 50px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('MERRIWEATHER CO.', 256, 37);
+      c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('MERRIWEATHER CO.', 256, 37);
+      this.flareMark = this.canvasQuad(cv, 'flare-mark', 0, true); }
     // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
     // in red and in blue, each idle (bar part lit) and accepted (bar full)
     this.scanAssets = {};
@@ -544,7 +550,7 @@ const Gear = {
   // ---------- the CONDUIT's elements ----------
   // it drinks in whatever it touches: a live node (SHOCK - the only thing a charge socket takes), a burner (FIRE)
   // or a coolant tank (ICE), and holds it for 20 seconds
-  element: null, conduitCanvas: null, conduitAsset: null,
+  element: null, conduitCanvas: null, conduitAsset: null, flareMark: null,
   absorb(el, pos) {
     this.element = el; this.charge = 20;
     const c = CONDUIT_COL[el];

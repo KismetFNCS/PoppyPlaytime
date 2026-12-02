@@ -288,15 +288,15 @@ function sculptFlareGun(mirror) {
     { t: 'tor', c: [0, -0.014, -0.14], R: 0.022, r: 0.006, rot: [0, X, 0], m: G, k: 0.003 },
     { t: 'cyl', c: [0, -0.014, -0.142], r: 0.011, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
     // the upper barrel (index finger): fat, a collar at the knuckle, a groove near the muzzle, hollow end
-    { t: 'cyl', c: [0, 0.03, 0.1], r: 0.034, h: 0.105, rr: 0.007, rot: [0, X, 0], m: G, k: 0.01 },
-    { t: 'cyl', c: [0, 0.03, 0.012], r: 0.038, h: 0.02, rr: 0.009, rot: [0, X, 0], m: G, k: 0.012 },
-    { t: 'tor', c: [0, 0.03, 0.172], R: 0.034, r: 0.0032, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'tor', c: [0, 0.03, 0.06], R: 0.034, r: 0.0026, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [0, 0.03, 0.2], r: 0.021, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
+    { t: 'cyl', c: [0, 0.031, 0.1], r: 0.029, h: 0.105, rr: 0.006, rot: [0, X, 0], m: G, k: 0.01 },
+    { t: 'cyl', c: [0, 0.031, 0.012], r: 0.033, h: 0.02, rr: 0.008, rot: [0, X, 0], m: G, k: 0.012 },
+    { t: 'tor', c: [0, 0.031, 0.172], R: 0.029, r: 0.003, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'tor', c: [0, 0.031, 0.06], R: 0.029, r: 0.0024, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, 0.031, 0.2], r: 0.018, h: 0.03, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
     // the lower barrel (middle finger): slimmer and a little shorter, tucked right under the upper one
-    { t: 'cyl', c: [0, -0.012, 0.085], r: 0.022, h: 0.085, rr: 0.006, rot: [0, X, 0], m: G, k: 0.006 },
-    { t: 'tor', c: [0, -0.012, 0.15], R: 0.022, r: 0.0025, rot: [0, X, 0], op: 's', sm: K },
-    { t: 'cyl', c: [0, -0.012, 0.17], r: 0.012, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
+    { t: 'cyl', c: [0, -0.008, 0.085], r: 0.019, h: 0.085, rr: 0.005, rot: [0, X, 0], m: G, k: 0.006 },
+    { t: 'tor', c: [0, -0.008, 0.15], R: 0.019, r: 0.0023, rot: [0, X, 0], op: 's', sm: K },
+    { t: 'cyl', c: [0, -0.008, 0.17], r: 0.0105, h: 0.02, rot: [0, X, 0], op: 's', k: 0.002, sm: K },
     // the crease between the two barrels
     { t: 'box', c: [0, 0.006, 0.1], h: [0.04, 0.0018, 0.075], op: 's', sm: K }
   ];
@@ -313,9 +313,12 @@ function sculptFlareGun(mirror) {
     n.push({ t: 'cap', a: [xo, y - r * 1.25, 0.056], b: [xo + m * 0.01, y - r * 1.35, 0.03], r: r * 0.9, m: G, k: 0.008 });
     n.push({ t: 'tor', c: [xo, y, 0.062], R: r, r: 0.0025, rot: [0, 0, X], op: 's', sm: K });
   }
-  // the ammo screen on the back of the hand by the thumb: a dark panel with a screw at each corner
-  n.push({ t: 'box', c: [-m * 0.047, 0.03, -0.045], h: [0.006, 0.028, 0.02], rr: 0.004, m: K, k: 0.004 });
-  for (const [yy, zz] of [[0.054, -0.062], [0.006, -0.062], [0.054, -0.028], [0.006, -0.028]]) n.push({ t: 'sph', c: [-m * 0.052, yy, zz], r: 0.0025, m: S });
+  // the ammo screen (the tracker) on the back of the hand right behind the thumb: a dark panel with a screw
+  // at each corner
+  n.push({ t: 'box', c: [-m * 0.047, 0.032, -0.064], h: [0.006, 0.03, 0.02], rr: 0.004, m: K, k: 0.004 });
+  for (const [yy, zz] of [[0.058, -0.081], [0.006, -0.081], [0.058, -0.047], [0.006, -0.047]]) n.push({ t: 'sph', c: [-m * 0.052, yy, zz], r: 0.0026, m: S });
+  // screws holding the casing together: by the knuckle, low by the wrist, and over the barrel's collar
+  for (const [yy, zz] of [[0.034, 0.03], [-0.062, -0.07], [-0.03, 0.04]]) n.push({ t: 'sph', c: [-m * 0.047, yy, zz], r: 0.0034, m: S, k: 0.001 });
   // a dark rubber grip pad below it on the same side, a rounded slab with one screw
   n.push({ t: 'box', c: [-m * 0.047, -0.048, -0.03], h: [0.005, 0.026, 0.03], rr: 0.01, rot: [0.12, 0, 0], m: K, k: 0.003 });
   n.push({ t: 'sph', c: [-m * 0.052, -0.05, -0.03], r: 0.0024, m: S });

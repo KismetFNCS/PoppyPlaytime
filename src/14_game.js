@@ -1570,12 +1570,26 @@ const Game = {
       for (const [x, z] of [[-0.008, 0.014], [0.008, -0.013]]) put('box', MAT.steel, x, 0.0455, z, 0.009, 0.003, 0.009);
       sock(-0.045, 0.018);
     } else if (id === 'LANTERN') {
-      // mustard yellow with a little face plate on the back (a white screen with a calm face) and a wrist socket
-      put('box', MAT.steel, 0, 0.043, 0.01, 0.034, 0.006, 0.036, [0.55, 0.55, 0.58]);
-      put('box', MAT.porcelain, 0, 0.0465, 0.01, 0.028, 0.002, 0.03, [1.15, 1.15, 1.1]);
-      for (const ex of [-0.007, 0.007]) put('box', MAT.rubber, ex, 0.0482, 0.016, 0.0035, 0.0008, 0.0035);
-      put('box', MAT.rubber, 0, 0.0482, 0.004, 0.011, 0.0008, 0.0022);
-      sock(-0.04, 0.022);
+      // the LANTERN: a lamp of a hand. A polished chrome reflector dish on the back holding a big frosted bulb
+      // inside a wire guard (it glows warm while the hand is ready to fire, dim while it recharges), a row of
+      // little amber lights across the knuckles, chrome caps on the fingertips and cooling vents by the wrist
+      const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.25, flick = ready * (0.85 + 0.15 * Math.sin(Game.time * 7.3) * Math.sin(Game.time * 3.1));
+      const CH = [1.25, 1.25, 1.3];
+      put('cyl', MAT.steel, 0, 0.039, 0.004, 0.036, 0.008, 0.036, [0.55, 0.55, 0.58]);
+      put('cyl', MAT.steel, 0, 0.044, 0.004, 0.031, 0.006, 0.031, CH);
+      put('torus', MAT.steel, 0, 0.05, 0.004, 0.032, 0.008, 0.032, CH);
+      put('sphere', MAT.porcelain, 0, 0.056, 0.004, 0.021, 0.019, 0.021, [1.3, 1.2, 0.9], [2.2 * flick, 1.6 * flick, 0.55 * flick]);
+      put('cyl', MAT.steel, 0, 0.074, 0.004, 0.006, 0.004, 0.006, CH);
+      // the wire guard: two hoops over the bulb
+      for (const [sx, sz] of [[1, 0], [0, 1]]) {
+        for (let k = 0; k < 7; k++) {
+          const a0 = k / 7 * Math.PI, a1 = (k + 1) / 7 * Math.PI, R0 = 0.027;
+          rod('cylLow', MAT.steel, [Math.cos(a0) * R0 * sx, 0.05 + Math.sin(a0) * R0, 0.004 + Math.cos(a0) * R0 * sz], [Math.cos(a1) * R0 * sx, 0.05 + Math.sin(a1) * R0, 0.004 + Math.cos(a1) * R0 * sz], 0.0016, [1.0, 1.0, 1.05]);
+        }
+      }
+      for (let k = 0; k < 4; k++) put('sphereLow', MAT.screen, -0.03 + k * 0.02, 0.044, 0.05, 0.004, 0.003, 0.004, [1, 0.7, 0.3], [1.4 * flick, 0.7 * flick, 0.12 * flick]);
+      for (const F of FJ.fingers) { if (!open) break; const n = F.pts.length - 1; rod('cyl', MAT.paintMetal, along(F, n - 1, 0.55, 0), F.pts[n], F.w * 0.55, [0.86, 0.86, 0.9]); ball(MAT.paintMetal, F.pts[n], F.w * 0.54, [0.86, 0.86, 0.9]); }
+      for (let k = 0; k < 4; k++) put('box', MAT.rubber, -0.018 + k * 0.012, 0.041, -0.05, 0.005, 0.003, 0.02, [0.16, 0.16, 0.17]);
     } else if (id === 'CONDUIT') {
       // the CONDUIT: mustard-olive with dark rubber fingertip caps, a tube along the back of every finger and
       // the thumb (held down by little steel clamps), a screen on the back of the hand and a big round black
@@ -1679,12 +1693,19 @@ const Game = {
           const disp = (lx, ly, lz, sx, sy, sz, g) => { V3.set(_g.e, lx, ly, lz); M4.transformPoint(_g.p2, it.model, _g.e); const q = R.push('box', MAT.screen, false); if (q) { basisMatrix(q.model, _g.p2, r, u, f, sx * s * V[0], sy * s * V[1], sz * s * V[2]); q.emis[0] = 0.25 * g; q.emis[1] = 2.4 * g; q.emis[2] = 0.5 * g; q.tint[3] = lift; } };
           const ready = GrabPack.hands[1].cooldown <= 0 ? 1 : 0.35;
           // a green seven-segment "5" (shots left) and a round green ready lamp on the screen panel
-          const X0 = 0.0535, dz = -0.045, dy = 0.04;
+          const X0 = 0.0535, dz = -0.064, dy = 0.044;
           for (const [yy, zz, sy, sz] of [[0.011, 0, 0.0018, 0.008], [0.0055, 0.0045, 0.008, 0.0018], [0, 0, 0.0018, 0.008], [-0.0055, -0.0045, 0.008, 0.0018], [-0.011, 0, 0.0018, 0.008]]) disp(X0, dy + yy, dz + zz, 0.0015, sy, sz, ready);
           // a round green gauge under the digit: a ring of little segments round a bright centre
           const pulse = ready * (0.6 + 0.4 * Math.sin(Game.time * 6));
-          disp(X0, 0.014, dz, 0.0015, 0.0035, 0.0035, pulse);
-          for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disp(X0, 0.014 + Math.sin(a) * 0.0068, dz + Math.cos(a) * 0.0068, 0.0015, 0.0022, 0.0022, ready); }
+          disp(X0, 0.017, dz, 0.0015, 0.0035, 0.0035, pulse);
+          for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; disp(X0, 0.017 + Math.sin(a) * 0.0068, dz + Math.cos(a) * 0.0068, 0.0015, 0.0022, 0.0022, ready); }
+          // the maker's mark stamped along the side of the upper barrel
+          if (Gear.flareMark) {
+            V3.set(_g.e, 0.0305, 0.034, 0.105); M4.transformPoint(_g.p2, it.model, _g.e);
+            V3.scale(_g.c, r, -1);
+            basisMatrix(_g.m, _g.p2, f, u, _g.c, 0.13 * s * V[2], 0.022 * s * V[1], 1);
+            const q = AssetQueue.push(Gear.flareMark, _g.m, false); if (q) q.tint[3] = lift;
+          }
         }
         // the hand-specific fittings on the back of the right glove
         if (side === 1 && !gun) this.handFittings(HT.id, it.model, r, u, f, s, lift, curl);
