@@ -511,7 +511,8 @@ const GrabPack = {
       h.pinned[idx] = 1;
       h.pinX[idx * 3] = this.pathPts[k * 3]; h.pinX[idx * 3 + 1] = this.pathPts[k * 3 + 1]; h.pinX[idx * 3 + 2] = this.pathPts[k * 3 + 2];
     }
-    const sag = h.tethered ? 1.01 : FEEL.cableSag;
+    // nearly taut: the cable runs almost straight from the arm to the hand, with only a slight hang
+    const sag = h.tethered ? 1.0015 : FEEL.cableSag;
     // rest length per segment follows the pinned partition so wrapped spans stay taut
     const g = 9.81 * dt * dt;
     for (let i = 0; i < N; i++) {
@@ -551,8 +552,11 @@ const GrabPack = {
       if (n > 0) {
         const c = Physics.colliders[Physics.scratch[0]];
         let best = Infinity, ax = 0, val = 0;
+        // (out of a tall thing - a wall, a pillar - only sideways; never popped up over its top into a spike)
+        const tall = c.max[1] - c.min[1] > 1.2;
         for (let k = 0; k < 6; k++) {
           const axis = k >> 1;
+          if (tall && axis === 1) continue;
           const v = (k & 1 ? c.max[axis] + 0.03 : c.min[axis] - 0.03) - X[ix + axis];
           if (Math.abs(v) < best) { best = Math.abs(v); ax = axis; val = v; }
         }
@@ -572,7 +576,7 @@ function pointInTri(px, pz, ax, az, bx, bz, cx, cz) {
 
 // ---------- cable tube mesh stream (2 cables, ring of 6 per node) ----------
 const CableMesh = {
-  ring: 6, vertexData: null, indexData: null, vertexCount: 0, indexCount: 0,
+  ring: 8, vertexData: null, indexData: null, vertexCount: 0, indexCount: 0,
   ranges: [{ offset: 0, count: 0, emis: new Float32Array(3) }, { offset: 0, count: 0, emis: new Float32Array(3) }],
   t: V3.create(), n: V3.create(), b: V3.create(), helper: V3.create(0, 1, 0),
   init() {
@@ -598,30 +602,47 @@ const CableMesh = {
       rg.offset = c * this.perCable;
       rg.count = h.cableActive ? this.perCable : 0;
       const e = h.energized;
-      rg.emis[0] = 0.31 * e * 2.5; rg.emis[1] = 0.77 * e * 2.5; rg.emis[2] = 1.0 * e * 2.5;
+      rg.emis[0] = 0.31 * e * 1.1; rg.emis[1] = 0.77 * e * 1.1; rg.emis[2] = 1.0 * e * 1.1;   // a live cable glows, but stays a cable
       if (!h.cableActive) continue;
       this.indexCount += rg.count;
-      const X = h.nodes, radius = 0.022;
-      // (drawn from the end of the arm's launcher pipe, wherever the physics pins its first node)
-      // the physics pins its first node at the muzzle; the drawn cable has to leave the arm's port instead, so the
-      // first few nodes are pulled over to it with a taper (a clean run out of the pipe, no kink and no gap)
+      const radius = 0.017;
+      // the cable is drawn STRAIGHT along its path (hand -> any pegs it is wrapped round -> the arm's own port),
+      // with only a slight hang in each run, not from the floppy rope simulation: it shoots out dead straight
+      // and never zig-zags or loops back on itself
+      const np = GrabPack.buildPath(h), PP = GrabPack.pathPts;
       const P0 = typeof Game !== 'undefined' && Game.armPortSet && Game.armPortSet[c] ? Game.armPort[c] : null;
-      const K = Math.min(7, N - 1), keep = this.keep || (this.keep = new Float32Array(24));
-      if (P0) {
-        const dx = P0[0] - X[0], dy = P0[1] - X[1], dz = P0[2] - X[2];
-        for (let i = 0; i < K; i++) {
-          const w = 1 - i / K, f = w * w * (3 - 2 * w);
-          keep[i * 3] = X[i * 3]; keep[i * 3 + 1] = X[i * 3 + 1]; keep[i * 3 + 2] = X[i * 3 + 2];
-          X[i * 3] += dx * f; X[i * 3 + 1] += dy * f; X[i * 3 + 2] += dz * f;
-        }
+      const Q = this.q || (this.q = new Float32Array(64)), QC = this.qc || (this.qc = new Float32Array(22));
+      for (let k = 0; k < np * 3; k++) Q[k] = PP[k];
+      if (P0) { Q[(np - 1) * 3] = P0[0]; Q[(np - 1) * 3 + 1] = P0[1]; Q[(np - 1) * 3 + 2] = P0[2]; }
+      QC[0] = 0;
+      for (let k = 1; k < np; k++) QC[k] = QC[k - 1] + Math.hypot(Q[k * 3] - Q[k * 3 - 3], Q[k * 3 + 1] - Q[k * 3 - 2], Q[k * 3 + 2] - Q[k * 3 - 1]);
+      const total = Math.max(QC[np - 1], 0.01), X = this.line || (this.line = new Float32Array(N * 3));
+      const hang = h.state === HAND.FLYING ? 0 : h.tethered ? 0.006 : 0.012;
+      let k = 0;
+      for (let i = 0; i < N; i++) {
+        const d = i / (N - 1) * total;
+        while (k < np - 2 && QC[k + 1] < d) k++;
+        const span = Math.max(QC[k + 1] - QC[k], 1e-5), u = clamp((d - QC[k]) / span, 0, 1);
+        X[i * 3] = Q[k * 3] + (Q[k * 3 + 3] - Q[k * 3]) * u;
+        X[i * 3 + 1] = Q[k * 3 + 1] + (Q[k * 3 + 4] - Q[k * 3 + 1]) * u - Math.sin(u * Math.PI) * Math.min(0.3, span * hang);
+        X[i * 3 + 2] = Q[k * 3 + 2] + (Q[k * 3 + 5] - Q[k * 3 + 2]) * u;
       }
+      // ring frames carried along the cable (parallel transport), so it stays a round cable and never twists
+      // into a flat ribbon where it turns
       for (let i = 0; i < N; i++) {
         const i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1);
         V3.set(this.t, X[i1 * 3] - X[i0 * 3], X[i1 * 3 + 1] - X[i0 * 3 + 1], X[i1 * 3 + 2] - X[i0 * 3 + 2]);
+        if (V3.len(this.t) < 1e-5) V3.set(this.t, 0, 0, 1);
         V3.normalize(this.t, this.t);
-        if (V3.len(this.t) < 0.5) V3.set(this.t, 0, 0, 1);
-        V3.set(this.helper, Math.abs(this.t[1]) > 0.9 ? 1 : 0, Math.abs(this.t[1]) > 0.9 ? 0 : 1, 0);
-        V3.cross(this.n, this.t, this.helper); V3.normalize(this.n, this.n);
+        if (i === 0) {
+          V3.set(this.helper, Math.abs(this.t[1]) > 0.9 ? 1 : 0, Math.abs(this.t[1]) > 0.9 ? 0 : 1, 0);
+          V3.cross(this.n, this.t, this.helper); V3.normalize(this.n, this.n);
+        } else {
+          const d = V3.dot(this.n, this.t);
+          V3.addScaled(this.n, this.n, this.t, -d);
+          if (V3.len(this.n) < 1e-4) { V3.set(this.helper, Math.abs(this.t[1]) > 0.9 ? 1 : 0, Math.abs(this.t[1]) > 0.9 ? 0 : 1, 0); V3.cross(this.n, this.t, this.helper); }
+          V3.normalize(this.n, this.n);
+        }
         V3.cross(this.b, this.t, this.n);
         for (let k = 0; k < R; k++) {
           const a = (k / R) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
@@ -631,7 +652,6 @@ const CableMesh = {
           V[o + 3] = nx; V[o + 4] = ny; V[o + 5] = nz; V[o + 6] = MAT.cable;
         }
       }
-      if (P0) for (let i = 0; i < K * 3; i++) X[i] = keep[i];
     }
   }
 };

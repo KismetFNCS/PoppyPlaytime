@@ -292,7 +292,7 @@ const FEEL = {
   jumpApex: 0.9, timeToApex: 0.32, fallMult: 1.6, coyote: 0.1, jumpBuffer: 0.12, stepHeight: 0.38,
   airControl: 0.35,
   handSpeed: 42, handGravity: 3.5, handReach: 24, handRetract: 55, handCooldown: 0.18,
-  cableMax: 42, cableNodes: 28, cableIters: 8, cableSag: 1.035,
+  cableMax: 42, cableNodes: 28, cableIters: 14, cableSag: 1.004,
   bobWalkHz: 1.9, bobWalkAmp: 0.035, bobSprintHz: 2.7, bobSprintAmp: 0.065, sprintLeanDeg: 2.2,
   breathHz: 0.25, breathAmp: 0.006, chaseTrauma: 0.55, jumpscareLock: 3.6, failCard: 2.4,
   monsterPatrol: 2.6, monsterStalk: 3.7, monsterChase: 6.3, monsterCatch: 1.3,

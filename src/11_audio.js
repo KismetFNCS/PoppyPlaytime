@@ -757,6 +757,13 @@ const SFX = {
     const v = Audio.ctx.createOscillator(), vg = Audio.ctx.createGain(); v.frequency.value = 23; vg.gain.value = 14; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 1.0);
     Audio.noise(t, 0.9, 0.22, 380, 'lowpass', out); Audio.noise(t + 0.1, 0.6, 0.06, 1300, 'bandpass', out, 3);
   },
+  // Lovey baring her teeth: a short, wet, rising snarl that catches in her throat
+  loveySnarl(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.9);
+    const o = Audio.tone(t, 'sawtooth', 85, 130, 0.55, 0.07, out, 0.04);
+    const v = Audio.ctx.createOscillator(), vg = Audio.ctx.createGain(); v.frequency.value = 31; vg.gain.value = 22; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 0.6);
+    Audio.noise(t, 0.5, 0.2, 900, 'bandpass', out, 1.2); Audio.noise(t + 0.35, 0.25, 0.12, 2400, 'bandpass', out, 2);
+  },
   // THE PROTOTYPE'S STEP, its signature: a heavy foot drop, a hard double clang of a steel claw ringing like
   // a struck girder, a ratchet of gear teeth catching as the leg locks, then a pneumatic exhale
   protoStep(t, pos) {

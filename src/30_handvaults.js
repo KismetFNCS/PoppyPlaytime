@@ -222,7 +222,7 @@ const HandVaults = {
     }
     if (st === 2 && this.codeKnown()) say('code', [
       ['THIMBLE', 'Glow-ink! FOUNDRY SAFE... one, zero, zero, six!'],
-      ['MARIGOLD', 'One thousand and six. That was its number, before it had a name. Experiment 1006.']]);
+      ['MARIGOLD', 'One thousand and six. That was his number, once they had taken his name. Experiment 1006.']]);
     if (st === 7 && !Lovey.found && Math.hypot(b[0] - STAB_SITE[0], b[2] - STAB_SITE[1]) < 3.2) say('stab', [
       ['MARIGOLD', 'Right here. A few hours ago. We all stood and watched him put his blade through Lovey... and through Hugsley, when Hugsley tried to pull him off her.'],
       ['MARIGOLD', 'Oliver... why? She only wanted to be with Hugsley again. You used to carry her picture in your pocket.'],

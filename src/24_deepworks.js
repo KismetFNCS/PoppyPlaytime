@@ -539,7 +539,7 @@ const DeepWorks = {
     Game.saveCheckpoint(6);
     Player.addTrauma(0.9);
     sfx('doorSlam', Player.body.pos);
-    Dialogue.say('MARIGOLD', 'The fabrication line. It went this way - I can hear it in the machines.');
+    Dialogue.say('MARIGOLD', 'The fabrication line. He went this way - I can hear him in the machines.');
   },
   // the opening broadcast holds you still until the Usher has finished
   broadcastLocked() {
@@ -590,7 +590,7 @@ const DeepWorks = {
         return true;
       case 'H_EXIT':
         Doors.setOpen('D9', true);
-        Dialogue.say('MARIGOLD', 'The Core Vault. It is down there, mending. ...I can feel the generators from here.');
+        Dialogue.say('MARIGOLD', 'The Core Vault. He is down there, mending. ...I can feel the generators from here.');
         Game.stage = 9; UI.setObjective(OBJECTIVES[9]); Game.saveCheckpoint(9);
         return true;
       case 'V_ENTER': this.vaultStart(); return true;
@@ -1004,7 +1004,7 @@ const DeepWorks = {
       Dialogue.clear();
       Dialogue.say('SPOOLWRIGHT', 'No - NO! Not the cradle again! Not the--');
       GrabPack.reset();
-    } else Dialogue.say('MARIGOLD', V.coreN === 1 ? 'One core out! The containment is waking up!' : 'One more! It is weakening!');
+    } else Dialogue.say('MARIGOLD', V.coreN === 1 ? 'One core out! The containment is waking up!' : 'One more! He is weakening!');
   },
 
   // ======================================================================================

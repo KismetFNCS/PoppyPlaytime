@@ -781,7 +781,7 @@ const FEEL = {
   jumpApex: 0.9, timeToApex: 0.32, fallMult: 1.6, coyote: 0.1, jumpBuffer: 0.12, stepHeight: 0.38,
   airControl: 0.35,
   handSpeed: 42, handGravity: 3.5, handReach: 24, handRetract: 55, handCooldown: 0.18,
-  cableMax: 42, cableNodes: 28, cableIters: 8, cableSag: 1.035,
+  cableMax: 42, cableNodes: 28, cableIters: 14, cableSag: 1.004,
   bobWalkHz: 1.9, bobWalkAmp: 0.035, bobSprintHz: 2.7, bobSprintAmp: 0.065, sprintLeanDeg: 2.2,
   breathHz: 0.25, breathAmp: 0.006, chaseTrauma: 0.55, jumpscareLock: 3.6, failCard: 2.4,
   monsterPatrol: 2.6, monsterStalk: 3.7, monsterChase: 6.3, monsterCatch: 1.3,
@@ -4696,7 +4696,8 @@ const GrabPack = {
       h.pinned[idx] = 1;
       h.pinX[idx * 3] = this.pathPts[k * 3]; h.pinX[idx * 3 + 1] = this.pathPts[k * 3 + 1]; h.pinX[idx * 3 + 2] = this.pathPts[k * 3 + 2];
     }
-    const sag = h.tethered ? 1.01 : FEEL.cableSag;
+    // nearly taut: the cable runs almost straight from the arm to the hand, with only a slight hang
+    const sag = h.tethered ? 1.0015 : FEEL.cableSag;
     // rest length per segment follows the pinned partition so wrapped spans stay taut
     const g = 9.81 * dt * dt;
     for (let i = 0; i < N; i++) {
@@ -4736,8 +4737,11 @@ const GrabPack = {
       if (n > 0) {
         const c = Physics.colliders[Physics.scratch[0]];
         let best = Infinity, ax = 0, val = 0;
+        // (out of a tall thing - a wall, a pillar - only sideways; never popped up over its top into a spike)
+        const tall = c.max[1] - c.min[1] > 1.2;
         for (let k = 0; k < 6; k++) {
           const axis = k >> 1;
+          if (tall && axis === 1) continue;
           const v = (k & 1 ? c.max[axis] + 0.03 : c.min[axis] - 0.03) - X[ix + axis];
           if (Math.abs(v) < best) { best = Math.abs(v); ax = axis; val = v; }
         }
@@ -4757,7 +4761,7 @@ function pointInTri(px, pz, ax, az, bx, bz, cx, cz) {
 
 // ---------- cable tube mesh stream (2 cables, ring of 6 per node) ----------
 const CableMesh = {
-  ring: 6, vertexData: null, indexData: null, vertexCount: 0, indexCount: 0,
+  ring: 8, vertexData: null, indexData: null, vertexCount: 0, indexCount: 0,
   ranges: [{ offset: 0, count: 0, emis: new Float32Array(3) }, { offset: 0, count: 0, emis: new Float32Array(3) }],
   t: V3.create(), n: V3.create(), b: V3.create(), helper: V3.create(0, 1, 0),
   init() {
@@ -4783,30 +4787,47 @@ const CableMesh = {
       rg.offset = c * this.perCable;
       rg.count = h.cableActive ? this.perCable : 0;
       const e = h.energized;
-      rg.emis[0] = 0.31 * e * 2.5; rg.emis[1] = 0.77 * e * 2.5; rg.emis[2] = 1.0 * e * 2.5;
+      rg.emis[0] = 0.31 * e * 1.1; rg.emis[1] = 0.77 * e * 1.1; rg.emis[2] = 1.0 * e * 1.1;   // a live cable glows, but stays a cable
       if (!h.cableActive) continue;
       this.indexCount += rg.count;
-      const X = h.nodes, radius = 0.022;
-      // (drawn from the end of the arm's launcher pipe, wherever the physics pins its first node)
-      // the physics pins its first node at the muzzle; the drawn cable has to leave the arm's port instead, so the
-      // first few nodes are pulled over to it with a taper (a clean run out of the pipe, no kink and no gap)
+      const radius = 0.017;
+      // the cable is drawn STRAIGHT along its path (hand -> any pegs it is wrapped round -> the arm's own port),
+      // with only a slight hang in each run, not from the floppy rope simulation: it shoots out dead straight
+      // and never zig-zags or loops back on itself
+      const np = GrabPack.buildPath(h), PP = GrabPack.pathPts;
       const P0 = typeof Game !== 'undefined' && Game.armPortSet && Game.armPortSet[c] ? Game.armPort[c] : null;
-      const K = Math.min(7, N - 1), keep = this.keep || (this.keep = new Float32Array(24));
-      if (P0) {
-        const dx = P0[0] - X[0], dy = P0[1] - X[1], dz = P0[2] - X[2];
-        for (let i = 0; i < K; i++) {
-          const w = 1 - i / K, f = w * w * (3 - 2 * w);
-          keep[i * 3] = X[i * 3]; keep[i * 3 + 1] = X[i * 3 + 1]; keep[i * 3 + 2] = X[i * 3 + 2];
-          X[i * 3] += dx * f; X[i * 3 + 1] += dy * f; X[i * 3 + 2] += dz * f;
-        }
+      const Q = this.q || (this.q = new Float32Array(64)), QC = this.qc || (this.qc = new Float32Array(22));
+      for (let k = 0; k < np * 3; k++) Q[k] = PP[k];
+      if (P0) { Q[(np - 1) * 3] = P0[0]; Q[(np - 1) * 3 + 1] = P0[1]; Q[(np - 1) * 3 + 2] = P0[2]; }
+      QC[0] = 0;
+      for (let k = 1; k < np; k++) QC[k] = QC[k - 1] + Math.hypot(Q[k * 3] - Q[k * 3 - 3], Q[k * 3 + 1] - Q[k * 3 - 2], Q[k * 3 + 2] - Q[k * 3 - 1]);
+      const total = Math.max(QC[np - 1], 0.01), X = this.line || (this.line = new Float32Array(N * 3));
+      const hang = h.state === HAND.FLYING ? 0 : h.tethered ? 0.006 : 0.012;
+      let k = 0;
+      for (let i = 0; i < N; i++) {
+        const d = i / (N - 1) * total;
+        while (k < np - 2 && QC[k + 1] < d) k++;
+        const span = Math.max(QC[k + 1] - QC[k], 1e-5), u = clamp((d - QC[k]) / span, 0, 1);
+        X[i * 3] = Q[k * 3] + (Q[k * 3 + 3] - Q[k * 3]) * u;
+        X[i * 3 + 1] = Q[k * 3 + 1] + (Q[k * 3 + 4] - Q[k * 3 + 1]) * u - Math.sin(u * Math.PI) * Math.min(0.3, span * hang);
+        X[i * 3 + 2] = Q[k * 3 + 2] + (Q[k * 3 + 5] - Q[k * 3 + 2]) * u;
       }
+      // ring frames carried along the cable (parallel transport), so it stays a round cable and never twists
+      // into a flat ribbon where it turns
       for (let i = 0; i < N; i++) {
         const i0 = Math.max(0, i - 1), i1 = Math.min(N - 1, i + 1);
         V3.set(this.t, X[i1 * 3] - X[i0 * 3], X[i1 * 3 + 1] - X[i0 * 3 + 1], X[i1 * 3 + 2] - X[i0 * 3 + 2]);
+        if (V3.len(this.t) < 1e-5) V3.set(this.t, 0, 0, 1);
         V3.normalize(this.t, this.t);
-        if (V3.len(this.t) < 0.5) V3.set(this.t, 0, 0, 1);
-        V3.set(this.helper, Math.abs(this.t[1]) > 0.9 ? 1 : 0, Math.abs(this.t[1]) > 0.9 ? 0 : 1, 0);
-        V3.cross(this.n, this.t, this.helper); V3.normalize(this.n, this.n);
+        if (i === 0) {
+          V3.set(this.helper, Math.abs(this.t[1]) > 0.9 ? 1 : 0, Math.abs(this.t[1]) > 0.9 ? 0 : 1, 0);
+          V3.cross(this.n, this.t, this.helper); V3.normalize(this.n, this.n);
+        } else {
+          const d = V3.dot(this.n, this.t);
+          V3.addScaled(this.n, this.n, this.t, -d);
+          if (V3.len(this.n) < 1e-4) { V3.set(this.helper, Math.abs(this.t[1]) > 0.9 ? 1 : 0, Math.abs(this.t[1]) > 0.9 ? 0 : 1, 0); V3.cross(this.n, this.t, this.helper); }
+          V3.normalize(this.n, this.n);
+        }
         V3.cross(this.b, this.t, this.n);
         for (let k = 0; k < R; k++) {
           const a = (k / R) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
@@ -4816,7 +4837,6 @@ const CableMesh = {
           V[o + 3] = nx; V[o + 4] = ny; V[o + 5] = nz; V[o + 6] = MAT.cable;
         }
       }
-      if (P0) for (let i = 0; i < K * 3; i++) X[i] = keep[i];
     }
   }
 };
@@ -7144,6 +7164,13 @@ const SFX = {
     const v = Audio.ctx.createOscillator(), vg = Audio.ctx.createGain(); v.frequency.value = 23; vg.gain.value = 14; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 1.0);
     Audio.noise(t, 0.9, 0.22, 380, 'lowpass', out); Audio.noise(t + 0.1, 0.6, 0.06, 1300, 'bandpass', out, 3);
   },
+  // Lovey baring her teeth: a short, wet, rising snarl that catches in her throat
+  loveySnarl(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 4, 0.9);
+    const o = Audio.tone(t, 'sawtooth', 85, 130, 0.55, 0.07, out, 0.04);
+    const v = Audio.ctx.createOscillator(), vg = Audio.ctx.createGain(); v.frequency.value = 31; vg.gain.value = 22; v.connect(vg); vg.connect(o.frequency); v.start(t); v.stop(t + 0.6);
+    Audio.noise(t, 0.5, 0.2, 900, 'bandpass', out, 1.2); Audio.noise(t + 0.35, 0.25, 0.12, 2400, 'bandpass', out, 2);
+  },
   // THE PROTOTYPE'S STEP, its signature: a heavy foot drop, a hard double clang of a steel claw ringing like
   // a struck girder, a ratchet of gear teeth catching as the leg locks, then a pneumatic exhale
   protoStep(t, pos) {
@@ -9346,7 +9373,7 @@ const Game = {
       case 'HOIST': HandVaults.leverThrown(); break;
       case 'LOOM_BREAKER': Boss.breaker(); break;
       case 'R2':
-        Dialogue.say('MARIGOLD', 'The foundry is where it was stitched together. Once you are in, do not stop running.');
+        Dialogue.say('MARIGOLD', 'The foundry is where he was stitched together. Once you are in, do not stop running.');
         Doors.setOpen('D2', true);
         Monster.reset();
         this.stage = 3; UI.setObjective(OBJECTIVES[3]); this.saveCheckpoint(3);
@@ -9615,7 +9642,7 @@ const Game = {
     this.fadeIn = 1;
     this.saveCheckpoint(4);
     Boss.arm(2.2);
-    Dialogue.say('MARIGOLD', 'This is where it was made. It will not let you leave... unless you unmake it.');
+    Dialogue.say('MARIGOLD', 'This is where he was made. He will not let you leave... unless you unmake him.');
     GrabPack.showHint('THE WALL NODES ARE LIVE - grab one, then zap it with your other hand'); Pip.react('stars', 2);
   },
   onBossDefeated() {
@@ -16418,7 +16445,7 @@ const Boss = {
     for (const l of Level.loomLaneLights || []) l.base = 0;
     sfx('bossDown', Monster.pos);
     Game.fracture[0] = Monster.head[0]; Game.fracture[1] = Monster.head[1]; Game.fracture[2] = Monster.head[2]; Game.fracture[3] = 6; Game.fractureAmt = 1;
-    Dialogue.say('MARIGOLD', '...It stopped. You actually stopped it.');
+    Dialogue.say('MARIGOLD', '...He stopped. You actually stopped him.');
   },
 
   // ---------- the loom shuttle (phase 3) ----------
@@ -16689,7 +16716,7 @@ const AREA_LINES = {
     ['MARIGOLD', 'Lovey hates this place. Look at her - she has not let go of the wall once.']],
   9: [['THIMBLE', 'The sorting hub. When the intercom calls a colour, those containers move whether you\'re in the way or not.'],
     ['USHER', '(over the intercom) Sorting is a privilege. Please do not get sorted.']],
-  10: [['MARIGOLD', 'The Core Vault. We sealed it once. Harlan made us sign papers promising we would never come back.'],
+  10: [['MARIGOLD', 'The Core Vault. We sealed him in once. Harlan made us sign papers promising we would never come back.'],
     ['THIMBLE', 'Funny how papers never stopped anything down here.'],
     ['SPOOLWRIGHT', '(from the cradle) There they are. My old co-workers. Did you miss the smell of the line?']],
   12: [['MARIGOLD', 'A chapel... they built a chapel inside the factory. For the toys, Augustus said. For prayers that never got answered.'],
@@ -16706,7 +16733,7 @@ const AREA_LINES = {
   16: [['THIMBLE', 'The salvage yards. Everything they couldn\'t fix, they threw out here to rot.'],
     ['MARIGOLD', 'The Scraplings are made from what was left. Keep your light on them - they hate it.'],
     ['SPOOLWRIGHT', '(far off, echoing) I found the gel, little employee. Pink and warm and mending. I feel BETTER already.']],
-  17: [['MARIGOLD', 'The Heart. Everything in this factory runs off that core. Including it.'],
+  17: [['MARIGOLD', 'The Heart. Everything in this factory runs off that core. Including him.'],
     ['THIMBLE', 'Then this is where it ends. Lovey - you ready? ...Yeah. She\'s ready.']]
 };
 // longer chats between Morsel and Posie on quiet stretches, once they are both with you
@@ -19124,7 +19151,7 @@ const DeepWorks = {
     Game.saveCheckpoint(6);
     Player.addTrauma(0.9);
     sfx('doorSlam', Player.body.pos);
-    Dialogue.say('MARIGOLD', 'The fabrication line. It went this way - I can hear it in the machines.');
+    Dialogue.say('MARIGOLD', 'The fabrication line. He went this way - I can hear him in the machines.');
   },
   // the opening broadcast holds you still until the Usher has finished
   broadcastLocked() {
@@ -19175,7 +19202,7 @@ const DeepWorks = {
         return true;
       case 'H_EXIT':
         Doors.setOpen('D9', true);
-        Dialogue.say('MARIGOLD', 'The Core Vault. It is down there, mending. ...I can feel the generators from here.');
+        Dialogue.say('MARIGOLD', 'The Core Vault. He is down there, mending. ...I can feel the generators from here.');
         Game.stage = 9; UI.setObjective(OBJECTIVES[9]); Game.saveCheckpoint(9);
         return true;
       case 'V_ENTER': this.vaultStart(); return true;
@@ -19589,7 +19616,7 @@ const DeepWorks = {
       Dialogue.clear();
       Dialogue.say('SPOOLWRIGHT', 'No - NO! Not the cradle again! Not the--');
       GrabPack.reset();
-    } else Dialogue.say('MARIGOLD', V.coreN === 1 ? 'One core out! The containment is waking up!' : 'One more! It is weakening!');
+    } else Dialogue.say('MARIGOLD', V.coreN === 1 ? 'One core out! The containment is waking up!' : 'One more! He is weakening!');
   },
 
   // ======================================================================================
@@ -20206,6 +20233,10 @@ const Lovey = {
     }
     if (this.hurtT > 0) { this.walk = damp(this.walk, 0, 6, dt); this.phase += dt * 2; return; }
     this.cool = Math.max(0, this.cool - dt); this.lineCool = Math.max(0, this.lineCool - dt); this.swingT = Math.max(0, this.swingT - dt);
+    // now and then, even with nothing to fight, she opens that huge mouth on its own - a ragged snarl or a long
+    // low growl - then shuts it again
+    this.gapeT = Math.max(0, (this.gapeT || 0) - dt); this.gapeCool = (this.gapeCool === undefined ? 10 : this.gapeCool) - dt;
+    if (this.gapeCool <= 0) { this.gapeCool = 12 + gameRng() * 16; this.gapeT = 1.2 + gameRng() * 1.4; sfx(gameRng() < 0.5 ? 'loveySnarl' : 'loveyGrowl', this.pos); }
     const b = Player.body.pos, P = this.pos;
     const dp = Math.hypot(b[0] - P[0], b[2] - P[2]);
     // look for something to fight: the Epxirtype near you first, then cherubs and the seraph
@@ -20339,7 +20370,7 @@ const Lovey = {
     pt(this.head, 0, 2.94 - lean * 0.25, -lean * 0.7);
     // her head always faces straight ahead with her body (she never looks around), a toothy grin; when she goes
     // for something the lips pull back off her fangs
-    const angry = this.mode === 'CHARGE' || this.swingT > 0 || (Monster.active && Monster.visible && Math.hypot(Monster.pos[0] - P[0], Monster.pos[2] - P[2]) < 9);
+    const angry = this.mode === 'CHARGE' || this.swingT > 0 || this.gapeT > 0 || (Monster.active && Monster.visible && Math.hypot(Monster.pos[0] - P[0], Monster.pos[2] - P[2]) < 9);
     const hm = angry && Sculpt.ready('lv_head_snarl') ? 'lv_head_snarl' : 'lv_head';
     tint(R.trs(hm, MAT.furMagenta, this.head[0], this.head[1], this.head[2], yaw, 0.18 + lean * 0.4 + (angry ? -0.08 : 0), 0, 1.5, 1.5, 1.5));
     // her one long arm swings as she walks and comes up high for a swat
@@ -20720,7 +20751,7 @@ const Act3 = {
     Dialogue.clear();
     Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
     Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it. I am opening it.');
-    Dialogue.say('MARIGOLD', 'Harlan - NO! You were the one who sealed it in the first place!');
+    Dialogue.say('MARIGOLD', 'Harlan - NO! You were the one who locked him away in the first place!');
     Dialogue.say('USHER', 'And now I need it upstairs. Follow it, if you like. The wings have been waiting for visitors.');
     Dialogue.say('THIMBLE', 'The cradle\'s cracking - it\'s getting OUT! Through the far door - after it!');
   },
@@ -22572,7 +22603,7 @@ const HandVaults = {
     }
     if (st === 2 && this.codeKnown()) say('code', [
       ['THIMBLE', 'Glow-ink! FOUNDRY SAFE... one, zero, zero, six!'],
-      ['MARIGOLD', 'One thousand and six. That was its number, before it had a name. Experiment 1006.']]);
+      ['MARIGOLD', 'One thousand and six. That was his number, once they had taken his name. Experiment 1006.']]);
     if (st === 7 && !Lovey.found && Math.hypot(b[0] - STAB_SITE[0], b[2] - STAB_SITE[1]) < 3.2) say('stab', [
       ['MARIGOLD', 'Right here. A few hours ago. We all stood and watched him put his blade through Lovey... and through Hugsley, when Hugsley tried to pull him off her.'],
       ['MARIGOLD', 'Oliver... why? She only wanted to be with Hugsley again. You used to carry her picture in your pocket.'],

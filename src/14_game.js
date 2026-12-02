@@ -419,7 +419,7 @@ const Game = {
       case 'HOIST': HandVaults.leverThrown(); break;
       case 'LOOM_BREAKER': Boss.breaker(); break;
       case 'R2':
-        Dialogue.say('MARIGOLD', 'The foundry is where it was stitched together. Once you are in, do not stop running.');
+        Dialogue.say('MARIGOLD', 'The foundry is where he was stitched together. Once you are in, do not stop running.');
         Doors.setOpen('D2', true);
         Monster.reset();
         this.stage = 3; UI.setObjective(OBJECTIVES[3]); this.saveCheckpoint(3);
@@ -688,7 +688,7 @@ const Game = {
     this.fadeIn = 1;
     this.saveCheckpoint(4);
     Boss.arm(2.2);
-    Dialogue.say('MARIGOLD', 'This is where it was made. It will not let you leave... unless you unmake it.');
+    Dialogue.say('MARIGOLD', 'This is where he was made. He will not let you leave... unless you unmake him.');
     GrabPack.showHint('THE WALL NODES ARE LIVE - grab one, then zap it with your other hand'); Pip.react('stars', 2);
   },
   onBossDefeated() {

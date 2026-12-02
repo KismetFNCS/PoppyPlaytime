@@ -75,7 +75,7 @@ const AREA_LINES = {
     ['MARIGOLD', 'Lovey hates this place. Look at her - she has not let go of the wall once.']],
   9: [['THIMBLE', 'The sorting hub. When the intercom calls a colour, those containers move whether you\'re in the way or not.'],
     ['USHER', '(over the intercom) Sorting is a privilege. Please do not get sorted.']],
-  10: [['MARIGOLD', 'The Core Vault. We sealed it once. Harlan made us sign papers promising we would never come back.'],
+  10: [['MARIGOLD', 'The Core Vault. We sealed him in once. Harlan made us sign papers promising we would never come back.'],
     ['THIMBLE', 'Funny how papers never stopped anything down here.'],
     ['SPOOLWRIGHT', '(from the cradle) There they are. My old co-workers. Did you miss the smell of the line?']],
   12: [['MARIGOLD', 'A chapel... they built a chapel inside the factory. For the toys, Augustus said. For prayers that never got answered.'],
@@ -92,7 +92,7 @@ const AREA_LINES = {
   16: [['THIMBLE', 'The salvage yards. Everything they couldn\'t fix, they threw out here to rot.'],
     ['MARIGOLD', 'The Scraplings are made from what was left. Keep your light on them - they hate it.'],
     ['SPOOLWRIGHT', '(far off, echoing) I found the gel, little employee. Pink and warm and mending. I feel BETTER already.']],
-  17: [['MARIGOLD', 'The Heart. Everything in this factory runs off that core. Including it.'],
+  17: [['MARIGOLD', 'The Heart. Everything in this factory runs off that core. Including him.'],
     ['THIMBLE', 'Then this is where it ends. Lovey - you ready? ...Yeah. She\'s ready.']]
 };
 // longer chats between Morsel and Posie on quiet stretches, once they are both with you

@@ -364,7 +364,7 @@ const Act3 = {
     Dialogue.clear();
     Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
     Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it. I am opening it.');
-    Dialogue.say('MARIGOLD', 'Harlan - NO! You were the one who sealed it in the first place!');
+    Dialogue.say('MARIGOLD', 'Harlan - NO! You were the one who locked him away in the first place!');
     Dialogue.say('USHER', 'And now I need it upstairs. Follow it, if you like. The wings have been waiting for visitors.');
     Dialogue.say('THIMBLE', 'The cradle\'s cracking - it\'s getting OUT! Through the far door - after it!');
   },

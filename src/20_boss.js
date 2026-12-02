@@ -161,7 +161,7 @@ const Boss = {
     for (const l of Level.loomLaneLights || []) l.base = 0;
     sfx('bossDown', Monster.pos);
     Game.fracture[0] = Monster.head[0]; Game.fracture[1] = Monster.head[1]; Game.fracture[2] = Monster.head[2]; Game.fracture[3] = 6; Game.fractureAmt = 1;
-    Dialogue.say('MARIGOLD', '...It stopped. You actually stopped it.');
+    Dialogue.say('MARIGOLD', '...He stopped. You actually stopped him.');
   },
 
   // ---------- the loom shuttle (phase 3) ----------

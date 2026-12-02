@@ -89,6 +89,10 @@ const Lovey = {
     }
     if (this.hurtT > 0) { this.walk = damp(this.walk, 0, 6, dt); this.phase += dt * 2; return; }
     this.cool = Math.max(0, this.cool - dt); this.lineCool = Math.max(0, this.lineCool - dt); this.swingT = Math.max(0, this.swingT - dt);
+    // now and then, even with nothing to fight, she opens that huge mouth on its own - a ragged snarl or a long
+    // low growl - then shuts it again
+    this.gapeT = Math.max(0, (this.gapeT || 0) - dt); this.gapeCool = (this.gapeCool === undefined ? 10 : this.gapeCool) - dt;
+    if (this.gapeCool <= 0) { this.gapeCool = 12 + gameRng() * 16; this.gapeT = 1.2 + gameRng() * 1.4; sfx(gameRng() < 0.5 ? 'loveySnarl' : 'loveyGrowl', this.pos); }
     const b = Player.body.pos, P = this.pos;
     const dp = Math.hypot(b[0] - P[0], b[2] - P[2]);
     // look for something to fight: the Epxirtype near you first, then cherubs and the seraph
@@ -222,7 +226,7 @@ const Lovey = {
     pt(this.head, 0, 2.94 - lean * 0.25, -lean * 0.7);
     // her head always faces straight ahead with her body (she never looks around), a toothy grin; when she goes
     // for something the lips pull back off her fangs
-    const angry = this.mode === 'CHARGE' || this.swingT > 0 || (Monster.active && Monster.visible && Math.hypot(Monster.pos[0] - P[0], Monster.pos[2] - P[2]) < 9);
+    const angry = this.mode === 'CHARGE' || this.swingT > 0 || this.gapeT > 0 || (Monster.active && Monster.visible && Math.hypot(Monster.pos[0] - P[0], Monster.pos[2] - P[2]) < 9);
     const hm = angry && Sculpt.ready('lv_head_snarl') ? 'lv_head_snarl' : 'lv_head';
     tint(R.trs(hm, MAT.furMagenta, this.head[0], this.head[1], this.head[2], yaw, 0.18 + lean * 0.4 + (angry ? -0.08 : 0), 0, 1.5, 1.5, 1.5));
     // her one long arm swings as she walks and comes up high for a swat
