@@ -5314,7 +5314,7 @@ const Monster = {
     if (this.state === s) return;
     const prev = this.state;
     this.state = s; this.stateTime = 0;
-    if (s === MSTATE.LINE_OF_SIGHT_CHASE && prev !== MSTATE.LINE_OF_SIGHT_CHASE && this.roarCooldown <= 0) { sfx('screech', this.pos); this.roarCooldown = 6; }
+    if (s === MSTATE.LINE_OF_SIGHT_CHASE && prev !== MSTATE.LINE_OF_SIGHT_CHASE && this.roarCooldown <= 0) { sfx('screech', this.pos); sfx('protoWindUp', this.pos); this.roarCooldown = 6; }
     if (s === MSTATE.EMERGE) { sfx('ventBurst', this.pos); Particles.burst(this.emergeFrom, 24, 'debris'); }
     if (s === MSTATE.JUMPSCARE_EXECUTION) Game.onCaught();
   },
@@ -5718,6 +5718,15 @@ const Monster = {
     // a wet, rattling breath every few seconds when you are close enough to hear it
     this.breathT = (this.breathT || 3) - dt;
     if (this.breathT <= 0) { this.breathT = 3.5 + gameRng() * 3; if (near && this.state !== MSTATE.LINE_OF_SIGHT_CHASE) sfx('breathRattle', this.head); }
+    // its machinery: a clockwork tick while it hunts quietly, steam venting from its back, gears grinding,
+    // and its jaw clicking when it is close
+    const hunting = this.state === MSTATE.STALK_LOCAL || this.state === MSTATE.SEARCH;
+    this.tickT = (this.tickT || 0.8) - dt;
+    if (this.tickT <= 0) { this.tickT = 0.8; if (near && hunting) sfx('protoTick', this.pos); }
+    this.ventT = (this.ventT || 7) - dt;
+    if (this.ventT <= 0) { this.ventT = 7 + gameRng() * 6; if (near) { sfx('protoVent', this.head); Particles.burst(this.head, 6, 'steam'); } }
+    this.grindT = (this.grindT || 5) - dt;
+    if (this.grindT <= 0) { this.grindT = 4 + gameRng() * 5; if (near && Math.abs(this.turnRate || 0) > 0.8) sfx('protoGrind', this.pos); else if (near && gameRng() < 0.35) sfx(gameRng() < 0.5 ? 'protoClicks' : 'protoGrind', this.head); }
     this.updateLook(dt);
     this.jaw = damp(this.jaw, this.state === MSTATE.LINE_OF_SIGHT_CHASE ? 0.7 + 0.3 * noise1(this.breathe * 8) : 0.12 + 0.1 * noise1(this.breathe), 6, dt);
   },
@@ -5810,7 +5819,7 @@ const Monster = {
         l.t = Math.min(1, l.t + dt / stepDur);
         V3.lerp(l.foot, l.from, l.to, l.t);
         l.foot[1] = Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05);
-        if (l.t >= 1) { l.stepping = false; l.foot[1] = 0; if (this.visible) { sfx('monsterStep', l.foot); if (gameRng() < 0.5) sfx('legJoint', l.foot); if (gameRng() < 0.12) sfx('creak', l.foot); } }
+        if (l.t >= 1) { l.stepping = false; l.foot[1] = 0; if (this.visible) { sfx('protoStep', l.foot); if (gameRng() < 0.4) sfx('legJoint', l.foot); if (gameRng() < 0.1) sfx('creak', l.foot); } }
       } else {
         const d = V3.distXZ(l.foot, this.tmp);
         if (d > 0.55 + this.speed * 0.08 && !groupStepping[1 - l.group]) {
@@ -6978,7 +6987,19 @@ const SFX = {
     Audio.noise(t, 0.05, 0.35, 900, 'lowpass', out);
     Audio.ring(t + 0.06, [1700, 3300], 0.08, 0.1, out);
   },
-  handSwap(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.12, 0.2, 1200, 'bandpass', out, 1); Audio.ring(t + 0.08, [900, 2100], 0.12, 0.12, out); Audio.tone(t + 0.1, 'sine', 160, 70, 0.12, 0.3, out); },
+  // swapping the right hand, in time with the animation (0.6 s): the latch pops with a pneumatic hiss and the
+  // hand whirs as it spins off, a hollow clunk as it drops away, a ratchet as the new one is fed up the pipe,
+  // the whir of it spinning in, and a hard locking clack with a little spring ring at the end
+  handSwap(t) {
+    const out = Audio.buses.sfx;
+    Audio.noise(t, 0.08, 0.3, 3800, 'highpass', out); Audio.ring(t, [Audio.vary(1450), Audio.vary(3100)], 0.06, 0.1, out);
+    Audio.tone(t + 0.02, 'sawtooth', 420, 900, 0.16, 0.035, out, 0.02);
+    Audio.tone(t + 0.19, 'sine', 150, 60, 0.14, 0.32, out); Audio.noise(t + 0.19, 0.06, 0.25, 700, 'lowpass', out);
+    for (let k = 0; k < 5; k++) Audio.noise(t + 0.27 + k * 0.028, 0.012, 0.22, Audio.vary(2600), 'bandpass', out, 7);
+    Audio.tone(t + 0.36, 'sawtooth', 900, 420, 0.18, 0.035, out, 0.02);
+    Audio.noise(t + 0.55, 0.03, 0.45, 2200, 'bandpass', out, 2); Audio.tone(t + 0.55, 'square', 220, 90, 0.07, 0.12, out);
+    Audio.ring(t + 0.56, [Audio.vary(1180), Audio.vary(2650), Audio.vary(4400)], 0.22, 0.09, out);
+  },
   maskOn(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.35, 0.25, 600, 'lowpass', out); Audio.ring(t + 0.3, [700, 1500], 0.1, 0.1, out); },
   maskOff(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.25, 0.2, 900, 'lowpass', out); },
   // breathing through filter canisters: a muffled rasping inhale and a valve-flutter exhale
@@ -7115,6 +7136,49 @@ const SFX = {
     Audio.noise(t, 0.025, 0.4, 6200, 'highpass', out);
     Audio.ring(t + 0.01, [Audio.vary(310), Audio.vary(760), Audio.vary(1720)], 0.35, 0.09, out);
     Audio.noise(t + 0.05, 0.14, 0.08, Audio.vary(2400), 'bandpass', out, 3);
+  },
+  // THE PROTOTYPE'S STEP, its signature: a heavy foot drop, a hard double clang of a steel claw ringing like
+  // a struck girder, a ratchet of gear teeth catching as the leg locks, then a pneumatic exhale
+  protoStep(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.4, 1.0), p = Audio.vary(1);
+    Audio.tone(t, 'sine', 72 * p, 30, 0.34, 0.6, out);
+    Audio.noise(t, 0.08, 0.45, 480, 'lowpass', out);
+    Audio.ring(t + 0.005, [190 * p, 437 * p, 968 * p, 2140 * p], 0.55, 0.11, out);
+    Audio.ring(t + 0.085, [205 * p, 471 * p, 1040 * p], 0.35, 0.06, out);
+    for (let k = 0; k < 4; k++) Audio.noise(t + 0.06 + k * 0.022, 0.01, 0.2, Audio.vary(3000), 'bandpass', out, 8);
+    Audio.noise(t + 0.13, 0.28, 0.08, 5200, 'highpass', out);
+  },
+  // its idle mechanism: a slow clockwork tick and a lower tock, as if something inside it is winding down
+  protoTick(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.75);
+    Audio.noise(t, 0.012, 0.32, Audio.vary(3400), 'bandpass', out, 9); Audio.ring(t, [Audio.vary(2900)], 0.05, 0.05, out);
+    Audio.noise(t + 0.34, 0.014, 0.28, Audio.vary(1900), 'bandpass', out, 9); Audio.ring(t + 0.34, [Audio.vary(1500)], 0.06, 0.05, out);
+  },
+  // gears grinding against each other as it twists its body round
+  protoGrind(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.8);
+    Audio.tone(t, 'sawtooth', Audio.vary(110), Audio.vary(85), 0.7, 0.05, out, 0.05);
+    for (let k = 0; k < 14; k++) Audio.noise(t + k * 0.045, 0.02, 0.1 + 0.06 * Math.random(), Audio.vary(1500), 'bandpass', out, 5);
+  },
+  // a valve in its back venting steam: a sharp click and a long hiss
+  protoVent(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.7);
+    Audio.noise(t, 0.015, 0.35, 2500, 'bandpass', out, 4);
+    Audio.noise(t + 0.03, 1.1, 0.16, 4500, 'highpass', out);
+    Audio.noise(t + 0.03, 0.9, 0.05, 1200, 'bandpass', out, 2);
+  },
+  // the motor winding up as it starts to run: a rising electric whine with a stutter in it
+  protoWindUp(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.9);
+    Audio.tone(t, 'sawtooth', 70, 420, 1.0, 0.06, out, 0.1);
+    Audio.tone(t, 'square', 140, 840, 1.0, 0.025, out, 0.1);
+    for (let k = 0; k < 6; k++) Audio.noise(t + 0.15 + k * 0.12, 0.02, 0.2, 2000 + k * 300, 'bandpass', out, 6);
+  },
+  // its jaw clicking open and shut, quick and dry, like a wind-up toy's teeth
+  protoClicks(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.8);
+    const n = 5 + ((Math.random() * 4) | 0);
+    for (let k = 0; k < n; k++) { Audio.noise(t + k * 0.07, 0.012, 0.3, Audio.vary(2300), 'bandpass', out, 10); Audio.ring(t + k * 0.07, [Audio.vary(1700)], 0.03, 0.03, out); }
   },
   // a leg lifting: hydraulic hiss and a rising servo whine
   servoWhine(t, pos) {
@@ -7425,7 +7489,7 @@ const SFX = {
   tapeGlitch(t) { Audio.noise(t, 0.12, 0.2, 2500, 'bandpass', Audio.buses.voice, 0.8); }
 };
 // Minimum re-trigger interval per sound (seconds) to avoid voice pile-ups.
-const SFX_MIN_INTERVAL = { grind: 0.6, creak: 0.4, klaxon: 1.5, piston: 0.12, trainRush: 1.0, trainHorn: 1.0, footstep: 0.08, click: 0.05, ventClick: 0.1, monsterStep: 0.04, wrap: 0.1, uiHover: 0.04, voiceBlip: 0.03, steamBurst: 0.3 };
+const SFX_MIN_INTERVAL = { grind: 0.6, creak: 0.4, klaxon: 1.5, piston: 0.12, trainRush: 1.0, trainHorn: 1.0, footstep: 0.08, click: 0.05, ventClick: 0.1, monsterStep: 0.04, protoStep: 0.05, protoTick: 0.3, wrap: 0.1, uiHover: 0.04, voiceBlip: 0.03, steamBurst: 0.3 };
 
 function sfx(name, pos, extra) {
   if (sfxLog.length >= 96) sfxLog.shift();
@@ -10400,19 +10464,22 @@ const Game = {
       // the MAGNET: white with a big red-and-blue horseshoe electromagnet across the back - a bolted steel yoke,
       // a red NORTH pole and a blue SOUTH pole wound with copper coils, white N and S letters, a polarity
       // needle that swings; red caps on the first two fingers, blue on the last two, a steel knuckle bar
-      put('box', MAT.steel, 0, 0.044, 0.034, 0.058, 0.009, 0.014, [0.7, 0.7, 0.73]);
-      for (const x of [-0.022, 0, 0.022]) put('sphereLow', MAT.steel, x, 0.049, 0.034, 0.003, 0.003, 0.003, [1.3, 1.3, 1.3]);
-      put('box', MAT.paint, -0.02, 0.046, 0.006, 0.016, 0.011, 0.044, [1.4, 0.12, 0.1]);
-      put('box', MAT.paint, 0.02, 0.046, 0.006, 0.016, 0.011, 0.044, [0.12, 0.28, 1.4]);
-      for (const x of [-0.02, 0.02]) for (const z of [0.017, 0.009, 0.001]) put('box', MAT.copper, x, 0.0466, z, 0.0182, 0.0118, 0.0026, [1.4, 0.9, 0.45]);
-      const W = [1.5, 1.5, 1.5];
+      // a big horseshoe: the bolted steel yoke across the knuckles and two broad poles down the back
+      put('box', MAT.steel, 0, 0.045, 0.043, 0.076, 0.012, 0.018, [0.72, 0.72, 0.75]);
+      for (const x of [-0.028, -0.009, 0.009, 0.028]) put('sphereLow', MAT.steel, x, 0.0515, 0.043, 0.0034, 0.0034, 0.0034, [1.3, 1.3, 1.3]);
+      put('box', MAT.paint, -0.026, 0.047, 0.004, 0.022, 0.013, 0.062, [1.4, 0.12, 0.1]);
+      put('box', MAT.paint, 0.026, 0.047, 0.004, 0.022, 0.013, 0.062, [0.12, 0.28, 1.4]);
+      for (const x of [-0.026, 0.026]) for (const z of [0.026, 0.016, 0.006, -0.004]) put('box', MAT.copper, x, 0.0472, z, 0.0245, 0.0142, 0.0028, [1.4, 0.9, 0.45]);
+      // steel pole shoes on the ends
+      for (const x of [-0.026, 0.026]) put('box', MAT.steel, x, 0.047, -0.03, 0.024, 0.0145, 0.006, [0.85, 0.85, 0.88]);
+      const W = [1.5, 1.5, 1.5], LY = 0.0542;
       // N on the red pole, S on the blue one (little white strokes)
-      put('box', MAT.porcelain, -0.025, 0.0523, -0.01, 0.0018, 0.0008, 0.011, W); put('box', MAT.porcelain, -0.015, 0.0523, -0.01, 0.0018, 0.0008, 0.011, W);
-      for (let k = 0; k < 4; k++) put('box', MAT.porcelain, -0.0225 + k * 0.0017 * 1.0 + 0.0003, 0.0523, -0.0045 - k * 0.0037, 0.0026, 0.0008, 0.003, W);
-      put('box', MAT.porcelain, 0.02, 0.0523, -0.0045, 0.008, 0.0008, 0.0018, W); put('box', MAT.porcelain, 0.02, 0.0523, -0.01, 0.008, 0.0008, 0.0018, W); put('box', MAT.porcelain, 0.02, 0.0523, -0.0155, 0.008, 0.0008, 0.0018, W);
-      put('box', MAT.porcelain, 0.0164, 0.0523, -0.0072, 0.0018, 0.0008, 0.0055, W); put('box', MAT.porcelain, 0.0236, 0.0523, -0.0128, 0.0018, 0.0008, 0.0055, W);
-      put('cyl', MAT.porcelain, 0, 0.0445, -0.036, 0.011, 0.0018, 0.011, [1.2, 1.2, 1.15]);
-      const na = Math.sin(Game.time * 2.2) * 0.7; put('box', MAT.rubber, Math.sin(na) * 0.004, 0.0468, -0.036 + Math.cos(na) * 0.004, 0.0014, 0.0008, 0.009, [0.2, 0.2, 0.2]);
+      put('box', MAT.porcelain, -0.0315, LY, -0.014, 0.0022, 0.0008, 0.014, W); put('box', MAT.porcelain, -0.0205, LY, -0.014, 0.0022, 0.0008, 0.014, W);
+      for (let k = 0; k < 4; k++) put('box', MAT.porcelain, -0.0295 + k * 0.0026, LY, -0.0085 - k * 0.0037, 0.003, 0.0008, 0.0034, W);
+      put('box', MAT.porcelain, 0.026, LY, -0.0075, 0.01, 0.0008, 0.0022, W); put('box', MAT.porcelain, 0.026, LY, -0.014, 0.01, 0.0008, 0.0022, W); put('box', MAT.porcelain, 0.026, LY, -0.0205, 0.01, 0.0008, 0.0022, W);
+      put('box', MAT.porcelain, 0.0215, LY, -0.0108, 0.0022, 0.0008, 0.0066, W); put('box', MAT.porcelain, 0.0305, LY, -0.0172, 0.0022, 0.0008, 0.0066, W);
+      put('cyl', MAT.porcelain, 0, 0.0445, -0.05, 0.011, 0.0018, 0.011, [1.2, 1.2, 1.15]);
+      const na = Math.sin(Game.time * 2.2) * 0.7; put('box', MAT.rubber, Math.sin(na) * 0.004, 0.0468, -0.05 + Math.cos(na) * 0.004, 0.0014, 0.0008, 0.009, [0.2, 0.2, 0.2]);
       FJ.fingers.forEach((F, i) => { if (!open) return; const n = F.pts.length - 1, c = i < 2 ? [1.3, 0.12, 0.1] : [0.12, 0.26, 1.3]; rod('cyl', MAT.paint, along(F, n - 1, 0.35, 0), F.pts[n], F.w * 0.57, c); ball(MAT.paint, F.pts[n], F.w * 0.56, c); });
     } else if (id === 'STITCHER') {
       // purple, mechanical: a circuit board on the back with rose traces and two chips
@@ -10481,9 +10548,11 @@ const Game = {
       for (const F of digits) {
         const top = F.th / 2 + 0.0035, n = F.pts.length - 1, start = F === FJ.thumb ? along(F, 0, 0.05, top) : [F.pts[0][0], 0.044, F.pts[0][2] - 0.03];
         const mid = along(F, 0, 0.55, top + 0.002), end = along(F, n - 1, 0.6, top);
-        rod('cylLow', MAT.steel, start, mid, 0.0034, [0.55, 0.55, 0.58]); rod('cylLow', MAT.steel, mid, end, 0.0032, [0.55, 0.55, 0.58]);
-        rod('cylLow', MAT.steel, [start[0] + 0.004, start[1], start[2]], [mid[0] + 0.004, mid[1], mid[2]], 0.0024, [0.4, 0.4, 0.43]);
-        put('cyl', MAT.steel, end[0], end[1] - 0.002, end[2], 0.008, 0.003, 0.008, [0.6, 0.6, 0.63]);
+        // (pale braided cable on a light painted-metal base, so it reads silver-grey, not black)
+        rod('cylLow', MAT.paintMetal, start, mid, 0.0036, [0.66, 0.66, 0.7]); rod('cylLow', MAT.paintMetal, mid, end, 0.0034, [0.66, 0.66, 0.7]);
+        rod('cylLow', MAT.paintMetal, [start[0] + 0.0045, start[1], start[2]], [mid[0] + 0.0045, mid[1], mid[2]], 0.0026, [0.52, 0.52, 0.56]);
+        for (let k = 1; k < 4; k++) { const c = along(F, 0, k * 0.22, top + 0.002); put('torus', MAT.paintMetal, c[0], c[1], c[2], 0.0048, 0.003, 0.0048, [0.75, 0.75, 0.78]); }
+        put('cyl', MAT.paintMetal, end[0], end[1] - 0.002, end[2], 0.008, 0.003, 0.008, [0.7, 0.7, 0.73]);
         put('cyl', MAT.paint, end[0], end[1] + 0.0012, end[2], 0.0048, 0.001, 0.0048, PK, PKE);
       }
       put('cyl', MAT.steel, 0, 0.037, -0.077, 0.034, 0.01, 0.034, [0.55, 0.55, 0.58]);

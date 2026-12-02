@@ -95,7 +95,7 @@ const Monster = {
     if (this.state === s) return;
     const prev = this.state;
     this.state = s; this.stateTime = 0;
-    if (s === MSTATE.LINE_OF_SIGHT_CHASE && prev !== MSTATE.LINE_OF_SIGHT_CHASE && this.roarCooldown <= 0) { sfx('screech', this.pos); this.roarCooldown = 6; }
+    if (s === MSTATE.LINE_OF_SIGHT_CHASE && prev !== MSTATE.LINE_OF_SIGHT_CHASE && this.roarCooldown <= 0) { sfx('screech', this.pos); sfx('protoWindUp', this.pos); this.roarCooldown = 6; }
     if (s === MSTATE.EMERGE) { sfx('ventBurst', this.pos); Particles.burst(this.emergeFrom, 24, 'debris'); }
     if (s === MSTATE.JUMPSCARE_EXECUTION) Game.onCaught();
   },
@@ -499,6 +499,15 @@ const Monster = {
     // a wet, rattling breath every few seconds when you are close enough to hear it
     this.breathT = (this.breathT || 3) - dt;
     if (this.breathT <= 0) { this.breathT = 3.5 + gameRng() * 3; if (near && this.state !== MSTATE.LINE_OF_SIGHT_CHASE) sfx('breathRattle', this.head); }
+    // its machinery: a clockwork tick while it hunts quietly, steam venting from its back, gears grinding,
+    // and its jaw clicking when it is close
+    const hunting = this.state === MSTATE.STALK_LOCAL || this.state === MSTATE.SEARCH;
+    this.tickT = (this.tickT || 0.8) - dt;
+    if (this.tickT <= 0) { this.tickT = 0.8; if (near && hunting) sfx('protoTick', this.pos); }
+    this.ventT = (this.ventT || 7) - dt;
+    if (this.ventT <= 0) { this.ventT = 7 + gameRng() * 6; if (near) { sfx('protoVent', this.head); Particles.burst(this.head, 6, 'steam'); } }
+    this.grindT = (this.grindT || 5) - dt;
+    if (this.grindT <= 0) { this.grindT = 4 + gameRng() * 5; if (near && Math.abs(this.turnRate || 0) > 0.8) sfx('protoGrind', this.pos); else if (near && gameRng() < 0.35) sfx(gameRng() < 0.5 ? 'protoClicks' : 'protoGrind', this.head); }
     this.updateLook(dt);
     this.jaw = damp(this.jaw, this.state === MSTATE.LINE_OF_SIGHT_CHASE ? 0.7 + 0.3 * noise1(this.breathe * 8) : 0.12 + 0.1 * noise1(this.breathe), 6, dt);
   },
@@ -591,7 +600,7 @@ const Monster = {
         l.t = Math.min(1, l.t + dt / stepDur);
         V3.lerp(l.foot, l.from, l.to, l.t);
         l.foot[1] = Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05);
-        if (l.t >= 1) { l.stepping = false; l.foot[1] = 0; if (this.visible) { sfx('monsterStep', l.foot); if (gameRng() < 0.5) sfx('legJoint', l.foot); if (gameRng() < 0.12) sfx('creak', l.foot); } }
+        if (l.t >= 1) { l.stepping = false; l.foot[1] = 0; if (this.visible) { sfx('protoStep', l.foot); if (gameRng() < 0.4) sfx('legJoint', l.foot); if (gameRng() < 0.1) sfx('creak', l.foot); } }
       } else {
         const d = V3.distXZ(l.foot, this.tmp);
         if (d > 0.55 + this.speed * 0.08 && !groupStepping[1 - l.group]) {

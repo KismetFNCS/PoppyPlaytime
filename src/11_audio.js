@@ -600,7 +600,19 @@ const SFX = {
     Audio.noise(t, 0.05, 0.35, 900, 'lowpass', out);
     Audio.ring(t + 0.06, [1700, 3300], 0.08, 0.1, out);
   },
-  handSwap(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.12, 0.2, 1200, 'bandpass', out, 1); Audio.ring(t + 0.08, [900, 2100], 0.12, 0.12, out); Audio.tone(t + 0.1, 'sine', 160, 70, 0.12, 0.3, out); },
+  // swapping the right hand, in time with the animation (0.6 s): the latch pops with a pneumatic hiss and the
+  // hand whirs as it spins off, a hollow clunk as it drops away, a ratchet as the new one is fed up the pipe,
+  // the whir of it spinning in, and a hard locking clack with a little spring ring at the end
+  handSwap(t) {
+    const out = Audio.buses.sfx;
+    Audio.noise(t, 0.08, 0.3, 3800, 'highpass', out); Audio.ring(t, [Audio.vary(1450), Audio.vary(3100)], 0.06, 0.1, out);
+    Audio.tone(t + 0.02, 'sawtooth', 420, 900, 0.16, 0.035, out, 0.02);
+    Audio.tone(t + 0.19, 'sine', 150, 60, 0.14, 0.32, out); Audio.noise(t + 0.19, 0.06, 0.25, 700, 'lowpass', out);
+    for (let k = 0; k < 5; k++) Audio.noise(t + 0.27 + k * 0.028, 0.012, 0.22, Audio.vary(2600), 'bandpass', out, 7);
+    Audio.tone(t + 0.36, 'sawtooth', 900, 420, 0.18, 0.035, out, 0.02);
+    Audio.noise(t + 0.55, 0.03, 0.45, 2200, 'bandpass', out, 2); Audio.tone(t + 0.55, 'square', 220, 90, 0.07, 0.12, out);
+    Audio.ring(t + 0.56, [Audio.vary(1180), Audio.vary(2650), Audio.vary(4400)], 0.22, 0.09, out);
+  },
   maskOn(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.35, 0.25, 600, 'lowpass', out); Audio.ring(t + 0.3, [700, 1500], 0.1, 0.1, out); },
   maskOff(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.25, 0.2, 900, 'lowpass', out); },
   // breathing through filter canisters: a muffled rasping inhale and a valve-flutter exhale
@@ -737,6 +749,49 @@ const SFX = {
     Audio.noise(t, 0.025, 0.4, 6200, 'highpass', out);
     Audio.ring(t + 0.01, [Audio.vary(310), Audio.vary(760), Audio.vary(1720)], 0.35, 0.09, out);
     Audio.noise(t + 0.05, 0.14, 0.08, Audio.vary(2400), 'bandpass', out, 3);
+  },
+  // THE PROTOTYPE'S STEP, its signature: a heavy foot drop, a hard double clang of a steel claw ringing like
+  // a struck girder, a ratchet of gear teeth catching as the leg locks, then a pneumatic exhale
+  protoStep(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.4, 1.0), p = Audio.vary(1);
+    Audio.tone(t, 'sine', 72 * p, 30, 0.34, 0.6, out);
+    Audio.noise(t, 0.08, 0.45, 480, 'lowpass', out);
+    Audio.ring(t + 0.005, [190 * p, 437 * p, 968 * p, 2140 * p], 0.55, 0.11, out);
+    Audio.ring(t + 0.085, [205 * p, 471 * p, 1040 * p], 0.35, 0.06, out);
+    for (let k = 0; k < 4; k++) Audio.noise(t + 0.06 + k * 0.022, 0.01, 0.2, Audio.vary(3000), 'bandpass', out, 8);
+    Audio.noise(t + 0.13, 0.28, 0.08, 5200, 'highpass', out);
+  },
+  // its idle mechanism: a slow clockwork tick and a lower tock, as if something inside it is winding down
+  protoTick(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.75);
+    Audio.noise(t, 0.012, 0.32, Audio.vary(3400), 'bandpass', out, 9); Audio.ring(t, [Audio.vary(2900)], 0.05, 0.05, out);
+    Audio.noise(t + 0.34, 0.014, 0.28, Audio.vary(1900), 'bandpass', out, 9); Audio.ring(t + 0.34, [Audio.vary(1500)], 0.06, 0.05, out);
+  },
+  // gears grinding against each other as it twists its body round
+  protoGrind(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.8);
+    Audio.tone(t, 'sawtooth', Audio.vary(110), Audio.vary(85), 0.7, 0.05, out, 0.05);
+    for (let k = 0; k < 14; k++) Audio.noise(t + k * 0.045, 0.02, 0.1 + 0.06 * Math.random(), Audio.vary(1500), 'bandpass', out, 5);
+  },
+  // a valve in its back venting steam: a sharp click and a long hiss
+  protoVent(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.7);
+    Audio.noise(t, 0.015, 0.35, 2500, 'bandpass', out, 4);
+    Audio.noise(t + 0.03, 1.1, 0.16, 4500, 'highpass', out);
+    Audio.noise(t + 0.03, 0.9, 0.05, 1200, 'bandpass', out, 2);
+  },
+  // the motor winding up as it starts to run: a rising electric whine with a stutter in it
+  protoWindUp(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.9);
+    Audio.tone(t, 'sawtooth', 70, 420, 1.0, 0.06, out, 0.1);
+    Audio.tone(t, 'square', 140, 840, 1.0, 0.025, out, 0.1);
+    for (let k = 0; k < 6; k++) Audio.noise(t + 0.15 + k * 0.12, 0.02, 0.2, 2000 + k * 300, 'bandpass', out, 6);
+  },
+  // its jaw clicking open and shut, quick and dry, like a wind-up toy's teeth
+  protoClicks(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 0.8);
+    const n = 5 + ((Math.random() * 4) | 0);
+    for (let k = 0; k < n; k++) { Audio.noise(t + k * 0.07, 0.012, 0.3, Audio.vary(2300), 'bandpass', out, 10); Audio.ring(t + k * 0.07, [Audio.vary(1700)], 0.03, 0.03, out); }
   },
   // a leg lifting: hydraulic hiss and a rising servo whine
   servoWhine(t, pos) {
@@ -1047,7 +1102,7 @@ const SFX = {
   tapeGlitch(t) { Audio.noise(t, 0.12, 0.2, 2500, 'bandpass', Audio.buses.voice, 0.8); }
 };
 // Minimum re-trigger interval per sound (seconds) to avoid voice pile-ups.
-const SFX_MIN_INTERVAL = { grind: 0.6, creak: 0.4, klaxon: 1.5, piston: 0.12, trainRush: 1.0, trainHorn: 1.0, footstep: 0.08, click: 0.05, ventClick: 0.1, monsterStep: 0.04, wrap: 0.1, uiHover: 0.04, voiceBlip: 0.03, steamBurst: 0.3 };
+const SFX_MIN_INTERVAL = { grind: 0.6, creak: 0.4, klaxon: 1.5, piston: 0.12, trainRush: 1.0, trainHorn: 1.0, footstep: 0.08, click: 0.05, ventClick: 0.1, monsterStep: 0.04, protoStep: 0.05, protoTick: 0.3, wrap: 0.1, uiHover: 0.04, voiceBlip: 0.03, steamBurst: 0.3 };
 
 function sfx(name, pos, extra) {
   if (sfxLog.length >= 96) sfxLog.shift();

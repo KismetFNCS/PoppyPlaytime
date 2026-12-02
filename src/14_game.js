@@ -1544,19 +1544,22 @@ const Game = {
       // the MAGNET: white with a big red-and-blue horseshoe electromagnet across the back - a bolted steel yoke,
       // a red NORTH pole and a blue SOUTH pole wound with copper coils, white N and S letters, a polarity
       // needle that swings; red caps on the first two fingers, blue on the last two, a steel knuckle bar
-      put('box', MAT.steel, 0, 0.044, 0.034, 0.058, 0.009, 0.014, [0.7, 0.7, 0.73]);
-      for (const x of [-0.022, 0, 0.022]) put('sphereLow', MAT.steel, x, 0.049, 0.034, 0.003, 0.003, 0.003, [1.3, 1.3, 1.3]);
-      put('box', MAT.paint, -0.02, 0.046, 0.006, 0.016, 0.011, 0.044, [1.4, 0.12, 0.1]);
-      put('box', MAT.paint, 0.02, 0.046, 0.006, 0.016, 0.011, 0.044, [0.12, 0.28, 1.4]);
-      for (const x of [-0.02, 0.02]) for (const z of [0.017, 0.009, 0.001]) put('box', MAT.copper, x, 0.0466, z, 0.0182, 0.0118, 0.0026, [1.4, 0.9, 0.45]);
-      const W = [1.5, 1.5, 1.5];
+      // a big horseshoe: the bolted steel yoke across the knuckles and two broad poles down the back
+      put('box', MAT.steel, 0, 0.045, 0.043, 0.076, 0.012, 0.018, [0.72, 0.72, 0.75]);
+      for (const x of [-0.028, -0.009, 0.009, 0.028]) put('sphereLow', MAT.steel, x, 0.0515, 0.043, 0.0034, 0.0034, 0.0034, [1.3, 1.3, 1.3]);
+      put('box', MAT.paint, -0.026, 0.047, 0.004, 0.022, 0.013, 0.062, [1.4, 0.12, 0.1]);
+      put('box', MAT.paint, 0.026, 0.047, 0.004, 0.022, 0.013, 0.062, [0.12, 0.28, 1.4]);
+      for (const x of [-0.026, 0.026]) for (const z of [0.026, 0.016, 0.006, -0.004]) put('box', MAT.copper, x, 0.0472, z, 0.0245, 0.0142, 0.0028, [1.4, 0.9, 0.45]);
+      // steel pole shoes on the ends
+      for (const x of [-0.026, 0.026]) put('box', MAT.steel, x, 0.047, -0.03, 0.024, 0.0145, 0.006, [0.85, 0.85, 0.88]);
+      const W = [1.5, 1.5, 1.5], LY = 0.0542;
       // N on the red pole, S on the blue one (little white strokes)
-      put('box', MAT.porcelain, -0.025, 0.0523, -0.01, 0.0018, 0.0008, 0.011, W); put('box', MAT.porcelain, -0.015, 0.0523, -0.01, 0.0018, 0.0008, 0.011, W);
-      for (let k = 0; k < 4; k++) put('box', MAT.porcelain, -0.0225 + k * 0.0017 * 1.0 + 0.0003, 0.0523, -0.0045 - k * 0.0037, 0.0026, 0.0008, 0.003, W);
-      put('box', MAT.porcelain, 0.02, 0.0523, -0.0045, 0.008, 0.0008, 0.0018, W); put('box', MAT.porcelain, 0.02, 0.0523, -0.01, 0.008, 0.0008, 0.0018, W); put('box', MAT.porcelain, 0.02, 0.0523, -0.0155, 0.008, 0.0008, 0.0018, W);
-      put('box', MAT.porcelain, 0.0164, 0.0523, -0.0072, 0.0018, 0.0008, 0.0055, W); put('box', MAT.porcelain, 0.0236, 0.0523, -0.0128, 0.0018, 0.0008, 0.0055, W);
-      put('cyl', MAT.porcelain, 0, 0.0445, -0.036, 0.011, 0.0018, 0.011, [1.2, 1.2, 1.15]);
-      const na = Math.sin(Game.time * 2.2) * 0.7; put('box', MAT.rubber, Math.sin(na) * 0.004, 0.0468, -0.036 + Math.cos(na) * 0.004, 0.0014, 0.0008, 0.009, [0.2, 0.2, 0.2]);
+      put('box', MAT.porcelain, -0.0315, LY, -0.014, 0.0022, 0.0008, 0.014, W); put('box', MAT.porcelain, -0.0205, LY, -0.014, 0.0022, 0.0008, 0.014, W);
+      for (let k = 0; k < 4; k++) put('box', MAT.porcelain, -0.0295 + k * 0.0026, LY, -0.0085 - k * 0.0037, 0.003, 0.0008, 0.0034, W);
+      put('box', MAT.porcelain, 0.026, LY, -0.0075, 0.01, 0.0008, 0.0022, W); put('box', MAT.porcelain, 0.026, LY, -0.014, 0.01, 0.0008, 0.0022, W); put('box', MAT.porcelain, 0.026, LY, -0.0205, 0.01, 0.0008, 0.0022, W);
+      put('box', MAT.porcelain, 0.0215, LY, -0.0108, 0.0022, 0.0008, 0.0066, W); put('box', MAT.porcelain, 0.0305, LY, -0.0172, 0.0022, 0.0008, 0.0066, W);
+      put('cyl', MAT.porcelain, 0, 0.0445, -0.05, 0.011, 0.0018, 0.011, [1.2, 1.2, 1.15]);
+      const na = Math.sin(Game.time * 2.2) * 0.7; put('box', MAT.rubber, Math.sin(na) * 0.004, 0.0468, -0.05 + Math.cos(na) * 0.004, 0.0014, 0.0008, 0.009, [0.2, 0.2, 0.2]);
       FJ.fingers.forEach((F, i) => { if (!open) return; const n = F.pts.length - 1, c = i < 2 ? [1.3, 0.12, 0.1] : [0.12, 0.26, 1.3]; rod('cyl', MAT.paint, along(F, n - 1, 0.35, 0), F.pts[n], F.w * 0.57, c); ball(MAT.paint, F.pts[n], F.w * 0.56, c); });
     } else if (id === 'STITCHER') {
       // purple, mechanical: a circuit board on the back with rose traces and two chips
@@ -1625,9 +1628,11 @@ const Game = {
       for (const F of digits) {
         const top = F.th / 2 + 0.0035, n = F.pts.length - 1, start = F === FJ.thumb ? along(F, 0, 0.05, top) : [F.pts[0][0], 0.044, F.pts[0][2] - 0.03];
         const mid = along(F, 0, 0.55, top + 0.002), end = along(F, n - 1, 0.6, top);
-        rod('cylLow', MAT.steel, start, mid, 0.0034, [0.55, 0.55, 0.58]); rod('cylLow', MAT.steel, mid, end, 0.0032, [0.55, 0.55, 0.58]);
-        rod('cylLow', MAT.steel, [start[0] + 0.004, start[1], start[2]], [mid[0] + 0.004, mid[1], mid[2]], 0.0024, [0.4, 0.4, 0.43]);
-        put('cyl', MAT.steel, end[0], end[1] - 0.002, end[2], 0.008, 0.003, 0.008, [0.6, 0.6, 0.63]);
+        // (pale braided cable on a light painted-metal base, so it reads silver-grey, not black)
+        rod('cylLow', MAT.paintMetal, start, mid, 0.0036, [0.66, 0.66, 0.7]); rod('cylLow', MAT.paintMetal, mid, end, 0.0034, [0.66, 0.66, 0.7]);
+        rod('cylLow', MAT.paintMetal, [start[0] + 0.0045, start[1], start[2]], [mid[0] + 0.0045, mid[1], mid[2]], 0.0026, [0.52, 0.52, 0.56]);
+        for (let k = 1; k < 4; k++) { const c = along(F, 0, k * 0.22, top + 0.002); put('torus', MAT.paintMetal, c[0], c[1], c[2], 0.0048, 0.003, 0.0048, [0.75, 0.75, 0.78]); }
+        put('cyl', MAT.paintMetal, end[0], end[1] - 0.002, end[2], 0.008, 0.003, 0.008, [0.7, 0.7, 0.73]);
         put('cyl', MAT.paint, end[0], end[1] + 0.0012, end[2], 0.0048, 0.001, 0.0048, PK, PKE);
       }
       put('cyl', MAT.steel, 0, 0.037, -0.077, 0.034, 0.01, 0.034, [0.55, 0.55, 0.58]);
