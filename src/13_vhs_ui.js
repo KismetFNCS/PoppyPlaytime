@@ -921,12 +921,32 @@ const UI = {
     }
     const hot = Game.aimHot;
     if (H.hot !== hot) { H.hot = hot; E.hudCross.classList.toggle('hot', hot); }
+    // the lock badge, projected onto the target
+    const lb = this.lockBadge || (this.lockBadge = document.getElementById('lockBadge'));
+    if (lb) {
+      let show = false;
+      if (hot) {
+        const m = Renderer.viewProj, p = Game.aimPoint;
+        const x = m[0] * p[0] + m[4] * p[1] + m[8] * p[2] + m[12], y = m[1] * p[0] + m[5] * p[1] + m[9] * p[2] + m[13], w = m[3] * p[0] + m[7] * p[1] + m[11] * p[2] + m[15];
+        if (w > 0.05) {
+          const sx = (x / w * 0.5 + 0.5) * innerWidth, sy = (0.5 - y / w * 0.5) * innerHeight;
+          if (sx > 0 && sx < innerWidth && sy > 0 && sy < innerHeight) { show = true; lb.style.transform = 'translate(' + sx.toFixed(1) + 'px,' + sy.toFixed(1) + 'px)'; }
+        }
+      }
+      if (H.lb !== show) { H.lb = show; lb.style.display = show ? 'block' : 'none'; }
+    }
     // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
     const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
     if (pa) {
-      const on = Gear.pressureHeld, k = Math.round(Gear.pressure * 100);
-      if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); }
-      if (on && H.pk !== k) { H.pk = k; pa.style.background = 'conic-gradient(from -120deg, rgb(60,220,90) 0%, rgb(60,220,90) ' + Math.min(k, 50) * 0.667 + '%, rgb(240,210,40) ' + Math.min(k, 50) * 0.667 + '%, rgb(240,210,40) ' + Math.min(k, 85) * 0.667 + '%, rgb(230,50,40) ' + Math.min(k, 85) * 0.667 + '%, rgb(230,50,40) ' + k * 0.667 + '%, rgba(255,255,255,0.12) ' + k * 0.667 + '%, rgba(255,255,255,0.12) 66.7%, transparent 66.7%)'; }
+      // shown whenever the PRESSURE hand is on the pack: the arc runs over the top of the reticle from left to
+      // right - green to half, yellow to 85 %, then red - dim, and lit up to the pressure you have built
+      const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && GrabPack.hands[1].state === HAND.DOCKED, k = Gear.pressureHeld ? Math.round(Gear.pressure * 100) : 0;
+      if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
+      if (on && H.pk !== k) {
+        H.pk = k;
+        const seg = (c0, c1, col) => { const a = c0 * 0.5, b = c1 * 0.5, f = Math.min(Math.max(k * 0.5, a), b); return 'rgb(' + col + ') ' + a + '%, rgb(' + col + ') ' + f + '%, rgba(' + col + ',0.28) ' + f + '%, rgba(' + col + ',0.28) ' + b + '%'; };
+        pa.style.background = 'conic-gradient(from -90deg, ' + seg(0, 50, '70,225,95') + ', ' + seg(50, 85, '245,212,45') + ', ' + seg(85, 100, '235,55,40') + ', transparent 50%, transparent 100%)';
+      }
     }
   },
   refreshAssetList() {

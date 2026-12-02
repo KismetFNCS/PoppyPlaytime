@@ -748,11 +748,19 @@ const Game = {
     if (this.tv === tv && !tv.hijack) this.tv = null;
   },
 
+  // what the reticle is on: something a hand can work (a node, a scanner, a lever, a burner or coolant tank,
+  // glass, a vent cover or a crate) locks the cursor, and the lock badge sits on its middle
+  aimPoint: V3.create(),
   updateAim() {
     this.aimHot = false;
     if (Physics.raycast(Player.cam.eye, Renderer.camFwd, FEEL.handReach, LAYER.HAND, this.aimHit)) {
-      const k = this.aimHit.collider.kind;
-      this.aimHot = k === 'source' || k === 'receptacle' || k === 'lever';
+      const col = this.aimHit.collider, k = col.kind;
+      this.aimHot = k === 'source' || k === 'receptacle' || k === 'lever' || k === 'element' || !!Level.breakableFor(col) || !!Level.pushableFor(col);
+      if (this.aimHot) {
+        const R = col.ref;
+        if (R && R.pos) V3.copy(this.aimPoint, R.pos);
+        else V3.set(this.aimPoint, (col.min[0] + col.max[0]) / 2, (col.min[1] + col.max[1]) / 2, (col.min[2] + col.max[2]) / 2);
+      }
     }
   },
 

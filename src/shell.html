@@ -78,8 +78,13 @@
   /* clean gameplay screen: no crosshair, objective, cassette icon or hand chips (the objective is on the pause screen) */
   #hud .cross, #hud .objective, #hud .hand, #hudVhs.on, #hud .mute { display: none !important; }
   @media (pointer: fine) { #hud .pausebtn { display: none; } }
-  #hud .cross { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: var(--hudText); box-shadow: 0 0 4px var(--void); opacity: 0.8; transition: transform 90ms ease-out, background 90ms; }
-  #hud .cross.hot { transform: scale(2.2); background: var(--accent); }
+  /* the reticle: a small white ring with a dot in the middle (turns green when it is locked on something) */
+  #hud .cross { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.85); box-shadow: 0 0 4px var(--void), inset 0 0 3px var(--void); opacity: 0.9; transition: border-color 90ms; }
+  #hud .cross::after { content: ''; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: rgba(255,255,255,0.95); }
+  #hud .cross.hot { border-color: rgb(110,230,120); }
+  /* cursor lock: a green badge with a white hand, sitting on whatever grabbable thing you are aiming at */
+  #lockBadge { position: absolute; left: 0; top: 0; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; background: rgba(52,160,72,0.82); border: 2px solid rgba(235,255,235,0.9); box-shadow: 0 0 8px rgba(40,140,60,0.7); display: none; pointer-events: none; }
+  #lockBadge svg { position: absolute; left: 6px; top: 5px; width: 22px; height: 22px; fill: rgb(250,255,250); }
   #hud .objective { position: absolute; left: 3vw; top: 4vh; max-width: 46vw; font-size: clamp(14px, 2.1vh, 22px); letter-spacing: 0.05em; color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 600ms; }
   #hud .objective b { display: block; font-size: 0.75em; color: var(--dimText); letter-spacing: 0.18em; }
   #hud .prompt { position: absolute; left: 50%; top: 60%; transform: translateX(-50%); font-size: clamp(14px, 2.2vh, 22px); padding: 0.6vh 1.2vw; background: var(--panelFill); border: 1px solid var(--btnBorder); color: var(--hudText); display: none; white-space: nowrap; }
@@ -284,13 +289,13 @@
   #fail .who b { color: rgb(255,214,120); font-style: normal; letter-spacing: 0.1em; }
   @media (prefers-reduced-motion: reduce) { .screen.on { animation: none; } }
   /* cursor lock: a little hand inside the reticle when it is on something you can grab */
-  #hudCross .lockHand { position: absolute; left: 50%; top: 50%; width: 15px; height: 15px; transform: translate(-50%, -50%); fill: rgb(170, 255, 170); opacity: 0; transition: opacity 0.12s; }
-  #hudCross.hot .lockHand { opacity: 0.95; }
+  #hudCross .lockHand { display: none; }
   /* the PRESSURE hand's gauge: an arc round the reticle filling green, then yellow, then a little red */
-  #pressArc { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none;
-    -webkit-mask: radial-gradient(circle, transparent 17px, #000 18px, #000 22px, transparent 23px); mask: radial-gradient(circle, transparent 17px, #000 18px, #000 22px, transparent 23px); }
+  /* the PRESSURE hand's build-up: an arc over the top of the reticle - green, then yellow, then red - dim
+     until you hold fire, filling bright as the pressure climbs */
+  #pressArc { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 0.15s;
+    -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); }
   #pressArc.on { opacity: 1; }
-  #hudCross.hot .lockHand, #hudCross.hot #pressArc { transform: translate(-50%, -50%) scale(0.45); }
   #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
 </style>
 </head>
@@ -431,7 +436,7 @@
   <div id="hud" class="screen">
     <div id="hudFps">FPS 60</div>
     <div class="objective" id="hudObjective"><b>OBJECTIVE</b><span id="hudObjText"></span></div>
-    <div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><div class="pressArc" id="pressArc"></div></div>
+    <div id="lockBadge"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg></div><div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><div class="pressArc" id="pressArc"></div></div>
     <div class="prompt" id="hudPrompt"></div>
     <div id="hudVhs"><svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="60" height="34" rx="3"/><rect x="12" y="10" width="40" height="15" rx="2"/><g class="reel"><circle cx="21" cy="17.5" r="5"/><path d="M21 12.5v10M16 17.5h10"/></g><g class="reel"><circle cx="43" cy="17.5" r="5"/><path d="M43 12.5v10M38 17.5h10"/></g><path d="M20 37l4-7h16l4 7"/></svg><span id="hudVhsText">SAVING</span></div>
     <div class="boss" id="hudBoss"><b>THE EPXIRTYPE</b><div class="segs" id="hudBossSegs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
