@@ -1407,7 +1407,7 @@ const SCULPTS = {
     }
     return SDF.mesh(n, [-0.52, 0, -0.4], [0.52, 0.2, 0.25], 48);
   },
-  // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
+  // Samuel's one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
   // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines
   cherub_glove: () => {
     const W = -1, K = MAT.rubber, n = [
@@ -1441,12 +1441,12 @@ const SCULPTS = {
     ];
     return SDF.mesh(n, [-0.22, -0.22, -0.24], [0.22, 0.22, 0.22], 52);
   },
-  // CHUCKLES THE CHERUB (the Guardian Angel doll, our mix of the two drawings) ------------------------------
+  // CHERUBIN CLARA (the Guardian Angel doll, our mix of the two drawings) ------------------------------
   // her head (head centre at origin, facing -z): a tan stitched-cloth face with two big hollow black eyes and
   // small red lips over a row of tiny teeth, a stitched seam down one cheek; a round blue bonnet with a rolled
   // brim framing the face and a soft beret puff on top; blonde curls spilling out at the sides
   cherub_doll_head: () => {
-    const P = MAT.porcelain, D = MAT.rubber, B = MAT.furBlue, Y = MAT.paint, n = [
+    const P = MAT.clothCream, D = MAT.rubber, B = MAT.furBlue, Y = MAT.paint, n = [
       { t: 'ell', c: [0, 0, 0], r: [0.155, 0.15, 0.145], m: P, n: [0.0022, 70] },
       { t: 'ell', c: [0, -0.05, -0.035], r: [0.125, 0.095, 0.105], m: P, k: 0.05 }
     ];
@@ -1484,7 +1484,7 @@ const SCULPTS = {
   // shoulders, and a brass socket for her winding key between the shoulder blades. Arms, legs, wings and the
   // key itself are drawn live so they move
   cherub_doll_body: () => {
-    const B = MAT.furBlue, W = MAT.plastic, G = MAT.copper, D = MAT.rubber;
+    const B = MAT.furBlue, W = MAT.clothCream, G = MAT.copper, D = MAT.rubber;
     const rad = y => y > 0.47 ? 0.1 + (0.082 - 0.1) * (y - 0.42) / 0.225 : 0.23 + (0.1 - 0.23) * (y - 0.29) / 0.18 + 0.008;
     const n = [
       { t: 'cap', a: [0, 0.42, 0], b: [0, 0.645, 0], r: 0.1, r2: 0.082, m: B, n: [0.003, 30] },

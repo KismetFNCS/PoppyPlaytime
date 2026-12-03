@@ -91,6 +91,7 @@ function init() {
   resize();
   Game.init();
   // input wiring
+  Input.detectDevice();
   window.addEventListener('keydown', Input.onKeyDown);
   window.addEventListener('keyup', Input.onKeyUp);
   canvas.addEventListener('pointerdown', e => { Input.onPointer(e); if (e.pointerType !== 'touch') Input.onMouseDown(e); });

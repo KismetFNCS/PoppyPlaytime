@@ -22,6 +22,7 @@ const Input = {
     // rebound keys arrive as the default key the game listens for
     const code = Settings.translate(e.code);
     if (code) {
+      Input.pcInput();
       if (!Input.keys[code]) Input.justPressed.add(code);
       Input.keys[code] = true;
     }
@@ -35,6 +36,7 @@ const Input = {
   },
   onMouseDown(e) {
     Audio.init();
+    if (e.pointerType === 'mouse') Input.pcInput();
     if (!Game.isGameplay()) return;
     if (!Input.locked && !Input.touchActive && e.pointerType !== 'touch') { Input.requestLock(); }
     const b = e.button === 2 ? 1 : e.button === 0 ? 0 : 2;
@@ -44,6 +46,23 @@ const Input = {
   onMouseUp(e) { const b = e.button === 2 ? 1 : e.button === 0 ? 0 : 2; Input.mouse[b] = false; },
   onMouseMove(e) {
     if (Input.locked) { Input.lookDX += e.movementX || 0; Input.lookDY += e.movementY || 0; }
+  },
+  // THE LAYOUT FOLLOWS THE DEVICE. A phone or tablet gets the touch layout from the start (stick, buttons for every
+  // action, bigger HUD text). A Chromebook or a PC gets the keyboard-and-mouse layout; a tap on a Chromebook's
+  // touch screen still brings the touch buttons up, and the next key press or mouse click puts them away again.
+  mobile: false,
+  detectDevice() {
+    const ua = navigator.userAgent || '', cros = /CrOS/.test(ua);
+    const coarseOnly = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+    this.mobile = !cros && ((typeof Settings !== 'undefined' && Settings.isMobile()) || coarseOnly);
+    document.documentElement.classList.toggle('dev-mobile', this.mobile);
+    document.documentElement.classList.toggle('dev-pc', !this.mobile);
+    if (this.mobile) { this.touchActive = true; document.getElementById('touch').classList.add('on'); }
+  },
+  pcInput() {
+    if (this.mobile || !this.touchActive) return;
+    this.touchActive = false; this.releaseAll(); this.touchKey = -1;
+    document.getElementById('touch').classList.remove('on');
   },
   // a phone or tablet: never lock the pointer there - a locked pointer freezes every touch at one spot, so the
   // look drag reads no movement and the stick reads one fixed direction (walking forward forever)
@@ -98,6 +117,24 @@ const Input = {
     else if (id === 'touchE') { if (down) this.justPressed.add('KeyE'); this.keys.KeyE = down; }
     else if (id === 'touchS' && down) this.touchRun = !this.touchRun;
     else if (id === 'touchP' && down) this.justPressed.add('Escape');   // the on-screen pause button
+    else if (id === 'touchC' && down) this.justPressed.add('KeyC');     // crouch (toggles, like [C])
+    else if (id === 'touchX') this.keys.KeyX = down;                    // tap: next hand; hold: the hand wheel
+    else if (id === 'touchF' && down) this.justPressed.add('KeyF');     // flashlight
+    else if (id === 'touchB' && down) this.justPressed.add('KeyB');     // Starby's blacklight
+    else if (id === 'touchG' && down) this.justPressed.add('KeyG');     // gas mask
+    else if (id === 'touchW' && down && typeof Gear !== 'undefined' && Game.isGameplay()) {
+      // the hand wheel stays open until you tap a hand on it (or this button again); dragging aims it too
+      if (Gear.wheelOpen) Gear.closeWheel(true); else if (!Gear.handsLost) Gear.openWheel();
+    }
+  },
+  // keep the toggle buttons lit to match (run, crouch) and show MASK only once you have it
+  touchStates() {
+    if (!this.touchActive) return;
+    const k = (this.touchRun ? 1 : 0) + (Player.crouchLatched ? 2 : 0) + (typeof Gear !== 'undefined' && Gear.hasMask ? 4 : 0) + (typeof Gear !== 'undefined' && Gear.wheelOpen ? 8 : 0) + (Player.flashOn ? 16 : 0);
+    if (k === this.touchKey) return;
+    this.touchKey = k;
+    const set = (id, c, on) => { const e = document.getElementById(id); if (e) e.classList.toggle(c, on); };
+    set('touchS', 'on', !!(k & 1)); set('touchC', 'on', !!(k & 2)); set('touchG', 'have', !!(k & 4)); set('touchW', 'on', !!(k & 8)); set('touchF', 'on', !!(k & 16));
   },
 
   pollGamepad() {
@@ -230,10 +267,12 @@ const Player = {
     const il = Math.hypot(fx, fz);
     if (il > 1) { fx /= il; fz /= il; }
     // crouch: hold, or tap to toggle when CROUCH TOGGLE is on
-    if (Settings.values.crouchToggle) {
+    // (the touch CROUCH button is always a toggle: there is no way to hold it while steering and looking)
+    if (Settings.values.crouchToggle || Input.touchActive) {
       if (Input.justPressed.has('KeyC') || Input.justPressed.has('ControlLeft') || Input.padJust(1)) this.crouchLatched = !this.crouchLatched;
       this.crouching = !!this.crouchLatched;
     } else { this.crouchLatched = false; this.crouching = !!(K.KeyC || K.ControlLeft || P.buttons[1]); }
+    Input.touchStates();
     // TOGGLE SPRINT: one press keeps you running until you stop or crouch
     const sprintKey = !!(K.ShiftLeft || K.ShiftRight || P.buttons[10] || Input.touchRun);
     if (Settings.values.sprintToggle) { if (sprintKey && !this.sprintKeyWas) this.sprintLatch = !this.sprintLatch; if (il < 0.1 || this.crouching) this.sprintLatch = false; }

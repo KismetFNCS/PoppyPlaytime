@@ -95,27 +95,27 @@ TAPES.push({
   ]
 });
 
-// EXPERIMENT 1104: Seraphim Sam, the old jester caterpillar (found up on the station yard's high platform)
+// EXPERIMENT 1104: Scythe-Hound Samuel, the old jester caterpillar (found up on the station yard's high platform)
 TAPES.push({
-  title: 'EXPERIMENT 1104 - SERAPHIM SAM', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'harlan', 'monster:seraph'], pitch: 188,
+  title: 'EXPERIMENT 1104 - SCYTHE-HOUND SAMUEL', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'harlan', 'monster:seraph'], pitch: 188,
   lines: [
-    'Doctor Varga, subject file eleven-oh-four. The staff call it Seraphim Sam. It was a parade mascot once: a caterpillar with a jester\'s face, built for the Christmas float.',
-    'We gave it legs from the stamping line and a blade from the cutting floor. It grew more legs. It folds itself up in the rafters to sleep.',
-    'It has no eyes. Not working ones. It hears through a sensor in its chest: your footsteps, your breathing, a hand going off.',
-    'It carries a pocket watch it took from a night-shift foreman. It runs backwards. When it ticks fast, it is awake.',
-    'If it is hunting you: crouch, and keep still. Do not run. Running is the loudest thing you can do.'
+    'Doctor Varga, subject file eleven-oh-four. Scythe-Hound Samuel. The staff just call him Sam. He was a parade mascot once: a caterpillar with a jester\'s face, built for the Christmas float.',
+    'We gave him legs from the stamping line and a scythe blade from the cutting floor. He grew more legs. And wings, of a sort: moth wings, sewn on for the angel pageant. He folds himself up in the rafters to sleep.',
+    'He sees well, and he hears better: there is a sensor grille in his chest that picks up footsteps, breathing, a hand going off three rooms away.',
+    'He carries a pocket watch he took from a night-shift foreman. It runs backwards. When it ticks fast, he is awake.',
+    'If he is hunting you: break his line of sight, then keep low and quiet. Do not run. Running is the loudest thing you can do.'
   ],
   hijack: [
-    'It never hunts alone, Mr. Loveitz. Something small tells it where to cut.',
+    'He never hunts alone, Mr. Loveitz. Something small tells him where to cut.',
     'Tick, tock.'
   ]
 });
-// EXPERIMENT 1105: Chuckles the Cherub, the Guardian Angel doll (found in the Pressure Gallery). The hijack is
+// EXPERIMENT 1105: Cherubin Clara, the Guardian Angel doll (found in the Pressure Gallery). The hijack is
 // her own crimson tape: audio only, a toy key winding, and her real voice
 TAPES.push({
-  title: 'EXPERIMENT 1105 - "CHUCKLES"', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'varga', 'monster:seraph'], pitch: 186,
+  title: 'EXPERIMENT 1105 - CHERUBIN CLARA', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'varga', 'monster:seraph'], pitch: 186,
   lines: [
-    'Doctor Varga, log entry, March the fourteenth. Experiment eleven-oh-five: Chuckles. The Guardian Angel doll. Plush body, wooden hands, and a wind-up key for her little wings.',
+    'Doctor Varga, log entry, March the fourteenth. Experiment eleven-oh-five: Cherubin Clara. The Guardian Angel doll. Plush body, wooden hands, and a wind-up key for her little wings.',
     'Unlike the others, she shows no confusion at all. She knows exactly what she is. She remembers the procedure, and she is not angry about it. She calls it her upgrade.',
     'This morning a handler went in to adjust her gears. She did not flinch. She sat on her stool and sang a nursery rhyme. It was a distraction.',
     'While we watched her, eleven-oh-four came through the ceiling tiles and cut the power to the observation deck. When the backup lights came on, the handler was gone.',
@@ -232,7 +232,7 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.strokeStyle = 'rgb(210,170,80)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(0, -s * 0.6, s * 0.32, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgb(210,170,80)'; c.fillRect(-s * 0.08, -s * 0.3, s * 0.16, s * 1.4); c.fillRect(0, s * 0.8, s * 0.36, s * 0.14); c.fillRect(0, s * 0.5, s * 0.26, s * 0.12);
   } else if (kind === 'monster' && id === 'seraph') {
-    // Seraphim Sam: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
+    // Scythe-Hound Samuel: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
     // face up front under a three-point cap, and its gloved hand swinging the pocket watch
     c.translate(-s * 0.2, s * 0.25);
     for (let k = 5; k >= 0; k--) {
@@ -255,7 +255,7 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.1, 0, Math.PI * 2); c.fill();
     c.fillStyle = 'rgb(240,232,210)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.07, 0, Math.PI * 2); c.fill();
   } else if (kind === 'monster' && id === 'cherub') {
-    // Chuckles: a little Guardian Angel doll - blue bonnet with a red flower, blonde curls, a tan stitched face
+    // Cherubin Clara: a little Guardian Angel doll - blue bonnet with a red flower, blonde curls, a tan stitched face
     // with big hollow eyes and small red lips, a blue dress with a gold crest, white petticoat, grey wings
     const fl = Math.sin(t * 6) * 0.12;
     c.fillStyle = 'rgb(196,198,206)';
@@ -888,12 +888,19 @@ const UI = {
     });
     for (const b of document.querySelectorAll('#menu .mbtn')) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(b.parentNode.children, b)); });
     for (const sel of ['#titlePage .mbtn', '#chapterPage .mbtn']) for (const b of document.querySelectorAll(sel)) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(this.menuButtons(), b)); });
-    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP']) {
+    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP', 'touchC', 'touchW', 'touchX', 'touchF', 'touchB', 'touchG']) {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', e => { e.preventDefault(); Input.touchButton(id, true); });
       el.addEventListener('pointerup', e => { e.preventDefault(); Input.touchButton(id, false); });
       el.addEventListener('pointercancel', () => Input.touchButton(id, false));
     }
+    // on a touch screen the hand wheel's slots are buttons: tap a hand to fit it
+    document.getElementById('handWheel').addEventListener('pointerdown', e => {
+      const s = e.target.closest('.slot'); if (!s || !Gear.wheelOpen) return;
+      e.preventDefault(); e.stopPropagation();
+      const i = Array.prototype.indexOf.call(s.parentNode.querySelectorAll('.slot'), s);
+      if (i >= 0 && Gear.owned[i]) { Gear.wheelSel = i; sfx('uiClick'); Gear.closeWheel(true); }
+    });
     document.getElementById('fail').addEventListener('pointerdown', () => Game.uiAction('rewind'));
     document.getElementById('win').addEventListener('pointerdown', () => Game.uiAction('winDone'));
     document.getElementById('vhsCanvas').addEventListener('pointerdown', () => { Audio.init(); if (typeof Admin !== 'undefined' && Admin.skipScenes) VHS.advance(); });
@@ -909,6 +916,13 @@ const UI = {
     root.setProperty('--panelFill', hexA(P.panelFill, 0.82)); root.setProperty('--dimText', P.dimText); root.setProperty('--focusRing', P.focusRing);
     root.setProperty('--reportBg', hexA(P.reportBg, 0.94)); root.setProperty('--reportText', P.reportText); root.setProperty('--gridLine', hexA(P.gridLine, 0.25));
     root.setProperty('--live', P.live); root.setProperty('--textGlow', hexA(P.void, 0.9));
+  },
+  // key names in prompts and hints become the on-screen button names while the touch layout is up
+  devText(s) {
+    if (!s || !Input.touchActive) return s;
+    return s.replace(/\[E\]/g, '[USE]').replace(/\[SPACE\]/gi, '[JUMP]').replace(/\[C\]/g, '[CROUCH]').replace(/\[TAB\]/gi, '[HANDS]').replace(/\[X\]/g, '[SWAP]')
+      .replace(/\[F\]/g, '[LIGHT]').replace(/\[G\]/g, '[MASK]').replace(/\[B\]/g, '[UV]').replace(/\[(Q|LMB|LEFT CLICK)\]/gi, '[L]').replace(/\[(RMB|RIGHT CLICK)\]/gi, '[R]')
+      .replace(/\[ESC\]/gi, '[II]').replace(/\bCLICK\b/g, 'TAP');
   },
   show(name) { const e = this.el[name]; if (e) e.classList.add('on'); },
   hide(name) { const e = this.el[name]; if (e) e.classList.remove('on'); },
@@ -1000,19 +1014,20 @@ const UI = {
     const tape = Player.interactTarget;
     const pzp = Puzzles.prompt();
     const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
-    if (H.prompt !== prompt) { H.prompt = prompt; E.hudPrompt.textContent = prompt; E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
+    if (H.prompt !== prompt || H.touch !== Input.touchActive) { H.prompt = prompt; E.hudPrompt.textContent = this.devText(prompt); E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
-    if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }
+    if (H.sub !== sub || H.touch !== Input.touchActive) { H.sub = sub; E.hudSub.textContent = this.devText(sub); }
+    H.touch = Input.touchActive;
     Renderer.post.slats = Player.hidden && !Player.hidden.chum ? 1 : 0;
     const AH = Act3.heart, heartOn = AH && (AH.mode === 'FIGHT' || AH.mode === 'SWARM' || AH.mode === 'TAKEDOWN');
     let bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
     let bossLeft = bossKey, bossWant = Boss.active ? Boss.maxHp : 6, bossName = 'THE EPXIRTYPE';
-    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.bar(); if (bf >= 0) { bossKey = 1000 + bf; bossLeft = bf; bossWant = 10; bossName = 'CHUCKLES'; } }
+    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.bar(); if (bf >= 0) { bossKey = 1000 + bf; bossLeft = bf; bossWant = 10; bossName = 'CHERUBIN CLARA'; } }
     if (H.boss !== bossKey) {
       H.boss = bossKey;
       document.getElementById('hudBoss').style.display = bossKey >= 0 ? 'block' : 'none';
       const bt = document.querySelector('#hudBoss b'); if (bt && bt.textContent !== bossName) bt.textContent = bossName;
-      // one segment per point of health: 9 in the Loom, 6 in the vault, 10 for Chuckles in the Belfry
+      // one segment per point of health: 9 in the Loom, 6 in the vault, 10 for Clara in the Belfry
       const segBox = document.getElementById('hudBossSegs'), want = bossWant;
       while (segBox.children.length < want) segBox.appendChild(document.createElement('i'));
       while (segBox.children.length > want) segBox.removeChild(segBox.lastChild);

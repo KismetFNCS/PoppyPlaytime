@@ -10,11 +10,11 @@
 const GEL_DENSITY = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 6: 4, 7: 5, 8: 11, 9: 5, 10: 8, 12: 5, 13: 5, 14: 5, 15: 2, 16: 7, 17: 12 };
 // what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
 // that, it is broken: it only stutters and loops
-// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Seraphim Sam
+// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Samuel
 // (the old jester caterpillar on the cutout) starts talking through the speaker - deep, raspy and quiet - until he
 // roars RUN and the speaker blows
 const CUTOUT_LINES = [
-  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Seraphim Sam, the Parade Pal! Press me again - it TICKLES! Hee-hee-hee!'],
+  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Samuel, the Parade Pal! Press me again - it TICKLES! Hee-hee-hee!'],
   ['CUTOUT', 'Wanna hear a joke? What\'s a caterpillar\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!'],
   ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
   ['CUTOUT', '(the tape drags, slower and slower) Do you like new friends? We LOVE new friends... we love them so much... we keep them...'],
@@ -23,7 +23,7 @@ const CUTOUT_LINES = [
   ['SERAPH', '(roaring through the speaker until it crackles) ...run... RUN!']
 ];
 const CUTOUT_BROKEN = [
-  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m S-S-S-Seraphim S-Sam... hi-hi-hiya...'],
+  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m S-S-S-Sam-Sam-S-Samuel... hi-hi-hiya...'],
   ['SERAPH', '(a slow, raspy breath through the dead speaker) ...still pressing?'],
   ['CUTOUT', '(static) ...press me again... it tick- tick- tick- tock...'],
   ['CUTOUT', '(a long electronic giggle that winds down like a dying toy)']
@@ -112,7 +112,7 @@ const Dressing = {
     this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
     this.utilities(L);
     this.pressureProps(L);
-    // the subject-file tapes: Seraphim Sam's in the Pressure Gallery, the second hand catalogue in the hub
+    // the subject-file tapes: Samuel's in the Pressure Gallery, the second hand catalogue in the hub
     L.desk(2, 8.0, -46.6, true); L.tape(2, 8.0, 1.0, -46.6, 8);
     L.desk(9, -6.5, -258.8, true); L.tape(9, -6.5, 1.0, -258.8, 9);
     let seed = 1337;

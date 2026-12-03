@@ -144,7 +144,7 @@ const DeepWorks = {
     L.sector(9, SECTOR_NAMES[9], -14, -292, 14, -256, 8.0);
     L.sector(10, SECTOR_NAMES[10], -16, -330, 16, -292, 12.0);
     L.room(6, -14, -176, 14, -140, 9.0, MAT.concrete, MAT.rustIron, MAT.steel, { n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
-    L.room(7, -14, -216, 14, -176, 11.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[-196.4, -194.4, DH]] }, SURFACE.METAL);   // west: the Belfry door (44_belfry.js)
+    L.room(7, -14, -216, 14, -176, 11.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[-196.4, -194.4, DH + 1.0]] }, SURFACE.METAL);   // west: the Belfry door (44_belfry.js), with an open transom gap over it
     L.room(8, -14, -256, 14, -216, 6.0, MAT.concrete, MAT.rustIron, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
     L.room(9, -14, -292, 14, -256, 8.0, MAT.concrete, MAT.steel, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
     L.room(10, -16, -330, 16, -292, 12.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[11.8, 14.4, DH]] }, SURFACE.METAL);

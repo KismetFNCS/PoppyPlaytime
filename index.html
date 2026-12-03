@@ -138,6 +138,23 @@
   #touch .te { right: 22vmin; bottom: 6vmin; color: var(--hudText); }
   #touch .ts { left: 5vw; bottom: calc(8vh + 24vmin); color: var(--hudText); }
   #touch .tp { left: 2vmin; top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; color: var(--hudText); }
+  /* the rest of the keyboard's actions: crouch, the hand wheel, a quick hand swap, flashlight, blacklight, gas mask */
+  #touch .tc { right: 38vmin; bottom: 6vmin; color: var(--hudText); }
+  #touch .tw { right: 22vmin; bottom: 38vmin; color: var(--handR); }
+  #touch .tx { right: 6vmin; bottom: 46vmin; color: var(--handR); }
+  #touch .tsm { top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; font-size: clamp(10px, 1.6vmin, 14px); color: var(--hudText); }
+  #touch .tf { left: 14vmin; } #touch .tu { left: 26vmin; } #touch .tg { left: 38vmin; display: none; }
+  #touch .tb.on { box-shadow: inset 0 0 0 4px currentColor; }
+  #touch .tg.have { display: block; }
+  /* the phone / tablet layout: bigger prompt, hint and dialogue text, a bigger hand wheel; the reticle sits a
+     little larger so it reads on a small screen */
+  html.dev-mobile #hud .prompt { font-size: clamp(15px, 3.4vmin, 22px); bottom: 30vh; }
+  html.dev-mobile #hud .sub { font-size: clamp(14px, 3.2vmin, 20px); }
+  html.dev-mobile #hud .dialog { font-size: clamp(14px, 3.1vmin, 20px); max-width: 62vw; }
+  html.dev-mobile #handWheel { width: 78vmin; height: 78vmin; }
+  html.dev-mobile #handWheel .slot { width: 16vmin; height: 14vmin; margin: -8vmin 0 0 -8vmin; font-size: clamp(11px, 2.4vmin, 16px); }
+  html.dev-mobile #hud .cross { width: 26px; height: 26px; }
+  #handWheel .slot { pointer-events: auto; }
 
   /* ---------- failure / victory / loading ---------- */
   #fail .big, #win .big, #loading .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
@@ -354,7 +371,7 @@
     </div>
     <div class="card" id="spCredits">
       <div class="k">CREATED BY</div><div class="v">THE MERRIWEATHER WORKS FAN TEAM</div>
-      <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHUCKLES THE CHERUB<br>AND THE EPXIRTYPE</div>
+      <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHERUBIN CLARA &middot; SCYTHE-HOUND SAMUEL<br>AND THE EPXIRTYPE</div>
     </div>
     <div class="card" id="spWarn">
       <div class="p">Every model, texture, sound and song is built live in your browser.</div>
@@ -483,6 +500,12 @@
       <button class="tb te" id="touchE">USE</button>
       <button class="tb ts" id="touchS">RUN</button>
       <button class="tb tp" id="touchP">II</button>
+      <button class="tb tc" id="touchC">CROUCH</button>
+      <button class="tb tw" id="touchW">HANDS</button>
+      <button class="tb tx" id="touchX">SWAP</button>
+      <button class="tb tsm tf" id="touchF">LIGHT</button>
+      <button class="tb tsm tu" id="touchB">UV</button>
+      <button class="tb tsm tg" id="touchG">MASK</button>
     </div>
   </div>
   <div id="fail" class="screen">
@@ -5045,7 +5068,7 @@ const Lights = {
     L.radius = radius; L.base = intensity; L.dur = dur; L.t = 0; L.flicker = flicker || 0; L.alive = true;
     L.sector = Level.sectorAt(pos[0], pos[2]);
   },
-  // Seraphim Sam's red camera-eye (linear RGB, deep red)
+  // Samuel's red eye glow (linear RGB, deep red)
   seraphGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.06, 0.04]), current: 0, base: 1.6, radius: 3.5, scatter: 0.4, fixture: 'none', sector: 2 },
   // the red glow inside the toxic lint smog (linear RGB, deep red)
   gasGlow: { pos: V3.create(-7.3, 1.6, -43.6), color: new Float32Array([0.95, 0.08, 0.05]), current: 0, base: 2.2, radius: 6.5, scatter: 0.6, fixture: 'none', sector: 2 },
@@ -7134,14 +7157,14 @@ const SFX = {
     } else if (who === 'MARIGOLD') {
       Audio.ring(t, [1760, 2637, 3520], 0.9, 0.035, out);
     } else if (who === 'CHERUB') {
-      // Chuckles' toy voice box: a faint music-box tinkle and the click of her winding key under the words
+      // Clara's toy voice box: a faint music-box tinkle and the click of her winding key under the words
       Audio.ring(t, [2093, 2637, 3136], 0.5, 0.02, out);
       for (let k = 0; k < Math.floor(dur * 2); k++) Audio.noise(t + k * 0.5 + Math.random() * 0.1, 0.02, 0.05, 4200, 'bandpass', out, 3);
     } else if (who === 'CHERUB_COLD') {
       // the mask off: no voice box at all, just a low cold hum under her
       Audio.tone(t, 'sine', 110, 104, dur, 0.02, out, 0.3);
     } else if (who === 'SERAPH') {
-      // Seraphim Sam: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
+      // Samuel: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
       // much louder when he roars
       const g = spk.loud ? 0.16 : 0.045;
       Audio.tone(t, 'sawtooth', 52, 41, dur, g * 0.45, out, 0.35);
@@ -7438,7 +7461,7 @@ const SFX = {
   // an old wall phone: a mechanical double ring, and the clunk of the receiver coming off the hook
   phoneRing(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.6); for (let k = 0; k < 2; k++) for (let j = 0; j < 9; j++) Audio.ring(t + k * 0.42 + j * 0.035, [1700, 2400], 0.05, 0.07, out); },
   phonePickup(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.noise(t, 0.06, 0.4, 900, 'bandpass', out, 3); Audio.ring(t + 0.03, [640, 1500], 0.12, 0.08, out); Audio.noise(t + 0.15, 0.6, 0.03, 3000, 'highpass', out); },
-  // Chuckles' pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
+  // Samuel's pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
   watchTick(t, pos, tock) { const out = Audio.dest(pos, 'sfx', 2.5, 1.1); Audio.noise(t, 0.012, tock ? 0.16 : 0.22, tock ? 2400 : 4200, 'bandpass', out, 6); Audio.tone(t, 'sine', tock ? 1300 : 2100, tock ? 1200 : 1900, 0.025, 0.04, out); },
   // the cherub's lullaby: a warped, backwards music box from deep inside his body
   musicBox(t, pos) {
@@ -7473,7 +7496,7 @@ const SFX = {
     for (let k = 0; k < 10; k++) Audio.noise(t + k * 0.09, 0.07, 0.15, 2200, 'bandpass', out, 3);
     for (let k = 0; k < 5; k++) Audio.tone(t + 0.3 + k * 0.07, 'triangle', 1300 + (k % 2) * 300, 1000, 0.06, 0.05, out);
   },
-  // Seraphim Sam: metal scraping overhead, a crashing landing, and the harvest strike (static + grinding)
+  // Samuel: metal scraping overhead, a crashing landing, and the harvest strike (static + grinding)
   ceilingScrape(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.6); Audio.noise(t, 0.9, 0.1, 1800, 'bandpass', out, 6); Audio.tone(t, 'sawtooth', 70, 62, 0.9, 0.03, out); },
   seraphLand(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.4); Audio.tone(t, 'sine', 90, 30, 0.6, 0.9, out); Audio.noise(t, 0.4, 0.6, 700, 'lowpass', out); for (let k = 0; k < 6; k++) Audio.ring(t + k * 0.05, [Audio.vary(1900), Audio.vary(4200)], 0.3, 0.05, out); },
   seraphStrike(t) {
@@ -7690,6 +7713,7 @@ const Input = {
     // rebound keys arrive as the default key the game listens for
     const code = Settings.translate(e.code);
     if (code) {
+      Input.pcInput();
       if (!Input.keys[code]) Input.justPressed.add(code);
       Input.keys[code] = true;
     }
@@ -7703,6 +7727,7 @@ const Input = {
   },
   onMouseDown(e) {
     Audio.init();
+    if (e.pointerType === 'mouse') Input.pcInput();
     if (!Game.isGameplay()) return;
     if (!Input.locked && !Input.touchActive && e.pointerType !== 'touch') { Input.requestLock(); }
     const b = e.button === 2 ? 1 : e.button === 0 ? 0 : 2;
@@ -7712,6 +7737,23 @@ const Input = {
   onMouseUp(e) { const b = e.button === 2 ? 1 : e.button === 0 ? 0 : 2; Input.mouse[b] = false; },
   onMouseMove(e) {
     if (Input.locked) { Input.lookDX += e.movementX || 0; Input.lookDY += e.movementY || 0; }
+  },
+  // THE LAYOUT FOLLOWS THE DEVICE. A phone or tablet gets the touch layout from the start (stick, buttons for every
+  // action, bigger HUD text). A Chromebook or a PC gets the keyboard-and-mouse layout; a tap on a Chromebook's
+  // touch screen still brings the touch buttons up, and the next key press or mouse click puts them away again.
+  mobile: false,
+  detectDevice() {
+    const ua = navigator.userAgent || '', cros = /CrOS/.test(ua);
+    const coarseOnly = !!(window.matchMedia && matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches);
+    this.mobile = !cros && ((typeof Settings !== 'undefined' && Settings.isMobile()) || coarseOnly);
+    document.documentElement.classList.toggle('dev-mobile', this.mobile);
+    document.documentElement.classList.toggle('dev-pc', !this.mobile);
+    if (this.mobile) { this.touchActive = true; document.getElementById('touch').classList.add('on'); }
+  },
+  pcInput() {
+    if (this.mobile || !this.touchActive) return;
+    this.touchActive = false; this.releaseAll(); this.touchKey = -1;
+    document.getElementById('touch').classList.remove('on');
   },
   // a phone or tablet: never lock the pointer there - a locked pointer freezes every touch at one spot, so the
   // look drag reads no movement and the stick reads one fixed direction (walking forward forever)
@@ -7766,6 +7808,24 @@ const Input = {
     else if (id === 'touchE') { if (down) this.justPressed.add('KeyE'); this.keys.KeyE = down; }
     else if (id === 'touchS' && down) this.touchRun = !this.touchRun;
     else if (id === 'touchP' && down) this.justPressed.add('Escape');   // the on-screen pause button
+    else if (id === 'touchC' && down) this.justPressed.add('KeyC');     // crouch (toggles, like [C])
+    else if (id === 'touchX') this.keys.KeyX = down;                    // tap: next hand; hold: the hand wheel
+    else if (id === 'touchF' && down) this.justPressed.add('KeyF');     // flashlight
+    else if (id === 'touchB' && down) this.justPressed.add('KeyB');     // Starby's blacklight
+    else if (id === 'touchG' && down) this.justPressed.add('KeyG');     // gas mask
+    else if (id === 'touchW' && down && typeof Gear !== 'undefined' && Game.isGameplay()) {
+      // the hand wheel stays open until you tap a hand on it (or this button again); dragging aims it too
+      if (Gear.wheelOpen) Gear.closeWheel(true); else if (!Gear.handsLost) Gear.openWheel();
+    }
+  },
+  // keep the toggle buttons lit to match (run, crouch) and show MASK only once you have it
+  touchStates() {
+    if (!this.touchActive) return;
+    const k = (this.touchRun ? 1 : 0) + (Player.crouchLatched ? 2 : 0) + (typeof Gear !== 'undefined' && Gear.hasMask ? 4 : 0) + (typeof Gear !== 'undefined' && Gear.wheelOpen ? 8 : 0) + (Player.flashOn ? 16 : 0);
+    if (k === this.touchKey) return;
+    this.touchKey = k;
+    const set = (id, c, on) => { const e = document.getElementById(id); if (e) e.classList.toggle(c, on); };
+    set('touchS', 'on', !!(k & 1)); set('touchC', 'on', !!(k & 2)); set('touchG', 'have', !!(k & 4)); set('touchW', 'on', !!(k & 8)); set('touchF', 'on', !!(k & 16));
   },
 
   pollGamepad() {
@@ -7898,10 +7958,12 @@ const Player = {
     const il = Math.hypot(fx, fz);
     if (il > 1) { fx /= il; fz /= il; }
     // crouch: hold, or tap to toggle when CROUCH TOGGLE is on
-    if (Settings.values.crouchToggle) {
+    // (the touch CROUCH button is always a toggle: there is no way to hold it while steering and looking)
+    if (Settings.values.crouchToggle || Input.touchActive) {
       if (Input.justPressed.has('KeyC') || Input.justPressed.has('ControlLeft') || Input.padJust(1)) this.crouchLatched = !this.crouchLatched;
       this.crouching = !!this.crouchLatched;
     } else { this.crouchLatched = false; this.crouching = !!(K.KeyC || K.ControlLeft || P.buttons[1]); }
+    Input.touchStates();
     // TOGGLE SPRINT: one press keeps you running until you stop or crouch
     const sprintKey = !!(K.ShiftLeft || K.ShiftRight || P.buttons[10] || Input.touchRun);
     if (Settings.values.sprintToggle) { if (sprintKey && !this.sprintKeyWas) this.sprintLatch = !this.sprintLatch; if (il < 0.1 || this.crouching) this.sprintLatch = false; }
@@ -8168,27 +8230,27 @@ TAPES.push({
   ]
 });
 
-// EXPERIMENT 1104: Seraphim Sam, the old jester caterpillar (found up on the station yard's high platform)
+// EXPERIMENT 1104: Scythe-Hound Samuel, the old jester caterpillar (found up on the station yard's high platform)
 TAPES.push({
-  title: 'EXPERIMENT 1104 - SERAPHIM SAM', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'harlan', 'monster:seraph'], pitch: 188,
+  title: 'EXPERIMENT 1104 - SCYTHE-HOUND SAMUEL', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'harlan', 'monster:seraph'], pitch: 188,
   lines: [
-    'Doctor Varga, subject file eleven-oh-four. The staff call it Seraphim Sam. It was a parade mascot once: a caterpillar with a jester\'s face, built for the Christmas float.',
-    'We gave it legs from the stamping line and a blade from the cutting floor. It grew more legs. It folds itself up in the rafters to sleep.',
-    'It has no eyes. Not working ones. It hears through a sensor in its chest: your footsteps, your breathing, a hand going off.',
-    'It carries a pocket watch it took from a night-shift foreman. It runs backwards. When it ticks fast, it is awake.',
-    'If it is hunting you: crouch, and keep still. Do not run. Running is the loudest thing you can do.'
+    'Doctor Varga, subject file eleven-oh-four. Scythe-Hound Samuel. The staff just call him Sam. He was a parade mascot once: a caterpillar with a jester\'s face, built for the Christmas float.',
+    'We gave him legs from the stamping line and a scythe blade from the cutting floor. He grew more legs. And wings, of a sort: moth wings, sewn on for the angel pageant. He folds himself up in the rafters to sleep.',
+    'He sees well, and he hears better: there is a sensor grille in his chest that picks up footsteps, breathing, a hand going off three rooms away.',
+    'He carries a pocket watch he took from a night-shift foreman. It runs backwards. When it ticks fast, he is awake.',
+    'If he is hunting you: break his line of sight, then keep low and quiet. Do not run. Running is the loudest thing you can do.'
   ],
   hijack: [
-    'It never hunts alone, Mr. Loveitz. Something small tells it where to cut.',
+    'He never hunts alone, Mr. Loveitz. Something small tells him where to cut.',
     'Tick, tock.'
   ]
 });
-// EXPERIMENT 1105: Chuckles the Cherub, the Guardian Angel doll (found in the Pressure Gallery). The hijack is
+// EXPERIMENT 1105: Cherubin Clara, the Guardian Angel doll (found in the Pressure Gallery). The hijack is
 // her own crimson tape: audio only, a toy key winding, and her real voice
 TAPES.push({
-  title: 'EXPERIMENT 1105 - "CHUCKLES"', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'varga', 'monster:seraph'], pitch: 186,
+  title: 'EXPERIMENT 1105 - CHERUBIN CLARA', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'varga', 'monster:seraph'], pitch: 186,
   lines: [
-    'Doctor Varga, log entry, March the fourteenth. Experiment eleven-oh-five: Chuckles. The Guardian Angel doll. Plush body, wooden hands, and a wind-up key for her little wings.',
+    'Doctor Varga, log entry, March the fourteenth. Experiment eleven-oh-five: Cherubin Clara. The Guardian Angel doll. Plush body, wooden hands, and a wind-up key for her little wings.',
     'Unlike the others, she shows no confusion at all. She knows exactly what she is. She remembers the procedure, and she is not angry about it. She calls it her upgrade.',
     'This morning a handler went in to adjust her gears. She did not flinch. She sat on her stool and sang a nursery rhyme. It was a distraction.',
     'While we watched her, eleven-oh-four came through the ceiling tiles and cut the power to the observation deck. When the backup lights came on, the handler was gone.',
@@ -8305,7 +8367,7 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.strokeStyle = 'rgb(210,170,80)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(0, -s * 0.6, s * 0.32, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgb(210,170,80)'; c.fillRect(-s * 0.08, -s * 0.3, s * 0.16, s * 1.4); c.fillRect(0, s * 0.8, s * 0.36, s * 0.14); c.fillRect(0, s * 0.5, s * 0.26, s * 0.12);
   } else if (kind === 'monster' && id === 'seraph') {
-    // Seraphim Sam: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
+    // Scythe-Hound Samuel: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
     // face up front under a three-point cap, and its gloved hand swinging the pocket watch
     c.translate(-s * 0.2, s * 0.25);
     for (let k = 5; k >= 0; k--) {
@@ -8328,7 +8390,7 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.1, 0, Math.PI * 2); c.fill();
     c.fillStyle = 'rgb(240,232,210)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.07, 0, Math.PI * 2); c.fill();
   } else if (kind === 'monster' && id === 'cherub') {
-    // Chuckles: a little Guardian Angel doll - blue bonnet with a red flower, blonde curls, a tan stitched face
+    // Cherubin Clara: a little Guardian Angel doll - blue bonnet with a red flower, blonde curls, a tan stitched face
     // with big hollow eyes and small red lips, a blue dress with a gold crest, white petticoat, grey wings
     const fl = Math.sin(t * 6) * 0.12;
     c.fillStyle = 'rgb(196,198,206)';
@@ -8961,12 +9023,19 @@ const UI = {
     });
     for (const b of document.querySelectorAll('#menu .mbtn')) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(b.parentNode.children, b)); });
     for (const sel of ['#titlePage .mbtn', '#chapterPage .mbtn']) for (const b of document.querySelectorAll(sel)) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(this.menuButtons(), b)); });
-    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP']) {
+    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP', 'touchC', 'touchW', 'touchX', 'touchF', 'touchB', 'touchG']) {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', e => { e.preventDefault(); Input.touchButton(id, true); });
       el.addEventListener('pointerup', e => { e.preventDefault(); Input.touchButton(id, false); });
       el.addEventListener('pointercancel', () => Input.touchButton(id, false));
     }
+    // on a touch screen the hand wheel's slots are buttons: tap a hand to fit it
+    document.getElementById('handWheel').addEventListener('pointerdown', e => {
+      const s = e.target.closest('.slot'); if (!s || !Gear.wheelOpen) return;
+      e.preventDefault(); e.stopPropagation();
+      const i = Array.prototype.indexOf.call(s.parentNode.querySelectorAll('.slot'), s);
+      if (i >= 0 && Gear.owned[i]) { Gear.wheelSel = i; sfx('uiClick'); Gear.closeWheel(true); }
+    });
     document.getElementById('fail').addEventListener('pointerdown', () => Game.uiAction('rewind'));
     document.getElementById('win').addEventListener('pointerdown', () => Game.uiAction('winDone'));
     document.getElementById('vhsCanvas').addEventListener('pointerdown', () => { Audio.init(); if (typeof Admin !== 'undefined' && Admin.skipScenes) VHS.advance(); });
@@ -8982,6 +9051,13 @@ const UI = {
     root.setProperty('--panelFill', hexA(P.panelFill, 0.82)); root.setProperty('--dimText', P.dimText); root.setProperty('--focusRing', P.focusRing);
     root.setProperty('--reportBg', hexA(P.reportBg, 0.94)); root.setProperty('--reportText', P.reportText); root.setProperty('--gridLine', hexA(P.gridLine, 0.25));
     root.setProperty('--live', P.live); root.setProperty('--textGlow', hexA(P.void, 0.9));
+  },
+  // key names in prompts and hints become the on-screen button names while the touch layout is up
+  devText(s) {
+    if (!s || !Input.touchActive) return s;
+    return s.replace(/\[E\]/g, '[USE]').replace(/\[SPACE\]/gi, '[JUMP]').replace(/\[C\]/g, '[CROUCH]').replace(/\[TAB\]/gi, '[HANDS]').replace(/\[X\]/g, '[SWAP]')
+      .replace(/\[F\]/g, '[LIGHT]').replace(/\[G\]/g, '[MASK]').replace(/\[B\]/g, '[UV]').replace(/\[(Q|LMB|LEFT CLICK)\]/gi, '[L]').replace(/\[(RMB|RIGHT CLICK)\]/gi, '[R]')
+      .replace(/\[ESC\]/gi, '[II]').replace(/\bCLICK\b/g, 'TAP');
   },
   show(name) { const e = this.el[name]; if (e) e.classList.add('on'); },
   hide(name) { const e = this.el[name]; if (e) e.classList.remove('on'); },
@@ -9073,19 +9149,20 @@ const UI = {
     const tape = Player.interactTarget;
     const pzp = Puzzles.prompt();
     const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
-    if (H.prompt !== prompt) { H.prompt = prompt; E.hudPrompt.textContent = prompt; E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
+    if (H.prompt !== prompt || H.touch !== Input.touchActive) { H.prompt = prompt; E.hudPrompt.textContent = this.devText(prompt); E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
-    if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }
+    if (H.sub !== sub || H.touch !== Input.touchActive) { H.sub = sub; E.hudSub.textContent = this.devText(sub); }
+    H.touch = Input.touchActive;
     Renderer.post.slats = Player.hidden && !Player.hidden.chum ? 1 : 0;
     const AH = Act3.heart, heartOn = AH && (AH.mode === 'FIGHT' || AH.mode === 'SWARM' || AH.mode === 'TAKEDOWN');
     let bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
     let bossLeft = bossKey, bossWant = Boss.active ? Boss.maxHp : 6, bossName = 'THE EPXIRTYPE';
-    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.bar(); if (bf >= 0) { bossKey = 1000 + bf; bossLeft = bf; bossWant = 10; bossName = 'CHUCKLES'; } }
+    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.bar(); if (bf >= 0) { bossKey = 1000 + bf; bossLeft = bf; bossWant = 10; bossName = 'CHERUBIN CLARA'; } }
     if (H.boss !== bossKey) {
       H.boss = bossKey;
       document.getElementById('hudBoss').style.display = bossKey >= 0 ? 'block' : 'none';
       const bt = document.querySelector('#hudBoss b'); if (bt && bt.textContent !== bossName) bt.textContent = bossName;
-      // one segment per point of health: 9 in the Loom, 6 in the vault, 10 for Chuckles in the Belfry
+      // one segment per point of health: 9 in the Loom, 6 in the vault, 10 for Clara in the Belfry
       const segBox = document.getElementById('hudBossSegs'), want = bossWant;
       while (segBox.children.length < want) segBox.appendChild(document.createElement('i'));
       while (segBox.children.length > want) segBox.removeChild(segBox.lastChild);
@@ -9213,7 +9290,7 @@ const OBJECTIVES = [
   'Defeat the Epxirtype: latch a hand onto a live power node, then strike it with your other hand (each node burns out after one shock). When it cuts the power, wrench BOTH breakers by the lift gate. Stay off the shuttle rails.',
   // ---- Act II: the Deep Works ----
   'STATION YARD. FIND POSIE - she is calling from somewhere high up (catwalk stairs by the bench, the bridge, then the cable car on the west landing). The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
-  'FABRICATION LINE. Chuckles took the LINE POWER fuse into THE BELFRY (the door in the west wall): beat him and break all three Seraphim to get it back. Then carry the cable across the moving belts (stay clear of the end stampers): node on the west wall, loop both relays, plug LINE POWER. Then hit the piston override in the hall.',
+  'FABRICATION LINE. Samuel took the LINE POWER fuse into THE BELFRY (the door in the west wall). Free the little doll in the glass case by the west wall - she says she knows the way in. Then carry the cable across the moving belts (stay clear of the end stampers): node on the west wall, loop both relays, plug LINE POWER. Then hit the piston override in the hall.',
   'DRAINAGE CATACOMBS. Watch your footing on the gel. Fire a hand at each lock terminal so Posie can override it, then wrench the exit ladder down (latch the ring, drag your view down) and climb.',
   'SORTING HUB. When the intercom calls a colour, every container of that colour moves. Find the open gaps through the three bands, then time your run past the crushing walls.',
   'CORE VAULT. Phase 1: lure the Epxirtype onto a track, then hit the TRACK SWITCH (west wall) - Morsel sends the next train down that line. Dodge the trains. Phase 2: latch each exposed core and drag it out.',
@@ -13184,6 +13261,7 @@ function init() {
   resize();
   Game.init();
   // input wiring
+  Input.detectDevice();
   window.addEventListener('keydown', Input.onKeyDown);
   window.addEventListener('keyup', Input.onKeyUp);
   canvas.addEventListener('pointerdown', e => { Input.onPointer(e); if (e.pointerType !== 'touch') Input.onMouseDown(e); });
@@ -14105,15 +14183,15 @@ const SPEAKERS = {
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
-  // Chuckles the Cherub: a sweet little doll's voice through a toy voice box... and, once the mask is off, a
+  // Cherubin Clara: a sweet little doll's voice through a toy voice box... and, once the mask is off, a
   // cold, clear, grown-up one (CHERUB_COLD)
-  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#f4a3a8', pitch: 560, wobble: 0.18 },
-  CHERUB_COLD: { name: 'CHUCKLES THE CHERUB', color: '#ff3b2e', pitch: 300, wobble: 0.02 },
-  CUTOUT: { name: 'SERAPHIM SAM  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  CHERUB: { name: 'CHERUBIN CLARA', color: '#f4a3a8', pitch: 560, wobble: 0.18 },
+  CHERUB_COLD: { name: 'CHERUBIN CLARA', color: '#ff3b2e', pitch: 300, wobble: 0.02 },
+  CUTOUT: { name: 'SAMUEL THE PARADE PAL  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
-  // Seraphim Sam: the old jester caterpillar, deep and raspy
-  SERAPH: { name: 'SERAPHIM SAM', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
+  // Scythe-Hound Samuel: the old jester caterpillar, deep and raspy
+  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
 // Spoken voices (the browser's speech synthesis), shaped per character. Stage directions in brackets are
@@ -14125,14 +14203,14 @@ const VOICE_PROFILES = {
   USHER: { pitch: 0.82, rate: 0.9, volume: 0.85, want: 'm', age: 'old' },
   PIP: { pitch: 1.5, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SPOOLWRIGHT: { pitch: 0.55, rate: 0.84, volume: 1.0, want: 'm', age: 'old' },
-  // Chuckles: a sweet, bright little girl's voice... and the cold, clear, grown-up one under it
+  // Clara: a sweet, bright little girl's voice... and the cold, clear, grown-up one under it
   CHERUB: { pitch: 1.6, rate: 1.0, volume: 0.8, want: 'f', age: 'young' },
   CHERUB_COLD: { pitch: 0.95, rate: 0.8, volume: 0.95, want: 'f', age: 'old' },
   // the cheery toy recording on the PRESS HERE cutout
   CUTOUT: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
   CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
-  // Seraphim Sam: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
+  // Samuel: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
   SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
@@ -16061,7 +16139,7 @@ const SCULPTS = {
     }
     return SDF.mesh(n, [-0.52, 0, -0.4], [0.52, 0.2, 0.25], 48);
   },
-  // Chuckles' one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
+  // Samuel's one gloved hand (his right): a white cartoon glove, wrist at the origin, palm down, fingers
   // forward (-z) and curled round his watch chain, thumb on the left; a rolled cuff and three stitched lines
   cherub_glove: () => {
     const W = -1, K = MAT.rubber, n = [
@@ -16095,12 +16173,12 @@ const SCULPTS = {
     ];
     return SDF.mesh(n, [-0.22, -0.22, -0.24], [0.22, 0.22, 0.22], 52);
   },
-  // CHUCKLES THE CHERUB (the Guardian Angel doll, our mix of the two drawings) ------------------------------
+  // CHERUBIN CLARA (the Guardian Angel doll, our mix of the two drawings) ------------------------------
   // her head (head centre at origin, facing -z): a tan stitched-cloth face with two big hollow black eyes and
   // small red lips over a row of tiny teeth, a stitched seam down one cheek; a round blue bonnet with a rolled
   // brim framing the face and a soft beret puff on top; blonde curls spilling out at the sides
   cherub_doll_head: () => {
-    const P = MAT.porcelain, D = MAT.rubber, B = MAT.furBlue, Y = MAT.paint, n = [
+    const P = MAT.clothCream, D = MAT.rubber, B = MAT.furBlue, Y = MAT.paint, n = [
       { t: 'ell', c: [0, 0, 0], r: [0.155, 0.15, 0.145], m: P, n: [0.0022, 70] },
       { t: 'ell', c: [0, -0.05, -0.035], r: [0.125, 0.095, 0.105], m: P, k: 0.05 }
     ];
@@ -16138,7 +16216,7 @@ const SCULPTS = {
   // shoulders, and a brass socket for her winding key between the shoulder blades. Arms, legs, wings and the
   // key itself are drawn live so they move
   cherub_doll_body: () => {
-    const B = MAT.furBlue, W = MAT.plastic, G = MAT.copper, D = MAT.rubber;
+    const B = MAT.furBlue, W = MAT.clothCream, G = MAT.copper, D = MAT.rubber;
     const rad = y => y > 0.47 ? 0.1 + (0.082 - 0.1) * (y - 0.42) / 0.225 : 0.23 + (0.1 - 0.23) * (y - 0.29) / 0.18 + 0.008;
     const n = [
       { t: 'cap', a: [0, 0.42, 0], b: [0, 0.645, 0], r: 0.1, r2: 0.082, m: B, n: [0.003, 30] },
@@ -16583,7 +16661,7 @@ const COMPANION_LINES = {
   idle: ['Anything back there? Same as always, I bet - rust, lint and old memos nobody read. We should move.'],
   bump: ['Whoa - easy! You okay? That one sounded like it hurt.', 'Careful! The floors in here bite back.'],
   seraph: ['It\'s coming down! Run - find a locker!'],
-  cherubs: ['Shh... hear that ticking? That\'s a Seraph. It\'s blind - but it HEARS. Crouch, and don\'t make a sound.'],
+  cherubs: ['Shh... hear that ticking? That\'s Samuel\'s watch. He sees you AND he hears you - stay out of his sight and keep it quiet.'],
   threat: ['Shh! Do you hear that scraping up in the rafters? It\'s tracking the sound of your cables!',
     'Hide in a locker - quickly! I\'ll slip into the vents!'],
   safe: ['...Is it gone? Phew. My stuffing nearly jumped out of my seams.'],
@@ -16637,7 +16715,7 @@ const AREA_LINES = {
     ['THIMBLE', 'Funny how papers never stopped anything down here.'],
     ['SPOOLWRIGHT', '(from the cradle) There they are. My old co-workers. Did you miss the smell of the line?']],
   12: [['MARIGOLD', 'A chapel... they built a chapel inside the factory. For the toys, Augustus said. For prayers that never got answered.'],
-    ['THIMBLE', 'Stay low. The thing in the rafters is blind, but it hears like nothing else.'],
+    ['THIMBLE', 'Stay low. The thing in the rafters has good eyes - and it hears like nothing else.'],
     ['MARIGOLD', 'Run the circuit past the pews. It powers the pad, lifts the bars, and - if we are lucky - fries its lamp.']],
   13: [['MARIGOLD', 'The Sunken Toybox. Lovey and I used to sort the plush down here before the pipes burst.'],
     ['THIMBLE', 'The Puffers float when they\'re calm. Don\'t rush them - they pop into rose gas, and that gas burns.'],
@@ -16996,7 +17074,8 @@ const pickLine = L => L[Math.floor(gameRng() * L.length) % L.length];
 const makeSeraph = (i) => ({ id: i, pos: V3.create(), yaw: 0, state: 'DORMANT', timer: 0, wp: 0, sector: 19, active: false, eye: V3.create(), face: V3.create(),
   eyeGlow: 0.3, wing: 0, litT: 0, lostT: 0, lineT: 0, cool: 0, stun: 0, wheel: 0, scrapeT: 3, spoke: false,
   hp: 3, broken: false, fall: 0, sus: 0, last: V3.create(), lastT: 99, role: i === 1 ? 'flank' : 'hunt', path: new Float32Array(400), pathLen: 0, pathIdx: 0, repath: 0,
-  lunge: V3.create(), struck: false, hitFlash: 0, sparkT: 0, searchT: 0, heard: null, stalkT: 0 });
+  lunge: V3.create(), struck: false, hitFlash: 0, sparkT: 0, searchT: 0, heard: null, stalkT: 0,
+  trail: null, belly: false, crouch: 0, moveAmt: 0.3, alertAmt: 0, swing: 0, sweep: 0, head: 0, headPitch: 0, split: 0, listen: 0, seed: i * 2.3 });
 
 const Enemies = {
   disabled: false,
@@ -17480,266 +17559,309 @@ const Enemies = {
   },
   submit(vis) {
     if (this.disabled) return;
-    const R = RenderQueue, A = this.tmp, B = this.tmp2, X = this.tmp3, t = Game.time;
-    // acid-tear puddles on the floor under the vents the cherubs use
-    for (const c of this.cherubs) {
-      if (!vis[c.sector] || c.sector === 19) continue;
-      const p = R.trs('cylLow', MAT.screen, c.flee[0] * 0.98, 0.005, c.flee[2], 0, 0, 0, 0.28, 0.008, 0.2, false);
-      if (p) { p.tint[0] = 0.55; p.tint[1] = 0.7; p.tint[2] = 0.15; p.emis[0] = 0.16; p.emis[1] = 0.24; p.emis[2] = 0.03; }
+    const R = RenderQueue, t = Game.time;
+    for (const c of this.cherubs) if (!c.dead && c.state !== 'GONE' && c.state !== 'HIDDEN' && vis[c.sector]) this.drawDoll(R, c, t);
+    for (const S of this.seraphs) if (S.active && vis[S.sector] && S.state !== 'TAKEN_GONE') this.drawHound(R, S, t);
+  },
+  // a draw item laid out on an explicit basis: U, N, V (unit, world) scaled su, sn, sv, centred at C
+  basis(R, mesh, mat, C, U, N, V, su, sn, sv) {
+    const it = R.push(mesh, mat, false); if (!it) return null;
+    const m = it.model;
+    m[0] = U[0] * su; m[1] = U[1] * su; m[2] = U[2] * su; m[3] = 0;
+    m[4] = N[0] * sn; m[5] = N[1] * sn; m[6] = N[2] * sn; m[7] = 0;
+    m[8] = V[0] * sv; m[9] = V[1] * sv; m[10] = V[2] * sv; m[11] = 0;
+    m[12] = C[0]; m[13] = C[1]; m[14] = C[2]; m[15] = 1;
+    return it;
+  },
+
+  // ---------------------------------------------------------------------------------------------------
+  // SCYTHE-HOUND SAMUEL (experiment 1104): a long, low caterpillar chassis of furry armoured segments following
+  // the path his head has crawled, each on a pair of thick jointed mechanical legs; one real arm (white glove,
+  // pocket watch) and a big scythe-bladed leg he uses as his other arm. The jester head rides up front on a
+  // ribbed neck above a pleated ruff; a pair of tattered moth wings sewn on behind the shoulders, and a round
+  // sound-sensor grille in his chest. Fields: pos (pos[1] = the floor he stands on), yaw, trail, belly, crouch,
+  // moveAmt, alertAmt, swing, head, headPitch, split, hitFlash, wing (0 folded .. 1 spread), listen, eyeGlow, seed
+  drawHound(R, o, t) {
+    const A = this.tmp, B = this.tmp2, X = this.tmp3;
+    const K = CHERUB_K, NSEG = 8, SP = 0.52 * K, Y0 = o.pos[1], fwdX = -Math.sin(o.yaw), fwdZ = -Math.cos(o.yaw), seed = o.seed || 0;
+    if (!o.trail) o.trail = [];
+    const tr = o.trail;
+    if (!tr.length || Math.hypot(o.pos[0] - tr[0][0], o.pos[2] - tr[0][1]) > 0.12) { tr.unshift([o.pos[0], o.pos[2]]); if (tr.length > 70) tr.pop(); }
+    const along = (d, out) => {
+      let px = o.pos[0], pz = o.pos[2], left = d;
+      for (let i = 0; i < tr.length; i++) {
+        const qx = tr[i][0], qz = tr[i][1], l = Math.hypot(qx - px, qz - pz);
+        if (l >= left && l > 1e-4) { out[0] = px + (qx - px) * left / l; out[1] = pz + (qz - pz) * left / l; return out; }
+        left -= l; px = qx; pz = qz;
+      }
+      out[0] = px - fwdX * left; out[1] = pz - fwdZ * left; return out;
+    };
+    const segs = this.segPts || (this.segPts = Array.from({ length: NSEG + 1 }, () => [0, 0]));
+    for (let k = 0; k <= NSEG; k++) along(0.35 * K + k * SP, segs[k]);
+    const belly = !!o.belly, crouch = o.crouch || 0, moving = o.moveAmt != null ? o.moveAmt : 0.3, alert = o.alertAmt || 0;
+    const bodyY = (belly ? 0.5 : 1.45) - crouch * 0.45;
+    const far = V3.dist(o.pos, Player.eyePos) > 30;
+    const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue], H = _en.h, F = _en.f, BD = _en.n;
+    const segY = k => Y0 + bodyY + Math.sin(t * 6 - k * 0.8) * 0.05 * moving + (k === 0 ? 0.2 : 0) - k * 0.03;
+    for (let k = 0; k < NSEG; k++) {
+      const p0 = segs[k], p1 = segs[k + 1], sy = Math.atan2(-(p0[0] - p1[0]), -(p0[1] - p1[1])), y = segY(k);
+      const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, K, K, K) : null;
+      if (it) { it.tint[0] = BEIGE[0] + o.hitFlash * 1.2; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
+      if (!far) for (const [dz, h] of [[-0.08 * K, 0.26 * K], [0.1 * K, 0.2 * K]]) {
+        V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2 * K, p0[1] - Math.cos(sy) * dz);
+        V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
+        const sp = R.seg('cone', MAT.steel, A, B, 0.035 * K, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
+      }
+      V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
+      V3.set(B, p0[0] + A[0] * 0.17 * K, y + 0.02 * K, p0[1] + A[2] * 0.17 * K);
+      const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25 * K); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
+      if (k === 0) continue;
+      for (const sx of [-1, 1]) {
+        const rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx, ph = t * 8 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0) + seed;
+        const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.35 * moving, lift = Math.max(0, Math.cos(ph)) * 0.22 * moving;
+        V3.set(H, p0[0] + rx * 0.3 * K, y - 0.02, p0[1] + rz * 0.3 * K);
+        const splay = step + (NSEG / 2 - k) * 0.16, reach = 1.9 - crouch * 0.35;
+        V3.set(F, p0[0] + rx * reach + fx * splay, Y0 + lift, p0[1] + rz * reach + fz * splay);
+        V3.set(BD, rx * 0.25, 1, rz * 0.25);
+        this.mechLeg(R, H, F, BD, 1.45, 1.6, 1.45, sy);
+        if (!far) { const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05 * K, H[2], sy, 0, 0, 0.1 * K, 0.08 * K, 0.1 * K, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; } }
+      }
     }
-    for (const c of this.cherubs) {
-      if (c.dead || c.state === 'GONE' || c.state === 'VENT' || !vis[c.sector]) continue;
-      const belly = c.belly != null ? c.belly : c.state === 'FLEE';
-      // CHUCKLES: a long, low caterpillar chassis of furry armoured segments following the path his head has
-      // crawled, each on a pair of thick jointed mechanical legs; one real arm (white glove, pocket watch) and a
-      // big bladed leg he uses as his other arm. The jester head rides up front on a ribbed neck above a pleated
-      // ruff. Poster colours: beige plush, cream face, red / yellow / blue stripes, grey steel, gold.
-      // he is huge: almost as tall as the Epxirtype - big segments carried high on long jointed legs
-      const K = CHERUB_K, NSEG = 8, SP = 0.52 * K, fwdX = -Math.sin(c.yaw), fwdZ = -Math.cos(c.yaw);
-      if (!c.trail) c.trail = [];
-      const tr = c.trail;
-      if (!tr.length || Math.hypot(c.pos[0] - tr[0][0], c.pos[2] - tr[0][1]) > 0.12) { tr.unshift([c.pos[0], c.pos[2]]); if (tr.length > 70) tr.pop(); }
-      // walk back along the trail; past its end, carry on straight out behind
-      const along = (d, out) => {
-        let px = c.pos[0], pz = c.pos[2], left = d;
-        for (let i = 0; i < tr.length; i++) {
-          const qx = tr[i][0], qz = tr[i][1], l = Math.hypot(qx - px, qz - pz);
-          if (l >= left && l > 1e-4) { out[0] = px + (qx - px) * left / l; out[1] = pz + (qz - pz) * left / l; return out; }
-          left -= l; px = qx; pz = qz;
+    // ---- the moth wings: a big rounded forewing and a smaller hindwing each side, sewn on behind his arms. Dusty
+    //      mauve with dark veins and an owl-eye spot; folded flat back along his body, raised and spread when he hunts
+    {
+      const p = segs[1], q = segs[2], sy = Math.atan2(-(p[0] - q[0]), -(p[1] - q[1])), c = Math.cos(sy), s = Math.sin(sy), y = segY(1) + 0.3 * K;
+      const W = clamp(o.wing || 0, 0, 1), U = _en.u, N = _en.nn, V = _en.nf, root = _en.k, C = _en.c;
+      const toW = (out, lx, ly, lz) => V3.set(out, p[0] + lx * c + lz * s, y + ly, p[1] - lx * s + lz * c);
+      const dirW = (out, lx, ly, lz) => V3.set(out, lx * c + lz * s, ly, -lx * s + lz * c);
+      for (const sx of [-1, 1]) for (const fore of [true, false]) {
+        const flap = Math.sin(t * (2 + W * 9) + sx + seed) * (0.04 + W * 0.12);
+        const e = (fore ? 0.2 : 0.05) + W * (fore ? 0.75 : 0.5) + flap, sw = (fore ? 1.15 : 1.45) - W * (fore ? 0.75 : 0.65);
+        const span = (fore ? 1.05 : 0.75) * K * 0.55, chord = (fore ? 0.55 : 0.45) * K * 0.55;
+        dirW(U, sx * Math.cos(e) * Math.cos(sw), Math.sin(e), Math.cos(e) * Math.sin(sw));
+        dirW(V, 0, 0, 1); const uv = V3.dot(U, V); V3.set(V, V[0] - U[0] * uv, V[1] - U[1] * uv, V[2] - U[2] * uv); V3.normalize(V, V);
+        V3.cross(N, U, V); V3.normalize(N, N);
+        toW(root, sx * 0.16 * K, fore ? 0 : -0.04, fore ? 0.02 : 0.28 * K);
+        V3.set(C, root[0] + U[0] * span * 0.92, root[1] + U[1] * span * 0.92, root[2] + U[2] * span * 0.92);
+        let it = this.basis(R, 'sphereLow', MAT.clothCream, C, U, N, V, span, 0.018, chord);
+        if (it) { it.tint[0] = 0.92; it.tint[1] = 0.7; it.tint[2] = 0.74; }
+        // a darker scalloped margin round the outer edge
+        V3.set(_en.a, C[0] + U[0] * span * 0.12, C[1] + U[1] * span * 0.12, C[2] + U[2] * span * 0.12);
+        it = this.basis(R, 'sphereLow', MAT.clothCream, _en.a, U, N, V, span * 0.9, 0.014, chord * 1.06);
+        if (it) { it.tint[0] = 0.42; it.tint[1] = 0.3; it.tint[2] = 0.34; }
+        it = this.basis(R, 'sphereLow', MAT.clothCream, C, U, N, V, span * 0.86, 0.022, chord * 0.84);
+        if (it) { it.tint[0] = 0.92; it.tint[1] = 0.7; it.tint[2] = 0.74; }
+        if (far) continue;
+        // veins fanning out from the root
+        for (const [a, b] of [[0.95, 0.0], [0.8, 0.55], [0.75, -0.55], [0.55, 0.85]]) {
+          V3.set(_en.b, root[0] + (U[0] * a * 1.75 * span + V[0] * b * chord) , root[1] + (U[1] * a * 1.75 * span + V[1] * b * chord), root[2] + (U[2] * a * 1.75 * span + V[2] * b * chord));
+          const vn = R.seg('cylLow', MAT.rubber, root, _en.b, 0.008, false); if (vn) { vn.tint[0] = 1.6; vn.tint[1] = 1.1; vn.tint[2] = 1.1; }
         }
-        out[0] = px - fwdX * left; out[1] = pz - fwdZ * left; return out;
-      };
-      const segs = this.segPts || (this.segPts = Array.from({ length: NSEG + 1 }, () => [0, 0]));
-      for (let k = 0; k <= NSEG; k++) along(0.35 * K + k * SP, segs[k]);
-      const bodyY = (belly ? 0.5 : 1.45) - (c.crouch || 0) * 0.45, moving = c.moveAmt != null ? c.moveAmt : c.state === 'FLEE' || c.state === 'ALERT' ? 1 : 0.3, alert = c.alertAmt != null ? c.alertAmt : c.state === 'ALERT' ? 1 : 0;
-      const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue], H = _en.h, F = _en.f, BD = _en.n;
-      for (let k = 0; k < NSEG; k++) {
-        const p0 = segs[k], p1 = segs[k + 1], sy = Math.atan2(-(p0[0] - p1[0]), -(p0[1] - p1[1]));
-        const y = bodyY + Math.sin(t * 6 - k * 0.8) * 0.05 * moving + (k === 0 ? 0.2 : 0) - k * 0.03;
-        const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, K, K, K) : null;
-        if (it) { it.tint[0] = BEIGE[0]; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
-        // a row of steel spines down his back, raking backwards
-        for (const [dz, h] of [[-0.08 * K, 0.26 * K], [0.1 * K, 0.2 * K]]) {
-          V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2 * K, p0[1] - Math.cos(sy) * dz);
-          V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
-          const sp = R.seg('cone', MAT.steel, A, B, 0.035 * K, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
+        // the owl-eye spot on each forewing (a dark ring, an ochre iris, a black pupil), right through both faces
+        if (fore) {
+          V3.set(_en.b, C[0] + U[0] * span * 0.2 + V[0] * chord * 0.05, C[1] + U[1] * span * 0.2 + V[1] * chord * 0.05, C[2] + U[2] * span * 0.2 + V[2] * chord * 0.05);
+          it = this.basis(R, 'sphereLow', MAT.rubber, _en.b, U, N, V, 0.2, 0.028, 0.2);
+          it = this.basis(R, 'sphereLow', MAT.paint, _en.b, U, N, V, 0.13, 0.034, 0.13); if (it) { it.tint[0] = 1.3; it.tint[1] = 0.85; it.tint[2] = 0.35; }
+          it = this.basis(R, 'sphereLow', MAT.rubber, _en.b, U, N, V, 0.06, 0.04, 0.07);
         }
-        // a coloured stripe round each segment, cycling red, yellow and blue like the poster
-        V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
-        V3.set(B, p0[0] + A[0] * 0.17 * K, y + 0.02 * K, p0[1] + A[2] * 0.17 * K);
-        const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25 * K); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
-        // his legs (not on the first segment: that one carries the arms). Thick jointed machines: the foot steps
-        // forward and lifts in a wave down the body, and the knee works out where it has to bend
-        if (k === 0) continue;
-        for (const sx of [-1, 1]) {
-          const rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx, ph = t * 8 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0);
-          const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.35 * moving, lift = Math.max(0, Math.cos(ph)) * 0.22 * moving;
-          V3.set(H, p0[0] + rx * 0.3 * K, y - 0.02, p0[1] + rz * 0.3 * K);
-          // front legs reach forward, back legs trail behind: a spider's splay
-          const splay = step + (NSEG / 2 - k) * 0.16;
-          V3.set(F, p0[0] + rx * 1.9 + fx * splay, lift, p0[1] + rz * 1.9 + fz * splay);
-          V3.set(BD, rx * 0.25, 1, rz * 0.25);
-          this.mechLeg(R, H, F, BD, 1.45, 1.6, 1.45, sy);
-          const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05 * K, H[2], sy, 0, 0, 0.1 * K, 0.08 * K, 0.1 * K, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; }
-        }
+        // a steel hinge where it is bolted on
+        R.trs('sphereLow', MAT.steel, root[0], root[1], root[2], 0, 0, 0, 0.07, 0.07, 0.07, false);
       }
-      // his arms, on the front segment
-      if (!belly) {
-        const p0 = segs[0], sy = Math.atan2(-(p0[0] - segs[1][0]), -(p0[1] - segs[1][1]));
-        const rx = Math.cos(sy), rz = -Math.sin(sy), fx = -Math.sin(sy), fz = -Math.cos(sy), bob = Math.sin(t * 1.6 + c.home[0]) * 0.04;
-        // LEFT: one of his legs, grown long and used as an arm - a big jointed limb ending in a jagged blade. He
-        // leans on it like a crutch, and raises it over you when he wakes
-        V3.set(H, p0[0] - rx * 0.3 * K, bodyY + 0.4 * K, p0[1] - rz * 0.3 * K);
-        if (c.swing > 0) {
-          // the blade coming down: from high over his head to a slam on the floor in front of him
-          const sw = c.swing, up = 1 - sw;
-          V3.set(F, p0[0] - rx * (0.9 - sw * 0.5) + fx * (1.7 + sw * 1.4), bodyY + 2.6 * up + (sw > 0.85 ? -bodyY : -bodyY * sw), p0[1] - rz * (0.9 - sw * 0.5) + fz * (1.7 + sw * 1.4));
-        } else if (alert) V3.set(F, p0[0] - rx * 0.9 + fx * 1.7, bodyY + 2.6 * Math.min(1, alert), p0[1] - rz * 0.9 + fz * 1.7);
-        else V3.set(F, p0[0] - rx * 1.3 + fx * 1.8, 0, p0[1] - rz * 1.3 + fz * 1.8);
-        V3.set(BD, -rx * 0.6 - fx * 0.3, 1, -rz * 0.6 - fz * 0.3);
-        this.mechLeg(R, H, F, BD, 1.6, 2.0, 1.9, sy);
-        // RIGHT: his one real arm - furry, disc-jointed, in a white cartoon glove, holding up his pocket watch on
-        // its chain so it swings in front of you
-        V3.set(A, p0[0] + rx * 0.3 * K, bodyY + 0.4 * K, p0[1] + rz * 0.3 * K);
-        V3.set(B, p0[0] + rx * 1.15 + fx * 0.25, bodyY + 0.95 + alert * 0.45 + bob, p0[1] + rz * 1.15 + fz * 0.25);
-        V3.set(X, p0[0] + rx * 0.8 + fx * (1.0 + alert * 0.3), bodyY + 1.55 + alert * 0.8 + bob, p0[1] + rz * 0.8 + fz * (1.0 + alert * 0.3));
-        for (const [P0, P1, r] of [[A, B, 0.11], [B, X, 0.095]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
-        for (const [P, r] of [[A, 0.15], [B, 0.15]]) this.jointDisc(R, P, sy, r);
-        const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.16, 0.14, 0.16, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
-        // the glove: palm down, fingers forward, curled round the chain
-        const gp = -0.35 - alert * 0.2;
-        M4.compose(this.m, X[0], X[1], X[2], sy, gp, 0, 1.7, 1.7, 1.7);
-        const gl = Sculpt.ready('cherub_glove') ? R.push('cherub_glove', MAT.porcelain) : null;
-        if (gl) { gl.model.set(this.m); gl.tint[0] = 1.12; gl.tint[1] = 1.1; gl.tint[2] = 1.06; }
-        V3.set(_en.l, -0.01, -0.13, -0.22); M4.transformPoint(_en.g, this.m, _en.l);
-        this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + c.home[0], 0.42 + alert * 0.25, t, 1.5);
+    }
+    // ---- his arms, on the front segment ----
+    if (!belly) {
+      const p0 = segs[0], sy = Math.atan2(-(p0[0] - segs[1][0]), -(p0[1] - segs[1][1]));
+      const rx = Math.cos(sy), rz = -Math.sin(sy), fx = -Math.sin(sy), fz = -Math.cos(sy), bob = Math.sin(t * 1.6 + seed) * 0.04, by = Y0 + bodyY;
+      // LEFT: the scythe - one of his legs grown long, a big jointed limb ending in a curved blade
+      V3.set(H, p0[0] - rx * 0.3 * K, by + 0.4 * K, p0[1] - rz * 0.3 * K);
+      const sw = o.swing || 0;
+      if (sw > 0) {
+        const up = 1 - sw;
+        V3.set(F, p0[0] - rx * (0.9 - sw * 0.5) + fx * (1.7 + sw * 1.4), by + 2.6 * up + (sw > 0.85 ? -bodyY : -bodyY * sw), p0[1] - rz * (0.9 - sw * 0.5) + fz * (1.7 + sw * 1.4));
+      } else if (o.sweep > 0) {
+        // the low sweep: the blade swung flat round him at knee height
+        const a = o.sweep * Math.PI * 2;
+        V3.set(F, p0[0] + Math.sin(sy + a) * -2.6, Y0 + 0.5, p0[1] + Math.cos(sy + a) * -2.6);
+      } else if (alert) V3.set(F, p0[0] - rx * 0.9 + fx * 1.7, by + 2.6 * Math.min(1, alert), p0[1] - rz * 0.9 + fz * 1.7);
+      else V3.set(F, p0[0] - rx * 1.3 + fx * 1.8, Y0, p0[1] - rz * 1.3 + fz * 1.8);
+      V3.set(BD, -rx * 0.6 - fx * 0.3, 1, -rz * 0.6 - fz * 0.3);
+      this.mechLeg(R, H, F, BD, 1.6, 2.0, 1.9, sy);
+      // the scythe blade itself, curving off the end of the limb
+      V3.sub(_en.d, F, _en.k); V3.normalize(_en.d, _en.d);
+      V3.set(_en.a, F[0] - _en.d[0] * 0.15, F[1] - _en.d[1] * 0.15, F[2] - _en.d[2] * 0.15);
+      let prev = V3.copy(_en.g, _en.a);
+      for (let i = 1; i <= 5; i++) {
+        const tt = i / 5, ang = tt * 1.5;
+        V3.set(_en.b, _en.a[0] + (fx * Math.sin(ang) - _en.d[0] * (1 - Math.cos(ang))) * 0.55 * K * 0.6 + _en.d[0] * tt * 0.3, _en.a[1] + (0.12 * Math.sin(ang * 2)) - _en.d[1] * 0.1 * tt, _en.a[2] + (fz * Math.sin(ang) - _en.d[2] * (1 - Math.cos(ang))) * 0.55 * K * 0.6 + _en.d[2] * tt * 0.3);
+        const bl = R.segBox(MAT.steel, prev, _en.b, 0.075 * (1 - tt * 0.8), false); if (bl) { bl.tint[0] = bl.tint[1] = 1.35; bl.tint[2] = 1.4; }
+        V3.copy(_en.g, _en.b); prev = _en.g;
       }
-      // the ribbed neck rising from the first segment, with a shaggy mane round its base
-      const hy = c.yaw + c.head, hp = c.headPitch != null ? c.headPitch : belly ? -0.3 : 0;
-      const headY = (belly ? 1.0 : 2.85) - (c.crouch || 0) * 0.6;
-      V3.set(A, segs[0][0], bodyY + 0.3 * K, segs[0][1]);
-      V3.set(B, c.pos[0] + fwdX * 0.2, headY - 0.4, c.pos[2] + fwdZ * 0.2);
-      let it = R.seg('cyl', MAT.steel, A, B, 0.1, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+      // RIGHT: his one real arm in a white cartoon glove, the pocket watch swinging on its chain
+      V3.set(A, p0[0] + rx * 0.3 * K, by + 0.4 * K, p0[1] + rz * 0.3 * K);
+      V3.set(B, p0[0] + rx * 1.15 + fx * 0.25, by + 0.95 + alert * 0.45 + bob, p0[1] + rz * 1.15 + fz * 0.25);
+      V3.set(X, p0[0] + rx * 0.8 + fx * (1.0 + alert * 0.3), by + 1.55 + alert * 0.8 + bob, p0[1] + rz * 0.8 + fz * (1.0 + alert * 0.3));
+      for (const [P0, P1, r] of [[A, B, 0.11], [B, X, 0.095]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
+      for (const [P, r] of [[A, 0.15], [B, 0.15]]) this.jointDisc(R, P, sy, r);
+      const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.16, 0.14, 0.16, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
+      M4.compose(this.m, X[0], X[1], X[2], sy, -0.35 - alert * 0.2, 0, 1.7, 1.7, 1.7);
+      const gl = Sculpt.ready('cherub_glove') ? R.push('cherub_glove', MAT.porcelain) : null;
+      if (gl) { gl.model.set(this.m); gl.tint[0] = 1.12; gl.tint[1] = 1.1; gl.tint[2] = 1.06; }
+      if (!far) { V3.set(_en.l, -0.01, -0.13, -0.22); M4.transformPoint(_en.g, this.m, _en.l); this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + seed, 0.42 + alert * 0.25, t, 1.5); }
+      // ---- the chest sensor: a round brass-rimmed grille with a red pickup lens that pulses when he listens ----
+      const cy = segY(0) - 0.02, cxp = p0[0] + fx * 0.44 * K, czp = p0[1] + fz * 0.44 * K;
+      V3.set(_en.d, fx, 0.25, fz); V3.normalize(_en.d, _en.d);
+      V3.set(_en.a, cxp, cy, czp); V3.set(_en.b, cxp + _en.d[0] * 0.05, cy + _en.d[1] * 0.05, czp + _en.d[2] * 0.05);
+      let it = R.seg('cyl', MAT.grating, _en.a, _en.b, 0.26, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.7; }
+      it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, _en.d, 0.27); it.tint[0] = 1.5; it.tint[1] = 1.15; it.tint[2] = 0.45; }
+      it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, _en.d, 0.14); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = 1.3; it.tint[1] = 1.0; it.tint[2] = 0.4; }
+      const L = o.listen || 0, pulse = 0.4 + L * (0.6 + 0.4 * Math.sin(t * 9));
+      it = R.trs('sphereLow', MAT.screen, _en.b[0] + _en.d[0] * 0.02, _en.b[1] + _en.d[1] * 0.02, _en.b[2] + _en.d[2] * 0.02, 0, 0, 0, 0.065, 0.065, 0.065, false);
+      if (it) { it.tint[0] = 1; it.tint[1] = 0.12; it.tint[2] = 0.08; it.emis[0] = 2.6 * pulse; it.emis[1] = 0.2 * pulse; it.emis[2] = 0.12 * pulse; }
+    }
+    // ---- the ribbed neck rising from the first segment, with a shaggy mane round its base ----
+    const hy = o.yaw + (o.head || 0), hp = o.headPitch != null ? o.headPitch : belly ? -0.3 : 0;
+    const headY = Y0 + (belly ? 1.0 : 2.85) - crouch * 0.6;
+    V3.set(A, segs[0][0], Y0 + bodyY + 0.3 * K, segs[0][1]);
+    V3.set(B, o.pos[0] + fwdX * 0.2, headY - 0.4, o.pos[2] + fwdZ * 0.2);
+    let it = R.seg('cyl', MAT.steel, A, B, 0.1, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
+    if (!far) {
       for (let r = 0; r < 6; r++) { V3.lerp(X, A, B, 0.1 + r * 0.16); V3.sub(_en.c, B, A); V3.normalize(_en.c, _en.c); const rg = R.push('torus', MAT.steel, false); if (rg) { ringMatrix(rg.model, X, _en.c, 0.125); rg.model[4] *= 0.5; rg.model[5] *= 0.5; rg.model[6] *= 0.5; } }
       for (let m = 0; m < 8; m++) { const a = m / 8 * Math.PI * 2; const fu = R.trs('sphereLow', MAT.furLight, A[0] + Math.cos(a) * 0.26, A[1] + 0.08, A[2] + Math.sin(a) * 0.26, a, 0.6, 0, 0.16, 0.2, 0.11, false); if (fu) { fu.tint[0] = BEIGE[0]; fu.tint[1] = BEIGE[1]; fu.tint[2] = BEIGE[2]; } }
-      // the head: the vintage poster face, its pleated ruff beneath and its jester cap on top
-      V3.set(A, c.pos[0] + fwdX * 0.22, headY, c.pos[2] + fwdZ * 0.22);
-      const HS = 2.7;
-      M4.compose(this.m, A[0], A[1], A[2], hy, hp, Math.sin(t * 1.3 + c.home[0]) * 0.08, HS, HS, HS);
-      it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
-      if (it) { it.model.set(this.m); const hf = c.hitFlash || 0; it.tint[0] = 1.08 + hf * 1.2; it.tint[1] = 1.0 - hf * 0.4; it.tint[2] = 0.9 - hf * 0.4; }
-      const L = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
-      if (Sculpt.ready('cherub_ruff')) { const rp = L(0, -0.21, 0.01); const rf = R.push('cherub_ruff', MAT.porcelain); if (rf) M4.compose(rf.model, rp[0], rp[1], rp[2], hy, hp, 0, HS, HS, HS); }
-      if (c.split > 0.05) {
-        V3.copy(_en.a, L(0, 0.19, -0.08)); V3.copy(_en.b, L(0, -0.06, -0.205));
-        R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.006 + c.split * 0.01, false);
-      }
-      if (Sculpt.ready('cherub_hat')) {
-        const hp2 = L(0, 0.15, 0.02);
-        it = R.push('cherub_hat', MAT.furLight);
-        if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, Math.sin(t * 3 + c.home[0]) * 0.06, HS, HS, HS);
-      }
     }
-    for (const S of this.seraphs) if (S.active && vis[S.sector]) this.drawSeraph(R, S, t, A, B, X);
+    // ---- the head: the vintage poster face, its pleated ruff beneath and its jester cap on top ----
+    V3.set(A, o.pos[0] + fwdX * 0.22, headY, o.pos[2] + fwdZ * 0.22);
+    const HS = 2.7;
+    M4.compose(this.m, A[0], A[1], A[2], hy, hp, Math.sin(t * 1.3 + seed) * 0.08, HS, HS, HS);
+    it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
+    if (it) { it.model.set(this.m); const hf = o.hitFlash || 0; it.tint[0] = 1.08 + hf * 1.2; it.tint[1] = 1.0 - hf * 0.4; it.tint[2] = 0.9 - hf * 0.4; }
+    const Lh = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
+    if (Sculpt.ready('cherub_ruff')) { const rp = Lh(0, -0.21, 0.01); const rf = R.push('cherub_ruff', MAT.porcelain); if (rf) M4.compose(rf.model, rp[0], rp[1], rp[2], hy, hp, 0, HS, HS, HS); }
+    if ((o.split || 0) > 0.05) { V3.copy(_en.a, Lh(0, 0.19, -0.08)); V3.copy(_en.b, Lh(0, -0.06, -0.205)); R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.006 + o.split * 0.01, false); }
+    // his eyes catch red when he is hunting
+    const eg = o.eyeGlow || 0;
+    if (eg > 0.5) for (const sx of [-1, 1]) {
+      const e = Lh(sx * 0.07, 0.058, -0.185);
+      const q = R.trs('sphereLow', MAT.screen, e[0], e[1], e[2], 0, 0, 0, 0.028, 0.028, 0.028, false);
+      if (q) { q.tint[0] = 1; q.tint[1] = 0.1; q.tint[2] = 0.06; q.emis[0] = 1.6 * (eg - 0.4); q.emis[1] = 0.1 * eg; q.emis[2] = 0.06 * eg; }
+    }
+    if (o.eye) V3.copy(o.eye, Lh(0, 0.058, -0.2));
+    if (Sculpt.ready('cherub_hat')) { const hp2 = Lh(0, 0.15, 0.02); it = R.push('cherub_hat', MAT.furLight); if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, Math.sin(t * 3 + seed) * 0.06, HS, HS, HS); }
   },
-  // ---- Seraphim Sam ----
-  drawSeraph(R, S, t, A, B, X) {
-    const p = S.pos, yaw = S.yaw;
-    // a broken one topples over backwards: every local point is turned about its axle line
-    const tip = S.fall * 1.42, ct = Math.cos(tip), st = Math.sin(tip);
-    const P = tip > 0.001
-      ? (x, y, z, out) => Cast.pt(out || A, p, yaw, x, (y - 0.3) * ct - z * st + 0.3, (y - 0.3) * st + z * ct)
-      : (x, y, z, out) => Cast.pt(out || A, p, yaw, x, y, z);
-    // ---- the two-wheel rig: spoked, rusted wheels with tread, an axle housing with bolts ----
-    P(0, 0.3, 0.02, A);
-    R.trs('box', MAT.rustIron, A[0], A[1], A[2], yaw, 0, 0, 0.52, 0.2, 0.28);
-    for (const bx of [-0.2, 0, 0.2]) { P(bx, 0.41, -0.14, B); R.trs('sphereLow', MAT.steel, B[0], B[1], B[2], 0, 0, 0, 0.022, 0.022, 0.022); }
-    V3.set(_en.d, Math.cos(yaw), 0, -Math.sin(yaw));   // the axle direction (local x)
+
+  // ---------------------------------------------------------------------------------------------------
+  // CHERUBIN CLARA (experiment 1105): the little Guardian Angel doll, about a metre tall. The head and body are
+  // sculpted (blue bonnet, tan stitched face, hollow eyes, blue dress, white petticoat, gold crest, strap); her
+  // wooden arms and hands, her legs in white stockings and black shoes, the small grey feathered wings, the brass
+  // winding key, the red flower on her bonnet and the red glow in her eyes are drawn live so they move.
+  // Pose fields (all optional): hl / hr (hand targets, body-local), lean, roll, headYaw, headPitch, headRoll,
+  // walkPh / walkAmt, fly (0..1: legs dangle, wings beat), keyAng, redEye, cracks, wingsOff, scale
+  drawDoll(R, c, t) {
+    const S = c.scale || 1, bm = _en.bm, hm = _en.hm, lm = _en.lm, fly = c.fly || 0;
+    const bob = fly * Math.sin(t * 5) * 0.04;
+    M4.compose(bm, c.pos[0], c.pos[1] + bob, c.pos[2], c.yaw, -(c.lean || 0), c.roll || 0, S, S, S);
+    const Lb = (out, x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(out, bm, _en.l); };
+    const Ld = (out, x, y, z) => { V3.set(out, bm[0] * x + bm[4] * y + bm[8] * z, bm[1] * x + bm[5] * y + bm[9] * z, bm[2] * x + bm[6] * y + bm[10] * z); return V3.normalize(out, out); };
+    // body and head
+    let it = Sculpt.ready('cherub_doll_body') ? R.push('cherub_doll_body', MAT.furBlue) : null;
+    if (it) { it.model.set(bm); const hf = c.hitFlash || 0; it.tint[0] = 1 + hf * 2; it.tint[1] = 1; it.tint[2] = 1; }
+    M4.compose(lm, 0, 0.81, 0, c.headYaw || 0, c.headPitch || 0, c.headRoll || 0, 1, 1, 1); M4.multiply(hm, bm, lm);
+    const Lh = (out, x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(out, hm, _en.l); };
+    it = Sculpt.ready('cherub_doll_head') ? R.push('cherub_doll_head', MAT.porcelain) : null;
+    if (it) { it.model.set(hm); const hf = c.hitFlash || 0; it.tint[0] = 1.05 + hf * 2; it.tint[1] = 1.0; it.tint[2] = 0.95; }
+    // her neck
+    Lb(_en.a, 0, 0.6, 0); Lh(_en.b, 0, -0.1, 0.0);
+    it = R.seg('cylLow', MAT.clothCream, _en.a, _en.b, 0.035 * S, false);
+    // the red flower on the bonnet: five petals round a yellow heart
+    Ld(_en.n, 0, 0, -1); Lh(_en.c, -0.135, 0.085, -0.095);
+    for (let k = 0; k < 5; k++) {
+      const a = k / 5 * Math.PI * 2 + 0.3; Lh(_en.d, -0.135 + Math.cos(a) * 0.028, 0.085 + Math.sin(a) * 0.028, -0.1);
+      const p = R.trs('sphereLow', MAT.lining, _en.d[0], _en.d[1], _en.d[2], 0, 0, 0, 0.022 * S, 0.022 * S, 0.022 * S, false);
+      if (p) { p.tint[0] = 2.3; p.tint[1] = 0.5; p.tint[2] = 0.45; }
+    }
+    it = R.trs('sphereLow', MAT.paint, _en.c[0], _en.c[1], _en.c[2], 0, 0, 0, 0.014 * S, 0.014 * S, 0.014 * S, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.3; it.tint[2] = 0.4; }
+    // the red glow in her hollow eyes
+    const re = c.redEye || 0;
+    if (re > 0.02) for (const sx of [-1, 1]) {
+      Lh(_en.d, sx * 0.058, 0.012, -0.112);
+      const q = R.trs('sphereLow', MAT.screen, _en.d[0], _en.d[1], _en.d[2], 0, 0, 0, 0.017 * S, 0.02 * S, 0.012 * S, false);
+      if (q) { q.tint[0] = 1; q.tint[1] = 0.08; q.tint[2] = 0.05; q.emis[0] = 4 * re; q.emis[1] = 0.25 * re; q.emis[2] = 0.12 * re; }
+    }
+    // cracks across the face as she takes damage
+    for (let k = 0; k < (c.cracks || 0); k++) {
+      Lh(_en.a, 0.02 - k * 0.05, 0.1 - k * 0.02, -0.14 + k * 0.01); Lh(_en.b, 0.06 - k * 0.06, -0.03 - k * 0.02, -0.15);
+      R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.003 * S, false);
+    }
+    // arms: puffed blue sleeve to the elbow, a wooden forearm and a carved wooden hand
     for (const sx of [-1, 1]) {
-      P(sx * 0.36, 0.3, 0.02, A);
-      let it = R.push('torus', MAT.rustIron); if (it) ringMatrix(it.model, A, _en.d, 0.27);
-      it = R.push('torus', MAT.rubber); if (it) { ringMatrix(it.model, A, _en.d, 0.3); it.model[4] *= 1.5; it.model[5] *= 1.5; it.model[6] *= 1.5; }
-      R.trs('cyl', MAT.steel, A[0] - _en.d[0] * 0.05, A[1], A[2] - _en.d[2] * 0.05, yaw, 0, Math.PI / 2, 0.07, 0.1, 0.07);
-      for (let k = 0; k < 6; k++) {
-        const ang = S.wheel + k / 6 * Math.PI * 2;
-        P(sx * 0.36, 0.3 + Math.cos(ang) * 0.26, 0.02 + Math.sin(ang) * 0.26, B);
-        R.seg('cylLow', MAT.rustIron, A, B, 0.016);
+      const hand = sx < 0 ? c.hl : c.hr;
+      const SH = Lb(_en.a, sx * 0.105, 0.6, 0.0);
+      const HD = hand ? Lb(_en.b, hand[0], hand[1], hand[2]) : Lb(_en.b, sx * 0.17, 0.36, -0.03);
+      Ld(_en.n, sx * 0.8, -0.3, 0.5);
+      const E = this.ik(SH, HD, 0.15 * S, 0.14 * S, _en.n, _en.k);
+      it = R.seg('cyl', MAT.furBlue, SH, E, 0.034 * S, false);
+      it = R.trs('sphereLow', MAT.plastic, E[0], E[1], E[2], 0, 0, 0, 0.03 * S, 0.03 * S, 0.03 * S, false);
+      it = R.seg('cylLow', MAT.wood, E, HD, 0.02 * S, false); if (it) { it.tint[0] = 1.35; it.tint[1] = 1.1; it.tint[2] = 0.82; }
+      V3.sub(_en.d, HD, E); V3.normalize(_en.d, _en.d);
+      V3.set(_en.c, HD[0] + _en.d[0] * 0.03 * S, HD[1] + _en.d[1] * 0.03 * S, HD[2] + _en.d[2] * 0.03 * S);
+      V3.set(_en.p1, _en.c[0] + _en.d[0] * 0.035 * S, _en.c[1] + _en.d[1] * 0.035 * S, _en.c[2] + _en.d[2] * 0.035 * S);
+      it = R.seg('sphereLow', MAT.wood, _en.c, _en.p1, 0.026 * S, false); if (it) { it.tint[0] = 1.4; it.tint[1] = 1.15; it.tint[2] = 0.85; }
+      // the thumb
+      Ld(_en.n, -sx * 0.6, 0.4, -0.7);
+      V3.set(_en.p2, _en.c[0] + _en.n[0] * 0.03 * S + _en.d[0] * 0.01, _en.c[1] + _en.n[1] * 0.03 * S, _en.c[2] + _en.n[2] * 0.03 * S + _en.d[2] * 0.01);
+      it = R.seg('cylLow', MAT.wood, _en.c, _en.p2, 0.009 * S, false); if (it) { it.tint[0] = 1.4; it.tint[1] = 1.15; it.tint[2] = 0.85; }
+    }
+    // legs: white stockings, little black strap shoes
+    for (const sx of [-1, 1]) {
+      const ph = (c.walkPh || 0) + (sx > 0 ? Math.PI : 0), wa = (c.walkAmt || 0) * (1 - fly);
+      const step = Math.sin(ph) * 0.07 * wa, lift = Math.max(0, Math.cos(ph)) * 0.045 * wa;
+      const HP = Lb(_en.a, sx * 0.06, 0.27, 0.0);
+      const FT = fly > 0.01
+        ? Lb(_en.b, sx * (0.06 + fly * 0.01), 0.03 + fly * 0.02, 0.04 * fly + Math.sin(t * 3 + sx) * 0.03 * fly)
+        : Lb(_en.b, sx * 0.065, 0.035 + lift, -step);
+      Ld(_en.n, 0, 0, -1);
+      const KN = this.ik(HP, FT, 0.14 * S, 0.14 * S, _en.n, _en.k);
+      it = R.seg('cylLow', MAT.plastic, HP, KN, 0.026 * S, false); if (it) { it.tint[0] = 0.96; it.tint[1] = 0.94; it.tint[2] = 0.9; }
+      it = R.seg('cylLow', MAT.plastic, KN, FT, 0.022 * S, false); if (it) { it.tint[0] = 0.96; it.tint[1] = 0.94; it.tint[2] = 0.9; }
+      Ld(_en.d, 0, -0.15, -1); V3.set(_en.c, FT[0] + _en.d[0] * 0.035 * S, FT[1] - 0.012 * S, FT[2] + _en.d[2] * 0.035 * S);
+      V3.set(_en.p1, _en.c[0] + _en.d[0] * 0.05 * S, _en.c[1] + _en.d[1] * 0.05 * S, _en.c[2] + _en.d[2] * 0.05 * S);
+      it = R.seg('sphereLow', MAT.rubber, _en.c, _en.p1, 0.032 * S, false);
+      if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
+    }
+    // the little grey wings: four feathers a side, fanned up and back from her shoulder blades
+    if (!c.wingsOff) for (const sx of [-1, 1]) {
+      const flap = fly > 0.01 ? Math.sin(t * 22) * 0.45 * fly : Math.sin(t * 1.4 + sx) * 0.05;
+      const RT = Lb(_en.a, sx * 0.045, 0.6, 0.09);
+      for (let j = 0; j < 4; j++) {
+        const a = 0.95 - j * 0.36 + flap + fly * 0.25, len = (0.3 - j * 0.035) * S;
+        Ld(_en.d, sx * Math.cos(a) * 0.85, Math.sin(a), 0.45);
+        V3.set(_en.c, RT[0] + _en.d[0] * len * 0.5, RT[1] + _en.d[1] * len * 0.5, RT[2] + _en.d[2] * len * 0.5);
+        V3.set(_en.p1, _en.c[0] + _en.d[0] * len * 0.5, _en.c[1] + _en.d[1] * len * 0.5, _en.c[2] + _en.d[2] * len * 0.5);
+        it = R.seg('sphereLow', MAT.clothCream, _en.c, _en.p1, (0.055 - j * 0.006) * S, false);
+        if (it) { const g = 0.78 - j * 0.05; it.tint[0] = g; it.tint[1] = g; it.tint[2] = g + 0.06; }
       }
     }
-    // ---- the braided cable bundle dragging down from under the tunic to the rig ----
-    for (let k = 0; k < 11; k++) {
-      const ang = k / 11 * Math.PI * 2, sw = Math.sin(t * 1.7 + k * 1.3) * 0.05;
-      P(Math.cos(ang) * 0.12, 0.42, Math.sin(ang) * 0.09, A);
-      P(Math.cos(ang + 0.6) * 0.1 + sw, 0.62, Math.sin(ang + 0.6) * 0.08, B);
-      P(Math.cos(ang + 1.2) * 0.12 + sw, 0.82, Math.sin(ang + 1.2) * 0.1, X);
-      P(Math.cos(ang) * 0.15, 1.04, Math.sin(ang) * 0.14, _en.c);
-      const m = k % 3 === 0 ? MAT.copper : k % 3 === 1 ? MAT.cable : MAT.rubber;
-      R.seg('cylLow', m, A, B, 0.019); R.seg('cylLow', m, B, X, 0.019); R.seg('cylLow', m, X, _en.c, 0.019);
+    // the brass winding key in her back, turning slowly (fast when she is wound up)
+    Lb(_en.a, 0, 0.55, 0.1); Lb(_en.b, 0, 0.55, 0.19);
+    it = R.seg('cylLow', MAT.copper, _en.a, _en.b, 0.009 * S, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.2; it.tint[2] = 0.42; }
+    const ka = c.keyAng != null ? c.keyAng : t * 0.8;
+    for (const sg of [-1, 1]) {
+      Lb(_en.c, Math.cos(ka) * 0.05 * sg, 0.55 + Math.sin(ka) * 0.05 * sg, 0.2);
+      Ld(_en.n, -Math.sin(ka), Math.cos(ka), 0);
+      it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.c, _en.n, 0.042 * S); it.tint[0] = 1.7; it.tint[1] = 1.25; it.tint[2] = 0.45; }
     }
-    // ---- jester tunic (arms and pale hands included) and the cracked porcelain angel face ----
-    if (Sculpt.ready('seraph_tunic')) {
-      P(0, 1.0, 0, A);
-      const it = R.push('seraph_tunic', MAT.furViolet);
-      if (it) { M4.compose(it.model, A[0], A[1], A[2], yaw, -tip, Math.sin(t * 0.8) * 0.03 * (1 - S.fall), 1, 1, 1); it.tint[0] = 1.45; it.tint[1] = 1.15; it.tint[2] = 1.55; }
-    }
-    if (Sculpt.ready('seraph_face')) {
-      P(0, 2.2, -0.02, A);
-      const it = R.push('seraph_face', MAT.porcelain);
-      if (it) {
-        M4.compose(it.model, A[0], A[1], A[2], yaw, (S.state === 'PROWL' ? 0.25 : -0.05) - tip, Math.sin(t * 0.6) * 0.06, 1.25, 1.25, 1.25);
-        // each crack darkens and dirties the porcelain; a hit flashes it hot
-        const cr = 3 - S.hp, hf = S.hitFlash;
-        it.tint[0] = 1 - cr * 0.12 + hf * 1.4; it.tint[1] = 1 - cr * 0.16 + hf * 0.3; it.tint[2] = 1 - cr * 0.15 + hf * 0.2;
-      }
-      // the cracks themselves: dark jagged lines across the face
-      for (let k = 0; k < 3 - S.hp; k++) {
-        P(-0.05 + k * 0.05, 2.32 - k * 0.04, -0.2, B); P(0.03 - k * 0.02, 2.12 + k * 0.03, -0.23, X);
-        R.seg('cylLow', MAT.rubber, B, X, 0.006, false);
-      }
-    }
-    P(0.06, 2.228, -0.235, X);
-    let it = R.trs('sphereLow', MAT.screen, X[0], X[1], X[2], 0, 0, 0, 0.018, 0.018, 0.018, false);
-    if (it) { it.tint[0] = 1; it.tint[1] = 0.1; it.tint[2] = 0.08; it.emis[0] = 3.5 * S.eyeGlow; it.emis[1] = 0.25 * S.eyeGlow; it.emis[2] = 0.15 * S.eyeGlow; }
-    // ---- six mechanical wings: rusted lattice trusses fanned out like angel wings, hung with angular
-    //      metal blade-feathers, carrying syringes (top), long blades (middle) and scissors (bottom).
-    //      Folded up to the rafters while it prowls; spread wide when it hunts ----
-    const w = S.wing;
-    const pairs = [
-      { y: 1.92, up: 1.0, len: 1.55, ang: 0.95, sweep: 0.3, tool: 0 },
-      { y: 1.78, up: 0.0, len: 1.75, ang: 0.22, sweep: 0.42, tool: 1 },
-      { y: 1.62, up: -1.0, len: 1.35, ang: -0.5, sweep: 0.3, tool: 2 }
-    ];
-    for (const W of pairs) for (const sx of [-1, 1]) {
-      // spread angle (from horizontal) blends to near-vertical when folded up to the ceiling
-      const a = W.ang * w + 1.35 * (1 - w) + Math.sin(t * 1.3 + W.y * 3 + sx) * 0.04 * w;
-      const ca = Math.cos(a), sa = Math.sin(a);
-      const root = [sx * 0.13, W.y, 0.17];
-      const at = (tt, off) => {
-        // a point along the wing (tt 0..1) offset across its width (perpendicular in the wing plane)
-        const x = root[0] + sx * ca * W.len * tt - sx * sa * off, y = root[1] + sa * W.len * tt + ca * off, z = root[2] + W.sweep * tt;
-        return [x, y, z];
-      };
-      const width = tt => 0.17 * (1 - tt) + 0.03;
-      // two main beams with zig-zag bracing
-      let prevA = null, prevB = null;
-      for (let k = 0; k <= 7; k++) {
-        const tt = k / 7, wd = width(tt);
-        const pa = at(tt, wd * 0.5), pb = at(tt, -wd * 0.5);
-        P(pa[0], pa[1], pa[2], _en.a); P(pb[0], pb[1], pb[2], _en.b);
-        if (prevA) {
-          P(prevA[0], prevA[1], prevA[2], B); R.seg('cylLow', MAT.rustIron, B, _en.a, 0.026 - tt * 0.012);
-          P(prevB[0], prevB[1], prevB[2], X); R.seg('cylLow', MAT.rustIron, X, _en.b, 0.024 - tt * 0.011);
-          R.seg('cylLow', MAT.rustIron, k % 2 ? B : X, k % 2 ? _en.b : _en.a, 0.012);
-        }
-        if (k % 2 === 0) R.trs('sphereLow', MAT.copper, _en.a[0], _en.a[1], _en.a[2], 0, 0, 0, 0.026, 0.026, 0.026);
-        prevA = pa; prevB = pb;
-      }
-      // a red hydraulic brake line running along the wing
-      P(root[0], root[1], root[2], B); const mid = at(0.55, 0); P(mid[0], mid[1] - 0.04, mid[2], X);
-      it = R.seg('cylLow', MAT.rubber, B, X, 0.01); if (it) { it.tint[0] = 3.8; it.tint[1] = 0.5; it.tint[2] = 0.45; }
-      // angular blade-feathers hanging off the lower edge, longest toward the tip
-      for (let f = 0; f < 4; f++) {
-        const tt = 0.3 + f * 0.2, base = at(tt, -width(tt) * 0.5);
-        const fl = 0.38 + f * 0.1, fa = a - 1.25 - f * 0.08;
-        const tip = [base[0] + sx * Math.cos(fa) * fl, base[1] + Math.sin(fa) * fl, base[2] + 0.06];
-        P(base[0], base[1], base[2], B); P(tip[0], tip[1], tip[2], X);
-        it = R.push('box', MAT.rustIron);
-        if (it) {
-          M4.segment(it.model, B, X, 1);
-          it.model[0] *= 0.075; it.model[1] *= 0.075; it.model[2] *= 0.075; it.model[8] *= 0.012; it.model[9] *= 0.012; it.model[10] *= 0.012;
-          M4.multiply(it.model, it.model, _en.boxUp);
-        }
-        R.seg('cone', MAT.steel, X, (V3.lerp(_en.c, B, X, 1.25), _en.c), 0.02);
-      }
-      // the tool at the tip
-      const e = at(1, 0), e2 = at(1.18, 0);
-      P(e[0], e[1], e[2], B); P(e2[0], e2[1], e2[2], X);
-      V3.sub(_en.d, X, B); V3.normalize(_en.d, _en.d);
-      if (W.tool === 0) {
-        // a big glass syringe with a plunger and a long needle
-        V3.addScaled(_en.a, B, _en.d, -0.08); R.seg('cylLow', MAT.steel, _en.a, B, 0.012);
-        V3.addScaled(_en.b, B, _en.d, 0.3); it = R.seg('cyl', MAT.lens, B, _en.b, 0.045);
-        if (it) { it.tint[0] = 0.9; it.tint[1] = 1.1; it.tint[2] = 0.7; it.emis[0] = 0.05; it.emis[1] = 0.09; it.emis[2] = 0.02; }
-        V3.addScaled(_en.c, _en.b, _en.d, 0.35); R.seg('cone', MAT.steel, _en.b, _en.c, 0.01);
-      } else if (W.tool === 1) {
-        // a long rusted blade
-        V3.addScaled(_en.b, B, _en.d, 0.7);
-        it = R.push('box', MAT.steel);
-        if (it) { M4.segment(it.model, B, _en.b, 1); it.model[0] *= 0.09; it.model[1] *= 0.09; it.model[2] *= 0.09; it.model[8] *= 0.01; it.model[9] *= 0.01; it.model[10] *= 0.01; M4.multiply(it.model, it.model, _en.boxUp); }
-      } else {
-        // snapping scissors
-        const open = (S.state === 'WINDUP' ? 1 : S.state === 'CHASE' ? Math.abs(Math.sin(t * 7)) : 0.15) * 0.5;
-        for (const sgn of [-1, 1]) {
-          V3.copy(_en.a, B); V3.addScaled(_en.a, _en.a, _en.d, 0.45); _en.a[1] += sgn * open * 0.25;
-          it = R.push('box', MAT.steel);
-          if (it) { M4.segment(it.model, B, _en.a, 1); it.model[0] *= 0.05; it.model[1] *= 0.05; it.model[2] *= 0.05; it.model[8] *= 0.012; it.model[9] *= 0.012; it.model[10] *= 0.012; M4.multiply(it.model, it.model, _en.boxUp); }
-        }
-        R.trs('torus', MAT.steel, B[0], B[1], B[2], yaw, 0, 0, 0.06, 0.06, 0.06);
-      }
-    }
+    it = R.trs('sphereLow', MAT.copper, _en.b[0], _en.b[1], _en.b[2], 0, 0, 0, 0.016 * S, 0.016 * S, 0.016 * S, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.2; it.tint[2] = 0.42; }
+  },
+  // two-bone IK: the joint between A (root) and B (end) with bone lengths L1, L2, bent toward 'bend'
+  ik(A, B, L1, L2, bend, out) {
+    const u = _en.u2; V3.sub(u, B, A); let d = V3.len(u); V3.scale(u, u, 1 / (d || 1));
+    d = Math.min(d, (L1 + L2) * 0.999);
+    const a = (L1 * L1 - L2 * L2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
+    const bu = V3.dot(bend, u), n = _en.n2; V3.set(n, bend[0] - u[0] * bu, bend[1] - u[1] * bu, bend[2] - u[2] * bu); V3.normalize(n, n);
+    return V3.set(out, A[0] + u[0] * a + n[0] * h, A[1] + u[1] * a + n[1] * h, A[2] + u[2] * a + n[2] * h);
   }
 };
-const _en = { l: V3.create(), o: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), h: V3.create(), f: V3.create(), n: V3.create(), k: V3.create(), m2: V3.create(), u: V3.create(), nn: V3.create(), p1: V3.create(), p2: V3.create(), nf: V3.create(), up: V3.create(), g: V3.create(), boxUp: (() => { const m = M4.create(); m[13] = 0.5; return m; })() };
+const _en = { l: V3.create(), o: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), h: V3.create(), f: V3.create(), n: V3.create(), k: V3.create(), m2: V3.create(), u: V3.create(), nn: V3.create(), p1: V3.create(), p2: V3.create(), nf: V3.create(), up: V3.create(), g: V3.create(), u2: V3.create(), n2: V3.create(),
+  bm: M4.create(), hm: M4.create(), lm: M4.create(), boxUp: (() => { const m = M4.create(); m[13] = 0.5; return m; })() };
 
 // ===== module: 23_gear.js =====
 // =====================================================================================
@@ -17843,7 +17965,7 @@ const PICKUP_SPOTS = [
 const COLLECT_TINT = [[0.6, 0.62, 0.68], [1.6, 1.3, 0.2], [1.2, 0.25, 0.25], [0.3, 0.6, 1.3], [0.3, 0.9, 0.4], [1.3, 1.0, 0.45], [1.5, 1.3, 0.4], [0.7, 0.7, 0.72], [1.2, 0.3, 0.9], [1.6, 1.4, 0.3], [0.2, 0.2, 0.22], [0.3, 0.5, 1.4], [1.3, 0.75, 0.85], [1.4, 1.05, 0.45], [0.8, 0.82, 0.86], [0.5, 0.8, 1.3], [1.4, 1.2, 0.9]];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
-  { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THE ANGELS ARE BLIND.', 'THEY LISTEN INSTEAD.'] },
+  { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THE HOUND HEARS EVERYTHING.', 'WALK. DON\'T RUN.'] },
   { sector: 2, pos: [9.82, 2.1, -28.4], yaw: Math.PI / 2, lines: ['IT IS BLIND WHILE IT', 'HIDES ITS FACE. MOVE THEN.'] },
   // the foundry safe's combination, where the foreman left it (the STITCHER vault)
   { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['FOUNDRY SAFE:', '1   0   0   6'] },
@@ -18951,7 +19073,7 @@ const DeepWorks = {
     L.sector(9, SECTOR_NAMES[9], -14, -292, 14, -256, 8.0);
     L.sector(10, SECTOR_NAMES[10], -16, -330, 16, -292, 12.0);
     L.room(6, -14, -176, 14, -140, 9.0, MAT.concrete, MAT.rustIron, MAT.steel, { n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
-    L.room(7, -14, -216, 14, -176, 11.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[-196.4, -194.4, DH]] }, SURFACE.METAL);   // west: the Belfry door (44_belfry.js)
+    L.room(7, -14, -216, 14, -176, 11.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[-196.4, -194.4, DH + 1.0]] }, SURFACE.METAL);   // west: the Belfry door (44_belfry.js), with an open transom gap over it
     L.room(8, -14, -256, 14, -216, 6.0, MAT.concrete, MAT.rustIron, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
     L.room(9, -14, -292, 14, -256, 8.0, MAT.concrete, MAT.steel, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
     L.room(10, -16, -330, 16, -292, 12.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[11.8, 14.4, DH]] }, SURFACE.METAL);
@@ -20543,7 +20665,7 @@ const Lovey = {
     } else if (T.kind === 'a3cherub') {
       Act3.breakCherub(T.c); this.cool = 1.6;
     } else if (T.kind === 'cherub') {
-      if (T.c.sector === 19 && typeof Belfry !== 'undefined') Belfry.hitCherub(T.c, 14, this.tmp); else T.c.dead = true;   // Chuckles in his Belfry only gets hurt
+      if (T.c.sector === 19 && typeof Belfry !== 'undefined') Belfry.hitCherub(T.c, 14, this.tmp); else T.c.dead = true;   // Clara in the Belfry only gets hurt
       Particles.burst(this.tmp, 24, 'debris'); sfx('thump', this.tmp);
       this.cool = 3;
     } else {
@@ -22283,11 +22405,11 @@ const _a3 = { n1: V3.create(), n2: V3.create() };
 const GEL_DENSITY = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 6: 4, 7: 5, 8: 11, 9: 5, 10: 8, 12: 5, 13: 5, 14: 5, 15: 2, 16: 7, 17: 12 };
 // what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
 // that, it is broken: it only stutters and loops
-// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Seraphim Sam
+// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Samuel
 // (the old jester caterpillar on the cutout) starts talking through the speaker - deep, raspy and quiet - until he
 // roars RUN and the speaker blows
 const CUTOUT_LINES = [
-  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Seraphim Sam, the Parade Pal! Press me again - it TICKLES! Hee-hee-hee!'],
+  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Samuel, the Parade Pal! Press me again - it TICKLES! Hee-hee-hee!'],
   ['CUTOUT', 'Wanna hear a joke? What\'s a caterpillar\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!'],
   ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
   ['CUTOUT', '(the tape drags, slower and slower) Do you like new friends? We LOVE new friends... we love them so much... we keep them...'],
@@ -22296,7 +22418,7 @@ const CUTOUT_LINES = [
   ['SERAPH', '(roaring through the speaker until it crackles) ...run... RUN!']
 ];
 const CUTOUT_BROKEN = [
-  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m S-S-S-Seraphim S-Sam... hi-hi-hiya...'],
+  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m S-S-S-Sam-Sam-S-Samuel... hi-hi-hiya...'],
   ['SERAPH', '(a slow, raspy breath through the dead speaker) ...still pressing?'],
   ['CUTOUT', '(static) ...press me again... it tick- tick- tick- tock...'],
   ['CUTOUT', '(a long electronic giggle that winds down like a dying toy)']
@@ -22385,7 +22507,7 @@ const Dressing = {
     this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;
     this.utilities(L);
     this.pressureProps(L);
-    // the subject-file tapes: Seraphim Sam's in the Pressure Gallery, the second hand catalogue in the hub
+    // the subject-file tapes: Samuel's in the Pressure Gallery, the second hand catalogue in the hub
     L.desk(2, 8.0, -46.6, true); L.tape(2, 8.0, 1.0, -46.6, 8);
     L.desk(9, -6.5, -258.8, true); L.tape(9, -6.5, 1.0, -258.8, 9);
     let seed = 1337;
@@ -23637,7 +23759,7 @@ const _cc = { a: V3.create(), b: V3.create() };
 // ===== module: 34_phones.js =====
 // =====================================================================================
 // WALL PHONES: old rotary phones on the factory walls. Walk near one and it rings; press [E] to answer.
-// Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Seraphim Sam, or the
+// Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Samuel, or the
 // Epxirtype doing somebody else's voice - and your friends react afterwards.
 // =====================================================================================
 // sector, x, y, z, yaw (the way the phone faces, out of the wall), call

@@ -138,6 +138,23 @@
   #touch .te { right: 22vmin; bottom: 6vmin; color: var(--hudText); }
   #touch .ts { left: 5vw; bottom: calc(8vh + 24vmin); color: var(--hudText); }
   #touch .tp { left: 2vmin; top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; color: var(--hudText); }
+  /* the rest of the keyboard's actions: crouch, the hand wheel, a quick hand swap, flashlight, blacklight, gas mask */
+  #touch .tc { right: 38vmin; bottom: 6vmin; color: var(--hudText); }
+  #touch .tw { right: 22vmin; bottom: 38vmin; color: var(--handR); }
+  #touch .tx { right: 6vmin; bottom: 46vmin; color: var(--handR); }
+  #touch .tsm { top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; font-size: clamp(10px, 1.6vmin, 14px); color: var(--hudText); }
+  #touch .tf { left: 14vmin; } #touch .tu { left: 26vmin; } #touch .tg { left: 38vmin; display: none; }
+  #touch .tb.on { box-shadow: inset 0 0 0 4px currentColor; }
+  #touch .tg.have { display: block; }
+  /* the phone / tablet layout: bigger prompt, hint and dialogue text, a bigger hand wheel; the reticle sits a
+     little larger so it reads on a small screen */
+  html.dev-mobile #hud .prompt { font-size: clamp(15px, 3.4vmin, 22px); bottom: 30vh; }
+  html.dev-mobile #hud .sub { font-size: clamp(14px, 3.2vmin, 20px); }
+  html.dev-mobile #hud .dialog { font-size: clamp(14px, 3.1vmin, 20px); max-width: 62vw; }
+  html.dev-mobile #handWheel { width: 78vmin; height: 78vmin; }
+  html.dev-mobile #handWheel .slot { width: 16vmin; height: 14vmin; margin: -8vmin 0 0 -8vmin; font-size: clamp(11px, 2.4vmin, 16px); }
+  html.dev-mobile #hud .cross { width: 26px; height: 26px; }
+  #handWheel .slot { pointer-events: auto; }
 
   /* ---------- failure / victory / loading ---------- */
   #fail .big, #win .big, #loading .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
@@ -354,7 +371,7 @@
     </div>
     <div class="card" id="spCredits">
       <div class="k">CREATED BY</div><div class="v">THE MERRIWEATHER WORKS FAN TEAM</div>
-      <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHUCKLES THE CHERUB<br>AND THE EPXIRTYPE</div>
+      <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHERUBIN CLARA &middot; SCYTHE-HOUND SAMUEL<br>AND THE EPXIRTYPE</div>
     </div>
     <div class="card" id="spWarn">
       <div class="p">Every model, texture, sound and song is built live in your browser.</div>
@@ -483,6 +500,12 @@
       <button class="tb te" id="touchE">USE</button>
       <button class="tb ts" id="touchS">RUN</button>
       <button class="tb tp" id="touchP">II</button>
+      <button class="tb tc" id="touchC">CROUCH</button>
+      <button class="tb tw" id="touchW">HANDS</button>
+      <button class="tb tx" id="touchX">SWAP</button>
+      <button class="tb tsm tf" id="touchF">LIGHT</button>
+      <button class="tb tsm tu" id="touchB">UV</button>
+      <button class="tb tsm tg" id="touchG">MASK</button>
     </div>
   </div>
   <div id="fail" class="screen">

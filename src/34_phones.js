@@ -1,6 +1,6 @@
 // =====================================================================================
 // WALL PHONES: old rotary phones on the factory walls. Walk near one and it rings; press [E] to answer.
-// Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Seraphim Sam, or the
+// Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Samuel, or the
 // Epxirtype doing somebody else's voice - and your friends react afterwards.
 // =====================================================================================
 // sector, x, y, z, yaw (the way the phone faces, out of the wall), call

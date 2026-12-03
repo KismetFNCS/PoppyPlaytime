@@ -202,7 +202,7 @@ const Lovey = {
     } else if (T.kind === 'a3cherub') {
       Act3.breakCherub(T.c); this.cool = 1.6;
     } else if (T.kind === 'cherub') {
-      if (T.c.sector === 19 && typeof Belfry !== 'undefined') Belfry.hitCherub(T.c, 14, this.tmp); else T.c.dead = true;   // Chuckles in his Belfry only gets hurt
+      if (T.c.sector === 19 && typeof Belfry !== 'undefined') Belfry.hitCherub(T.c, 14, this.tmp); else T.c.dead = true;   // Clara in the Belfry only gets hurt
       Particles.burst(this.tmp, 24, 'debris'); sfx('thump', this.tmp);
       this.cool = 3;
     } else {

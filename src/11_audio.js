@@ -641,14 +641,14 @@ const SFX = {
     } else if (who === 'MARIGOLD') {
       Audio.ring(t, [1760, 2637, 3520], 0.9, 0.035, out);
     } else if (who === 'CHERUB') {
-      // Chuckles' toy voice box: a faint music-box tinkle and the click of her winding key under the words
+      // Clara's toy voice box: a faint music-box tinkle and the click of her winding key under the words
       Audio.ring(t, [2093, 2637, 3136], 0.5, 0.02, out);
       for (let k = 0; k < Math.floor(dur * 2); k++) Audio.noise(t + k * 0.5 + Math.random() * 0.1, 0.02, 0.05, 4200, 'bandpass', out, 3);
     } else if (who === 'CHERUB_COLD') {
       // the mask off: no voice box at all, just a low cold hum under her
       Audio.tone(t, 'sine', 110, 104, dur, 0.02, out, 0.3);
     } else if (who === 'SERAPH') {
-      // Seraphim Sam: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
+      // Samuel: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
       // much louder when he roars
       const g = spk.loud ? 0.16 : 0.045;
       Audio.tone(t, 'sawtooth', 52, 41, dur, g * 0.45, out, 0.35);
@@ -945,7 +945,7 @@ const SFX = {
   // an old wall phone: a mechanical double ring, and the clunk of the receiver coming off the hook
   phoneRing(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.6); for (let k = 0; k < 2; k++) for (let j = 0; j < 9; j++) Audio.ring(t + k * 0.42 + j * 0.035, [1700, 2400], 0.05, 0.07, out); },
   phonePickup(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.noise(t, 0.06, 0.4, 900, 'bandpass', out, 3); Audio.ring(t + 0.03, [640, 1500], 0.12, 0.08, out); Audio.noise(t + 0.15, 0.6, 0.03, 3000, 'highpass', out); },
-  // Chuckles' pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
+  // Samuel's pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
   watchTick(t, pos, tock) { const out = Audio.dest(pos, 'sfx', 2.5, 1.1); Audio.noise(t, 0.012, tock ? 0.16 : 0.22, tock ? 2400 : 4200, 'bandpass', out, 6); Audio.tone(t, 'sine', tock ? 1300 : 2100, tock ? 1200 : 1900, 0.025, 0.04, out); },
   // the cherub's lullaby: a warped, backwards music box from deep inside his body
   musicBox(t, pos) {
@@ -980,7 +980,7 @@ const SFX = {
     for (let k = 0; k < 10; k++) Audio.noise(t + k * 0.09, 0.07, 0.15, 2200, 'bandpass', out, 3);
     for (let k = 0; k < 5; k++) Audio.tone(t + 0.3 + k * 0.07, 'triangle', 1300 + (k % 2) * 300, 1000, 0.06, 0.05, out);
   },
-  // Seraphim Sam: metal scraping overhead, a crashing landing, and the harvest strike (static + grinding)
+  // Samuel: metal scraping overhead, a crashing landing, and the harvest strike (static + grinding)
   ceilingScrape(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.6); Audio.noise(t, 0.9, 0.1, 1800, 'bandpass', out, 6); Audio.tone(t, 'sawtooth', 70, 62, 0.9, 0.03, out); },
   seraphLand(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.4); Audio.tone(t, 'sine', 90, 30, 0.6, 0.9, out); Audio.noise(t, 0.4, 0.6, 700, 'lowpass', out); for (let k = 0; k < 6; k++) Audio.ring(t + k * 0.05, [Audio.vary(1900), Audio.vary(4200)], 0.3, 0.05, out); },
   seraphStrike(t) {
