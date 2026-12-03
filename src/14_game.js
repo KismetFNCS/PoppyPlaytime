@@ -283,7 +283,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -603,7 +603,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -949,7 +949,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);

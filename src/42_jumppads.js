@@ -18,7 +18,7 @@ const PAD_DEPTH = 1.6;
 PICKUP_SPOTS.push(
   { kind: 'collect', c: 27, label: 'BOUNCY BALL', sector: 2, pos: [-9.45, 3.24, -43.7] },
   { kind: 'collect', c: 28, label: 'WIND-UP FROG', sector: 2, pos: [9.45, 3.24, -30.7] },
-  { kind: 'collect', c: 29, label: 'PAPER CROWN', sector: 1, pos: [-11.45, 3.64, -1.9] },
+  { kind: 'collect', c: 29, label: 'TOY TRUMPET', sector: 1, pos: [-11.45, 3.64, -1.9] },
   { kind: 'note', note: 8, sector: 2, pos: [9.86, 4.1, -35.1], wall: [-1, 0] }
 );
 COLLECT_TINT.push([1.5, 0.35, 0.55], [0.45, 1.25, 0.4], [1.5, 1.25, 0.35]);

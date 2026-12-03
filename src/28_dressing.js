@@ -126,7 +126,7 @@ const Dressing = {
     const SECTORS = [1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17];
     for (const S of SECTORS) {
       const sec = Level.sectors[S]; if (!sec) continue;
-      const x0 = sec.min[0], x1 = sec.max[0], z0 = sec.min[2], z1 = sec.max[2], h = Math.min(sec.h, Level.ceilingAt((x0 + x1) / 2, (z0 + z1) / 2));
+      const B = sec.core || sec, x0 = B.min[0], x1 = B.max[0], z0 = B.min[2], z1 = B.max[2], h = Math.min(sec.h, Level.ceilingAt((x0 + x1) / 2, (z0 + z1) / 2));
       if (!(h > 3)) continue;
       // ceiling pipe runs along both long walls with hanging brackets, and cross-runs
       for (const [x, r, m] of [[x0 + 0.7, 0.16, MAT.rustIron], [x0 + 1.15, 0.09, MAT.copper], [x1 - 0.8, 0.2, MAT.steel]]) {

@@ -41,7 +41,7 @@ const Puzzles = {
     this.shutoffs.length = 0; this.keypads.length = 0;
     const kinds = ['valve', 'switch', 'button'];
     SMOKE_SECTORS.forEach((S, i) => {
-      const sec = Level.sectors[S]; if (!sec) return;
+      const sec0 = Level.sectors[S]; if (!sec0) return; const sec = sec0.core || sec0;
       const cx = (sec.min[0] + sec.max[0]) / 2, len = sec.max[2] - sec.min[2];
       const zc = sec.min[2] + len * 0.45, hz = Math.min(2.4, len * 0.12);
       // how far the floor really runs across at that point
@@ -58,7 +58,7 @@ const Puzzles = {
       this.shutoffs.push(zone.ctl);
     });
     for (const [S, type, code, c, label] of KEYPAD_ROOMS) {
-      const sec = Level.sectors[S]; if (!sec) continue;
+      const sec0 = Level.sectors[S]; if (!sec0) continue; const sec = sec0.core || sec0;
       const cx = (sec.min[0] + sec.max[0]) / 2, len = sec.max[2] - sec.min[2], zk = sec.min[2] + len * 0.72;
       const w = this.wall(cx, 1.4, zk, 1, 0) || this.wall(cx, 1.4, zk, -1, 0);
       if (!w || Level.sectorAt(w.x + w.nx * 0.6, zk) !== S) continue;

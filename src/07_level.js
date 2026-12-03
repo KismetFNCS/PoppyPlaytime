@@ -515,9 +515,9 @@ const Level = {
 
     const DW = 1.3, DH = SCALE.doorHeight;
     this.room(0, -4, 0, 4, 8, 4.2, MAT.concrete, MAT.paint, MAT.concrete, { n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
-    this.room(1, -12, -24, 12, 0, 7.0, MAT.grating, MAT.concrete, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.METAL);
-    this.room(2, -10, -48, 10, -24, 6.0, MAT.concrete, MAT.rustIron, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
-    this.room(3, -6, -92, 6, -48, 7.5, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-1.5, 1.5, DH]] }, SURFACE.METAL);
+    this.room(1, -12, -24, 12, 0, 7.0, MAT.grating, MAT.concrete, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], e: [[ANNEX_OPEN.lanes.z0, ANNEX_OPEN.lanes.z1, DH]] }, SURFACE.METAL);
+    this.room(2, -10, -48, 10, -24, 6.0, MAT.concrete, MAT.rustIron, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[ANNEX_OPEN.vats.z0, ANNEX_OPEN.vats.z1, DH]] }, SURFACE.CONCRETE);
+    this.room(3, -6, -92, 6, -48, 7.5, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-1.5, 1.5, DH]], w: [[ANNEX_OPEN.store.z0, ANNEX_OPEN.store.z1, DH]] }, SURFACE.METAL);
     this.room(4, -2.5, -98, 2.5, -92, 4.0, MAT.grating, MAT.steel, MAT.steel, { s: [[-1.5, 1.5, DH]] }, SURFACE.METAL);
     this.room(5, -12, -132, 12, -106, 9.0, MAT.grating, MAT.concrete, MAT.steel, {}, SURFACE.METAL);
 
@@ -683,6 +683,7 @@ const Level = {
     Act3.build(this);
     HandWork.build(this);
     JumpPads.build(this);
+    Annex.build(this);
     Dressing.build(this);
     Watchers.build(this);
     CableCar.build(this);
@@ -749,10 +750,10 @@ const Level = {
 // NAVIGATION GRID + A* (allocation-free search over typed arrays)
 // =====================================================================================
 const NavGrid = {
-  x0: -17, z0: -624, cell: 0.75, w: 0, h: 0, blocked: null, g: null, f: null, parent: null, closed: null, heap: null, stamp: null,
+  x0: -26, z0: -624, cell: 0.75, w: 0, h: 0, blocked: null, g: null, f: null, parent: null, closed: null, heap: null, stamp: null,
   searchId: 0,
   build() {
-    this.w = Math.ceil(34 / this.cell); this.h = Math.ceil(636 / this.cell);
+    this.w = Math.ceil(54 / this.cell); this.h = Math.ceil(636 / this.cell);
     const n = this.w * this.h;
     this.blocked = new Uint8Array(n);
     this.g = new Float32Array(n); this.f = new Float32Array(n); this.parent = new Int32Array(n);

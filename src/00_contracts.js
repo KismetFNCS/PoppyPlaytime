@@ -191,6 +191,8 @@ function hexToRgb(h) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
 }
 function hexToLinear(h, scale) {
+  // a light colour can also be given as a linear [r, g, b] array
+  if (typeof h !== 'string') { const s = scale === undefined ? 1 : scale; return new Float32Array([h[0] * s, h[1] * s, h[2] * s]); }
   const c = hexToRgb(h);
   const s = scale === undefined ? 1 : scale;
   return new Float32Array([Math.pow(c[0] / 255, 2.2) * s, Math.pow(c[1] / 255, 2.2) * s, Math.pow(c[2] / 255, 2.2) * s]);
