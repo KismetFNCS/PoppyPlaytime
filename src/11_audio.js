@@ -629,6 +629,14 @@ const SFX = {
   //   fuzz; Harlan: a cold intercom hum with a click in and out; Posie: a glassy porcelain ring
   voiceBed(t, pos, spk) {
     const out = Audio.buses.voice, who = spk && spk.who, dur = Math.min(9, (spk && spk.dur) || 3);
+    // a line read off a VHS tape: old-tape hiss, a slow wow in the hum and the odd dropout crackle under it (and
+    // the creatures keep their own bed on top)
+    if (spk && spk.tape) {
+      Audio.noise(t, dur, 0.022, 3000, 'bandpass', out, 0.6);
+      Audio.tone(t, 'sine', 60, 57, dur, 0.012, out, 0.3);
+      for (let k = 0; k < Math.floor(dur * 1.2); k++) Audio.noise(t + Math.random() * dur, 0.03, 0.06, 4200, 'bandpass', out, 3);
+      if (who !== 'SERAPH' && who !== 'CHERUB' && who !== 'CHERUB_COLD') return;
+    }
     if (who === 'SPOOLWRIGHT') {
       Audio.tone(t, 'sine', 46, 38, dur, 0.22, out, 0.3);
       for (let k = 0; k < Math.floor(dur * 2.5); k++) { const u = t + k * 0.4 + Math.random() * 0.3; Audio.noise(u, 0.05, 0.12, 3500, 'bandpass', out); if (k % 3 === 0) Audio.noise(u + 0.1, 0.25, 0.06, 7000, 'highpass', out); }

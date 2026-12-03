@@ -912,6 +912,18 @@ const VOICE_PROFILES = {
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
+// the voices on the VHS tapes: Dr. Varga's logs and R&D files (calm, precise, a little tired), the founder's
+// family film (warm and proud), and the orientation reel's host (bright and sing-song, as training films are)
+Object.assign(SPEAKERS, {
+  VARGA: { name: 'DR. ILSE VARGA  (TAPE)', color: '#3fd4a8', pitch: 200, wobble: 0.06 },
+  AUGUSTUS: { name: 'AUGUSTUS MERRIWEATHER  (FILM)', color: '#e8c35a', pitch: 150, wobble: 0.08 },
+  TAPE_HOST: { name: 'TRAINING TAPE', color: '#e8c35a', pitch: 330, wobble: 0.1 }
+});
+Object.assign(VOICE_PROFILES, {
+  VARGA: { pitch: 0.98, rate: 0.9, volume: 0.9, want: 'f', age: 'old' },
+  AUGUSTUS: { pitch: 0.86, rate: 0.92, volume: 0.9, want: 'm', age: 'old' },
+  TAPE_HOST: { pitch: 1.22, rate: 1.04, volume: 0.85, want: 'f', age: 'young' }
+});
 // the Epxirtype speaks in stolen voices, hopping between them mid-sentence
 const MIMIC_CAST = ['MARIGOLD', 'THIMBLE', 'USHER', 'SPOOLWRIGHT', 'SERAPH', 'CHERUB'];
 // a line that is about Starby, and is not kind to him
@@ -927,7 +939,8 @@ const VOICE_MALE = /david|mark|guy|ryan|christopher|eric|daniel|george|brian|and
 const VOICE_FEMALE = /zira|aria|jenny|sonia|libby|michelle|samantha|karen|moira|tessa|victoria|emma|ava|ana\b|susan|hazel|serena|kate|fiona|joanna|salli|kimberly|ivy|female|woman/i;
 const Voices = {
   ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
-  list: [], startedAt: -1, picked: {},
+  // owner: who started what is being spoken ('dialogue' or 'vhs'), so a tape only stops its own voice
+  list: [], startedAt: -1, picked: {}, owner: null,
   init() {
     if (!this.ok) return;
     const load = () => { this.list = speechSynthesis.getVoices().filter(v => /^en/i.test(v.lang)); this.picked = {}; };
@@ -962,19 +975,21 @@ const Voices = {
     return best;
   },
   enabled() { return this.ok && Settings.values.voices && !Game.muted && Settings.values.master > 0.01; },
-  utter(text, speaker, whisper, jitter, loud) {
+  utter(text, speaker, whisper, jitter, loud, vol) {
     const P0 = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
     // a roared line: same voice, a touch higher and faster, at full volume
     const P = loud ? { pitch: P0.pitch + 0.15, rate: P0.rate * 1.15, volume: 1, want: P0.want } : P0;
     const u = new SpeechSynthesisUtterance(text);
     // a little natural variation from phrase to phrase instead of one flat contour
     u.pitch = clamp(P.pitch + jitter * 0.06, 0.1, 2); u.rate = clamp(P.rate * (whisper ? 0.85 : 1) * (1 + jitter * 0.03), 0.5, 1.6);
-    u.volume = clamp(P.volume * Settings.values.master * Settings.values.dialogue * (whisper ? 0.5 : 1), 0, 1);
+    u.volume = clamp(P.volume * Settings.values.master * Settings.values.dialogue * (whisper ? 0.5 : 1) * (vol === undefined ? 1 : vol), 0, 1);
     const v = this.voiceFor(speaker); if (v) u.voice = v;
     return u;
   },
-  speak(speaker, text) {
+  // opts: { owner: 'vhs', vol: 0..1 } (a tape on a TV is quieter the further away you stand)
+  speak(speaker, text, opts) {
     if (!this.enabled()) return;
+    const vol = opts && opts.vol;
     const whisper = /^\(whisper/i.test(text), loud = LOUD_LINE.test(text);
     // stage directions in brackets are not read; dashes become pauses; ellipses stay as hesitations
     const clean = text.replace(/\([^)]*\)/g, '').replace(/\s-\s|--/g, ', ').replace(/\s+/g, ' ').trim();
@@ -990,16 +1005,19 @@ const Voices = {
           // stolen voices: a different victim every phrase or two, always ending in his own
           if (i === parts.length - 1) who = 'SPOOLWRIGHT';
           else if (i === 0 || Math.random() < 0.7) { k = (k + 1 + Math.floor(Math.random() * 2)) % MIMIC_CAST.length; who = MIMIC_CAST[k]; }
-          const u = this.utter(t, who, whisper, Math.sin(i * 2.7) * 1.5);
+          const u = this.utter(t, who, whisper, Math.sin(i * 2.7) * 1.5, false, vol);
           u.onstart = () => { if (typeof sfx === 'function') sfx('usherGlitch'); };
           speechSynthesis.speak(u);
-        } else speechSynthesis.speak(this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length), loud));
+        } else speechSynthesis.speak(this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length), loud, vol));
       }
-      this.startedAt = performance.now();
+      this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
     } catch (e) { /* speech unavailable */ }
   },
-  active() { return this.ok && this.startedAt > 0 && speechSynthesis.speaking && performance.now() - this.startedAt < 20000; },
-  stop() { if (this.ok) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } this.startedAt = -1; }
+  // speaking (or about to: queued phrases count); with an owner, only if that owner started it
+  active(owner) { return this.ok && this.startedAt > 0 && (!owner || this.owner === owner) && (speechSynthesis.speaking || speechSynthesis.pending) && performance.now() - this.startedAt < 20000; },
+  stop() { if (this.ok) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } this.startedAt = -1; this.owner = null; },
+  // stop only what this owner started (leaving anyone else's line alone)
+  stopOwn(owner) { if (this.owner === owner) this.stop(); }
 };
 Voices.init();
 
