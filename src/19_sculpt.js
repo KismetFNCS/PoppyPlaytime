@@ -1282,66 +1282,40 @@ const SCULPTS = {
     ];
     return SDF.mesh(n, [-0.35, -0.4, -0.35], [0.35, 0.55, 0.6], 52);
   },
-  // CHERUB (our fan design) -----------------------------------------------------------------------------
-  // head (head centre at origin, facing -z): a pale, cracked mask of a face with two black HEART-shaped eye
-  // holes, a huge black grin from cheek to cheek and a red tongue lolling out over the lower lip
+  // SCYTHE-HOUND SAMUEL ---------------------------------------------------------------------------------
+  // his head (head centre at origin, facing -z): a round furry dog head (drawn in brown fur) with a pale painted
+  // MASK of a face on the front - two round hollow black eyes, a small black dog nose, round red cheeks and a
+  // huge black grin from cheek to cheek with a row of square white teeth top and bottom. The long floppy ears
+  // and the party hat are drawn live so they swing
   cherub_head: () => {
-    // the vintage-poster jester mask (head centre at origin, facing -z): a pale, slightly flattened mask face
-    // with crisp painted features standing proud of it - glossy black heart eyes with white glints, a round red
-    // nose, a wide black grin with a row of square white teeth along the top and a red tongue lolling out
-    const M = -1, D = MAT.rubber, W = MAT.porcelain, n = [
-      { t: 'ell', c: [0, 0, 0.01], r: [0.2, 0.21, 0.19], m: M, n: [0.002, 30] },
-      { t: 'ell', c: [0, -0.02, -0.06], r: [0.185, 0.19, 0.13], m: M, k: 0.05 },
-      { t: 'sph', c: [0, 0.2, 0.0], r: 0.022, op: 's', k: 0.008, sm: D },
-      { t: 'cap', a: [0.06, 0.19, -0.08], b: [0.13, 0.07, -0.15], r: 0.0035, op: 's', sm: D, n: [0.003, 70] }
+    const M = -1, D = MAT.rubber, W = MAT.plastic, F = MAT.furTan, n = [
+      { t: 'ell', c: [0, 0.015, 0.05], r: [0.195, 0.2, 0.19], m: F, n: [0.012, 22] },
+      { t: 'ell', c: [0, -0.01, -0.035], r: [0.185, 0.195, 0.14], m: M, k: 0.03, n: [0.0015, 30] },
+      { t: 'ell', c: [0, -0.07, -0.07], r: [0.15, 0.1, 0.12], m: M, k: 0.05 }
     ];
-    const zf = (x, y) => -0.06 - 0.13 * Math.sqrt(Math.max(0.02, 1 - (x / 0.185) ** 2 - ((y + 0.02) / 0.19) ** 2));
-    // heart eyes: two lobes over a point, painted on just proud of the mask
-    for (const sx of [-1, 1]) {
-      const ex = sx * 0.07, ey = 0.055;
-      n.push({ t: 'ell', c: [ex - 0.017, ey + 0.012, zf(ex - 0.017, ey) - 0.002], r: [0.024, 0.024, 0.012], m: D, k: 0.004 });
-      n.push({ t: 'ell', c: [ex + 0.017, ey + 0.012, zf(ex + 0.017, ey) - 0.002], r: [0.024, 0.024, 0.012], m: D, k: 0.004 });
-      n.push({ t: 'cap', a: [ex, ey + 0.006, zf(ex, ey) - 0.004], b: [ex, ey - 0.04, zf(ex, ey - 0.04) - 0.002], r: 0.03, r2: 0.004, m: D, k: 0.004 });
-      n.push({ t: 'sph', c: [ex - 0.02, ey + 0.02, zf(ex - 0.02, ey + 0.02) - 0.012], r: 0.008, m: W });
-      n.push({ t: 'sph', c: [ex + 0.008, ey - 0.006, zf(ex + 0.008, ey) - 0.01], r: 0.004, m: W });
-    }
-    // the round red nose
-    n.push({ t: 'sph', c: [0, -0.012, zf(0, -0.012) - 0.012], r: 0.026, m: MAT.lining, k: 0.004 });
-    // the grin: a wide black crescent painted on, a row of white teeth along the top
-    const g = t => { const x = -0.13 + t * 0.26; return [x, -0.05 - Math.sin(t * Math.PI) * 0.055]; };
-    for (let i = 0; i < 12; i++) {
-      const [x0, y0] = g(i / 12), [x1, y1] = g((i + 1) / 12), th = 0.012 + Math.sin((i + 0.5) / 12 * Math.PI) * 0.026;
+    const zf = (x, y) => -0.035 - 0.14 * Math.sqrt(Math.max(0.02, 1 - (x / 0.185) ** 2 - ((y + 0.01) / 0.195) ** 2)) - (y < -0.04 ? 0.02 * Math.min(1, (-0.04 - y) / 0.05) : 0);
+    // the eyes: round hollow black sockets
+    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.07, 0.05, zf(sx * 0.07, 0.05) + 0.012], r: [0.044, 0.047, 0.04], op: 's', k: 0.008, sm: D });
+    // the small black dog nose, glossy, and the red cheeks
+    n.push({ t: 'ell', c: [0, -0.01, zf(0, -0.01) - 0.008], r: [0.026, 0.018, 0.016], m: D, k: 0.005 });
+    n.push({ t: 'sph', c: [-0.008, -0.002, zf(0, -0.002) - 0.02], r: 0.005, m: W });
+    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.122, -0.032, zf(sx * 0.122, -0.032) - 0.002], r: [0.032, 0.03, 0.008], m: MAT.lining, k: 0.004 });
+    // the grin: a wide black crescent painted on, square white teeth along the top and the bottom
+    const g = t => { const x = -0.135 + t * 0.27; return [x, -0.052 - Math.sin(t * Math.PI) * 0.06]; };
+    for (let i = 0; i < 14; i++) {
+      const [x0, y0] = g(i / 14), [x1, y1] = g((i + 1) / 14), th = 0.012 + Math.sin((i + 0.5) / 14 * Math.PI) * 0.03;
       n.push({ t: 'cap', a: [x0, y0 - th * 0.5, zf(x0, y0) - 0.003], b: [x1, y1 - th * 0.5, zf(x1, y1) - 0.003], r: th, m: D, k: 0.003 });
-      if (i > 1 && i < 10) n.push({ t: 'box', c: [(x0 + x1) / 2, (y0 + y1) / 2 - 0.006, zf(x0, y0) - 0.008], h: [0.009, 0.009, 0.004], rr: 0.002, m: W, k: 0.001 });
-    }
-    // the tongue lolling out of the corner, and red blush marks
-    n.push({ t: 'ell', c: [0.04, -0.128, zf(0.04, -0.12) - 0.012], r: [0.032, 0.048, 0.014], rot: [0, 0, 0.3], m: MAT.lining, k: 0.006 });
-    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.125, -0.008, zf(sx * 0.125, -0.008) - 0.004], r: 0.012, m: MAT.lining, k: 0.003 });
-    // long shaggy fur flaps hanging down either side of the mask
-    for (const sx of [-1, 1]) {
-      n.push({ t: 'cap', a: [sx * 0.17, 0.12, 0.03], b: [sx * 0.24, -0.2, 0.02], r: 0.07, r2: 0.05, m: MAT.furLight, k: 0.04, n: [0.016, 18] });
-      for (let k = 0; k < 3; k++) n.push({ t: 'cap', a: [sx * 0.23, -0.16, 0.0 + k * 0.03], b: [sx * (0.25 + k * 0.01), -0.3 - k * 0.02, 0.0 + k * 0.03], r: 0.025, r2: 0.006, m: MAT.furLight, k: 0.01, n: [0.01, 30] });
-    }
-    return SDF.mesh(n, [-0.34, -0.36, -0.26], [0.34, 0.24, 0.24], 104);
-  },
-  // the jester cap (sits on the head): a striped band and three floppy points - left, right and one curling up
-  // the back - each striped red / yellow / blue / white and ending in a red bell-ball (the vintage-poster look)
-  cherub_hat: () => {
-    const cols = [MAT.lining, MAT.paint, MAT.furBlue, MAT.porcelain], n = [
-      { t: 'tor', c: [0, 0.015, 0], R: 0.15, r: 0.03, m: MAT.porcelain, n: [0.004, 30] }
-    ];
-    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.15, 0.04, Math.sin(a) * 0.15], r: 0.05, m: cols[i % 4], k: 0.03 }); }
-    n.push({ t: 'ell', c: [0, 0.07, 0], r: [0.15, 0.06, 0.15], m: cols[0], k: 0.03 });
-    for (const [dx, dz, up] of [[-1, 0, 0.12], [1, 0, 0.12], [0, 1, 0.22]]) {
-      let px = dx * 0.06, py = 0.08, pz = dz * 0.06, r = 0.075;
-      for (let k = 0; k < 6; k++) {
-        const t = (k + 1) / 6, nx = dx * (0.06 + t * 0.26), nz = dz * (0.06 + t * 0.22) - (dx ? 0.02 * t : 0), ny = 0.08 + Math.sin(t * Math.PI * 0.85) * (0.18 + up) - t * t * 0.1;
-        n.push({ t: 'cap', a: [px, py, pz], b: [nx, ny, nz], r, r2: r * 0.8, m: cols[(k + (dx > 0 ? 1 : dz ? 2 : 0)) % 4], k: 0.012 });
-        px = nx; py = ny; pz = nz; r *= 0.8;
+      if (i > 1 && i < 12) {
+        const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+        n.push({ t: 'box', c: [cx, cy - 0.006, zf(x0, y0) - 0.008], h: [0.0085, 0.009, 0.004], rr: 0.002, m: W, k: 0.001 });
+        if (i > 2 && i < 11) n.push({ t: 'box', c: [cx, cy - th + 0.004, zf(x0, cy - th) - 0.008], h: [0.0075, 0.008, 0.004], rr: 0.002, m: W, k: 0.001 });
       }
-      n.push({ t: 'sph', c: [px, py - 0.03, pz], r: 0.035, m: MAT.lining, k: 0.004 });
     }
-    return SDF.mesh(n, [-0.42, -0.04, -0.24], [0.42, 0.48, 0.42], 64);
+    // a crack across the mask from the brow
+    n.push({ t: 'cap', a: [0.05, 0.19, -0.08], b: [0.12, 0.08, -0.14], r: 0.0035, op: 's', sm: D, n: [0.003, 70] });
+    // shaggy fur round the back of the mask's rim
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; n.push({ t: 'cap', a: [Math.cos(a) * 0.16, Math.sin(a) * 0.17, 0.02], b: [Math.cos(a) * 0.22, Math.sin(a) * 0.22 - 0.02, 0.06], r: 0.04, r2: 0.008, m: F, k: 0.02, n: [0.01, 24] }); }
+    return SDF.mesh(n, [-0.3, -0.3, -0.26], [0.3, 0.28, 0.28], 96);
   },
   // the ruff on its own (head origin, below the chin): a blue band and big pointed white pleats
   cherub_ruff: () => {
@@ -1441,79 +1415,83 @@ const SCULPTS = {
     ];
     return SDF.mesh(n, [-0.22, -0.22, -0.24], [0.22, 0.22, 0.22], 52);
   },
-  // CHERUBIN CLARA (the Guardian Angel doll, our mix of the two drawings) ------------------------------
-  // her head (head centre at origin, facing -z): a tan stitched-cloth face with two big hollow black eyes and
-  // small red lips over a row of tiny teeth, a stitched seam down one cheek; a round blue bonnet with a rolled
-  // brim framing the face and a soft beret puff on top; blonde curls spilling out at the sides
-  cherub_doll_head: () => {
-    const P = MAT.clothCream, D = MAT.rubber, B = MAT.furBlue, Y = MAT.paint, n = [
-      { t: 'ell', c: [0, 0, 0], r: [0.155, 0.15, 0.145], m: P, n: [0.0022, 70] },
-      { t: 'ell', c: [0, -0.05, -0.035], r: [0.125, 0.095, 0.105], m: P, k: 0.05 }
+  // CHERUBIN CLARA (the Guardian Angel doll) ------------------------------------------------------------
+  // her face (head centre at origin, facing -z), drawn in cloth with a tan tint: a round stitched-cloth face with
+  // two BIG round hollow black eyes, small red lips and a stitched seam down one cheek
+  cherub_doll_face: () => {
+    const P = -1, D = MAT.rubber, n = [
+      { t: 'ell', c: [0, 0, 0], r: [0.158, 0.152, 0.146], m: P, n: [0.0022, 70] },
+      { t: 'ell', c: [0, -0.05, -0.03], r: [0.13, 0.1, 0.11], m: P, k: 0.05 }
     ];
-    const zf = (x, y) => -0.145 * Math.sqrt(Math.max(0.02, 1 - (x / 0.155) ** 2 - (y / 0.15) ** 2)) - (y < -0.02 ? 0.012 : 0);
-    // the eyes: deep hollow ovals
-    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.058, 0.012, -0.132], r: [0.04, 0.05, 0.045], op: 's', k: 0.008, sm: D });
-    // the mouth: small red lips with a dark gap and two tiny teeth
-    n.push({ t: 'ell', c: [0, -0.074, zf(0, -0.074) + 0.004], r: [0.03, 0.011, 0.012], m: MAT.lining, k: 0.006 });
-    n.push({ t: 'ell', c: [0, -0.094, zf(0, -0.094) + 0.004], r: [0.026, 0.012, 0.012], m: MAT.lining, k: 0.006 });
-    n.push({ t: 'ell', c: [0, -0.084, zf(0, -0.084) - 0.004], r: [0.019, 0.005, 0.02], op: 's', sm: D });
-    for (const x of [-0.008, 0.008]) n.push({ t: 'box', c: [x, -0.081, zf(x, -0.081) - 0.002], h: [0.006, 0.004, 0.004], rr: 0.0015, m: MAT.plastic, k: 0.001 });
-    // the stitched seam down the right cheek: a dark thread with little cross-stitches over it
-    let px = 0.075, py = 0.1;
+    const zf = (x, y) => -0.146 * Math.sqrt(Math.max(0.02, 1 - (x / 0.158) ** 2 - (y / 0.152) ** 2)) - (y < -0.02 ? 0.01 : 0);
+    for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.06, 0.008, -0.13], r: [0.05, 0.056, 0.05], op: 's', k: 0.008, sm: D });
+    n.push({ t: 'ell', c: [0, -0.082, zf(0, -0.082) + 0.003], r: [0.024, 0.01, 0.011], m: MAT.lining, k: 0.006 });
+    n.push({ t: 'ell', c: [0, -0.098, zf(0, -0.098) + 0.003], r: [0.02, 0.011, 0.011], m: MAT.lining, k: 0.006 });
+    n.push({ t: 'ell', c: [0, -0.09, zf(0, -0.09) - 0.004], r: [0.015, 0.004, 0.02], op: 's', sm: D });
+    let px = 0.08, py = 0.09;
     for (let i = 0; i < 6; i++) {
-      const nx = 0.075 + Math.sin(i * 0.7) * 0.012 + i * 0.004, ny = 0.1 - (i + 1) * 0.034;
-      n.push({ t: 'cap', a: [px, py, zf(px, py) - 0.001], b: [nx, ny, zf(nx, ny) - 0.001], r: 0.0028, m: D, k: 0.001 });
+      const nx = 0.08 + Math.sin(i * 0.7) * 0.012 + i * 0.004, ny = 0.09 - (i + 1) * 0.032;
+      n.push({ t: 'cap', a: [px, py, zf(px, py) - 0.001], b: [nx, ny, zf(nx, ny) - 0.001], r: 0.0026, m: D, k: 0.001 });
       const mx = (px + nx) / 2, my = (py + ny) / 2;
-      n.push({ t: 'cap', a: [mx - 0.012, my - 0.004, zf(mx - 0.012, my) - 0.002], b: [mx + 0.012, my + 0.004, zf(mx + 0.012, my) - 0.002], r: 0.0024, m: D, k: 0.001 });
+      n.push({ t: 'cap', a: [mx - 0.011, my - 0.004, zf(mx - 0.011, my) - 0.002], b: [mx + 0.011, my + 0.004, zf(mx + 0.011, my) - 0.002], r: 0.0022, m: D, k: 0.001 });
       px = nx; py = ny;
     }
-    // the bonnet: a round blue hood over the top and back, a rolled brim framing the face, a soft puff on top
-    n.push({ t: 'ell', c: [0, 0.035, 0.045], r: [0.185, 0.18, 0.165], m: B, k: 0.02, n: [0.004, 30] });
-    n.push({ t: 'tor', c: [0, 0.015, -0.098], R: 0.148, r: 0.03, rot: [0, Math.PI / 2, 0], m: B, k: 0.02, n: [0.003, 40] });
-    n.push({ t: 'ell', c: [0.015, 0.155, 0.02], r: [0.2, 0.075, 0.19], rot: [0, 0, -0.12], m: B, k: 0.04, n: [0.005, 22] });
-    n.push({ t: 'box', c: [0, -0.2, 0.05], h: [0.3, 0.05, 0.3], op: 's', k: 0.02, sm: B });
-    // blonde curls at the sides and down the back
-    for (const sx of [-1, 1]) {
-      for (let k = 0; k < 5; k++) n.push({ t: 'sph', c: [sx * (0.15 + (k % 2) * 0.02), 0.04 - k * 0.042, -0.035 + (k % 2) * 0.03], r: 0.034 + (k === 4 ? -0.006 : 0), m: Y, k: 0.012, n: [0.006, 45] });
-      for (let k = 0; k < 3; k++) n.push({ t: 'sph', c: [sx * (0.1 - k * 0.03), -0.09 - k * 0.012, 0.12], r: 0.04, m: Y, k: 0.015, n: [0.006, 45] });
-    }
-    return SDF.mesh(n, [-0.24, -0.2, -0.22], [0.24, 0.26, 0.24], 80);
+    return SDF.mesh(n, [-0.2, -0.19, -0.2], [0.2, 0.19, 0.18], 72);
   },
-  // her body (feet level at y 0, facing -z, neck at y ~0.66): a blue coat-dress flaring out to a white lace
-  // petticoat, a white collar, a little gold crest on the chest, a dark satchel strap across it, puffed
+  // the rest of her head (same origin): a round blue bonnet with a rolled brim framing the face and a soft beret
+  // puff on top, blonde curls spilling out at the sides and down the back. The red flower is drawn live
+  cherub_doll_head: () => {
+    const B = MAT.furBlue, Y = MAT.paint, n = [];
+    n.push({ t: 'ell', c: [0, 0.035, 0.05], r: [0.188, 0.182, 0.168], m: B, n: [0.004, 30] });
+    n.push({ t: 'tor', c: [0, 0.015, -0.1], R: 0.15, r: 0.031, rot: [0, Math.PI / 2, 0], m: B, k: 0.02, n: [0.003, 40] });
+    n.push({ t: 'ell', c: [0.015, 0.158, 0.02], r: [0.205, 0.078, 0.195], rot: [0, 0, -0.12], m: B, k: 0.04, n: [0.005, 22] });
+    n.push({ t: 'ell', c: [0, 0.03, -0.06], r: [0.15, 0.15, 0.16], op: 's', k: 0.01, sm: B });
+    n.push({ t: 'box', c: [0, -0.2, 0.05], h: [0.3, 0.05, 0.3], op: 's', k: 0.02, sm: B });
+    for (const sx of [-1, 1]) {
+      for (let k = 0; k < 5; k++) n.push({ t: 'sph', c: [sx * (0.152 + (k % 2) * 0.022), 0.04 - k * 0.044, -0.03 + (k % 2) * 0.03], r: 0.036 + (k === 4 ? -0.006 : 0), m: Y, k: 0.012, n: [0.006, 45] });
+      for (let k = 0; k < 3; k++) n.push({ t: 'sph', c: [sx * (0.1 - k * 0.03), -0.09 - k * 0.012, 0.12], r: 0.042, m: Y, k: 0.015, n: [0.006, 45] });
+    }
+    return SDF.mesh(n, [-0.25, -0.2, -0.22], [0.25, 0.27, 0.25], 76);
+  },
+  // her body (feet level at y 0, facing -z, neck at y ~0.66): a long blue coat-dress flaring out to a white lace
+  // petticoat showing at the hem, a white collar, a gold crown crest on the chest, a dark strap across it, puffed
   // shoulders, and a brass socket for her winding key between the shoulder blades. Arms, legs, wings and the
   // key itself are drawn live so they move
   cherub_doll_body: () => {
-    const B = MAT.furBlue, W = MAT.clothCream, G = MAT.copper, D = MAT.rubber;
-    const rad = y => y > 0.47 ? 0.1 + (0.082 - 0.1) * (y - 0.42) / 0.225 : 0.23 + (0.1 - 0.23) * (y - 0.29) / 0.18 + 0.008;
+    const B = MAT.furBlue, W = MAT.clothCream, G = MAT.paint, D = MAT.rubber;
+    const rad = y => y > 0.47 ? 0.1 + (0.082 - 0.1) * (y - 0.47) / 0.175 : 0.25 + (0.1 - 0.25) * (y - 0.18) / 0.29 + 0.006;
     const n = [
-      { t: 'cap', a: [0, 0.42, 0], b: [0, 0.645, 0], r: 0.1, r2: 0.082, m: B, n: [0.003, 30] },
-      { t: 'cap', a: [0, 0.29, 0], b: [0, 0.47, 0], r: 0.23, r2: 0.1, m: B, k: 0.04, n: [0.007, 18] },
-      { t: 'cap', a: [0, 0.255, 0], b: [0, 0.31, 0], r: 0.245, r2: 0.226, m: W, k: 0.01 }
+      { t: 'cap', a: [0, 0.45, 0], b: [0, 0.645, 0], r: 0.1, r2: 0.082, m: B, n: [0.003, 30] },
+      { t: 'cap', a: [0, 0.2, 0], b: [0, 0.47, 0], r: 0.25, r2: 0.1, m: B, k: 0.04, n: [0.007, 18] },
+      { t: 'cyl', c: [0, 0.168, 0], r: 0.262, h: 0.034, rr: 0.012, m: W, k: 0.01 }
     ];
+    // the coat-dress's front opening and a row of buttons down it
+    for (let i = 0; i < 4; i++) { const y = 0.6 - i * 0.075; n.push({ t: 'sph', c: [0, y, -rad(y) - 0.004], r: 0.011, m: W, k: 0.003 }); }
     // lace scallops round the petticoat hem
-    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; n.push({ t: 'sph', c: [Math.sin(a) * 0.245, 0.262, Math.cos(a) * 0.245], r: 0.022, m: W, k: 0.008 }); }
-    n.push({ t: 'box', c: [0, 0.05, 0], h: [0.4, 0.2, 0.4], op: 's', k: 0.008, sm: W });
+    for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; n.push({ t: 'sph', c: [Math.sin(a) * 0.262, 0.142, Math.cos(a) * 0.262], r: 0.024, m: W, k: 0.008 }); }
+    n.push({ t: 'box', c: [0, -0.07, 0], h: [0.4, 0.2, 0.4], op: 's', k: 0.008, sm: W });
     // white collar, puffed shoulders
     n.push({ t: 'tor', c: [0, 0.64, 0], R: 0.072, r: 0.024, m: W, k: 0.012 });
     for (const sx of [-1, 1]) n.push({ t: 'ell', c: [sx * 0.045, 0.625, -0.07], r: [0.045, 0.02, 0.03], rot: [0, 0, sx * 0.3], m: W, k: 0.01 });
-    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.1, 0.615, 0], r: 0.048, m: B, k: 0.03, n: [0.004, 30] });
-    // the gold crest: a little house-shaped badge
-    const fz = y => -rad(y) - 0.004;
-    n.push({ t: 'box', c: [0.0, 0.545, fz(0.545)], h: [0.024, 0.02, 0.006], rr: 0.004, m: G, k: 0.004 });
-    n.push({ t: 'cap', a: [-0.026, 0.566, fz(0.566)], b: [0, 0.59, fz(0.59)], r: 0.006, m: G, k: 0.003 });
-    n.push({ t: 'cap', a: [0.026, 0.566, fz(0.566)], b: [0, 0.59, fz(0.59)], r: 0.006, m: G, k: 0.003 });
+    for (const sx of [-1, 1]) n.push({ t: 'sph', c: [sx * 0.1, 0.615, 0], r: 0.05, m: B, k: 0.03, n: [0.004, 30] });
+    // the gold crown crest: a band with three points, a bead on each
+    const fz = y => -rad(y) - 0.006;
+    n.push({ t: 'box', c: [-0.045, 0.535, fz(0.535) + 0.004], h: [0.036, 0.011, 0.007], rr: 0.003, m: G, k: 0.003 });
+    for (const [x, h] of [[-0.075, 0.035], [-0.045, 0.045], [-0.015, 0.035]]) {
+      n.push({ t: 'cap', a: [x, 0.54, fz(0.55)], b: [x, 0.54 + h, fz(0.56)], r: 0.011, r2: 0.003, m: G, k: 0.004 });
+      n.push({ t: 'sph', c: [x, 0.545 + h, fz(0.56) - 0.002], r: 0.007, m: MAT.lining, k: 0.002 });
+    }
     // the strap: left shoulder down to the right hip, lying on the dress
     let prev = null;
     for (let i = 0; i <= 6; i++) {
-      const tt = i / 6, y = 0.64 - tt * 0.25, ang = -0.75 + tt * 1.25, r = rad(y) + 0.006;
+      const tt = i / 6, y = 0.64 - tt * 0.27, ang = 0.75 - tt * 1.25, r = rad(y) + 0.006;
       const pt = [Math.sin(ang) * r, y, -Math.cos(ang) * r];
       if (prev) n.push({ t: 'cap', a: prev, b: pt, r: 0.011, m: D, k: 0.004 });
       prev = pt;
     }
     // the key socket on her back
-    n.push({ t: 'tor', c: [0, 0.55, 0.098], R: 0.022, r: 0.008, rot: [0, Math.PI / 2, 0], m: G, k: 0.004 });
-    return SDF.mesh(n, [-0.3, 0.18, -0.3], [0.3, 0.7, 0.3], 60);
+    n.push({ t: 'tor', c: [0, 0.55, 0.098], R: 0.022, r: 0.008, rot: [0, Math.PI / 2, 0], m: MAT.copper, k: 0.004 });
+    return SDF.mesh(n, [-0.32, 0.1, -0.32], [0.32, 0.7, 0.32], 64);
   }
 };
 const SCULPT_ORDER = Object.keys(SCULPTS);

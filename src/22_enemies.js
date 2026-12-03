@@ -582,18 +582,21 @@ const Enemies = {
   },
 
   // ---------------------------------------------------------------------------------------------------
-  // SCYTHE-HOUND SAMUEL (experiment 1104): a long, low caterpillar chassis of furry armoured segments following
-  // the path his head has crawled, each on a pair of thick jointed mechanical legs; one real arm (white glove,
-  // pocket watch) and a big scythe-bladed leg he uses as his other arm. The jester head rides up front on a
-  // ribbed neck above a pleated ruff; a pair of tattered moth wings sewn on behind the shoulders, and a round
-  // sound-sensor grille in his chest. Fields: pos (pos[1] = the floor he stands on), yaw, trail, belly, crouch,
-  // moveAmt, alertAmt, swing, head, headPitch, split, hitFlash, wing (0 folded .. 1 spread), listen, eyeGlow, seed
+  // SCYTHE-HOUND SAMUEL (experiment 1104): a big tan spider-hound. A furry spider body (thorax and a round
+  // striped abdomen that follows the path he has walked) carried on SIX long tan puppet legs - bolted joints,
+  // dirty bandage wraps - each ending in a long curved black scythe blade; the front pair doubles as his arms.
+  // Out of the front rises an upright brown furry torso with a round grey sound-sensor in the chest, a pair of
+  // pink-purple moth wings sewn on behind the shoulders, a white pleated ruff, and on a short neck the dog head:
+  // a white mask face (round hollow eyes, red cheeks, small black nose, a huge black toothy grin), long floppy
+  // ears and a striped party hat with a pom-pom. His pocket watch hangs off the ruff.
+  // Fields: pos (pos[1] = the floor he stands on), yaw, trail, belly, crouch, moveAmt, alertAmt, swing, sweep,
+  // head, headPitch, split, hitFlash, wing (0 folded .. 1 spread), listen, eyeGlow, seed
   drawHound(R, o, t) {
-    const A = this.tmp, B = this.tmp2, X = this.tmp3;
-    const K = CHERUB_K, NSEG = 8, SP = 0.52 * K, Y0 = o.pos[1], fwdX = -Math.sin(o.yaw), fwdZ = -Math.cos(o.yaw), seed = o.seed || 0;
+    const Q = _hd, Y0 = o.pos[1], seed = o.seed || 0, yaw = o.yaw;
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     if (!o.trail) o.trail = [];
     const tr = o.trail;
-    if (!tr.length || Math.hypot(o.pos[0] - tr[0][0], o.pos[2] - tr[0][1]) > 0.12) { tr.unshift([o.pos[0], o.pos[2]]); if (tr.length > 70) tr.pop(); }
+    if (!tr.length || Math.hypot(o.pos[0] - tr[0][0], o.pos[2] - tr[0][1]) > 0.12) { tr.unshift([o.pos[0], o.pos[2]]); if (tr.length > 40) tr.pop(); }
     const along = (d, out) => {
       let px = o.pos[0], pz = o.pos[2], left = d;
       for (let i = 0; i < tr.length; i++) {
@@ -601,158 +604,258 @@ const Enemies = {
         if (l >= left && l > 1e-4) { out[0] = px + (qx - px) * left / l; out[1] = pz + (qz - pz) * left / l; return out; }
         left -= l; px = qx; pz = qz;
       }
-      out[0] = px - fwdX * left; out[1] = pz - fwdZ * left; return out;
+      out[0] = px - fx * left; out[1] = pz - fz * left; return out;
     };
-    const segs = this.segPts || (this.segPts = Array.from({ length: NSEG + 1 }, () => [0, 0]));
-    for (let k = 0; k <= NSEG; k++) along(0.35 * K + k * SP, segs[k]);
-    const belly = !!o.belly, crouch = o.crouch || 0, moving = o.moveAmt != null ? o.moveAmt : 0.3, alert = o.alertAmt || 0;
-    const bodyY = (belly ? 0.5 : 1.45) - crouch * 0.45;
-    const far = V3.dist(o.pos, Player.eyePos) > 30;
-    const BEIGE = [1.0, 0.86, 0.66], BANDS = [MAT.lining, MAT.paint, MAT.furBlue], H = _en.h, F = _en.f, BD = _en.n;
-    const segY = k => Y0 + bodyY + Math.sin(t * 6 - k * 0.8) * 0.05 * moving + (k === 0 ? 0.2 : 0) - k * 0.03;
-    for (let k = 0; k < NSEG; k++) {
-      const p0 = segs[k], p1 = segs[k + 1], sy = Math.atan2(-(p0[0] - p1[0]), -(p0[1] - p1[1])), y = segY(k);
-      const it = Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, p0[0], y, p0[1], sy, k === 0 ? -0.25 : 0, 0, K, K, K) : null;
-      if (it) { it.tint[0] = BEIGE[0] + o.hitFlash * 1.2; it.tint[1] = BEIGE[1]; it.tint[2] = BEIGE[2]; }
-      if (!far) for (const [dz, h] of [[-0.08 * K, 0.26 * K], [0.1 * K, 0.2 * K]]) {
-        V3.set(A, p0[0] - Math.sin(sy) * dz, y + 0.2 * K, p0[1] - Math.cos(sy) * dz);
-        V3.set(B, A[0] + Math.sin(sy) * h * 0.55, A[1] + h, A[2] + Math.cos(sy) * h * 0.55);
-        const sp = R.seg('cone', MAT.steel, A, B, 0.035 * K, false); if (sp) { sp.tint[0] = sp.tint[1] = sp.tint[2] = 1.15; }
-      }
-      V3.set(A, -Math.sin(sy), 0, -Math.cos(sy));
-      V3.set(B, p0[0] + A[0] * 0.17 * K, y + 0.02 * K, p0[1] + A[2] * 0.17 * K);
-      const band = R.push('torus', BANDS[k % 3], false); if (band) { ringMatrix(band.model, B, A, 0.25 * K); band.model[4] *= 0.5; band.model[5] *= 0.5; band.model[6] *= 0.5; }
-      if (k === 0) continue;
-      for (const sx of [-1, 1]) {
-        const rx = Math.cos(sy) * sx, rz = -Math.sin(sy) * sx, ph = t * 8 * moving - k * 0.9 + (sx > 0 ? Math.PI : 0) + seed;
-        const fx = -Math.sin(sy), fz = -Math.cos(sy), step = Math.sin(ph) * 0.35 * moving, lift = Math.max(0, Math.cos(ph)) * 0.22 * moving;
-        V3.set(H, p0[0] + rx * 0.3 * K, y - 0.02, p0[1] + rz * 0.3 * K);
-        const splay = step + (NSEG / 2 - k) * 0.16, reach = 1.9 - crouch * 0.35;
-        V3.set(F, p0[0] + rx * reach + fx * splay, Y0 + lift, p0[1] + rz * reach + fz * splay);
-        V3.set(BD, rx * 0.25, 1, rz * 0.25);
-        this.mechLeg(R, H, F, BD, 1.45, 1.6, 1.45, sy);
-        if (!far) { const fr = R.trs('sphereLow', MAT.furLight, H[0], H[1] + 0.05 * K, H[2], sy, 0, 0, 0.1 * K, 0.08 * K, 0.1 * K, false); if (fr) { fr.tint[0] = BEIGE[0]; fr.tint[1] = BEIGE[1]; fr.tint[2] = BEIGE[2]; } }
-      }
+    const segs = this.segPts || (this.segPts = Array.from({ length: 4 }, () => [0, 0]));
+    for (let k = 0; k < 4; k++) along(0.45 + k * 0.62, segs[k]);
+    const segYaw = k => Math.atan2(-(segs[k][0] - segs[k + 1][0]), -(segs[k][1] - segs[k + 1][1]));
+    const belly = !!o.belly, crouch = o.crouch || 0, moving = o.moveAmt != null ? o.moveAmt : 0.3, alert = clamp(o.alertAmt || 0, 0, 1);
+    const far = V3.dist(o.pos, Player.eyePos) > 30, hf = o.hitFlash || 0;
+    const bodyY = (belly ? 0.55 : 1.2) - crouch * 0.4, by = Y0 + bodyY + Math.sin(t * 7 + seed) * 0.03 * moving;
+    const FUR = [1.08 + hf, 0.84, 0.6], TAN = [1.5 + hf, 1.17, 0.8];
+    const tint = (it, c) => { if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; } return it; };
+    // ---- the spider body: the thorax, then a big round abdomen with dark bands and a smaller tail end ----
+    const T = segs[0], s0 = segYaw(0), s1 = segYaw(1);
+    tint(Sculpt.ready('cherub_seg') ? R.trs('cherub_seg', MAT.furLight, T[0], by, T[1], s0, 0, 0, 1.5, 1.4, 1.5) : null, FUR);
+    const A1 = segs[1], A2 = segs[2];
+    const ay = by + 0.12 + Math.sin(t * 2 + seed) * 0.03;
+    tint(R.trs('sphere', MAT.furLight, A1[0], ay, A1[1], s1, 0.12, 0, 0.62, 0.52, 0.72), FUR);
+    tint(R.trs('sphere', MAT.furLight, A2[0], ay - 0.08, A2[1], segYaw(2), 0.3, 0, 0.44, 0.4, 0.46), FUR);
+    if (!far) for (const k of [-0.25, 0.12, 0.45]) {
+      V3.set(Q.d, -Math.sin(s1), 0.1, -Math.cos(s1)); V3.normalize(Q.d, Q.d);
+      V3.set(Q.a, A1[0] - Q.d[0] * k * 0.7, ay - k * 0.05, A1[1] - Q.d[2] * k * 0.7);
+      const rr = 0.6 * Math.sqrt(Math.max(0.1, 1 - k * k)), band = R.push('torus', MAT.furLight, false);
+      if (band) { ringMatrix(band.model, Q.a, Q.d, rr); band.model[4] *= 0.9; band.model[5] *= 0.9; band.model[6] *= 0.9; band.tint[0] = 0.55; band.tint[1] = 0.38; band.tint[2] = 0.26; }
     }
-    // ---- the moth wings: a big rounded forewing and a smaller hindwing each side, sewn on behind his arms. Dusty
-    //      mauve with dark veins and an owl-eye spot; folded flat back along his body, raised and spread when he hunts
+    // ---- the upright torso, leaning forward as he hunts ----
+    const lean = 0.15 + alert * 0.2 + crouch * 0.3 + (belly ? 0.9 : 0), tall = 1 - crouch * 0.25;
+    const ux = fx * Math.sin(lean), uy = Math.cos(lean), uz = fz * Math.sin(lean);
+    const TB = V3.set(Q.tb, T[0] + fx * 0.15, by + 0.15, T[1] + fz * 0.15);
+    const SH = V3.set(Q.sh, TB[0] + ux * 1.0 * tall, TB[1] + uy * 1.0 * tall, TB[2] + uz * 1.0 * tall);
+    tint(R.trs('sphere', MAT.furLight, TB[0] + ux * 0.38, TB[1] + uy * 0.38, TB[2] + uz * 0.38, yaw, -lean, 0, 0.36, 0.48, 0.32), FUR);
+    const CH = V3.set(Q.ch, TB[0] + ux * 0.78, TB[1] + uy * 0.78, TB[2] + uz * 0.78);
+    tint(R.trs('sphere', MAT.furLight, CH[0], CH[1], CH[2], yaw, -lean, 0, 0.44, 0.4, 0.36), FUR);
+    if (!far) for (let m = 0; m < 10; m++) {
+      // shaggy tufts round the shoulders and down the sides
+      const a = m / 10 * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
+      V3.set(Q.a, CH[0] + rx * ca * 0.4 - fx * sa * 0.3, CH[1] + 0.12 + Math.abs(sa) * 0.05, CH[2] + rz * ca * 0.4 - fz * sa * 0.3);
+      V3.set(Q.b, Q.a[0] + rx * ca * 0.14 - fx * sa * 0.1, Q.a[1] - 0.2, Q.a[2] + rz * ca * 0.14 - fz * sa * 0.1);
+      tint(R.seg('cone', MAT.furLight, Q.a, Q.b, 0.09, false), FUR);
+    }
+    // the chest sensor: a round grey grille in a pale rim, a red pickup lens that pulses when he listens
     {
-      const p = segs[1], q = segs[2], sy = Math.atan2(-(p[0] - q[0]), -(p[1] - q[1])), c = Math.cos(sy), s = Math.sin(sy), y = segY(1) + 0.3 * K;
-      const W = clamp(o.wing || 0, 0, 1), U = _en.u, N = _en.nn, V = _en.nf, root = _en.k, C = _en.c;
-      const toW = (out, lx, ly, lz) => V3.set(out, p[0] + lx * c + lz * s, y + ly, p[1] - lx * s + lz * c);
+      V3.set(Q.d, fx * Math.cos(lean), -Math.sin(lean) * 0.3 + 0.1, fz * Math.cos(lean)); V3.normalize(Q.d, Q.d);
+      V3.set(Q.a, CH[0] + Q.d[0] * 0.3, CH[1] + Q.d[1] * 0.3, CH[2] + Q.d[2] * 0.3);
+      V3.set(Q.b, Q.a[0] + Q.d[0] * 0.06, Q.a[1] + Q.d[1] * 0.06, Q.a[2] + Q.d[2] * 0.06);
+      let it = R.seg('cyl', MAT.grating, Q.a, Q.b, 0.21, false); if (it) { it.tint[0] = it.tint[1] = 1.15; it.tint[2] = 1.2; }
+      it = R.push('torus', MAT.steel, false); if (it) { ringMatrix(it.model, Q.b, Q.d, 0.215); it.tint[0] = it.tint[1] = 2.4; it.tint[2] = 2.5; }
+      it = R.push('torus', MAT.steel, false); if (it) { ringMatrix(it.model, Q.b, Q.d, 0.11); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = it.tint[1] = 2.0; it.tint[2] = 2.1; }
+      const L = o.listen || 0, pulse = 0.4 + L * (0.6 + 0.4 * Math.sin(t * 9));
+      it = R.trs('sphereLow', MAT.screen, Q.b[0], Q.b[1], Q.b[2], 0, 0, 0, 0.055, 0.055, 0.055, false);
+      if (it) { it.tint[0] = 1; it.tint[1] = 0.12; it.tint[2] = 0.08; it.emis[0] = 2.6 * pulse; it.emis[1] = 0.2 * pulse; it.emis[2] = 0.12 * pulse; }
+    }
+    // ---- the moth wings: pink-purple, a big rounded forewing and a smaller hindwing each side, sewn on behind
+    //      his shoulders; folded back along his body, raised and spread when he hunts ----
+    {
+      const c = Math.cos(yaw), s = Math.sin(yaw), W = clamp(o.wing || 0, 0, 1), U = Q.u, N = Q.n, V = Q.v, root = Q.k, C = Q.c;
       const dirW = (out, lx, ly, lz) => V3.set(out, lx * c + lz * s, ly, -lx * s + lz * c);
       for (const sx of [-1, 1]) for (const fore of [true, false]) {
         const flap = Math.sin(t * (2 + W * 9) + sx + seed) * (0.04 + W * 0.12);
-        const e = (fore ? 0.2 : 0.05) + W * (fore ? 0.75 : 0.5) + flap, sw = (fore ? 1.15 : 1.45) - W * (fore ? 0.75 : 0.65);
-        const span = (fore ? 1.05 : 0.75) * K * 0.55, chord = (fore ? 0.55 : 0.45) * K * 0.55;
+        const e = (fore ? 0.35 : 0.1) + W * (fore ? 0.65 : 0.45) + flap, sw = (fore ? 1.1 : 1.4) - W * (fore ? 0.7 : 0.6);
+        const span = fore ? 0.62 : 0.44, chord = fore ? 0.34 : 0.28;
         dirW(U, sx * Math.cos(e) * Math.cos(sw), Math.sin(e), Math.cos(e) * Math.sin(sw));
         dirW(V, 0, 0, 1); const uv = V3.dot(U, V); V3.set(V, V[0] - U[0] * uv, V[1] - U[1] * uv, V[2] - U[2] * uv); V3.normalize(V, V);
         V3.cross(N, U, V); V3.normalize(N, N);
-        toW(root, sx * 0.16 * K, fore ? 0 : -0.04, fore ? 0.02 : 0.28 * K);
+        V3.set(root, SH[0] - fx * 0.22 + rx * sx * 0.14, SH[1] - (fore ? 0.05 : 0.25), SH[2] - fz * 0.22 + rz * sx * 0.14);
         V3.set(C, root[0] + U[0] * span * 0.92, root[1] + U[1] * span * 0.92, root[2] + U[2] * span * 0.92);
-        let it = this.basis(R, 'sphereLow', MAT.clothCream, C, U, N, V, span, 0.018, chord);
-        if (it) { it.tint[0] = 0.92; it.tint[1] = 0.7; it.tint[2] = 0.74; }
-        // a darker scalloped margin round the outer edge
-        V3.set(_en.a, C[0] + U[0] * span * 0.12, C[1] + U[1] * span * 0.12, C[2] + U[2] * span * 0.12);
-        it = this.basis(R, 'sphereLow', MAT.clothCream, _en.a, U, N, V, span * 0.9, 0.014, chord * 1.06);
-        if (it) { it.tint[0] = 0.42; it.tint[1] = 0.3; it.tint[2] = 0.34; }
-        it = this.basis(R, 'sphereLow', MAT.clothCream, C, U, N, V, span * 0.86, 0.022, chord * 0.84);
-        if (it) { it.tint[0] = 0.92; it.tint[1] = 0.7; it.tint[2] = 0.74; }
+        let it = this.basis(R, 'sphereLow', MAT.clothCream, C, U, N, V, span, 0.02, chord);
+        if (it) { it.tint[0] = 0.98; it.tint[1] = 0.6; it.tint[2] = 0.92; }
+        V3.set(Q.a, C[0] + U[0] * span * 0.1, C[1] + U[1] * span * 0.1, C[2] + U[2] * span * 0.1);
+        it = this.basis(R, 'sphereLow', MAT.clothCream, Q.a, U, N, V, span * 0.92, 0.016, chord * 1.07);
+        if (it) { it.tint[0] = 0.48; it.tint[1] = 0.26; it.tint[2] = 0.5; }
+        it = this.basis(R, 'sphereLow', MAT.clothCream, C, U, N, V, span * 0.8, 0.024, chord * 0.78);
+        if (it) { it.tint[0] = 1.05; it.tint[1] = 0.72; it.tint[2] = 1.0; }
         if (far) continue;
-        // veins fanning out from the root
         for (const [a, b] of [[0.95, 0.0], [0.8, 0.55], [0.75, -0.55], [0.55, 0.85]]) {
-          V3.set(_en.b, root[0] + (U[0] * a * 1.75 * span + V[0] * b * chord) , root[1] + (U[1] * a * 1.75 * span + V[1] * b * chord), root[2] + (U[2] * a * 1.75 * span + V[2] * b * chord));
-          const vn = R.seg('cylLow', MAT.rubber, root, _en.b, 0.008, false); if (vn) { vn.tint[0] = 1.6; vn.tint[1] = 1.1; vn.tint[2] = 1.1; }
+          V3.set(Q.b, root[0] + U[0] * a * 1.75 * span + V[0] * b * chord, root[1] + U[1] * a * 1.75 * span + V[1] * b * chord, root[2] + U[2] * a * 1.75 * span + V[2] * b * chord);
+          const vn = R.seg('cylLow', MAT.rubber, root, Q.b, 0.007, false); if (vn) { vn.tint[0] = 3.2; vn.tint[1] = 1.6; vn.tint[2] = 3.0; }
         }
-        // the owl-eye spot on each forewing (a dark ring, an ochre iris, a black pupil), right through both faces
         if (fore) {
-          V3.set(_en.b, C[0] + U[0] * span * 0.2 + V[0] * chord * 0.05, C[1] + U[1] * span * 0.2 + V[1] * chord * 0.05, C[2] + U[2] * span * 0.2 + V[2] * chord * 0.05);
-          it = this.basis(R, 'sphereLow', MAT.rubber, _en.b, U, N, V, 0.2, 0.028, 0.2);
-          it = this.basis(R, 'sphereLow', MAT.paint, _en.b, U, N, V, 0.13, 0.034, 0.13); if (it) { it.tint[0] = 1.3; it.tint[1] = 0.85; it.tint[2] = 0.35; }
-          it = this.basis(R, 'sphereLow', MAT.rubber, _en.b, U, N, V, 0.06, 0.04, 0.07);
+          V3.set(Q.b, C[0] + U[0] * span * 0.22, C[1] + U[1] * span * 0.22, C[2] + U[2] * span * 0.22);
+          this.basis(R, 'sphereLow', MAT.rubber, Q.b, U, N, V, 0.12, 0.03, 0.12);
+          it = this.basis(R, 'sphereLow', MAT.paint, Q.b, U, N, V, 0.08, 0.036, 0.08); if (it) { it.tint[0] = 1.3; it.tint[1] = 0.85; it.tint[2] = 0.4; }
+          this.basis(R, 'sphereLow', MAT.rubber, Q.b, U, N, V, 0.035, 0.042, 0.04);
         }
-        // a steel hinge where it is bolted on
-        R.trs('sphereLow', MAT.steel, root[0], root[1], root[2], 0, 0, 0, 0.07, 0.07, 0.07, false);
+        R.trs('sphereLow', MAT.steel, root[0], root[1], root[2], 0, 0, 0, 0.06, 0.06, 0.06, false);
       }
     }
-    // ---- his arms, on the front segment ----
-    if (!belly) {
-      const p0 = segs[0], sy = Math.atan2(-(p0[0] - segs[1][0]), -(p0[1] - segs[1][1]));
-      const rx = Math.cos(sy), rz = -Math.sin(sy), fx = -Math.sin(sy), fz = -Math.cos(sy), bob = Math.sin(t * 1.6 + seed) * 0.04, by = Y0 + bodyY;
-      // LEFT: the scythe - one of his legs grown long, a big jointed limb ending in a curved blade
-      V3.set(H, p0[0] - rx * 0.3 * K, by + 0.4 * K, p0[1] - rz * 0.3 * K);
-      const sw = o.swing || 0;
-      if (sw > 0) {
-        const up = 1 - sw;
-        V3.set(F, p0[0] - rx * (0.9 - sw * 0.5) + fx * (1.7 + sw * 1.4), by + 2.6 * up + (sw > 0.85 ? -bodyY : -bodyY * sw), p0[1] - rz * (0.9 - sw * 0.5) + fz * (1.7 + sw * 1.4));
-      } else if (o.sweep > 0) {
-        // the low sweep: the blade swung flat round him at knee height
-        const a = o.sweep * Math.PI * 2;
-        V3.set(F, p0[0] + Math.sin(sy + a) * -2.6, Y0 + 0.5, p0[1] + Math.cos(sy + a) * -2.6);
-      } else if (alert) V3.set(F, p0[0] - rx * 0.9 + fx * 1.7, by + 2.6 * Math.min(1, alert), p0[1] - rz * 0.9 + fz * 1.7);
-      else V3.set(F, p0[0] - rx * 1.3 + fx * 1.8, Y0, p0[1] - rz * 1.3 + fz * 1.8);
-      V3.set(BD, -rx * 0.6 - fx * 0.3, 1, -rz * 0.6 - fz * 0.3);
-      this.mechLeg(R, H, F, BD, 1.6, 2.0, 1.9, sy);
-      // the scythe blade itself, curving off the end of the limb
-      V3.sub(_en.d, F, _en.k); V3.normalize(_en.d, _en.d);
-      V3.set(_en.a, F[0] - _en.d[0] * 0.15, F[1] - _en.d[1] * 0.15, F[2] - _en.d[2] * 0.15);
-      let prev = V3.copy(_en.g, _en.a);
-      for (let i = 1; i <= 5; i++) {
-        const tt = i / 5, ang = tt * 1.5;
-        V3.set(_en.b, _en.a[0] + (fx * Math.sin(ang) - _en.d[0] * (1 - Math.cos(ang))) * 0.55 * K * 0.6 + _en.d[0] * tt * 0.3, _en.a[1] + (0.12 * Math.sin(ang * 2)) - _en.d[1] * 0.1 * tt, _en.a[2] + (fz * Math.sin(ang) - _en.d[2] * (1 - Math.cos(ang))) * 0.55 * K * 0.6 + _en.d[2] * tt * 0.3);
-        const bl = R.segBox(MAT.steel, prev, _en.b, 0.075 * (1 - tt * 0.8), false); if (bl) { bl.tint[0] = bl.tint[1] = 1.35; bl.tint[2] = 1.4; }
-        V3.copy(_en.g, _en.b); prev = _en.g;
+    // ---- six legs: the front pair from the shoulders (his scythe arms), the middle pair off the thorax, the
+    //      back pair off the abdomen. A tripod gait: front-left, middle-right and back-left step together ----
+    const gait = t * 7 * Math.max(0.15, moving) + seed;
+    for (let pair = 0; pair < 3; pair++) for (const sx of [-1, 1]) {
+      const syL = pair === 2 ? s1 : yaw, lfx = -Math.sin(syL), lfz = -Math.cos(syL), lrx = Math.cos(syL), lrz = -Math.sin(syL);
+      const ph = gait + ((pair + (sx > 0 ? 1 : 0)) % 2) * Math.PI;
+      const step = Math.sin(ph) * 0.4 * moving, lift = Math.max(0, Math.cos(ph)) * 0.3 * moving;
+      const Hp = Q.h, F = Q.f, out = Q.o;
+      V3.set(out, lrx * sx, 0, lrz * sx);
+      let raised = false;
+      if (pair === 0) {
+        V3.set(Hp, SH[0] - ux * 0.22 + rx * sx * 0.34, SH[1] - uy * 0.22, SH[2] - uz * 0.22 + rz * sx * 0.34);
+        const sw = o.swing || 0;
+        if (sx < 0 && sw > 0) {
+          // the scythe slam: raised high over his head, then brought down in front of him
+          const up = 1 - sw; raised = sw < 0.85;
+          V3.set(F, Hp[0] + fx * (0.6 + sw * 1.6) + out[0] * 0.3, Y0 + (2.9 * up + 0.05 * sw), Hp[2] + fz * (0.6 + sw * 1.6) + out[2] * 0.3);
+        } else if (sx < 0 && o.sweep > 0) {
+          // the low sweep: the blade swung flat round him at knee height
+          const a = o.sweep * Math.PI * 2; raised = true;
+          V3.set(F, T[0] + Math.sin(yaw + a) * -2.4, Y0 + 0.55, T[1] + Math.cos(yaw + a) * -2.4);
+        } else if (alert > 0.3) {
+          // mantis guard: both front blades held up in front of the chest
+          raised = true;
+          const g = Math.sin(t * 2.2 + sx) * 0.05;
+          V3.set(F, Hp[0] + fx * 0.85 + out[0] * 0.25, Hp[1] + 0.35 + g + (sx > 0 ? 0.1 : 0), Hp[2] + fz * 0.85 + out[2] * 0.25);
+        } else V3.set(F, T[0] + fx * (1.55 + step) + out[0] * 1.15, Y0 + lift, T[1] + fz * (1.55 + step) + out[2] * 1.15);
+      } else {
+        const P = pair === 1 ? T : A1, hy = pair === 1 ? by + 0.02 : ay - 0.05;
+        V3.set(Hp, P[0] + out[0] * (pair === 1 ? 0.34 : 0.42), hy, P[1] + out[2] * (pair === 1 ? 0.34 : 0.42));
+        const reach = 1.85 - crouch * 0.3, fwd = (pair === 1 ? 0.35 : -0.55) + step;
+        V3.set(F, P[0] + out[0] * reach + lfx * fwd, Y0 + lift, P[1] + out[2] * reach + lfz * fwd);
       }
-      // RIGHT: his one real arm in a white cartoon glove, the pocket watch swinging on its chain
-      V3.set(A, p0[0] + rx * 0.3 * K, by + 0.4 * K, p0[1] + rz * 0.3 * K);
-      V3.set(B, p0[0] + rx * 1.15 + fx * 0.25, by + 0.95 + alert * 0.45 + bob, p0[1] + rz * 1.15 + fz * 0.25);
-      V3.set(X, p0[0] + rx * 0.8 + fx * (1.0 + alert * 0.3), by + 1.55 + alert * 0.8 + bob, p0[1] + rz * 0.8 + fz * (1.0 + alert * 0.3));
-      for (const [P0, P1, r] of [[A, B, 0.11], [B, X, 0.095]]) { const ar = R.seg('cyl', MAT.furLight, P0, P1, r, false); if (ar) { ar.tint[0] = BEIGE[0]; ar.tint[1] = BEIGE[1]; ar.tint[2] = BEIGE[2]; } }
-      for (const [P, r] of [[A, 0.15], [B, 0.15]]) this.jointDisc(R, P, sy, r);
-      const cf = R.trs('sphereLow', MAT.furLight, B[0], B[1], B[2], sy, 0, 0, 0.16, 0.14, 0.16, false); if (cf) { cf.tint[0] = BEIGE[0]; cf.tint[1] = BEIGE[1]; cf.tint[2] = BEIGE[2]; }
-      M4.compose(this.m, X[0], X[1], X[2], sy, -0.35 - alert * 0.2, 0, 1.7, 1.7, 1.7);
-      const gl = Sculpt.ready('cherub_glove') ? R.push('cherub_glove', MAT.porcelain) : null;
-      if (gl) { gl.model.set(this.m); gl.tint[0] = 1.12; gl.tint[1] = 1.1; gl.tint[2] = 1.06; }
-      if (!far) { V3.set(_en.l, -0.01, -0.13, -0.22); M4.transformPoint(_en.g, this.m, _en.l); this.pocketWatch(R, _en.g, sy, t * (2.2 + alert * 2.5) + seed, 0.42 + alert * 0.25, t, 1.5); }
-      // ---- the chest sensor: a round brass-rimmed grille with a red pickup lens that pulses when he listens ----
-      const cy = segY(0) - 0.02, cxp = p0[0] + fx * 0.44 * K, czp = p0[1] + fz * 0.44 * K;
-      V3.set(_en.d, fx, 0.25, fz); V3.normalize(_en.d, _en.d);
-      V3.set(_en.a, cxp, cy, czp); V3.set(_en.b, cxp + _en.d[0] * 0.05, cy + _en.d[1] * 0.05, czp + _en.d[2] * 0.05);
-      let it = R.seg('cyl', MAT.grating, _en.a, _en.b, 0.26, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.7; }
-      it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, _en.d, 0.27); it.tint[0] = 1.5; it.tint[1] = 1.15; it.tint[2] = 0.45; }
-      it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.b, _en.d, 0.14); it.model[4] *= 0.6; it.model[5] *= 0.6; it.model[6] *= 0.6; it.tint[0] = 1.3; it.tint[1] = 1.0; it.tint[2] = 0.4; }
-      const L = o.listen || 0, pulse = 0.4 + L * (0.6 + 0.4 * Math.sin(t * 9));
-      it = R.trs('sphereLow', MAT.screen, _en.b[0] + _en.d[0] * 0.02, _en.b[1] + _en.d[1] * 0.02, _en.b[2] + _en.d[2] * 0.02, 0, 0, 0, 0.065, 0.065, 0.065, false);
-      if (it) { it.tint[0] = 1; it.tint[1] = 0.12; it.tint[2] = 0.08; it.emis[0] = 2.6 * pulse; it.emis[1] = 0.2 * pulse; it.emis[2] = 0.12 * pulse; }
+      this.houndLeg(R, Hp, F, out, raised, pair === 0 ? 1.2 : 1.25, pair === 0 ? 1.15 : 1.35, far, TAN, fx, fz);
     }
-    // ---- the ribbed neck rising from the first segment, with a shaggy mane round its base ----
-    const hy = o.yaw + (o.head || 0), hp = o.headPitch != null ? o.headPitch : belly ? -0.3 : 0;
-    const headY = Y0 + (belly ? 1.0 : 2.85) - crouch * 0.6;
-    V3.set(A, segs[0][0], Y0 + bodyY + 0.3 * K, segs[0][1]);
-    V3.set(B, o.pos[0] + fwdX * 0.2, headY - 0.4, o.pos[2] + fwdZ * 0.2);
-    let it = R.seg('cyl', MAT.steel, A, B, 0.1, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; }
-    if (!far) {
-      for (let r = 0; r < 6; r++) { V3.lerp(X, A, B, 0.1 + r * 0.16); V3.sub(_en.c, B, A); V3.normalize(_en.c, _en.c); const rg = R.push('torus', MAT.steel, false); if (rg) { ringMatrix(rg.model, X, _en.c, 0.125); rg.model[4] *= 0.5; rg.model[5] *= 0.5; rg.model[6] *= 0.5; } }
-      for (let m = 0; m < 8; m++) { const a = m / 8 * Math.PI * 2; const fu = R.trs('sphereLow', MAT.furLight, A[0] + Math.cos(a) * 0.26, A[1] + 0.08, A[2] + Math.sin(a) * 0.26, a, 0.6, 0, 0.16, 0.2, 0.11, false); if (fu) { fu.tint[0] = BEIGE[0]; fu.tint[1] = BEIGE[1]; fu.tint[2] = BEIGE[2]; } }
-    }
-    // ---- the head: the vintage poster face, its pleated ruff beneath and its jester cap on top ----
-    V3.set(A, o.pos[0] + fwdX * 0.22, headY, o.pos[2] + fwdZ * 0.22);
-    const HS = 2.7;
-    M4.compose(this.m, A[0], A[1], A[2], hy, hp, Math.sin(t * 1.3 + seed) * 0.08, HS, HS, HS);
-    it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
-    if (it) { it.model.set(this.m); const hf = o.hitFlash || 0; it.tint[0] = 1.08 + hf * 1.2; it.tint[1] = 1.0 - hf * 0.4; it.tint[2] = 0.9 - hf * 0.4; }
-    const Lh = (x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(_en.o, this.m, _en.l); };
-    if (Sculpt.ready('cherub_ruff')) { const rp = Lh(0, -0.21, 0.01); const rf = R.push('cherub_ruff', MAT.porcelain); if (rf) M4.compose(rf.model, rp[0], rp[1], rp[2], hy, hp, 0, HS, HS, HS); }
-    if ((o.split || 0) > 0.05) { V3.copy(_en.a, Lh(0, 0.19, -0.08)); V3.copy(_en.b, Lh(0, -0.06, -0.205)); R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.006 + o.split * 0.01, false); }
+    // ---- the white pleated ruff, the neck, and the head ----
+    const hy = yaw + (o.head || 0), hp = (o.headPitch != null ? o.headPitch : 0) + (belly ? -0.3 : 0);
+    const HS = 2.6;
+    V3.set(Q.a, SH[0] + ux * 0.08, SH[1] + uy * 0.08, SH[2] + uz * 0.08);
+    V3.set(Q.b, SH[0] + ux * 0.42 + fx * 0.08, SH[1] + uy * 0.42, SH[2] + uz * 0.42 + fz * 0.08);
+    tint(R.seg('cyl', MAT.furLight, Q.a, Q.b, 0.13, false), FUR);
+    if (Sculpt.ready('cherub_ruff')) { const rf = R.push('cherub_ruff', MAT.porcelain); if (rf) M4.compose(rf.model, Q.a[0], Q.a[1] + 0.06, Q.a[2], hy, -lean * 0.5, 0, 2.2, 2.2, 2.2); }
+    V3.set(Q.hd, Q.b[0] + fx * 0.06, Q.b[1] + 0.32, Q.b[2] + fz * 0.06);
+    M4.compose(this.m, Q.hd[0], Q.hd[1], Q.hd[2], hy, hp, Math.sin(t * 1.3 + seed) * 0.08, HS, HS, HS);
+    let it = Sculpt.ready('cherub_head') ? R.push('cherub_head', MAT.porcelain) : null;
+    if (it) { it.model.set(this.m); it.tint[0] = 1.14 + hf * 1.2; it.tint[1] = 1.1 - hf * 0.4; it.tint[2] = 1.04 - hf * 0.4; }
+    const Lh = (out, x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(out, this.m, _en.l); };
+    if ((o.split || 0) > 0.05) { Lh(Q.a, 0, 0.19, -0.08); Lh(Q.b, 0, -0.06, -0.2); R.seg('cylLow', MAT.rubber, Q.a, Q.b, 0.006 + o.split * 0.01, false); }
     // his eyes catch red when he is hunting
     const eg = o.eyeGlow || 0;
     if (eg > 0.5) for (const sx of [-1, 1]) {
-      const e = Lh(sx * 0.07, 0.058, -0.185);
-      const q = R.trs('sphereLow', MAT.screen, e[0], e[1], e[2], 0, 0, 0, 0.028, 0.028, 0.028, false);
+      Lh(Q.a, sx * 0.07, 0.05, -0.16);
+      const q = R.trs('sphereLow', MAT.screen, Q.a[0], Q.a[1], Q.a[2], 0, 0, 0, 0.03, 0.03, 0.03, false);
       if (q) { q.tint[0] = 1; q.tint[1] = 0.1; q.tint[2] = 0.06; q.emis[0] = 1.6 * (eg - 0.4); q.emis[1] = 0.1 * eg; q.emis[2] = 0.06 * eg; }
     }
-    if (o.eye) V3.copy(o.eye, Lh(0, 0.058, -0.2));
-    if (Sculpt.ready('cherub_hat')) { const hp2 = Lh(0, 0.15, 0.02); it = R.push('cherub_hat', MAT.furLight); if (it) M4.compose(it.model, hp2[0], hp2[1], hp2[2], hy, hp, Math.sin(t * 3 + seed) * 0.06, HS, HS, HS); }
+    if (o.eye) Lh(o.eye, 0, 0.05, -0.19);
+    // long floppy dog ears, hanging from the top of the head and swinging as he moves
+    {
+      const U = Q.u, N = Q.n, V = Q.v;
+      for (const sx of [-1, 1]) {
+        const sway = Math.sin(t * 2.1 + seed + sx) * 0.12 + Math.sin(gait) * 0.12 * moving + alert * 0.25;
+        Lh(Q.a, sx * 0.17, 0.12, 0.01);
+        Lh(Q.b, sx * (0.26 + sway * 0.3), -0.1, 0.0 + sway * 0.1);
+        Lh(Q.c, sx * (0.28 + sway * 0.5), -0.33, 0.0 + sway * 0.18);
+        const hrx = Math.cos(hy) * sx, hrz = -Math.sin(hy) * sx;
+        for (const [P0, P1, w0] of [[Q.a, Q.b, 0.15], [Q.b, Q.c, 0.13]]) {
+          V3.sub(U, P1, P0); const len = V3.len(U); V3.scale(U, U, 1 / (len || 1));
+          V3.set(V, hrx * 0.8 + Math.sin(hy) * -0.3, 0, hrz * 0.8 + Math.cos(hy) * -0.3); const uv = V3.dot(U, V); V3.set(V, V[0] - U[0] * uv, V[1] - U[1] * uv, V[2] - U[2] * uv); V3.normalize(V, V);
+          V3.cross(N, U, V); V3.normalize(N, N);
+          V3.lerp(Q.k, P0, P1, 0.5);
+          tint(this.basis(R, 'sphereLow', MAT.furLight, Q.k, U, N, V, len * 0.62, 0.04, w0), [0.78 + hf, 0.55, 0.36]);
+        }
+      }
+    }
+    // the party hat: a red cone with white stripes and a red pom-pom, tipped to one side
+    {
+      Lh(Q.a, 0.03, 0.15, 0.03); Lh(Q.b, 0.1, 0.5, 0.06);
+      tint(R.seg('cone', MAT.lining, Q.a, Q.b, 0.33, false), [2.1, 0.55, 0.5]);
+      V3.sub(Q.d, Q.b, Q.a); V3.normalize(Q.d, Q.d);
+      if (!far) for (let i = 0; i < 3; i++) {
+        const f = 0.2 + i * 0.25; V3.lerp(Q.c, Q.a, Q.b, f);
+        const st = R.push('torus', MAT.plastic, false);
+        if (st) { ringMatrix(st.model, Q.c, Q.d, 0.33 * (1 - f) * 0.9); st.model[4] *= 1.3; st.model[5] *= 1.3; st.model[6] *= 1.3; st.tint[0] = st.tint[1] = 0.95; st.tint[2] = 0.9; }
+      }
+      for (let k = 0; k < (far ? 1 : 6); k++) {
+        const a = k * 1.9, r = k ? 0.05 : 0;
+        const pp = R.trs('sphereLow', MAT.lining, Q.b[0] + Math.cos(a) * r, Q.b[1] + 0.06 + (k % 2) * 0.03, Q.b[2] + Math.sin(a) * r, 0, 0, 0, 0.085, 0.085, 0.085, false);
+        tint(pp, [2.2, 0.5, 0.45]);
+      }
+    }
+    // his pocket watch hanging off the front of the ruff on its chain
+    if (!far) { Lh(Q.a, 0.06, -0.24, -0.12); this.pocketWatch(R, Q.a, hy, t * (2.2 + alert * 2.5) + seed, 0.3 + alert * 0.25, t, 1.3); }
+  },
+  // one of Samuel's legs from the hip H: a tan wooden thigh and shin with bolted joints and dirty bandage
+  // wraps, ending in a long curved black scythe blade. On the ground F is the blade's point on the floor; when
+  // 'raised' F is the ankle and the blade hangs down and forward from it. 'out' points away from his body
+  houndLeg(R, H, F, out, raised, L1, L2, far, TAN, fx, fz) {
+    const Q = _hd, Ak = Q.ak, Kn = Q.kn, B = Q.bend, BL = 0.7;
+    if (raised) V3.copy(Ak, F);
+    else {
+      V3.set(Q.a, H[0] - F[0], 0, H[2] - F[2]); V3.normalize(Q.a, Q.a);
+      V3.set(Ak, F[0] + Q.a[0] * 0.22, F[1] + BL * 0.85, F[2] + Q.a[2] * 0.22);
+    }
+    V3.set(B, out[0] * 0.4, 1, out[2] * 0.4);
+    this.ik(H, Ak, L1, L2, B, Kn);
+    // the ankle is pulled in to where the IK could reach
+    V3.sub(Q.a, Ak, Kn); const dl = V3.len(Q.a); if (dl > L2) { V3.scale(Q.a, Q.a, L2 / dl); V3.add(Ak, Kn, Q.a); }
+    let it = R.seg('cyl', MAT.wood, H, Kn, 0.075, false); if (it) { it.tint[0] = TAN[0]; it.tint[1] = TAN[1]; it.tint[2] = TAN[2]; }
+    it = R.seg('cyl', MAT.wood, Kn, Ak, 0.058, false); if (it) { it.tint[0] = TAN[0]; it.tint[1] = TAN[1]; it.tint[2] = TAN[2]; }
+    // bolted puppet joints: a steel disc on the hinge axis with a dark bolt head each side
+    V3.sub(Q.a, Kn, H); V3.sub(Q.b, Ak, Kn); V3.cross(Q.ax, Q.a, Q.b);
+    if (V3.len(Q.ax) < 1e-4) V3.set(Q.ax, fx, 0, fz); V3.normalize(Q.ax, Q.ax);
+    for (const [P, r] of [[H, 0.1], [Kn, 0.11], [Ak, 0.085]]) {
+      V3.set(Q.c, P[0] - Q.ax[0] * 0.07, P[1] - Q.ax[1] * 0.07, P[2] - Q.ax[2] * 0.07);
+      V3.set(Q.d, P[0] + Q.ax[0] * 0.07, P[1] + Q.ax[1] * 0.07, P[2] + Q.ax[2] * 0.07);
+      it = R.seg('cyl', MAT.steel, Q.c, Q.d, r, false); if (it) { it.tint[0] = it.tint[1] = 1.5; it.tint[2] = 1.55; }
+      if (far) continue;
+      V3.set(Q.c, P[0] - Q.ax[0] * 0.09, P[1] - Q.ax[1] * 0.09, P[2] - Q.ax[2] * 0.09);
+      V3.set(Q.d, P[0] + Q.ax[0] * 0.09, P[1] + Q.ax[1] * 0.09, P[2] + Q.ax[2] * 0.09);
+      R.seg('cylLow', MAT.rubber, Q.c, Q.d, r * 0.35, false);
+    }
+    // dirty bandage wraps round the knee and the ankle
+    if (!far) {
+      V3.normalize(Q.a, Q.a); V3.normalize(Q.b, Q.b);
+      const wrap = (A0, A1, dir, f0, n, r) => {
+        for (let i = 0; i < n; i++) {
+          V3.lerp(Q.c, A0, A1, f0 + i * 0.045);
+          const w = R.push('torus', MAT.clothCream, false);
+          if (w) { ringMatrix(w.model, Q.c, dir, r * (1.05 + (i % 2) * 0.08)); w.model[4] *= 1.5; w.model[5] *= 1.5; w.model[6] *= 1.5; w.tint[0] = 1.0; w.tint[1] = 0.93; w.tint[2] = 0.8 - i * 0.04; }
+        }
+      };
+      wrap(H, Kn, Q.a, 0.74, 4, 0.075);
+      wrap(Kn, Ak, Q.b, 0.08, 3, 0.058);
+      wrap(Kn, Ak, Q.b, 0.8, 2, 0.058);
+    }
+    // the scythe blade: a long flat black curve from the ankle to the point, bellied outward, with a bright edge
+    const TIP = Q.tip;
+    if (raised) {
+      V3.set(TIP, Ak[0] + fx * 0.35 + out[0] * 0.05, Ak[1] - BL * 0.9, Ak[2] + fz * 0.35 + out[2] * 0.05);
+    } else V3.copy(TIP, F);
+    V3.sub(Q.d, TIP, Ak); const bl = V3.len(Q.d); V3.scale(Q.d, Q.d, 1 / (bl || 1));
+    // bulge direction: outward from his body, square to the blade
+    const bo = V3.dot(out, Q.d); V3.set(Q.e, out[0] - Q.d[0] * bo, out[1] - Q.d[1] * bo, out[2] - Q.d[2] * bo);
+    if (V3.len(Q.e) < 1e-3) V3.set(Q.e, fx, 0, fz); V3.normalize(Q.e, Q.e);
+    V3.cross(Q.n, Q.d, Q.e); V3.normalize(Q.n, Q.n);
+    V3.copy(Q.p, Ak);
+    const NB = far ? 3 : 6;
+    for (let i = 1; i <= NB; i++) {
+      const s = i / NB, bulge = Math.sin(s * Math.PI) * 0.26 * bl * (1 - s * 0.35);
+      V3.set(Q.q, Ak[0] + Q.d[0] * bl * s + Q.e[0] * bulge, Ak[1] + Q.d[1] * bl * s + Q.e[1] * bulge, Ak[2] + Q.d[2] * bl * s + Q.e[2] * bulge);
+      V3.sub(Q.u, Q.q, Q.p); const sl = V3.len(Q.u); V3.scale(Q.u, Q.u, 1 / (sl || 1));
+      V3.cross(Q.v, Q.n, Q.u); V3.normalize(Q.v, Q.v);
+      const wd = 0.1 * (1 - s * 0.82);
+      V3.lerp(Q.c, Q.p, Q.q, 0.5);
+      // offset so the outer (convex) edge stays on the curve and the blade's width sits inside it
+      const sgn = V3.dot(Q.v, Q.e) > 0 ? -1 : 1;
+      V3.set(Q.c, Q.c[0] + Q.v[0] * wd * 0.4 * sgn, Q.c[1] + Q.v[1] * wd * 0.4 * sgn, Q.c[2] + Q.v[2] * wd * 0.4 * sgn);
+      let b = this.basis(R, 'box', MAT.steel, Q.c, Q.u, Q.n, Q.v, sl * 1.06, 0.022, wd);
+      if (b) { b.tint[0] = 0.32; b.tint[1] = 0.3; b.tint[2] = 0.34; }
+      if (!far) {
+        // the honed edge
+        V3.set(Q.c, Q.c[0] - Q.v[0] * wd * 0.5 * sgn, Q.c[1] - Q.v[1] * wd * 0.5 * sgn, Q.c[2] - Q.v[2] * wd * 0.5 * sgn);
+        b = this.basis(R, 'box', MAT.steel, Q.c, Q.u, Q.n, Q.v, sl * 1.04, 0.012, 0.014);
+        if (b) { b.tint[0] = b.tint[1] = 2.2; b.tint[2] = 2.3; }
+      }
+      V3.copy(Q.p, Q.q);
+    }
   },
 
   // ---------------------------------------------------------------------------------------------------
@@ -771,26 +874,39 @@ const Enemies = {
     // body and head
     let it = Sculpt.ready('cherub_doll_body') ? R.push('cherub_doll_body', MAT.furBlue) : null;
     if (it) { it.model.set(bm); const hf = c.hitFlash || 0; it.tint[0] = 1 + hf * 2; it.tint[1] = 1; it.tint[2] = 1; }
-    M4.compose(lm, 0, 0.81, 0, c.headYaw || 0, c.headPitch || 0, c.headRoll || 0, 1, 1, 1); M4.multiply(hm, bm, lm);
+    // a big chibi head: the tan cloth face, then the bonnet and curls over it
+    const HSc = 1.22, hf = c.hitFlash || 0;
+    M4.compose(lm, 0, 0.835, 0, c.headYaw || 0, c.headPitch || 0, c.headRoll || 0, HSc, HSc, HSc); M4.multiply(hm, bm, lm);
     const Lh = (out, x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(out, hm, _en.l); };
+    it = Sculpt.ready('cherub_doll_face') ? R.push('cherub_doll_face', MAT.clothCream) : null;
+    if (it) { it.model.set(hm); it.tint[0] = 0.74 + hf * 2; it.tint[1] = 0.5; it.tint[2] = 0.32; }
     it = Sculpt.ready('cherub_doll_head') ? R.push('cherub_doll_head', MAT.porcelain) : null;
-    if (it) { it.model.set(hm); const hf = c.hitFlash || 0; it.tint[0] = 1.05 + hf * 2; it.tint[1] = 1.0; it.tint[2] = 0.95; }
+    if (it) { it.model.set(hm); it.tint[0] = 1.05 + hf * 2; it.tint[1] = 1.0; it.tint[2] = 0.95; }
     // her neck
     Lb(_en.a, 0, 0.6, 0); Lh(_en.b, 0, -0.1, 0.0);
-    it = R.seg('cylLow', MAT.clothCream, _en.a, _en.b, 0.035 * S, false);
-    // the red flower on the bonnet: five petals round a yellow heart
-    Ld(_en.n, 0, 0, -1); Lh(_en.c, -0.135, 0.085, -0.095);
-    for (let k = 0; k < 5; k++) {
-      const a = k / 5 * Math.PI * 2 + 0.3; Lh(_en.d, -0.135 + Math.cos(a) * 0.028, 0.085 + Math.sin(a) * 0.028, -0.1);
-      const p = R.trs('sphereLow', MAT.lining, _en.d[0], _en.d[1], _en.d[2], 0, 0, 0, 0.022 * S, 0.022 * S, 0.022 * S, false);
-      if (p) { p.tint[0] = 2.3; p.tint[1] = 0.5; p.tint[2] = 0.45; }
+    it = R.seg('cylLow', MAT.clothCream, _en.a, _en.b, 0.035 * S, false); if (it) { it.tint[0] = 0.74; it.tint[1] = 0.5; it.tint[2] = 0.32; }
+    // the big red flower on the top-front of her bonnet: six petals round a yellow heart, and two leaves
+    {
+      const cx = -0.075, cy = 0.198, cz = -0.13, e2y = 0.62, e2z = 0.78, PS = S * HSc;
+      for (let k = 0; k < 6; k++) {
+        const a = k / 6 * Math.PI * 2 + 0.3, ca = Math.cos(a) * 0.04, sa = Math.sin(a) * 0.04;
+        Lh(_en.d, cx + ca, cy + sa * e2y, cz + sa * e2z);
+        const p = R.trs('sphereLow', MAT.lining, _en.d[0], _en.d[1], _en.d[2], c.yaw + a, 0, 0, 0.034 * PS, 0.026 * PS, 0.034 * PS, false);
+        if (p) { p.tint[0] = 2.4; p.tint[1] = 0.45; p.tint[2] = 0.42; }
+      }
+      Lh(_en.c, cx, cy + 0.01, cz - 0.006);
+      it = R.trs('sphereLow', MAT.paint, _en.c[0], _en.c[1], _en.c[2], 0, 0, 0, 0.02 * PS, 0.02 * PS, 0.02 * PS, false); if (it) { it.tint[0] = 1.7; it.tint[1] = 1.4; it.tint[2] = 0.4; }
+      for (const sg of [-1, 1]) {
+        Lh(_en.d, cx + sg * 0.065, cy - 0.022, cz + 0.02);
+        const lf = R.trs('sphereLow', MAT.clothGreen, _en.d[0], _en.d[1], _en.d[2], c.yaw + sg * 0.4, 0, sg * 0.5, 0.034 * PS, 0.01 * PS, 0.018 * PS, false);
+        if (lf) { lf.tint[0] = 0.8; lf.tint[1] = 1.2; lf.tint[2] = 0.7; }
+      }
     }
-    it = R.trs('sphereLow', MAT.paint, _en.c[0], _en.c[1], _en.c[2], 0, 0, 0, 0.014 * S, 0.014 * S, 0.014 * S, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.3; it.tint[2] = 0.4; }
     // the red glow in her hollow eyes
     const re = c.redEye || 0;
     if (re > 0.02) for (const sx of [-1, 1]) {
-      Lh(_en.d, sx * 0.058, 0.012, -0.112);
-      const q = R.trs('sphereLow', MAT.screen, _en.d[0], _en.d[1], _en.d[2], 0, 0, 0, 0.017 * S, 0.02 * S, 0.012 * S, false);
+      Lh(_en.d, sx * 0.06, 0.008, -0.11);
+      const q = R.trs('sphereLow', MAT.screen, _en.d[0], _en.d[1], _en.d[2], 0, 0, 0, 0.02 * S, 0.024 * S, 0.014 * S, false);
       if (q) { q.tint[0] = 1; q.tint[1] = 0.08; q.tint[2] = 0.05; q.emis[0] = 4 * re; q.emis[1] = 0.25 * re; q.emis[2] = 0.12 * re; }
     }
     // cracks across the face as she takes damage
@@ -805,9 +921,9 @@ const Enemies = {
       const HD = hand ? Lb(_en.b, hand[0], hand[1], hand[2]) : Lb(_en.b, sx * 0.17, 0.36, -0.03);
       Ld(_en.n, sx * 0.8, -0.3, 0.5);
       const E = this.ik(SH, HD, 0.15 * S, 0.14 * S, _en.n, _en.k);
-      it = R.seg('cyl', MAT.furBlue, SH, E, 0.034 * S, false);
-      it = R.trs('sphereLow', MAT.plastic, E[0], E[1], E[2], 0, 0, 0, 0.03 * S, 0.03 * S, 0.03 * S, false);
-      it = R.seg('cylLow', MAT.wood, E, HD, 0.02 * S, false); if (it) { it.tint[0] = 1.35; it.tint[1] = 1.1; it.tint[2] = 0.82; }
+      it = R.seg('cylLow', MAT.wood, SH, E, 0.024 * S, false); if (it) { it.tint[0] = 1.35; it.tint[1] = 1.1; it.tint[2] = 0.82; }
+      it = R.trs('sphereLow', MAT.wood, E[0], E[1], E[2], 0, 0, 0, 0.026 * S, 0.026 * S, 0.026 * S, false); if (it) { it.tint[0] = 1.3; it.tint[1] = 1.05; it.tint[2] = 0.78; }
+      it = R.seg('cylLow', MAT.wood, E, HD, 0.021 * S, false); if (it) { it.tint[0] = 1.35; it.tint[1] = 1.1; it.tint[2] = 0.82; }
       V3.sub(_en.d, HD, E); V3.normalize(_en.d, _en.d);
       V3.set(_en.c, HD[0] + _en.d[0] * 0.03 * S, HD[1] + _en.d[1] * 0.03 * S, HD[2] + _en.d[2] * 0.03 * S);
       V3.set(_en.p1, _en.c[0] + _en.d[0] * 0.035 * S, _en.c[1] + _en.d[1] * 0.035 * S, _en.c[2] + _en.d[2] * 0.035 * S);
@@ -827,24 +943,31 @@ const Enemies = {
         : Lb(_en.b, sx * 0.065, 0.035 + lift, -step);
       Ld(_en.n, 0, 0, -1);
       const KN = this.ik(HP, FT, 0.14 * S, 0.14 * S, _en.n, _en.k);
-      it = R.seg('cylLow', MAT.plastic, HP, KN, 0.026 * S, false); if (it) { it.tint[0] = 0.96; it.tint[1] = 0.94; it.tint[2] = 0.9; }
-      it = R.seg('cylLow', MAT.plastic, KN, FT, 0.022 * S, false); if (it) { it.tint[0] = 0.96; it.tint[1] = 0.94; it.tint[2] = 0.9; }
+      it = R.seg('cylLow', MAT.wood, HP, KN, 0.026 * S, false); if (it) { it.tint[0] = 1.35; it.tint[1] = 1.1; it.tint[2] = 0.82; }
+      it = R.seg('cylLow', MAT.wood, KN, FT, 0.023 * S, false); if (it) { it.tint[0] = 1.35; it.tint[1] = 1.1; it.tint[2] = 0.82; }
       Ld(_en.d, 0, -0.15, -1); V3.set(_en.c, FT[0] + _en.d[0] * 0.035 * S, FT[1] - 0.012 * S, FT[2] + _en.d[2] * 0.035 * S);
       V3.set(_en.p1, _en.c[0] + _en.d[0] * 0.05 * S, _en.c[1] + _en.d[1] * 0.05 * S, _en.c[2] + _en.d[2] * 0.05 * S);
       it = R.seg('sphereLow', MAT.rubber, _en.c, _en.p1, 0.032 * S, false);
       if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
     }
-    // the little grey wings: four feathers a side, fanned up and back from her shoulder blades
+    // the grey-white feathered wings: five long feathers a side and a row of short covert feathers over their
+    //      roots, fanned up and back from her shoulder blades
     if (!c.wingsOff) for (const sx of [-1, 1]) {
       const flap = fly > 0.01 ? Math.sin(t * 22) * 0.45 * fly : Math.sin(t * 1.4 + sx) * 0.05;
-      const RT = Lb(_en.a, sx * 0.045, 0.6, 0.09);
-      for (let j = 0; j < 4; j++) {
-        const a = 0.95 - j * 0.36 + flap + fly * 0.25, len = (0.3 - j * 0.035) * S;
-        Ld(_en.d, sx * Math.cos(a) * 0.85, Math.sin(a), 0.45);
+      const RT = Lb(_en.a, sx * 0.05, 0.6, 0.1);
+      for (let j = 0; j < 5; j++) {
+        const a = 1.05 - j * 0.32 + flap + fly * 0.25, len = (0.44 - j * 0.045) * S;
+        Ld(_en.d, sx * Math.cos(a) * 0.85, Math.sin(a), 0.42);
         V3.set(_en.c, RT[0] + _en.d[0] * len * 0.5, RT[1] + _en.d[1] * len * 0.5, RT[2] + _en.d[2] * len * 0.5);
         V3.set(_en.p1, _en.c[0] + _en.d[0] * len * 0.5, _en.c[1] + _en.d[1] * len * 0.5, _en.c[2] + _en.d[2] * len * 0.5);
-        it = R.seg('sphereLow', MAT.clothCream, _en.c, _en.p1, (0.055 - j * 0.006) * S, false);
-        if (it) { const g = 0.78 - j * 0.05; it.tint[0] = g; it.tint[1] = g; it.tint[2] = g + 0.06; }
+        it = R.seg('sphereLow', MAT.clothCream, _en.c, _en.p1, (0.07 - j * 0.007) * S, false);
+        if (it) { const g = 0.74 - j * 0.05; it.tint[0] = g * 0.9; it.tint[1] = g * 0.95; it.tint[2] = g * 1.12; }
+        if (j < 4) {
+          V3.set(_en.c, RT[0] + _en.d[0] * len * 0.22, RT[1] + _en.d[1] * len * 0.22, RT[2] + _en.d[2] * len * 0.22);
+          V3.set(_en.p1, _en.c[0] + _en.d[0] * len * 0.2, _en.c[1] + _en.d[1] * len * 0.2, _en.c[2] + _en.d[2] * len * 0.2);
+          it = R.seg('sphereLow', MAT.clothCream, _en.c, _en.p1, 0.05 * S, false);
+          if (it) { it.tint[0] = it.tint[1] = 0.9; it.tint[2] = 0.96; }
+        }
       }
     }
     // the brass winding key in her back, turning slowly (fast when she is wound up)
@@ -869,3 +992,5 @@ const Enemies = {
 };
 const _en = { l: V3.create(), o: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), h: V3.create(), f: V3.create(), n: V3.create(), k: V3.create(), m2: V3.create(), u: V3.create(), nn: V3.create(), p1: V3.create(), p2: V3.create(), nf: V3.create(), up: V3.create(), g: V3.create(), u2: V3.create(), n2: V3.create(),
   bm: M4.create(), hm: M4.create(), lm: M4.create(), boxUp: (() => { const m = M4.create(); m[13] = 0.5; return m; })() };
+const _hd = {};
+for (const k of ['a', 'b', 'c', 'd', 'e', 'h', 'f', 'o', 'k', 'u', 'n', 'v', 'p', 'q', 'ak', 'kn', 'bend', 'ax', 'tip', 'tb', 'sh', 'ch', 'hd']) _hd[k] = V3.create();
