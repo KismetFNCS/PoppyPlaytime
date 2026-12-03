@@ -154,6 +154,9 @@
   html.dev-mobile #handWheel { width: 78vmin; height: 78vmin; }
   html.dev-mobile #handWheel .slot { width: 16vmin; height: 14vmin; margin: -8vmin 0 0 -8vmin; font-size: clamp(11px, 2.4vmin, 16px); }
   html.dev-mobile #hud .cross { width: 26px; height: 26px; }
+  /* the touch layout has its own pause button (top left): hide the HUD's square one; keep long labels inside their circles */
+  html.dev-mobile #hud .pausebtn { display: none; }
+  #touch .tc { font-size: clamp(10px, 1.6vmin, 14px); }
   #handWheel .slot { pointer-events: auto; }
 
   /* ---------- failure / victory / loading ---------- */
