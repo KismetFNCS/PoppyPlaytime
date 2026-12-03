@@ -302,9 +302,8 @@
   /* cursor lock: a little hand inside the reticle when it is on something you can grab */
   #hudCross .lockHand { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); fill: rgb(255,255,255); opacity: 0; transition: opacity 120ms; filter: drop-shadow(0 0 1px rgba(0,60,10,0.8)); }
   #hudCross.hot .lockHand { opacity: 1; }
-  /* the PRESSURE hand's gauge: an arc round the reticle filling green, then yellow, then a little red */
-  /* the PRESSURE hand's build-up: an arc over the top of the reticle - green, then yellow, then red - dim
-     until you hold fire, filling bright as the pressure climbs */
+  /* the PRESSURE hand's build-up: an arc over the top of the reticle, only while you hold fire - it starts
+     clear and fills green, then yellow, then red as the pressure climbs */
   #pressArc { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 0.15s;
     -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); }
   #pressArc.on { opacity: 1; }

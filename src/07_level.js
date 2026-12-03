@@ -681,6 +681,7 @@ const Level = {
     // the factory exterior for the title screen (sector 11)
     TitleScene.build(this);
     Act3.build(this);
+    HandWork.build(this);
     Dressing.build(this);
     Watchers.build(this);
     CableCar.build(this);

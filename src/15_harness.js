@@ -848,8 +848,8 @@ async function runAll() {
     const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
     goA3(10);
     check('act3: celestial wing - a new game area past the vault', Streaming.current === 12 && Game.stage === 10, 'sector ' + Streaming.current);
-    check('act3: you already have the SPRING hand (an old hand)', Gear.owned[7] === 1, '');
-    Gear.cur = 7; const a3pad = A3t.springs[0];
+    check('act3: you already have the SPRING hand (an old hand)', Gear.owned[handIdx('SPRING')] === 1, '');
+    Gear.cur = handIdx('SPRING'); const a3pad = A3t.springs[0];
     T.setPlayerPose(a3pad.pos[0], 0.15, a3pad.pos[2] + 0.2, 0, 0); T.step(DT, 2);
     { const hh = { side: 1, latchRef: a3pad, pos: a3pad.pos, state: 0 }; A3t.handImpact(hh, 'spring'); }
     check('act3: the spring pad is dead until the pad circuit is run', Player.body.pos[1] < 1 && /no power/i.test(GrabPack.hint), GrabPack.hint);
@@ -913,7 +913,7 @@ async function runAll() {
     { A3t.action('G_SIGNAL'); const tr = A3t.trains[0]; tr.speed = 0; tr.wait = 0; A3t.updateGhost(DT); A3t.updateGhost(DT);
       check('act3: the signal lever holds the Conductors at red', tr.speed === 0 && A3t.signalT > 20, A3t.signalT.toFixed(1)); A3t.signalT = 0; }
     goA3(14);
-    Gear.cur = 8;
+    Gear.owned[handIdx('MAGNET')] = 1; Gear.cur = handIdx('MAGNET');
     const a3pl = A3t.magnets[0]; T.setPlayerPose(a3pl.pos[0], 0, -534, 0, 0); T.step(DT, 1);
     A3t.handImpact({ side: 1, latchRef: a3pl, pos: a3pl.pos, state: 0 }, 'magnet');
     check('act3: the gantry magnets are dead until powered', !Player.zip, '');
@@ -923,7 +923,7 @@ async function runAll() {
     check('act3: the MAGNET hand zips you across the chasm', Player.body.pos[2] < -547 && T.getState() === 'GAMEPLAY_ACTIVE', Player.body.pos[2].toFixed(1));
     A3t.flareAt(V3.create(0, 1, -548));
     check('act3: a FLARE sends the scraplings fleeing', A3t.scraps.filter(s => !s.dead && V3.dist(s.pos, V3.create(0, 0, -548)) < 9).every(s => s.state === 'FLEE'), '');
-    { GrabPack.reset(); Gear.cur = 9; Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
+    { GrabPack.reset(); Gear.cur = handIdx('FLARE'); Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
       check('flare: the FLARE hand fires a burning pellet and stays on your wrist', Gear.pellets.length === 1 && GrabPack.hands[1].state === HAND.DOCKED, Gear.pellets.length + ' ' + GrabPack.hands[1].state);
       for (let i = 0; i < 120 && Gear.pellets.length; i++) T.step(DT, 1);
       check('flare: where the pellet lands it starts a fire', A3t.flares.length > nF, A3t.flares.length + ' vs ' + nF); Gear.cur = 0; }
@@ -1183,7 +1183,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, CONDUIT, BELLOWS, SPRING, MAGNET, FLARE) - the ANCHOR is found in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 6 && !Gear.owned[6] && !Gear.owned[1] && !Gear.owned[2] && !Gear.owned[3] && !Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) - STITCHER, MAGNET and LANTERN are found, the ANCHOR is in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 5 && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && !Gear.hasMask);
       // the gas mask on the intake desk
       const mk = Gear.pickups.find(p => p.kind === 'mask');
       T.setPlayerPose(mk.pos[0], 0, mk.pos[2] + 1.4, 0, 0); T.aimAt(mk.pos[0], mk.pos[1], mk.pos[2]); T.step(DT, 2);
@@ -1198,7 +1198,7 @@ async function runAll() {
       check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
       // the hands from before (THUMPER, STITCHER, LANTERN) are already on the wheel
       check('gear: THUMPER, STITCHER and LANTERN have to be found', [1, 2, 3].every(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
-      { const th = Gear.pickups.find(p => p.type === 1), st = Gear.pickups.find(p => p.type === 2), ln = Gear.pickups.find(p => p.type === 3);
+      { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET'), st = hp('STITCHER'), ln = hp('LANTERN');
         const waitDock = side => { for (let i = 0; i < 90 && GrabPack.hands[side].state !== HAND.DOCKED; i++) T.step(DT, 1); };
         Monster.reset(); Game.invulnerable = true;
         // THUMPER: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
@@ -1221,10 +1221,10 @@ async function runAll() {
         T.simulateMouse(0, false); T.simulateMouse(1, false); T.step(DT, 4);
         check('vault: both hoist levers wrenched together release the brake', la.pulled && lb.pulled && HandVaults.hoistDown, la.wrench.toFixed(2) + ' / ' + lb.wrench.toFixed(2));
         T.step(DT, 260);
-        check('vault: the basket comes down and the THUMPER can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
+        check('vault: the basket comes down and the MAGNET can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
         waitDock(0); waitDock(1);
         // LANTERN: three gas lamps lit with FLARE pellets, all burning together, melt the case's wax seal
-        Game.stage = 2; Gear.cur = 9; Gear.swapT = 0;
+        Game.stage = 2; Gear.cur = handIdx('FLARE'); Gear.swapT = 0;
         check('vault: the LANTERN case is wax-sealed', Gear.locked(ln), '');
         const spots = [[-4.8, -35.6], [-2.5, -44.0], [4.8, -40.4]];
         HandVaults.lamps.forEach((L, i) => {
@@ -1252,8 +1252,8 @@ async function runAll() {
         T.step(DT, 90);
         check('vault: the safe door swings open and the STITCHER can be taken', !Gear.locked(st) && HandVaults.safeDoor > 0.9, HandVaults.safeDoor.toFixed(2));
         Game.invulnerable = false;
-        for (const k of [1, 2, 3]) { const pk = Gear.pickups.find(p => p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
-      Gear.cur = 9;
+        for (const k of [handIdx('MAGNET'), handIdx('STITCHER'), handIdx('LANTERN')]) { const pk = Gear.pickups.find(p => p.kind === 'hand' && p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
+      Gear.cur = handIdx('FLARE');
       tap('KeyX'); T.step(DT, 30);
       check('gear: [X] cycles back round to ROSE (the left hand never swaps)', Gear.cur === 0, Gear.cur);
       T.simulateKey('Tab', true); T.step(DT, 3);
@@ -1276,14 +1276,14 @@ async function runAll() {
       check('gear: THUMPER hit stuns for longer (3.2 s) and knocks it back', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 2.2, Monster.stunTimer.toFixed(2));
       Monster.reset(); GrabPack.reset(); T.step(DT, 30);
       // the Act II hands
-      Gear.cur = 5; Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
+      Gear.cur = handIdx('THUMPER'); Gear.pressureShot = 1; Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
       const hubPanel = Level.breakables.find(b => b.sector === 9);
-      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-11.5, 1.4, -259.6); click(1); T.step(DT, 20);
-      check('hands: a BELLOWS blast shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
+      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-11.5, 1.4, -259.6); Gear.pressureHeld = true; Gear.pressure = 1; T.step(DT, 1); T.step(DT, 20);
+      check('hands: a full PRESSURE hit shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
       GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
       T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
       check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));
-      GrabPack.reset(); Gear.cur = 6; T.step(DT, 60); Game.stage = 1;
+      GrabPack.reset(); Gear.owned[handIdx('ANCHOR')] = 1; Gear.cur = handIdx('ANCHOR'); T.step(DT, 60); Game.stage = 1;
       T.setPlayerPose(0, 0, -13.5, 0, 0); T.spawnMonsterNear(5); Monster.targetSpeed = 0; Monster.stunImmune = 0; T.step(DT, 2);
       T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(1); T.step(DT, 12);
       const ax = Monster.pos[0]; T.step(DT, 60);

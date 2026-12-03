@@ -157,8 +157,8 @@ const Game = {
     this.resetGame();
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the three NEW hands (and the ANCHOR) you find on the way down: by the stage after the one they are in
-    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
+    // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
+    const byStage = { MAGNET: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -281,7 +281,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -367,7 +367,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandVaults.sync();
+    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -558,7 +558,25 @@ const Game = {
         if (f1) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
         if (Gear.pressureHeld && holdR) {
           Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
-          if (Gear.pressure > 0.88 && gameRng() < dt * 14) Particles.burst(V3.set(_g.v, Player.eyePos[0] + Renderer.camRight[0] * 0.4, Player.eyePos[1] - 0.25, Player.eyePos[2] + Renderer.camRight[2] * 0.4), 2, 'steam');
+          // in the red the hand can't hold it: steam jets out of the knuckle bellows and the wrist plate, with
+          // a hiss and a rattle you can feel
+          if (Gear.pressure >= 0.85) {
+            const m = GrabPack.muzzle[1], U = Renderer.camUp, F = Renderer.camFwd, Rt = Renderer.camRight;
+            // small white jets: off the knuckle bellows (over the top of the hand) and out of the wrist plate
+            Gear.steamAcc = (Gear.steamAcc || 0) + dt * 52;
+            while (Gear.steamAcc > 1) {
+              Gear.steamAcc -= 1;
+              const knuckle = gameRng() < 0.65, sx = (gameRng() - 0.5) * 0.08, o = knuckle ? 0.13 : 0.02, fo = knuckle ? 0.06 : -0.06;
+              const sp = Particles.spawn(PKIND.STEAM, m[0] + U[0] * o + F[0] * fo + Rt[0] * sx, m[1] + U[1] * o + F[1] * fo + Rt[1] * sx, m[2] + U[2] * o + F[2] * fo + Rt[2] * sx);
+              if (!sp) break;
+              sp.size = 0.03; sp.grow = 0.3; sp.max = 0.5 + gameRng() * 0.35; sp.alpha = 0.42; V3.set(sp.color, 0.86, 0.88, 0.9);
+              const up = 0.7 + gameRng() * 0.6, side = (gameRng() - 0.5) * 0.5;
+              V3.set(sp.vel, U[0] * up + Rt[0] * side, U[1] * up + Rt[1] * side + 0.3, U[2] * up + Rt[2] * side);
+            }
+            Gear.hissT = (Gear.hissT || 0) - dt;
+            if (Gear.hissT <= 0) { Gear.hissT = 0.42; sfx('steamBurst', m); }
+            Player.addTrauma(dt * 0.25);
+          } else Gear.hissT = 0;
         } else if (Gear.pressureHeld) { Gear.pressureHeld = false; Gear.pressureShot = Gear.pressure; Gear.pressure = 0; f1 = true; if (Gear.pressureShot >= 0.45) sfx('blast', Player.body.pos); }
       } else { Gear.pressureHeld = false; Gear.pressure = 0; }
       if ((f0 || f1) && Gear.handsLost) GrabPack.showHint('No hands on the pack yet - they are in the crate by the tracks.');
@@ -581,7 +599,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -925,7 +943,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);
@@ -1567,11 +1585,16 @@ const Game = {
       put('cyl', MAT.steel, 0, 0.04, 0.012, 0.027, 0.012, 0.027, [0.62, 0.62, 0.65]);
       put('torus', MAT.rubber, 0, 0.0522, 0.012, 0.025, 0.006, 0.025, [0.12, 0.12, 0.13]);
       put('cyl', MAT.porcelain, 0, 0.0523, 0.012, 0.021, 0.0016, 0.021, [1.25, 1.25, 1.2]);
-      for (const [a0, c] of [[-1.0, [0.3, 1.1, 0.35]], [0.0, [1.3, 1.1, 0.2]], [0.85, [1.3, 0.2, 0.15]]]) for (let k = 0; k < 3; k++) {
-        const a = a0 + k * 0.28; put('box', MAT.paint, Math.sin(a) * 0.016, 0.0542, 0.012 + Math.cos(a) * 0.016, 0.0055, 0.0006, 0.003, c);
+      // its face: the live dial (Gear.drawPressDial) - the same green / yellow / red arc as the gauge over your
+      // reticle, filled to the same pressure, its needle on it, upright as you look down at the back of the hand
+      if (Gear.pressDial) {
+        Gear.drawPressDial(Gear.pressure, Gear.pressureHeld);
+        const V = _g.vs || VM_ONE;
+        V3.set(_g.fe, 0, 0.0546, 0.012); M4.transformPoint(_g.p2, model, _g.fe);
+        V3.scale(_g.v, u, -1);
+        basisMatrix(_g.m, _g.p2, r, f, _g.v, 0.043 * s * V[0], 0.043 * s * V[2], 1);
+        const q = AssetQueue.push(Gear.pressDial, _g.m, false); if (q) q.tint[3] = lift;
       }
-      const a = -1.0 + 2.1 * (Gear.pressureHeld ? Gear.pressure : 0.04 + 0.03 * Math.sin(Game.time * 1.7));
-      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0548, 0.012 + Math.cos(a) * 0.007, 0.0016, 0.0008, 0.014, [0.15, 0.15, 0.15]);
       // the wrist plate: a broad steel disc with a raised rim round the port
       put('cyl', MAT.steel, 0, 0.038, -0.074, 0.036, 0.006, 0.036, [0.66, 0.64, 0.62]);
       put('torus', MAT.steel, 0, 0.044, -0.074, 0.033, 0.006, 0.033, [0.8, 0.78, 0.76]);
@@ -1659,9 +1682,6 @@ const Game = {
       put('cyl', MAT.rubber, -0.036, 0.034, -0.064, 0.03, 0.016, 0.03, [0.13, 0.13, 0.14]);
       put('torus', MAT.rubber, -0.036, 0.05, -0.064, 0.022, 0.006, 0.022, [0.24, 0.24, 0.25]);
       put('cyl', MAT.rubber, -0.036, 0.049, -0.064, 0.012, 0.002, 0.012, [0.08, 0.08, 0.09]);
-    } else if (id === 'BELLOWS') {
-      // plain glossy green, a small vent grille by the wrist
-      for (const x of [-0.01, 0, 0.01]) put('box', MAT.rubber, x, 0.043, -0.03, 0.003, 0.002, 0.02, [0.2, 0.3, 0.2]);
     } else if (id === 'SPRING') {
       // the SPRING: purple, with its workings showing. A grey steel plate over the back of the hand carries
       // glowing pink circuit traces and solder dots; braided grey cables run from under it along every finger

@@ -727,6 +727,8 @@ const SFX = {
     Audio.ring(t, [120, 310, 690, 1450], 1.4, 0.4, out);
   },
   steamBurst(t, pos) { Audio.noise(t, 0.6, 0.35, 3500, 'bandpass', Audio.dest(pos), 0.6); },
+  // a severed cable spitting: three quick crackles
+  cableArc(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.6); for (let i = 0; i < 3; i++) Audio.noise(t + i * 0.035 + Math.random() * 0.02, 0.03, 0.22, 3800, 'bandpass', out, 3); },
   hurt(t) { Audio.noise(t, 0.25, 0.35, 900, 'lowpass', Audio.buses.sfx); Audio.tone(t, 'sawtooth', 220, 90, 0.3, 0.2, Audio.buses.sfx); },
   click(t, pos) {
     // wet organic clicking: resonant filtered noise tick + pitched knock

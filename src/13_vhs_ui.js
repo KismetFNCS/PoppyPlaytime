@@ -123,13 +123,13 @@ TAPES.push({
 });
 // the second catalogue reel: the newer hands off the R&D bench (Sorting Hub entry hall)
 TAPES.push({
-  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', people: ['varga', 'hand:CONDUIT', 'hand:THUMPER', 'hand:LANTERN', 'hand:BELLOWS', 'varga'], pitch: 200,
+  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', people: ['varga', 'hand:CONDUIT', 'hand:THUMPER', 'hand:LANTERN', 'hand:MAGNET', 'varga'], pitch: 200,
   lines: [
     'Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.',
     'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current. Twenty seconds. Spend it at a charge socket.',
     'The THUMPER has been rebuilt in steel. The gauge on the back tells you how hard it will hit. It always hits hard.',
     'The LANTERN is yellow now, with a little face plate. The children named the face. It bursts like a flashbulb. Keep it off your own eyes.',
-    'And the BELLOWS: plain green, one job. Air. Enough of it to blow a cracked panel out of its frame.',
+    'And the MAGNET: white, with a red and blue horseshoe across the back. It pulls steel to you, or you to the steel. Mind your fillings.',
     'All hands come off the same wrist socket. Click them on, click them off. Do not put your fingers in the socket.'
   ]
 });
@@ -164,7 +164,7 @@ const TapeFaces = {
 // showcase footage on a tape: one of the hands, an item, or a creature, filmed on the R&D bench
 const SHOW_HANDS = {
   ROSE: [214, 120, 132], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
-  BELLOWS: [80, 190, 90], ANCHOR: [140, 80, 60], SPRING: [210, 50, 46], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
+  ANCHOR: [140, 80, 60], SPRING: [210, 50, 46], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
 };
 function drawShowcase(c, x, y, w, h, what, t) {
   const [kind, id] = what.split(':');
@@ -205,7 +205,6 @@ function drawShowcase(c, x, y, w, h, what, t) {
       if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
       if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
       if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
-      if (id === 'BELLOWS') { c.fillStyle = 'rgb(40,70,40)'; for (let i = 0; i < 3; i++) c.fillRect(-s * 0.2 + i * s * 0.17, s * 0.3, s * 0.06, s * 0.25); }
       if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
       if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
       if (id === 'MAGNET') { c.strokeStyle = 'rgb(220,220,226)'; c.lineWidth = s * 0.14; c.beginPath(); c.arc(0, s * 0.2, s * 0.26, 0, Math.PI); c.stroke(); }
@@ -1015,13 +1014,14 @@ const UI = {
     // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
     const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
     if (pa) {
-      // shown whenever the PRESSURE hand is on the pack: the arc runs over the top of the reticle from left to
-      // right - green to half, yellow to 85 %, then red - dim, and lit up to the pressure you have built
-      const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && GrabPack.hands[1].state === HAND.DOCKED, k = Gear.pressureHeld ? Math.round(Gear.pressure * 100) : 0;
+      // only there while you are holding the PRESSURE hand's fire: the arc over the top of the reticle starts
+      // clear and fills from the left as the pressure builds - green to half, yellow to 85 %, then red (and the
+      // hand starts to steam). Let go and it is gone
+      const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
       if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
       if (on && H.pk !== k) {
         H.pk = k;
-        const seg = (c0, c1, col) => { const a = c0 * 0.5, b = c1 * 0.5, f = Math.min(Math.max(k * 0.5, a), b); return 'rgb(' + col + ') ' + a + '%, rgb(' + col + ') ' + f + '%, rgba(' + col + ',0.28) ' + f + '%, rgba(' + col + ',0.28) ' + b + '%'; };
+        const seg = (c0, c1, col) => { const a = c0 * 0.5, b = c1 * 0.5, f = Math.min(Math.max(k * 0.5, a), b); return 'rgb(' + col + ') ' + a + '%, rgb(' + col + ') ' + f + '%, transparent ' + f + '%, transparent ' + b + '%'; };
         pa.style.background = 'conic-gradient(from -90deg, ' + seg(0, 50, '70,225,95') + ', ' + seg(50, 85, '245,212,45') + ', ' + seg(85, 100, '235,55,40') + ', transparent 50%, transparent 100%)';
       }
     }

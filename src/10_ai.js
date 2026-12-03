@@ -1065,6 +1065,10 @@ const Monster = {
     this.headLocal(m, 0.135, 0.085, -0.3, this.eye);
     it = R.trs('sphereLow', MAT.screen, this.eye[0], this.eye[1], this.eye[2], 0, 0, 0, 0.016 * s, 0.016 * s, 0.016 * s, false);
     if (it) { it.tint[0] = 1.0; it.tint[1] = 0.9; it.tint[2] = 0.2; it.emis[0] = 3.6; it.emis[1] = 2.9; it.emis[2] = 0.25; }
+    // a little black dot in the middle of the burning eye, sat on its front so the glow rings it
+    this.headLocal(m, 0.135, 0.085, -0.3155, this.tmp3);
+    it = R.trs('sphereLow', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.0078 * s, 0.0078 * s, 0.004 * s, false);
+    if (it) { it.tint[0] = 0.02; it.tint[1] = 0.02; it.tint[2] = 0.02; }
     this.headLocal(m, -0.14, 0.1, -0.25, this.tmp3);
     R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.095 * s, 0.122 * s, 0.035 * s, false);
     // the hood and its hat as one piece: rose / teal / gold patchwork with the battered harlequin top hat sewn on

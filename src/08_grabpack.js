@@ -164,6 +164,8 @@ const GrabPack = {
         h.state = HAND.RETRACTING; h.retractT = 0;
         return;
       }
+      // the MAGNET snatches a loose pickup it passes right by
+      if (HandWork.magnetFetch(h, h.prev)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); h.state = HAND.RETRACTING; return; }
@@ -201,6 +203,10 @@ const GrabPack = {
     }
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
     if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // a magnet plate, a photo-eye or a severed cable (HandWork): the MAGNET, LANTERN and STITCHER at work
+    if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // the MAGNET landing near something loose (behind a crate, down a gap) pulls it out to you
+    if (HandWork.magnetFetch(h, h.pos, 2.3)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a CONDUIT element source: a burner (FIRE) or a coolant tank (ICE); only the CONDUIT can draw from it
     if (kind === 'element') {
       if (h.side === 1 && Gear.cur === 4 && h.latchRef) Gear.absorb(h.latchRef.el, h.pos);
@@ -214,13 +220,14 @@ const GrabPack = {
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
     const pressureHit = h.side === 1 && HAND_TYPES[Gear.cur].id === 'THUMPER';
     if (brk || crate) {
-      if (pressureHit) {
+      if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'MAGNET') HandWork.pullCrate(crate, h.dir);
+      else if (pressureHit) {
         const shot = Gear.pressureShot; Gear.pressureShot = 0;
         if (brk) Level.hitBreakable(brk, shot, h.pos); else Level.pushCrate(crate, h.dir, shot);
         if (shot >= 0.45) Gear.bellowsBlast(h.pos, shot, brk);
       } else {
         sfx('thump', h.pos);
-        this.showHint(crate ? 'TOO HEAVY - it needs the PRESSURE hand' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
+        this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
       }
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;

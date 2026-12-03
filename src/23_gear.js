@@ -22,18 +22,16 @@ const HAND_TYPES = [
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
-  //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
+  //   board and a copper wrist socket; SPRING purple
   { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.48, 0.47, 0.46], glow: null, stun: 3.2, cool: 0.9, desc: 'hold fire to build pressure (green, yellow, red) and let go: smashes closed vents, glass and cracked panels, shoves things and enemies back' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
   //   CONDUIT   copper coil hand: touch a live power node and it holds the charge for 20 s - fire it into a
   //             CHARGE SOCKET to power it without a cable (found behind a cracked panel in the sorting hub)
-  //   BELLOWS   pneumatic air-blast hand: shatters cracked panels and blows enemies back (catacomb alcove)
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
   { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'drinks in an element for 20 s: a live node gives ELECTRIC (fire it into a charge socket), a burner gives FIRE (burns gel and wooden boards), a coolant tank gives ICE (freezes steam vents and gel); fire or ice also stun monsters' },
-  { id: 'BELLOWS', mat: MAT.paintMetal, tint: [0.22, 0.58, 0.26], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)
@@ -45,23 +43,25 @@ const HAND_TYPES = [
   { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
-// the hands you still have from the chapters before: the red hand, the CONDUIT, the BELLOWS, the SPRING, the
-// MAGNET and the FLARE. The three NEW hands - THUMPER, STITCHER and LANTERN - are found in vaults on the first
-// floors, and the ANCHOR is chained up out in the Salvage Yards
-const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
+// a hand's slot by its id ('MAGNET' -> 7)
+const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
+// the hands you still have from the chapters before: the red hand, the PRESSURE hand, the CONDUIT, the SPRING and
+// the FLARE. The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
+// floors, and they do far more than the rest: see HandWork. The ANCHOR is chained up out in the Salvage Yards
+const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
   { kind: 'mask', sector: 0, pos: [-2.6, 0.97, 2.2] },
-  // the three new hands, each locked in a vault of its own (see HandVaults):
-  //   THUMPER  in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
+  // the three hands you have to find, each locked in a vault of its own (see HandVaults):
+  //   MAGNET   in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
   //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
   //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
-  { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
+  { kind: 'hand', type: 7, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
   { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
   { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
   // the ANCHOR: chained to a scrap crate in the Salvage Yards, among the scraplings
-  { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
+  { kind: 'hand', type: 5, sector: 16, pos: [-6.0, 1.02, -528.0] },
   // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
   // charged PRESSURE hand breaks; Posie's music box on the bench in A BETTER PLACE, where he kept her
   { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
@@ -145,6 +145,10 @@ const Gear = {
     this.flareCanvas = document.createElement('canvas'); this.flareCanvas.width = 148; this.flareCanvas.height = 200;
     this._fkey = ''; this.drawFlareScreen(FLARE_SHOTS, 8, true);
     this.flareScreen = this.canvasQuad(this.flareCanvas, 'flare-screen', 1.5, false); this.flareScreen.materials[0].rough = 0.2;
+    // the PRESSURE hand's dial: the very same arc as the gauge over your reticle, laid on the back of the glove
+    this.pressCanvas = document.createElement('canvas'); this.pressCanvas.width = this.pressCanvas.height = 128;
+    this._pkey = ''; this.drawPressDial(0, false);
+    this.pressDial = this.canvasQuad(this.pressCanvas, 'pressure-dial', 0.55, true);
     // a strip of masking tape on top of every world VHS with its owner's name in black marker
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
@@ -421,7 +425,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
+  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {
@@ -493,6 +497,39 @@ const Gear = {
     if (this.flareReloadT >= FLARE_DRAIN + FLARE_REFILL) { this.flareReloadT = -1; this.flareAmmo = FLARE_SHOTS; sfx('click', at); sfx('relay', at); return; }
     // a soft tick as each slice grows back and each number comes up
     if (now.n !== was.n || (now.lit > was.lit && this.flareReloadT > FLARE_DRAIN)) sfx('click', at);
+  },
+  // the PRESSURE dial: cream enamel in a dark steel ring, and over its top the HUD arc band for band - green to
+  // half, yellow to 85 %, red to the end - an empty track that fills in colour as the pressure builds, the needle
+  // on it. In the red the face flashes
+  drawPressDial(p, held) {
+    const fill = held ? clamp(p, 0, 1) : 0, red = held && fill >= 0.85, bl = red && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 8) & 1);
+    const key = Math.round(fill * 60) + '/' + (bl ? 1 : 0);
+    if (key === this._pkey) return;
+    this._pkey = key;
+    const cv = this.pressCanvas, c = cv.getContext('2d'), cx = 64, cy = 74, R0 = 41;
+    c.clearRect(0, 0, 128, 128);
+    c.fillStyle = 'rgb(54,56,60)'; c.beginPath(); c.arc(64, 64, 63, 0, Math.PI * 2); c.fill();
+    c.fillStyle = bl ? 'rgb(255,196,180)' : 'rgb(236,230,212)'; c.beginPath(); c.arc(64, 64, 55, 0, Math.PI * 2); c.fill();
+    const ang = q => Math.PI + q * Math.PI;
+    c.lineCap = 'butt'; c.lineWidth = 13;
+    for (const [a, b, col] of [[0, 0.5, '70,225,95'], [0.5, 0.85, '245,212,45'], [0.85, 1, '235,55,40']]) {
+      c.strokeStyle = 'rgba(70,66,60,0.14)'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(b)); c.stroke();
+      const f = Math.min(Math.max(fill, a), b);
+      if (f > a) { c.strokeStyle = 'rgb(' + col + ')'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(f)); c.stroke(); }
+    }
+    c.strokeStyle = 'rgb(40,38,36)'; c.lineWidth = 2;
+    for (let i = 0; i <= 10; i++) { const a = ang(i / 10), r0 = i % 5 ? R0 - 10 : R0 - 14; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (R0 - 7), cy + Math.sin(a) * (R0 - 7)); c.stroke(); }
+    c.fillStyle = 'rgb(40,38,36)'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PSI', 64, 98);
+    // the needle, from the hub out to the pressure
+    const na = ang(held ? fill : 0.03);
+    c.strokeStyle = 'rgb(150,24,18)'; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx - Math.cos(na) * 7, cy - Math.sin(na) * 7); c.lineTo(cx + Math.cos(na) * (R0 + 2), cy + Math.sin(na) * (R0 + 2)); c.stroke();
+    c.fillStyle = 'rgb(30,30,32)'; c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2); c.fill();
+    if (this.pressDial) {
+      const gl = Renderer.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.pressDial.materials[0].tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    }
   },
   drawFlareScreen(n, lit, ready, blink) {
     const bl = blink >= 0 && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 6) & 1) ? blink : -1;
@@ -611,7 +648,9 @@ const Gear = {
   updateSecrets(dt) {
     for (let i = 0; i < this.secrets.length; i++) {
       const S = this.secrets[i], p = S.s.pos;
-      const lit = this.blacklight && Player.flashOn && Streaming.visible[S.s.sector] && Enemies.inBeam && Enemies.inBeam(V3.set(this.tmp, p[0], p[1], p[2]));
+      // the blacklight beam on it - or a LANTERN flash close by in the last few seconds
+      if (S.flashT > 0) S.flashT -= dt;
+      const lit = (S.flashT > 0 && Streaming.visible[S.s.sector]) || (this.blacklight && Player.flashOn && Streaming.visible[S.s.sector] && Enemies.inBeam && Enemies.inBeam(V3.set(this.tmp, p[0], p[1], p[2])));
       S.reveal = damp(S.reveal, lit ? 1 : 0, 5, dt);
       if (S.reveal > 0.8 && !this.secretsFound[i] && V3.dist(this.tmp, Player.eyePos) < 7) {
         this.secretsFound[i] = 1;
@@ -752,6 +791,7 @@ const Gear = {
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 7 && !Boss.active) { Monster.stunTimer = Math.max(Monster.stunTimer, 2.6); Monster.setState(MSTATE.STUNNED); }
     else if (Boss.active && V3.dist(Monster.pos, pos) < 7) Monster.stunTimer = Math.max(Monster.stunTimer, 1.2);
     Enemies.burst(pos);
+    HandWork.flash(pos);
   },
 
   // ---------- rendering ----------

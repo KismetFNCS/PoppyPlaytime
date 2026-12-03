@@ -302,9 +302,8 @@
   /* cursor lock: a little hand inside the reticle when it is on something you can grab */
   #hudCross .lockHand { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); fill: rgb(255,255,255); opacity: 0; transition: opacity 120ms; filter: drop-shadow(0 0 1px rgba(0,60,10,0.8)); }
   #hudCross.hot .lockHand { opacity: 1; }
-  /* the PRESSURE hand's gauge: an arc round the reticle filling green, then yellow, then a little red */
-  /* the PRESSURE hand's build-up: an arc over the top of the reticle - green, then yellow, then red - dim
-     until you hold fire, filling bright as the pressure climbs */
+  /* the PRESSURE hand's build-up: an arc over the top of the reticle, only while you hold fire - it starts
+     clear and fills green, then yellow, then red as the pressure climbs */
   #pressArc { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 0.15s;
     -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); }
   #pressArc.on { opacity: 1; }
@@ -4041,6 +4040,7 @@ const Level = {
     // the factory exterior for the title screen (sector 11)
     TitleScene.build(this);
     Act3.build(this);
+    HandWork.build(this);
     Dressing.build(this);
     Watchers.build(this);
     CableCar.build(this);
@@ -4388,6 +4388,8 @@ const GrabPack = {
         h.state = HAND.RETRACTING; h.retractT = 0;
         return;
       }
+      // the MAGNET snatches a loose pickup it passes right by
+      if (HandWork.magnetFetch(h, h.prev)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); h.state = HAND.RETRACTING; return; }
@@ -4425,6 +4427,10 @@ const GrabPack = {
     }
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
     if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // a magnet plate, a photo-eye or a severed cable (HandWork): the MAGNET, LANTERN and STITCHER at work
+    if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // the MAGNET landing near something loose (behind a crate, down a gap) pulls it out to you
+    if (HandWork.magnetFetch(h, h.pos, 2.3)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a CONDUIT element source: a burner (FIRE) or a coolant tank (ICE); only the CONDUIT can draw from it
     if (kind === 'element') {
       if (h.side === 1 && Gear.cur === 4 && h.latchRef) Gear.absorb(h.latchRef.el, h.pos);
@@ -4438,13 +4444,14 @@ const GrabPack = {
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
     const pressureHit = h.side === 1 && HAND_TYPES[Gear.cur].id === 'THUMPER';
     if (brk || crate) {
-      if (pressureHit) {
+      if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'MAGNET') HandWork.pullCrate(crate, h.dir);
+      else if (pressureHit) {
         const shot = Gear.pressureShot; Gear.pressureShot = 0;
         if (brk) Level.hitBreakable(brk, shot, h.pos); else Level.pushCrate(crate, h.dir, shot);
         if (shot >= 0.45) Gear.bellowsBlast(h.pos, shot, brk);
       } else {
         sfx('thump', h.pos);
-        this.showHint(crate ? 'TOO HEAVY - it needs the PRESSURE hand' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
+        this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
       }
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
@@ -6353,6 +6360,10 @@ const Monster = {
     this.headLocal(m, 0.135, 0.085, -0.3, this.eye);
     it = R.trs('sphereLow', MAT.screen, this.eye[0], this.eye[1], this.eye[2], 0, 0, 0, 0.016 * s, 0.016 * s, 0.016 * s, false);
     if (it) { it.tint[0] = 1.0; it.tint[1] = 0.9; it.tint[2] = 0.2; it.emis[0] = 3.6; it.emis[1] = 2.9; it.emis[2] = 0.25; }
+    // a little black dot in the middle of the burning eye, sat on its front so the glow rings it
+    this.headLocal(m, 0.135, 0.085, -0.3155, this.tmp3);
+    it = R.trs('sphereLow', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.0078 * s, 0.0078 * s, 0.004 * s, false);
+    if (it) { it.tint[0] = 0.02; it.tint[1] = 0.02; it.tint[2] = 0.02; }
     this.headLocal(m, -0.14, 0.1, -0.25, this.tmp3);
     R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.095 * s, 0.122 * s, 0.035 * s, false);
     // the hood and its hat as one piece: rose / teal / gold patchwork with the battered harlequin top hat sewn on
@@ -7184,6 +7195,8 @@ const SFX = {
     Audio.ring(t, [120, 310, 690, 1450], 1.4, 0.4, out);
   },
   steamBurst(t, pos) { Audio.noise(t, 0.6, 0.35, 3500, 'bandpass', Audio.dest(pos), 0.6); },
+  // a severed cable spitting: three quick crackles
+  cableArc(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.6); for (let i = 0; i < 3; i++) Audio.noise(t + i * 0.035 + Math.random() * 0.02, 0.03, 0.22, 3800, 'bandpass', out, 3); },
   hurt(t) { Audio.noise(t, 0.25, 0.35, 900, 'lowpass', Audio.buses.sfx); Audio.tone(t, 'sawtooth', 220, 90, 0.3, 0.2, Audio.buses.sfx); },
   click(t, pos) {
     // wet organic clicking: resonant filtered noise tick + pitched knock
@@ -8151,13 +8164,13 @@ TAPES.push({
 });
 // the second catalogue reel: the newer hands off the R&D bench (Sorting Hub entry hall)
 TAPES.push({
-  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', people: ['varga', 'hand:CONDUIT', 'hand:THUMPER', 'hand:LANTERN', 'hand:BELLOWS', 'varga'], pitch: 200,
+  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', people: ['varga', 'hand:CONDUIT', 'hand:THUMPER', 'hand:LANTERN', 'hand:MAGNET', 'varga'], pitch: 200,
   lines: [
     'Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.',
     'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current. Twenty seconds. Spend it at a charge socket.',
     'The THUMPER has been rebuilt in steel. The gauge on the back tells you how hard it will hit. It always hits hard.',
     'The LANTERN is yellow now, with a little face plate. The children named the face. It bursts like a flashbulb. Keep it off your own eyes.',
-    'And the BELLOWS: plain green, one job. Air. Enough of it to blow a cracked panel out of its frame.',
+    'And the MAGNET: white, with a red and blue horseshoe across the back. It pulls steel to you, or you to the steel. Mind your fillings.',
     'All hands come off the same wrist socket. Click them on, click them off. Do not put your fingers in the socket.'
   ]
 });
@@ -8192,7 +8205,7 @@ const TapeFaces = {
 // showcase footage on a tape: one of the hands, an item, or a creature, filmed on the R&D bench
 const SHOW_HANDS = {
   ROSE: [214, 120, 132], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
-  BELLOWS: [80, 190, 90], ANCHOR: [140, 80, 60], SPRING: [210, 50, 46], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
+  ANCHOR: [140, 80, 60], SPRING: [210, 50, 46], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
 };
 function drawShowcase(c, x, y, w, h, what, t) {
   const [kind, id] = what.split(':');
@@ -8233,7 +8246,6 @@ function drawShowcase(c, x, y, w, h, what, t) {
       if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
       if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
       if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
-      if (id === 'BELLOWS') { c.fillStyle = 'rgb(40,70,40)'; for (let i = 0; i < 3; i++) c.fillRect(-s * 0.2 + i * s * 0.17, s * 0.3, s * 0.06, s * 0.25); }
       if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
       if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
       if (id === 'MAGNET') { c.strokeStyle = 'rgb(220,220,226)'; c.lineWidth = s * 0.14; c.beginPath(); c.arc(0, s * 0.2, s * 0.26, 0, Math.PI); c.stroke(); }
@@ -9043,13 +9055,14 @@ const UI = {
     // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
     const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
     if (pa) {
-      // shown whenever the PRESSURE hand is on the pack: the arc runs over the top of the reticle from left to
-      // right - green to half, yellow to 85 %, then red - dim, and lit up to the pressure you have built
-      const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && GrabPack.hands[1].state === HAND.DOCKED, k = Gear.pressureHeld ? Math.round(Gear.pressure * 100) : 0;
+      // only there while you are holding the PRESSURE hand's fire: the arc over the top of the reticle starts
+      // clear and fills from the left as the pressure builds - green to half, yellow to 85 %, then red (and the
+      // hand starts to steam). Let go and it is gone
+      const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
       if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
       if (on && H.pk !== k) {
         H.pk = k;
-        const seg = (c0, c1, col) => { const a = c0 * 0.5, b = c1 * 0.5, f = Math.min(Math.max(k * 0.5, a), b); return 'rgb(' + col + ') ' + a + '%, rgb(' + col + ') ' + f + '%, rgba(' + col + ',0.28) ' + f + '%, rgba(' + col + ',0.28) ' + b + '%'; };
+        const seg = (c0, c1, col) => { const a = c0 * 0.5, b = c1 * 0.5, f = Math.min(Math.max(k * 0.5, a), b); return 'rgb(' + col + ') ' + a + '%, rgb(' + col + ') ' + f + '%, transparent ' + f + '%, transparent ' + b + '%'; };
         pa.style.background = 'conic-gradient(from -90deg, ' + seg(0, 50, '70,225,95') + ', ' + seg(50, 85, '245,212,45') + ', ' + seg(85, 100, '235,55,40') + ', transparent 50%, transparent 100%)';
       }
     }
@@ -9293,8 +9306,8 @@ const Game = {
     this.resetGame();
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the three NEW hands (and the ANCHOR) you find on the way down: by the stage after the one they are in
-    const byStage = { THUMPER: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
+    // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
+    const byStage = { MAGNET: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -9417,7 +9430,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -9503,7 +9516,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandVaults.sync();
+    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -9694,7 +9707,25 @@ const Game = {
         if (f1) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
         if (Gear.pressureHeld && holdR) {
           Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
-          if (Gear.pressure > 0.88 && gameRng() < dt * 14) Particles.burst(V3.set(_g.v, Player.eyePos[0] + Renderer.camRight[0] * 0.4, Player.eyePos[1] - 0.25, Player.eyePos[2] + Renderer.camRight[2] * 0.4), 2, 'steam');
+          // in the red the hand can't hold it: steam jets out of the knuckle bellows and the wrist plate, with
+          // a hiss and a rattle you can feel
+          if (Gear.pressure >= 0.85) {
+            const m = GrabPack.muzzle[1], U = Renderer.camUp, F = Renderer.camFwd, Rt = Renderer.camRight;
+            // small white jets: off the knuckle bellows (over the top of the hand) and out of the wrist plate
+            Gear.steamAcc = (Gear.steamAcc || 0) + dt * 52;
+            while (Gear.steamAcc > 1) {
+              Gear.steamAcc -= 1;
+              const knuckle = gameRng() < 0.65, sx = (gameRng() - 0.5) * 0.08, o = knuckle ? 0.13 : 0.02, fo = knuckle ? 0.06 : -0.06;
+              const sp = Particles.spawn(PKIND.STEAM, m[0] + U[0] * o + F[0] * fo + Rt[0] * sx, m[1] + U[1] * o + F[1] * fo + Rt[1] * sx, m[2] + U[2] * o + F[2] * fo + Rt[2] * sx);
+              if (!sp) break;
+              sp.size = 0.03; sp.grow = 0.3; sp.max = 0.5 + gameRng() * 0.35; sp.alpha = 0.42; V3.set(sp.color, 0.86, 0.88, 0.9);
+              const up = 0.7 + gameRng() * 0.6, side = (gameRng() - 0.5) * 0.5;
+              V3.set(sp.vel, U[0] * up + Rt[0] * side, U[1] * up + Rt[1] * side + 0.3, U[2] * up + Rt[2] * side);
+            }
+            Gear.hissT = (Gear.hissT || 0) - dt;
+            if (Gear.hissT <= 0) { Gear.hissT = 0.42; sfx('steamBurst', m); }
+            Player.addTrauma(dt * 0.25);
+          } else Gear.hissT = 0;
         } else if (Gear.pressureHeld) { Gear.pressureHeld = false; Gear.pressureShot = Gear.pressure; Gear.pressure = 0; f1 = true; if (Gear.pressureShot >= 0.45) sfx('blast', Player.body.pos); }
       } else { Gear.pressureHeld = false; Gear.pressure = 0; }
       if ((f0 || f1) && Gear.handsLost) GrabPack.showHint('No hands on the pack yet - they are in the crate by the tracks.');
@@ -9717,7 +9748,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -10061,7 +10092,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);
@@ -10703,11 +10734,16 @@ const Game = {
       put('cyl', MAT.steel, 0, 0.04, 0.012, 0.027, 0.012, 0.027, [0.62, 0.62, 0.65]);
       put('torus', MAT.rubber, 0, 0.0522, 0.012, 0.025, 0.006, 0.025, [0.12, 0.12, 0.13]);
       put('cyl', MAT.porcelain, 0, 0.0523, 0.012, 0.021, 0.0016, 0.021, [1.25, 1.25, 1.2]);
-      for (const [a0, c] of [[-1.0, [0.3, 1.1, 0.35]], [0.0, [1.3, 1.1, 0.2]], [0.85, [1.3, 0.2, 0.15]]]) for (let k = 0; k < 3; k++) {
-        const a = a0 + k * 0.28; put('box', MAT.paint, Math.sin(a) * 0.016, 0.0542, 0.012 + Math.cos(a) * 0.016, 0.0055, 0.0006, 0.003, c);
+      // its face: the live dial (Gear.drawPressDial) - the same green / yellow / red arc as the gauge over your
+      // reticle, filled to the same pressure, its needle on it, upright as you look down at the back of the hand
+      if (Gear.pressDial) {
+        Gear.drawPressDial(Gear.pressure, Gear.pressureHeld);
+        const V = _g.vs || VM_ONE;
+        V3.set(_g.fe, 0, 0.0546, 0.012); M4.transformPoint(_g.p2, model, _g.fe);
+        V3.scale(_g.v, u, -1);
+        basisMatrix(_g.m, _g.p2, r, f, _g.v, 0.043 * s * V[0], 0.043 * s * V[2], 1);
+        const q = AssetQueue.push(Gear.pressDial, _g.m, false); if (q) q.tint[3] = lift;
       }
-      const a = -1.0 + 2.1 * (Gear.pressureHeld ? Gear.pressure : 0.04 + 0.03 * Math.sin(Game.time * 1.7));
-      put('box', MAT.rubber, Math.sin(a) * 0.007, 0.0548, 0.012 + Math.cos(a) * 0.007, 0.0016, 0.0008, 0.014, [0.15, 0.15, 0.15]);
       // the wrist plate: a broad steel disc with a raised rim round the port
       put('cyl', MAT.steel, 0, 0.038, -0.074, 0.036, 0.006, 0.036, [0.66, 0.64, 0.62]);
       put('torus', MAT.steel, 0, 0.044, -0.074, 0.033, 0.006, 0.033, [0.8, 0.78, 0.76]);
@@ -10795,9 +10831,6 @@ const Game = {
       put('cyl', MAT.rubber, -0.036, 0.034, -0.064, 0.03, 0.016, 0.03, [0.13, 0.13, 0.14]);
       put('torus', MAT.rubber, -0.036, 0.05, -0.064, 0.022, 0.006, 0.022, [0.24, 0.24, 0.25]);
       put('cyl', MAT.rubber, -0.036, 0.049, -0.064, 0.012, 0.002, 0.012, [0.08, 0.08, 0.09]);
-    } else if (id === 'BELLOWS') {
-      // plain glossy green, a small vent grille by the wrist
-      for (const x of [-0.01, 0, 0.01]) put('box', MAT.rubber, x, 0.043, -0.03, 0.003, 0.002, 0.02, [0.2, 0.3, 0.2]);
     } else if (id === 'SPRING') {
       // the SPRING: purple, with its workings showing. A grey steel plate over the back of the hand carries
       // glowing pink circuit traces and solder dots; braided grey cables run from under it along every finger
@@ -11911,8 +11944,8 @@ async function runAll() {
     const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
     goA3(10);
     check('act3: celestial wing - a new game area past the vault', Streaming.current === 12 && Game.stage === 10, 'sector ' + Streaming.current);
-    check('act3: you already have the SPRING hand (an old hand)', Gear.owned[7] === 1, '');
-    Gear.cur = 7; const a3pad = A3t.springs[0];
+    check('act3: you already have the SPRING hand (an old hand)', Gear.owned[handIdx('SPRING')] === 1, '');
+    Gear.cur = handIdx('SPRING'); const a3pad = A3t.springs[0];
     T.setPlayerPose(a3pad.pos[0], 0.15, a3pad.pos[2] + 0.2, 0, 0); T.step(DT, 2);
     { const hh = { side: 1, latchRef: a3pad, pos: a3pad.pos, state: 0 }; A3t.handImpact(hh, 'spring'); }
     check('act3: the spring pad is dead until the pad circuit is run', Player.body.pos[1] < 1 && /no power/i.test(GrabPack.hint), GrabPack.hint);
@@ -11976,7 +12009,7 @@ async function runAll() {
     { A3t.action('G_SIGNAL'); const tr = A3t.trains[0]; tr.speed = 0; tr.wait = 0; A3t.updateGhost(DT); A3t.updateGhost(DT);
       check('act3: the signal lever holds the Conductors at red', tr.speed === 0 && A3t.signalT > 20, A3t.signalT.toFixed(1)); A3t.signalT = 0; }
     goA3(14);
-    Gear.cur = 8;
+    Gear.owned[handIdx('MAGNET')] = 1; Gear.cur = handIdx('MAGNET');
     const a3pl = A3t.magnets[0]; T.setPlayerPose(a3pl.pos[0], 0, -534, 0, 0); T.step(DT, 1);
     A3t.handImpact({ side: 1, latchRef: a3pl, pos: a3pl.pos, state: 0 }, 'magnet');
     check('act3: the gantry magnets are dead until powered', !Player.zip, '');
@@ -11986,7 +12019,7 @@ async function runAll() {
     check('act3: the MAGNET hand zips you across the chasm', Player.body.pos[2] < -547 && T.getState() === 'GAMEPLAY_ACTIVE', Player.body.pos[2].toFixed(1));
     A3t.flareAt(V3.create(0, 1, -548));
     check('act3: a FLARE sends the scraplings fleeing', A3t.scraps.filter(s => !s.dead && V3.dist(s.pos, V3.create(0, 0, -548)) < 9).every(s => s.state === 'FLEE'), '');
-    { GrabPack.reset(); Gear.cur = 9; Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
+    { GrabPack.reset(); Gear.cur = handIdx('FLARE'); Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
       check('flare: the FLARE hand fires a burning pellet and stays on your wrist', Gear.pellets.length === 1 && GrabPack.hands[1].state === HAND.DOCKED, Gear.pellets.length + ' ' + GrabPack.hands[1].state);
       for (let i = 0; i < 120 && Gear.pellets.length; i++) T.step(DT, 1);
       check('flare: where the pellet lands it starts a fire', A3t.flares.length > nF, A3t.flares.length + ' vs ' + nF); Gear.cur = 0; }
@@ -12246,7 +12279,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, CONDUIT, BELLOWS, SPRING, MAGNET, FLARE) - the ANCHOR is found in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 6 && !Gear.owned[6] && !Gear.owned[1] && !Gear.owned[2] && !Gear.owned[3] && !Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) - STITCHER, MAGNET and LANTERN are found, the ANCHOR is in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 5 && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && !Gear.hasMask);
       // the gas mask on the intake desk
       const mk = Gear.pickups.find(p => p.kind === 'mask');
       T.setPlayerPose(mk.pos[0], 0, mk.pos[2] + 1.4, 0, 0); T.aimAt(mk.pos[0], mk.pos[1], mk.pos[2]); T.step(DT, 2);
@@ -12261,7 +12294,7 @@ async function runAll() {
       check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
       // the hands from before (THUMPER, STITCHER, LANTERN) are already on the wheel
       check('gear: THUMPER, STITCHER and LANTERN have to be found', [1, 2, 3].every(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
-      { const th = Gear.pickups.find(p => p.type === 1), st = Gear.pickups.find(p => p.type === 2), ln = Gear.pickups.find(p => p.type === 3);
+      { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET'), st = hp('STITCHER'), ln = hp('LANTERN');
         const waitDock = side => { for (let i = 0; i < 90 && GrabPack.hands[side].state !== HAND.DOCKED; i++) T.step(DT, 1); };
         Monster.reset(); Game.invulnerable = true;
         // THUMPER: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
@@ -12284,10 +12317,10 @@ async function runAll() {
         T.simulateMouse(0, false); T.simulateMouse(1, false); T.step(DT, 4);
         check('vault: both hoist levers wrenched together release the brake', la.pulled && lb.pulled && HandVaults.hoistDown, la.wrench.toFixed(2) + ' / ' + lb.wrench.toFixed(2));
         T.step(DT, 260);
-        check('vault: the basket comes down and the THUMPER can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
+        check('vault: the basket comes down and the MAGNET can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
         waitDock(0); waitDock(1);
         // LANTERN: three gas lamps lit with FLARE pellets, all burning together, melt the case's wax seal
-        Game.stage = 2; Gear.cur = 9; Gear.swapT = 0;
+        Game.stage = 2; Gear.cur = handIdx('FLARE'); Gear.swapT = 0;
         check('vault: the LANTERN case is wax-sealed', Gear.locked(ln), '');
         const spots = [[-4.8, -35.6], [-2.5, -44.0], [4.8, -40.4]];
         HandVaults.lamps.forEach((L, i) => {
@@ -12315,8 +12348,8 @@ async function runAll() {
         T.step(DT, 90);
         check('vault: the safe door swings open and the STITCHER can be taken', !Gear.locked(st) && HandVaults.safeDoor > 0.9, HandVaults.safeDoor.toFixed(2));
         Game.invulnerable = false;
-        for (const k of [1, 2, 3]) { const pk = Gear.pickups.find(p => p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
-      Gear.cur = 9;
+        for (const k of [handIdx('MAGNET'), handIdx('STITCHER'), handIdx('LANTERN')]) { const pk = Gear.pickups.find(p => p.kind === 'hand' && p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
+      Gear.cur = handIdx('FLARE');
       tap('KeyX'); T.step(DT, 30);
       check('gear: [X] cycles back round to ROSE (the left hand never swaps)', Gear.cur === 0, Gear.cur);
       T.simulateKey('Tab', true); T.step(DT, 3);
@@ -12339,14 +12372,14 @@ async function runAll() {
       check('gear: THUMPER hit stuns for longer (3.2 s) and knocks it back', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 2.2, Monster.stunTimer.toFixed(2));
       Monster.reset(); GrabPack.reset(); T.step(DT, 30);
       // the Act II hands
-      Gear.cur = 5; Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
+      Gear.cur = handIdx('THUMPER'); Gear.pressureShot = 1; Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
       const hubPanel = Level.breakables.find(b => b.sector === 9);
-      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-11.5, 1.4, -259.6); click(1); T.step(DT, 20);
-      check('hands: a BELLOWS blast shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
+      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-11.5, 1.4, -259.6); Gear.pressureHeld = true; Gear.pressure = 1; T.step(DT, 1); T.step(DT, 20);
+      check('hands: a full PRESSURE hit shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
       GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
       T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
       check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));
-      GrabPack.reset(); Gear.cur = 6; T.step(DT, 60); Game.stage = 1;
+      GrabPack.reset(); Gear.owned[handIdx('ANCHOR')] = 1; Gear.cur = handIdx('ANCHOR'); T.step(DT, 60); Game.stage = 1;
       T.setPlayerPose(0, 0, -13.5, 0, 0); T.spawnMonsterNear(5); Monster.targetSpeed = 0; Monster.stunImmune = 0; T.step(DT, 2);
       T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(1); T.step(DT, 12);
       const ax = Monster.pos[0]; T.step(DT, 60);
@@ -18359,18 +18392,16 @@ const HAND_TYPES = [
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
-  //   board and a copper wrist socket; BELLOWS plain glossy green; SPRING the classic red
+  //   board and a copper wrist socket; SPRING purple
   { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.48, 0.47, 0.46], glow: null, stun: 3.2, cool: 0.9, desc: 'hold fire to build pressure (green, yellow, red) and let go: smashes closed vents, glass and cracked panels, shoves things and enemies back' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
   //   CONDUIT   copper coil hand: touch a live power node and it holds the charge for 20 s - fire it into a
   //             CHARGE SOCKET to power it without a cable (found behind a cracked panel in the sorting hub)
-  //   BELLOWS   pneumatic air-blast hand: shatters cracked panels and blows enemies back (catacomb alcove)
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
   { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'drinks in an element for 20 s: a live node gives ELECTRIC (fire it into a charge socket), a burner gives FIRE (burns gel and wooden boards), a coolant tank gives ICE (freezes steam vents and gel); fire or ice also stun monsters' },
-  { id: 'BELLOWS', mat: MAT.paintMetal, tint: [0.22, 0.58, 0.26], glow: null, stun: 1.8, cool: 1.1, desc: 'pneumatic blast: shatters cracked panels and blows enemies back' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)
@@ -18382,23 +18413,25 @@ const HAND_TYPES = [
   { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
 const HAND_COUNT = HAND_TYPES.length;
-// the hands you still have from the chapters before: the red hand, the CONDUIT, the BELLOWS, the SPRING, the
-// MAGNET and the FLARE. The three NEW hands - THUMPER, STITCHER and LANTERN - are found in vaults on the first
-// floors, and the ANCHOR is chained up out in the Salvage Yards
-const STARTER_HANDS = ['ROSE', 'CONDUIT', 'BELLOWS', 'SPRING', 'MAGNET', 'FLARE'];
+// a hand's slot by its id ('MAGNET' -> 7)
+const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
+// the hands you still have from the chapters before: the red hand, the PRESSURE hand, the CONDUIT, the SPRING and
+// the FLARE. The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
+// floors, and they do far more than the rest: see HandWork. The ANCHOR is chained up out in the Salvage Yards
+const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
   { kind: 'mask', sector: 0, pos: [-2.6, 0.97, 2.2] },
-  // the three new hands, each locked in a vault of its own (see HandVaults):
-  //   THUMPER  in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
+  // the three hands you have to find, each locked in a vault of its own (see HandVaults):
+  //   MAGNET   in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
   //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
   //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
-  { kind: 'hand', type: 1, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
+  { kind: 'hand', type: 7, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
   { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
   { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
   // the ANCHOR: chained to a scrap crate in the Salvage Yards, among the scraplings
-  { kind: 'hand', type: 6, sector: 16, pos: [-6.0, 1.02, -528.0] },
+  { kind: 'hand', type: 5, sector: 16, pos: [-6.0, 1.02, -528.0] },
   // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
   // charged PRESSURE hand breaks; Posie's music box on the bench in A BETTER PLACE, where he kept her
   { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
@@ -18482,6 +18515,10 @@ const Gear = {
     this.flareCanvas = document.createElement('canvas'); this.flareCanvas.width = 148; this.flareCanvas.height = 200;
     this._fkey = ''; this.drawFlareScreen(FLARE_SHOTS, 8, true);
     this.flareScreen = this.canvasQuad(this.flareCanvas, 'flare-screen', 1.5, false); this.flareScreen.materials[0].rough = 0.2;
+    // the PRESSURE hand's dial: the very same arc as the gauge over your reticle, laid on the back of the glove
+    this.pressCanvas = document.createElement('canvas'); this.pressCanvas.width = this.pressCanvas.height = 128;
+    this._pkey = ''; this.drawPressDial(0, false);
+    this.pressDial = this.canvasQuad(this.pressCanvas, 'pressure-dial', 0.55, true);
     // a strip of masking tape on top of every world VHS with its owner's name in black marker
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
@@ -18758,7 +18795,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
+  locked(p) { if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {
@@ -18830,6 +18867,39 @@ const Gear = {
     if (this.flareReloadT >= FLARE_DRAIN + FLARE_REFILL) { this.flareReloadT = -1; this.flareAmmo = FLARE_SHOTS; sfx('click', at); sfx('relay', at); return; }
     // a soft tick as each slice grows back and each number comes up
     if (now.n !== was.n || (now.lit > was.lit && this.flareReloadT > FLARE_DRAIN)) sfx('click', at);
+  },
+  // the PRESSURE dial: cream enamel in a dark steel ring, and over its top the HUD arc band for band - green to
+  // half, yellow to 85 %, red to the end - an empty track that fills in colour as the pressure builds, the needle
+  // on it. In the red the face flashes
+  drawPressDial(p, held) {
+    const fill = held ? clamp(p, 0, 1) : 0, red = held && fill >= 0.85, bl = red && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 8) & 1);
+    const key = Math.round(fill * 60) + '/' + (bl ? 1 : 0);
+    if (key === this._pkey) return;
+    this._pkey = key;
+    const cv = this.pressCanvas, c = cv.getContext('2d'), cx = 64, cy = 74, R0 = 41;
+    c.clearRect(0, 0, 128, 128);
+    c.fillStyle = 'rgb(54,56,60)'; c.beginPath(); c.arc(64, 64, 63, 0, Math.PI * 2); c.fill();
+    c.fillStyle = bl ? 'rgb(255,196,180)' : 'rgb(236,230,212)'; c.beginPath(); c.arc(64, 64, 55, 0, Math.PI * 2); c.fill();
+    const ang = q => Math.PI + q * Math.PI;
+    c.lineCap = 'butt'; c.lineWidth = 13;
+    for (const [a, b, col] of [[0, 0.5, '70,225,95'], [0.5, 0.85, '245,212,45'], [0.85, 1, '235,55,40']]) {
+      c.strokeStyle = 'rgba(70,66,60,0.14)'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(b)); c.stroke();
+      const f = Math.min(Math.max(fill, a), b);
+      if (f > a) { c.strokeStyle = 'rgb(' + col + ')'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(f)); c.stroke(); }
+    }
+    c.strokeStyle = 'rgb(40,38,36)'; c.lineWidth = 2;
+    for (let i = 0; i <= 10; i++) { const a = ang(i / 10), r0 = i % 5 ? R0 - 10 : R0 - 14; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (R0 - 7), cy + Math.sin(a) * (R0 - 7)); c.stroke(); }
+    c.fillStyle = 'rgb(40,38,36)'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PSI', 64, 98);
+    // the needle, from the hub out to the pressure
+    const na = ang(held ? fill : 0.03);
+    c.strokeStyle = 'rgb(150,24,18)'; c.lineWidth = 4; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx - Math.cos(na) * 7, cy - Math.sin(na) * 7); c.lineTo(cx + Math.cos(na) * (R0 + 2), cy + Math.sin(na) * (R0 + 2)); c.stroke();
+    c.fillStyle = 'rgb(30,30,32)'; c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2); c.fill();
+    if (this.pressDial) {
+      const gl = Renderer.gl;
+      gl.bindTexture(gl.TEXTURE_2D, this.pressDial.materials[0].tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    }
   },
   drawFlareScreen(n, lit, ready, blink) {
     const bl = blink >= 0 && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 6) & 1) ? blink : -1;
@@ -18948,7 +19018,9 @@ const Gear = {
   updateSecrets(dt) {
     for (let i = 0; i < this.secrets.length; i++) {
       const S = this.secrets[i], p = S.s.pos;
-      const lit = this.blacklight && Player.flashOn && Streaming.visible[S.s.sector] && Enemies.inBeam && Enemies.inBeam(V3.set(this.tmp, p[0], p[1], p[2]));
+      // the blacklight beam on it - or a LANTERN flash close by in the last few seconds
+      if (S.flashT > 0) S.flashT -= dt;
+      const lit = (S.flashT > 0 && Streaming.visible[S.s.sector]) || (this.blacklight && Player.flashOn && Streaming.visible[S.s.sector] && Enemies.inBeam && Enemies.inBeam(V3.set(this.tmp, p[0], p[1], p[2])));
       S.reveal = damp(S.reveal, lit ? 1 : 0, 5, dt);
       if (S.reveal > 0.8 && !this.secretsFound[i] && V3.dist(this.tmp, Player.eyePos) < 7) {
         this.secretsFound[i] = 1;
@@ -19089,6 +19161,7 @@ const Gear = {
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 7 && !Boss.active) { Monster.stunTimer = Math.max(Monster.stunTimer, 2.6); Monster.setState(MSTATE.STUNNED); }
     else if (Boss.active && V3.dist(Monster.pos, pos) < 7) Monster.stunTimer = Math.max(Monster.stunTimer, 1.2);
     Enemies.burst(pos);
+    HandWork.flash(pos);
   },
 
   // ---------- rendering ----------
@@ -23360,7 +23433,7 @@ const Admin = {
     const act = (a, label) => `<button data-a="${a}">${label}</button>`;
     p.innerHTML = '<h3>ADMIN PANEL</h3>' +
       '<div class="sec">CHEATS</div>' +
-      tog('god', 'God mode (nothing can hurt you; enemies stay passive)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
+      tog('god', 'God mode (nothing can hurt or catch you - enemies and bosses still fight, and you can fight back)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
       tog('speed', 'Super speed (x2.2)') + tog('slow', 'Slow motion (half speed world)') + tog('infCable', 'Infinite cable') +
       tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') + tog('hideHud', 'Hide the HUD') +
       '<div class="sec">CUTSCENES</div>' +
@@ -23411,9 +23484,10 @@ const Admin = {
     if (k === 'speed') { const f = on ? 2.2 : 1; FEEL.walkSpeed = this.base.walk * f; FEEL.sprintSpeed = this.base.sprint * f; FEEL.crouchSpeed = this.base.crouch * f; }
     if (k === 'slow') this.timeScale = on ? 0.5 : 1;
     if (k === 'infCable') FEEL.cableMax = on ? 9999 : this.base.cable;
-    if (k === 'freeze' || k === 'god') {
-      // passive enemies while either is on; put things back the way they were when both are off
-      const passive = this.freeze || this.god;
+    if (k === 'freeze') {
+      // passive enemies while FREEZE is on; put things back the way they were when it is off. (God mode only
+      // keeps you from harm: the bosses still fight, so you can still hit them and win)
+      const passive = this.freeze;
       if (passive && this.prevEnemies === undefined) this.prevEnemies = Enemies.disabled;
       if (passive) Enemies.disabled = true; else if (this.prevEnemies !== undefined) { Enemies.disabled = this.prevEnemies; this.prevEnemies = undefined; }
     }
@@ -23476,9 +23550,9 @@ const Admin = {
     if (this.skipScenes && (Game.cutsceneActive() || Game.talkLock)) this.skipScene(false);
     if (this.god) { Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0; }
     if (this.noCool) for (const h of GrabPack.hands) h.cooldown = 0;
-    // god mode and freeze both make every enemy passive: they stay where they are and never come for you,
-    // so you can finish the level (or the boss) off at your own pace
-    if (this.god || this.freeze) {
+    // FREEZE makes every enemy passive: they stay where they are and never come for you, so you can finish
+    // the level off at your own pace. God mode doesn't: everything still fights, it just can't hurt you
+    if (this.freeze) {
       if (Monster.state === MSTATE.JUMPSCARE_EXECUTION) Monster.setState(MSTATE.STUNNED);
       Monster.stunTimer = Math.max(Monster.stunTimer, 0.3);
       if (typeof Act3 !== 'undefined' && Act3.built) {
@@ -23506,7 +23580,7 @@ const Admin = {
 // ===== module: 30_handvaults.js =====
 // =====================================================================================
 // HAND VAULTS: the three hands you came down here for are each locked away by a puzzle of its own.
-//   THUMPER   hangs in a wire basket on the reclamation hall's crane hoist. The hoist brake is spring-loaded:
+//   MAGNET    hangs in a wire basket on the reclamation hall's crane hoist. The hoist brake is spring-loaded:
 //             two levers on the back of the fence, and they only stay down if you wrench BOTH at once - clamp
 //             one with each hand and haul. Pull just one and it springs back up.
 //   LANTERN   sealed in a wax-latched display case in the pressure gallery. The wax only melts while all three
@@ -23538,7 +23612,7 @@ const HandVaults = {
   // ---------- build (called from Level.build) ----------
   build() {
     const L = Level;
-    // THUMPER: a crane rail across the back of the hall, the hoist trolley, and the brake levers on the fence
+    // MAGNET: a crane rail across the back of the hall, the hoist trolley, and the brake levers on the fence
     L.geom(1, -11.9, HOIST.beamY, HOIST.z - 0.16, 4.2, HOIST.beamY + 0.34, HOIST.z + 0.16, MAT.steel);
     L.geom(1, -11.9, HOIST.beamY - 0.04, HOIST.z - 0.22, 4.2, HOIST.beamY, HOIST.z + 0.22, MAT.hazard);
     L.geom(1, HOIST.x - 0.45, HOIST.beamY - 0.42, HOIST.z - 0.3, HOIST.x + 0.45, HOIST.beamY - 0.04, HOIST.z + 0.3, MAT.rustIron);
@@ -23602,10 +23676,10 @@ const HandVaults = {
   sync() {
     this.reset();
     const taken = id => Gear.pickups.some(p => p.kind === 'hand' && !p.restore && HAND_TYPES[p.type].id === id && p.taken);
-    if (taken('THUMPER') || this.levers.every(l => l.pulled)) { this.hoistDown = true; this.hoistY = HOIST.floor; for (const l of this.levers) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; } }
+    if (taken('MAGNET') || this.levers.every(l => l.pulled)) { this.hoistDown = true; this.hoistY = HOIST.floor; for (const l of this.levers) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; } }
     if (taken('LANTERN')) { this.vitrineOpen = true; this.vitrineLift = 1; for (const L of this.lamps) L.lit = 1e9; }
     if (taken('STITCHER')) { this.safeOpen = true; this.safeDoor = 1; this.safeCol.enabled = false; for (const d of this.dials) { d.v = d.ang = SAFE.code[d.i]; d.col.enabled = false; } }
-    for (const id of ['THUMPER', 'LANTERN', 'STITCHER']) if (taken(id)) this.said[id] = this.said[id + 'Open'] = true;
+    for (const id of ['MAGNET', 'LANTERN', 'STITCHER']) if (taken(id)) this.said[id] = this.said[id + 'Open'] = true;
     this.placePickups();
   },
   isOpen(id) { return id === 'hoist' ? this.hoistDown && this.hoistY < 0.3 : id === 'lamps' ? this.vitrineLift > 0.8 : id === 'safe' ? this.safeDoor > 0.7 : false; },
@@ -23712,8 +23786,8 @@ const HandVaults = {
     if (!gp) return;
     // what the others say about each vault (once each), and the Lovey memory on the fabrication line
     const say = (k, lines) => { if (this.said[k]) return; this.said[k] = true; for (const [w, t] of lines) Dialogue.say(w, t); };
-    if (st === 1 && !owned('THUMPER') && (b[2] < -12.4 || Math.hypot(b[0] - HOIST.x, b[2] - HOIST.z) < 9)) say('THUMPER', [
-      ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a THUMPER hand in it. Brass knuckles. Hits like a dropped piano.'],
+    if (st === 1 && !owned('MAGNET') && (b[2] < -12.4 || Math.hypot(b[0] - HOIST.x, b[2] - HOIST.z) < 9)) say('MAGNET', [
+      ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a MAGNET hand in it! Zips you across gaps, yanks steel crates, fetches things you can\'t reach.'],
       ['THIMBLE', 'The brake\'s spring-loaded. Two levers on the back of that fence - both down at the same time, one in each hand. Hold \'em and haul.'],
       ['THIMBLE', 'Blue hand on one, red hand on the other, then pull down! I believe in you!']]);
     if (st === 2 && !owned('LANTERN') && b[2] < -26) say('LANTERN', [
@@ -25431,6 +25505,345 @@ const Cine = {
     out.pitch = pitch + (this.pitch - pitch) * w;
     out.roll = roll * (1 - w) + this.roll * w;
     return true;
+  }
+};
+
+// ===== module: 41_handwork.js =====
+// =====================================================================================
+// HAND WORK: what the three hands you have to FIND are for, all over the factory - far more than the hands you
+// start with. Each spot below holds a lost toy, and Mister Thimble points every one out the first time you
+// come near it.
+//   MAGNET    - MAGNET PLATES high on the walls: lock on and it hauls you up onto a catwalk ledge
+//             - fire it past a loose key, fuse, note or toy and it snatches it back to you (out of a gap,
+//               off a ledge, from across the room)
+//             - fire it at a green-marked crate and it drags the crate toward you
+//   LANTERN   - PHOTO-EYES: brass sensors that wake only for a big bright flash. Burst the LANTERN near one
+//               and the cache it watches rolls open
+//             - its violet flash shows any hidden ink close by for a few seconds - no blacklight needed
+//             - (and it blinds everything near it, as before)
+//   STITCHER  - SEVERED CABLES hanging out of the walls, spitting sparks: sew the two ends back together and
+//               the cache they feed powers up and opens
+//             - (and it pins whatever it hits, as before)
+// A cache is a steel box on the wall with a rolling shutter; a ledge is a short grating catwalk with a rail.
+// Every spot sits on a stretch of bare wall checked clear of other props.
+// =====================================================================================
+const HW_SPOTS = [
+  // MAGNET: plate over a ledge. x = the wall's face, side = which way the wall is (+1 east, -1 west), y = ledge
+  { id: 'mFoundry', kind: 'ledge', sector: 3, x: 6, side: 1, z: -84, y: 3.6, c: 14, label: 'CLOCKWORK BIRD' },
+  { id: 'mFab', kind: 'ledge', sector: 7, x: -14, side: -1, z: -188, y: 4.2, c: 15, label: 'TIN SOLDIER' },
+  { id: 'mCore', kind: 'ledge', sector: 10, x: 16, side: 1, z: -318, y: 4.6, c: 16, label: 'TOY COMPASS' },
+  { id: 'mWing', kind: 'ledge', sector: 12, x: -16, side: -1, z: -364, y: 4.4, c: 17, label: 'LITTLE BRASS BELL' },
+  // LANTERN: a photo-eye beside a cache
+  { id: 'lFoundry', kind: 'eye', sector: 3, x: -6, side: -1, z: -53, c: 18, label: 'KALEIDOSCOPE' },
+  { id: 'lCata', kind: 'eye', sector: 8, x: 14, side: 1, z: -243, c: 19, label: 'GLASS EYE MARBLE' },
+  { id: 'lHub', kind: 'eye', sector: 9, x: -14, side: -1, z: -267, c: 20, label: 'PAPER PINWHEEL' },
+  { id: 'lGhost', kind: 'eye', sector: 14, x: 16, side: 1, z: -443, c: 21, label: 'WOODEN WHISTLE' },
+  // STITCHER: a severed cable feeding a cache
+  { id: 'sLoom', kind: 'seam', sector: 5, x: 12, side: 1, z: -128.2, c: 22, label: 'HARMONICA' },
+  { id: 'sFab', kind: 'seam', sector: 7, x: 14, side: 1, z: -190, c: 23, label: 'JACK-IN-THE-BOX CRANK' },
+  { id: 'sHub', kind: 'seam', sector: 9, x: 14, side: 1, z: -275, c: 24, label: 'RAG DOLL BUTTON' },
+  { id: 'sWing', kind: 'seam', sector: 12, x: -16, side: -1, z: -345, c: 25, label: 'CHALK STICK' },
+  { id: 'sSalvage', kind: 'seam', sector: 16, x: 16, side: 1, z: -556, c: 26, label: 'SPINNING BOBBIN' }
+];
+// the cache: a box on the wall, its shelf at CACHE_Y, CACHE_D deep, CACHE_W wide
+const CACHE_Y = 0.86, CACHE_H = 0.62, CACHE_D = 0.4, CACHE_W = 0.74;
+// where each spot's toy sits (n = the way out of the wall)
+const hwToyPos = s => {
+  const n = -s.side;
+  if (s.kind === 'ledge') return [s.x + n * 0.5, s.y + 0.02, s.z - 0.85];
+  return [s.x + n * 0.2, CACHE_Y + 0.04, s.kind === 'eye' ? s.z - 0.35 : s.z];
+};
+for (const s of HW_SPOTS) PICKUP_SPOTS.push({ kind: 'collect', c: s.c, label: s.label, sector: s.sector, pos: hwToyPos(s), lockIf: s.kind === 'ledge' ? null : 'work:' + s.id });
+COLLECT_TINT.push([1.3, 1.05, 0.4], [0.55, 0.6, 0.65], [1.4, 1.2, 0.5], [1.2, 0.3, 0.4], [0.5, 1.2, 1.4], [0.9, 1.3, 1.5], [1.4, 0.6, 1.1], [0.95, 0.7, 0.45], [1.1, 0.85, 0.3], [0.9, 0.25, 0.3], [1.3, 1.3, 1.25], [1.4, 0.9, 0.55]);
+
+const HandWork = {
+  spots: [], said: {}, tmp: V3.create(), tmp2: V3.create(), fetching: [],
+
+  // ---------- build (from Level.build) ----------
+  build(L) {
+    this.spots = HW_SPOTS.map(s => {
+      const n = -s.side, S = s.sector, w = s.x, sp = { s, n, done: false, open: 0, glow: 0, sew: 0, sparkT: gameRng(), col: null };
+      // a box face at the wall: x from the wall face out to 'out' metres
+      const box = (out0, out1, y0, y1, z0, z1, mat) => L.geom(S, Math.min(w + n * out0, w + n * out1), y0, z0, Math.max(w + n * out0, w + n * out1), y1, z1, mat);
+      const solid = (out0, out1, y0, y1, z0, z1, mat) => L.solid(S, Math.min(w + n * out0, w + n * out1), y0, z0, Math.max(w + n * out0, w + n * out1), y1, z1, mat, SURFACE.METAL);
+      const grab = (out0, out1, y0, y1, z0, z1) => { const c = Physics.addBox(Math.min(w + n * out0, w + n * out1), y0, z0, Math.max(w + n * out0, w + n * out1), y1, z1, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, false, S); c.kind = 'work'; c.ref = sp; return c; };
+      if (s.kind === 'ledge') {
+        // the catwalk ledge out from the wall, two braces under it, a rail along its open edge and ends
+        const y = s.y, z0 = s.z - 1.5, z1 = s.z + 1.5;
+        L.catwalk(S, Math.min(w, w + n * 1.5), z0, Math.max(w, w + n * 1.5), z1, y);
+        for (const bz of [z0 + 0.3, z1 - 0.3]) for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6; box(0.02 + t0 * 1.3, 0.02 + t1 * 1.3 + 0.06, y - 0.24 - (1 - t0) * 1.2, y - 0.24 - (1 - t1) * 1.2 + 0.08, bz - 0.04, bz + 0.04, MAT.steel); }
+        box(1.44, 1.5, y, y + 1.05, z0, z1, MAT.hazard);
+        box(1.44, 1.5, y + 0.98, y + 1.05, z0, z1, MAT.steel);
+        for (let z = z0; z <= z1 + 0.01; z += 0.75) box(1.43, 1.51, y, y + 1.05, z - 0.03, z + 0.03, MAT.steel);
+        for (const ez of [z0, z1 - 0.06]) { box(0, 1.5, y + 0.98, y + 1.05, ez, ez + 0.06, MAT.steel); box(0, 1.5, y + 0.45, y + 0.5, ez, ez + 0.06, MAT.steel); }
+        // invisible end walls so you can't step off the narrow ends by accident; the open front is the way down
+        L.solid(S, Math.min(w, w + n * 1.5), y, z0 - 0.05, Math.max(w, w + n * 1.5), y + 1.05, z0, MAT.steel, SURFACE.METAL, LAYER.PLAYER_ONLY, true);
+        L.solid(S, Math.min(w, w + n * 1.5), y, z1, Math.max(w, w + n * 1.5), y + 1.05, z1 + 0.05, MAT.steel, SURFACE.METAL, LAYER.PLAYER_ONLY, true);
+        // a crate on the ledge, a hazard lamp over it
+        box(0.05, 0.75, y, y + 0.6, s.z + 0.35, s.z + 1.15, MAT.wood);
+        L.hazardLamp(S, w + n * 0.2, y + 2.4, s.z + 0.8);
+        // the MAGNET PLATE: a riveted steel square on the wall over the ledge, red and blue poles, a coil box
+        const py = y + 2.5;
+        box(0, 0.06, py - 0.55, py + 0.55, s.z - 0.55, s.z + 0.55, MAT.steel);
+        box(0.06, 0.1, py - 0.48, py + 0.48, s.z - 0.48, s.z - 0.02, MAT.paint);
+        box(0.06, 0.1, py - 0.48, py + 0.48, s.z + 0.02, s.z + 0.48, MAT.paint);
+        box(0, 0.16, py + 0.58, py + 0.82, s.z - 0.3, s.z + 0.3, MAT.rustIron);
+        L.pipeY(S, w + n * 0.08, s.z + 0.4, py + 0.82, Math.min(Level.sectors[S].max[1] || 9, py + 4), 0.035, MAT.cable);
+        sp.col = grab(0, 0.16, py - 0.6, py + 0.6, s.z - 0.6, s.z + 0.6);
+        sp.plate = V3.create(w + n * 0.1, py, s.z);
+      } else {
+        // the cache: back, sides, top housing (the shutter rolls up into it), shelf and a little status lamp
+        const cz = s.kind === 'eye' ? s.z - 0.35 : s.z, z0 = cz - CACHE_W / 2, z1 = cz + CACHE_W / 2, y0 = CACHE_Y, y1 = CACHE_Y + CACHE_H;
+        box(0, 0.04, y0, y1, z0, z1, MAT.rustIron);
+        box(0, CACHE_D, y0 - 0.08, y0, z0, z1, MAT.steel);
+        box(0, CACHE_D, y1, y1 + 0.16, z0 - 0.03, z1 + 0.03, MAT.steel);
+        box(CACHE_D - 0.03, CACHE_D, y1 + 0.02, y1 + 0.14, z0, z1, MAT.hazard);
+        box(0, CACHE_D, y0 - 0.08, y1, z0 - 0.04, z0, MAT.steel); box(0, CACHE_D, y0 - 0.08, y1, z1, z1 + 0.04, MAT.steel);
+        box(0, 0.3, 0.04, y0 - 0.08, cz - 0.08, cz + 0.08, MAT.steel);   // the post under it
+        solid(0, CACHE_D, y0 - 0.08, y1 + 0.16, z0 - 0.04, z1 + 0.04, MAT.steel);
+        sp.cache = { cz, z0, z1 };
+        if (s.kind === 'eye') {
+          // the PHOTO-EYE: a brass box higher up, a deep hood round a dark glass lens, its wire down to the cache
+          const ez = s.z + 0.55, ey = 2.35;
+          box(0, 0.08, ey - 0.2, ey + 0.2, ez - 0.2, ez + 0.2, MAT.copper);
+          L.pipeY(S, w + n * 0.05, ez - 0.14, CACHE_Y + CACHE_H + 0.1, ey - 0.2, 0.018, MAT.cable);
+          sp.eye = V3.create(w + n * 0.2, ey, ez);
+          sp.col = grab(0, 0.3, ey - 0.22, ey + 0.22, ez - 0.22, ez + 0.22);
+        } else {
+          // the SEVERED CABLE: a fat black cable out of a conduit box up the wall, cut through, its lower end
+          // hanging into the top of the cache
+          const top = Math.min((Level.sectors[S].max[1] || 6) - 0.1, 6);
+          L.pipeY(S, w + n * 0.1, s.z, 2.5, top, 0.045, MAT.cable);
+          box(0, 0.2, 2.75, 3.15, s.z - 0.16, s.z + 0.16, MAT.rustIron);
+          L.pipeY(S, w + n * 0.1, s.z, y1 + 0.16, 1.95, 0.045, MAT.cable);
+          sp.gap = [V3.create(w + n * 0.1, 2.5, s.z), V3.create(w + n * 0.1, 1.95, s.z)];
+          sp.col = grab(0, 0.32, 1.9, 2.55, s.z - 0.2, s.z + 0.2);
+        }
+      }
+      return sp;
+    });
+  },
+
+  // ---------- state ----------
+  reset() {
+    for (const sp of this.spots) { sp.done = false; sp.open = 0; sp.glow = 0; sp.sew = 0; }
+    this.said = {}; this.fetching.length = 0;
+    for (const p of Gear.pickups) p.fetch = null;
+  },
+  // after a checkpoint load: a cache whose toy is gone stays open
+  sync() {
+    this.reset();
+    for (const sp of this.spots) {
+      const p = Gear.pickups.find(q => q.kind === 'collect' && q.c === sp.s.c);
+      if (p && p.taken && sp.s.kind !== 'ledge') { sp.done = true; sp.open = 1; sp.glow = 1; sp.sew = 1; }
+    }
+  },
+  isDone(id) { const sp = this.spots.find(q => q.s.id === id); return !!(sp && sp.done && sp.open > 0.75); },
+  owned(id) { const i = handIdx(id); return i >= 0 && !!Gear.owned[i]; },
+
+  // ---------- the hands ----------
+  // a hand hit a plate, an eye or a cable (GrabPack.onImpact): true = handled
+  handHit(h, sp) {
+    if (!sp || h.side !== 1) { if (sp) this.wrongHand(sp, h.pos); return true; }
+    const id = HAND_TYPES[Gear.cur].id, k = sp.s.kind;
+    if (k === 'ledge') {
+      if (id !== 'MAGNET') { this.wrongHand(sp, h.pos); return true; }
+      const n = sp.n, s = sp.s;
+      Player.zip = { from: V3.create(Player.body.pos[0], Player.body.pos[1], Player.body.pos[2]), mid: V3.create(s.x + n * 2.4, s.y + 0.6, s.z), to: V3.create(s.x + n * 0.85, s.y + 0.02, s.z), t: 0, dur: 1.25 };
+      sfx('tether', h.pos); sfx('relay', h.pos); Particles.burst(h.pos, 16, 'spark'); Lights.pulse(h.pos, 0.6, 0.7, 1.0, 3, 4, 0.3, 0);
+      sp.glow = 1; sp.done = true;
+      GrabPack.showHint('MAGNET LOCK - it hauls you up');
+      return true;
+    }
+    if (sp.done) { sfx('handHit', h.pos, SURFACE.METAL); return true; }
+    if (k === 'seam') {
+      if (id !== 'STITCHER') { this.wrongHand(sp, h.pos); return true; }
+      sp.done = true; sp.sew = 0.001;
+      sfx('clamp', h.pos); sfx('power', h.pos); Particles.burst(h.pos, 22, 'spark'); Lights.pulse(h.pos, 0.7, 0.5, 1.0, 3, 4, 0.4, 0);
+      GrabPack.showHint('STITCHED - the cable is whole again and the cache below powers up');
+      this.cheer(sp);
+      return true;
+    }
+    // a photo-eye hit by anything but the LANTERN (the LANTERN's own burst is handled in flash())
+    if (id !== 'LANTERN') this.wrongHand(sp, h.pos);
+    return true;
+  },
+  wrongHand(sp, pos) {
+    sfx('deny', pos);
+    const k = sp.s.kind;
+    GrabPack.showHint(k === 'ledge' ? 'MAGNET PLATE - only the MAGNET hand locks onto it' : k === 'seam' ? 'A SEVERED CABLE - only the STITCHER can sew the ends back together' : 'A PHOTO-EYE - it only wakes for a big bright flash. Burst the LANTERN hand near it');
+  },
+  // the LANTERN burst: wakes photo-eyes that can see it, and lights up hidden ink close by for a while
+  flash(pos) {
+    for (const sp of this.spots) {
+      if (sp.s.kind !== 'eye' || sp.done || !Streaming.visible[sp.s.sector]) continue;
+      if (V3.dist(sp.eye, pos) > 6.5 || !Physics.lineOfSight(pos, sp.eye, LAYER.WORLD_STATIC | LAYER.DOOR)) continue;
+      sp.done = true; sp.glow = 1;
+      sfx('relay', sp.eye); sfx('pipChirp', sp.eye); Lights.pulse(sp.eye, 0.4, 1.0, 0.5, 4, 3, 0.5, 0);
+      GrabPack.showHint('THE PHOTO-EYE SAW THE FLASH - its cache is rolling open');
+      this.cheer(sp);
+    }
+    for (const S of Gear.secrets) {
+      const p = S.s.pos;
+      if (Math.hypot(p[0] - pos[0], p[1] - pos[1], p[2] - pos[2]) < 7) S.flashT = 6;
+    }
+  },
+  cheer(sp) {
+    if (this.said['done' + sp.s.kind]) return;
+    this.said['done' + sp.s.kind] = true;
+    Dialogue.say('THIMBLE', sp.s.kind === 'seam' ? 'Ha! Sewn up neat as a hem. That\'s what a STITCHER\'s for, bud!' : 'Pow! Lit it right up. Those old photo-eyes never could resist a good flash.');
+  },
+  // MAGNET: a flying hand passing right by a loose pickup snatches it back to you
+  // (radius: how close the hand's path - or, once it lands, the hand itself - has to come; it pulls through
+  // gaps and from behind crates)
+  magnetFetch(h, prev, radius) {
+    if (h.side !== 1 || HAND_TYPES[Gear.cur].id !== 'MAGNET') return false;
+    const a = prev, b = h.pos, abx = b[0] - a[0], aby = b[1] - a[1], abz = b[2] - a[2], ll = abx * abx + aby * aby + abz * abz || 1;
+    let best = null, bd = radius || 0.55;
+    for (const p of Gear.pickups) {
+      if (p.taken || p.fetch || p.wall || p.kind === 'hand' || p.kind === 'mask' || p.restore || Gear.locked(p)) continue;
+      if (Streaming.visible && !Streaming.visible[p.sector]) continue;
+      const t = clamp(((p.pos[0] - a[0]) * abx + (p.pos[1] - a[1]) * aby + (p.pos[2] - a[2]) * abz) / ll, 0, 1);
+      const d = Math.hypot(a[0] + abx * t - p.pos[0], a[1] + aby * t - p.pos[1], a[2] + abz * t - p.pos[2]);
+      if (d < bd) { bd = d; best = p; }
+    }
+    {
+      const p = best; if (!p) return false;
+      p.fetch = { t: 0, from: V3.create(p.pos[0], p.pos[1], p.pos[2]) };
+      this.fetching.push(p);
+      sfx('tether', p.pos); Particles.burst(p.pos, 10, 'spark');
+      GrabPack.showHint('MAGNET - got it! Reeling it in');
+      if (!this.said.fetch) { this.said.fetch = true; Dialogue.say('THIMBLE', 'Ooh, it snatched it right out of the air! That MAGNET\'ll fetch anything loose, bud.'); }
+      return true;
+    }
+  },
+  // MAGNET on a green-marked crate: it drags the crate toward you (stopping short of you and of walls)
+  pullCrate(p, hdir) {
+    if (p.t < 1) return;
+    const ax = Math.abs(hdir[0]) > Math.abs(hdir[2]), sg = (ax ? hdir[0] : hdir[2]) > 0 ? -1 : 1;
+    const half = ax ? p.hx : p.hz, side = ax ? p.hz : p.hx, toMe = ax ? (Player.body.pos[0] - p.x) * sg : (Player.body.pos[2] - p.z) * sg;
+    let free = Math.min(2.6, toMe - half - 1.0);
+    V3.set(this.tmp2, ax ? sg : 0, 0, ax ? 0 : sg);
+    p.collider.enabled = false;
+    const hit = this.hit || (this.hit = { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null });
+    for (const o of [-0.85, 0, 0.85]) for (const y of [0.25, p.hgt - 0.15]) {
+      V3.set(this.tmp, p.x + (ax ? sg * half : o * side), y, p.z + (ax ? o * side : sg * half));
+      if (Physics.raycast(this.tmp, this.tmp2, Math.max(0.1, free) + 0.05, LAYER.SOLID, hit)) free = Math.min(free, hit.t - 0.05);
+    }
+    p.collider.enabled = true;
+    V3.set(this.tmp, p.x, 0.6, p.z);
+    if (free < 0.15) { sfx('thump', this.tmp); GrabPack.showHint('IT WON\'T COME ANY CLOSER'); return; }
+    p.fx = p.x; p.fz = p.z; p.tx = p.x + (ax ? sg * free : 0); p.tz = p.z + (ax ? 0 : sg * free); p.t = 0;
+    sfx('crateScrape', this.tmp); sfx('tether', this.tmp); Particles.burst(this.tmp, 10, 'debris'); EventBus.emit(EV.NOISE, p.x, 0.5, p.z, 9, 0);
+    GrabPack.showHint('MAGNET - dragging the crate to you');
+  },
+
+  // ---------- update ----------
+  update(dt) {
+    const b = Player.body.pos, st = Streaming.current;
+    for (const sp of this.spots) {
+      if (sp.done && sp.s.kind !== 'ledge') {
+        if (sp.s.kind === 'seam' && sp.sew < 1) sp.sew = Math.min(1, sp.sew + dt / 0.8);
+        if (sp.s.kind !== 'seam' || sp.sew >= 1) {
+          const was = sp.open; sp.open = Math.min(1, sp.open + dt / 1.4);
+          if (was === 0 && sp.open > 0) { V3.set(this.tmp, sp.s.x - sp.s.side * 0.3, CACHE_Y + 0.4, sp.cache.cz); sfx('doorStart', this.tmp); }
+        }
+      }
+      sp.glow = Math.max(sp.s.kind === 'ledge' ? 0 : (sp.done ? 1 : 0), sp.glow - dt * 1.5);
+      // a severed cable spits sparks now and then
+      if (sp.s.kind === 'seam' && !sp.done && Streaming.visible[sp.s.sector]) {
+        sp.sparkT -= dt;
+        if (sp.sparkT <= 0) {
+          sp.sparkT = 0.25 + gameRng() * 1.4;
+          Particles.burst(sp.gap[gameRng() < 0.5 ? 0 : 1], 3 + Math.floor(gameRng() * 5), 'spark');
+          if (V3.dist(sp.gap[0], b) < 9) sfx('cableArc', sp.gap[0]);
+        }
+      }
+      // Mister Thimble points it out the first time you come near
+      if (sp.s.sector !== st || this.said[sp.s.id] || Game.cutsceneActive()) continue;
+      const fx = sp.s.x - sp.s.side * 2, d = Math.hypot(b[0] - fx, b[2] - sp.s.z);
+      if (d > 7) continue;
+      this.said[sp.s.id] = true;
+      const k = sp.s.kind, need = k === 'ledge' ? 'MAGNET' : k === 'eye' ? 'LANTERN' : 'STITCHER', have = this.owned(need);
+      const lines = {
+        ledge: have ? 'See that magnet plate up the wall, bud? Lock the MAGNET hand on it and it\'ll haul you right up onto that ledge.' : 'A magnet plate, way up there. Somebody kept something on that ledge... we\'d need a MAGNET hand.',
+        eye: have ? 'That brass box with the glass eye - a photo-eye. Pop the LANTERN near it and the cache it watches should open.' : 'A photo-eye on the wall, and a locked cache. It only wakes up for a really bright flash. A LANTERN hand would do it.',
+        seam: have ? 'Somebody cut that cable clean through! Sew it back with the STITCHER and that cache\'ll get its power back.' : 'A cut cable, still spitting. If we had a STITCHER we could sew the ends back together.'
+      };
+      Dialogue.say('THIMBLE', lines[k]);
+    }
+    // MAGNET fetches: the snatched pickup flies to you and goes straight into your pockets
+    for (let i = this.fetching.length - 1; i >= 0; i--) {
+      const p = this.fetching[i], F = p.fetch;
+      if (!F || p.taken) { this.fetching.splice(i, 1); continue; }
+      F.t = Math.min(1, F.t + dt / 0.55);
+      const e = F.t * F.t * (3 - 2 * F.t), E = Player.eyePos, fw = Renderer.camFwd;
+      V3.set(this.tmp, E[0] + fw[0] * 0.5, E[1] - 0.25, E[2] + fw[2] * 0.5);
+      V3.lerp(p.pos, F.from, this.tmp, e); p.pos[1] += Math.sin(F.t * Math.PI) * 0.4;
+      if (F.t >= 1) { p.fetch = null; this.fetching.splice(i, 1); Gear.take(p); }
+    }
+  },
+
+  // ---------- drawing ----------
+  submit(vis) {
+    const R = RenderQueue, t = typeof Game !== 'undefined' ? Game.time : 0;
+    const magnetOn = HAND_TYPES[Gear.cur] && HAND_TYPES[Gear.cur].id === 'MAGNET';
+    for (const sp of this.spots) {
+      const s = sp.s; if (!vis[s.sector]) continue;
+      const n = sp.n;
+      if (s.kind === 'ledge') {
+        // the plate's poles glow faintly while you have the MAGNET on, brighter as it locks
+        const g = Math.max(sp.glow, magnetOn ? 0.25 + 0.1 * Math.sin(t * 3) : 0);
+        for (const [dz, col] of [[-0.25, [1.4, 0.18, 0.15]], [0.25, [0.2, 0.4, 1.5]]]) {
+          const q = R.trs('box', MAT.paint, sp.plate[0] + n * 0.002, sp.plate[1], sp.plate[2] + dz, 0, 0, 0, 0.04, 0.96, 0.46, false);
+          if (q) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; q.emis[0] = col[0] * g * 1.5; q.emis[1] = col[1] * g * 1.5; q.emis[2] = col[2] * g * 1.5; }
+        }
+        for (const dy of [-0.45, 0.45]) for (const dz of [-0.45, 0.45]) R.trs('sphereLow', MAT.steel, sp.plate[0] + n * 0.01, sp.plate[1] + dy, sp.plate[2] + dz, 0, 0, 0, 0.025, 0.025, 0.025, false);
+        continue;
+      }
+      // the cache's shutter: steel slats that roll up into the housing; the status lamp red, then green
+      const C = sp.cache, y0 = CACHE_Y, H = CACHE_H, up = sp.open * H, sx = s.x + n * (CACHE_D - 0.02);
+      const vis1 = H - up;
+      if (vis1 > 0.01) {
+        const sh = R.trs('box', MAT.steel, sx, y0 + up + vis1 / 2, C.cz, 0, 0, 0, 0.025, vis1, CACHE_W - 0.02, false);
+        if (sh) { sh.tint[0] = 0.62; sh.tint[1] = 0.6; sh.tint[2] = 0.56; }
+        for (let y = y0 + up + 0.06; y < y0 + H - 0.02; y += 0.09) { const r = R.trs('box', MAT.rustIron, sx + n * 0.014, y, C.cz, 0, 0, 0, 0.006, 0.014, CACHE_W - 0.04, false); if (r) { r.tint[0] = 0.5; r.tint[1] = 0.45; r.tint[2] = 0.4; } }
+      }
+      const lp = R.trs('sphereLow', MAT.screen, s.x + n * (CACHE_D - 0.05), y0 + H + 0.08, C.z1 - 0.08, 0, 0, 0, 0.028, 0.028, 0.028, false);
+      if (lp) { const on = sp.done; lp.tint[0] = on ? 0.3 : 1; lp.tint[1] = on ? 1 : 0.15; lp.tint[2] = on ? 0.35 : 0.1; lp.emis[0] = on ? 0.4 : 2.4; lp.emis[1] = on ? 2.6 : 0.3; lp.emis[2] = on ? 0.5 : 0.2; }
+      if (s.kind === 'eye') {
+        // the hood and the lens: dark red and half asleep, a slow pulse; green once it has seen the flash
+        const E = sp.eye;
+        const hood = R.trs('cyl', MAT.copper, E[0] - n * 0.12, E[1], E[2], 0, 0, Math.PI / 2 * -n, 0.1, 0.16, 0.1, false);
+        if (hood) { hood.tint[0] = 1.3; hood.tint[1] = 0.95; hood.tint[2] = 0.45; }
+        const rim = R.trs('cyl', MAT.rubber, E[0] + n * 0.04, E[1], E[2], 0, 0, Math.PI / 2 * -n, 0.085, 0.012, 0.085, false);
+        if (rim) { rim.tint[0] = rim.tint[1] = rim.tint[2] = 0.12; }
+        const pulse = sp.done ? 1 : 0.35 + 0.25 * Math.sin(t * 2.2);
+        const lens = R.trs('sphere', MAT.screen, E[0] + n * 0.035, E[1], E[2], 0, 0, 0, 0.03, 0.068, 0.068, false);
+        if (lens) { lens.tint[0] = sp.done ? 0.3 : 0.6; lens.tint[1] = sp.done ? 1 : 0.08; lens.tint[2] = sp.done ? 0.4 : 0.06; lens.emis[0] = sp.done ? 0.3 : 1.2 * pulse; lens.emis[1] = sp.done ? 2.4 : 0.1; lens.emis[2] = sp.done ? 0.5 : 0.08; }
+      } else {
+        // the cut ends: frayed copper strands poking out of each end; once stitched, a cable bridge bound with
+        // purple thread loops
+        const A = sp.gap[0], B = sp.gap[1];
+        const ends = [[A, -1], [B, 1]];
+        if (sp.sew < 1) for (const [P, dir] of ends) for (let k = 0; k < 6; k++) {
+          const a = k / 6 * Math.PI * 2 + (dir > 0 ? 0.4 : 0), spread = 0.035 + (k % 2) * 0.02;
+          V3.set(this.tmp, P[0], P[1], P[2]);
+          V3.set(this.tmp2, P[0] + Math.cos(a) * spread, P[1] - dir * (0.07 + (k % 3) * 0.02), P[2] + Math.sin(a) * spread);
+          const w2 = R.seg('cylLow', MAT.copper, this.tmp, this.tmp2, 0.005, false); if (w2) { w2.tint[0] = 1.5; w2.tint[1] = 0.9; w2.tint[2] = 0.45; }
+        }
+        if (sp.sew > 0) {
+          const k = sp.sew;
+          V3.set(this.tmp, A[0], A[1] + 0.02, A[2]); V3.set(this.tmp2, A[0], A[1] - (A[1] - B[1]) * k - 0.02, A[2]);
+          const c = R.seg('cyl', MAT.rubber, this.tmp, this.tmp2, 0.04, false); if (c) { c.tint[0] = c.tint[1] = c.tint[2] = 0.2; }
+          for (let i = 0; i < 6; i++) {
+            const y = A[1] - (A[1] - B[1]) * (i + 0.5) / 6; if ((A[1] - y) > (A[1] - B[1]) * k) break;
+            const q = R.push('torus', MAT.clothWine, false);
+            if (q) { V3.set(this.tmp, A[0], y, A[2]); V3.set(this.tmp2, 0.25, 1, 0.15); V3.normalize(this.tmp2, this.tmp2); ringMatrix(q.model, this.tmp, this.tmp2, 0.05); q.tint[0] = 0.75; q.tint[1] = 0.3; q.tint[2] = 1.1; }
+          }
+        }
+      }
+    }
   }
 };
 </script>

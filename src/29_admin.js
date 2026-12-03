@@ -48,7 +48,7 @@ const Admin = {
     const act = (a, label) => `<button data-a="${a}">${label}</button>`;
     p.innerHTML = '<h3>ADMIN PANEL</h3>' +
       '<div class="sec">CHEATS</div>' +
-      tog('god', 'God mode (nothing can hurt you; enemies stay passive)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
+      tog('god', 'God mode (nothing can hurt or catch you - enemies and bosses still fight, and you can fight back)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
       tog('speed', 'Super speed (x2.2)') + tog('slow', 'Slow motion (half speed world)') + tog('infCable', 'Infinite cable') +
       tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') + tog('hideHud', 'Hide the HUD') +
       '<div class="sec">CUTSCENES</div>' +
@@ -99,9 +99,10 @@ const Admin = {
     if (k === 'speed') { const f = on ? 2.2 : 1; FEEL.walkSpeed = this.base.walk * f; FEEL.sprintSpeed = this.base.sprint * f; FEEL.crouchSpeed = this.base.crouch * f; }
     if (k === 'slow') this.timeScale = on ? 0.5 : 1;
     if (k === 'infCable') FEEL.cableMax = on ? 9999 : this.base.cable;
-    if (k === 'freeze' || k === 'god') {
-      // passive enemies while either is on; put things back the way they were when both are off
-      const passive = this.freeze || this.god;
+    if (k === 'freeze') {
+      // passive enemies while FREEZE is on; put things back the way they were when it is off. (God mode only
+      // keeps you from harm: the bosses still fight, so you can still hit them and win)
+      const passive = this.freeze;
       if (passive && this.prevEnemies === undefined) this.prevEnemies = Enemies.disabled;
       if (passive) Enemies.disabled = true; else if (this.prevEnemies !== undefined) { Enemies.disabled = this.prevEnemies; this.prevEnemies = undefined; }
     }
@@ -164,9 +165,9 @@ const Admin = {
     if (this.skipScenes && (Game.cutsceneActive() || Game.talkLock)) this.skipScene(false);
     if (this.god) { Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0; }
     if (this.noCool) for (const h of GrabPack.hands) h.cooldown = 0;
-    // god mode and freeze both make every enemy passive: they stay where they are and never come for you,
-    // so you can finish the level (or the boss) off at your own pace
-    if (this.god || this.freeze) {
+    // FREEZE makes every enemy passive: they stay where they are and never come for you, so you can finish
+    // the level off at your own pace. God mode doesn't: everything still fights, it just can't hurt you
+    if (this.freeze) {
       if (Monster.state === MSTATE.JUMPSCARE_EXECUTION) Monster.setState(MSTATE.STUNNED);
       Monster.stunTimer = Math.max(Monster.stunTimer, 0.3);
       if (typeof Act3 !== 'undefined' && Act3.built) {

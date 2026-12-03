@@ -1,6 +1,6 @@
 // =====================================================================================
 // HAND VAULTS: the three hands you came down here for are each locked away by a puzzle of its own.
-//   THUMPER   hangs in a wire basket on the reclamation hall's crane hoist. The hoist brake is spring-loaded:
+//   MAGNET    hangs in a wire basket on the reclamation hall's crane hoist. The hoist brake is spring-loaded:
 //             two levers on the back of the fence, and they only stay down if you wrench BOTH at once - clamp
 //             one with each hand and haul. Pull just one and it springs back up.
 //   LANTERN   sealed in a wax-latched display case in the pressure gallery. The wax only melts while all three
@@ -32,7 +32,7 @@ const HandVaults = {
   // ---------- build (called from Level.build) ----------
   build() {
     const L = Level;
-    // THUMPER: a crane rail across the back of the hall, the hoist trolley, and the brake levers on the fence
+    // MAGNET: a crane rail across the back of the hall, the hoist trolley, and the brake levers on the fence
     L.geom(1, -11.9, HOIST.beamY, HOIST.z - 0.16, 4.2, HOIST.beamY + 0.34, HOIST.z + 0.16, MAT.steel);
     L.geom(1, -11.9, HOIST.beamY - 0.04, HOIST.z - 0.22, 4.2, HOIST.beamY, HOIST.z + 0.22, MAT.hazard);
     L.geom(1, HOIST.x - 0.45, HOIST.beamY - 0.42, HOIST.z - 0.3, HOIST.x + 0.45, HOIST.beamY - 0.04, HOIST.z + 0.3, MAT.rustIron);
@@ -96,10 +96,10 @@ const HandVaults = {
   sync() {
     this.reset();
     const taken = id => Gear.pickups.some(p => p.kind === 'hand' && !p.restore && HAND_TYPES[p.type].id === id && p.taken);
-    if (taken('THUMPER') || this.levers.every(l => l.pulled)) { this.hoistDown = true; this.hoistY = HOIST.floor; for (const l of this.levers) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; } }
+    if (taken('MAGNET') || this.levers.every(l => l.pulled)) { this.hoistDown = true; this.hoistY = HOIST.floor; for (const l of this.levers) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; } }
     if (taken('LANTERN')) { this.vitrineOpen = true; this.vitrineLift = 1; for (const L of this.lamps) L.lit = 1e9; }
     if (taken('STITCHER')) { this.safeOpen = true; this.safeDoor = 1; this.safeCol.enabled = false; for (const d of this.dials) { d.v = d.ang = SAFE.code[d.i]; d.col.enabled = false; } }
-    for (const id of ['THUMPER', 'LANTERN', 'STITCHER']) if (taken(id)) this.said[id] = this.said[id + 'Open'] = true;
+    for (const id of ['MAGNET', 'LANTERN', 'STITCHER']) if (taken(id)) this.said[id] = this.said[id + 'Open'] = true;
     this.placePickups();
   },
   isOpen(id) { return id === 'hoist' ? this.hoistDown && this.hoistY < 0.3 : id === 'lamps' ? this.vitrineLift > 0.8 : id === 'safe' ? this.safeDoor > 0.7 : false; },
@@ -206,8 +206,8 @@ const HandVaults = {
     if (!gp) return;
     // what the others say about each vault (once each), and the Lovey memory on the fabrication line
     const say = (k, lines) => { if (this.said[k]) return; this.said[k] = true; for (const [w, t] of lines) Dialogue.say(w, t); };
-    if (st === 1 && !owned('THUMPER') && (b[2] < -12.4 || Math.hypot(b[0] - HOIST.x, b[2] - HOIST.z) < 9)) say('THUMPER', [
-      ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a THUMPER hand in it. Brass knuckles. Hits like a dropped piano.'],
+    if (st === 1 && !owned('MAGNET') && (b[2] < -12.4 || Math.hypot(b[0] - HOIST.x, b[2] - HOIST.z) < 9)) say('MAGNET', [
+      ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a MAGNET hand in it! Zips you across gaps, yanks steel crates, fetches things you can\'t reach.'],
       ['THIMBLE', 'The brake\'s spring-loaded. Two levers on the back of that fence - both down at the same time, one in each hand. Hold \'em and haul.'],
       ['THIMBLE', 'Blue hand on one, red hand on the other, then pull down! I believe in you!']]);
     if (st === 2 && !owned('LANTERN') && b[2] < -26) say('LANTERN', [
