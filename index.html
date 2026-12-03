@@ -10859,32 +10859,33 @@ const Game = {
       put('torus', MAT.rubber, -0.036, 0.05, -0.064, 0.022, 0.006, 0.022, [0.24, 0.24, 0.25]);
       put('cyl', MAT.rubber, -0.036, 0.049, -0.064, 0.012, 0.002, 0.012, [0.08, 0.08, 0.09]);
     } else if (id === 'SPRING') {
-      // the SPRING: purple, with its workings showing. A grey steel plate over the back of the hand carries
-      // glowing pink circuit traces and solder dots; braided grey cables run from under it along every finger
-      // and the thumb to a little glowing pink socket on each fingertip; a big purple port with a steel housing
-      // sits at the wrist
-      const PK = [1.0, 0.5, 1.0], PKE = [0.9, 0.35, 0.95];
-      put('box', MAT.steel, 0.0, 0.041, 0.004, 0.084, 0.006, 0.07, [0.5, 0.5, 0.53]);
-      put('box', MAT.steel, 0.0, 0.041, 0.04, 0.07, 0.006, 0.014, [0.5, 0.5, 0.53]);
-      for (const [x, z] of [[-0.036, 0.034], [0.036, 0.034], [-0.036, -0.026], [0.036, -0.026]]) put('sphereLow', MAT.steel, x, 0.045, z, 0.0035, 0.0028, 0.0035, [0.9, 0.9, 0.92]);
-      for (const [x0, z0, x1, z1] of [[-0.024, 0.02, -0.024, -0.004], [-0.024, -0.004, -0.008, -0.016], [0.0, 0.026, 0.0, 0.004], [0.0, 0.004, 0.014, -0.008], [0.022, 0.022, 0.022, 0.006], [0.022, 0.006, 0.03, -0.004], [-0.012, 0.012, 0.012, 0.012]]) {
+      // the SPRING: bright violet, its workings out in the open. A dark gunmetal plate covers the back of the
+      // hand, bolted at the corners, with glowing pink circuit traces and solder pads; a black coil spring runs
+      // along the top of every finger and the thumb, from a pink ring round the knuckle to a pink ring round the
+      // fingertip; a dark bolted cuff with a violet port at the wrist
+      const PK = [1.0, 0.45, 1.0], PKE = [1.1, 0.3, 1.0], GM = [0.27, 0.27, 0.3], CO = [0.06, 0.06, 0.07];
+      put('box', MAT.steel, 0.0, 0.04, 0.0, 0.092, 0.008, 0.086, GM);
+      put('box', MAT.steel, 0.0, 0.04, 0.047, 0.078, 0.008, 0.012, GM);
+      put('box', MAT.steel, 0.0, 0.039, -0.052, 0.074, 0.008, 0.026, GM);
+      for (const [x, z] of [[-0.04, 0.037], [0.04, 0.037], [-0.04, -0.037], [0.04, -0.037], [-0.03, -0.058], [0.03, -0.058]]) { put('cyl', MAT.steel, x, 0.0442, z, 0.0058, 0.0022, 0.0058, [0.1, 0.1, 0.11]); put('cyl', MAT.steel, x, 0.0462, z, 0.0026, 0.0008, 0.0026, [0.4, 0.4, 0.42]); }
+      for (const [x0, z0, x1, z1] of [[-0.024, 0.02, -0.024, -0.004], [-0.024, -0.004, -0.008, -0.016], [0.0, 0.026, 0.0, 0.004], [0.0, 0.004, 0.014, -0.008], [0.022, 0.022, 0.022, 0.006], [0.022, 0.006, 0.03, -0.004], [-0.012, 0.012, 0.012, 0.012], [-0.03, -0.03, 0.03, -0.03]]) {
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dx = Math.abs(x1 - x0), dz = Math.abs(z1 - z0);
-        put('box', MAT.paint, cx, 0.0444, cz, Math.max(dx, 0.0022), 0.0008, Math.max(dz, 0.0022), PK, PKE);
+        put('box', MAT.paint, cx, 0.0444, cz, Math.max(dx, 0.0024), 0.0008, Math.max(dz, 0.0024), PK, PKE);
       }
-      for (const [x, z] of [[-0.024, 0.02], [-0.008, -0.016], [0, 0.026], [0.014, -0.008], [0.022, 0.022], [0.03, -0.004], [-0.012, 0.012], [0.012, 0.012]]) put('cyl', MAT.paint, x, 0.0446, z, 0.0034, 0.0008, 0.0034, PK, PKE);
+      for (const [x, z] of [[-0.024, 0.02], [-0.008, -0.016], [0, 0.026], [0.014, -0.008], [0.022, 0.022], [0.03, -0.004], [-0.012, 0.012], [0.012, 0.012], [-0.03, -0.03], [0.03, -0.03]]) put('cyl', MAT.paint, x, 0.0446, z, 0.0036, 0.0008, 0.0036, PK, PKE);
       for (const F of digits) {
-        const top = F.th / 2 + 0.0035, n = F.pts.length - 1, start = F === FJ.thumb ? along(F, 0, 0.05, top) : [F.pts[0][0], 0.044, F.pts[0][2] - 0.03];
-        const mid = along(F, 0, 0.55, top + 0.002), end = along(F, n - 1, 0.6, top);
-        // (pale braided cable on a light painted-metal base, so it reads silver-grey, not black)
-        rod('cylLow', MAT.paintMetal, start, mid, 0.0036, [0.66, 0.66, 0.7]); rod('cylLow', MAT.paintMetal, mid, end, 0.0034, [0.66, 0.66, 0.7]);
-        rod('cylLow', MAT.paintMetal, [start[0] + 0.0045, start[1], start[2]], [mid[0] + 0.0045, mid[1], mid[2]], 0.0026, [0.52, 0.52, 0.56]);
-        for (let k = 1; k < 4; k++) { const c = along(F, 0, k * 0.22, top + 0.002); put('torus', MAT.paintMetal, c[0], c[1], c[2], 0.0048, 0.003, 0.0048, [0.75, 0.75, 0.78]); }
-        put('cyl', MAT.paintMetal, end[0], end[1] - 0.002, end[2], 0.008, 0.003, 0.008, [0.7, 0.7, 0.73]);
-        put('cyl', MAT.paint, end[0], end[1] + 0.0012, end[2], 0.0048, 0.001, 0.0048, PK, PKE);
+        const top = F.th / 2 + 0.0042, n = F.pts.length - 1;
+        // the pink rings: round the knuckle and round the fingertip
+        ring(MAT.paint, along(F, 0, 0.06, 0), F.dirs[0], F.w * 0.4, 0.5, PK, PKE);
+        ring(MAT.paint, along(F, n - 1, 0.74, 0), F.dirs[n - 1], F.w * 0.38, 0.55, PK, PKE);
+        // the coil: a black core with tight turns along it, segment by segment
+        rod('cylLow', MAT.rubber, along(F, 0, 0.1, top), along(F, n - 1, 0.66, top), 0.0021, CO);
+        for (let j = 0; j < n; j++) { const steps = j === 0 ? 4 : 3, t0 = j === 0 ? 0.12 : 0, t1 = j === n - 1 ? 0.62 : 1; for (let k = 0; k < steps; k++) ring(MAT.rubber, along(F, j, t0 + (t1 - t0) * (k + 0.5) / steps, top), F.dirs[j], 0.0056, 1.1, CO); }
       }
-      put('cyl', MAT.steel, 0, 0.037, -0.077, 0.034, 0.01, 0.034, [0.55, 0.55, 0.58]);
-      put('cyl', MAT.paintMetal, 0, 0.047, -0.077, 0.027, 0.004, 0.027, [0.36, 0.16, 0.5]);
-      put('torus', MAT.steel, 0, 0.051, -0.08, 0.013, 0.006, 0.013, [0.45, 0.45, 0.48]);
+      put('cyl', MAT.steel, 0, 0.036, -0.077, 0.036, 0.012, 0.036, GM);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put('cyl', MAT.steel, Math.cos(a) * 0.03, 0.048, -0.077 + Math.sin(a) * 0.03, 0.0035, 0.0015, 0.0035, [0.42, 0.42, 0.44]); }
+      put('cyl', MAT.paintMetal, 0, 0.048, -0.077, 0.022, 0.004, 0.022, [0.38, 0.1, 0.78]);
+      put('torus', MAT.paint, 0, 0.052, -0.077, 0.014, 0.006, 0.014, PK, PKE);
     }
   },
   // a right-arm hand lying loose in the world (a pickup, a hand in a cage): the very model you wear - the same
@@ -18458,7 +18459,7 @@ const HAND_TYPES = [
   //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps (Salvage Yards)
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
   //           and stuns lurkers (Sunken Toybox)
-  { id: 'SPRING', mat: MAT.paintMetal, tint: [0.36, 0.16, 0.5], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
+  { id: 'SPRING', mat: MAT.paintMetal, tint: [0.38, 0.1, 0.78], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.82, 0.82, 0.85], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
   { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
 ];
@@ -25982,8 +25983,8 @@ const JumpPads = {
       const S = s.sector, [px, pz] = s.pad, lg = s.ledge, n = -lg.side, w = lg.x, y = lg.y;
       const p = { s, sector: S, pos: V3.create(px, 0.12, pz), to: V3.create(s.land[0], y + 0.05, s.land[1]), squash: 0, glow: 0, said: false };
       // the pad: a low steel drum you can stand on (the plate itself is the hand's target)
-      L.solid(S, px - 0.72, 0, pz - 0.72, px + 0.72, 0.12, pz + 0.72, MAT.steel, SURFACE.METAL, LAYER.SOLID, true);
-      const c = Physics.addBox(px - 0.7, 0.0, pz - 0.7, px + 0.7, 0.2, pz + 0.7, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, false, S);
+      L.solid(S, px - 0.5, 0, pz - 0.5, px + 0.5, 0.12, pz + 0.5, MAT.steel, SURFACE.METAL, LAYER.SOLID, true);
+      const c = Physics.addBox(px - 0.62, 0.0, pz - 0.62, px + 0.62, 0.2, pz + 0.62, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, false, S);
       c.kind = 'pad'; c.ref = p; p.col = c;
       // the ledge out from the wall: grating deck, braces, a rail along the open edge with a gap where you land
       const xa = Math.min(w, w + n * PAD_DEPTH), xb = Math.max(w, w + n * PAD_DEPTH), edge = w + n * PAD_DEPTH;
@@ -26053,32 +26054,62 @@ const JumpPads = {
       }
     }
   },
+  // the purple handprint painted on every pad: a flat decal, fingers to the top of the canvas
+  print: null,
+  printQuad() {
+    if (this.print) return this.print;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const c = cv.getContext('2d');
+    c.clearRect(0, 0, 256, 256);
+    const col = 'rgb(150,42,215)';
+    c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
+    // palm
+    c.beginPath(); c.ellipse(132, 170, 58, 62, 0, 0, Math.PI * 2); c.fill();
+    c.fillRect(80, 150, 104, 60);
+    // four fingers and the thumb, slightly splayed
+    for (const [x0, y0, x1, y1, w] of [[92, 140, 70, 56, 27], [118, 128, 112, 30, 29], [146, 128, 152, 34, 28], [172, 140, 190, 70, 25], [78, 190, 30, 140, 28]]) { c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+    // worn paint: knock specks out of it and scuff the edges
+    c.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 260; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = Math.random() < 0.85 ? 0.8 + Math.random() * 1.6 : 3 + Math.random() * 4; c.globalAlpha = 0.4 + Math.random() * 0.6; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    this.print = Gear.canvasQuad(cv, 'pad-handprint', 0.06, true);
+    return this.print;
+  },
+  // a square spring pad: a worn teal steel frame with rivets and side hinges round a dark mesh plate, the purple
+  // handprint on it pointing where you fly, chevrons on the floor pointing the same way
   submit(vis) {
-    const R = RenderQueue, t = Game.time;
+    const R = RenderQueue, t = Game.time, PQ = Gear.canvasQuad ? this.printQuad() : null;
+    const TEAL = [0.12, 0.46, 0.48], DARK = [0.2, 0.2, 0.22];
     for (const p of this.pads) {
       if (!vis[p.sector]) continue;
-      const x = p.pos[0], z = p.pos[2], sq = p.squash, top = 0.12 - sq * 0.07 + Math.sin(Math.min(1, sq * 1.4) * Math.PI) * 0.1;
+      const x = p.pos[0], z = p.pos[2], sq = p.squash, top = 0.12 - sq * 0.06 + Math.sin(Math.min(1, sq * 1.4) * Math.PI) * 0.09;
       const dx = p.to[0] - x, dz = p.to[2] - z, dl = Math.hypot(dx, dz) || 1, fx = dx / dl, fz = dz / dl, yaw = Math.atan2(fx, fz);
-      // base drum, hazard rim, three coil rings under the plate
-      R.trs('cyl', MAT.steel, x, 0, z, 0, 0, 0, 0.74, 0.06, 0.74);
-      R.trs('cyl', MAT.hazard, x, 0.06, z, 0, 0, 0, 0.73, 0.05, 0.73);
-      for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, x, 0.05 + (top - 0.05) * (k + 0.5) / 3, z, 0, 0, 0, 0.5, 0.35, 0.5);
-      // the plate: painted purple, rivets round the edge
-      const pl = R.trs('cyl', MAT.paintMetal, x, top - 0.03, z, 0, 0, 0, 0.62, 0.04, 0.62);
-      if (pl) { pl.tint[0] = 0.36; pl.tint[1] = 0.16; pl.tint[2] = 0.5; }
-      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; R.trs('sphereLow', MAT.steel, x + Math.cos(a) * 0.55, top + 0.012, z + Math.sin(a) * 0.55, 0, 0, 0, 0.018, 0.012, 0.018); }
-      // the purple hand stamped on it, lying flat, its fingers pointing the way you will fly
-      V3.set(this.u, 0, 1, 0); V3.set(this.f, fx, 0, fz);
-      V3.set(this.tmp, x - fx * 0.2, top + 0.03, z - fz * 0.2);
-      Game.drawLooseHand(handIdx('SPRING'), this.tmp, this.u, this.f, 2.1, false);
-      // a glowing purple lamp ring when you have the SPRING hand on, so you know what it wants
-      for (let k = 0; k < 12; k++) {
-        const a = (k + 0.5) / 12 * Math.PI * 2, g = R.trs('sphereLow', MAT.screen, x + Math.cos(a) * 0.675, 0.115, z + Math.sin(a) * 0.675, 0, 0, 0, 0.03, 0.02, 0.03, false);
-        if (g) { const q = p.glow * (0.7 + 0.3 * Math.sin(t * 5 - k * 0.6)); g.emis[0] = 1.1 * q; g.emis[1] = 0.35 * q; g.emis[2] = 2.0 * q; g.tint[0] = 0.4; g.tint[1] = 0.2; g.tint[2] = 0.6; }
+      const at = (lx, lz) => { this.tmp2[0] = x + fz * lx + fx * lz; this.tmp2[2] = z - fx * lx + fz * lz; return this.tmp2; };
+      // the base it sits in, and the springs showing under the plate when it fires
+      R.trs('box', MAT.steel, x, 0.03, z, yaw, 0, 0, 1.42, 0.06, 1.42);
+      if (sq > 0.02) for (const [lx, lz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) { const q = at(lx, lz); for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, q[0], 0.06 + (top - 0.08) * (k + 0.5) / 3, q[2], 0, 0, 0, 0.09, 0.4, 0.09); }
+      // the dark plate (mesh) and the frame round it: four bars, rivets, hinge brackets on two sides
+      const pl = R.trs('box', MAT.grating, x, top - 0.035, z, yaw, 0, 0, 1.2, 0.05, 1.2); if (pl) { pl.tint[0] = DARK[0]; pl.tint[1] = DARK[1]; pl.tint[2] = DARK[2]; }
+      for (const [lx, lz, sx, sz] of [[0, 0.65, 1.4, 0.12], [0, -0.65, 1.4, 0.12], [0.65, 0, 0.12, 1.2], [-0.65, 0, 0.12, 1.2]]) {
+        const q = at(lx, lz), b = R.trs('box', MAT.paintMetal, q[0], top - 0.02, q[2], yaw, 0, 0, sx, 0.075, sz); if (b) { b.tint[0] = TEAL[0]; b.tint[1] = TEAL[1]; b.tint[2] = TEAL[2]; }
+      }
+      for (const [lx, lz] of [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65], [0, 0.65], [0, -0.65], [0.65, 0], [-0.65, 0]]) { const q = at(lx, lz); R.trs('sphereLow', MAT.steel, q[0], top + 0.02, q[2], 0, 0, 0, 0.018, 0.012, 0.018); }
+      for (const sd of [-1, 1]) for (const lz of [-0.35, 0.35]) { const q = at(sd * 0.74, lz); const b = R.trs('box', MAT.steel, q[0], top - 0.03, q[2], yaw, 0, 0, 0.08, 0.05, 0.16); if (b) { b.tint[0] = 0.3; b.tint[1] = 0.3; b.tint[2] = 0.32; } }
+      // the handprint
+      if (PQ) {
+        V3.set(this.tmp, x, top + 0.002, z);
+        V3.set(this.u, fz, 0, -fx); V3.set(this.f, fx, 0, fz); V3.set(this.tmp2, 0, -1, 0);
+        basisMatrix(Gear.m, this.tmp, this.u, this.f, this.tmp2, 1.0, 1.0, 1);
+        const q = AssetQueue.push(PQ, Gear.m, false);
+        if (q && q.emis) { const k = p.glow * (0.6 + 0.4 * Math.sin(t * 4)); q.emis[0] = 0.35 * k; q.emis[1] = 0.08 * k; q.emis[2] = 0.55 * k; }
+      }
+      // little purple lamps in the corners light up while you have the SPRING hand on
+      for (const [lx, lz] of [[-0.56, -0.56], [0.56, -0.56], [-0.56, 0.56], [0.56, 0.56]]) {
+        const q = at(lx, lz), g = R.trs('sphereLow', MAT.screen, q[0], top + 0.01, q[2], 0, 0, 0, 0.028, 0.018, 0.028, false);
+        if (g) { const k = p.glow * (0.7 + 0.3 * Math.sin(t * 5)); g.emis[0] = 1.1 * k; g.emis[1] = 0.3 * k; g.emis[2] = 2.0 * k; g.tint[0] = 0.4; g.tint[1] = 0.2; g.tint[2] = 0.6; }
       }
       // chevrons painted on the floor in front of it, pointing the same way
       for (let k = 0; k < 3; k++) {
-        const d = 1.05 + k * 0.45;
+        const d = 1.15 + k * 0.45;
         for (const sd of [-1, 1]) {
           const cx = x + fx * d + fz * sd * 0.13, cz = z + fz * d - fx * sd * 0.13;
           const ch = R.trs('box', MAT.paint, cx, 0.012, cz, yaw + sd * 0.7, 0, 0, 0.06, 0.006, 0.34, false);

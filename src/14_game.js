@@ -1689,32 +1689,33 @@ const Game = {
       put('torus', MAT.rubber, -0.036, 0.05, -0.064, 0.022, 0.006, 0.022, [0.24, 0.24, 0.25]);
       put('cyl', MAT.rubber, -0.036, 0.049, -0.064, 0.012, 0.002, 0.012, [0.08, 0.08, 0.09]);
     } else if (id === 'SPRING') {
-      // the SPRING: purple, with its workings showing. A grey steel plate over the back of the hand carries
-      // glowing pink circuit traces and solder dots; braided grey cables run from under it along every finger
-      // and the thumb to a little glowing pink socket on each fingertip; a big purple port with a steel housing
-      // sits at the wrist
-      const PK = [1.0, 0.5, 1.0], PKE = [0.9, 0.35, 0.95];
-      put('box', MAT.steel, 0.0, 0.041, 0.004, 0.084, 0.006, 0.07, [0.5, 0.5, 0.53]);
-      put('box', MAT.steel, 0.0, 0.041, 0.04, 0.07, 0.006, 0.014, [0.5, 0.5, 0.53]);
-      for (const [x, z] of [[-0.036, 0.034], [0.036, 0.034], [-0.036, -0.026], [0.036, -0.026]]) put('sphereLow', MAT.steel, x, 0.045, z, 0.0035, 0.0028, 0.0035, [0.9, 0.9, 0.92]);
-      for (const [x0, z0, x1, z1] of [[-0.024, 0.02, -0.024, -0.004], [-0.024, -0.004, -0.008, -0.016], [0.0, 0.026, 0.0, 0.004], [0.0, 0.004, 0.014, -0.008], [0.022, 0.022, 0.022, 0.006], [0.022, 0.006, 0.03, -0.004], [-0.012, 0.012, 0.012, 0.012]]) {
+      // the SPRING: bright violet, its workings out in the open. A dark gunmetal plate covers the back of the
+      // hand, bolted at the corners, with glowing pink circuit traces and solder pads; a black coil spring runs
+      // along the top of every finger and the thumb, from a pink ring round the knuckle to a pink ring round the
+      // fingertip; a dark bolted cuff with a violet port at the wrist
+      const PK = [1.0, 0.45, 1.0], PKE = [1.1, 0.3, 1.0], GM = [0.27, 0.27, 0.3], CO = [0.06, 0.06, 0.07];
+      put('box', MAT.steel, 0.0, 0.04, 0.0, 0.092, 0.008, 0.086, GM);
+      put('box', MAT.steel, 0.0, 0.04, 0.047, 0.078, 0.008, 0.012, GM);
+      put('box', MAT.steel, 0.0, 0.039, -0.052, 0.074, 0.008, 0.026, GM);
+      for (const [x, z] of [[-0.04, 0.037], [0.04, 0.037], [-0.04, -0.037], [0.04, -0.037], [-0.03, -0.058], [0.03, -0.058]]) { put('cyl', MAT.steel, x, 0.0442, z, 0.0058, 0.0022, 0.0058, [0.1, 0.1, 0.11]); put('cyl', MAT.steel, x, 0.0462, z, 0.0026, 0.0008, 0.0026, [0.4, 0.4, 0.42]); }
+      for (const [x0, z0, x1, z1] of [[-0.024, 0.02, -0.024, -0.004], [-0.024, -0.004, -0.008, -0.016], [0.0, 0.026, 0.0, 0.004], [0.0, 0.004, 0.014, -0.008], [0.022, 0.022, 0.022, 0.006], [0.022, 0.006, 0.03, -0.004], [-0.012, 0.012, 0.012, 0.012], [-0.03, -0.03, 0.03, -0.03]]) {
         const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, dx = Math.abs(x1 - x0), dz = Math.abs(z1 - z0);
-        put('box', MAT.paint, cx, 0.0444, cz, Math.max(dx, 0.0022), 0.0008, Math.max(dz, 0.0022), PK, PKE);
+        put('box', MAT.paint, cx, 0.0444, cz, Math.max(dx, 0.0024), 0.0008, Math.max(dz, 0.0024), PK, PKE);
       }
-      for (const [x, z] of [[-0.024, 0.02], [-0.008, -0.016], [0, 0.026], [0.014, -0.008], [0.022, 0.022], [0.03, -0.004], [-0.012, 0.012], [0.012, 0.012]]) put('cyl', MAT.paint, x, 0.0446, z, 0.0034, 0.0008, 0.0034, PK, PKE);
+      for (const [x, z] of [[-0.024, 0.02], [-0.008, -0.016], [0, 0.026], [0.014, -0.008], [0.022, 0.022], [0.03, -0.004], [-0.012, 0.012], [0.012, 0.012], [-0.03, -0.03], [0.03, -0.03]]) put('cyl', MAT.paint, x, 0.0446, z, 0.0036, 0.0008, 0.0036, PK, PKE);
       for (const F of digits) {
-        const top = F.th / 2 + 0.0035, n = F.pts.length - 1, start = F === FJ.thumb ? along(F, 0, 0.05, top) : [F.pts[0][0], 0.044, F.pts[0][2] - 0.03];
-        const mid = along(F, 0, 0.55, top + 0.002), end = along(F, n - 1, 0.6, top);
-        // (pale braided cable on a light painted-metal base, so it reads silver-grey, not black)
-        rod('cylLow', MAT.paintMetal, start, mid, 0.0036, [0.66, 0.66, 0.7]); rod('cylLow', MAT.paintMetal, mid, end, 0.0034, [0.66, 0.66, 0.7]);
-        rod('cylLow', MAT.paintMetal, [start[0] + 0.0045, start[1], start[2]], [mid[0] + 0.0045, mid[1], mid[2]], 0.0026, [0.52, 0.52, 0.56]);
-        for (let k = 1; k < 4; k++) { const c = along(F, 0, k * 0.22, top + 0.002); put('torus', MAT.paintMetal, c[0], c[1], c[2], 0.0048, 0.003, 0.0048, [0.75, 0.75, 0.78]); }
-        put('cyl', MAT.paintMetal, end[0], end[1] - 0.002, end[2], 0.008, 0.003, 0.008, [0.7, 0.7, 0.73]);
-        put('cyl', MAT.paint, end[0], end[1] + 0.0012, end[2], 0.0048, 0.001, 0.0048, PK, PKE);
+        const top = F.th / 2 + 0.0042, n = F.pts.length - 1;
+        // the pink rings: round the knuckle and round the fingertip
+        ring(MAT.paint, along(F, 0, 0.06, 0), F.dirs[0], F.w * 0.4, 0.5, PK, PKE);
+        ring(MAT.paint, along(F, n - 1, 0.74, 0), F.dirs[n - 1], F.w * 0.38, 0.55, PK, PKE);
+        // the coil: a black core with tight turns along it, segment by segment
+        rod('cylLow', MAT.rubber, along(F, 0, 0.1, top), along(F, n - 1, 0.66, top), 0.0021, CO);
+        for (let j = 0; j < n; j++) { const steps = j === 0 ? 4 : 3, t0 = j === 0 ? 0.12 : 0, t1 = j === n - 1 ? 0.62 : 1; for (let k = 0; k < steps; k++) ring(MAT.rubber, along(F, j, t0 + (t1 - t0) * (k + 0.5) / steps, top), F.dirs[j], 0.0056, 1.1, CO); }
       }
-      put('cyl', MAT.steel, 0, 0.037, -0.077, 0.034, 0.01, 0.034, [0.55, 0.55, 0.58]);
-      put('cyl', MAT.paintMetal, 0, 0.047, -0.077, 0.027, 0.004, 0.027, [0.36, 0.16, 0.5]);
-      put('torus', MAT.steel, 0, 0.051, -0.08, 0.013, 0.006, 0.013, [0.45, 0.45, 0.48]);
+      put('cyl', MAT.steel, 0, 0.036, -0.077, 0.036, 0.012, 0.036, GM);
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; put('cyl', MAT.steel, Math.cos(a) * 0.03, 0.048, -0.077 + Math.sin(a) * 0.03, 0.0035, 0.0015, 0.0035, [0.42, 0.42, 0.44]); }
+      put('cyl', MAT.paintMetal, 0, 0.048, -0.077, 0.022, 0.004, 0.022, [0.38, 0.1, 0.78]);
+      put('torus', MAT.paint, 0, 0.052, -0.077, 0.014, 0.006, 0.014, PK, PKE);
     }
   },
   // a right-arm hand lying loose in the world (a pickup, a hand in a cage): the very model you wear - the same

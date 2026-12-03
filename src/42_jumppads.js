@@ -37,8 +37,8 @@ const JumpPads = {
       const S = s.sector, [px, pz] = s.pad, lg = s.ledge, n = -lg.side, w = lg.x, y = lg.y;
       const p = { s, sector: S, pos: V3.create(px, 0.12, pz), to: V3.create(s.land[0], y + 0.05, s.land[1]), squash: 0, glow: 0, said: false };
       // the pad: a low steel drum you can stand on (the plate itself is the hand's target)
-      L.solid(S, px - 0.72, 0, pz - 0.72, px + 0.72, 0.12, pz + 0.72, MAT.steel, SURFACE.METAL, LAYER.SOLID, true);
-      const c = Physics.addBox(px - 0.7, 0.0, pz - 0.7, px + 0.7, 0.2, pz + 0.7, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, false, S);
+      L.solid(S, px - 0.5, 0, pz - 0.5, px + 0.5, 0.12, pz + 0.5, MAT.steel, SURFACE.METAL, LAYER.SOLID, true);
+      const c = Physics.addBox(px - 0.62, 0.0, pz - 0.62, px + 0.62, 0.2, pz + 0.62, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, false, S);
       c.kind = 'pad'; c.ref = p; p.col = c;
       // the ledge out from the wall: grating deck, braces, a rail along the open edge with a gap where you land
       const xa = Math.min(w, w + n * PAD_DEPTH), xb = Math.max(w, w + n * PAD_DEPTH), edge = w + n * PAD_DEPTH;
@@ -108,32 +108,62 @@ const JumpPads = {
       }
     }
   },
+  // the purple handprint painted on every pad: a flat decal, fingers to the top of the canvas
+  print: null,
+  printQuad() {
+    if (this.print) return this.print;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const c = cv.getContext('2d');
+    c.clearRect(0, 0, 256, 256);
+    const col = 'rgb(150,42,215)';
+    c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
+    // palm
+    c.beginPath(); c.ellipse(132, 170, 58, 62, 0, 0, Math.PI * 2); c.fill();
+    c.fillRect(80, 150, 104, 60);
+    // four fingers and the thumb, slightly splayed
+    for (const [x0, y0, x1, y1, w] of [[92, 140, 70, 56, 27], [118, 128, 112, 30, 29], [146, 128, 152, 34, 28], [172, 140, 190, 70, 25], [78, 190, 30, 140, 28]]) { c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+    // worn paint: knock specks out of it and scuff the edges
+    c.globalCompositeOperation = 'destination-out';
+    for (let i = 0; i < 260; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = Math.random() < 0.85 ? 0.8 + Math.random() * 1.6 : 3 + Math.random() * 4; c.globalAlpha = 0.4 + Math.random() * 0.6; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    this.print = Gear.canvasQuad(cv, 'pad-handprint', 0.06, true);
+    return this.print;
+  },
+  // a square spring pad: a worn teal steel frame with rivets and side hinges round a dark mesh plate, the purple
+  // handprint on it pointing where you fly, chevrons on the floor pointing the same way
   submit(vis) {
-    const R = RenderQueue, t = Game.time;
+    const R = RenderQueue, t = Game.time, PQ = Gear.canvasQuad ? this.printQuad() : null;
+    const TEAL = [0.12, 0.46, 0.48], DARK = [0.2, 0.2, 0.22];
     for (const p of this.pads) {
       if (!vis[p.sector]) continue;
-      const x = p.pos[0], z = p.pos[2], sq = p.squash, top = 0.12 - sq * 0.07 + Math.sin(Math.min(1, sq * 1.4) * Math.PI) * 0.1;
+      const x = p.pos[0], z = p.pos[2], sq = p.squash, top = 0.12 - sq * 0.06 + Math.sin(Math.min(1, sq * 1.4) * Math.PI) * 0.09;
       const dx = p.to[0] - x, dz = p.to[2] - z, dl = Math.hypot(dx, dz) || 1, fx = dx / dl, fz = dz / dl, yaw = Math.atan2(fx, fz);
-      // base drum, hazard rim, three coil rings under the plate
-      R.trs('cyl', MAT.steel, x, 0, z, 0, 0, 0, 0.74, 0.06, 0.74);
-      R.trs('cyl', MAT.hazard, x, 0.06, z, 0, 0, 0, 0.73, 0.05, 0.73);
-      for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, x, 0.05 + (top - 0.05) * (k + 0.5) / 3, z, 0, 0, 0, 0.5, 0.35, 0.5);
-      // the plate: painted purple, rivets round the edge
-      const pl = R.trs('cyl', MAT.paintMetal, x, top - 0.03, z, 0, 0, 0, 0.62, 0.04, 0.62);
-      if (pl) { pl.tint[0] = 0.36; pl.tint[1] = 0.16; pl.tint[2] = 0.5; }
-      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; R.trs('sphereLow', MAT.steel, x + Math.cos(a) * 0.55, top + 0.012, z + Math.sin(a) * 0.55, 0, 0, 0, 0.018, 0.012, 0.018); }
-      // the purple hand stamped on it, lying flat, its fingers pointing the way you will fly
-      V3.set(this.u, 0, 1, 0); V3.set(this.f, fx, 0, fz);
-      V3.set(this.tmp, x - fx * 0.2, top + 0.03, z - fz * 0.2);
-      Game.drawLooseHand(handIdx('SPRING'), this.tmp, this.u, this.f, 2.1, false);
-      // a glowing purple lamp ring when you have the SPRING hand on, so you know what it wants
-      for (let k = 0; k < 12; k++) {
-        const a = (k + 0.5) / 12 * Math.PI * 2, g = R.trs('sphereLow', MAT.screen, x + Math.cos(a) * 0.675, 0.115, z + Math.sin(a) * 0.675, 0, 0, 0, 0.03, 0.02, 0.03, false);
-        if (g) { const q = p.glow * (0.7 + 0.3 * Math.sin(t * 5 - k * 0.6)); g.emis[0] = 1.1 * q; g.emis[1] = 0.35 * q; g.emis[2] = 2.0 * q; g.tint[0] = 0.4; g.tint[1] = 0.2; g.tint[2] = 0.6; }
+      const at = (lx, lz) => { this.tmp2[0] = x + fz * lx + fx * lz; this.tmp2[2] = z - fx * lx + fz * lz; return this.tmp2; };
+      // the base it sits in, and the springs showing under the plate when it fires
+      R.trs('box', MAT.steel, x, 0.03, z, yaw, 0, 0, 1.42, 0.06, 1.42);
+      if (sq > 0.02) for (const [lx, lz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) { const q = at(lx, lz); for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, q[0], 0.06 + (top - 0.08) * (k + 0.5) / 3, q[2], 0, 0, 0, 0.09, 0.4, 0.09); }
+      // the dark plate (mesh) and the frame round it: four bars, rivets, hinge brackets on two sides
+      const pl = R.trs('box', MAT.grating, x, top - 0.035, z, yaw, 0, 0, 1.2, 0.05, 1.2); if (pl) { pl.tint[0] = DARK[0]; pl.tint[1] = DARK[1]; pl.tint[2] = DARK[2]; }
+      for (const [lx, lz, sx, sz] of [[0, 0.65, 1.4, 0.12], [0, -0.65, 1.4, 0.12], [0.65, 0, 0.12, 1.2], [-0.65, 0, 0.12, 1.2]]) {
+        const q = at(lx, lz), b = R.trs('box', MAT.paintMetal, q[0], top - 0.02, q[2], yaw, 0, 0, sx, 0.075, sz); if (b) { b.tint[0] = TEAL[0]; b.tint[1] = TEAL[1]; b.tint[2] = TEAL[2]; }
+      }
+      for (const [lx, lz] of [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65], [0, 0.65], [0, -0.65], [0.65, 0], [-0.65, 0]]) { const q = at(lx, lz); R.trs('sphereLow', MAT.steel, q[0], top + 0.02, q[2], 0, 0, 0, 0.018, 0.012, 0.018); }
+      for (const sd of [-1, 1]) for (const lz of [-0.35, 0.35]) { const q = at(sd * 0.74, lz); const b = R.trs('box', MAT.steel, q[0], top - 0.03, q[2], yaw, 0, 0, 0.08, 0.05, 0.16); if (b) { b.tint[0] = 0.3; b.tint[1] = 0.3; b.tint[2] = 0.32; } }
+      // the handprint
+      if (PQ) {
+        V3.set(this.tmp, x, top + 0.002, z);
+        V3.set(this.u, fz, 0, -fx); V3.set(this.f, fx, 0, fz); V3.set(this.tmp2, 0, -1, 0);
+        basisMatrix(Gear.m, this.tmp, this.u, this.f, this.tmp2, 1.0, 1.0, 1);
+        const q = AssetQueue.push(PQ, Gear.m, false);
+        if (q && q.emis) { const k = p.glow * (0.6 + 0.4 * Math.sin(t * 4)); q.emis[0] = 0.35 * k; q.emis[1] = 0.08 * k; q.emis[2] = 0.55 * k; }
+      }
+      // little purple lamps in the corners light up while you have the SPRING hand on
+      for (const [lx, lz] of [[-0.56, -0.56], [0.56, -0.56], [-0.56, 0.56], [0.56, 0.56]]) {
+        const q = at(lx, lz), g = R.trs('sphereLow', MAT.screen, q[0], top + 0.01, q[2], 0, 0, 0, 0.028, 0.018, 0.028, false);
+        if (g) { const k = p.glow * (0.7 + 0.3 * Math.sin(t * 5)); g.emis[0] = 1.1 * k; g.emis[1] = 0.3 * k; g.emis[2] = 2.0 * k; g.tint[0] = 0.4; g.tint[1] = 0.2; g.tint[2] = 0.6; }
       }
       // chevrons painted on the floor in front of it, pointing the same way
       for (let k = 0; k < 3; k++) {
-        const d = 1.05 + k * 0.45;
+        const d = 1.15 + k * 0.45;
         for (const sd of [-1, 1]) {
           const cx = x + fx * d + fz * sd * 0.13, cz = z + fz * d - fx * sd * 0.13;
           const ch = R.trs('box', MAT.paint, cx, 0.012, cz, yaw + sd * 0.7, 0, 0, 0.06, 0.006, 0.34, false);
