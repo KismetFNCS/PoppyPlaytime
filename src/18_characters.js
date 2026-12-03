@@ -194,6 +194,8 @@ const Cast = {
 
   updateDoll(dt) {
     const D = this.doll;
+    // the station yard: in the Prototype's fist until you free her (A BETTER PLACE), then at your side
+    if (typeof Rescue !== 'undefined' && Rescue.ownsDoll(dt)) return;
     // in the Deep Works Posie rides on Lovey's shoulders
     if (Lovey.carrying()) {
       Lovey.seat(D.pos); D.yaw = Lovey.yaw; D.sector = Lovey.sector;
@@ -1077,8 +1079,9 @@ const Dialogue = {
 
 // Marigold's seat per story stage (she is moved only while out of sight)
 const MARIGOLD_SEATS = [[10.6, 1.0, -6.6, Math.PI / 2], [10.6, 1.0, -6.6, Math.PI / 2], [5.0, 2.4, -44.0, Math.PI / 2], [1.7, 0, -96.9, 0.3], [1.7, 0, -107.0, 0.2],
-  // Act II: the yard's high platform (hiding), fabrication walkway, catacomb console, sorting-hub booth, vault console
-  [-12.6, 6.45, -175.0, Math.PI], [12.6, 4.5, -187.0, Math.PI / 2], [-11.0, 0.9, -253.0, -Math.PI / 2], [8.0, 3.0, -288.8, Math.PI], [12.8, 1.0, -296.5, Math.PI / 2], [12.8, 1.0, -296.5, Math.PI / 2]];
+  // Act II: the yard (where he drops her in A BETTER PLACE; she follows you from there), fabrication walkway,
+  // catacomb console, sorting-hub booth, vault console
+  [11.6, 0.35, -170.6, 2.3], [12.6, 4.5, -187.0, Math.PI / 2], [-11.0, 0.9, -253.0, -Math.PI / 2], [8.0, 3.0, -288.8, Math.PI], [12.8, 1.0, -296.5, Math.PI / 2], [12.8, 1.0, -296.5, Math.PI / 2]];
 const USHER_LINES = [
   'You were not scheduled for this floor.',
   'Every toy returns to the line. Eventually.',

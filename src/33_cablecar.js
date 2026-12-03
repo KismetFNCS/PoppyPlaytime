@@ -2,7 +2,8 @@
 // CABLE CARS: a little gondola hanging from a steel cable on a trolley. Step in, press [E] at the lever and
 // it rides the cable to the other station (and back). Its floor carries you; while it moves, its sides hold
 // you in. The station yard's car runs from the west catwalk landing up to the high north-west platform -
-// where Posie is hiding when you arrive.
+// where Posie's hut is. She is not in it: the Prototype dragged her out (you find her in his fist down in the
+// dark corner by the gate - A BETTER PLACE, 45_rescue.js). The hut is left as he left it.
 // =====================================================================================
 // sector, station A (x, floor y, z), station B, car facing yaw
 const CABLE_LINES = [
@@ -20,7 +21,7 @@ const CableCar = {
       c.walls = [0, 1, 2, 3].map(() => Physics.addBox(0, 0, 0, 0.1, 0.1, 0.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, sector));
       this.cars.push(c); this.place(c);
     }
-    // the high north-west platform with railings, a toolbox seat (Posie hides here) and a hazard lamp
+    // the high north-west platform with railings, a toolbox seat and a hazard lamp
     const S = 6, Y = 6.0;
     L.catwalk(S, -14, -176, -10.5, -171.4, Y);
     L.rail(S, -10.5, -176, -10.5, -171.5, Y); L.rail(S, -14, -171.4, -13.75, -171.4, Y); L.rail(S, -11.85, -171.4, -10.5, -171.4, Y);
@@ -30,9 +31,10 @@ const CableCar = {
     // a little desk up there with a tape on it: EXPERIMENT 1188 (its TV hangs on the wall beside it)
     L.solid(S, -11.75, Y, -175.9, -10.7, Y + 0.95, -175.0, MAT.wood, SURFACE.WOOD);
     L.tape(S, -11.2, Y + 1.0, -175.45, 7);
-    // POSIE'S DEN: an old crane operator's hut in the corner of the platform that she has made her own - a
+    // POSIE'S HUT: an old crane operator's hut in the corner of the platform that she had made her own - a
     // corrugated shell with a curtained doorway facing the cable car, a blanket nest, candle light, her
-    // drawings pinned all over the walls, a stash of salvaged toys and a little tea set on an upturned crate
+    // drawings pinned all over the walls, a stash of salvaged toys and a little tea set on an upturned crate.
+    // Empty now: claw gouges down the door frame, the curtain torn, a shred of her cloak on the boards.
     const X0 = -14, X1 = -11.9, Z0 = -176, Z1 = -173.2, H = 2.3, T = 0.08;
     L.solid(S, X1 - T, Y, Z0, X1, Y + H, Z1, MAT.rustIron, SURFACE.METAL);                       // east wall
     L.solid(S, X0, Y, Z1 - T, -13.3, Y + H, Z1, MAT.rustIron, SURFACE.METAL);                    // north wall, west of the door
@@ -47,6 +49,11 @@ const CableCar = {
     // the doorway: a curtain half drawn across it, and KEEP OUT scrawled above it in red paint
     L.geom(S, -13.3, Y + 0.2, Z1 + 0.01, -12.95, Y + 1.9, Z1 + 0.03, MAT.clothWine);
     for (const [x0, x1] of [[-13.25, -13.05], [-12.98, -12.82], [-12.75, -12.6]]) L.geom(S, x0, Y + 2.0, Z1 + 0.01, x1, Y + 2.18, Z1 + 0.02, MAT.lining);
+    // where he reached in for her: needle-claw gouges down both sides of the doorway, a shred of navy cloak
+    // caught on the frame and another on the boards outside
+    for (const [x, d] of [[-13.32, 0], [-13.27, 0.12], [-12.43, 0.05], [-12.38, -0.1]]) L.geom(S, x, Y + 0.7 + d, Z1 + 0.012, x + 0.018, Y + 1.75 + d, Z1 + 0.022, MAT.rubber);
+    L.geom(S, -12.5, Y + 1.2, Z1 + 0.01, -12.42, Y + 1.42, Z1 + 0.03, MAT.furBlue);
+    L.geom(S, -12.9, Y, -172.6, -12.6, Y + 0.012, -172.35, MAT.furBlue);
     // inside: a nest of blankets and a pillow in the back corner
     L.geom(S, -13.9, Y, -175.9, -13.0, Y + 0.12, -174.9, MAT.clothWine);
     L.geom(S, -13.85, Y + 0.12, -175.85, -13.25, Y + 0.2, -175.35, MAT.clothCream);
