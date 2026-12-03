@@ -531,7 +531,6 @@ const Level = {
     this.geom(0, -3.9, 0, 7.6, 3.9, 0.12, 7.9, MAT.grating);            // lift floor plate
     for (let x = -3.6; x <= 3.6; x += 1.2) this.geom(0, x - 0.04, 0, 7.75, x + 0.04, 4.2, 7.85, MAT.steel); // cage bars
     this.geom(0, -3.95, 0.1, 0.4, -3.85, 4.1, 7.6, MAT.grating);
-    this.desk(0, -2.6, 2.2, true);   // bare: the gas mask lies on top
     this.crate(0, 2.8, 6.4, 0.9, 2);
     // the intake gate wants both hands: the blue scanner on the LEFT of the gate, the red one on the RIGHT
     this.receptacle(0, -2.6, 1.45, 0.02, 0, 1, false, [], 'D0', 'HAND SCANNER').scanCol = 'blue';
@@ -684,6 +683,7 @@ const Level = {
     HandWork.build(this);
     JumpPads.build(this);
     Annex.build(this);
+    Belfry.build(this);
     Dressing.build(this);
     Watchers.build(this);
     CableCar.build(this);
@@ -750,10 +750,10 @@ const Level = {
 // NAVIGATION GRID + A* (allocation-free search over typed arrays)
 // =====================================================================================
 const NavGrid = {
-  x0: -26, z0: -624, cell: 0.75, w: 0, h: 0, blocked: null, g: null, f: null, parent: null, closed: null, heap: null, stamp: null,
+  x0: -46, z0: -624, cell: 0.75, w: 0, h: 0, blocked: null, g: null, f: null, parent: null, closed: null, heap: null, stamp: null,
   searchId: 0,
   build() {
-    this.w = Math.ceil(54 / this.cell); this.h = Math.ceil(636 / this.cell);
+    this.w = Math.ceil(74 / this.cell); this.h = Math.ceil(636 / this.cell);
     const n = this.w * this.h;
     this.blocked = new Uint8Array(n);
     this.g = new Float32Array(n); this.f = new Float32Array(n); this.parent = new Int32Array(n);

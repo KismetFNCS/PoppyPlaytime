@@ -1677,7 +1677,7 @@ const SCULPTS = {
   // the back so you see the inside as it comes down over your face
   gasmask: () => {
     // a worn old-style respirator: a bulbous brick-red rubber hood (drawn in the draw material, tinted), two
-    // big round fogged lenses in thick raised rims, a ribbed blue rubber snout ending in a round blue valve
+    // big round CLEAR lenses in thick raised rims (open right through: the dark band you see in them is the strap), a ribbed blue rubber snout ending in a round blue valve
     // ring, and two fat yellow filter canisters angled forward and out beside the snout, each capped in blue
     // with concentric grooves; black straps round the back. (x across, y up, -z out of the face)
     const RB = -1, BL = MAT.rubberBlue, Y = MAT.lens, K = MAT.rubber, X = Math.PI / 2, n = [
@@ -1687,8 +1687,9 @@ const SCULPTS = {
       // thick raised lens rims and the lens holes
       { t: 'tor', c: [-0.054, 0.04, -0.097], R: 0.046, r: 0.0145, rot: [0, X, 0], m: RB, k: 0.012 },
       { t: 'tor', c: [0.054, 0.04, -0.097], R: 0.046, r: 0.0145, rot: [0, X, 0], m: RB, k: 0.012 },
-      { t: 'sph', c: [-0.054, 0.04, -0.1], r: 0.04, op: 's', k: 0.003, sm: K },
-      { t: 'sph', c: [0.054, 0.04, -0.1], r: 0.04, op: 's', k: 0.003, sm: K },
+      // the lens openings go right through the shell: the glass is clear, so you see out of (and into) the mask
+      { t: 'cyl', c: [-0.054, 0.04, -0.075], r: 0.039, h: 0.06, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
+      { t: 'cyl', c: [0.054, 0.04, -0.075], r: 0.039, h: 0.06, rot: [0, X, 0], op: 's', k: 0.003, sm: K },
       // the blue snout: a collar out of the chin, ribs stepping down toward a fat round valve ring
       { t: 'cyl', c: [0, -0.08, -0.112], r: 0.047, h: 0.026, rot: [0, X, 0], rr: 0.01, m: BL, k: 0.02 },
       { t: 'cyl', c: [0, -0.08, -0.172], r: 0.017, h: 0.02, rot: [0, X, 0], op: 's', k: 0.004, sm: K },

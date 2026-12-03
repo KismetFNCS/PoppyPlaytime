@@ -139,7 +139,7 @@ const Buddy = {
   // a scrapling - close to you, and not too far from him
   findFoe(P) {
     const b = Player.body.pos, near = (q, r) => Math.hypot(q[0] - b[0], q[2] - b[2]) < r && Math.hypot(q[0] - P.pos[0], q[2] - P.pos[2]) < 11;
-    for (const c of Enemies.cherubs) if (!c.dead && c.state !== 'GONE' && Streaming.visible[c.sector] && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'cherub', c, pos: c.pos };
+    for (const c of Enemies.cherubs) if (!c.dead && c.state !== 'GONE' && c.sector !== 19 && Streaming.visible[c.sector] && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'cherub', c, pos: c.pos };
     if (typeof Act3 !== 'undefined') {
       for (const c of Act3.cherubs || []) if (!c.dead && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'a3cherub', c, pos: c.pos };
       for (const c of Act3.scraps || []) if (!c.dead && near(c.pos, 6)) return { kind: 'scrap', c, pos: c.pos };

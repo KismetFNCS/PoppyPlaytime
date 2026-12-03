@@ -995,16 +995,19 @@ const UI = {
     if (H.sub !== sub) { H.sub = sub; E.hudSub.textContent = sub; }
     Renderer.post.slats = Player.hidden && !Player.hidden.chum ? 1 : 0;
     const AH = Act3.heart, heartOn = AH && (AH.mode === 'FIGHT' || AH.mode === 'SWARM' || AH.mode === 'TAKEDOWN');
-    const bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
+    let bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
+    let bossLeft = bossKey, bossWant = Boss.active ? Boss.maxHp : 6, bossName = 'THE EPXIRTYPE';
+    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.bar(); if (bf >= 0) { bossKey = 1000 + bf; bossLeft = bf; bossWant = 10; bossName = 'CHUCKLES'; } }
     if (H.boss !== bossKey) {
       H.boss = bossKey;
       document.getElementById('hudBoss').style.display = bossKey >= 0 ? 'block' : 'none';
-      // one segment per point of health: 9 in the Loom, 6 in the vault
-      const segBox = document.getElementById('hudBossSegs'), want = Boss.active ? Boss.maxHp : 6;
+      const bt = document.querySelector('#hudBoss b'); if (bt && bt.textContent !== bossName) bt.textContent = bossName;
+      // one segment per point of health: 9 in the Loom, 6 in the vault, 10 for Chuckles in the Belfry
+      const segBox = document.getElementById('hudBossSegs'), want = bossWant;
       while (segBox.children.length < want) segBox.appendChild(document.createElement('i'));
       while (segBox.children.length > want) segBox.removeChild(segBox.lastChild);
       const segs = segBox.children;
-      for (let i = 0; i < segs.length; i++) segs[i].classList.toggle('gone', i >= bossKey);
+      for (let i = 0; i < segs.length; i++) segs[i].classList.toggle('gone', i >= bossLeft);
     }
     const hot = Game.aimHot;
     if (H.hot !== hot) { H.hot = hot; E.hudCross.classList.toggle('hot', hot); }

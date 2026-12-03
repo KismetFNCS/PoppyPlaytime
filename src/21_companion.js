@@ -67,7 +67,7 @@ const AREA_LINES = {
     ['SPOOLWRIGHT', '(somewhere in the dark, very softly) Home again, home again. Do come closer.']],
   6: [['MARIGOLD', 'The station yard. The last place any of us saw daylight. It smells of rain and rust.'],
     ['THIMBLE', 'And look who left the lights on for us. Harlan never did pay the power bill on time.'],
-    ['THIMBLE', 'Your hands are in the crate by the tracks! Go get them - Starby looks lonely on that wrist.']],
+    ['THIMBLE', 'Pack on, hands on, Starby on the wrist. Good. Let\'s find Posie before Harlan finds us.']],
   7: [['MARIGOLD', 'The fabrication line. Mind the belts - they still run, even with nothing on them.'],
     ['THIMBLE', 'Every toy in the catalogue went down this line once. Some of them went down it twice.']],
   8: [['MARIGOLD', 'The drainage catacombs. Everything the factory wanted to forget ran down into here.'],
@@ -205,7 +205,7 @@ const Companion = {
       return;
     }
     // the seraph opening its wings, or cherubs creeping close
-    const S = Enemies.seraph;
+    const S = Enemies.seraphs.find(q => q.active && q.state === 'DROP') || Enemies.seraph;
     if (S.active && S.state === 'DROP' && this.lineCool.seraph <= 0) {
       this.lineCool.seraph = 25; this.sayLines('THIMBLE', COMPANION_LINES.seraph);
       P.mode = 'HIDE'; P.hidden = true; this.hideTimer = 0;
@@ -254,8 +254,8 @@ const Companion = {
 
   updateHide(dt) {
     const P = Cast.plush, M = Monster;
-    const SE = Enemies.seraph;
-    const gone = (!M.active || M.inVent || V3.dist(M.pos, Player.body.pos) > 22) && !(SE.active && (SE.state === 'CHASE' || SE.state === 'DROP'));
+    const seraphOut = Enemies.seraphs.some(q => q.active && !q.broken && (q.state === 'CHASE' || q.state === 'DROP'));
+    const gone = (!M.active || M.inVent || V3.dist(M.pos, Player.body.pos) > 22) && !seraphOut;
     this.hideTimer = gone ? this.hideTimer + dt : 0;
     if (this.hideTimer > 4 && !Player.hidden) {
       const back = this.trailPoint(3, this.tmp);

@@ -18,8 +18,8 @@ const OBJECTIVES = [
   'RUN. Reach the freight lift at the end of the Spool Foundry.',
   'Defeat the Epxirtype: latch a hand onto a live power node, then strike it with your other hand (each node burns out after one shock). When it cuts the power, wrench BOTH breakers by the lift gate. Stay off the shuttle rails.',
   // ---- Act II: the Deep Works ----
-  'STATION YARD. Take your hands from the crate by the tracks and FIND POSIE - she is calling from somewhere high up (catwalk stairs by the bench, the bridge, then the cable car on the west landing). The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
-  'FABRICATION LINE. Find the fuse for LINE POWER (on a crate by the east wall), then carry the cable across the moving belts (stay clear of the end stampers): node on the west wall, loop both relays, plug LINE POWER. Then hit the piston override in the hall.',
+  'STATION YARD. FIND POSIE - she is calling from somewhere high up (catwalk stairs by the bench, the bridge, then the cable car on the west landing). The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
+  'FABRICATION LINE. Chuckles took the LINE POWER fuse into THE BELFRY (the door in the west wall): beat him and break all three Seraphim to get it back. Then carry the cable across the moving belts (stay clear of the end stampers): node on the west wall, loop both relays, plug LINE POWER. Then hit the piston override in the hall.',
   'DRAINAGE CATACOMBS. Watch your footing on the gel. Fire a hand at each lock terminal so Posie can override it, then wrench the exit ladder down (latch the ring, drag your view down) and climb.',
   'SORTING HUB. When the intercom calls a colour, every container of that colour moves. Find the open gaps through the three bands, then time your run past the crushing walls.',
   'CORE VAULT. Phase 1: lure the Epxirtype onto a track, then hit the TRACK SWITCH (west wall) - Morsel sends the next train down that line. Dodge the trains. Phase 2: latch each exposed core and drag it out.',
@@ -315,6 +315,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) cp.tapes[i] = Level.tapes[i].collected ? 1 : 0;
     for (let i = 0; i < Level.triggers.length; i++) cp.triggers[i] = Level.triggers[i].fired ? 1 : 0;
     for (let i = 0; i < Gear.pickups.length; i++) cp.pickups[i] = Gear.pickups[i].taken ? 1 : 0;
+    cp.belfry = stage === 6 && typeof Belfry !== 'undefined' && Belfry.won;
     cp.steamActive = Level.steam.length && Level.steam[0].active ? 1 : 0;
     cp.monsterMode = stage === 4 ? 2 : Monster.active && !Monster.scripted && stage === 2 ? 1 : 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -410,8 +411,8 @@ const Game = {
         sfx('ventClick', Level.vents[0].pos);
         sfx('ventEnter', Level.vents[2].pos);
         GrabPack.showHint('Something just crawled through the ducts overhead...');
-        Dialogue.say('MARIGOLD', 'Something with wings keeps this gallery. When its face opens... do not let it see you.');
-        GrabPack.showHint('WHEN ITS WINGS PART, HIDE - a locker, or behind something big'); Pip.react('spooked', 2.5);
+        Dialogue.say('MARIGOLD', 'The dolls use the ducts in this gallery to watch you. They only watch. Keep going.');
+        Pip.react('spooked', 2.5);
         break;
       case 'L1':
         Steam.setAll(false);
@@ -583,8 +584,7 @@ const Game = {
           } else Gear.hissT = 0;
         } else if (Gear.pressureHeld) { Gear.pressureHeld = false; Gear.pressureShot = Gear.pressure; Gear.pressure = 0; f1 = true; if (Gear.pressureShot >= 0.45) sfx('blast', Player.body.pos); }
       } else { Gear.pressureHeld = false; Gear.pressure = 0; }
-      if ((f0 || f1) && Gear.handsLost) GrabPack.showHint('No hands on the pack yet - they are in the crate by the tracks.');
-      else { if (f0) GrabPack.fire(0, Player.cam); if (f1) GrabPack.fire(1, Player.cam); }
+      if (f0) GrabPack.fire(0, Player.cam); if (f1) GrabPack.fire(1, Player.cam);
       // keyed doors: walk up and press [E]; with the right key it unlocks and rolls up
       if (usePressed) for (const d of Level.doors) {
         if (!d.key || d.target === 1) continue;
@@ -603,7 +603,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); Belfry.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -949,7 +949,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); Belfry.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);

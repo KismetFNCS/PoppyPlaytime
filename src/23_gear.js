@@ -8,7 +8,7 @@
 //     STITCHER  steel needle fingers that pin whatever they hit in place (4.5 s; cherubs 6 s).
 //     LANTERN   violet lamp-hand: bursts with blinding light wherever it lands, stunning everything
 //               within 7 m (Spoolwright 2.6 s, the seraph hides its face 6 s, cherubs flee 5 s).
-//   GAS MASK  picked up in the intake lift. [G] puts it on / takes it off: a dual-lens view with a
+//   GAS MASK  you carry it from the start. [G] puts it on / takes it off: a dual-lens view with a
 //             breathing rasp and breath fog. The back corner of the gallery is full of toxic lint smog.
 //   BLACKLIGHT [B] switches PIP's lamp to ultraviolet: it reveals messages painted in invisible ink.
 // =====================================================================================
@@ -52,7 +52,6 @@ const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
-  { kind: 'mask', sector: 0, pos: [-2.6, 0.97, 2.2] },
   // the three hands you have to find, each locked in a vault of its own (see HandVaults):
   //   MAGNET   in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
   //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
@@ -67,7 +66,6 @@ const PICKUP_SPOTS = [
   { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
   { kind: 'collect', c: 12, label: 'POSIE\'S MUSIC BOX', sector: 12, pos: [15.1, 5.24, -369.0] },
   // Act II: your GrabPack, torn off in the drop to the station yard
-  { kind: 'hand', type: 0, restore: true, sector: 6, pos: [-4.2, 0.98, -146.5] },
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
   { kind: 'key', key: 'EXEC', label: 'EXECUTIVE KEY', sector: 15, pos: [0, 1.0, -512.6], lock: 'E_DESK' },
   // fuses: three gate fuse boxes stand empty until you find a fuse somewhere on that floor
@@ -121,7 +119,7 @@ const UV_SECRETS = [
 const Gear = {
   owned: new Uint8Array(HAND_COUNT), cur: 0, charge: 0, swapT: 0, swapTo: 0, handsLost: false, fuseHunt: null, fuseHuntT: 0, fuseT: 0,
   wheelOpen: false, wheelSel: 0, wheelV: new Float32Array(2), holdT: 0, wheelDom: -2,
-  hasMask: false, maskOn: false, maskT: 0, maskShowT: 0, packShowT: 0, breathT: 0, gasT: 0, coughT: 0, gasHinted: false, gasDisabled: false,
+  hasMask: true, maskOn: false, maskT: 0, maskShowT: 0, packShowT: 0, breathT: 0, gasT: 0, coughT: 0, gasHinted: false, gasDisabled: false,
   blacklight: false, secretsFound: new Uint8Array(UV_SECRETS.length),
   pickups: [], secrets: [], pellets: [], pipAsset: null, pipTimer: 0, overlay: null, gasOverlay: null,
   tmp: V3.create(), m: M4.create(),
@@ -168,7 +166,7 @@ const Gear = {
     this.starters();
     this.cur = 0; this.swapT = 0; this.wheelOpen = false; this.holdT = 0; this.charge = 0; this.element = null; this.fuseHunt = null; this.fuseHuntT = 0;
     for (const p of this.pickups) p.carried = false;
-    this.hasMask = false; this.maskOn = false; this.maskT = 0; this.gasT = 0; this.gasHinted = false;
+    this.hasMask = true; this.maskOn = false; this.maskT = 0; this.gasT = 0; this.gasHinted = false;
     this.blacklight = false; this.secretsFound.fill(0); this.handsLost = false;
     for (const p of this.pickups) p.taken = false;
     this.pellets.length = 0;
@@ -177,10 +175,9 @@ const Gear = {
   starters() { this.owned.fill(0); for (let i = 0; i < HAND_COUNT; i++) if (STARTER_HANDS.includes(HAND_TYPES[i].id)) this.owned[i] = 1; },
   // after a checkpoint restore: what you own follows from which pickups are gone
   syncFromPickups() {
-    this.starters(); this.hasMask = false;
-    for (const p of this.pickups) if (p.taken) { if (p.kind === 'mask') this.hasMask = true; else if (p.kind === 'hand') this.owned[p.type] = 1; }
+    this.starters(); this.hasMask = true;   // you start with the gas mask
+    for (const p of this.pickups) if (p.taken && p.kind === 'hand') this.owned[p.type] = 1;
     if (!this.owned[this.cur]) this.cur = 0;
-    if (!this.hasMask) this.maskOn = false;
   },
   type() { return HAND_TYPES[this.cur]; },
 
@@ -427,7 +424,8 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6)); if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
+  locked(p) { if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6));
+    if (p.lockIf && p.lockIf.indexOf('belfry:') === 0) return !(typeof Belfry !== 'undefined' && Belfry.isOpen(p.lockIf.slice(7))); if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {
@@ -884,17 +882,19 @@ const Gear = {
     if (!it) return;
     it.tint[0] = 1.0; it.tint[1] = 0.42; it.tint[2] = 0.4;   // brick-red rubber
     if (basis) it.model.set(basis); else M4.compose(it.model, x, y, z, yaw, 0, 0, sc, sc, sc);
+    // CLEAR lenses: the lens holes stay open (you see straight through to the strap at the back, like real glass);
+    // only a thin dark metal edge just inside each rim. Nothing on the mask glows
+    const M = it.model;
     for (const sx of [-1, 1]) {
-      V3.set(this.tmp, sx * 0.054, 0.04, -0.09); M4.transformPoint(this.tmp, it.model, this.tmp);
-      const g = R.push('sphere', MAT.screen, false);
-      if (g) { g.model.set(it.model); g.model[12] = this.tmp[0]; g.model[13] = this.tmp[1]; g.model[14] = this.tmp[2];
-        for (let k = 0; k < 3; k++) { g.model[k] *= 0.041; g.model[4 + k] *= 0.041; g.model[8 + k] *= 0.014; }
-        g.tint[0] = 0.85; g.tint[1] = 0.88; g.tint[2] = 0.9; g.emis[0] = 0.09; g.emis[1] = 0.1; g.emis[2] = 0.11; }
-      // the dark reflection band across each fogged lens
-      V3.set(this.tmp, sx * 0.054, 0.036, -0.105); M4.transformPoint(this.tmp, it.model, this.tmp);
-      const band = R.push('box', MAT.rubber, false);
-      if (band) { band.model.set(it.model); band.model[12] = this.tmp[0]; band.model[13] = this.tmp[1]; band.model[14] = this.tmp[2];
-        for (let k = 0; k < 3; k++) { band.model[k] *= 0.07; band.model[4 + k] *= 0.012; band.model[8 + k] *= 0.004; } }
+      // the lens edge: a thin metal ring seated in the rim (torus axis along local y, so turn it to face -z)
+      V3.set(this.tmp, sx * 0.054, 0.04, -0.098); M4.transformPoint(this.tmp, M, this.tmp);
+      const ring = R.push('torus', MAT.steel, false);
+      if (ring) {
+        V3.set(this.tmp2 || (this.tmp2 = V3.create()), -M[8], -M[9], -M[10]); V3.normalize(this.tmp2, this.tmp2);
+        ringMatrix(ring.model, this.tmp, this.tmp2, 0.0385 * Math.hypot(M[0], M[1], M[2]));
+        ring.model[4] *= 0.35; ring.model[5] *= 0.35; ring.model[6] *= 0.35;
+        ring.tint[0] = 0.42; ring.tint[1] = 0.42; ring.tint[2] = 0.44; ring.emis[0] = 0; ring.emis[1] = 0; ring.emis[2] = 0;
+      }
     }
   },
   // your GrabPack in the crate at the start: the pack with its cable drum, both hoses and both hands

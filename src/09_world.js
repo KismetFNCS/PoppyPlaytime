@@ -178,9 +178,10 @@ const Lights = {
       if (list.count >= list.items.length) list.items.push(null);
       list.items[list.count++] = L;
     }
-    const SG = this.seraphGlow, SE = Enemies.seraph;
-    if (SE.active && sectorVisible[2] && Game.isGameplay()) {
-      V3.copy(SG.pos, SE.eye); SG.pos[1] -= 0.05;
+    const SG = this.seraphGlow; let SE = null, sbd = 1e9;
+    for (const S of Enemies.seraphs) { if (!S.active || S.broken || !sectorVisible[S.sector]) continue; const d = V3.dist(S.pos, Player.body.pos); if (d < sbd) { sbd = d; SE = S; } }
+    if (SE && Game.isGameplay()) {
+      V3.copy(SG.pos, SE.eye); SG.pos[1] -= 0.05; SG.sector = SE.sector;
       SG.current = SG.base * SE.eyeGlow;
       if (list.count >= list.items.length) list.items.push(null);
       list.items[list.count++] = SG;

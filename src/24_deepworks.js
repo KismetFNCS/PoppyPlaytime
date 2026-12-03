@@ -42,7 +42,7 @@ const OBJECTIVE_YARD_GATE = 'STATION YARD. Power the yard gate: latch the node i
 const USHER_YARD_LINES = [
   'Ah. You came back. Of course you did. They always come back to the factory.',
   'The old freight yard, under the main office. You know the way down from here. You helped dig it.',
-  'Your hands are in the crate by the tracks. I will not insult you by explaining them - you knew those hands before anyone else did.',
+  'You kept the GrabPack on, I see. I will not insult you by explaining it - you knew those hands before anyone else did.',
   'The freight lift is dead. Its gate fuse went missing the night everything went wrong. Funny, that. Nobody ever found it.',
   'Your little stitched friend came with you, I see. And the doll is hiding somewhere up high. Afraid of you, perhaps. Or of me.',
   'And you still wear that cheap plastic star on your wrist. A novelty item. It always was.',
@@ -144,7 +144,7 @@ const DeepWorks = {
     L.sector(9, SECTOR_NAMES[9], -14, -292, 14, -256, 8.0);
     L.sector(10, SECTOR_NAMES[10], -16, -330, 16, -292, 12.0);
     L.room(6, -14, -176, 14, -140, 9.0, MAT.concrete, MAT.rustIron, MAT.steel, { n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
-    L.room(7, -14, -216, 14, -176, 11.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.METAL);
+    L.room(7, -14, -216, 14, -176, 11.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[-196.4, -194.4, DH]] }, SURFACE.METAL);   // west: the Belfry door (44_belfry.js)
     L.room(8, -14, -256, 14, -216, 6.0, MAT.concrete, MAT.rustIron, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
     L.room(9, -14, -292, 14, -256, 8.0, MAT.concrete, MAT.steel, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
     L.room(10, -16, -330, 16, -292, 12.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[11.8, 14.4, DH]] }, SURFACE.METAL);
@@ -192,7 +192,7 @@ const DeepWorks = {
     L.geom(S, -1.6, 2.7, -146.7, 1.6, 2.85, -145.6, MAT.steel);
     L.geom(S, -1.3, 2.05, -146.36, 1.3, 2.45, -146.3, MAT.rubber);
     // crates, lamp posts, catenary pipes
-    L.crate(S, -4.2, -146.5, 0.9, 1); L.crate(S, -8.2, -144.6, 1.2, 2); L.crate(S, 12.6, -153.5, 1.0, 1); L.crate(S, -11.5, -170.5, 1.1, 2);
+    L.crate(S, -8.2, -144.6, 1.2, 2); L.crate(S, 12.6, -153.5, 1.0, 1); L.crate(S, -11.5, -170.5, 1.1, 2);
     L.crate(S, 3.5, -165.5, 1.0, 1); L.tank(S, -11.8, -143.5, 1.0, 4.2);
     for (const x of [-9, 0, 9]) L.pipeY(S, x, -155.2, 0, 9, 0.14, MAT.steel);
     L.pipeX(S, -14, 14, 6.4, -155.2, 0.08, MAT.copper);
@@ -471,7 +471,7 @@ const DeepWorks = {
     this.reset();
     const st = Game.stage;
     const rh = Gear.pickups.find(p => p.restore);
-    Gear.handsLost = st === 5 && rh && !rh.taken;
+    Gear.handsLost = false;
     this.met = st !== 5;
     const yg = this.receptacleBy('Y_GATE'); this.liftLive = !!(yg && yg.powered);
     const path = this.receptacleBy('F_PATH');
@@ -503,7 +503,7 @@ const DeepWorks = {
     const pose = CHECKPOINT_POSES[5];
     V3.set(this.tmp, pose.pos[0], pose.pos[1], pose.pos[2]);
     Player.reset(this.tmp, pose.yaw);
-    Gear.handsLost = true;
+    Gear.handsLost = false;   // you arrive with the GrabPack on, hands and all
     GrabPack.reset();
     Cast.reset();
     this.placeThimble();

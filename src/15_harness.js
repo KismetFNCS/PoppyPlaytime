@@ -245,7 +245,7 @@ async function runAll() {
     check('boot: no runtime error', T.getLastError() === null, T.getLastError());
     check('boot: WebGL2 deferred pipeline online', Renderer.ok && !!Renderer.targets, 'hdr ' + (Renderer.hdrFloat ? 'float' : 'rgba8'));
     check('boot: BVH built over static colliders', Physics.bvh && Physics.bvh.nodeCount > 10, Physics.bvh && Physics.bvh.nodeCount);
-    check('boot: 19 streaming sectors (Act I + the Deep Works + the title factory + the upper wings)', Level.sectors.length === 19, Level.sectors.length);
+    check('boot: 20 streaming sectors (Act I + the Deep Works + the title factory + the upper wings + the Belfry)', Level.sectors.length === 20, Level.sectors.length);
     T.setAutoRun(true);
     const f0 = T.getFrameCount();
     await sleep(300);
@@ -329,7 +329,7 @@ async function runAll() {
     // ---------------- the opening: station yard under the main office ----------------
     const DWo = DeepWorks;
     check('opening: a new game starts in the station yard, facing Harlan Smithers\'s computer (stage 5)', Game.stage === 5 && Streaming.current === 6 && Cast.monitor.computer && Cast.monitor.stage === 5, 'stage ' + Game.stage + ' sector ' + Streaming.current);
-    check('opening: no hands on the pack yet', Gear.handsLost, '');
+    check('opening: you arrive with the GrabPack on (no pack crate)', !Gear.handsLost && !Gear.pickups.some(p => p.restore), '');
     check('opening: Morsel is already with you (an old friend)', Cast.plush.mode === 'FOLLOW', Cast.plush.mode);
     T.step(DT, 90);
     check('opening: Harlan Smithers\'s broadcast locks you in place', DWo.broadcastLocked() && Cast.monitor.said, '');
@@ -343,10 +343,6 @@ async function runAll() {
     check('dialogue: lines play out in full (no skipping)', Dialogue.current && Dialogue.current.speaker === 'THIMBLE' && Dialogue.queue.length === 2, Dialogue.current ? Dialogue.current.speaker : 'none');
     Dialogue.reset();
     check('opening: when he finishes you are free to move', !DWo.broadcastLocked(), '');
-    click(0); T.step(DT, 10);
-    check('opening: firing does nothing until you have your hands', GrabPack.hands[0].state === HAND.DOCKED && /crate/.test(GrabPack.hint), GrabPack.hint);
-    T.setPlayerPose(-4.2, 0, -145.3, 0, 0); T.aimAt(-4.2, 0.98, -146.5); T.step(DT, 2); tap('KeyE'); T.step(DT, 20);
-    check('opening: take your hands from the crate by the tracks', !Gear.handsLost && Gear.pickups.find(p => p.restore).taken, GrabPack.hint);
     // exploration: crawl through the duct for the office key, unlock the records office, watch its tape
     T.setPlayerPose(-12.0, 0, -152.9, Math.PI / 2, 0); T.simulateKey('KeyC', true); T.step(DT, 12);
     T.walkTo(-13.3, -152.9); T.walkTo(-13.3, -157.6); T.step(DT, 4);
@@ -1119,62 +1115,116 @@ async function runAll() {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
     }
 
-    // ---------------- Chuckles the Cherub and Seraphim Sam ----------------
+    // ---------------- THE BELFRY: Chuckles and the three Seraphim ----------------
     {
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE); Enemies.disabled = false; Enemies.reset();
-      for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      Game.stage = 2; Monster.reset(); Player.health = 100; Cast.plush.hidden = true; Cast.plush.mode = 'WAIT';
-      for (const tr of Level.triggers) if (tr.action === 'enterGallery') tr.fired = true;
-      check('cherub: there is only one (Chuckles)', Enemies.cherubs.length === 1, Enemies.cherubs.length);
-      const c = Enemies.cherubs[0]; Enemies.placeCherub(c, 3);
-      const S = Enemies.seraph;
-      // it sits facing the wall; the seraph prowls up in the rafters
-      T.setPlayerPose(0, 0, -34, 0, 0); T.step(DT, 4);
-      check('cherub: sits facing the wall, music box playing', c.state === 'SIT' && c.head === 0, c.state);
-      check('seraph: prowls high in the rafters (red eye)', S.active && S.state === 'PROWL' && S.pos[1] > 2, S.state + ' y=' + S.pos[1].toFixed(2));
-      // walk up within 5 m: the head snaps round 180 degrees, siren, the seraph drops
-      V3.set(S.pos, c.home[0] + 6, S.pos[1], c.home[2]); S.cool = 0;
-      T.setPlayerPose(c.home[0] + 3.5, 0, c.home[2], 0, 0); T.step(DT, 2);
-      check('cherub: within 5 m its head snaps 180 degrees and it sirens', c.state === 'ALERT' && Math.abs(Math.abs(c.head) - Math.PI) < 1.2 && T.getSfxLog().includes('cherubSiren'), c.state + ' ' + c.head.toFixed(2));
-      check('cherub: he ROARS when woken (deep voice, loud line)', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => q.speaker === 'CHERUB' && LOUD_LINE.test(q.text)) && VOICE_PROFILES.CHERUB.pitch < 0.5, '');
-      check('cherub: the old doll line is gone', !Dialogue.queue.some(q => /P-p-play/.test(q.text)), '');
-      check('cherub: the siren brings Seraphim Sam down', S.state === 'DROP' || S.state === 'CHASE', S.state);
-      T.step(DT, 140);
-      check('cherub: it drags itself into a vent and never attacks', (c.state === 'FLEE' || c.state === 'GONE') && Player.health >= 100 - 1e-6 || S.state !== 'CHASE', c.state + ' hp ' + Player.health.toFixed(0));
-      for (let i = 0; i < 200 && c.state !== 'GONE'; i++) T.step(DT, 1);
-      check('cherub: gone into the vent', c.state === 'GONE', c.state);
-      { const keep = [c.lair, c.state, c.timer], pb = [Player.body.pos[0], Player.body.pos[2]];
-        c.timer = 31; T.setPlayerPose(0, 0, -20, 0, 0); Enemies.update(DT);
-        check('cherub: later he comes out of another lair', c.state === 'SIT' && c.lair !== 3, c.state + ' lair ' + c.lair);
-        Enemies.placeCherub(c, keep[0]); c.state = keep[1]; c.timer = keep[2]; T.setPlayerPose(pb[0], 0, pb[1], 0, 0); }
-      // the chase: PA voice, strike damage, then it climbs back up
-      Player.health = 100;
-      S.state = 'CHASE'; S.pos[1] = 0; S.lostT = 0; S.lineT = 0; V3.set(S.pos, Player.body.pos[0] + 4, 0, Player.body.pos[2]); Dialogue.reset();
+      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE); Enemies.disabled = false;
+      Game.stage = 6; Enemies.reset(); Enemies.reveal.done = true;
+      Monster.reset(); Player.health = 100; Cast.plush.hidden = true; Cast.plush.mode = 'WAIT'; Dialogue.reset();
+      const c = Enemies.cherubs[0], SE = Enemies.seraphs, B = Belfry, at = V3.create(), DB = Level.doorById('DB');
+      const quiet = () => { for (const q of SE) if (!q.broken) { q.state = 'DORMANT'; q.pos[1] = 7.3; } };
+      check('belfry: the room exists (sector 19) with its door in the fabrication line\'s west wall', Level.sectors[19] && Level.sectors[19].name === 'THE BELFRY' && !!DB && DB.target === 1, '');
+      check('belfry: the nav grid covers it (he and the Seraphim path round pillars and pews)', NavGrid.index(-40, -196) >= 0 && !NavGrid.isBlocked(NavGrid.index(-30, -200)) && NavGrid.isBlocked(NavGrid.index(-25.2, -190)), '');
+      check('cherub: there is only one (Chuckles), and he lives only in the Belfry', Enemies.cherubs.length === 1 && CHERUB_LAIRS.every(l => l[0] === 19), Enemies.cherubs.length);
+      check('seraph: there are three, all in the Belfry - none on the opening floors', SE.length === 3 && SE.every(q => q.sector === 19), SE.map(q => q.sector).join(','));
+      check('belfry: Chuckles asleep on the dais, the Seraphim hanging in the rafters', c.state === 'SIT' && c.sector === 19 && Math.hypot(c.pos[0] + 36.5, c.pos[2] + 196) < 0.5 && SE.every(q => q.state === 'DORMANT' && q.pos[1] > 6), c.state);
+      const fuse = Gear.pickups.find(p => p.key === 'FUSE_F');
+      check('belfry: he took the line fuse in there - locked until the fight is won', fuse && fuse.sector === 19 && Gear.locked(fuse), fuse && fuse.sector);
+      // walk in: a few steps and he wakes, the door slams
+      T.setPlayerPose(-15.5, 0, -195.4, Math.PI / 2, 0); T.step(DT, 10);
+      check('belfry: just inside the door he is still asleep', !B.fightOn && c.state === 'SIT', c.state);
+      T.setPlayerPose(-19.5, 0, -195.4, Math.PI / 2, 0); T.step(DT, 4);
+      check('belfry: a few steps in he wakes, the door slams and the first Seraph stirs', B.fightOn && c.state === 'WAKE' && DB.target === 0 && SE[0].state === 'PROWL', c.state + ' door ' + DB.target + ' s0 ' + SE[0].state);
+      check('belfry: he talks - deep and raspy, and LOUD when he roars', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => q.speaker === 'CHERUB' && LOUD_LINE.test(q.text)) && VOICE_PROFILES.CHERUB.pitch < 0.5, '');
+      check('belfry: his health shows in the boss bar (10 segments)', B.bar() === 10, B.bar());
+      Game.invulnerable = true; quiet();
+      T.step(DT, 200);
+      // he hunts you: from the dais to the door side
+      c.state = 'HUNT'; c.timer = 0; V3.set(c.pos, -38, 0, -196); c.trail = null; c.swCool = 99; c.chCool = 99; c.roarCool = 99;
+      T.setPlayerPose(-17, 0, -184.5, 0, 0);
+      { const d0 = Math.hypot(c.pos[0] + 17, c.pos[2] + 184.5); T.step(DT, 120); const d1 = Math.hypot(c.pos[0] + 17, c.pos[2] + 184.5);
+        check('belfry: he hunts you round the pews', d1 < d0 - 3, d0.toFixed(1) + ' -> ' + d1.toFixed(1)); }
+      // the swipe: up close the blade comes down and hurts
+      Game.invulnerable = false; Player.health = 100; quiet();
+      c.state = 'HUNT'; c.timer = 0; V3.set(c.pos, -31, 0, -199); c.yaw = 0; c.trail = null; c.swCool = 0; c.chCool = 99; c.roarCool = 99;
+      T.setPlayerPose(-31, 0, -201.6, 0, 0);
+      for (let i = 0; i < 150 && c.state !== 'RECOVER'; i++) T.step(DT, 1);
+      check('belfry: up close he rears his blade and slams it down - it hurts', c.state === 'RECOVER' && Player.health <= 70 + 1e-6 && T.getSfxLog().includes('crash'), c.state + ' hp ' + Player.health.toFixed(0));
+      // the charge: sidestep it and he runs into a pillar
+      Player.health = 100; quiet();
+      c.state = 'HUNT'; c.timer = 0; V3.set(c.pos, -29, 0, -195.5); c.yaw = 0; c.trail = null; c.swCool = 99; c.chCool = 0; c.roarCool = 99;
+      T.setPlayerPose(-29, 0, -204.0, 0, 0);
+      for (let i = 0; i < 150 && c.state !== 'CHARGE'; i++) T.step(DT, 1);
+      const charged = c.state === 'CHARGE';
+      T.setPlayerPose(-32.5, 0, -203.0, 0, 0);
+      for (let i = 0; i < 150 && c.state === 'CHARGE'; i++) T.step(DT, 1);
+      check('belfry: sidestep his charge and he runs into a pillar - DAZED, the stone cracks', charged && c.state === 'DAZED' && B.pillarCracks[4] > 0 && Player.health === 100, c.state + ' cracks ' + B.pillarCracks.join(','));
+      Game.invulnerable = true;
+      { const hp0 = c.hp; V3.set(at, c.pos[0], 2.4, c.pos[2]); B.handHitCherub(c, 'ROSE', false, null, at);
+        check('belfry: hit him while he is dazed and it really hurts', hp0 - c.hp >= 10 - 1e-6, (hp0 - c.hp).toFixed(1)); }
+      { c.state = 'HUNT'; const hp1 = c.hp; V3.set(at, c.pos[0] + 2, 1.4, c.pos[2]); B.handHitCherub(c, 'ROSE', false, null, at);
+        check('belfry: while he is hunting, a plain slap barely scratches him', hp1 - c.hp > 0 && hp1 - c.hp < 3, (hp1 - c.hp).toFixed(1)); }
+      { c.state = 'HUNT'; const hp2 = c.hp, h0 = GrabPack.hands[0]; GrabPack.reset(); h0.state = HAND.LATCHED; h0.tethered = true; h0.latchKind = 'source';
+        B.handHitCherub(c, 'ROSE', true, h0, at); GrabPack.reset();
+        check('belfry: a charged hand shocks him - big damage, and he is dazed', c.state === 'DAZED' && hp2 - c.hp >= 16 - 1e-6, c.state + ' ' + (hp2 - c.hp).toFixed(1)); }
+      // phase 2: at two thirds he roars for the Seraphim
+      c.state = 'HUNT'; B.damage(c, Math.max(0.5, c.hp - 65), at);
+      check('belfry: at two thirds he roars - phase 2, the second Seraph wakes', B.phase === 2 && c.state === 'ROAR' && SE[1].state !== 'DORMANT', B.phase + ' ' + c.state + ' ' + SE[1].state);
+      SE[0].state = 'PROWL'; SE[0].cool = 0; T.step(DT, 40);
+      check('belfry: his roar brings a Seraph down off the rafters', SE.some(q => q.state === 'STALK' || q.state === 'DROP' || q.state === 'CHASE'), SE.map(q => q.state).join(','));
+      // at 40 he goes into the walls; all three Seraphim wake; he bursts out of the other vent
+      quiet(); c.state = 'HUNT'; B.damage(c, c.hp - 38, at);
+      check('belfry: at 40 he drags himself off on his belly to a wall vent', c.state === 'VENT_IN' && c.belly, c.state);
+      for (let i = 0; i < 700 && c.state === 'VENT_IN'; i++) T.step(DT, 1);
+      check('belfry: ...he is in the walls, and all three Seraphim are awake', c.state === 'VENT' && SE.every(q => q.state !== 'DORMANT'), c.state + ' ' + SE.map(q => q.state).join(','));
+      c.timer = 16; T.step(DT, 2);
+      check('belfry: he bursts out of the other vent', c.state === 'VENT_OUT', c.state);
+      T.step(DT, 100);
+      check('belfry: ...phase 3, faster and angrier', B.phase === 3 && (c.state === 'ROAR' || c.state === 'HUNT' || c.state === 'SWIPE_WIND' || c.state === 'CHARGE_WIND'), B.phase + ' ' + c.state);
+      // the bell: pull the brake while he is under it
+      quiet(); T.setPlayerPose(-20, 0, -196, 0, 0);
+      { V3.set(c.pos, -29, 0, -196.4); c.trail = null; c.state = 'DAZED'; c.dazeT = 9; c.timer = 0; const hpb = c.hp;
+        B.consumeT = 0; B.lever.pulled = true;
+        for (let i = 0; i < 120 && B.bell.state !== 'DOWN'; i++) T.step(DT, 1);
+        check('belfry: the bell brake drops the bell right on his head', B.bell.state === 'DOWN' && hpb - c.hp >= 25 - 1e-6 && c.state === 'DAZED' && T.getSfxLog().includes('bells'), B.bell.state + ' ' + (hpb - c.hp).toFixed(1));
+        B.bell.state = 'WIND'; B.bell.y = BELFRY.bellTop - 0.01; T.step(DT, 4);
+        check('belfry: the winch hauls it back up and the brake re-sets', B.bell.state === 'UP' && !B.lever.pulled, B.bell.state); }
+      // a Seraph: PA voice, strike, locker, charged stun, cracks
+      c.state = 'DAZED'; c.dazeT = 999; c.timer = 0; V3.set(c.pos, -40, 0, -210); c.trail = null;
+      const S = SE[0]; Game.invulnerable = false; Player.health = 100;
+      T.setPlayerPose(-24, 0, -196, Math.PI / 2, 0); T.step(DT, 2);
+      S.active = true; S.state = 'CHASE'; S.pos[1] = 0; S.lostT = 0; S.lineT = 0; S.lastT = 0; S.cool = 0; V3.set(S.pos, Player.body.pos[0] - 4, 0, Player.body.pos[2]); Dialogue.reset();
       T.step(DT, 4);
       check('seraph: booms over its PA while it chases', Dialogue.busy() && Dialogue.current.speaker === 'SERAPH', Dialogue.current ? Dialogue.current.speaker : 'none');
-      for (let i = 0; i < 200 && S.state === 'CHASE'; i++) T.step(DT, 1);
-      check('seraph: its harvest strike hurts', Player.health < 80 && T.getSfxLog().includes('seraphStrike'), Player.health.toFixed(1));
-      for (let i = 0; i < 200 && S.state !== 'PROWL'; i++) T.step(DT, 1);
-      check('seraph: then climbs back into the rafters', S.state === 'PROWL' && S.pos[1] > 2, S.state);
-      // holding your light on its face for 2 s brings it down
-      Player.health = 100; S.cool = 0; V3.set(S.pos, 0, S.pos[1], -40); S.wp = 0;
-      T.setPlayerPose(0, 0, -34.5, 0, 0);
-      for (let i = 0; i < 160 && S.state === 'PROWL'; i++) { T.aimAt(S.face[0], S.face[1], S.face[2]); T.step(DT, 1); }
-      check('seraph: your light on its face for 2 s brings it down', S.state === 'DROP' || S.state === 'CHASE', S.state + ' lit ' + S.litT.toFixed(2));
-      // a locker hides you; it loses you and climbs back
-      for (let i = 0; i < 60 && S.state !== 'CHASE'; i++) T.step(DT, 1);
-      const L = Level.lockers.find(l => l.sector === 2);
-      T.setPlayerPose(L.front[0], 0, L.front[2], L.yaw + Math.PI, 0); T.step(DT, 1); Game.enterLocker(L); T.step(DT, 30);
-      const hp0 = Player.health;
-      for (let i = 0; i < 400 && S.state === 'CHASE'; i++) T.step(DT, 1);
-      check('seraph: cannot find you inside a locker - it climbs back', S.state !== 'CHASE' && Player.health === hp0, S.state);
-      Game.leaveLocker(); T.step(DT, 30);
-      // a charged hand stuns it for a long while
+      for (let i = 0; i < 240 && S.state === 'CHASE'; i++) T.step(DT, 1);
+      for (let i = 0; i < 60 && S.state !== 'RECOVER' && S.state !== 'CHASE'; i++) T.step(DT, 1);
+      check('seraph: its harvest strike hurts', Player.health < 80 && T.getSfxLog().includes('seraphStrike'), Player.health.toFixed(1) + ' ' + S.state);
+      Player.health = 100;
+      { const L = Level.lockers.find(l => l.sector === 19);
+        S.state = 'CHASE'; S.lastT = 0; V3.set(S.pos, L.front[0] + 5, 0, L.front[2]);
+        T.setPlayerPose(L.front[0], 0, L.front[2], L.yaw + Math.PI, 0); T.step(DT, 1); Game.enterLocker(L); T.step(DT, 30);
+        const hp0 = Player.health;
+        for (let i = 0; i < 700 && S.state === 'CHASE'; i++) T.step(DT, 1);
+        check('seraph: cannot find you inside a locker - it searches, then climbs back', S.state !== 'CHASE' && Player.health === hp0, S.state);
+        Game.leaveLocker(); T.step(DT, 30); }
       Player.health = 100; Game.invulnerable = true;
       { const h0 = GrabPack.hands[0]; GrabPack.reset(); h0.state = HAND.LATCHED; h0.tethered = true; h0.latchKind = 'source'; }
-      S.state = 'CHASE'; S.pos[1] = 0; S.lostT = 0; V3.set(S.pos, Player.body.pos[0], 0, Player.body.pos[2] - 5); S.yaw = Math.PI;
+      S.state = 'CHASE'; S.pos[1] = 0; S.lostT = 0; S.hp = 3; V3.set(S.pos, Player.body.pos[0] - 5, 0, Player.body.pos[2]); S.yaw = -Math.PI / 2;
       T.aimAt(S.pos[0], 1.9, S.pos[2]); click(1); T.step(DT, 12);
-      check('seraph: a charged hand stuns it for a long while', S.state === 'STUNNED' && S.stun > 4, S.state + ' ' + S.stun.toFixed(2));
+      check('seraph: a charged hand stuns it for a long while (and cracks it)', S.state === 'STUNNED' && S.stun > 3 && S.hp < 3, S.state + ' ' + S.stun.toFixed(2) + ' hp ' + S.hp);
+      GrabPack.reset(); T.step(DT, 30);
+      { const hp0 = S.hp; S.state = 'STUNNED'; S.stun = 3; S.pos[1] = 0; T.aimAt(S.pos[0], 1.9, S.pos[2]); click(1); T.step(DT, 14);
+        check('seraph: hit it again while it reels and its face cracks', S.hp < hp0, hp0 + ' -> ' + S.hp); }
+      { S.state = 'STUNNED'; S.pos[1] = 0; V3.set(at, S.pos[0], 1.9, S.pos[2]); Enemies.crackSeraph(S, 3, at); T.step(DT, 30);
+        check('seraph: enough cracks and it shatters and topples - for good', S.broken && S.state === 'BROKEN' && S.fall > 0.5, S.state); }
+      // finish him: he goes down, but the door waits for the last Seraph
+      c.state = 'HUNT'; c.hp = 3; V3.set(at, c.pos[0], 2.6, c.pos[2]); B.damage(c, 5, at); T.step(DT, 2);
+      check('belfry: Chuckles goes down for good', c.state === 'DEFEATED' && !c.fighting && B.bar() === -1, c.state);
+      check('belfry: ...but the door stays shut until every Seraph is broken', !B.won && DB.target === 0, '');
+      for (const q of SE) if (!q.broken) { q.state = 'STUNNED'; q.pos[1] = 0; V3.set(at, q.pos[0], 1.9, q.pos[2]); Enemies.crackSeraph(q, 3, at); }
+      T.step(DT, 2);
+      check('belfry: all of them down - the door opens and the fuse is yours', B.won && DB.target === 1 && !Gear.locked(fuse), B.won + ' ' + DB.target);
+      Game.restoreCheckpoint(); setState(STATE.GAMEPLAY_ACTIVE); T.step(DT, 2);
+      check('belfry: the win is saved - after a checkpoint reload the Belfry stays quiet', B.won && Enemies.cherubs[0].state === 'DEFEATED' && SE.every(q => q.broken) && Level.doorById('DB').open > 0.9, B.won + ' ' + Enemies.cherubs[0].state);
       Game.invulnerable = false; GrabPack.reset(); Enemies.disabled = true; Cast.plush.hidden = false;
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
     }
@@ -1183,13 +1233,8 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) - STITCHER, MAGNET and LANTERN are found, the ANCHOR is in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 5 && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && !Gear.hasMask);
-      // the gas mask on the intake desk
-      const mk = Gear.pickups.find(p => p.kind === 'mask');
-      T.setPlayerPose(mk.pos[0], 0, mk.pos[2] + 1.4, 0, 0); T.aimAt(mk.pos[0], mk.pos[1], mk.pos[2]); T.step(DT, 2);
-      check('gear: prompt to take the gas mask', document.getElementById('hudPrompt').textContent === '[E] TAKE GAS MASK', document.getElementById('hudPrompt').textContent);
-      tap('KeyE');
-      check('gear: gas mask taken', Gear.hasMask && mk.taken);
+      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - STITCHER, MAGNET and LANTERN are found, the ANCHOR is in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 5 && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
+      check('gear: there is no gas mask pickup (you carry it from the start)', !Gear.pickups.some(p => p.kind === 'mask'), '');
       tap('KeyG'); T.step(DT, 10);
       check('gear: while the mask comes down only its 3D inside shows (no lens overlay yet)', Gear.maskOn && Gear.maskT < 0.93 && document.getElementById('maskOverlay').style.display === 'none', Gear.maskT.toFixed(2));
       T.step(DT, 50);

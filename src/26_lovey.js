@@ -110,11 +110,12 @@ const Lovey = {
       if (M.active && M.visible && !M.inVent && Math.hypot(M.pos[0] - b[0], M.pos[2] - b[2]) < (Streaming.current === 17 ? 15 : 11)) { this.mode = 'CHARGE'; this.target = { kind: 'monster', pos: M.pos }; }
       else {
         for (const c of Enemies.cherubs) {
-          if (c.dead || c.state === 'GONE' || !Streaming.visible[c.sector]) continue;
+          if (c.dead || c.state === 'GONE' || c.state === 'VENT' || c.state === 'DEFEATED' || (c.sector === 19 && !c.fighting) || !Streaming.visible[c.sector]) continue;
           if (Math.hypot(c.pos[0] - P[0], c.pos[2] - P[2]) < 10) { this.mode = 'CHARGE'; this.target = { kind: 'cherub', c, pos: c.pos }; break; }
         }
-        const S = Enemies.seraph;
-        if (this.mode === 'FOLLOW' && S.active && (S.state === 'CHASE' || S.state === 'DROP') && Math.hypot(S.pos[0] - P[0], S.pos[2] - P[2]) < 11) { this.mode = 'CHARGE'; this.target = { kind: 'seraph', pos: S.pos }; }
+        for (const S of Enemies.seraphs) {
+          if (this.mode === 'FOLLOW' && S.active && !S.broken && (S.state === 'CHASE' || S.state === 'DROP') && Math.hypot(S.pos[0] - P[0], S.pos[2] - P[2]) < 11) { this.mode = 'CHARGE'; this.target = { kind: 'seraph', s: S, pos: S.pos }; }
+        }
       }
       if (this.mode === 'CHARGE') { sfx('loveyGrowl', P); this.roam = null; }
     }
@@ -124,7 +125,7 @@ const Lovey = {
       goal = T.pos;
       const d = Math.hypot(goal[0] - P[0], goal[2] - P[2]);
       if (d < (T.kind === 'monster' ? 2.2 : 1.3)) this.strike(T);
-      else if (d > 20 || (T.kind === 'cherub' && (T.c.dead || T.c.state === 'GONE')) || (T.kind === 'a3cherub' && T.c.dead)) { this.mode = 'FOLLOW'; this.target = null; }
+      else if (d > 20 || (T.kind === 'cherub' && (T.c.dead || T.c.state === 'GONE' || T.c.state === 'VENT' || T.c.state === 'DEFEATED')) || (T.kind === 'a3cherub' && T.c.dead)) { this.mode = 'FOLLOW'; this.target = null; }
       speed = 6.5;
     } else {
       // her own mind: she does not trail at your heel. Close by she wanders off on her own and keeps watch
@@ -201,10 +202,11 @@ const Lovey = {
     } else if (T.kind === 'a3cherub') {
       Act3.breakCherub(T.c); this.cool = 1.6;
     } else if (T.kind === 'cherub') {
-      T.c.dead = true; Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp);
-      this.cool = 2;
+      if (T.c.sector === 19 && typeof Belfry !== 'undefined') Belfry.hitCherub(T.c, 14, this.tmp); else T.c.dead = true;   // Chuckles in his Belfry only gets hurt
+      Particles.burst(this.tmp, 24, 'debris'); sfx('thump', this.tmp);
+      this.cool = 3;
     } else {
-      Enemies.stunSeraph(3.5); sfx('handHit', this.tmp, SURFACE.METAL);
+      Enemies.stunSeraph(3.5, T.s); sfx('handHit', this.tmp, SURFACE.METAL);
       this.cool = 8;
     }
   },
