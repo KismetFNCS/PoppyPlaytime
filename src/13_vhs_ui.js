@@ -1364,12 +1364,20 @@ const UI = {
       // only there while you are holding the PRESSURE hand's fire: the arc over the top of the reticle starts
       // clear and fills from the left as the pressure builds - green to half, yellow to 85 %, then red (and the
       // hand starts to steam). Let go and it is gone
+      // (it only comes up once the hand is clamped onto a green-marked target and you are holding fire:
+      // Gear.pressureHeld is set by GrabPack.pressLatched, never by just holding the button)
       const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
       if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
-      if (on && H.pk !== k) {
+      if (H.pk !== k) {
         H.pk = k;
-        const seg = (c0, c1, col) => { const a = c0 * 0.5, b = c1 * 0.5, f = Math.min(Math.max(k * 0.5, a), b); return 'rgb(' + col + ') ' + a + '%, rgb(' + col + ') ' + f + '%, transparent ' + f + '%, transparent ' + b + '%'; };
-        pa.style.background = 'conic-gradient(from -90deg, ' + seg(0, 50, '70,225,95') + ', ' + seg(50, 85, '245,212,45') + ', ' + seg(85, 100, '235,55,40') + ', transparent 50%, transparent 100%)';
+        // three bands along one semicircle (pathLength 100): each draws from its start to the needle, or not at all
+        const P = this.pressPaths || (this.pressPaths = [pa.querySelector('.pg'), pa.querySelector('.py'), pa.querySelector('.pr')]);
+        [[0, 50], [50, 85], [85, 100]].forEach(([a, b], i) => {
+          const len = Math.max(0, Math.min(k, b) - a), el = P[i];
+          if (!el) return;
+          el.style.strokeDasharray = len > 0 ? '0 ' + a + ' ' + len + ' 200' : '0 200';
+        });
+        pa.classList.toggle('red', k >= 85);
       }
     }
   },

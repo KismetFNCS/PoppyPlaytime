@@ -134,6 +134,9 @@ const GrabPack = {
       if (h.cableActive) this.simulateCable(h, dt);
       h.energized = damp(h.energized, h.tethered || h.latchKind === 'staff' ? 1 : 0, 6, dt);
     }
+    // the pressure (and its meter) only lives while the PRESSURE hand is clamped onto something
+    const ph = this.hands[1];
+    if ((Gear.pressureHeld || Gear.pressure > 0) && !(ph.state === HAND.LATCHED && ph.latchKind === 'press')) { Gear.pressureHeld = false; Gear.pressure = 0; }
     if (this.hintTimer > 0) this.hintTimer -= dt;
   },
 
@@ -155,7 +158,6 @@ const GrabPack = {
         if (Act3.takedownHit(h.side)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
         if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos);
         if (Boss.active && Boss.tryShock(h)) { h.state = HAND.RETRACTING; return; }
-        if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos, Gear.pressureShot); Gear.pressureShot = 0; }
         if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos);
         if (!Boss.active) Monster.fightBack(h); else { Monster.flinch(h.side); if (h.side === 1 && Gear.cur > 0) Monster.stunTimer = Math.max(Monster.stunTimer, HAND_TYPES[Gear.cur].stun * 0.35); }
         if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos);
@@ -168,7 +170,7 @@ const GrabPack = {
       if (HandWork.magnetFetch(h, h.prev)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
-      if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); h.state = HAND.RETRACTING; return; }
+      if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); if (!h.hold) h.state = HAND.RETRACTING; return; }
       if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {
         V3.copy(h.pos, this.hit.point);
@@ -223,9 +225,12 @@ const GrabPack = {
     if (brk || crate) {
       if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'MAGNET') HandWork.pullCrate(crate, h.dir);
       else if (pressureHit) {
-        const shot = Gear.pressureShot; Gear.pressureShot = 0;
-        if (brk) Level.hitBreakable(brk, shot, h.pos); else Level.pushCrate(crate, h.dir, shot);
-        if (shot >= 0.45) Gear.bellowsBlast(h.pos, shot, brk);
+        // the PRESSURE hand: its palm clamps flat onto the green hand mark and stays there. Only now does
+        // holding fire build the pressure (the meter over the reticle comes up); letting go blasts it (pressLatched)
+        h.latchKind = 'press'; h.latchRef = brk || crate; h.pressCrate = !brk; h.grip = 0;
+        Gear.pressureHeld = false; Gear.pressure = 0;
+        sfx('thump', h.pos); Particles.burst(h.pos, 5, 'steam');
+        return;
       } else {
         sfx('thump', h.pos);
         this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
@@ -233,8 +238,6 @@ const GrabPack = {
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
     }
-    // PRESSURE: a charged hit (yellow or red) bursts on impact
-    if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos, Gear.pressureShot); Gear.pressureShot = 0; }
     // SPRING pads, MAGNET plates and the FLARE hand (Act III)
     if (Act3.handImpact(h, kind)) return;
     // CONDUIT: touching a live node stores its charge in the hand instead of running a cable
@@ -407,7 +410,12 @@ const GrabPack = {
   latched(h, dt) {
     h.latchTime += dt;
     this.arcCable(h, dt);
-    h.grip = damp(h.grip, h.latchKind === 'receptacle' || h.latchKind === 'source' ? 0 : 1, 24, dt);   // palm lies flat on scanners and nodes
+    const flat = h.latchKind === 'receptacle' || h.latchKind === 'source' || h.latchKind === 'press';
+    h.grip = damp(h.grip, flat ? 0 : 1, 24, dt);   // palm lies flat on scanners, nodes and the PRESSURE hand's marks
+    // on a scanner or a power node the hand slides all the way onto the plate (their grab boxes stand well proud
+    // of what you see): the hand, and the cable's end with it, sit on the plate face instead of hanging in the air
+    if (this.platePoint(h, this.tmp3)) { const k = 1 - Math.exp(-dt * 30); V3.lerp(h.pos, h.pos, this.tmp3, k); }
+    if (h.latchKind === 'press') { this.pressLatched(h, dt); return; }
     if (h.latchKind === 'lever' && h.latchRef) { this.wrench(h, dt); return; }
     if (h.latchKind === 'staff') {
       const held = this.held(h.side);
@@ -428,6 +436,55 @@ const GrabPack = {
     }
     // a plain clamp holds on for a moment before letting go
     if (h.latchTime > 0.6) { h.state = HAND.RETRACTING; h.retractT = 0; sfx('retract', h.pos); }
+  },
+
+  // where a hand latched on a scanner or a power node sits: flat on the plate face, over its middle
+  platePoint(h, out) {
+    if (h.state !== HAND.LATCHED || (h.latchKind !== 'receptacle' && h.latchKind !== 'source')) return null;
+    const P = h.latchRef;
+    if (!P || !P.pos || !P.n) return null;
+    const dd = h.latchKind === 'source' ? 0.34 : 0.09;
+    return V3.set(out, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd);
+  },
+
+  // the PRESSURE hand clamped onto a green-marked target (glass, a vent cover, a cracked board, a heavy crate).
+  // Hold fire: the pressure builds from empty - green, yellow, then a little red, where the hand shudders and
+  // steams. Let go: the blast goes into it at that strength. Nobody holding the trigger: it lets go after a moment.
+  pressLatched(h, dt) {
+    const T = h.latchRef;
+    const ok = T && !T.broken && !Gear.handsLost && HAND_TYPES[Gear.cur].id === 'THUMPER' && V3.dist(Player.body.pos, h.pos) < FEEL.handReach + 1.5 && !(h.pressCrate && T.t < 1);
+    if (!ok) { Gear.pressureHeld = false; Gear.pressure = 0; this.release(h, true); return; }
+    if (this.held(1)) {
+      if (!Gear.pressureHeld) { Gear.pressureHeld = true; Gear.pressure = 0; Gear.hissT = 0; sfx('steamBurst', h.pos); }
+      Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
+      Gear.pressureSteam(h, dt);
+      return;
+    }
+    if (Gear.pressureHeld) { const shot = Gear.pressure; Gear.pressureHeld = false; Gear.pressure = 0; this.pressBlast(h, shot); return; }
+    if (h.latchTime > 1.6) { this.release(h, true); this.showHint('HOLD FIRE while the hand is on the green mark - the pressure builds - then let go to blast'); }
+    else if (this.hintTimer <= 0.5) this.showHint('HOLD FIRE to build the pressure, then let go');
+  },
+  // let go of the trigger: the blast. Glass cracks (a little at green, more at yellow, shatters in the red), vent
+  // covers and cracked boards burst once the needle is past green, a crate is shoved away from you - or, if you
+  // are pulling back (holding BACK) as you let go, the clamped hand yanks it toward you instead
+  pressBlast(h, shot) {
+    const T = h.latchRef;
+    if (h.pressCrate) {
+      const pull = !!(Input.keys.KeyS || Input.keys.ArrowDown || Input.pad.ly + Input.stick.y > 0.5);
+      V3.copy(this.tmp2, h.dir); if (pull) V3.scale(this.tmp2, this.tmp2, -1);
+      let cap;
+      if (pull) {
+        // never onto your own feet: stop it short of where you stand
+        const ax = Math.abs(this.tmp2[0]) > Math.abs(this.tmp2[2]);
+        cap = Math.abs(ax ? Player.body.pos[0] - T.x : Player.body.pos[2] - T.z) - (ax ? T.hx : T.hz) - 0.75;
+      }
+      Level.pushCrate(T, this.tmp2, shot, cap);
+    } else Level.hitBreakable(T, shot, h.pos);
+    if (shot >= 0.45) Gear.bellowsBlast(h.pos, shot, h.pressCrate ? null : T);
+    else Particles.burst(h.pos, 6, 'steam');
+    Player.addTrauma(0.08 + shot * 0.2);
+    this.release(h, true);
+    h.recoil = 0.6 + shot * 0.4;
   },
 
   retract(h, dt) {
@@ -629,9 +686,12 @@ const CableMesh = {
       // and never zig-zags or loops back on itself
       const np = GrabPack.buildPath(h), PP = GrabPack.pathPts;
       const P0 = typeof Game !== 'undefined' && Game.armPortSet && Game.armPortSet[c] ? Game.armPort[c] : null;
+      // and at the other end it plugs into the port on the back of the hand, wherever the hand is drawn
+      const H0 = typeof Game !== 'undefined' && Game.handPortSet && Game.handPortSet[c] ? Game.handPort[c] : null;
       const Q = this.q || (this.q = new Float32Array(64)), QC = this.qc || (this.qc = new Float32Array(22));
       for (let k = 0; k < np * 3; k++) Q[k] = PP[k];
       if (P0) { Q[(np - 1) * 3] = P0[0]; Q[(np - 1) * 3 + 1] = P0[1]; Q[(np - 1) * 3 + 2] = P0[2]; }
+      if (H0) { Q[0] = H0[0]; Q[1] = H0[1]; Q[2] = H0[2]; }
       QC[0] = 0;
       for (let k = 1; k < np; k++) QC[k] = QC[k - 1] + Math.hypot(Q[k * 3] - Q[k * 3 - 3], Q[k * 3 + 1] - Q[k * 3 - 2], Q[k * 3 + 2] - Q[k * 3 - 1]);
       const total = Math.max(QC[np - 1], 0.01), X = this.line || (this.line = new Float32Array(N * 3));

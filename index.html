@@ -328,11 +328,16 @@
   /* cursor lock: a little hand inside the reticle when it is on something you can grab */
   #hudCross .lockHand { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); fill: rgb(255,255,255); opacity: 0; transition: opacity 120ms; filter: drop-shadow(0 0 1px rgba(0,60,10,0.8)); }
   #hudCross.hot .lockHand { opacity: 1; }
-  /* the PRESSURE hand's build-up: an arc over the top of the reticle, only while you hold fire - it starts
-     clear and fills green, then yellow, then red as the pressure climbs */
-  #pressArc { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 0.15s;
-    -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); }
+  /* the PRESSURE hand's build-up: a crisp arc over the top of the reticle. It is only there once the hand is
+     clamped onto a green-marked target AND you are holding fire: it starts clear and fills green, then yellow,
+     then a little red (where the hand steams and the arc throbs) */
+  #pressArc { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; overflow: visible; transition: opacity 0.15s; }
   #pressArc.on { opacity: 1; }
+  #pressArc path { fill: none; stroke-linecap: butt; stroke-width: 4.5; }
+  #pressArc .trk { stroke: rgba(0,0,0,0.3); stroke-width: 6.5; }
+  #pressArc .pg { stroke: rgb(70,225,95); } #pressArc .py { stroke: rgb(245,212,45); } #pressArc .pr { stroke: rgb(235,55,40); }
+  #pressArc.red { animation: pressThrob 0.22s ease-in-out infinite alternate; }
+  @keyframes pressThrob { from { filter: drop-shadow(0 0 1px rgba(235,55,40,0.6)); } to { filter: drop-shadow(0 0 5px rgba(255,80,50,0.95)); } }
   #settingsRows .sbtn { font: inherit; font-size: 0.85em; letter-spacing: 0.08em; padding: 0.4em 1em; background: rgba(40,30,40,0.8); color: var(--hudText); border: 1px solid var(--btnBorder); cursor: pointer; }
   #settingsRows .sbtn:hover { border-color: var(--accent); }
   #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
@@ -476,7 +481,7 @@
   <div id="hud" class="screen">
     <div id="hudFps">FPS 60</div>
     <div class="objective" id="hudObjective"><b>OBJECTIVE</b><span id="hudObjText"></span></div>
-    <div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><div class="pressArc" id="pressArc"></div></div>
+    <div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><svg class="pressArc" id="pressArc" viewBox="0 0 58 58" aria-hidden="true"><path class="trk" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="pg" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="py" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="pr" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/></svg></div>
     <div class="prompt" id="hudPrompt"></div>
     <div id="hudVhs"><svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="60" height="34" rx="3"/><rect x="12" y="10" width="40" height="15" rx="2"/><g class="reel"><circle cx="21" cy="17.5" r="5"/><path d="M21 12.5v10M16 17.5h10"/></g><g class="reel"><circle cx="43" cy="17.5" r="5"/><path d="M43 12.5v10M38 17.5h10"/></g><path d="M20 37l4-7h16l4 7"/></svg><span id="hudVhsText">SAVING</span></div>
     <div class="boss" id="hudBoss"><b>THE EPXIRTYPE</b><div class="segs" id="hudBossSegs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
@@ -3508,14 +3513,15 @@ const Level = {
     p.x = p.fx = p.tx = x; p.z = p.fz = p.tz = z; p.t = 1; p.moved = Math.hypot(x - p.home[0], z - p.home[1]) > 0.5;
     V3.set(p.collider.min, x - p.hx, 0, z - p.hz); V3.set(p.collider.max, x + p.hx, p.hgt, z + p.hz);
   },
-  pushCrate(p, dir, charge) {
+  // (cap: the furthest it may go - a crate yanked toward you stops short of your feet)
+  pushCrate(p, dir, charge, cap) {
     if (p.t < 1) return;
     if (charge < 0.45) { sfx('thump', V3.set(_lv.p, p.x, 0.6, p.z)); GrabPack.showHint('TOO HEAVY - build up pressure, then let go'); return; }
     // slide along the main axis of the hit; stop short of whatever is in the way (checked along both edges)
     const ax = Math.abs(dir[0]) > Math.abs(dir[2]), sg = (ax ? dir[0] : dir[2]) > 0 ? 1 : -1;
     const want = 1.2 + charge * 2.2, half = ax ? p.hx : p.hz, side = ax ? p.hz : p.hx;
     V3.set(_lv.d, ax ? sg : 0, 0, ax ? 0 : sg);
-    let free = want;
+    let free = cap === undefined ? want : Math.min(want, cap);
     p.collider.enabled = false;
     for (const o of [-0.85, 0, 0.85]) for (const y of [0.25, p.hgt - 0.15]) {
       V3.set(_lv.p, p.x + (ax ? sg * half : o * side), y, p.z + (ax ? o * side : sg * half));
@@ -4395,6 +4401,9 @@ const GrabPack = {
       if (h.cableActive) this.simulateCable(h, dt);
       h.energized = damp(h.energized, h.tethered || h.latchKind === 'staff' ? 1 : 0, 6, dt);
     }
+    // the pressure (and its meter) only lives while the PRESSURE hand is clamped onto something
+    const ph = this.hands[1];
+    if ((Gear.pressureHeld || Gear.pressure > 0) && !(ph.state === HAND.LATCHED && ph.latchKind === 'press')) { Gear.pressureHeld = false; Gear.pressure = 0; }
     if (this.hintTimer > 0) this.hintTimer -= dt;
   },
 
@@ -4416,7 +4425,6 @@ const GrabPack = {
         if (Act3.takedownHit(h.side)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
         if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos);
         if (Boss.active && Boss.tryShock(h)) { h.state = HAND.RETRACTING; return; }
-        if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos, Gear.pressureShot); Gear.pressureShot = 0; }
         if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos);
         if (!Boss.active) Monster.fightBack(h); else { Monster.flinch(h.side); if (h.side === 1 && Gear.cur > 0) Monster.stunTimer = Math.max(Monster.stunTimer, HAND_TYPES[Gear.cur].stun * 0.35); }
         if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos);
@@ -4429,7 +4437,7 @@ const GrabPack = {
       if (HandWork.magnetFetch(h, h.prev)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
-      if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); h.state = HAND.RETRACTING; return; }
+      if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); if (!h.hold) h.state = HAND.RETRACTING; return; }
       if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {
         V3.copy(h.pos, this.hit.point);
@@ -4484,9 +4492,12 @@ const GrabPack = {
     if (brk || crate) {
       if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'MAGNET') HandWork.pullCrate(crate, h.dir);
       else if (pressureHit) {
-        const shot = Gear.pressureShot; Gear.pressureShot = 0;
-        if (brk) Level.hitBreakable(brk, shot, h.pos); else Level.pushCrate(crate, h.dir, shot);
-        if (shot >= 0.45) Gear.bellowsBlast(h.pos, shot, brk);
+        // the PRESSURE hand: its palm clamps flat onto the green hand mark and stays there. Only now does
+        // holding fire build the pressure (the meter over the reticle comes up); letting go blasts it (pressLatched)
+        h.latchKind = 'press'; h.latchRef = brk || crate; h.pressCrate = !brk; h.grip = 0;
+        Gear.pressureHeld = false; Gear.pressure = 0;
+        sfx('thump', h.pos); Particles.burst(h.pos, 5, 'steam');
+        return;
       } else {
         sfx('thump', h.pos);
         this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
@@ -4494,8 +4505,6 @@ const GrabPack = {
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
     }
-    // PRESSURE: a charged hit (yellow or red) bursts on impact
-    if (h.side === 1 && Gear.pressureShot >= 0.45) { Gear.bellowsBlast(h.pos, Gear.pressureShot); Gear.pressureShot = 0; }
     // SPRING pads, MAGNET plates and the FLARE hand (Act III)
     if (Act3.handImpact(h, kind)) return;
     // CONDUIT: touching a live node stores its charge in the hand instead of running a cable
@@ -4668,7 +4677,12 @@ const GrabPack = {
   latched(h, dt) {
     h.latchTime += dt;
     this.arcCable(h, dt);
-    h.grip = damp(h.grip, h.latchKind === 'receptacle' || h.latchKind === 'source' ? 0 : 1, 24, dt);   // palm lies flat on scanners and nodes
+    const flat = h.latchKind === 'receptacle' || h.latchKind === 'source' || h.latchKind === 'press';
+    h.grip = damp(h.grip, flat ? 0 : 1, 24, dt);   // palm lies flat on scanners, nodes and the PRESSURE hand's marks
+    // on a scanner or a power node the hand slides all the way onto the plate (their grab boxes stand well proud
+    // of what you see): the hand, and the cable's end with it, sit on the plate face instead of hanging in the air
+    if (this.platePoint(h, this.tmp3)) { const k = 1 - Math.exp(-dt * 30); V3.lerp(h.pos, h.pos, this.tmp3, k); }
+    if (h.latchKind === 'press') { this.pressLatched(h, dt); return; }
     if (h.latchKind === 'lever' && h.latchRef) { this.wrench(h, dt); return; }
     if (h.latchKind === 'staff') {
       const held = this.held(h.side);
@@ -4689,6 +4703,55 @@ const GrabPack = {
     }
     // a plain clamp holds on for a moment before letting go
     if (h.latchTime > 0.6) { h.state = HAND.RETRACTING; h.retractT = 0; sfx('retract', h.pos); }
+  },
+
+  // where a hand latched on a scanner or a power node sits: flat on the plate face, over its middle
+  platePoint(h, out) {
+    if (h.state !== HAND.LATCHED || (h.latchKind !== 'receptacle' && h.latchKind !== 'source')) return null;
+    const P = h.latchRef;
+    if (!P || !P.pos || !P.n) return null;
+    const dd = h.latchKind === 'source' ? 0.34 : 0.09;
+    return V3.set(out, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd);
+  },
+
+  // the PRESSURE hand clamped onto a green-marked target (glass, a vent cover, a cracked board, a heavy crate).
+  // Hold fire: the pressure builds from empty - green, yellow, then a little red, where the hand shudders and
+  // steams. Let go: the blast goes into it at that strength. Nobody holding the trigger: it lets go after a moment.
+  pressLatched(h, dt) {
+    const T = h.latchRef;
+    const ok = T && !T.broken && !Gear.handsLost && HAND_TYPES[Gear.cur].id === 'THUMPER' && V3.dist(Player.body.pos, h.pos) < FEEL.handReach + 1.5 && !(h.pressCrate && T.t < 1);
+    if (!ok) { Gear.pressureHeld = false; Gear.pressure = 0; this.release(h, true); return; }
+    if (this.held(1)) {
+      if (!Gear.pressureHeld) { Gear.pressureHeld = true; Gear.pressure = 0; Gear.hissT = 0; sfx('steamBurst', h.pos); }
+      Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
+      Gear.pressureSteam(h, dt);
+      return;
+    }
+    if (Gear.pressureHeld) { const shot = Gear.pressure; Gear.pressureHeld = false; Gear.pressure = 0; this.pressBlast(h, shot); return; }
+    if (h.latchTime > 1.6) { this.release(h, true); this.showHint('HOLD FIRE while the hand is on the green mark - the pressure builds - then let go to blast'); }
+    else if (this.hintTimer <= 0.5) this.showHint('HOLD FIRE to build the pressure, then let go');
+  },
+  // let go of the trigger: the blast. Glass cracks (a little at green, more at yellow, shatters in the red), vent
+  // covers and cracked boards burst once the needle is past green, a crate is shoved away from you - or, if you
+  // are pulling back (holding BACK) as you let go, the clamped hand yanks it toward you instead
+  pressBlast(h, shot) {
+    const T = h.latchRef;
+    if (h.pressCrate) {
+      const pull = !!(Input.keys.KeyS || Input.keys.ArrowDown || Input.pad.ly + Input.stick.y > 0.5);
+      V3.copy(this.tmp2, h.dir); if (pull) V3.scale(this.tmp2, this.tmp2, -1);
+      let cap;
+      if (pull) {
+        // never onto your own feet: stop it short of where you stand
+        const ax = Math.abs(this.tmp2[0]) > Math.abs(this.tmp2[2]);
+        cap = Math.abs(ax ? Player.body.pos[0] - T.x : Player.body.pos[2] - T.z) - (ax ? T.hx : T.hz) - 0.75;
+      }
+      Level.pushCrate(T, this.tmp2, shot, cap);
+    } else Level.hitBreakable(T, shot, h.pos);
+    if (shot >= 0.45) Gear.bellowsBlast(h.pos, shot, h.pressCrate ? null : T);
+    else Particles.burst(h.pos, 6, 'steam');
+    Player.addTrauma(0.08 + shot * 0.2);
+    this.release(h, true);
+    h.recoil = 0.6 + shot * 0.4;
   },
 
   retract(h, dt) {
@@ -4890,9 +4953,12 @@ const CableMesh = {
       // and never zig-zags or loops back on itself
       const np = GrabPack.buildPath(h), PP = GrabPack.pathPts;
       const P0 = typeof Game !== 'undefined' && Game.armPortSet && Game.armPortSet[c] ? Game.armPort[c] : null;
+      // and at the other end it plugs into the port on the back of the hand, wherever the hand is drawn
+      const H0 = typeof Game !== 'undefined' && Game.handPortSet && Game.handPortSet[c] ? Game.handPort[c] : null;
       const Q = this.q || (this.q = new Float32Array(64)), QC = this.qc || (this.qc = new Float32Array(22));
       for (let k = 0; k < np * 3; k++) Q[k] = PP[k];
       if (P0) { Q[(np - 1) * 3] = P0[0]; Q[(np - 1) * 3 + 1] = P0[1]; Q[(np - 1) * 3 + 2] = P0[2]; }
+      if (H0) { Q[0] = H0[0]; Q[1] = H0[1]; Q[2] = H0[2]; }
       QC[0] = 0;
       for (let k = 1; k < np; k++) QC[k] = QC[k - 1] + Math.hypot(Q[k * 3] - Q[k * 3 - 3], Q[k * 3 + 1] - Q[k * 3 - 2], Q[k * 3 + 2] - Q[k * 3 - 1]);
       const total = Math.max(QC[np - 1], 0.01), X = this.line || (this.line = new Float32Array(N * 3));
@@ -9507,12 +9573,20 @@ const UI = {
       // only there while you are holding the PRESSURE hand's fire: the arc over the top of the reticle starts
       // clear and fills from the left as the pressure builds - green to half, yellow to 85 %, then red (and the
       // hand starts to steam). Let go and it is gone
+      // (it only comes up once the hand is clamped onto a green-marked target and you are holding fire:
+      // Gear.pressureHeld is set by GrabPack.pressLatched, never by just holding the button)
       const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
       if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
-      if (on && H.pk !== k) {
+      if (H.pk !== k) {
         H.pk = k;
-        const seg = (c0, c1, col) => { const a = c0 * 0.5, b = c1 * 0.5, f = Math.min(Math.max(k * 0.5, a), b); return 'rgb(' + col + ') ' + a + '%, rgb(' + col + ') ' + f + '%, transparent ' + f + '%, transparent ' + b + '%'; };
-        pa.style.background = 'conic-gradient(from -90deg, ' + seg(0, 50, '70,225,95') + ', ' + seg(50, 85, '245,212,45') + ', ' + seg(85, 100, '235,55,40') + ', transparent 50%, transparent 100%)';
+        // three bands along one semicircle (pathLength 100): each draws from its start to the needle, or not at all
+        const P = this.pressPaths || (this.pressPaths = [pa.querySelector('.pg'), pa.querySelector('.py'), pa.querySelector('.pr')]);
+        [[0, 50], [50, 85], [85, 100]].forEach(([a, b], i) => {
+          const len = Math.max(0, Math.min(k, b) - a), el = P[i];
+          if (!el) return;
+          el.style.strokeDasharray = len > 0 ? '0 ' + a + ' ' + len + ' 200' : '0 200';
+        });
+        pa.classList.toggle('red', k >= 85);
       }
     }
   },
@@ -9717,7 +9791,7 @@ const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE
 
 const Game = {
   nameKnown: false,
-  lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false],
+  lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false], handPort: [V3.create(), V3.create()], handPortSet: [false, false],
   state: null, stage: 0, time: 0, muted: false, threat: 0, aimHot: false, invulnerable: false,
   menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
   hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '', talkLock: false, dialogueLock: true,
@@ -10150,38 +10224,10 @@ const Game = {
     Level.updatePushables(dt);
     Banter.update(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
-      const f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
+      let f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       let f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
-      // the PRESSURE hand: hold fire to build pressure (green, yellow, a little red - it steams), let go to fire
-      const pressureHand = HAND_TYPES[Gear.cur].id === 'THUMPER' && GrabPack.hands[1].state === HAND.DOCKED && !Gear.handsLost;
-      const holdR = Input.mouse[1] || !!Input.keys.KeyR || !!(Input.pad.buttons[7] || Input.pad.buttons[5]);
-      if (pressureHand) {
-        // the charge (and its meter) only starts once the reticle has gone green on something to hit; anywhere
-        // else the hand just goes out as a plain shot
-        if (f1 && this.aimHot) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
-        if (Gear.pressureHeld && holdR) {
-          Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
-          // in the red the hand can't hold it: steam jets out of the knuckle bellows and the wrist plate, with
-          // a hiss and a rattle you can feel
-          if (Gear.pressure >= 0.85) {
-            const m = GrabPack.muzzle[1], U = Renderer.camUp, F = Renderer.camFwd, Rt = Renderer.camRight;
-            // small white jets: off the knuckle bellows (over the top of the hand) and out of the wrist plate
-            Gear.steamAcc = (Gear.steamAcc || 0) + dt * 52;
-            while (Gear.steamAcc > 1) {
-              Gear.steamAcc -= 1;
-              const knuckle = gameRng() < 0.65, sx = (gameRng() - 0.5) * 0.08, o = knuckle ? 0.13 : 0.02, fo = knuckle ? 0.06 : -0.06;
-              const sp = Particles.spawn(PKIND.STEAM, m[0] + U[0] * o + F[0] * fo + Rt[0] * sx, m[1] + U[1] * o + F[1] * fo + Rt[1] * sx, m[2] + U[2] * o + F[2] * fo + Rt[2] * sx);
-              if (!sp) break;
-              sp.size = 0.03; sp.grow = 0.3; sp.max = 0.5 + gameRng() * 0.35; sp.alpha = 0.42; V3.set(sp.color, 0.86, 0.88, 0.9);
-              const up = 0.7 + gameRng() * 0.6, side = (gameRng() - 0.5) * 0.5;
-              V3.set(sp.vel, U[0] * up + Rt[0] * side, U[1] * up + Rt[1] * side + 0.3, U[2] * up + Rt[2] * side);
-            }
-            Gear.hissT = (Gear.hissT || 0) - dt;
-            if (Gear.hissT <= 0) { Gear.hissT = 0.42; sfx('steamBurst', m); }
-            Player.addTrauma(dt * 0.25);
-          } else Gear.hissT = 0;
-        } else if (Gear.pressureHeld) { Gear.pressureHeld = false; Gear.pressureShot = Gear.pressure; Gear.pressure = 0; f1 = true; if (Gear.pressureShot >= 0.45) sfx('blast', Player.body.pos); }
-      } else { Gear.pressureHeld = false; Gear.pressure = 0; }
+      // (the PRESSURE hand fires like any other: its palm clamps onto a green-marked target, and only then does
+      // holding fire build the pressure and bring up the meter - see GrabPack.pressLatched)
       if (f0) GrabPack.fire(0, Player.cam); if (f1) GrabPack.fire(1, Player.cam);
       // keyed doors: walk up and press [E]; with the right key it unlocks and rolls up
       if (usePressed) for (const d of Level.doors) {
@@ -10561,7 +10607,7 @@ const Game = {
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
     if (overMenu && UI.menuPage === 'title') TitleScene.submit();
     if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
-    this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false;
+    this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25)) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
     CableMesh.build();
@@ -10689,18 +10735,35 @@ const Game = {
     if (q) { q.tint[0] = 0.85; q.tint[1] = 0.78; q.tint[2] = 0.68; }
     for (const y of [0.08, H * 0.5, H - 0.08]) { q = R.trs('box', MAT.wood, p.x, y, p.z, 0, 0, 0, p.hx * 2 + 0.02, 0.1, p.hz * 2 + 0.02); if (q) { q.tint[0] = 0.5; q.tint[1] = 0.42; q.tint[2] = 0.34; } }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { q = R.trs('box', MAT.steel, p.x + sx * p.hx, H / 2, p.z + sz * p.hz, 0, 0, 0, 0.07, H + 0.01, 0.07); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.7; } }
-    const g = 0.6 + 0.25 * Math.sin(this.time * 2.2);
     for (let f = 0; f < 4; f++) {
-      const nx = f === 0 ? 1 : f === 1 ? -1 : 0, nz = f === 2 ? 1 : f === 3 ? -1 : 0, yaw = nx !== 0 ? Math.PI / 2 : 0;
-      const ox = p.x + nx * (p.hx + 0.012), oz = p.z + nz * (p.hz + 0.012), y = H * 0.62;
-      q = R.trs('box', MAT.screen, ox, y, oz, yaw, 0, 0, 0.36, 0.42, 0.012, false);
-      const glow = (lx, ly, sx, sy) => {
-        const it = R.trs('box', MAT.screen, ox + (nz !== 0 ? lx : nx * 0.008), y + ly, oz + (nx !== 0 ? lx : nz * 0.008), yaw, 0, 0, sx, sy, 0.008, false);
-        if (it) { it.tint[0] = 0.2; it.tint[1] = 1; it.tint[2] = 0.35; it.emis[0] = 0.15 * g; it.emis[1] = 1.4 * g; it.emis[2] = 0.35 * g; }
-      };
-      glow(0, -0.06, 0.13, 0.12);                                                    // palm
-      for (let k = 0; k < 4; k++) glow(-0.048 + k * 0.032, 0.05 + (k === 1 || k === 2 ? 0.015 : 0), 0.022, 0.1 + (k === 1 || k === 2 ? 0.03 : 0));
-      glow(nx > 0 || nz < 0 ? 0.085 : -0.085, -0.04, 0.03, 0.08);                    // thumb
+      const nx = f === 0 ? 1 : f === 1 ? -1 : 0, nz = f === 2 ? 1 : f === 3 ? -1 : 0;
+      this.drawPressMark(p.x + nx * (p.hx + 0.012), H * 0.62, p.z + nz * (p.hz + 0.012), nx, nz, 1);
+    }
+  },
+  // the green hand-scanner mark on everything the PRESSURE hand works on (crates, glass, vent covers, cracked
+  // boards): a dark glass plate on the face (normal nx/nz) with a glowing green hand print, k = its size
+  drawPressMark(x, y, z, nx, nz, k) {
+    const R = RenderQueue, yaw = nx !== 0 ? Math.PI / 2 : 0, g = 0.6 + 0.25 * Math.sin(this.time * 2.2);
+    R.trs('box', MAT.screen, x, y, z, yaw, 0, 0, 0.36 * k, 0.42 * k, 0.012, false);
+    const glow = (lx, ly, sx, sy) => {
+      const it = R.trs('box', MAT.screen, x + (nz !== 0 ? lx * k : nx * 0.008), y + ly * k, z + (nx !== 0 ? lx * k : nz * 0.008), yaw, 0, 0, sx * k, sy * k, 0.008, false);
+      if (it) { it.tint[0] = 0.2; it.tint[1] = 1; it.tint[2] = 0.35; it.emis[0] = 0.15 * g; it.emis[1] = 1.4 * g; it.emis[2] = 0.35 * g; }
+    };
+    glow(0, -0.06, 0.13, 0.12);                                                    // palm
+    for (let i = 0; i < 4; i++) glow(-0.048 + i * 0.032, 0.05 + (i === 1 || i === 2 ? 0.015 : 0), 0.022, 0.1 + (i === 1 || i === 2 ? 0.03 : 0));
+    glow(nx > 0 || nz < 0 ? 0.085 : -0.085, -0.04, 0.03, 0.08);                    // thumb
+  },
+  // the mark on a breakable: on both broad faces - tucked into a lower corner of a pane so you still see through
+  // it, up on the frame of a vent cover, in the middle of a cracked board
+  breakableMark(b) {
+    const c = b.c, h = b.h, alongX = h[0] >= h[2], w = alongX ? h[0] : h[2], d = alongX ? h[2] : h[0];
+    const k = b.kind === 'glass' ? Math.min(0.5, w * 0.6, h[1] * 0.6) : b.kind === 'vent' ? Math.min(0.42, h[1] * 0.5, w * 0.5) : Math.min(0.7, h[1] * 0.7, w * 0.6);
+    if (k < 0.12) return;
+    const u = b.kind === 'glass' ? w - 0.2 * k - 0.05 : 0, v = b.kind === 'glass' ? -h[1] + 0.24 * k + 0.05 : b.kind === 'vent' ? h[1] - 0.22 * k - 0.04 : 0.2;
+    for (const sg of [-1, 1]) {
+      const o = d + (b.kind === 'vent' ? 0.045 : 0.012);
+      if (alongX) this.drawPressMark(c[0] + u, c[1] + v, c[2] + sg * o, 0, sg, k);
+      else this.drawPressMark(c[0] + sg * o, c[1] + v, c[2] + u, sg, 0, k);
     }
   },
   submitPuzzles(vis) {
@@ -10708,6 +10771,7 @@ const Game = {
     // things the PRESSURE hand breaks: cracked boards, closed vent covers and clear glass
     for (const b of Level.breakables) {
       if (b.broken || !vis[b.sector]) continue;
+      this.breakableMark(b);
       if (b.kind === 'glass') { this.drawGlass(b); continue; }
       if (b.kind === 'vent') { this.drawVentCover(b); continue; }
       const it = R.trs('box', MAT.screen, b.c[0], b.c[1], b.c[2], 0, 0, 0, b.h[0] * 2, b.h[1] * 2, b.h[2] * 2);
@@ -11001,12 +11065,9 @@ const Game = {
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
-        V3.copy(_g.b, m);
-        // on a power node or a scanner the hand goes all the way onto it: snap it onto the dome / plate face
-        // (their grab boxes stand proud of the visible parts), and run the cable to it
+        // on a power node or a scanner the hand goes all the way onto the dome / plate face (GrabPack.platePoint
+        // slides h.pos there - their grab boxes stand proud of the visible parts), and the cable runs to it
         const onPlate = h.state === HAND.LATCHED && (h.latchKind === 'receptacle' || h.latchKind === 'source') && h.latchRef && h.latchRef.n;
-        if (onPlate) { const P = h.latchRef, dd = h.latchKind === 'source' ? 0.34 : 0.09; V3.set(_g.b, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd); }
-        // (the cable itself runs out of the arm's port: see CableMesh)
         // out in the world: flying -> along velocity; latched -> palm pressed into the surface
         if (h.state === HAND.LATCHED) {
           // clamped: back of the hand out of the surface, fingers laid along it and curled shut around the edge
@@ -11015,12 +11076,20 @@ const Game = {
           V3.addScaled(_g.e, _g.e, nrm, -V3.dot(_g.e, nrm));
           if (V3.len(_g.e) < 0.1) V3.copy(_g.e, right);
           V3.normalize(_g.e, _g.e);
-          V3.addScaled(_g.hp, onPlate ? _g.b : h.pos, nrm, 0.035);
+          V3.addScaled(_g.hp, h.pos, nrm, 0.035);
           V3.addScaled(_g.hp, _g.hp, _g.e, -0.03);
-          // on a scanner or a power node the hand lies flat, palm pressed to the plate; anywhere else it clamps
-          const flat = h.latchKind === 'receptacle' || h.latchKind === 'source';
+          // on a scanner, a power node or the PRESSURE hand's green mark the hand lies flat, palm pressed to the
+          // plate; anywhere else it clamps
+          const press = h.latchKind === 'press', flat = h.latchKind === 'receptacle' || h.latchKind === 'source' || press;
           if (flat) V3.addScaled(_g.hp, _g.hp, nrm, -0.012);
-          this.drawHand(_g.hp, _g.e, nrm, s, flat ? 0.03 : h.grip, 1.15 * (1 + 0.08 * Math.max(0, 1 - h.latchTime * 8)), true, h, false);
+          // building pressure, it shudders on the plate - harder the higher the needle climbs
+          if (press && Gear.pressureHeld) {
+            const k = Gear.pressure, a = 0.0015 + k * k * 0.006, t = this.time * 61;
+            V3.addScaled(_g.hp, _g.hp, nrm, Math.sin(t) * a); V3.addScaled(_g.hp, _g.hp, _g.e, Math.sin(t * 1.37 + 1) * a); V3.addScaled(_g.hp, _g.hp, right, Math.sin(t * 0.83 + 2) * a);
+          }
+          const sc = 1.15 * (1 + 0.08 * Math.max(0, 1 - h.latchTime * 8));
+          this.setHandPort(s, _g.hp, _g.e, nrm, sc);   // (before drawing: drawHand reuses the scratch vectors)
+          this.drawHand(_g.hp, _g.e, nrm, s, flat ? 0.03 : h.grip, sc, true, h, false);
         } else {
           V3.copy(_g.e, h.dir);
           if (V3.len(_g.e) < 0.5) V3.copy(_g.e, fwd);
@@ -11032,6 +11101,7 @@ const Game = {
             const cx = e[1] * u[2] - e[2] * u[1], cy = e[2] * u[0] - e[0] * u[2], cz = e[0] * u[1] - e[1] * u[0];
             V3.set(_g.c, u[0] * c + cx * sn + e[0] * kd * (1 - c), u[1] * c + cy * sn + e[1] * kd * (1 - c), u[2] * c + cz * sn + e[2] * kd * (1 - c));
           }
+          this.setHandPort(s, h.pos, _g.e, _g.c, 1.15);
           this.drawHand(h.pos, _g.e, _g.c, s, h.state === HAND.FLYING ? 0.05 : 0.35, 1.15, true, h, false);
         }
       }
@@ -11053,6 +11123,14 @@ const Game = {
       }
       Gear.cur = keep;
     }
+  },
+  // where the cable plugs into a hand that is out (the round port on the back of the glove by the wrist, as the
+  // arm's pipe does while it is docked): CableMesh runs the cable right into it, so it never ends in the air
+  setHandPort(s, pos, f, upRef, sc) {
+    const P = this.handPort[s];
+    V3.addScaled(_g.fu, upRef, f, -V3.dot(upRef, f)); if (V3.len(_g.fu) < 1e-4) V3.copy(_g.fu, Renderer.camUp); V3.normalize(_g.fu, _g.fu);
+    V3.addScaled(P, pos, f, -0.082 * sc); V3.addScaled(P, P, _g.fu, 0.04 * sc);
+    this.handPortSet[s] = true;
   },
   // One GrabPack arm: everything lies on a single straight line from the hand's socket P back along -hf (the
   // forearm), so nothing bends. From the hand: an orange connector ring flush on the socket, a bolted steel
@@ -11181,7 +11259,8 @@ const Game = {
       // and a little adjuster knob on each side of the palm
       for (const F of digits) {
         const d = F.dirs[0];
-        for (let k = 0; k < 5; k++) ring(MAT.rubber, along(F, 0, 0.18 + k * 0.16, 0), d, F.w * 0.6, 0.55, [0.14, 0.14, 0.15]);
+        // three fat ribs of black bellows rubber (fewer, chunkier rings read cleanly instead of a buzzing coil)
+        for (let k = 0; k < 3; k++) ring(MAT.rubber, along(F, 0, 0.22 + k * 0.26, 0), d, F.w * 0.64, 0.85, [0.12, 0.12, 0.13]);
         if (F !== FJ.thumb) {
           put('cyl', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.001, F.pts[1][2], 0.011, 0.004, 0.011, [0.8, 0.8, 0.82]);
           put('torus', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.005, F.pts[1][2], 0.008, 0.003, 0.008, [0.45, 0.45, 0.47]);
@@ -11200,6 +11279,17 @@ const Game = {
         basisMatrix(_g.m, _g.p2, r, f, _g.v, 0.043 * s * V[0], 0.043 * s * V[2], 1);
         const q = AssetQueue.push(Gear.pressDial, _g.m, false); if (q) q.tint[3] = lift;
       }
+      // the pneumatics: two chunky rams along the back of the hand, black barrels at the wrist driving bright
+      // steel rods up to the knuckles, each on a pair of lugs, and a rubber air line from the wrist into the gauge
+      for (const sx of [-1, 1]) {
+        const x = sx * 0.043;
+        rod('cyl', MAT.paintMetal, [x, 0.047, -0.07], [x, 0.047, -0.012], 0.0082, [0.08, 0.08, 0.09]);
+        rod('cyl', MAT.steel, [x, 0.047, -0.075], [x, 0.047, -0.068], 0.0095, [0.75, 0.75, 0.78]);
+        rod('cylLow', MAT.steel, [x, 0.047, -0.013], [x, 0.047, 0.036], 0.0036, [1.35, 1.35, 1.4]);
+        rod('cyl', MAT.steel, [x, 0.047, -0.016], [x, 0.047, -0.011], 0.0088, [0.6, 0.6, 0.63]);
+        for (const z of [-0.072, 0.036]) put('box', MAT.steel, x, 0.041, z, 0.012, 0.009, 0.008, [0.5, 0.5, 0.53]);
+      }
+      rod('cylLow', MAT.rubber, [0.014, 0.046, -0.066], [0.012, 0.052, -0.02], 0.0042, [0.16, 0.16, 0.17]);
       // the wrist plate: a broad steel disc with a raised rim round the port
       put('cyl', MAT.steel, 0, 0.038, -0.074, 0.036, 0.006, 0.036, [0.66, 0.64, 0.62]);
       put('torus', MAT.steel, 0, 0.044, -0.074, 0.033, 0.006, 0.033, [0.8, 0.78, 0.76]);
@@ -11465,7 +11555,7 @@ const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the glov
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
 const _g = {
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
-  fe: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
+  fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
   idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle)
 };
@@ -12903,10 +12993,22 @@ async function runAll() {
       check('gear: THUMPER hit stuns for longer (3.2 s) and knocks it back', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 2.2, Monster.stunTimer.toFixed(2));
       Monster.reset(); GrabPack.reset(); T.step(DT, 30);
       // the Act II hands
-      Gear.cur = handIdx('THUMPER'); Gear.pressureShot = 1; Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
-      const hubPanel = Level.breakables.find(b => b.sector === 9);
-      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-11.5, 1.4, -259.6); Gear.pressureHeld = true; Gear.pressure = 1; T.step(DT, 1); T.step(DT, 20);
+      Gear.cur = handIdx('THUMPER'); Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
+      const hubPanel = Level.breakables.find(b => b.sector === 9), ph = GrabPack.hands[1];
+      // holding fire with the hand still on your arm (aimed at a plain wall) builds nothing and shows no meter
+      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-9.5, 1.4, -263); T.simulateMouse(1, true); T.step(DT, 40);
+      check('hands: PRESSURE - holding fire off a green mark builds no pressure and shows no meter', !Gear.pressureHeld && Gear.pressure === 0 && !document.getElementById('pressArc').classList.contains('on'), Gear.pressure.toFixed(2));
+      T.simulateMouse(1, false); GrabPack.reset(); T.step(DT, 30);
+      // fire it onto the panel's green mark and keep holding: the palm clamps on, and only then does it build
+      T.aimAt(-11.5, 1.4, -259.6); T.step(DT, 1);
+      check('hands: PRESSURE - the reticle locks green on the cracked panel', Game.aimHot, '');
+      T.simulateMouse(1, true); T.step(DT, 12);
+      check('hands: PRESSURE - the hand clamps flat onto the green mark, then holding builds pressure (meter up)', ph.state === HAND.LATCHED && ph.latchKind === 'press' && Gear.pressureHeld && document.getElementById('pressArc').classList.contains('on'), ph.state + '/' + ph.latchKind);
+      T.step(DT, 110);
+      check('hands: PRESSURE - held on, the needle climbs into the red', Gear.pressure > 0.85, Gear.pressure.toFixed(2));
+      T.simulateMouse(1, false); T.step(DT, 20);
       check('hands: a full PRESSURE hit shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
+      check('hands: PRESSURE - letting go blasts and the hand comes home; the meter is gone', ph.state !== HAND.LATCHED && !Gear.pressureHeld && !document.getElementById('pressArc').classList.contains('on'), ph.state);
       GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
       T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
       check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));
@@ -18250,7 +18352,7 @@ const HAND_TYPES = [
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; SPRING purple
-  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.48, 0.47, 0.46], glow: null, stun: 3.2, cool: 0.9, desc: 'hold fire to build pressure (green, yellow, red) and let go: smashes closed vents, glass and cracked panels, shoves things and enemies back' },
+  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.27, 0.28, 0.31], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto anything with the green hand mark, then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass and cracked panels, shoves crates away (hold back to yank them toward you) and staggers anything close' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -18376,6 +18478,9 @@ const Gear = {
     this.pressCanvas = document.createElement('canvas'); this.pressCanvas.width = this.pressCanvas.height = 128;
     this._pkey = ''; this.drawPressDial(0, false);
     this.pressDial = this.canvasQuad(this.pressCanvas, 'pressure-dial', 0.55, true);
+    // (mip-mapped: the dial is a few pixels across on screen, and without mips its ticks and needle shimmer
+    // and break up into noise as the hand moves)
+    { const gl = Renderer.gl; gl.bindTexture(gl.TEXTURE_2D, this.pressDial.materials[0].tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); }
     // a strip of masking tape on top of every world VHS with its owner's name in black marker
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
@@ -18730,32 +18835,34 @@ const Gear = {
   // on it. In the red the face flashes
   drawPressDial(p, held) {
     const fill = held ? clamp(p, 0, 1) : 0, red = held && fill >= 0.85, bl = red && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 8) & 1);
-    const key = Math.round(fill * 60) + '/' + (bl ? 1 : 0);
+    const key = Math.round(fill * 40) + '/' + (bl ? 1 : 0);
     if (key === this._pkey) return;
     this._pkey = key;
-    const cv = this.pressCanvas, c = cv.getContext('2d'), cx = 64, cy = 74, R0 = 41;
+    // bold and simple, so it still reads when it is only a few pixels across: a dark steel bezel, a cream face,
+    // one thick band over the top (an empty groove that fills green, yellow, red), five fat ticks and a big needle
+    const cv = this.pressCanvas, c = cv.getContext('2d'), cx = 64, cy = 72, R0 = 38;
     c.clearRect(0, 0, 128, 128);
-    c.fillStyle = 'rgb(54,56,60)'; c.beginPath(); c.arc(64, 64, 63, 0, Math.PI * 2); c.fill();
-    c.fillStyle = bl ? 'rgb(255,196,180)' : 'rgb(236,230,212)'; c.beginPath(); c.arc(64, 64, 55, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(46,48,52)'; c.beginPath(); c.arc(64, 64, 63, 0, Math.PI * 2); c.fill();
+    c.fillStyle = bl ? 'rgb(255,200,186)' : 'rgb(232,226,208)'; c.beginPath(); c.arc(64, 64, 54, 0, Math.PI * 2); c.fill();
     const ang = q => Math.PI + q * Math.PI;
-    c.lineCap = 'butt'; c.lineWidth = 13;
-    for (const [a, b, col] of [[0, 0.5, '70,225,95'], [0.5, 0.85, '245,212,45'], [0.85, 1, '235,55,40']]) {
-      c.strokeStyle = 'rgba(70,66,60,0.14)'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(b)); c.stroke();
+    c.lineCap = 'butt'; c.lineWidth = 17;
+    c.strokeStyle = 'rgb(196,190,174)'; c.beginPath(); c.arc(cx, cy, R0, ang(0), ang(1)); c.stroke();
+    for (const [a, b, col] of [[0, 0.5, '62,200,84'], [0.5, 0.85, '236,198,36'], [0.85, 1, '222,50,36']]) {
       const f = Math.min(Math.max(fill, a), b);
       if (f > a) { c.strokeStyle = 'rgb(' + col + ')'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(f)); c.stroke(); }
     }
-    c.strokeStyle = 'rgb(40,38,36)'; c.lineWidth = 2;
-    for (let i = 0; i <= 10; i++) { const a = ang(i / 10), r0 = i % 5 ? R0 - 10 : R0 - 14; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (R0 - 7), cy + Math.sin(a) * (R0 - 7)); c.stroke(); }
-    c.fillStyle = 'rgb(40,38,36)'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PSI', 64, 98);
+    c.strokeStyle = 'rgb(38,36,34)'; c.lineWidth = 4;
+    for (let i = 0; i <= 4; i++) { const a = ang(i / 4); c.beginPath(); c.moveTo(cx + Math.cos(a) * (R0 - 13), cy + Math.sin(a) * (R0 - 13)); c.lineTo(cx + Math.cos(a) * (R0 + 9), cy + Math.sin(a) * (R0 + 9)); c.stroke(); }
     // the needle, from the hub out to the pressure
-    const na = ang(held ? fill : 0.03);
-    c.strokeStyle = 'rgb(150,24,18)'; c.lineWidth = 4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(cx - Math.cos(na) * 7, cy - Math.sin(na) * 7); c.lineTo(cx + Math.cos(na) * (R0 + 2), cy + Math.sin(na) * (R0 + 2)); c.stroke();
-    c.fillStyle = 'rgb(30,30,32)'; c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2); c.fill();
+    const na = ang(held ? fill : 0.02);
+    c.strokeStyle = 'rgb(150,22,16)'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx - Math.cos(na) * 8, cy - Math.sin(na) * 8); c.lineTo(cx + Math.cos(na) * (R0 + 4), cy + Math.sin(na) * (R0 + 4)); c.stroke();
+    c.fillStyle = 'rgb(28,28,30)'; c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
     if (this.pressDial) {
       const gl = Renderer.gl;
       gl.bindTexture(gl.TEXTURE_2D, this.pressDial.materials[0].tex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      gl.generateMipmap(gl.TEXTURE_2D);
     }
   },
   drawFlareScreen(n, lit, ready, blink) {
@@ -18917,6 +19024,28 @@ const Gear = {
   effectFor(side) { return side === 1 ? HAND_TYPES[this.cur].id : 'ROSE'; },
   // the PRESSURE hand's charged hit: shatters cracked panels, closed vents and glass, throws enemies back
   pressure: 0, pressureHeld: false, pressureShot: 0,
+  // the PRESSURE hand clamped on and building: it shudders, and past 85 % (the red) the hand can't hold it -
+  // white steam jets out of its knuckle bellows and the wrist plate, with a hiss and a rattle you can feel
+  pressureSteam(h, dt) {
+    const p = this.pressure, n = h.latchNormal;
+    if (p < 0.5) { this.hissT = 0; return; }
+    const red = p >= 0.85;
+    this.steamAcc = (this.steamAcc || 0) + dt * (red ? 60 : 9);
+    const U = Renderer.camUp;
+    while (this.steamAcc > 1) {
+      this.steamAcc -= 1;
+      const sx = (gameRng() - 0.5) * 0.14, sy = (gameRng() - 0.5) * 0.14, sz = (gameRng() - 0.5) * 0.14;
+      const sp = Particles.spawn(PKIND.STEAM, h.pos[0] + n[0] * 0.06 + sx, h.pos[1] + n[1] * 0.06 + sy + 0.04, h.pos[2] + n[2] * 0.06 + sz);
+      if (!sp) break;
+      sp.size = red ? 0.04 : 0.03; sp.grow = red ? 0.45 : 0.25; sp.max = 0.5 + gameRng() * 0.4; sp.alpha = red ? 0.5 : 0.3; V3.set(sp.color, 0.88, 0.9, 0.92);
+      const out = 0.5 + gameRng() * 0.7, side = (gameRng() - 0.5) * 0.6;
+      V3.set(sp.vel, n[0] * out + (gameRng() - 0.5) * side, n[1] * out + 0.45 + U[1] * 0.1, n[2] * out + (gameRng() - 0.5) * side);
+    }
+    if (!red) { this.hissT = 0; return; }
+    this.hissT = (this.hissT || 0) - dt;
+    if (this.hissT <= 0) { this.hissT = 0.42; sfx('steamBurst', h.pos); }
+    Player.addTrauma(dt * 0.25);
+  },
   bellowsBlast(pos, charge, skip) {
     const ch = charge === undefined ? 0.6 : charge;
     sfx('blast', pos); Player.addTrauma(0.25);

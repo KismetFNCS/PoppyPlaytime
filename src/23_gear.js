@@ -23,7 +23,7 @@ const HAND_TYPES = [
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; SPRING purple
-  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.48, 0.47, 0.46], glow: null, stun: 3.2, cool: 0.9, desc: 'hold fire to build pressure (green, yellow, red) and let go: smashes closed vents, glass and cracked panels, shoves things and enemies back' },
+  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.27, 0.28, 0.31], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto anything with the green hand mark, then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass and cracked panels, shoves crates away (hold back to yank them toward you) and staggers anything close' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -149,6 +149,9 @@ const Gear = {
     this.pressCanvas = document.createElement('canvas'); this.pressCanvas.width = this.pressCanvas.height = 128;
     this._pkey = ''; this.drawPressDial(0, false);
     this.pressDial = this.canvasQuad(this.pressCanvas, 'pressure-dial', 0.55, true);
+    // (mip-mapped: the dial is a few pixels across on screen, and without mips its ticks and needle shimmer
+    // and break up into noise as the hand moves)
+    { const gl = Renderer.gl; gl.bindTexture(gl.TEXTURE_2D, this.pressDial.materials[0].tex); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.generateMipmap(gl.TEXTURE_2D); }
     // a strip of masking tape on top of every world VHS with its owner's name in black marker
     this.tapeLabels = {};
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
@@ -503,32 +506,34 @@ const Gear = {
   // on it. In the red the face flashes
   drawPressDial(p, held) {
     const fill = held ? clamp(p, 0, 1) : 0, red = held && fill >= 0.85, bl = red && (Math.floor((typeof Game !== 'undefined' ? Game.time : 0) * 8) & 1);
-    const key = Math.round(fill * 60) + '/' + (bl ? 1 : 0);
+    const key = Math.round(fill * 40) + '/' + (bl ? 1 : 0);
     if (key === this._pkey) return;
     this._pkey = key;
-    const cv = this.pressCanvas, c = cv.getContext('2d'), cx = 64, cy = 74, R0 = 41;
+    // bold and simple, so it still reads when it is only a few pixels across: a dark steel bezel, a cream face,
+    // one thick band over the top (an empty groove that fills green, yellow, red), five fat ticks and a big needle
+    const cv = this.pressCanvas, c = cv.getContext('2d'), cx = 64, cy = 72, R0 = 38;
     c.clearRect(0, 0, 128, 128);
-    c.fillStyle = 'rgb(54,56,60)'; c.beginPath(); c.arc(64, 64, 63, 0, Math.PI * 2); c.fill();
-    c.fillStyle = bl ? 'rgb(255,196,180)' : 'rgb(236,230,212)'; c.beginPath(); c.arc(64, 64, 55, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(46,48,52)'; c.beginPath(); c.arc(64, 64, 63, 0, Math.PI * 2); c.fill();
+    c.fillStyle = bl ? 'rgb(255,200,186)' : 'rgb(232,226,208)'; c.beginPath(); c.arc(64, 64, 54, 0, Math.PI * 2); c.fill();
     const ang = q => Math.PI + q * Math.PI;
-    c.lineCap = 'butt'; c.lineWidth = 13;
-    for (const [a, b, col] of [[0, 0.5, '70,225,95'], [0.5, 0.85, '245,212,45'], [0.85, 1, '235,55,40']]) {
-      c.strokeStyle = 'rgba(70,66,60,0.14)'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(b)); c.stroke();
+    c.lineCap = 'butt'; c.lineWidth = 17;
+    c.strokeStyle = 'rgb(196,190,174)'; c.beginPath(); c.arc(cx, cy, R0, ang(0), ang(1)); c.stroke();
+    for (const [a, b, col] of [[0, 0.5, '62,200,84'], [0.5, 0.85, '236,198,36'], [0.85, 1, '222,50,36']]) {
       const f = Math.min(Math.max(fill, a), b);
       if (f > a) { c.strokeStyle = 'rgb(' + col + ')'; c.beginPath(); c.arc(cx, cy, R0, ang(a), ang(f)); c.stroke(); }
     }
-    c.strokeStyle = 'rgb(40,38,36)'; c.lineWidth = 2;
-    for (let i = 0; i <= 10; i++) { const a = ang(i / 10), r0 = i % 5 ? R0 - 10 : R0 - 14; c.beginPath(); c.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); c.lineTo(cx + Math.cos(a) * (R0 - 7), cy + Math.sin(a) * (R0 - 7)); c.stroke(); }
-    c.fillStyle = 'rgb(40,38,36)'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PSI', 64, 98);
+    c.strokeStyle = 'rgb(38,36,34)'; c.lineWidth = 4;
+    for (let i = 0; i <= 4; i++) { const a = ang(i / 4); c.beginPath(); c.moveTo(cx + Math.cos(a) * (R0 - 13), cy + Math.sin(a) * (R0 - 13)); c.lineTo(cx + Math.cos(a) * (R0 + 9), cy + Math.sin(a) * (R0 + 9)); c.stroke(); }
     // the needle, from the hub out to the pressure
-    const na = ang(held ? fill : 0.03);
-    c.strokeStyle = 'rgb(150,24,18)'; c.lineWidth = 4; c.lineCap = 'round';
-    c.beginPath(); c.moveTo(cx - Math.cos(na) * 7, cy - Math.sin(na) * 7); c.lineTo(cx + Math.cos(na) * (R0 + 2), cy + Math.sin(na) * (R0 + 2)); c.stroke();
-    c.fillStyle = 'rgb(30,30,32)'; c.beginPath(); c.arc(cx, cy, 6, 0, Math.PI * 2); c.fill();
+    const na = ang(held ? fill : 0.02);
+    c.strokeStyle = 'rgb(150,22,16)'; c.lineWidth = 6; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(cx - Math.cos(na) * 8, cy - Math.sin(na) * 8); c.lineTo(cx + Math.cos(na) * (R0 + 4), cy + Math.sin(na) * (R0 + 4)); c.stroke();
+    c.fillStyle = 'rgb(28,28,30)'; c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
     if (this.pressDial) {
       const gl = Renderer.gl;
       gl.bindTexture(gl.TEXTURE_2D, this.pressDial.materials[0].tex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+      gl.generateMipmap(gl.TEXTURE_2D);
     }
   },
   drawFlareScreen(n, lit, ready, blink) {
@@ -690,6 +695,28 @@ const Gear = {
   effectFor(side) { return side === 1 ? HAND_TYPES[this.cur].id : 'ROSE'; },
   // the PRESSURE hand's charged hit: shatters cracked panels, closed vents and glass, throws enemies back
   pressure: 0, pressureHeld: false, pressureShot: 0,
+  // the PRESSURE hand clamped on and building: it shudders, and past 85 % (the red) the hand can't hold it -
+  // white steam jets out of its knuckle bellows and the wrist plate, with a hiss and a rattle you can feel
+  pressureSteam(h, dt) {
+    const p = this.pressure, n = h.latchNormal;
+    if (p < 0.5) { this.hissT = 0; return; }
+    const red = p >= 0.85;
+    this.steamAcc = (this.steamAcc || 0) + dt * (red ? 60 : 9);
+    const U = Renderer.camUp;
+    while (this.steamAcc > 1) {
+      this.steamAcc -= 1;
+      const sx = (gameRng() - 0.5) * 0.14, sy = (gameRng() - 0.5) * 0.14, sz = (gameRng() - 0.5) * 0.14;
+      const sp = Particles.spawn(PKIND.STEAM, h.pos[0] + n[0] * 0.06 + sx, h.pos[1] + n[1] * 0.06 + sy + 0.04, h.pos[2] + n[2] * 0.06 + sz);
+      if (!sp) break;
+      sp.size = red ? 0.04 : 0.03; sp.grow = red ? 0.45 : 0.25; sp.max = 0.5 + gameRng() * 0.4; sp.alpha = red ? 0.5 : 0.3; V3.set(sp.color, 0.88, 0.9, 0.92);
+      const out = 0.5 + gameRng() * 0.7, side = (gameRng() - 0.5) * 0.6;
+      V3.set(sp.vel, n[0] * out + (gameRng() - 0.5) * side, n[1] * out + 0.45 + U[1] * 0.1, n[2] * out + (gameRng() - 0.5) * side);
+    }
+    if (!red) { this.hissT = 0; return; }
+    this.hissT = (this.hissT || 0) - dt;
+    if (this.hissT <= 0) { this.hissT = 0.42; sfx('steamBurst', h.pos); }
+    Player.addTrauma(dt * 0.25);
+  },
   bellowsBlast(pos, charge, skip) {
     const ch = charge === undefined ? 0.6 : charge;
     sfx('blast', pos); Player.addTrauma(0.25);
