@@ -880,11 +880,15 @@ const SPEAKERS = {
   THIMBLE: { name: 'MR. MORSEL', color: '#b98cff', pitch: 170, wobble: 0.25 },
   PIP: { name: 'STARBY', color: '#7dff6a', pitch: 620, wobble: 0.15 },
   SPOOLWRIGHT: { name: 'THE EPXIRTYPE', color: '#ff3b2e', pitch: 72, wobble: 0.35 },
-  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
-  CUTOUT: { name: 'CHUCKLES THE CHERUB  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
+  // Chuckles the Cherub: a sweet little doll's voice through a toy voice box... and, once the mask is off, a
+  // cold, clear, grown-up one (CHERUB_COLD)
+  CHERUB: { name: 'CHUCKLES THE CHERUB', color: '#f4a3a8', pitch: 560, wobble: 0.18 },
+  CHERUB_COLD: { name: 'CHUCKLES THE CHERUB', color: '#ff3b2e', pitch: 300, wobble: 0.02 },
+  CUTOUT: { name: 'SERAPHIM SAM  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
-  SERAPH: { name: 'SERAPHIM SAM  (PA)', color: '#ff3b2e', pitch: 60, wobble: 0.1 }
+  // Seraphim Sam: the old jester caterpillar, deep and raspy
+  SERAPH: { name: 'SERAPHIM SAM', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
 // Spoken voices (the browser's speech synthesis), shaped per character. Stage directions in brackets are
@@ -896,25 +900,27 @@ const VOICE_PROFILES = {
   USHER: { pitch: 0.82, rate: 0.9, volume: 0.85, want: 'm', age: 'old' },
   PIP: { pitch: 1.5, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   SPOOLWRIGHT: { pitch: 0.55, rate: 0.84, volume: 1.0, want: 'm', age: 'old' },
-  // Chuckles himself: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
-  CHERUB: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
+  // Chuckles: a sweet, bright little girl's voice... and the cold, clear, grown-up one under it
+  CHERUB: { pitch: 1.6, rate: 1.0, volume: 0.8, want: 'f', age: 'young' },
+  CHERUB_COLD: { pitch: 0.95, rate: 0.8, volume: 0.95, want: 'f', age: 'old' },
   // the cheery toy recording on the PRESS HERE cutout
   CUTOUT: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
   CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
-  SERAPH: { pitch: 0.5, rate: 0.86, volume: 1.0, want: 'm', age: 'old' }
+  // Seraphim Sam: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
+  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
 // the Epxirtype speaks in stolen voices, hopping between them mid-sentence
-const MIMIC_CAST = ['MARIGOLD', 'THIMBLE', 'USHER', 'SPOOLWRIGHT', 'CHERUB'];
+const MIMIC_CAST = ['MARIGOLD', 'THIMBLE', 'USHER', 'SPOOLWRIGHT', 'SERAPH', 'CHERUB'];
 // a line that is about Starby, and is not kind to him
 const STARBY_ADDRESSED = /starby|that star|your star|the star|little light|night-?light|glow-?stick|plastic star/i;
 const STARBY_KIND = /not a novelty|don't listen|i'm sorry|best light|a good one/i;
 const STARBY_INSULT = /useless|stupid|dumb|cheap|junk|broken|novelty|toy|shut up|annoying|nightlight|bulb|piece of|trash|batteries not/i;
 // before you find out who you are, nobody uses your name
 function nameless(speaker, text) {
-  const who = speaker === 'USHER' || speaker === 'STAFF' ? 'employee' : speaker === 'THIMBLE' ? 'bud' : speaker === 'SPOOLWRIGHT' || speaker === 'CHERUB' ? 'little worker' : 'friend';
+  const who = speaker === 'USHER' || speaker === 'STAFF' ? 'employee' : speaker === 'THIMBLE' ? 'bud' : speaker === 'SPOOLWRIGHT' || speaker === 'SERAPH' ? 'little worker' : speaker === 'CHERUB' || speaker === 'CHERUB_COLD' ? 'sweetie' : 'friend';
   return text.replace(/\bMr\.? Loveitz\b/g, speaker === 'USHER' ? 'employee' : who).replace(/\bR\. Loveitz\b/g, 'R. L-something').replace(/\bRichard\b/g, who).replace(/\bRich\b/g, who);
 }
 const VOICE_MALE = /david|mark|guy|ryan|christopher|eric|daniel|george|brian|andrew|davis|tony|fred|alex|tom|james|william|liam|oliver|thomas|arthur|male|man\b/i;

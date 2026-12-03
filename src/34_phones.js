@@ -1,6 +1,6 @@
 // =====================================================================================
 // WALL PHONES: old rotary phones on the factory walls. Walk near one and it rings; press [E] to answer.
-// Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Chuckles, or the
+// Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Seraphim Sam, or the
 // Epxirtype doing somebody else's voice - and your friends react afterwards.
 // =====================================================================================
 // sector, x, y, z, yaw (the way the phone faces, out of the wall), call
@@ -37,9 +37,9 @@ const PHONE_CALLS = {
     ['PIP', 'That recording is older than I am. ...I don\'t like it. I don\'t like it at all.']
   ],
   cherub: [
-    ['CHERUB', '(deep and raspy, very close) ...tick... tock... You picked up. Nobody picks up anymore.'],
-    ['CHERUB', '(slow) I can hear you breathing down the line. And through the wall. Both at once.'],
-    ['CHERUB', '(a raspy chuckle) Hang up if you like. I will still be on the line.'],
+    ['SERAPH', '(deep and raspy, very close) ...tick... tock... You picked up. Nobody picks up anymore.'],
+    ['SERAPH', '(slow) I can hear you breathing down the line. And through the wall. Both at once.'],
+    ['SERAPH', '(a raspy chuckle) Hang up if you like. I will still be on the line.'],
     ['THIMBLE', 'Put it DOWN, Bud. Put the phone down and walk the other way. Quietly.']
   ],
   mimic: [

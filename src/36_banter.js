@@ -22,7 +22,7 @@ const BANTER = {
       [['PIP', 'Hands up if you think that crate just moved. ...I don\'t have hands. Morsel, put yours up for me.']],
       [['THIMBLE', 'Hear that hum? That\'s the hoist motor. Still running after all these years. Nobody turned it off.'], ['PIP', 'Nobody was LEFT to turn it off.']],
       [['USHER', '(over the PA) Reclamation reminds all staff: a toy that is broken is merely a toy that is waiting.']],
-      [['CHERUB', '(deep and raspy, from inside the walls) ...tick... tock...'], ['THIMBLE', '(whispering) Nope. Didn\'t hear that. Moving on.']],
+      [['SERAPH', '(deep and raspy, from inside the walls) ...tick... tock...'], ['THIMBLE', '(whispering) Nope. Didn\'t hear that. Moving on.']],
       [['THIMBLE', 'You know what I miss? Daylight. And sandwiches. Sandwiches in daylight.']]
     ]
   },
@@ -31,7 +31,7 @@ const BANTER = {
     idle: [
       [['THIMBLE', 'The smog at the back is lint and dye and worse. Mask on before you go in there.']],
       [['PIP', 'Every pipe in here is at a different pressure. I have counted them. I wish I hadn\'t.']],
-      [['CHERUB', '(deep, very quiet, somewhere close) Shhh... the angel is sleeping. Let\'s not wake her. Not yet.']],
+      [['SERAPH', '(deep, very quiet, somewhere close) Shhh... the angel is sleeping. Let\'s not wake her. Not yet.']],
       [['THIMBLE', 'They used to test bounce-balls in here. Two hundred bounces a minute. Gave everybody headaches.'], ['PIP', 'And now?'], ['THIMBLE', 'Now it gives everybody nightmares. Progress.']],
       [['USHER', '(over the PA) The Pressure Gallery is a quiet floor. Do keep it that way, Mr. Loveitz.']],
       [['THIMBLE', 'If the angel comes down, find a locker. And stay in it longer than feels sensible.']]
@@ -63,7 +63,7 @@ const BANTER = {
       [['USHER', '(over the PA) The yard has been closed for some time. I find that I prefer it this way.']],
       [['THIMBLE', 'I don\'t like those screens over the lift. Feels like they\'re looking back.'], ['PIP', 'They ARE looking back. One of them just blinked.']],
       [['THIMBLE', 'The cable car used to take the bosses up to the high platform for meetings. Fancy, huh?'], ['PIP', 'And now it takes us.'], ['THIMBLE', 'We\'re the bosses now, Starby!']],
-      [['CHERUB', '(raspy, echoing from a vent) ...all aboard... tick... tock...']]
+      [['SERAPH', '(raspy, echoing from a vent) ...all aboard... tick... tock...']]
     ]
   },
   7: {

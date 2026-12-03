@@ -641,7 +641,14 @@ const SFX = {
     } else if (who === 'MARIGOLD') {
       Audio.ring(t, [1760, 2637, 3520], 0.9, 0.035, out);
     } else if (who === 'CHERUB') {
-      // Chuckles: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
+      // Chuckles' toy voice box: a faint music-box tinkle and the click of her winding key under the words
+      Audio.ring(t, [2093, 2637, 3136], 0.5, 0.02, out);
+      for (let k = 0; k < Math.floor(dur * 2); k++) Audio.noise(t + k * 0.5 + Math.random() * 0.1, 0.02, 0.05, 4200, 'bandpass', out, 3);
+    } else if (who === 'CHERUB_COLD') {
+      // the mask off: no voice box at all, just a low cold hum under her
+      Audio.tone(t, 'sine', 110, 104, dur, 0.02, out, 0.3);
+    } else if (who === 'SERAPH') {
+      // Seraphim Sam: a deep rumbling growl and gritty breath bursts under the words, like a voice dragged over gravel;
       // much louder when he roars
       const g = spk.loud ? 0.16 : 0.045;
       Audio.tone(t, 'sawtooth', 52, 41, dur, g * 0.45, out, 0.35);

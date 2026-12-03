@@ -10,24 +10,25 @@
 const GEL_DENSITY = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 6: 4, 7: 5, 8: 11, 9: 5, 10: 8, 12: 5, 13: 5, 14: 5, 15: 2, 16: 7, 17: 12 };
 // what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
 // that, it is broken: it only stutters and loops
-// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Chuckles
-// starts talking through the speaker - deep, raspy and quiet - until he roars RUN and the speaker blows
+// the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Seraphim Sam
+// (the old jester caterpillar on the cutout) starts talking through the speaker - deep, raspy and quiet - until he
+// roars RUN and the speaker blows
 const CUTOUT_LINES = [
-  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Chuckles the Cherub! Press me again - it TICKLES! Hee-hee-hee!'],
-  ['CUTOUT', 'Wanna hear a joke? What\'s a cherub\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!'],
+  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Seraphim Sam, the Parade Pal! Press me again - it TICKLES! Hee-hee-hee!'],
+  ['CUTOUT', 'Wanna hear a joke? What\'s a caterpillar\'s favourite time of day? PLAYTIME! What\'s yours? Hee-hee!'],
   ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
   ['CUTOUT', '(the tape drags, slower and slower) Do you like new friends? We LOVE new friends... we love them so much... we keep them...'],
-  ['CHERUB', '(deep and raspy, right up against the speaker) ...that isn\'t the tape anymore, little friend. That\'s me.'],
-  ['CHERUB', '(quiet, slow) The last one pressed my button nine times. I counted every press. I\'m counting yours.'],
-  ['CHERUB', '(roaring through the speaker until it crackles) ...run... RUN!']
+  ['SERAPH', '(deep and raspy, right up against the speaker) ...that isn\'t the tape anymore, little friend. That\'s me.'],
+  ['SERAPH', '(quiet, slow) The last one pressed my button nine times. I counted every press. I\'m counting yours.'],
+  ['SERAPH', '(roaring through the speaker until it crackles) ...run... RUN!']
 ];
 const CUTOUT_BROKEN = [
-  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m Ch-Ch-Ch-Chuckles... hi-hi-hiya...'],
-  ['CHERUB', '(a slow, raspy breath through the dead speaker) ...still pressing?'],
+  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m S-S-S-Seraphim S-Sam... hi-hi-hiya...'],
+  ['SERAPH', '(a slow, raspy breath through the dead speaker) ...still pressing?'],
   ['CUTOUT', '(static) ...press me again... it tick- tick- tick- tock...'],
   ['CUTOUT', '(a long electronic giggle that winds down like a dying toy)']
 ];
-// the "WATCH YOUR TIME AROUND CHERUBS!" warning poster (an extra poster kind after the missing-children ones)
+// (the old "WATCH YOUR TIME AROUND CHERUBS!" warning poster kind; it is no longer put up anywhere)
 const CHERUB_POSTER = 3 + MISSING_KIDS.length;
 const Dressing = {
   gels: [], drips: [], posters: [], assets: null, cutouts: [], cutAssets: null, cables: [],
@@ -175,8 +176,6 @@ const Dressing = {
         L.builders[S].cylinder(cx, cz, 0, 0.95, 0.32, 12, MAT.rustIron);
         L.geom(S, cx - 0.5, 0, cz - 0.15, cx - 0.05, 0.45, cz + 0.3, MAT.wood);
       }
-      // a cherub warning poster on the floors they haunt
-      if ([1, 2, 3, 12].includes(S)) for (let z = z0 + 3; z < z1 - 2; z += 1.3) { if (clear(x0 + 0.12, z)) { this.posters.push({ sector: S, x: x0 + 0.07, y: 1.85, z, yaw: -Math.PI / 2, kind: CHERUB_POSTER }); break; } }
       // Posie Gel everywhere, but how much depends on the floor: a trace in the clean upper floors and the
       // Executive Suite, more the deeper you go, the drains thick with it, the Heart drowning in it. Pools on
       // the floor by the walls, and runs of it oozing down the walls from the pipes.
@@ -221,84 +220,6 @@ const Dressing = {
     it = R.trs('sphere', MAT.gel, d.x - d.side * 0.15, 0, d.z, 0, 0, 0, 0.28, 0.04, d.w * 1.6, false);
     if (it) { it.tint[0] = 0.62; it.tint[1] = 0.16; it.tint[2] = 0.28; }
   },
-  // after the fan poster: a gritty, speckled print in red, yellow and pale blue with black ink outlines and
-  // hatching - the hand-lettered warning top left, the cherub leaning in from the right (a pale peanut head with
-  // hatched ear flaps, glossy black heart eyes, a little heart nose, a huge black grin with a fat red tongue
-  // lolling out, blush marks, a pleated ruff, a small striped jester hat with a red ball), its clawed arm and a
-  // disc joint behind, and a grinning alarm clock in the corner (drawn in 128 x 176 units, at 2x)
-  cherubPoster(c) {
-    const ink = 'rgb(20,18,18)', red = 'rgb(186,40,36)', yellow = 'rgb(222,192,64)', blue = 'rgb(140,180,212)', cream = 'rgb(230,218,196)', beige = 'rgb(212,190,160)', white = 'rgb(238,234,226)';
-    const line = (w) => { c.strokeStyle = ink; c.lineWidth = w || 1.2; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); };
-    const hatch = (x0, y0, x1, y1, step, ang) => { c.save(); c.beginPath(); c.rect(x0, y0, x1 - x0, y1 - y0); c.clip(); c.strokeStyle = 'rgba(20,18,18,0.55)'; c.lineWidth = 0.5; for (let k = -200; k < 200; k += step) { c.beginPath(); c.moveTo(x0 + k, y0); c.lineTo(x0 + k + Math.tan(ang) * (y1 - y0), y1); c.stroke(); } c.restore(); };
-    // colour blocks: yellow down the left, pale blue across the top right, red at the bottom left
-    c.fillStyle = 'rgb(206,196,176)'; c.fillRect(0, 0, 128, 176);
-    c.fillStyle = blue; c.beginPath(); c.moveTo(40, 0); c.lineTo(128, 0); c.lineTo(128, 120); c.bezierCurveTo(100, 110, 80, 60, 60, 40); c.bezierCurveTo(48, 28, 44, 12, 40, 0); c.fill();
-    c.fillStyle = yellow; c.beginPath(); c.moveTo(0, 0); c.lineTo(44, 0); c.bezierCurveTo(30, 30, 62, 60, 50, 90); c.bezierCurveTo(40, 112, 30, 120, 0, 126); c.fill();
-    c.fillStyle = red; c.beginPath(); c.moveTo(0, 118); c.bezierCurveTo(24, 112, 30, 140, 26, 176); c.lineTo(0, 176); c.fill();
-    // behind the head: its beige arm reaching up the right side, a steel disc joint and claw shards
-    c.fillStyle = beige; c.beginPath(); c.moveTo(96, 176); c.bezierCurveTo(104, 120, 112, 70, 128, 40); c.lineTo(128, 176); c.fill(); line(1.2);
-    hatch(108, 60, 128, 176, 4, 0.3);
-    c.fillStyle = 'rgb(160,160,160)'; c.beginPath(); c.arc(104, 32, 11, 0, 7); c.fill(); line(1.4); c.fillStyle = 'rgb(210,210,210)'; c.beginPath(); c.arc(104, 32, 6, 0, 7); c.fill(); line(1); c.fillStyle = 'rgb(90,90,90)'; c.beginPath(); c.arc(104, 32, 2.5, 0, 7); c.fill();
-    for (const [x, y, r] of [[118, 66, 0.4], [112, 92, -0.3], [122, 112, 0.6]]) { c.save(); c.translate(x, y); c.rotate(r); c.fillStyle = 'rgb(170,176,180)'; c.beginPath(); c.moveTo(-5, -6); c.lineTo(6, -3); c.lineTo(0, 8); c.closePath(); c.fill(); line(1); c.restore(); }
-    // the striped blue collar band under the ruff
-    c.fillStyle = blue; c.beginPath(); c.ellipse(80, 146, 40, 14, -0.2, 0, 7); c.fill(); line(1); hatch(42, 134, 120, 160, 3, 0.8);
-    // the ruff: white pleats fanned out under the chin, each inked and hatched
-    c.save(); c.translate(70, 128);
-    for (let k = 0; k < 16; k++) { const a = Math.PI * 0.05 + k / 15 * Math.PI * 1.05, a2 = a + 0.2; c.fillStyle = white; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a) * 48, Math.sin(a) * 36); c.lineTo(Math.cos((a + a2) / 2) * 52, Math.sin((a + a2) / 2) * 40); c.lineTo(Math.cos(a2) * 48, Math.sin(a2) * 36); c.closePath(); c.fill(); line(0.9); c.strokeStyle = 'rgba(20,18,18,0.45)'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(Math.cos(a) * 20, Math.sin(a) * 15); c.lineTo(Math.cos(a) * 44, Math.sin(a) * 33); c.stroke(); }
-    c.restore();
-    // the head: a pale, tilted peanut shape with hatched ear flaps hanging either side
-    c.save(); c.translate(68, 104); c.rotate(-0.28);
-    for (const sx of [-1, 1]) { c.fillStyle = beige; c.beginPath(); c.ellipse(sx * 30, 6, 11, 26, sx * 0.25, 0, 7); c.fill(); line(1.2); hatch(sx < 0 ? -42 : 19, -20, sx < 0 ? -19 : 42, 32, 3, 0.1); }
-    c.fillStyle = cream; c.beginPath(); c.moveTo(0, -38); c.bezierCurveTo(26, -38, 30, -16, 26, 0); c.bezierCurveTo(32, 20, 22, 38, 0, 38); c.bezierCurveTo(-22, 38, -32, 20, -26, 0); c.bezierCurveTo(-30, -16, -26, -38, 0, -38); c.fill(); line(1.6);
-    // glossy black heart eyes, each with two white glints
-    const heart = (x, y, sz) => { c.beginPath(); c.moveTo(x, y + sz); c.bezierCurveTo(x - sz * 1.5, y - sz * 0.05, x - sz * 0.75, y - sz * 1.2, x, y - sz * 0.35); c.bezierCurveTo(x + sz * 0.75, y - sz * 1.2, x + sz * 1.5, y - sz * 0.05, x, y + sz); c.fill(); };
-    c.fillStyle = ink; heart(-11, -6, 10); heart(12, -8, 10);
-    c.fillStyle = white; for (const [x, y, r] of [[-15, -12, 2.8], [-8, -4, 1.4], [8, -14, 2.8], [15, -6, 1.4]]) { c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); }
-    c.fillStyle = ink; heart(0, 6, 3.6);
-    // blush marks
-    c.fillStyle = 'rgb(210,70,70)'; c.beginPath(); c.arc(-23, 8, 2.2, 0, 7); c.arc(24, 4, 2.2, 0, 7); c.fill();
-    // the grin: a huge black crescent from cheek to cheek
-    c.fillStyle = ink; c.beginPath(); c.moveTo(-24, 12); c.bezierCurveTo(-18, 40, 18, 42, 26, 8); c.bezierCurveTo(14, 22, -10, 24, -24, 12); c.fill();
-    // the fat red tongue lolling out of the corner, with its centre line and hatching
-    c.fillStyle = red; c.beginPath(); c.ellipse(-16, 34, 10, 16, 0.6, 0, 7); c.fill(); line(1.2);
-    c.beginPath(); c.moveTo(-12, 26); c.lineTo(-20, 44); c.strokeStyle = ink; c.lineWidth = 0.8; c.stroke();
-    // a hairline crack on the brow
-    c.beginPath(); c.moveTo(4, -36); c.lineTo(7, -28); c.lineTo(4, -22); c.strokeStyle = ink; c.lineWidth = 0.7; c.stroke();
-    // the small jester hat perched on top, striped red, yellow, blue and white, with a red ball
-    c.save(); c.translate(-6, -34); c.rotate(-0.5);
-    const st = [red, yellow, blue, white, red];
-    for (let i = 0; i < 5; i++) { c.fillStyle = st[i]; c.beginPath(); c.moveTo(-14 + i * 2.2, -i * 6); c.lineTo(14 - i * 2.2, -i * 6); c.lineTo(12 - i * 2.2, -(i + 1) * 6); c.lineTo(-12 + i * 2.2, -(i + 1) * 6); c.closePath(); c.fill(); line(0.8); }
-    c.fillStyle = red; c.beginPath(); c.arc(0, -34, 5, 0, 7); c.fill(); line(1);
-    c.restore();
-    c.restore();
-    // a grinning alarm clock in the bottom corner, bells on top
-    c.fillStyle = 'rgb(120,96,150)'; c.beginPath(); c.arc(110, 160, 15, 0, 7); c.fill(); line(1.3);
-    c.fillStyle = 'rgb(214,206,196)'; c.beginPath(); c.arc(110, 160, 11, 0, 7); c.fill(); line(1);
-    c.fillStyle = yellow; c.beginPath(); c.arc(99, 145, 4.5, 0, 7); c.fill(); line(1); c.fillStyle = red; c.beginPath(); c.arc(121, 145, 4.5, 0, 7); c.fill(); line(1);
-    c.beginPath(); c.moveTo(110, 160); c.lineTo(110, 151); c.strokeStyle = ink; c.lineWidth = 1.2; c.stroke();
-    c.beginPath(); c.arc(106, 158, 1, 0, 7); c.arc(114, 158, 1, 0, 7); c.fillStyle = ink; c.fill();
-    c.beginPath(); c.arc(110, 162, 6, 0.3, Math.PI - 0.3); c.strokeStyle = red; c.lineWidth = 1.2; c.stroke();
-    // the hand-lettered warning: cream letters outlined in red, the middle line in red (drawn on top)
-    c.textAlign = 'left'; c.lineJoin = 'round';
-    const letters = (t, x, y, sz, fill, stroke, tilt) => {
-      c.font = 'bold ' + sz + 'px "Comic Sans MS", "Chalkboard SE", "Marker Felt", Impact, sans-serif';
-      let px = x;
-      for (let i = 0; i < t.length; i++) {
-        const ch = t[i], w = c.measureText(ch).width;
-        c.save(); c.translate(px, y + Math.sin(i * 1.7) * 1.2); c.rotate(tilt + Math.sin(i * 2.3) * 0.08);
-        c.lineWidth = 3; c.strokeStyle = stroke; c.strokeText(ch, 0, 0); c.fillStyle = fill; c.fillText(ch, 0, 0);
-        c.restore(); px += w * 0.98;
-      }
-    };
-    letters('WATCH YOUR', 5, 18, 13, cream, red, -0.04);
-    letters('TIME AROUND', 6, 35, 12, red, cream, 0.0);
-    letters('CHERUBS!', 5, 55, 17, cream, red, -0.03);
-    // the print is old: speckled grime, scuffed edges and a faded wash
-    for (let k = 0; k < 1600; k++) { const v = Math.random(); c.fillStyle = v < 0.5 ? 'rgba(30,26,24,' + (0.12 + Math.random() * 0.25) + ')' : 'rgba(240,236,228,' + (0.1 + Math.random() * 0.25) + ')'; c.fillRect(Math.random() * 128, Math.random() * 176, 0.6, 0.6); }
-    c.fillStyle = 'rgba(40,34,30,0.25)'; for (let k = 0; k < 14; k++) c.fillRect(Math.random() * 128, Math.random() < 0.5 ? 0 : 174, 6 + Math.random() * 10, 2);
-    c.fillStyle = 'rgba(220,210,190,0.1)'; c.fillRect(0, 0, 128, 176);
-  },
-  // where the red button sits on a cutout's sign (canvas 300, 262 on the 384 x 512 board)
   buttonPos(q, out) {
     const W = 1.29, H = 1.72, xl = -(300 / 384 - 0.5) * W, yl = (0.5 - 262 / 512) * H;
     const rx = Math.cos(q.yaw), rz = -Math.sin(q.yaw), fx = -Math.sin(q.yaw), fz = -Math.cos(q.yaw);
@@ -426,7 +347,6 @@ const Dressing = {
   posterCanvas(kind) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 176;
     const c = cv.getContext('2d');
-    if (kind === CHERUB_POSTER) { cv.width = 256; cv.height = 352; const c2 = cv.getContext('2d'); c2.scale(2, 2); this.cherubPoster(c2); return cv; }
     c.fillStyle = 'rgb(214,200,168)'; c.fillRect(0, 0, 128, 176);
     const ink = 'rgb(27,27,31)', rose = 'rgb(184,70,106)', teal = 'rgb(42,143,136)';
     c.textAlign = 'center';
@@ -451,7 +371,7 @@ const Dressing = {
   submit(vis) {
     this.submitCables(vis);
     const R = RenderQueue, t = Game.time;
-    if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) { this.assets = [...Array(CHERUB_POSTER + 1).keys()].map(k => { const a = Gear.canvasQuad(this.posterCanvas(k), 'poster' + k, 0, false); a.materials[0].rough = 0.9; return a; }); }
+    if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) { this.assets = [...Array(CHERUB_POSTER).keys()].map(k => { const a = Gear.canvasQuad(this.posterCanvas(k), 'poster' + k, 0, false); a.materials[0].rough = 0.9; return a; }); }
     if (this.assets) for (const p of this.posters) {
       if (!vis[p.sector]) continue;
       M4.compose(_dr.m, p.x, p.y, p.z, p.yaw, 0, 0, 0.62, 0.85, 1);

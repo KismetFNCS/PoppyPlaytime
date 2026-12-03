@@ -95,30 +95,36 @@ TAPES.push({
   ]
 });
 
-// EXPERIMENT 1188: Chuckles (found up on the station yard's high platform, where Posie hides)
+// EXPERIMENT 1104: Seraphim Sam, the old jester caterpillar (found up on the station yard's high platform)
 TAPES.push({
-  title: 'EXPERIMENT 1188 - "CHUCKLES"', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'harlan', 'monster:cherub'], pitch: 188,
+  title: 'EXPERIMENT 1104 - SERAPHIM SAM', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'harlan', 'monster:seraph'], pitch: 188,
   lines: [
-    'Doctor Varga, subject file eleven-eighty-eight. The staff call him Chuckles. He was a parade mascot once: a caterpillar with a jester\'s face.',
-    'We gave him legs from the stamping line. He grew more. He is nearly as tall as six-oh-six now, and he folds himself up to sleep.',
-    'He carries a pocket watch he took from a night-shift foreman. It runs backwards. When it ticks fast, he is awake.',
-    'Mr. Smithers enjoys him. He says a mascot that never stops smiling is good for morale.',
-    'If you hear ticking, do not wake him. He does not attack. He calls the angel down. That is worse.'
+    'Doctor Varga, subject file eleven-oh-four. The staff call it Seraphim Sam. It was a parade mascot once: a caterpillar with a jester\'s face, built for the Christmas float.',
+    'We gave it legs from the stamping line and a blade from the cutting floor. It grew more legs. It folds itself up in the rafters to sleep.',
+    'It has no eyes. Not working ones. It hears through a sensor in its chest: your footsteps, your breathing, a hand going off.',
+    'It carries a pocket watch it took from a night-shift foreman. It runs backwards. When it ticks fast, it is awake.',
+    'If it is hunting you: crouch, and keep still. Do not run. Running is the loudest thing you can do.'
   ],
   hijack: [
-    'Varga never liked him. He liked her, though. He still keeps her watch wound, in his way.',
-    'Tick, tock, Mr. Loveitz.'
+    'It never hunts alone, Mr. Loveitz. Something small tells it where to cut.',
+    'Tick, tock.'
   ]
 });
-// EXPERIMENT 1245: Seraphim Sam (found in the Pressure Gallery, under the rafters it prowls)
+// EXPERIMENT 1105: Chuckles the Cherub, the Guardian Angel doll (found in the Pressure Gallery). The hijack is
+// her own crimson tape: audio only, a toy key winding, and her real voice
 TAPES.push({
-  title: 'EXPERIMENT 1245 - SERAPHIM SAM', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'varga'], pitch: 186,
+  title: 'EXPERIMENT 1105 - "CHUCKLES"', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:cherub', 'monster:cherub', 'varga', 'monster:seraph'], pitch: 186,
   lines: [
-    'Subject twelve-forty-five. A parade marionette - the angel from the Christmas float. Porcelain face, six wings of rusted truss.',
-    'We hung it from the gallery rafters to keep it still. It learned to walk on the ceiling instead.',
-    'It cannot see. It hears through its wings. Every blade on them is a microphone, and every microphone is listening for footsteps.',
-    'A red lamp in its face. Hold a light on it and it comes down. Or let the caterpillar scream, and it comes down for him.',
-    'If it drops on you: run, break its line, find a locker. And stay in the locker longer than you think you need to.'
+    'Doctor Varga, log entry, March the fourteenth. Experiment eleven-oh-five: Chuckles. The Guardian Angel doll. Plush body, wooden hands, and a wind-up key for her little wings.',
+    'Unlike the others, she shows no confusion at all. She knows exactly what she is. She remembers the procedure, and she is not angry about it. She calls it her upgrade.',
+    'This morning a handler went in to adjust her gears. She did not flinch. She sat on her stool and sang a nursery rhyme. It was a distraction.',
+    'While we watched her, eleven-oh-four came through the ceiling tiles and cut the power to the observation deck. When the backup lights came on, the handler was gone.',
+    'They do not work like two animals. They work like a brain and a weapon. If she talks to you, do not listen. She is not trying to escape. She is hunting.'
+  ],
+  hijack: [
+    '...they think because I am small, I am weak. They think because I smile, I am broken.',
+    'Shh, shh. Good boy, Sam. The voice in the static says the factory is a church. And a church needs an offering.',
+    'We will bring him everyone, Sam. Every single one.'
   ]
 });
 // the second catalogue reel: the newer hands off the R&D bench (Sorting Hub entry hall)
@@ -225,9 +231,9 @@ function drawShowcase(c, x, y, w, h, what, t) {
   } else if (kind === 'item' && id === 'key') {
     c.strokeStyle = 'rgb(210,170,80)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(0, -s * 0.6, s * 0.32, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgb(210,170,80)'; c.fillRect(-s * 0.08, -s * 0.3, s * 0.16, s * 1.4); c.fillRect(0, s * 0.8, s * 0.36, s * 0.14); c.fillRect(0, s * 0.5, s * 0.26, s * 0.12);
-  } else if (kind === 'monster' && id === 'cherub') {
-    // Chuckles: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
-    // face up front under a three-point cap, and his gloved hand swinging the pocket watch
+  } else if (kind === 'monster' && id === 'seraph') {
+    // Seraphim Sam: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
+    // face up front under a three-point cap, and its gloved hand swinging the pocket watch
     c.translate(-s * 0.2, s * 0.25);
     for (let k = 5; k >= 0; k--) {
       const bx = s * (0.55 + k * 0.42), by = s * 0.35 + Math.sin(t * 3 - k) * s * 0.03;
@@ -248,23 +254,27 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.strokeStyle = 'rgb(220,180,80)'; c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(-s * 0.55, -s * 0.28); c.lineTo(-s * 0.55 + Math.sin(ws) * s * 0.35, -s * 0.28 + Math.cos(ws) * s * 0.35); c.stroke();
     c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.1, 0, Math.PI * 2); c.fill();
     c.fillStyle = 'rgb(240,232,210)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.07, 0, Math.PI * 2); c.fill();
-  } else if (kind === 'monster' && id === 'seraph') {
-    // Seraphim Sam: six rusted truss wings fanned out with blade feathers, a hooded porcelain angel face with a
-    // red lamp eye, a split purple-and-gold tunic
-    for (let k = 0; k < 6; k++) {
-      const a = -Math.PI / 2 + (k - 2.5) * 0.42 + Math.sin(t * 1.5 + k) * 0.03;
-      const ex = Math.cos(a) * s * 1.55, ey = Math.sin(a) * s * 1.25;
-      c.strokeStyle = 'rgb(150,90,60)'; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(0, -s * 0.1); c.lineTo(ex, ey); c.stroke();
-      c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(ex * 0.3, ey * 0.3 - s * 0.1); c.lineTo(ex * 0.7, ey * 0.7 + s * 0.08); c.stroke();
-      c.fillStyle = 'rgb(190,192,198)'; for (let f = 1; f <= 3; f++) { const px = ex * f / 3.4, py = ey * f / 3.4; c.beginPath(); c.moveTo(px, py); c.lineTo(px + s * 0.05, py + s * 0.3); c.lineTo(px - s * 0.04, py + s * 0.22); c.fill(); }
-    }
-    c.fillStyle = 'rgb(120,60,150)'; c.beginPath(); c.moveTo(-s * 0.45, s * 0.2); c.lineTo(0, s * 0.2); c.lineTo(0, s * 1.2); c.lineTo(-s * 0.6, s * 1.2); c.fill();
-    c.fillStyle = 'rgb(210,170,60)'; c.beginPath(); c.moveTo(0, s * 0.2); c.lineTo(s * 0.45, s * 0.2); c.lineTo(s * 0.6, s * 1.2); c.lineTo(0, s * 1.2); c.fill();
-    c.fillStyle = 'rgb(30,26,30)'; c.beginPath(); c.ellipse(0, -s * 0.1, s * 0.36, s * 0.44, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(236,230,216)'; c.beginPath(); c.ellipse(0, -s * 0.08, s * 0.24, s * 0.32, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(20,16,16)'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * s * 0.09, -s * 0.12, s * 0.05, s * 0.06, 0, 0, Math.PI * 2); c.fill(); }
-    c.fillStyle = 'rgba(255,40,30,' + (0.6 + 0.4 * Math.sin(t * 5)) + ')'; c.beginPath(); c.arc(s * 0.09, -s * 0.12, s * 0.03, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgb(60,50,50)'; c.lineWidth = s * 0.012; for (const sx of [-1, 1]) { c.beginPath(); c.moveTo(sx * s * 0.09, -s * 0.06); c.lineTo(sx * s * 0.11, s * 0.12); c.stroke(); }
+  } else if (kind === 'monster' && id === 'cherub') {
+    // Chuckles: a little Guardian Angel doll - blue bonnet with a red flower, blonde curls, a tan stitched face
+    // with big hollow eyes and small red lips, a blue dress with a gold crest, white petticoat, grey wings
+    const fl = Math.sin(t * 6) * 0.12;
+    c.fillStyle = 'rgb(196,198,206)';
+    for (const sx of [-1, 1]) for (let f = 0; f < 3; f++) { c.beginPath(); c.ellipse(sx * s * (0.5 + f * 0.12), s * (0.25 + f * 0.1), s * 0.3, s * 0.1, sx * (0.5 + f * 0.35 + fl), 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(236,232,224)'; c.beginPath(); c.moveTo(-s * 0.5, s * 1.05); c.lineTo(s * 0.5, s * 1.05); c.lineTo(s * 0.44, s * 1.15); c.lineTo(-s * 0.44, s * 1.15); c.fill();
+    c.fillStyle = 'rgb(52,82,140)'; c.beginPath(); c.moveTo(-s * 0.22, s * 0.25); c.lineTo(s * 0.22, s * 0.25); c.lineTo(s * 0.48, s * 1.06); c.lineTo(-s * 0.48, s * 1.06); c.fill();
+    c.fillStyle = 'rgb(222,186,70)'; c.beginPath(); c.moveTo(-s * 0.07, s * 0.42); c.lineTo(s * 0.07, s * 0.42); c.lineTo(0, s * 0.56); c.fill();
+    c.strokeStyle = 'rgb(40,30,26)'; c.lineWidth = s * 0.04; c.beginPath(); c.moveTo(-s * 0.2, s * 0.28); c.lineTo(s * 0.26, s * 0.8); c.stroke();
+    c.fillStyle = 'rgb(160,120,80)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.62, s * 0.07, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(218,178,84)'; for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) { c.beginPath(); c.arc(sx * s * (0.34 + k * 0.03), -s * (0.2 - k * 0.14), s * 0.11, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(204,170,128)'; c.beginPath(); c.arc(0, -s * 0.22, s * 0.36, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(16,12,12)'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * s * 0.13, -s * 0.26, s * 0.08, s * 0.1, 0, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(170,30,36)'; c.beginPath(); c.ellipse(0, -s * 0.04, s * 0.06, s * 0.035, 0, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(70,50,40)'; c.lineWidth = s * 0.015; c.beginPath(); c.moveTo(s * 0.22, -s * 0.5); c.lineTo(s * 0.1, s * 0.02); c.stroke();
+    for (let k = 0; k < 4; k++) { const y = -s * 0.44 + k * s * 0.13; c.beginPath(); c.moveTo(s * 0.13, y); c.lineTo(s * 0.22, y + s * 0.03); c.stroke(); }
+    c.fillStyle = 'rgb(52,82,140)'; c.beginPath(); c.ellipse(0, -s * 0.5, s * 0.46, s * 0.26, 0, Math.PI, Math.PI * 2); c.fill();
+    c.beginPath(); c.ellipse(0, -s * 0.48, s * 0.48, s * 0.07, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(196,36,40)'; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; c.beginPath(); c.arc(Math.cos(a) * s * 0.07, -s * 0.72 + Math.sin(a) * s * 0.07, s * 0.06, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(60,20,20)'; c.beginPath(); c.arc(0, -s * 0.72, s * 0.035, 0, Math.PI * 2); c.fill();
   }
   c.restore();
   // caption plate
