@@ -2,7 +2,7 @@
 // JUMP PADS: old spring launch pads on the factory floors, each stamped with a big purple hand that points the
 // way it throws you. Stand on one and fire the purple SPRING hand down into it: the pad punches you up and
 // across the room onto a ledge you could never reach on foot - with a lost toy, a note or hidden ink up there.
-//   - they need no power (the Celestial Wing's pads still do: those are Act3's)
+//   - they need no power
 //   - the purple hand on the pad points at where you land; chevrons on the floor point the same way
 //   - the Pressure Gallery has one on each side, throwing you across to the ledge on the far wall
 // Each ledge has a rail along its open edge with a gap where you land, so you can't walk off by accident.

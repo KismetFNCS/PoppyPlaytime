@@ -78,7 +78,7 @@ const Level = {
   // (alternating), wherever the wall carries on and the floor in front of it is open
   placeElementSources() {
     const hit = _lv.hit; let flip = 0;
-    for (const S of [9, 10, 12, 13, 14, 15, 16, 17]) {
+    for (const S of [9, 10, 17]) {
       let placed = 0;
       for (const q of this.sources) {
         if (q.sector !== S || placed >= 2 || !q.n) continue;
@@ -211,10 +211,11 @@ const Level = {
     return s;
   },
 
+  // sector ids need not be contiguous: a removed area leaves a gap (Act III keeps the Heart at 17)
   sectorAt(x, z) {
     for (let i = 0; i < this.sectors.length; i++) {
       const s = this.sectors[i];
-      if (x >= s.min[0] - 0.01 && x <= s.max[0] + 0.01 && z >= s.min[2] - 0.01 && z <= s.max[2] + 0.01) return i;
+      if (s && x >= s.min[0] - 0.01 && x <= s.max[0] + 0.01 && z >= s.min[2] - 0.01 && z <= s.max[2] + 0.01) return i;
     }
     return -1;
   },
@@ -737,6 +738,7 @@ const Level = {
   finishBatches() {
     this.batches.length = 0;
     for (let i = 0; i < this.builders.length; i++) {
+      if (!this.builders[i]) continue;
       const data = this.builders[i].finish();
       const s = this.sectors[i];
       this.batches.push({ sector: i, data, mesh: null, min: V3.create(s.min[0] - 1, s.min[1] - 1, s.min[2] - 1), max: V3.create(s.max[0] + 1, s.max[1] + 1, s.max[2] + 1) });
@@ -751,10 +753,10 @@ const Level = {
 // NAVIGATION GRID + A* (allocation-free search over typed arrays)
 // =====================================================================================
 const NavGrid = {
-  x0: -46, z0: -624, cell: 0.75, w: 0, h: 0, blocked: null, g: null, f: null, parent: null, closed: null, heap: null, stamp: null,
+  x0: -46, z0: -392, cell: 0.75, w: 0, h: 0, blocked: null, g: null, f: null, parent: null, closed: null, heap: null, stamp: null,
   searchId: 0,
   build() {
-    this.w = Math.ceil(74 / this.cell); this.h = Math.ceil(636 / this.cell);
+    this.w = Math.ceil(74 / this.cell); this.h = Math.ceil(404 / this.cell);
     const n = this.w * this.h;
     this.blocked = new Uint8Array(n);
     this.g = new Float32Array(n); this.f = new Float32Array(n); this.parent = new Int32Array(n);

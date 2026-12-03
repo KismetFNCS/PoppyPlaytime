@@ -88,7 +88,7 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
   - **STITCHER** (purple, with a rose circuit board) is in the foundry safe: four dials, the **blue hand clicks
     a dial up, the red hand clicks it down**. The combination is written in blacklight ink on the gallery wall
     (Starby's blacklight, [B]). The safe faces the dark where the Epxirtype creeps: keep your eyes front.
-  - **ANCHOR**, the ninth hand counting the blue one, lies on a scrap crate in the Salvage Yards.
+  - **ANCHOR**, the ninth hand counting the blue one, lies on a scrap crate just inside the Heart.
   Tap **[X]** / pad Y for the next hand; the scroll wheel no longer swaps.
 - **Scanners** only read the hand of their colour: blue scanner = blue (left) hand, red scanner = red (right)
   hand. **Charge sockets** take a charged CONDUIT hand or a live cable.
@@ -232,18 +232,8 @@ Posie Gel and come back. The third, in the Heart, tears it apart.
 
 **LEVEL SELECT** on the Chapter 6 menu jumps straight into any area or boss fight (the Loom, the Core Vault, the Heart) with every hand, key and the mask you would have by then.
 
-## Act III: the upper wings
+## Act III: the Heart
 
-- **Celestial Wing:** run the pad circuit past the pews: it powers the spring pad, lifts the bars and opens the
-  door, and leaves the Seraph's lamp sparking - one hand hit smashes it. Stairs up the east wall lead to the loft.
-  Four rafter dolls (cracked porcelain baby heads on steel legs) and three little ones with poppies on their
-  heads; they bite (it hurts, it doesn't kill outright) and bump into each other and the pews. Lovey, Morsel and
-  Posie smash them - Posie asks Lovey to put her down,
-  fights, then Lovey lifts her back onto her shoulder.
-- **Sunken Toybox:** the far drain valve is boxed in behind a rotten panel (BELLOWS).
-- **Ghost Line:** a signal lever on the west wall holds both Conductors at red for 25 s.
-- **Executive Suite:** Harlan's desk drawer (the executive key) is on its own circuit round a relay past the Suits.
-- **Salvage Yards:** the gantry magnets are dead until you power them.
 - **The Heart:** Lovey knocks it flat for 9 s and her blows show on its health bar.
 
 Every area has its own music theme, with a walking pulse that follows your footsteps. Arriving somewhere new,
@@ -252,16 +242,11 @@ off: a new scene waits for the current line to finish. Allies and creatures coll
 and stairs; they are solid (you bump into them) and can't be pushed.
 
 
-At the Core Vault the containment works - until **Harlan Smithers** cracks the cradle open from every screen in the room. The Epxirtype tears loose and flees north through a door that was never there before, and you follow it up through five new wings to the factory's **Heart**:
+At the Core Vault the containment works - until **Harlan Smithers** cracks the cradle open from every screen in the room. The Epxirtype tears loose and flees through the vault's far door straight into the factory's **Heart**:
 
-1. **Celestial Wing** (the Choir loft): a theatre-church of pews and stained glass. A blind **Seraph** hangs in the rafters sweeping a gold-orange searchlight over the floor - the light doesn't kill you, it calls the **rafter dolls** down off the ceiling onto you (hit them with a hand, get out of the beam). **The Choir** - porcelain doll heads melted into one crawling mass on a skirt of metal arms - lunges from the pews and pins your ankles (fire a hand at it to break free) while the beam swings onto you. A pack of **rafter dolls** skitters across the ceiling and shrieks if you run. Run a cable from the east-wall node round the two relays in front of the altar to free the caged **SPRING** hand, then bounce off the spring pad up into the loft (the Epxirtype's old workshop, with a tape) and pull the organ lever.
-2. **Sunken Toybox**: flooded toy storage. Keep to the toy-block walkways. **Puffers** (bloated vinyl fish around a rose gas core) burst into choking rose gas if you rush them - wear the mask; **Anglers** rise on telescoping necks from the deep pools and snap at anything moving close; **Leeches** (fused plush limbs) latch on while you wade and slow you - fire a hand to knock them off, three will drag you under; **Drowned Outimals** crawl after you through the water (your light holds them still). Open both drain valves - only then can you reach the **FLARE** hand lying at the bottom of the pool; it scatters them all.
-3. **Ghost Line**: a dead subway station. **Conductors** - faceless mannequins fused into the noses of the engines - hear you: sprint, jump or fire near a line and the next train comes early and fast. Carry a power cable from the node across both lines to the platform gate.
-4. **Executive Suite**: plush offices patrolled by empty 1950s **Suits** with brass lens-cluster heads sweeping teal laser grids - crouch under the beams or they draw and fire. Harlan's own office holds the executive key.
-5. **Salvage Yards**: scrap heaps and a **Scrapling** swarm (doll heads on dinosaur bodies with claws) - your flashlight scatters them, any hand pops one, two on you at once is the end. Power the cage by the chasm to free the **MAGNET** hand, then zip across the chasm on the gantry's magnet plates, then work the crane.
-6. **The Heart** - the final showdown. The Epxirtype drops in around the reactor. Pull all three reactor clamps while **Lovey** slams it back and **Morsel** shocks it with his staff; each clamp surges the reactor and stuns it. Then the **takedown**: Lovey pins it in the cradle with its core exposed - fire **both hands** into the core.
-7. **Self-destruct**: the reactor goes critical and the factory starts coming apart around you - 40 seconds to reach the freight lift.
-8. **The end**: Posie's betrayal at the lift, the escape with Morsel, and the snow (see *The ending* above).
+1. **The Heart** - the final showdown. The Epxirtype drops in around the reactor. Pull all three reactor clamps while **Lovey** slams it back and **Morsel** shocks it with his staff; each clamp surges the reactor and stuns it. Then the **takedown**: Lovey pins it in the cradle with its core exposed - fire **both hands** into the core.
+2. **Self-destruct**: the reactor goes critical and the factory starts coming apart around you - 40 seconds to reach the freight lift.
+3. **The end**: Posie's betrayal at the lift, the escape with Morsel, and the snow (see *The ending* above).
 
 Hands: your **old hands** (ROSE, THUMPER, STITCHER, LANTERN) are on the wheel from the start; the new ones are hard to get. New hands (our own designs): **SPRING** (violet) (fire it at a spring pad to launch yourself up and across), **MAGNET** (locks onto magnet plates and zips you over gaps) and **FLARE** (every impact bursts into a burning flare that scatters small creatures and stuns lurkers).
 

@@ -13,8 +13,7 @@
 const ADMIN_LEVELS = [
   [5, 'Station Yard (opening)'], [0, 'Intake Lift'], [1, 'Reclamation Hall'], [2, 'Pressure Gallery'], [3, 'Spool Foundry (chase)'],
   [4, 'THE LOOM (boss)'], [6, 'Fabrication Line'], [7, 'Drainage Catacombs'], [8, 'Sorting Hub'], [9, 'CORE VAULT (boss)'],
-  [10, 'Celestial Wing'], [11, 'Sunken Toybox'], [12, 'Ghost Line'], [13, 'Executive Suite'], [14, 'Salvage Yards'],
-  [15, 'THE HEART (final boss)'], [16, 'Self-destruct escape']
+  [10, 'THE HEART (final boss)'], [11, 'Self-destruct escape']
 ];
 const Admin = {
   god: false, noclip: false, speed: false, slow: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false,
@@ -165,12 +164,8 @@ const Admin = {
     if (this.skipScenes && (Game.cutsceneActive() || Game.talkLock)) this.skipScene(false);
     if (this.god) {
       Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0;
-      // and nothing comes for you: the bosses sit where they are (Monster.godHeld) and the grabbing, biting,
-      // beam-holding things let go - but none of them are stunned, so every hit still counts
-      if (typeof Act3 !== 'undefined' && Act3.built) {
-        Act3.grab = 0; Act3.leeches = 0; Act3.biteT = 0;
-        if (Act3.seraph) { Act3.seraph.see = 0; Act3.seraph.hold = 0; }
-      }
+      // and nothing comes for you: the bosses sit where they are (Monster.godHeld) - but none of them are
+      // stunned, so every hit still counts
     }
     if (this.noCool) for (const h of GrabPack.hands) h.cooldown = 0;
     // FREEZE makes every enemy passive: they stay where they are and never come for you, so you can finish
@@ -178,14 +173,6 @@ const Admin = {
     if (this.freeze) {
       if (Monster.state === MSTATE.JUMPSCARE_EXECUTION) Monster.setState(MSTATE.STUNNED);
       Monster.stunTimer = Math.max(Monster.stunTimer, 0.3);
-      if (typeof Act3 !== 'undefined' && Act3.built) {
-        Act3.swarm = 0; Act3.grab = 0; Act3.leeches = 0; Act3.biteT = 0; Act3.signalT = Math.max(Act3.signalT || 0, 1);
-        if (Act3.seraph) { Act3.seraph.see = 0; Act3.seraph.hold = 0; }
-        for (const c of Act3.choirs) c.stun = Math.max(c.stun, 1);
-        for (const a of Act3.anglers) a.stun = Math.max(a.stun, 1);
-        for (const o of Act3.outimals) o.held = Math.max(o.held, 1);
-        for (const s of Act3.scraps) { s.state = 'FLEE'; s.flee = Math.max(s.flee, 1); }
-      }
     }
   },
   // noclip: fly where you look; Space up, C / Ctrl down, Shift faster; no collisions, no gravity

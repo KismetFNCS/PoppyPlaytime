@@ -245,7 +245,7 @@ async function runAll() {
     check('boot: no runtime error', T.getLastError() === null, T.getLastError());
     check('boot: WebGL2 deferred pipeline online', Renderer.ok && !!Renderer.targets, 'hdr ' + (Renderer.hdrFloat ? 'float' : 'rgba8'));
     check('boot: BVH built over static colliders', Physics.bvh && Physics.bvh.nodeCount > 10, Physics.bvh && Physics.bvh.nodeCount);
-    check('boot: 20 streaming sectors (Act I + the Deep Works + the title factory + the upper wings + the Belfry)', Level.sectors.length === 20, Level.sectors.length);
+    check('boot: 15 streaming sectors (Act I + the Deep Works + the title factory + the Heart + the Belfry)', Level.sectors.filter(Boolean).length === 15, Level.sectors.filter(Boolean).length);
     T.setAutoRun(true);
     const f0 = T.getFrameCount();
     await sleep(300);
@@ -849,88 +849,15 @@ async function runAll() {
     check('vault: the Epxirtype is contained (stage 10)', V.mode === 'DONE' && Game.stage === 10, V.mode + ' ' + Game.stage);
     check('betrayal: Harlan Smithers opens the cradle', Act3.betrayal >= 0 && (Dialogue.busy()), '');
     for (let i = 0; i < 1600 && Act3.betrayal >= 0; i++) T.step(DT, 1);
-    check('betrayal: the Epxirtype escapes through the far door into the upper wings', Act3.betrayal < 0 && Level.doorById('D10').target === 1 && Game.checkpoint.stage === 10, '');
-    check('betrayal: he snatches Posie on his way out (Lovey no longer carries her)', Act3.posieTaken && !Lovey.carrying(), String(Act3.posieTaken));
+    check('betrayal: the Epxirtype escapes through the far door into the Heart', Act3.betrayal < 0 && Level.doorById('D10').target === 1 && Game.checkpoint.stage === 10, '');
+    check('betrayal: Posie stays with Lovey (he only runs)', !Act3.posieTaken && !Act3.den, String(Lovey.carrying()));
     Dialogue.reset();
-    // ---------------- Act III: the upper wings ----------------
+    // ---------------- Act III: the Heart (straight through the Core Vault's far door) ----------------
     const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
     goA3(10);
-    check('act3: celestial wing - a new game area past the vault', Streaming.current === 12 && Game.stage === 10, 'sector ' + Streaming.current);
-    check('act3: you already have the SPRING hand (an old hand)', Gear.owned[handIdx('SPRING')] === 1, '');
-    Gear.cur = handIdx('SPRING'); const a3pad = A3t.springs[0];
-    T.setPlayerPose(a3pad.pos[0], 0.15, a3pad.pos[2] + 0.2, 0, 0); T.step(DT, 2);
-    { const hh = { side: 1, latchRef: a3pad, pos: a3pad.pos, state: 0 }; A3t.handImpact(hh, 'spring'); }
-    check('act3: the spring pad is dead until the pad circuit is run', Player.body.pos[1] < 1 && /no power/i.test(GrabPack.hint), GrabPack.hint);
-    Level.receptacles.find(r => r.action === 'A_SPRINGCAGE').powered = true;
-    A3t.handImpact({ side: 1, latchRef: a3pad, pos: a3pad.pos, state: 0 }, 'spring');
-    for (let i = 0; i < 120 && !(Player.body.grounded && Player.body.pos[1] > 3.5); i++) T.step(DT, 1);
-    check('act3: the spring a3pad bounces you up into the choir loft', Player.body.pos[1] > 3.5, Player.body.pos[1].toFixed(2));
-    // A BETTER PLACE: up in the loft the Epxirtype has Posie; the circuit makes him drop her and he flees
-    check('act3: A BETTER PLACE - the Epxirtype holds Posie in his old loft workshop', !!A3t.den && Monster.cardHold && A3t.posieTaken && Cine.holding(), String(!!A3t.den) + ' ' + A3t.posieTaken);
-    for (let i = 0; i < 1400 && A3t.den; i++) T.step(DT, 1);
-    check('act3: the circuit hits him - he drops Posie and runs', !A3t.den && A3t.denDone && !A3t.posieTaken && !Monster.active && !Cine.holding() && Cast.doll.sector === 12, A3t.denDone + ' ' + A3t.posieTaken + ' ' + Monster.active);
-    Dialogue.reset();
-    T.setPlayerPose(0, 0, -341, 0, 0); T.step(DT, 1);
-    const a3ch = A3t.choirs[0]; T.setPlayerPose(a3ch.pos[0] + 1.0, 0, a3ch.pos[2], 0, 0); T.step(DT, 3);
-    check('act3: a Choir mass grabs your ankles from the pews', A3t.grab > 0, A3t.grab.toFixed(2));
-    A3t.handHit({ pos: V3.create() }, V3.create(a3ch.pos[0] + 2, 0.6, a3ch.pos[2]), V3.create(-1, 0, 0), 4);
-    check('act3: a hand makes it let go', A3t.grab === 0 && a3ch.stun > 0, '');
-    A3t.seraph.hold = 5; T.setPlayerPose(0, 0, -357.5, 0, 0); for (let i = 0; i < 120 && T.getState() === 'GAMEPLAY_ACTIVE' && !(A3t.swarm > 0); i++) T.step(DT, 1);
-    check('act3: the Seraph\'s searchlight calls the cherub pack down onto you', T.getState() === 'FAILURE_STATE' || A3t.swarm > 0, T.getState());
-    { Game.invulnerable = false; Player.health = 100; const hp0 = Player.health;
-      for (const c of A3t.cherubs) { c.pos[1] = 0.55; c.down = 0; V3.set(c.pos, Player.body.pos[0] + 0.4, 0.55, Player.body.pos[2]); }
-      A3t.swarm = 5; for (let i = 0; i < 40 && T.getState() === 'GAMEPLAY_ACTIVE'; i++) T.step(DT, 1);
-      check('act3: cherub bites hurt but do not kill you outright', T.getState() === 'GAMEPLAY_ACTIVE' && Player.health < hp0, Player.health.toFixed(0) + ' ' + T.getState());
-      Game.invulnerable = true; Player.health = 100; }
-    check('act3: some of the rafter dolls are little ones with poppies on their heads', A3t.cherubs.some(c => c.baby) && A3t.cherubs.filter(c => c.baby).length <= 3, '');
-    { const c0 = A3t.cherubs.find(c => !c.dead); A3t.breakCherub(c0); check('act3: a smashed rafter doll stays broken', c0.dead, ''); }
-    goA3(10);
-    A3t.action('A_SPRINGCAGE');
-    check('act3: closing the pad circuit lifts the bars and opens the way down', Level.doorById('D11').target === 1 && Game.stage === 11, '');
-    check('act3: the surge leaves the Seraph\'s lamp sparking (breakable)', A3t.seraph.weak && !A3t.seraph.broken, '');
-    { const S = A3t.seraph; A3t.handHit({ pos: V3.create() }, V3.create(S.pos[0], S.pos[1] - 0.6, S.pos[2] + 3), V3.create(0, 0, -1), 6);
-      check('act3: one hit smashes the weakened searchlight', S.broken && S.light.base === 0, ''); }
-    goA3(10);
-    A3t.action('A_ORGAN');
-    check('act3: the organ lever opens the way down to the toybox', Level.doorById('D11').target === 1 && Game.stage === 11, '');
-    goA3(11);
-    T.setPlayerPose(-9, 0, -410, 0, 0); for (let i = 0; i < 200; i++) T.step(DT, 1);
-    check('act3: leeches latch on while you wade', A3t.leeches > 0 || T.getState() !== 'GAMEPLAY_ACTIVE', A3t.leeches);
-    goA3(11);
-    const a3pf = A3t.puffers[0]; A3t.pop(a3pf);
-    check('act3: a Puffer bursts into rose gas', a3pf.burst > 0 && A3t.gas.length > 0, '');
-    DeepWorks.leverBy('T_DRAIN_A').pulled = true; A3t.action('T_DRAIN_A'); DeepWorks.leverBy('T_DRAIN_B').pulled = true; A3t.action('T_DRAIN_B');
-    for (let i = 0; i < 420 && A3t.drain < 1; i++) T.step(DT, 1);
-    check('act3: both drain valves empty the toybox and open the way', A3t.drain === 1 && Level.doorById('D12').target === 1, A3t.drain.toFixed(2));
-    goA3(12);
-    const a3tr = A3t.trains[0]; a3tr.wait = 0; T.setPlayerPose(0, 0, a3tr.z, 0, 0); for (let i = 0; i < 300 && T.getState() === 'GAMEPLAY_ACTIVE'; i++) T.step(DT, 1);
-    check('act3: a Conductor engine runs you down on the tracks', T.getState() !== 'GAMEPLAY_ACTIVE', T.getState());
-    goA3(12); A3t.action('G_GATE');
-    check('act3: powering the platform gate opens the Executive Suite', Level.doorById('D13').target === 1 && Game.stage === 13, '');
-    goA3(13);
-    const a3su = A3t.suits[0]; a3su.ph = -Math.PI / 2 + 0.0001; T.setPlayerPose(a3su.pos[0], 0, a3su.pos[2] - 3, 0, 0);
-    for (let i = 0; i < 60 && T.getState() === 'GAMEPLAY_ACTIVE'; i++) { a3su.ph = 0; a3su.yaw = 0; T.step(DT, 1); }
-    check('act3: crossing a Suit\'s laser grid gets you shot', T.getState() !== 'GAMEPLAY_ACTIVE', T.getState());
-    goA3(13);
-    check('act3: the way to the salvage yards needs the executive key', Level.doorById('D14').key === 'EXEC', '');
-    { const ek = Gear.pickups.find(p => p.key === 'EXEC'); ek.taken = false;
-      check('act3: Harlan\'s desk drawer (the key) is locked by its own circuit', Gear.locked(ek), '');
-      Level.receptacles.find(r => r.action === 'E_DESK').powered = true; Game.action('E_DESK');
-      check('act3: powering the desk lock frees the executive key', !Gear.locked(ek), ''); }
-    check('act3: the far drain valve is boxed in behind a cracked panel', Level.namedPanels.valveB && !Level.namedPanels.valveB.broken, '');
-    { A3t.action('G_SIGNAL'); const tr = A3t.trains[0]; tr.speed = 0; tr.wait = 0; A3t.updateGhost(DT); A3t.updateGhost(DT);
-      check('act3: the signal lever holds the Conductors at red', tr.speed === 0 && A3t.signalT > 20, A3t.signalT.toFixed(1)); A3t.signalT = 0; }
-    goA3(14);
-    Gear.owned[handIdx('MAGNET')] = 1; Gear.cur = handIdx('MAGNET');
-    const a3pl = A3t.magnets[0]; T.setPlayerPose(a3pl.pos[0], 0, -534, 0, 0); T.step(DT, 1);
-    A3t.handImpact({ side: 1, latchRef: a3pl, pos: a3pl.pos, state: 0 }, 'magnet');
-    check('act3: the gantry magnets are dead until powered', !Player.zip, '');
-    Level.receptacles.find(r => r.action === 'S_MAGCAGE').powered = true;
-    A3t.handImpact({ side: 1, latchRef: a3pl, pos: a3pl.pos, state: 0 }, 'magnet');
-    for (let i = 0; i < 120 && Player.zip; i++) T.step(DT, 1);
-    check('act3: the MAGNET hand zips you across the chasm', Player.body.pos[2] < -547 && T.getState() === 'GAMEPLAY_ACTIVE', Player.body.pos[2].toFixed(1));
-    A3t.flareAt(V3.create(0, 1, -548));
-    check('act3: a FLARE sends the scraplings fleeing', A3t.scraps.filter(s => !s.dead && V3.dist(s.pos, V3.create(0, 0, -548)) < 9).every(s => s.state === 'FLEE'), '');
+    check('act3: the Heart lies straight through the vault\'s far door', Streaming.current === 17 && Game.stage === 10, 'sector ' + Streaming.current);
+    check('act3: the ANCHOR hand waits on a crate just inside the Heart', Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('ANCHOR') && p.sector === 17), '');
+    Game.invulnerable = true;
     { GrabPack.reset(); Gear.cur = handIdx('FLARE'); Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
       check('flare: the FLARE hand fires a burning pellet and stays on your wrist', Gear.pellets.length === 1 && GrabPack.hands[1].state === HAND.DOCKED, Gear.pellets.length + ' ' + GrabPack.hands[1].state);
       for (let i = 0; i < 120 && Gear.pellets.length; i++) T.step(DT, 1);
@@ -944,10 +871,8 @@ async function runAll() {
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 hides the button', document.getElementById('adminBtn').style.display === 'none', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 brings it back', document.getElementById('adminBtn').style.display === 'block', '');
       Game.invulnerable = true; }
-    DeepWorks.leverBy('S_CRANE').pulled = true; A3t.action('S_CRANE');
-    check('act3: the crane clears the barricade into the Heart', Level.doorById('D15').target === 1 && Game.stage === 15, '');
-    goA3(15);
-    T.setPlayerPose(0, 0, -572, 0, 0);
+    goA3(10);
+    T.setPlayerPose(0, 0, -336, 0, 0);
     for (let i = 0; i < 400 && A3t.heart.mode !== 'FIGHT'; i++) T.step(DT, 1);
     check('showdown: the Epxirtype drops into the Heart', A3t.heart.mode === 'FIGHT' && Monster.active, A3t.heart.mode);
     Game.invulnerable = true; A3t.action('H_CLAMP'); A3t.action('H_CLAMP'); A3t.action('H_CLAMP');
@@ -957,9 +882,9 @@ async function runAll() {
     A3t.takedownHit(0); A3t.takedownHit(1); T.step(DT, 2);
     check('takedown: both hands into its core finish it', A3t.heart.mode === 'DYING' || A3t.heart.mode === 'DONE', A3t.heart.mode);
     for (let i = 0; i < 300 && A3t.heart.mode !== 'DONE'; i++) T.step(DT, 1);
-    check('self-destruct: the reactor goes critical and the lift door opens', !!A3t.escape && Game.stage === 16 && Level.doorById('D16').target === 1, '');
-    T.setPlayerPose(0, 0, -619, 0, 0); T.step(DT, 3);
-    check('escape: you reach the freight lift', !!A3t.ending && Game.stage === 17, '');
+    check('self-destruct: the reactor goes critical and the lift door opens', !!A3t.escape && Game.stage === 11 && Level.doorById('D11').target === 1, '');
+    T.setPlayerPose(0, 0, -383, 0, 0); T.step(DT, 3);
+    check('escape: you reach the freight lift', !!A3t.ending && Game.stage === 12, '');
     T.step(DT, 30);
     check('ending: Posie names Oliver (the prototype) and you (Rich Loveitz) at the lift', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => /Supervisor Oliver/.test(q.text)) && Dialogue.queue.some(q => /Loveitz/.test(q.text)), A3t.ending.phase);
     for (let i = 0; i < 4000 && A3t.ending.phase === 'betray'; i++) T.step(DT, 1);
@@ -1245,7 +1170,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - STITCHER, MAGNET and LANTERN are found, the ANCHOR is in the Salvage Yards', Gear.cur === 0 && Gear.ownedCount() === 5 && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - STITCHER, MAGNET and LANTERN are found, the ANCHOR is in the Heart', Gear.cur === 0 && Gear.ownedCount() === 5 && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
       check('gear: there is no gas mask pickup (you carry it from the start)', !Gear.pickups.some(p => p.kind === 'mask'), '');
       tap('KeyG'); T.step(DT, 10);
       check('gear: while the mask comes down only its 3D inside shows (no lens overlay yet)', Gear.maskOn && Gear.maskT < 0.93 && document.getElementById('maskOverlay').style.display === 'none', Gear.maskT.toFixed(2));

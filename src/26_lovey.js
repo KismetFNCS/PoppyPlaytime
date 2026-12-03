@@ -37,7 +37,7 @@ const Lovey = {
   found: false, shake: 0,
   reset() {
     if (Game.stage >= 7) this.found = true;
-    this.active = this.found && Game.stage >= 6 && Game.stage <= 16;
+    this.active = this.found && Game.stage >= 6 && Game.stage <= 11;
     this.mode = 'FOLLOW'; this.target = null; this.cool = 4; this.hurtT = 0; this.stabCool = 0; this.swingT = 0; this.patT = 0; this.stillT = 0; this.lineCool = 0;
     if (!this.active) return;
     const b = Player.body.pos;

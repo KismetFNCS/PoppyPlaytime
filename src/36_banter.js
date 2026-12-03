@@ -100,33 +100,9 @@ const BANTER = {
     enter: [['PIP', 'The Core Vault. This is where it lives. This is where it ends.'], ['THIMBLE', 'I\'m right behind you, Bud. Well. Slightly behind. Behind enough.']],
     idle: [[['THIMBLE', 'Lure it onto the tracks and throw the switch! I\'ll do the throwing - you do the luring!']], [['PIP', 'The cores are overloading. Pull them out and the whole vault goes quiet.']]]
   },
-  12: {
-    enter: [['MARIGOLD', 'The Celestial Wing. The chapel. They held the children\'s choir here every Sunday.'], ['THIMBLE', 'And now the choir sings on its own. I hate it. I hate it so much.']],
-    idle: [
-      [['PIP', 'The searchlight is on a track. Watch its rhythm and step between the beams.']],
-      [['MARIGOLD', 'I used to sit on the organ and watch them sing. The little ones always sang off key. It was perfect.']],
-      [['USHER', '(from the pulpit speaker) Sing up, Mr. Loveitz. The angel likes a hymn.']]
-    ]
-  },
-  13: {
-    enter: [['THIMBLE', 'The Sunken Toybox. They flooded it after the accident. Never drained it.'], ['PIP', 'I am waterproof. Morsel is not. Rich is... partly.']],
-    idle: [[['MARIGOLD', 'Don\'t rush the Puffers. They burst when they\'re startled. Like me, a little.']], [['THIMBLE', 'There are toys down there still waving at us. Under the water. Don\'t wave back.']]]
-  },
-  14: {
-    enter: [['PIP', 'The Ghost Line. The trains run with nobody driving.'], ['THIMBLE', 'Except the conductors. The faceless ones. In the noses of the engines.']],
-    idle: [[['THIMBLE', 'Walk, don\'t run. The engines can hear running. Don\'t ask me how.']], [['USHER', '(over the platform speakers) Mind the gap. Mind it very carefully.']]]
-  },
-  15: {
-    enter: [['MARIGOLD', 'The Executive Suite. His office is at the end.'], ['THIMBLE', 'Harlan\'s office. Ooh, I\'d love to put a whoopee cushion on his chair.']],
-    idle: [[['PIP', 'The Suits sweep the aisles with their lasers. Crouch under the beams.']], [['USHER', '(from every screen) You are walking on my carpet, Mr. Loveitz. Do wipe your feet.']]]
-  },
-  16: {
-    enter: [['THIMBLE', 'The Salvage Yards. Where they threw away the ones they couldn\'t fix.'], ['PIP', 'There is a hand out here somewhere. A heavy one. I can feel it on my magnet.']],
-    idle: [[['MARIGOLD', 'Some of the scrap still moves. Leave it alone and it leaves you alone. Mostly.']], [['THIMBLE', 'If I end up out here one day, promise you\'ll come and dig me out, Rich?']]]
-  },
   17: {
     enter: [['MARIGOLD', 'The Heart. The reactor. It ends here, one way or another.'], ['THIMBLE', 'Whatever happens... it was really nice being your friend, Bud.']],
-    idle: [[['PIP', 'The clamps. Three of them. Pull them and it all comes down.']]]
+    idle: [[['PIP', 'The clamps. Three of them. Pull them and it all comes down.']], [['PIP', 'There is a heavy hand on the crate by the door. The ANCHOR. It pins him to the floor.']]]
   }
 };
 const Banter = {

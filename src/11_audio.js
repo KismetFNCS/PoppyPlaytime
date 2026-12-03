@@ -134,7 +134,7 @@ const Audio = {
   updateChase(on) {
     if (!this.ctx) return;
     const ctx = this.ctx, S = this.score, k = 1 / 60;
-    const boss = Boss.active || (DeepWorks.vault && DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE'), puzzle = !on && state === STATE.INTERACTIVE_PUZZLE, end = Game.stage >= 17 && !boss;
+    const boss = Boss.active || (DeepWorks.vault && DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE'), puzzle = !on && state === STATE.INTERACTIVE_PUZZLE, end = Game.stage >= 12 && !boss;
     const calm = !on && !boss && !puzzle && !end && Game.isGameplay();
     this.chaseOn = damp(this.chaseOn, on && !boss ? 1 : 0, on ? 6 : 1.5, k);
     S.calm = damp(S.calm, calm ? 1 : 0, 0.7, k); S.puzzle = damp(S.puzzle, puzzle ? 1 : 0, 1.2, k);
@@ -189,11 +189,6 @@ const Audio = {
   //   yard       "Freight at Dusk"      slow harmonica-like reed + rail clacks    (station yard)
   //   works      "Below the Belts"      low pulsing machinery minor ostinato      (fabrication line, catacombs, hub)
   //   vault      "Core Hymn"            sustained choir-like fifths, a heartbeat  (core vault)
-  //   chapel     "Organ of the Choir"   a cracked pipe organ in D minor            (Celestial Wing)
-  //   toybox     "Sunken Lullaby"       a waterlogged music box, drips            (Sunken Toybox)
-  //   ghost      "Last Train"           brushed train rhythm, a lonely whistle    (Ghost Line)
-  //   suite      "After Hours"          a crooked lounge: walking bass, soft keys (Executive Suite)
-  //   salvage    "Scrap Waltz"          a limping 3/4 of metal hits and a bowed saw (Salvage Yards)
   //   heart      "The Heart Beats"      a huge slow pulse with rising strings     (the Heart)
   //   gallery    "Tick-Tock Gallery"    a dry watch tick, a falling music-box line, a cello drone (Pressure Gallery)
   //   foundry    "Spool and Anvil"      heavy slow anvil pulse, brass swells, muted plucks   (Spool Foundry)
@@ -205,8 +200,7 @@ const Audio = {
     if (typeof CableCar !== 'undefined' && CableCar.cars.some(c => c.moving && CableCar.inside(c))) return 'ride';
     if (s === 2) return 'gallery'; if (s === 3) return 'foundry'; if (s === 8) return 'catacombs'; if (s === 9) return 'hub';
     if (s <= 3) return 'factory'; if (s === 6) return 'yard'; if (s === 10) return 'vault';
-    if (s >= 7 && s <= 9) return 'works'; if (s === 12) return 'chapel'; if (s === 13) return 'toybox';
-    if (s === 14) return 'ghost'; if (s === 15) return 'suite'; if (s === 16) return 'salvage'; if (s >= 17) return 'heart';
+    if (s >= 7 && s <= 9) return 'works'; if (s >= 17) return 'heart';
     return 'factory';
   },
   themeStep(t, i, bar, v) {
@@ -268,41 +262,6 @@ const Audio = {
         if (i === 0 || i === 3) this.kick(t, (i ? 0.18 : 0.3) * v);
         return;
       }
-      case 'chapel': {
-        // a cracked pipe organ: stacked sine/square partials, slow chords, a hymn line on top
-        const CH = [[146.8, 174.6, 220], [116.5, 146.8, 174.6], [130.8, 164.8, 196], [110, 138.6, 164.8]], c = CH[bar % 4];
-        if (i === 0) for (const f of c) { this.note(t, 'square', f, 3.6, 0.014 * v, 1100, 0.25, warp, true); this.note(t, 'sine', f * 2, 3.6, 0.02 * v, 3000, 0.25, warp, true); this.note(t, 'sine', f * 0.5, 3.6, 0.03 * v, 600, 0.3, 0, true); }
-        if (i % 4 === 0 && bar % 2) { const H = [587.3, 523.3, 440, 466.2]; this.note(t, 'sine', H[i >> 2], 0.8, 0.025 * v, 4000, 0.06, warp, true); }
-        return;
-      }
-      case 'toybox': {
-        const MB = [1046.5, 1318.5, 1568, 1318.5, 1174.7, 987.8, 1046.5, 784];
-        if (i % 2 === 0) { const f = MB[((bar * 8) + (i >> 1)) % 8]; this.note(t, 'sine', f, 1.0, 0.026 * v, 6000, 0.002, warp * 3 - 30, true); this.note(t, 'sine', f * 2.76, 0.25, 0.005 * v, 8000, 0.002, warp * 3, true); }
-        if (i === 0 && bar % 2 === 0) this.note(t, 'sine', 130.8, 4, 0.04 * v, 400, 1.5, warp, true);
-        if (gameRng() < 0.08) this.note(t, 'sine', 1800 + gameRng() * 900, 0.08, 0.02 * v, 9000, 0.001, 0, true);   // drips
-        return;
-      }
-      case 'ghost': {
-        if (i % 4 === 0) this.noise(t, 0.06, 0.07 * v, 5000, 'highpass', this.buses.music);
-        if (i % 4 === 2) this.noise(t, 0.12, 0.05 * v, 3000, 'bandpass', this.buses.music);
-        if (i === 0) this.note(t, 'triangle', [73.4, 65.4, 82.4, 61.7][bar % 4], 1.6, 0.06 * v, 500, 0.01, 0, false);
-        if (i === 6 && bar % 4 === 3) { this.note(t, 'sine', 659.3, 1.4, 0.03 * v, 3000, 0.2, warp, true); this.note(t, 'sine', 830.6, 1.4, 0.025 * v, 3000, 0.2, warp, true); }
-        return;
-      }
-      case 'suite': {
-        const WB = [98, 110, 116.5, 123.5, 130.8, 123.5, 116.5, 110];
-        if (i % 2 === 0) this.note(t, 'triangle', WB[((bar * 8) + (i >> 1)) % 8], 0.3, 0.05 * v, 900, 0.004, 0, false);
-        if (i % 4 === 2) this.noise(t, 0.09, 0.025 * v, 6000, 'highpass', this.buses.music);
-        if (i === 4 || i === 12) for (const f of [293.7, 349.2, 440, 523.3]) this.note(t, 'sine', f, 0.6, 0.012 * v, 2500, 0.01, warp - 20, true);
-        return;
-      }
-      case 'salvage': {
-        const beat = i % 12;   // a limping 3/4 against the 16-step grid
-        if (beat === 0) this.metalHit(t, 0.22 * v, 0.45);
-        if (beat === 4 || beat === 8) this.metalHit(t, 0.1 * v, 0.9);
-        if (i === 0 && bar % 2 === 0) { const o = this.note(t, 'sine', 440 * [1, 0.94, 1.12, 0.84][(bar >> 1) % 4], 3.5, 0.03 * v, 3000, 0.8, 0, true); o.detune.setValueAtTime(-60, t); o.detune.linearRampToValueAtTime(60, t + 3); }
-        return;
-      }
       case 'heart': {
         if (i === 0 || i === 3) this.kick(t, (i ? 0.35 : 0.55) * v);
         if (i === 0 && bar % 2 === 0) { const r = 110 * Math.pow(2, ((bar >> 1) % 6) / 12); for (const m of [1, 1.19, 1.5]) this.note(t, 'sawtooth', r * m, 3.6, 0.02 * v, 1600, 1.4, warp, true); }
@@ -313,7 +272,7 @@ const Audio = {
   // walking: soft plucked bass on the beat while you move (louder when you sprint), in the area's key
   walkAmt: 0,
   walkStep(t, i, bar, v) {
-    const ROOT = { factory: 110, yard: 98, works: 110, vault: 73.4, chapel: 146.8, toybox: 130.8, ghost: 73.4, suite: 98, salvage: 110, heart: 110, gallery: 110, foundry: 82.4, catacombs: 98, hub: 98, ride: 130.8 }[this.areaTheme()] || 110;
+    const ROOT = { factory: 110, yard: 98, works: 110, vault: 73.4, heart: 110, gallery: 110, foundry: 82.4, catacombs: 98, hub: 98, ride: 130.8 }[this.areaTheme()] || 110;
     if (i % 4 === 0) this.note(t, 'triangle', ROOT * [1, 1.5, 1.19, 1.5][(i >> 2) % 4], 0.35, 0.05 * v, 800, 0.004, 0, false);
     if (i % 8 === 6) this.note(t, 'sine', ROOT * 4 * [1, 1.19][bar % 2], 0.25, 0.012 * v, 3000, 0.004, 0, true);
   },
@@ -1041,18 +1000,6 @@ const SFX = {
     const out = Audio.dest(pos, 'sfx', 3, 0.8);
     for (let k = 0; k < 6; k++) Audio.ring(t + k * 0.025 + Math.random() * 0.02, [Audio.vary(2400 + k * 500), Audio.vary(5100 + k * 300)], 0.25, 0.08, out);
     Audio.noise(t, 0.25, 0.3, 4000, 'highpass', out);
-  },
-  // the Choir singing: a thin chorus of children's voices on one long minor chord, slightly out of tune with
-  // itself, a slow wobble on each voice, and one note that bends down at the end
-  choirHymn(t, pos) {
-    const out = Audio.dest(pos, 'sfx', 14, 0.55);
-    const ch = [[523.3, 0.032], [622.3, 0.026], [784.0, 0.024], [1046.5, 0.012], [392.0, 0.02]];
-    ch.forEach(([f, v], i) => {
-      const d = 1.0 + (i % 2 ? 0.004 : -0.003) * (i + 1);
-      const o = Audio.tone(t + i * 0.05, i === 2 ? 'triangle' : 'sine', f * d, i === 4 ? f * 0.94 : f * d * 0.997, 3.6, v, out, 0.9);
-      const lfo = Audio.ctx.createOscillator(), g = Audio.ctx.createGain(); lfo.frequency.value = 4.6 + i * 0.37; g.gain.value = f * 0.009; lfo.connect(g); g.connect(o.frequency); lfo.start(t); lfo.stop(t + 3.8);
-    });
-    Audio.noise(t, 3.2, 0.012, 2400, 'bandpass', out, 2);
   },
   // the seraph: a rising, choir-like hum before it unveils, and a piercing shriek when it swoops
   seraphHum(t, pos) {
