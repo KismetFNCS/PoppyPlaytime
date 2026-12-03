@@ -1321,10 +1321,22 @@ async function runAll() {
       check('gear: THUMPER hit stuns for longer (3.2 s) and knocks it back', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 2.2, Monster.stunTimer.toFixed(2));
       Monster.reset(); GrabPack.reset(); T.step(DT, 30);
       // the Act II hands
-      Gear.cur = handIdx('THUMPER'); Gear.pressureShot = 1; Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
-      const hubPanel = Level.breakables.find(b => b.sector === 9);
-      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-11.5, 1.4, -259.6); Gear.pressureHeld = true; Gear.pressure = 1; T.step(DT, 1); T.step(DT, 20);
+      Gear.cur = handIdx('THUMPER'); Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
+      const hubPanel = Level.breakables.find(b => b.sector === 9), ph = GrabPack.hands[1];
+      // holding fire with the hand still on your arm (aimed at a plain wall) builds nothing and shows no meter
+      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-9.5, 1.4, -263); T.simulateMouse(1, true); T.step(DT, 40);
+      check('hands: PRESSURE - holding fire off a green mark builds no pressure and shows no meter', !Gear.pressureHeld && Gear.pressure === 0 && !document.getElementById('pressArc').classList.contains('on'), Gear.pressure.toFixed(2));
+      T.simulateMouse(1, false); GrabPack.reset(); T.step(DT, 30);
+      // fire it onto the panel's green mark and keep holding: the palm clamps on, and only then does it build
+      T.aimAt(-11.5, 1.4, -259.6); T.step(DT, 1);
+      check('hands: PRESSURE - the reticle locks green on the cracked panel', Game.aimHot, '');
+      T.simulateMouse(1, true); T.step(DT, 12);
+      check('hands: PRESSURE - the hand clamps flat onto the green mark, then holding builds pressure (meter up)', ph.state === HAND.LATCHED && ph.latchKind === 'press' && Gear.pressureHeld && document.getElementById('pressArc').classList.contains('on'), ph.state + '/' + ph.latchKind);
+      T.step(DT, 110);
+      check('hands: PRESSURE - held on, the needle climbs into the red', Gear.pressure > 0.85, Gear.pressure.toFixed(2));
+      T.simulateMouse(1, false); T.step(DT, 20);
       check('hands: a full PRESSURE hit shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
+      check('hands: PRESSURE - letting go blasts and the hand comes home; the meter is gone', ph.state !== HAND.LATCHED && !Gear.pressureHeld && !document.getElementById('pressArc').classList.contains('on'), ph.state);
       GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
       T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
       check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));

@@ -114,14 +114,15 @@ const Level = {
     p.x = p.fx = p.tx = x; p.z = p.fz = p.tz = z; p.t = 1; p.moved = Math.hypot(x - p.home[0], z - p.home[1]) > 0.5;
     V3.set(p.collider.min, x - p.hx, 0, z - p.hz); V3.set(p.collider.max, x + p.hx, p.hgt, z + p.hz);
   },
-  pushCrate(p, dir, charge) {
+  // (cap: the furthest it may go - a crate yanked toward you stops short of your feet)
+  pushCrate(p, dir, charge, cap) {
     if (p.t < 1) return;
     if (charge < 0.45) { sfx('thump', V3.set(_lv.p, p.x, 0.6, p.z)); GrabPack.showHint('TOO HEAVY - build up pressure, then let go'); return; }
     // slide along the main axis of the hit; stop short of whatever is in the way (checked along both edges)
     const ax = Math.abs(dir[0]) > Math.abs(dir[2]), sg = (ax ? dir[0] : dir[2]) > 0 ? 1 : -1;
     const want = 1.2 + charge * 2.2, half = ax ? p.hx : p.hz, side = ax ? p.hz : p.hx;
     V3.set(_lv.d, ax ? sg : 0, 0, ax ? 0 : sg);
-    let free = want;
+    let free = cap === undefined ? want : Math.min(want, cap);
     p.collider.enabled = false;
     for (const o of [-0.85, 0, 0.85]) for (const y of [0.25, p.hgt - 0.15]) {
       V3.set(_lv.p, p.x + (ax ? sg * half : o * side), y, p.z + (ax ? o * side : sg * half));

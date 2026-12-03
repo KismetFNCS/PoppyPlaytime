@@ -311,11 +311,16 @@
   /* cursor lock: a little hand inside the reticle when it is on something you can grab */
   #hudCross .lockHand { position: absolute; left: 50%; top: 50%; width: 20px; height: 20px; transform: translate(-50%, -50%); fill: rgb(255,255,255); opacity: 0; transition: opacity 120ms; filter: drop-shadow(0 0 1px rgba(0,60,10,0.8)); }
   #hudCross.hot .lockHand { opacity: 1; }
-  /* the PRESSURE hand's build-up: an arc over the top of the reticle, only while you hold fire - it starts
-     clear and fills green, then yellow, then red as the pressure climbs */
-  #pressArc { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; transform: translate(-50%, -50%); border-radius: 50%; opacity: 0; pointer-events: none; transition: opacity 0.15s;
-    -webkit-mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); mask: radial-gradient(circle, transparent 19px, #000 20px, #000 24px, transparent 25px); }
+  /* the PRESSURE hand's build-up: a crisp arc over the top of the reticle. It is only there once the hand is
+     clamped onto a green-marked target AND you are holding fire: it starts clear and fills green, then yellow,
+     then a little red (where the hand steams and the arc throbs) */
+  #pressArc { position: absolute; left: 50%; top: 50%; width: 58px; height: 58px; transform: translate(-50%, -50%); opacity: 0; pointer-events: none; overflow: visible; transition: opacity 0.15s; }
   #pressArc.on { opacity: 1; }
+  #pressArc path { fill: none; stroke-linecap: butt; stroke-width: 4.5; }
+  #pressArc .trk { stroke: rgba(0,0,0,0.3); stroke-width: 6.5; }
+  #pressArc .pg { stroke: rgb(70,225,95); } #pressArc .py { stroke: rgb(245,212,45); } #pressArc .pr { stroke: rgb(235,55,40); }
+  #pressArc.red { animation: pressThrob 0.22s ease-in-out infinite alternate; }
+  @keyframes pressThrob { from { filter: drop-shadow(0 0 1px rgba(235,55,40,0.6)); } to { filter: drop-shadow(0 0 5px rgba(255,80,50,0.95)); } }
   #settingsRows .sbtn { font: inherit; font-size: 0.85em; letter-spacing: 0.08em; padding: 0.4em 1em; background: rgba(40,30,40,0.8); color: var(--hudText); border: 1px solid var(--btnBorder); cursor: pointer; }
   #settingsRows .sbtn:hover { border-color: var(--accent); }
   #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
@@ -459,7 +464,7 @@
   <div id="hud" class="screen">
     <div id="hudFps">FPS 60</div>
     <div class="objective" id="hudObjective"><b>OBJECTIVE</b><span id="hudObjText"></span></div>
-    <div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><div class="pressArc" id="pressArc"></div></div>
+    <div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><svg class="pressArc" id="pressArc" viewBox="0 0 58 58" aria-hidden="true"><path class="trk" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="pg" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="py" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="pr" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/></svg></div>
     <div class="prompt" id="hudPrompt"></div>
     <div id="hudVhs"><svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="60" height="34" rx="3"/><rect x="12" y="10" width="40" height="15" rx="2"/><g class="reel"><circle cx="21" cy="17.5" r="5"/><path d="M21 12.5v10M16 17.5h10"/></g><g class="reel"><circle cx="43" cy="17.5" r="5"/><path d="M43 12.5v10M38 17.5h10"/></g><path d="M20 37l4-7h16l4 7"/></svg><span id="hudVhsText">SAVING</span></div>
     <div class="boss" id="hudBoss"><b>THE EPXIRTYPE</b><div class="segs" id="hudBossSegs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
