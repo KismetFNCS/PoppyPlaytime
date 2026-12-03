@@ -160,13 +160,13 @@ const Game = {
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
     // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
-    const byStage = { MAGNET: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 15 };
-    const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17], rank = x => order.indexOf(x);
+    const byStage = { MAGNET: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 11 };
+    const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
     Gear.hasMask = true;
     // keys and fuses you would have picked up by then (in story order: yard 5, then 0-4, then 6 on)
-    const keys = { FUSE_Y: 0, FUSE_G: 3, OFFICE: 6, FUSE_F: 7, EXEC: 14 };
+    const keys = { FUSE_Y: 0, FUSE_G: 3, OFFICE: 6, FUSE_F: 7 };
     for (const p of Gear.pickups) if (p.kind === 'key' && keys[p.key] !== undefined && rank(st) >= rank(keys[p.key])) p.taken = true;
     this.stage = st;
     // jumping past the Intake: you know who you are by then

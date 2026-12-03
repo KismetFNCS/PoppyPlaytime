@@ -472,15 +472,14 @@ const Cast = {
   },
 
   // ---------- Harlan's screens through the rest of the factory ----------
-  // a hanging CRT at the far end of each floor below where he talks to you (over the altar in the Celestial
-  // Wing); whenever he starts a new line your view swings round to the nearest one, so you look him in the face
+  // a hanging CRT at the far end of each floor below where he talks to you; whenever he starts a new line
+  // your view swings round to the nearest one, so you look him in the face
   harlanScreens: [], hsBuilt: false, lookT: 0, lookScreen: null, lastUsherLine: null,
   buildHarlanScreens() {
     this.hsBuilt = true; this.harlanScreens.length = 0;
-    for (const S of [7, 8, 9, 12, 13, 14, 15, 16]) {
+    for (const S of [7, 8, 9]) {
       const sec = Level.sectors[S]; if (!sec) continue;
       let x = (sec.min[0] + sec.max[0]) / 2, z = sec.min[2] + 1.5, y = Math.min(Level.ceilingAt(x, z) - 1.5, 5.4), sc = 0.9;
-      if (S === 12) { x = 0; z = -376.2; y = 7.0; sc = 1.35; }
       if (!(y > 2.8)) y = 2.8;
       this.harlanScreens.push({ sector: S, x, y, z, sc });
     }

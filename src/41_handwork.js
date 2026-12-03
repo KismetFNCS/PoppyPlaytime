@@ -21,18 +21,14 @@ const HW_SPOTS = [
   { id: 'mFoundry', kind: 'ledge', sector: 3, x: 6, side: 1, z: -84, y: 3.6, c: 14, label: 'CLOCKWORK BIRD' },
   { id: 'mFab', kind: 'ledge', sector: 7, x: -14, side: -1, z: -188, y: 4.2, c: 15, label: 'TIN SOLDIER' },
   { id: 'mCore', kind: 'ledge', sector: 10, x: 16, side: 1, z: -318, y: 4.6, c: 16, label: 'TOY COMPASS' },
-  { id: 'mWing', kind: 'ledge', sector: 12, x: -16, side: -1, z: -364, y: 4.4, c: 17, label: 'LITTLE BRASS BELL' },
   // LANTERN: a photo-eye beside a cache
   { id: 'lFoundry', kind: 'eye', sector: 3, x: -6, side: -1, z: -53, c: 18, label: 'KALEIDOSCOPE' },
   { id: 'lCata', kind: 'eye', sector: 8, x: 14, side: 1, z: -243, c: 19, label: 'GLASS EYE MARBLE' },
   { id: 'lHub', kind: 'eye', sector: 9, x: -14, side: -1, z: -267, c: 20, label: 'PAPER PINWHEEL' },
-  { id: 'lGhost', kind: 'eye', sector: 14, x: 16, side: 1, z: -443, c: 21, label: 'WOODEN WHISTLE' },
   // STITCHER: a severed cable feeding a cache
   { id: 'sLoom', kind: 'seam', sector: 5, x: 12, side: 1, z: -128.2, c: 22, label: 'HARMONICA' },
   { id: 'sFab', kind: 'seam', sector: 7, x: 14, side: 1, z: -190, c: 23, label: 'JACK-IN-THE-BOX CRANK' },
-  { id: 'sHub', kind: 'seam', sector: 9, x: 14, side: 1, z: -275, c: 24, label: 'RAG DOLL BUTTON' },
-  { id: 'sWing', kind: 'seam', sector: 12, x: -16, side: -1, z: -345, c: 25, label: 'CHALK STICK' },
-  { id: 'sSalvage', kind: 'seam', sector: 16, x: 16, side: 1, z: -556, c: 26, label: 'SPINNING BOBBIN' }
+  { id: 'sHub', kind: 'seam', sector: 9, x: 14, side: 1, z: -275, c: 24, label: 'RAG DOLL BUTTON' }
 ];
 // the cache: a box on the wall, its shelf at CACHE_Y, CACHE_D deep, CACHE_W wide
 const CACHE_Y = 0.86, CACHE_H = 0.62, CACHE_D = 0.4, CACHE_W = 0.74;

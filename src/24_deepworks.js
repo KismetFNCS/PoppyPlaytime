@@ -947,7 +947,7 @@ const DeepWorks = {
         if (V.t > 1.0 && V.t - dt <= 1.0) sfx('overload', M.pos);
         if (V.t > 3.9 && V.t - dt <= 3.9) { sfx('bossDown', M.pos); const P = Renderer.post; P.flash = 1; P.flashTint[0] = 1; P.flashTint[1] = 1; P.flashTint[2] = 1; Player.addTrauma(0.8); }
         if (V.t > 4.4) {
-          // sealed... until Harlan Smithers opens the cradle: the betrayal, and the chase into the upper wings
+          // sealed... until Harlan Smithers opens the cradle: the betrayal, and the chase into the Heart
           V.mode = 'DONE';
           Game.stage = 10; UI.setObjective(OBJECTIVES[10]);
           Game.invulnerable = true; Game.chaseActive = false;

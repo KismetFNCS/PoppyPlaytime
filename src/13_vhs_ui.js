@@ -66,7 +66,7 @@ TAPES.push({
     'Keep watching my tapes. I like an audience.'
   ]
 });
-// the Epxirtype's old workshop in the chapel loft
+// the Epxirtype's old workshop reel (on the workbench just inside the Heart)
 TAPES.push({
   title: 'WORKSHOP REEL 6-06', label: 'R&D - DO NOT CIRCULATE', presenter: 'portrait', people: ['varga', 'monster', 'harlan', 'varga'], pitch: 190,
   lines: [

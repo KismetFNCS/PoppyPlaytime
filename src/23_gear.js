@@ -34,10 +34,10 @@ const HAND_TYPES = [
   { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'drinks in an element for 20 s: a live node gives ELECTRIC (fire it into a charge socket), a burner gives FIRE (burns gel and wooden boards), a coolant tank gives ICE (freezes steam vents and gel); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
-  //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across (Celestial Wing)
-  //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps (Salvage Yards)
+  //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across
+  //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
-  //           and stuns lurkers (Sunken Toybox)
+  //           and stuns lurkers
   { id: 'SPRING', mat: MAT.paintMetal, tint: [0.38, 0.1, 0.78], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.82, 0.82, 0.85], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
   { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
@@ -47,7 +47,7 @@ const HAND_COUNT = HAND_TYPES.length;
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
 // the hands you still have from the chapters before: the red hand, the PRESSURE hand, the CONDUIT, the SPRING and
 // the FLARE. The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
-// floors, and they do far more than the rest: see HandWork. The ANCHOR is chained up out in the Salvage Yards
+// floors, and they do far more than the rest: see HandWork. The ANCHOR lies on a crate just inside the Heart
 const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
@@ -59,15 +59,13 @@ const PICKUP_SPOTS = [
   { kind: 'hand', type: 7, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
   { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
   { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
-  // the ANCHOR: chained to a scrap crate in the Salvage Yards, among the scraplings
-  { kind: 'hand', type: 5, sector: 16, pos: [-6.0, 1.02, -528.0] },
+  // the ANCHOR: on a scrap crate just inside the Heart, the door from the Core Vault (see Act3.buildHeart)
+  { kind: 'hand', type: 5, sector: 17, pos: [-12.5, 1.02, -333.2] },
   // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
-  // charged PRESSURE hand breaks; Posie's music box on the bench in A BETTER PLACE, where he kept her
+  // charged PRESSURE hand breaks
   { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
-  { kind: 'collect', c: 12, label: 'POSIE\'S MUSIC BOX', sector: 12, pos: [15.1, 5.24, -369.0] },
   // Act II: your GrabPack, torn off in the drop to the station yard
   { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
-  { kind: 'key', key: 'EXEC', label: 'EXECUTIVE KEY', sector: 15, pos: [0, 1.0, -512.6], lock: 'E_DESK' },
   // fuses: three gate fuse boxes stand empty until you find a fuse somewhere on that floor
   { kind: 'key', key: 'FUSE_G', label: 'FUSE', sector: 2, pos: [-6.5, 1.08, -33] },
   { kind: 'key', key: 'FUSE_Y', label: 'FUSE', sector: 6, pos: [13.4, 1.0, -141.6] },
@@ -77,7 +75,7 @@ const PICKUP_SPOTS = [
   { kind: 'note', note: 1, sector: 1, pos: [-6.6, 0.97, -16.9] },
   { kind: 'note', note: 2, sector: 7, pos: [-4.6, 0.03, -177.4] },
   { kind: 'note', note: 3, sector: 10, pos: [2.2, 0.03, -294.2] },
-  { kind: 'note', note: 4, sector: 15, pos: [1.1, 0.03, -511.2] },
+  { kind: 'note', note: 4, sector: 17, pos: [-8.85, 0.97, -330.85] },   // on the Epxirtype's workbench in the Heart
   { kind: 'note', note: 5, sector: 6, pos: [11.4, CW_ROOF, -143.6] },
   { kind: 'note', note: 6, sector: 6, pos: [13.35, 0.03, -165.3] },
   // your own personnel file, on the records-office desk
@@ -91,10 +89,7 @@ const PICKUP_SPOTS = [
   { kind: 'collect', c: 5, label: 'MUSIC BOX KEY', sector: 6, pos: [-12.6, 0.05, -143.0] },
   { kind: 'collect', c: 6, label: 'PAPER CROWN', sector: 7, pos: [12.6, 0.05, -214.5] },
   { kind: 'collect', c: 7, label: 'WIND-UP MOUSE', sector: 8, pos: [-9.6, 0.95, -220.5] },
-  { kind: 'collect', c: 8, label: 'YO-YO', sector: 9, pos: [-12.6, 0.05, -289.5] },
-  { kind: 'collect', c: 9, label: 'STAR STICKERS', sector: 12, pos: [14.5, 0.1, -332.0], lockIf: 'panel:caseB' },
-  { kind: 'collect', c: 10, label: 'BUTTON EYE', sector: 13, pos: [-14.5, 0.1, -382.0], lockIf: 'panel:caseC' },
-  { kind: 'collect', c: 11, label: 'CRAYON STUB', sector: 15, pos: [14.5, 0.05, -476.0] }
+  { kind: 'collect', c: 8, label: 'YO-YO', sector: 9, pos: [-12.6, 0.05, -289.5] }
 ];
 const COLLECT_TINT = [[0.6, 0.62, 0.68], [1.6, 1.3, 0.2], [1.2, 0.25, 0.25], [0.3, 0.6, 1.3], [0.3, 0.9, 0.4], [1.3, 1.0, 0.45], [1.5, 1.3, 0.4], [0.7, 0.7, 0.72], [1.2, 0.3, 0.9], [1.6, 1.4, 0.3], [0.2, 0.2, 0.22], [0.3, 0.5, 1.4], [1.3, 0.75, 0.85], [1.4, 1.05, 0.45], [0.8, 0.82, 0.86], [0.5, 0.8, 1.3], [1.4, 1.2, 0.9]];
 const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
@@ -110,10 +105,7 @@ const UV_SECRETS = [
   { sector: 8, pos: [13.82, 2.0, -232], yaw: Math.PI / 2, lines: ['THE GEL REMEMBERS', 'EVERY TOY IT ATE.'] },
   { sector: 9, pos: [-13.82, 2.4, -270], yaw: -Math.PI / 2, lines: ['LISTEN TO THE INTERCOM.', 'NEVER STAND IN A GAP.'] },
   { sector: 10, pos: [15.82, 2.4, -300], yaw: Math.PI / 2, lines: ['HARLAN LIES.', 'THE CRADLE IS A DOOR.'] },
-  { sector: 12, pos: [-15.82, 2.0, -340], yaw: -Math.PI / 2, lines: ['THE ANGEL IS BLIND.', 'THE CHILDREN ARE NOT.'] },
-  { sector: 13, pos: [15.82, 2.4, -390], yaw: Math.PI / 2, lines: ['DO NOT WAKE', 'THE PUFFERS.'] },
-  { sector: 15, pos: [-15.82, 2.0, -480], yaw: -Math.PI / 2, lines: ['AUGUSTUS DID NOT', 'RETIRE.'] },
-  { sector: 16, pos: [15.82, 2.4, -522], yaw: Math.PI / 2, lines: ['WHAT YOU THROW AWAY', 'LEARNS TO WALK.'] }
+  { sector: 17, pos: [15.82, 2.4, -347.5], yaw: Math.PI / 2, lines: ['WHAT YOU THROW AWAY', 'LEARNS TO WALK.'] }
 ];
 
 const Gear = {
@@ -425,7 +417,7 @@ const Gear = {
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
   locked(p) { if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6));
-    if (p.lockIf && p.lockIf.indexOf('belfry:') === 0) return !(typeof Belfry !== 'undefined' && Belfry.isOpen(p.lockIf.slice(7))); if (p.lockIf === 'drained') return !(Act3.drain >= 1); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
+    if (p.lockIf && p.lockIf.indexOf('belfry:') === 0) return !(typeof Belfry !== 'undefined' && Belfry.isOpen(p.lockIf.slice(7))); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {

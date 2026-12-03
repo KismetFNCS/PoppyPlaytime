@@ -7,7 +7,7 @@
 //   Poster palette: cream #efe3c4, faded rose #b8466a, teal #2a8f88, ink #1b1b1f.
 // =====================================================================================
 // how many Posie Gel pools (and wall runs) each floor gets
-const GEL_DENSITY = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 6: 4, 7: 5, 8: 11, 9: 5, 10: 8, 12: 5, 13: 5, 14: 5, 15: 2, 16: 7, 17: 12 };
+const GEL_DENSITY = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 6: 4, 7: 5, 8: 11, 9: 5, 10: 8, 17: 12 };
 // what the PRESS HERE cutout says, one line per press: silly, goofy, then wrong, then RUN - and once it has said
 // that, it is broken: it only stutters and loops
 // the PRESS HERE recording: a cheery toy voice for three presses, then the tape drags, and the real Seraphim Sam
@@ -96,11 +96,11 @@ const Dressing = {
       }
     }
   },
-  // PRESSURE hand targets: clear display cases over three of the hidden toys (crack them open), two heavy
+  // PRESSURE hand targets: a clear display case over one of the hidden toys (crack it open), two heavy
   // green-marked crates sat on top of two more (shove them off; the first is in the hall where you find the hand), and a closed vent cover over the Station
   // Yard's east crawl duct (burst it to get at the maintenance log inside)
   pressureProps(L) {
-    for (const [S, x, z, name] of [[2, 8.6, -25.4, 'caseA'], [12, 14.5, -332.0, 'caseB'], [13, -14.5, -382.0, 'caseC']]) {
+    for (const [S, x, z, name] of [[2, 8.6, -25.4, 'caseA']]) {
       L.namedPanels[name] = L.breakable(S, x - 0.28, 0.05, z - 0.28, x + 0.28, 0.8, z + 0.28, 'glass');
       L.geom(S, x - 0.32, 0, z - 0.32, x + 0.32, 0.05, z + 0.32, MAT.steel);
     }
@@ -124,7 +124,7 @@ const Dressing = {
     for (const p of Level.pegs) keep.push([p.x, p.z, 1.2]);
     for (const p of PICKUP_SPOTS) keep.push([p.pos[0], p.pos[2], 1.4]);
     const clear = (x, z) => keep.every(k => Math.hypot(x - k[0], z - k[1]) > k[2]);
-    const SECTORS = [1, 2, 3, 5, 6, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17];
+    const SECTORS = [1, 2, 3, 5, 6, 7, 8, 9, 10, 17];
     for (const S of SECTORS) {
       const sec = Level.sectors[S]; if (!sec) continue;
       const B = sec.core || sec, x0 = B.min[0], x1 = B.max[0], z0 = B.min[2], z1 = B.max[2], h = Math.min(sec.h, Level.ceilingAt((x0 + x1) / 2, (z0 + z1) / 2));
@@ -176,8 +176,8 @@ const Dressing = {
         L.builders[S].cylinder(cx, cz, 0, 0.95, 0.32, 12, MAT.rustIron);
         L.geom(S, cx - 0.5, 0, cz - 0.15, cx - 0.05, 0.45, cz + 0.3, MAT.wood);
       }
-      // Posie Gel everywhere, but how much depends on the floor: a trace in the clean upper floors and the
-      // Executive Suite, more the deeper you go, the drains thick with it, the Heart drowning in it. Pools on
+      // Posie Gel everywhere, but how much depends on the floor: a trace in the clean upper floors, more the
+      // deeper you go, the drains thick with it, the Heart drowning in it. Pools on
       // the floor by the walls, and runs of it oozing down the walls from the pipes.
       const dens = GEL_DENSITY[S] || 0;
       for (let k = 0; k < dens; k++) {
