@@ -48,7 +48,7 @@ const Admin = {
     const act = (a, label) => `<button data-a="${a}">${label}</button>`;
     p.innerHTML = '<h3>ADMIN PANEL</h3>' +
       '<div class="sec">CHEATS</div>' +
-      tog('god', 'God mode (nothing can hurt or catch you - enemies and bosses still fight, and you can fight back)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
+      tog('god', 'God mode (nothing can hurt or catch you; bosses and monsters stay where they are and never come for you, but you can still hit and beat them)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
       tog('speed', 'Super speed (x2.2)') + tog('slow', 'Slow motion (half speed world)') + tog('infCable', 'Infinite cable') +
       tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') + tog('hideHud', 'Hide the HUD') +
       '<div class="sec">CUTSCENES</div>' +
@@ -163,7 +163,15 @@ const Admin = {
   // called every gameplay frame
   tick(dt) {
     if (this.skipScenes && (Game.cutsceneActive() || Game.talkLock)) this.skipScene(false);
-    if (this.god) { Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0; }
+    if (this.god) {
+      Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0;
+      // and nothing comes for you: the bosses sit where they are (Monster.godHeld) and the grabbing, biting,
+      // beam-holding things let go - but none of them are stunned, so every hit still counts
+      if (typeof Act3 !== 'undefined' && Act3.built) {
+        Act3.grab = 0; Act3.leeches = 0; Act3.biteT = 0;
+        if (Act3.seraph) { Act3.seraph.see = 0; Act3.seraph.hold = 0; }
+      }
+    }
     if (this.noCool) for (const h of GrabPack.hands) h.cooldown = 0;
     // FREEZE makes every enemy passive: they stay where they are and never come for you, so you can finish
     // the level off at your own pace. God mode doesn't: everything still fights, it just can't hurt you

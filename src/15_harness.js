@@ -443,7 +443,7 @@ async function runAll() {
     await breathe();
     // ---------------- hand scanner -> D0 ----------------
     T.setPlayerPose(-2.6, 0, 2.2, 0, 0); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
-    check('aim: crosshair goes hot on a receptacle', Game.aimHot, '');
+    check('aim: crosshair stays plain on a receptacle (the green lock is only for PRESSURE targets)', !Game.aimHot, '');
     click(1); T.step(DT, 30);
     check('scanner: the blue scanner refuses your red hand', Level.doorById('D0').target !== 1 && /BLUE SCANNER/.test(GrabPack.hint), GrabPack.hint);
     GrabPack.reset(); T.step(DT, 10); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);

@@ -1058,7 +1058,10 @@ const Dialogue = {
     const key = c ? c.speaker + txt : '';
     if (key === this.shown) return;
     this.shown = key;
-    this.el.style.display = c && Settings.values.subtitles !== false ? 'block' : 'none';
+    const showDlg = !!c && Settings.values.subtitles !== false;
+    this.el.style.display = showDlg ? 'block' : 'none';
+    // a hint line under a subtitle would print on top of it: lift the hint above the subtitle box while one shows
+    if (this.el.parentNode && this.shownDlg !== showDlg) { this.shownDlg = showDlg; this.el.parentNode.classList.toggle('talking', showDlg); }
     if (!c) return;
     const sp = SPEAKERS[c.speaker];
     this.nameEl.textContent = sp.name; this.nameEl.style.color = sp.color;

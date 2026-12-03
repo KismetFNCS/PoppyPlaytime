@@ -101,6 +101,9 @@ function init() {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('pointerlockchange', () => {
     Input.locked = document.pointerLockElement === canvas;
+    // a lock that lands after you have already paused (it is granted a moment after it is asked for) would
+    // swallow every click on the pause screen: hand it straight back
+    if (Input.locked && !Game.isGameplay()) { Input.exitLock(); return; }
     if (!Input.locked && Game.isGameplay() && !Input.touchActive && autoRun) Game.uiAction('pause');
   });
   window.addEventListener('blur', () => { Input.releaseAll(); if (Game.isGameplay() && autoRun) Game.uiAction('pause'); });

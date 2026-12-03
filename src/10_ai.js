@@ -438,7 +438,16 @@ const Monster = {
     if (t >= 1) { this.pos[1] = 0; this.snapLegs(); this.setState(this.scripted ? MSTATE.LINE_OF_SIGHT_CHASE : MSTATE.STALK_LOCAL); this.btTimer = 0; }
   },
 
+  // admin GOD MODE: it stays put wherever it is - no chasing, no turning to track you - but it can still be
+  // hit, shocked, stunned and beaten (the boss fights play out around it). Scripted scenes still move it.
+  godHeld() { return typeof Admin !== 'undefined' && Admin.god && !Game.cutsceneActive() && !(typeof Ambush !== 'undefined' && Ambush.active) && !Cine.holding(); },
   locomote(dt, move) {
+    if (this.godHeld()) {
+      this.speed = damp(this.speed, 0, 8, dt); this.vel[0] = 0; this.vel[2] = 0; this.pos[1] = 0;
+      this.lean = damp(this.lean, 0.05, 4, dt); this.armReach = damp(this.armReach, 0.2, 3, dt);
+      this.animateLegs(dt, false); this.animateIdle(dt);
+      return;
+    }
     // repath on a timer or when the goal drifts
     this.repathTimer -= dt;
     if (move && (this.repathTimer <= 0 || this.pathLen === 0)) {

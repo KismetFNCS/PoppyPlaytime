@@ -81,8 +81,10 @@ const HANDLERS = {
   JUMPSCARE: { enter() { Game.beginJumpscare(); }, exit() {}, update(dt) { Game.updateJumpscare(dt); } },
   PAUSED: {
     enter() { UI.show('pause'); Input.exitLock(); Input.releaseAll(); if (Audio.ctx) Audio.updateChase(false); Inventory.pick = 0; Inventory.render(); },
-    exit() { UI.hide('pause'); Inventory.focusNote = -1; },
+    exit() { UI.hide('pause'); Inventory.focusNote = -1; Inventory.closeNote(); },
     update(dt) {
+      // Esc with a note blown up full screen just puts the note down
+      if (Inventory.openNote >= 0 && (Input.justPressed.has('Escape') || Input.padJust(1))) { sfx('uiBack'); Inventory.closeNote(); return; }
       if (Input.justPressed.has('Escape') || Input.justPressed.has('KeyP') || Input.padJust(9) || Input.padJust(1)) { Game.uiAction('resume'); return; }
       Inventory.update();
       Audio.updateDrone(Game.threat * 0.5, true);
@@ -228,7 +230,7 @@ const Game = {
   },
 
   startNewGame() {
-    this.resetGame();
+    this.resetGame(); Inventory.forget();
     DeepWorks.startOpening();   // the story opens in the station yard, facing the Usher's computer
     VHS.play(0, () => { setState(STATE.GAMEPLAY_ACTIVE); });
     setState(STATE.CINEMATIC_VHS);
@@ -281,7 +283,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -555,7 +557,9 @@ const Game = {
       const pressureHand = HAND_TYPES[Gear.cur].id === 'THUMPER' && GrabPack.hands[1].state === HAND.DOCKED && !Gear.handsLost;
       const holdR = Input.mouse[1] || !!Input.keys.KeyR || !!(Input.pad.buttons[7] || Input.pad.buttons[5]);
       if (pressureHand) {
-        if (f1) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
+        // the charge (and its meter) only starts once the reticle has gone green on something to hit; anywhere
+        // else the hand just goes out as a plain shot
+        if (f1 && this.aimHot) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
         if (Gear.pressureHeld && holdR) {
           Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
           // in the red the hand can't hold it: steam jets out of the knuckle bellows and the wrist plate, with
@@ -599,7 +603,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -739,7 +743,7 @@ const Game = {
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
   playTape(tape) {
-    tape.collected = true;
+    tape.collected = true; Inventory.keep('tapes', tape.tapeId);
     sfx('pickup');
     const T = TAPES[tape.tapeId];
     const tv = this.tv = { tp: tape, hijack: false, t: 0 };
@@ -780,7 +784,9 @@ const Game = {
     this.aimHot = false;
     if (Physics.raycast(Player.cam.eye, Renderer.camFwd, FEEL.handReach, LAYER.HAND, this.aimHit)) {
       const col = this.aimHit.collider, k = col.kind;
-      this.aimHot = k === 'source' || k === 'receptacle' || k === 'lever' || k === 'element' || !!Level.breakableFor(col) || !!Level.pushableFor(col);
+      // the green hand lock only shows on what the PRESSURE hand can shove or smash (crates, glass, vent covers,
+      // cracked panels), and only while that hand is on your arm - that is also where a charge can start
+      this.aimHot = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && (!!Level.breakableFor(col) || !!Level.pushableFor(col));
       if (this.aimHot) {
         const R = col.ref;
         if (R && R.pos) V3.copy(this.aimPoint, R.pos);
@@ -943,7 +949,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);
@@ -1710,6 +1716,23 @@ const Game = {
       put('cyl', MAT.paintMetal, 0, 0.047, -0.077, 0.027, 0.004, 0.027, [0.36, 0.16, 0.5]);
       put('torus', MAT.steel, 0, 0.051, -0.08, 0.013, 0.006, 0.013, [0.45, 0.45, 0.48]);
     }
+  },
+  // a right-arm hand lying loose in the world (a pickup, a hand in a cage): the very model you wear - the same
+  // glove sculpt, steel linkage and per-hand fittings - with r / u / f as in drawHand (u out of the back of the
+  // hand, f along the fingers)
+  drawLooseHand(type, pos, u, f, s, shadow) {
+    const HT = HAND_TYPES[type]; if (!HT) return;
+    const R = RenderQueue, gun = HT.id === 'FLARE' && Sculpt.ready('flare_gun'), gm = gun ? 'flare_gun' : 'glove_L_open';
+    if (!Sculpt.ready(gm)) return;
+    const r = V3.cross(_g.lr || (_g.lr = V3.create()), u, f); V3.normalize(r, r);
+    const it = R.push(gm, HT.mat, shadow);
+    if (!it) return;
+    basisMatrix(it.model, pos, r, u, f, s, s, s); it.tint[0] = HT.tint[0]; it.tint[1] = HT.tint[1]; it.tint[2] = HT.tint[2]; it.tint[3] = 0;
+    if (!gun && Sculpt.ready(gm + '_st')) { const st = R.push(gm + '_st', MAT.steel, shadow); if (st) { st.model.set(it.model); st.tint[0] = st.tint[1] = st.tint[2] = 1.3; st.tint[3] = 0; } }
+    if (gun) { if (Sculpt.ready('flare_pad')) { const pq = R.push('flare_pad', MAT.rubber, shadow); if (pq) { pq.model.set(it.model); pq.tint[0] = 10; pq.tint[1] = 9.4; pq.tint[2] = 8.9; } } return; }
+    const keep = _g.vs; _g.vs = VM_ONE;
+    this.handFittings(HT.id, it.model, r, u, f, s, 0, 0);
+    _g.vs = keep;
   },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel, vs) {
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.paintMetal : HT.mat;

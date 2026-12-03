@@ -247,7 +247,7 @@ const Boss = {
           break;
         }
         // later phases: telegraphed pounce
-        if (PH.leap && M.stunTimer <= 0 && !M.inVent && M.state === MSTATE.LINE_OF_SIGHT_CHASE) {
+        if (PH.leap && M.stunTimer <= 0 && !M.inVent && M.state === MSTATE.LINE_OF_SIGHT_CHASE && !M.godHeld()) {
           this.leapCd -= dt;
           const d = V3.distXZ(M.pos, Player.body.pos);
           if (this.leapCd <= 0 && d > 3.5 && d < 11 && M.seesPlayer) {

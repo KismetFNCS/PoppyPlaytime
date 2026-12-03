@@ -204,6 +204,7 @@ const GrabPack = {
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
     if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a magnet plate, a photo-eye or a severed cable (HandWork): the MAGNET, LANTERN and STITCHER at work
+    if (kind === 'pad') { JumpPads.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // the MAGNET landing near something loose (behind a crate, down a gap) pulls it out to you
     if (HandWork.magnetFetch(h, h.pos, 2.3)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }

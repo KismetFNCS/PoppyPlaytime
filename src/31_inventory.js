@@ -17,11 +17,32 @@ const NOTES = [
 const INV_TABS = ['KEYS', 'VHS TAPES', 'NOTES', 'HANDS', 'COLLECTIBLES'];
 
 const Inventory = {
-  tab: 0, pick: 0, focusNote: -1,
-  reset() { this.tab = 0; this.focusNote = -1; },
+  tab: 0, pick: 0, focusNote: -1, openNote: -1,
+  // notes you have read and tapes you have found stay in the index for good: dying, reloading a checkpoint or
+  // continuing never takes them back out (only a NEW GAME starts the record over)
+  kept: null,
+  keep(kind, id) {
+    const K = this.keptAll();
+    if (K[kind].indexOf(id) < 0) { K[kind].push(id); save('keptLore', JSON.stringify(K)); }
+  },
+  keptAll() { if (!this.kept) { const k = loadJSON('keptLore'); this.kept = { notes: (k && k.notes) || [], tapes: (k && k.tapes) || [] }; } return this.kept; },
+  forget() { this.kept = { notes: [], tapes: [] }; save('keptLore', JSON.stringify(this.kept)); },
+  hasNote(n) { return this.keptAll().notes.indexOf(n) >= 0 || Gear.pickups.some(p => p.kind === 'note' && p.note === n && p.taken); },
+  hasTape(id) { return this.keptAll().tapes.indexOf(id) >= 0 || Level.tapes.some(t => t.tapeId === id && t.collected); },
+  reset() { this.tab = 0; this.focusNote = -1; this.closeNote(); },
+  // a note blown up to fill the screen: click it (or press Esc) to put it back down
+  showNote(n) {
+    const N = NOTES[n], el = document.getElementById('noteFull'); if (!N || !el) return;
+    this.openNote = n; sfx('pickup');
+    el.querySelector('h3').textContent = N.title; el.querySelector('.stamp').textContent = N.stamp; el.querySelector('.body').textContent = N.text;
+    el.style.display = 'flex'; el.scrollTop = 0;
+    if (!el.hooked) { el.hooked = true; el.addEventListener('click', () => { sfx('uiBack'); this.closeNote(); }); }
+  },
+  closeNote() { this.openNote = -1; const el = document.getElementById('noteFull'); if (el) el.style.display = 'none'; },
   // [E] on a note: open the pause screen straight onto it
   readNote(id) {
     sfx('pickup');
+    this.keep('notes', id);
     this.tab = 2; this.focusNote = id;
     GrabPack.showHint('NOTE: ' + NOTES[id].title + '  (kept in your inventory - pause to read it again)');
     if (Game.isGameplay()) Game.uiAction('pause');
@@ -29,6 +50,12 @@ const Inventory = {
   // pause-screen input: Q / E cycle the tabs, up / down move through the buttons, Enter picks one
   update() {
     const J = Input.justPressed;
+    if (this.openNote >= 0) {
+      const el = document.getElementById('noteFull');
+      if (el) { if (J.has('PageDown') || J.has('ArrowDown') || J.has('KeyS')) el.scrollTop += el.clientHeight * 0.4; if (J.has('PageUp') || J.has('ArrowUp') || J.has('KeyW')) el.scrollTop -= el.clientHeight * 0.4; }
+      if (J.has('Enter') || J.has('Space') || Input.padJust(0)) { sfx('uiBack'); this.closeNote(); }
+      return;
+    }
     if (J.has('KeyQ') || Input.padJust(4)) { this.tab = (this.tab + INV_TABS.length - 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
     if (J.has('KeyE') || Input.padJust(5)) { this.tab = (this.tab + 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
     // Page Up / Page Down scroll a long list or note
@@ -50,7 +77,9 @@ const Inventory = {
     if (!tabs || !list) return;
     // the list scrolls with the mouse wheel (the game swallows the wheel everywhere else)
     if (!list.wheelHooked) { list.wheelHooked = true; list.addEventListener('wheel', e => { e.stopPropagation(); e.preventDefault(); list.scrollTop += e.deltaY; }, { passive: false }); }
-    tabs.innerHTML = '<span class="qe">Q</span>' + INV_TABS.map((t, i) => '<span class="' + (i === this.tab ? 'on' : '') + '">' + t + '</span>').join('') + '<span class="qe">E</span>';
+    tabs.innerHTML = '<span class="qe">Q</span>' + INV_TABS.map((t, i) => '<span data-tab="' + i + '" class="' + (i === this.tab ? 'on' : '') + '">' + t + '</span>').join('') + '<span class="qe">E</span>';
+    // the tabs can be clicked as well as switched with Q / E
+    for (const sp of tabs.querySelectorAll('span[data-tab]')) sp.addEventListener('click', () => { const i = +sp.getAttribute('data-tab'); if (i !== this.tab) { this.tab = i; this.focusNote = -1; sfx('uiHover'); this.render(); } });
     list.textContent = '';
     const item = (name, sub) => { const d = document.createElement('div'); d.className = 'it'; d.textContent = name; if (sub) { const i = document.createElement('i'); i.textContent = '  -  ' + sub; d.appendChild(i); } list.appendChild(d); };
     const T = INV_TABS[this.tab];
@@ -64,14 +93,17 @@ const Inventory = {
       // click a tape to watch it again
       // your own tapes' colour: purple or orange
       { const b = document.createElement('div'); b.className = 'it tape'; b.textContent = 'YOUR TAPES (RICH): ' + (TapeFaces.richOrange() ? 'ORANGE' : 'PURPLE') + '   [CLICK TO SWITCH]'; b.addEventListener('click', () => { TapeFaces.toggleRich(); sfx('uiClick'); this.render(); }); list.appendChild(b); }
-      for (const t of Level.tapes) if (t.collected && TAPES[t.tapeId]) { item(TAPES[t.tapeId].title, (TAPES[t.tapeId].label || '') + '   [CLICK TO WATCH]'); const el = list.lastChild; el.classList.add('tape');
+      const seen = new Set();
+      for (const t of Level.tapes) if (this.hasTape(t.tapeId) && TAPES[t.tapeId] && !seen.has(t.tapeId)) { seen.add(t.tapeId); item(TAPES[t.tapeId].title, (TAPES[t.tapeId].label || '') + '   [CLICK TO WATCH]'); const el = list.lastChild; el.classList.add('tape');
         { const sc = TapeFaces.shell(TAPES[t.tapeId]), chip = document.createElement('i'); chip.style.cssText = 'display:inline-block;width:1.6em;height:0.9em;margin-right:0.6em;vertical-align:middle;border:1px solid rgba(255,255,255,0.35);background:rgb(' + sc.map(v => Math.min(255, (v * 255) | 0)).join(',') + ')' + (TAPES[t.tapeId].owner === 'harlan' ? ';box-shadow:inset 0 0 0 3px rgb(150,150,155)' : ''); el.insertBefore(chip, el.firstChild); } el.addEventListener('click', () => { sfx('tapeInsert'); Game.watchTape(t.tapeId); }); }
       if (list.children.length <= 1) item('NO TAPES FOUND YET');
     } else if (T === 'NOTES') {
-      const got = Gear.pickups.filter(p => p.kind === 'note' && p.taken).map(p => p.note);
+      const got = []; for (let n = 0; n < NOTES.length; n++) if (this.hasNote(n)) got.push(n);
       const order = this.focusNote >= 0 ? [this.focusNote].concat(got.filter(n => n !== this.focusNote)) : got;
       for (const n of order) {
         const N = NOTES[n], d = document.createElement('div'); d.className = 'note';
+        d.title = 'Click to read full screen';
+        d.addEventListener('click', () => this.showNote(n));
         const h = document.createElement('h4'); h.textContent = N.title; d.appendChild(h);
         const st = document.createElement('span'); st.className = 'stamp'; st.textContent = N.stamp; d.appendChild(st);
         d.appendChild(document.createTextNode(N.text));

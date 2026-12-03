@@ -682,6 +682,7 @@ const Level = {
     TitleScene.build(this);
     Act3.build(this);
     HandWork.build(this);
+    JumpPads.build(this);
     Dressing.build(this);
     Watchers.build(this);
     CableCar.build(this);

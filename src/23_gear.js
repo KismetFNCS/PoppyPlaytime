@@ -129,6 +129,8 @@ const Gear = {
   init() {
     this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
+    // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
+    if (this.secretsFound.length !== UV_SECRETS.length) this.secretsFound = new Uint8Array(UV_SECRETS.length);
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
     if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 1.2, true);
     // the CONDUIT's little screen: a canvas redrawn whenever the element it holds changes
@@ -614,7 +616,8 @@ const Gear = {
 
   // ---------- gas ----------
   inGas(p) {
-    for (const z of GAS_ZONES) if (!z.off && p[0] > z.x0 && p[0] < z.x1 && p[2] > z.z0 && p[2] < z.z1) return z;
+    // (the smog hugs the floor: up on a ledge you are above it)
+    for (const z of GAS_ZONES) if (!z.off && p[0] > z.x0 && p[0] < z.x1 && p[2] > z.z0 && p[2] < z.z1 && p[1] < (z.top || 3.0)) return z;
     return null;
   },
   updateGas(dt) {
@@ -639,8 +642,8 @@ const Gear = {
     for (const zz of GAS_ZONES) {
       if (zz.off || !Streaming.visible[zz.sector] || gameRng() > dt * 14 * Math.max(1, (zz.x1 - zz.x0) * (zz.z1 - zz.z0) / 40)) continue;
       V3.set(this.tmp, zz.x0 + gameRng() * (zz.x1 - zz.x0), 0.3 + gameRng() * 1.6, zz.z0 + gameRng() * (zz.z1 - zz.z0));
-      // dense rose-red smog
-      for (let k = 0; k < 2; k++) { const q = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 0.6, this.tmp[1], this.tmp[2] + (gameRng() - 0.5) * 0.6); if (q) { q.size = 0.9; q.grow = 1.4; q.max = 4; q.alpha = 0.45; V3.set(q.color, 0.75, 0.16, 0.26); } }
+      // dense blood-red smog (a deep core puff and a brighter scarlet wisp)
+      for (let k = 0; k < 2; k++) { const q = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 0.6, this.tmp[1], this.tmp[2] + (gameRng() - 0.5) * 0.6); if (q) { q.size = 0.9; q.grow = 1.4; q.max = 4; q.alpha = k ? 0.42 : 0.6; if (k) V3.set(q.color, 1.0, 0.1, 0.06); else V3.set(q.color, 0.78, 0.02, 0.02); } }
     }
   },
 
@@ -849,11 +852,13 @@ const Gear = {
         const b = R.trs(p.c % 2 ? 'cone' : 'sphereLow', MAT.plastic, p.pos[0], y + 0.07, p.pos[2], ky, 0, 0, 0.035, 0.04, 0.035); if (b) { b.tint[0] = tc[0] * 0.7; b.tint[1] = tc[1] * 0.7; b.tint[2] = tc[2] * 0.7; }
       } else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
       else if (p.kind === 'hand') {
-        const T = HAND_TYPES[p.type], gm = 'glove_L_open';
-        if (Sculpt.ready(gm)) {
-          const it = R.push(gm, T.mat);
-          if (it) { M4.compose(it.model, p.pos[0], p.pos[1] + 0.12 + bob, p.pos[2], t * 0.8, -1.2, 0, 1.3, 1.3, 1.3); it.tint[0] = T.tint[0]; it.tint[1] = T.tint[1]; it.tint[2] = T.tint[2]; if (T.glow) { it.emis[0] = T.glow[0]; it.emis[1] = T.glow[1]; it.emis[2] = T.glow[2]; } }
-        }
+        // the same model you wear when it is on your arm (glove, steel linkage, its own fittings), standing on
+        // its wrist with the fingers up and turning slowly so you see the back of it
+        const a = t * 0.8, hp = this.tmp; V3.set(hp, p.pos[0], p.pos[1] + 0.06 + bob, p.pos[2]);
+        const hu = this.hu || (this.hu = V3.create()), hf = this.hf || (this.hf = V3.create());
+        V3.set(hu, Math.sin(a), 0.18, Math.cos(a)); V3.normalize(hu, hu);
+        V3.set(hf, -hu[0] * 0.18, 1, -hu[2] * 0.18); V3.normalize(hf, hf);
+        Game.drawLooseHand(p.type, hp, hu, hf, 1.25, true);
       } else {
         // the gas mask, turning slowly on the desk
         this.drawMask(p.pos[0], p.pos[1] + 0.14 + bob, p.pos[2], t * 0.6, 1.3);

@@ -132,8 +132,8 @@ const Lights = {
   },
   // Seraphim Sam's red camera-eye (linear RGB, deep red)
   seraphGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.06, 0.04]), current: 0, base: 1.6, radius: 3.5, scatter: 0.4, fixture: 'none', sector: 2 },
-  // sickly glow inside the toxic lint smog (linear RGB, yellow-green)
-  gasGlow: { pos: V3.create(-7.3, 1.6, -43.6), color: new Float32Array([0.55, 0.75, 0.12]), current: 0, base: 2.2, radius: 6.5, scatter: 0.6, fixture: 'none', sector: 2 },
+  // the red glow inside the toxic lint smog (linear RGB, deep red)
+  gasGlow: { pos: V3.create(-7.3, 1.6, -43.6), color: new Float32Array([0.95, 0.08, 0.05]), current: 0, base: 2.2, radius: 6.5, scatter: 0.6, fixture: 'none', sector: 2 },
   // Posie's glowing teal left eye (linear RGB, teal)
   dollGlow: { pos: V3.create(), color: new Float32Array([0.1, 0.85, 0.8]), current: 0, base: 0.7, radius: 2.4, scatter: 0.3, fixture: 'none', sector: 0 },
   monsterGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.07, 0.04]), current: 0, base: 1.8, radius: 2.8, scatter: 0.25, fixture: 'none', sector: 0 },

@@ -103,7 +103,7 @@
   #maskOverlay { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 30; transition: none; }
   #maskOverlay svg { width: 100%; height: 100%; }
   #maskOverlay .fog { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 35% at 50% 85%, rgba(220,225,230,0.55), rgba(220,225,230,0) 70%); opacity: 0; }
-  #gasOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 29; opacity: 0; background: radial-gradient(ellipse at center, rgba(150,170,60,0.25), rgba(90,110,30,0.75)); }
+  #gasOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 29; opacity: 0; background: radial-gradient(ellipse at center, rgba(190,20,16,0.28), rgba(100,4,4,0.8)); }
   /* VHS cassette icon shown while the game saves or loads */
   #hudVhs { position: absolute; left: 2.4vw; top: 9vh; display: none; align-items: center; gap: 10px; color: var(--accent); font: bold clamp(11px, 1.5vh, 15px) ui-monospace, Consolas, monospace; letter-spacing: 0.15em; opacity: 0.9; }
   #hudVhs.on { display: flex; }
@@ -117,6 +117,7 @@
   #hud .dialog b { display: block; font-size: 0.72em; letter-spacing: 0.16em; margin-bottom: 0.4vh; }
   #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,var(--subBg, 0.6)); font-size: calc(clamp(14px, 2.2vh, 23px) * var(--subScale, 1)); }
   #hud .sub { font-size: calc(clamp(14px, 2.3vh, 24px) * var(--subScale, 1)); }
+  #hud.talking .sub { bottom: calc(16vh + 4.4em); }
   #hud .boss { position: absolute; left: 50%; top: 3vh; transform: translateX(-50%); width: min(60vw, 520px); display: none; text-align: center; color: var(--danger); font-size: clamp(14px, 1.9vh, 20px); letter-spacing: 0.2em; text-shadow: 0 0 6px var(--void); }
   #hud .boss .segs { display: flex; gap: 6px; margin-top: 0.6vh; }
   #hud .boss .segs i { flex: 1; height: 10px; background: var(--danger); border: 1px solid var(--btnBorder); }
@@ -264,8 +265,16 @@
   @keyframes shake { 25% { transform: translateX(-0.6vw); } 75% { transform: translateX(0.6vw); } }
   #chapterPage .exit { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); width: auto; padding: 0 2vw; background: none; border: 0; text-align: center; color: rgb(200,200,200); }
   /* ---- pause menu: header + left-aligned list over the frozen game ---- */
-  #pause { background: linear-gradient(90deg, rgba(6,8,10,0.8), rgba(6,8,10,0.3) 60%, rgba(6,8,10,0.15)); backdrop-filter: blur(12px); cursor: none; }
-  #pause * { cursor: none; }
+  #pause { background: linear-gradient(90deg, rgba(6,8,10,0.8), rgba(6,8,10,0.3) 60%, rgba(6,8,10,0.15)); backdrop-filter: blur(12px); }
+  /* the inventory side takes the mouse: tabs, tapes (click to watch) and notes (click to read full screen) */
+  #invTabs span[data-tab], #invList, #invList .it, #invList .note { pointer-events: auto; }
+  #invTabs span[data-tab] { cursor: pointer; } #invTabs span[data-tab]:hover { color: rgb(255,255,255); }
+  #invList .note { cursor: zoom-in; } #invList .note:hover { box-shadow: 0 0 0 2px rgb(60,200,200), 0 2px 8px rgba(0,0,0,0.6); }
+  #noteFull { position: fixed; inset: 0; display: none; align-items: flex-start; justify-content: center; overflow-y: auto; padding: 6vh 0; box-sizing: border-box; background: rgba(4,5,7,0.86); pointer-events: auto; cursor: zoom-out; z-index: 5; }
+  #noteFull .paper { position: relative; width: min(84vw, 760px); padding: 6vh 5vw 5vh; box-sizing: border-box; color: rgb(40,32,28); background: rgb(230,218,194); box-shadow: 0 10px 50px rgba(0,0,0,0.85), inset 0 0 60px rgba(120,90,50,0.25); font: clamp(15px, 2.3vh, 22px)/1.6 'Courier New', monospace; white-space: pre-wrap; transform: rotate(-0.6deg); }
+  #noteFull h3 { margin: 0 0 2.4vh; font-size: 1.25em; letter-spacing: 0.08em; }
+  #noteFull .stamp { position: absolute; right: 4vw; top: 3vh; padding: 3px 12px; border: 4px solid rgba(180,30,60,0.8); color: rgba(180,30,60,0.85); font-weight: 900; letter-spacing: 0.14em; transform: rotate(-9deg); }
+  #noteFull .close { margin-top: 4vh; font-size: 0.72em; letter-spacing: 0.16em; color: rgb(120,100,84); text-align: center; }
   #pauseSide { position: absolute; right: 3vw; top: 11vh; width: min(38vw, 560px); text-align: left; }
   #pauseObj { font-size: clamp(14px, 2.1vh, 22px); line-height: 1.35; color: rgb(236,236,236); text-shadow: 0 1px 3px #000; }
   #pauseObj b { display: block; font-size: 0.75em; letter-spacing: 0.2em; color: rgb(214,54,96); }
@@ -445,6 +454,7 @@
       <div id="inv"><div id="invTabs"></div><div id="invList"></div></div>
     </div>
     <div class="prompts" id="pausePrompts">[ESC] BACK</div>
+    <div id="noteFull"><div class="paper"><span class="stamp"></span><h3></h3><div class="body"></div><div class="close">CLICK OR PRESS ESC TO PUT IT DOWN</div></div></div>
   </div>
   <div id="hud" class="screen">
     <div id="hudFps">FPS 60</div>
@@ -4041,6 +4051,7 @@ const Level = {
     TitleScene.build(this);
     Act3.build(this);
     HandWork.build(this);
+    JumpPads.build(this);
     Dressing.build(this);
     Watchers.build(this);
     CableCar.build(this);
@@ -4428,6 +4439,7 @@ const GrabPack = {
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
     if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a magnet plate, a photo-eye or a severed cable (HandWork): the MAGNET, LANTERN and STITCHER at work
+    if (kind === 'pad') { JumpPads.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // the MAGNET landing near something loose (behind a crate, down a gap) pulls it out to you
     if (HandWork.magnetFetch(h, h.pos, 2.3)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
@@ -5032,8 +5044,8 @@ const Lights = {
   },
   // Seraphim Sam's red camera-eye (linear RGB, deep red)
   seraphGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.06, 0.04]), current: 0, base: 1.6, radius: 3.5, scatter: 0.4, fixture: 'none', sector: 2 },
-  // sickly glow inside the toxic lint smog (linear RGB, yellow-green)
-  gasGlow: { pos: V3.create(-7.3, 1.6, -43.6), color: new Float32Array([0.55, 0.75, 0.12]), current: 0, base: 2.2, radius: 6.5, scatter: 0.6, fixture: 'none', sector: 2 },
+  // the red glow inside the toxic lint smog (linear RGB, deep red)
+  gasGlow: { pos: V3.create(-7.3, 1.6, -43.6), color: new Float32Array([0.95, 0.08, 0.05]), current: 0, base: 2.2, radius: 6.5, scatter: 0.6, fixture: 'none', sector: 2 },
   // Posie's glowing teal left eye (linear RGB, teal)
   dollGlow: { pos: V3.create(), color: new Float32Array([0.1, 0.85, 0.8]), current: 0, base: 0.7, radius: 2.4, scatter: 0.3, fixture: 'none', sector: 0 },
   monsterGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.07, 0.04]), current: 0, base: 1.8, radius: 2.8, scatter: 0.25, fixture: 'none', sector: 0 },
@@ -5733,7 +5745,16 @@ const Monster = {
     if (t >= 1) { this.pos[1] = 0; this.snapLegs(); this.setState(this.scripted ? MSTATE.LINE_OF_SIGHT_CHASE : MSTATE.STALK_LOCAL); this.btTimer = 0; }
   },
 
+  // admin GOD MODE: it stays put wherever it is - no chasing, no turning to track you - but it can still be
+  // hit, shocked, stunned and beaten (the boss fights play out around it). Scripted scenes still move it.
+  godHeld() { return typeof Admin !== 'undefined' && Admin.god && !Game.cutsceneActive() && !(typeof Ambush !== 'undefined' && Ambush.active) && !Cine.holding(); },
   locomote(dt, move) {
+    if (this.godHeld()) {
+      this.speed = damp(this.speed, 0, 8, dt); this.vel[0] = 0; this.vel[2] = 0; this.pos[1] = 0;
+      this.lean = damp(this.lean, 0.05, 4, dt); this.armReach = damp(this.armReach, 0.2, 3, dt);
+      this.animateLegs(dt, false); this.animateIdle(dt);
+      return;
+    }
     // repath on a timer or when the goal drifts
     this.repathTimer -= dt;
     if (move && (this.repathTimer <= 0 || this.pathLen === 0)) {
@@ -9230,8 +9251,10 @@ const HANDLERS = {
   JUMPSCARE: { enter() { Game.beginJumpscare(); }, exit() {}, update(dt) { Game.updateJumpscare(dt); } },
   PAUSED: {
     enter() { UI.show('pause'); Input.exitLock(); Input.releaseAll(); if (Audio.ctx) Audio.updateChase(false); Inventory.pick = 0; Inventory.render(); },
-    exit() { UI.hide('pause'); Inventory.focusNote = -1; },
+    exit() { UI.hide('pause'); Inventory.focusNote = -1; Inventory.closeNote(); },
     update(dt) {
+      // Esc with a note blown up full screen just puts the note down
+      if (Inventory.openNote >= 0 && (Input.justPressed.has('Escape') || Input.padJust(1))) { sfx('uiBack'); Inventory.closeNote(); return; }
       if (Input.justPressed.has('Escape') || Input.justPressed.has('KeyP') || Input.padJust(9) || Input.padJust(1)) { Game.uiAction('resume'); return; }
       Inventory.update();
       Audio.updateDrone(Game.threat * 0.5, true);
@@ -9377,7 +9400,7 @@ const Game = {
   },
 
   startNewGame() {
-    this.resetGame();
+    this.resetGame(); Inventory.forget();
     DeepWorks.startOpening();   // the story opens in the station yard, facing the Usher's computer
     VHS.play(0, () => { setState(STATE.GAMEPLAY_ACTIVE); });
     setState(STATE.CINEMATIC_VHS);
@@ -9430,7 +9453,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -9704,7 +9727,9 @@ const Game = {
       const pressureHand = HAND_TYPES[Gear.cur].id === 'THUMPER' && GrabPack.hands[1].state === HAND.DOCKED && !Gear.handsLost;
       const holdR = Input.mouse[1] || !!Input.keys.KeyR || !!(Input.pad.buttons[7] || Input.pad.buttons[5]);
       if (pressureHand) {
-        if (f1) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
+        // the charge (and its meter) only starts once the reticle has gone green on something to hit; anywhere
+        // else the hand just goes out as a plain shot
+        if (f1 && this.aimHot) { Gear.pressureHeld = true; Gear.pressure = 0; f1 = false; sfx('steamBurst', Player.body.pos); }
         if (Gear.pressureHeld && holdR) {
           Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
           // in the red the hand can't hold it: steam jets out of the knuckle bellows and the wrist plate, with
@@ -9748,7 +9773,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -9888,7 +9913,7 @@ const Game = {
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
   playTape(tape) {
-    tape.collected = true;
+    tape.collected = true; Inventory.keep('tapes', tape.tapeId);
     sfx('pickup');
     const T = TAPES[tape.tapeId];
     const tv = this.tv = { tp: tape, hijack: false, t: 0 };
@@ -9929,7 +9954,9 @@ const Game = {
     this.aimHot = false;
     if (Physics.raycast(Player.cam.eye, Renderer.camFwd, FEEL.handReach, LAYER.HAND, this.aimHit)) {
       const col = this.aimHit.collider, k = col.kind;
-      this.aimHot = k === 'source' || k === 'receptacle' || k === 'lever' || k === 'element' || !!Level.breakableFor(col) || !!Level.pushableFor(col);
+      // the green hand lock only shows on what the PRESSURE hand can shove or smash (crates, glass, vent covers,
+      // cracked panels), and only while that hand is on your arm - that is also where a charge can start
+      this.aimHot = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && (!!Level.breakableFor(col) || !!Level.pushableFor(col));
       if (this.aimHot) {
         const R = col.ref;
         if (R && R.pos) V3.copy(this.aimPoint, R.pos);
@@ -10092,7 +10119,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);
@@ -10860,6 +10887,23 @@ const Game = {
       put('torus', MAT.steel, 0, 0.051, -0.08, 0.013, 0.006, 0.013, [0.45, 0.45, 0.48]);
     }
   },
+  // a right-arm hand lying loose in the world (a pickup, a hand in a cage): the very model you wear - the same
+  // glove sculpt, steel linkage and per-hand fittings - with r / u / f as in drawHand (u out of the back of the
+  // hand, f along the fingers)
+  drawLooseHand(type, pos, u, f, s, shadow) {
+    const HT = HAND_TYPES[type]; if (!HT) return;
+    const R = RenderQueue, gun = HT.id === 'FLARE' && Sculpt.ready('flare_gun'), gm = gun ? 'flare_gun' : 'glove_L_open';
+    if (!Sculpt.ready(gm)) return;
+    const r = V3.cross(_g.lr || (_g.lr = V3.create()), u, f); V3.normalize(r, r);
+    const it = R.push(gm, HT.mat, shadow);
+    if (!it) return;
+    basisMatrix(it.model, pos, r, u, f, s, s, s); it.tint[0] = HT.tint[0]; it.tint[1] = HT.tint[1]; it.tint[2] = HT.tint[2]; it.tint[3] = 0;
+    if (!gun && Sculpt.ready(gm + '_st')) { const st = R.push(gm + '_st', MAT.steel, shadow); if (st) { st.model.set(it.model); st.tint[0] = st.tint[1] = st.tint[2] = 1.3; st.tint[3] = 0; } }
+    if (gun) { if (Sculpt.ready('flare_pad')) { const pq = R.push('flare_pad', MAT.rubber, shadow); if (pq) { pq.model.set(it.model); pq.tint[0] = 10; pq.tint[1] = 9.4; pq.tint[2] = 8.9; } } return; }
+    const keep = _g.vs; _g.vs = VM_ONE;
+    this.handFittings(HT.id, it.model, r, u, f, s, 0, 0);
+    _g.vs = keep;
+  },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel, vs) {
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.paintMetal : HT.mat;
     const V = vs || VM_ONE; _g.vs = V;   // per-axis scale (the first-person hands are a little wider)
@@ -11539,7 +11583,7 @@ async function runAll() {
     await breathe();
     // ---------------- hand scanner -> D0 ----------------
     T.setPlayerPose(-2.6, 0, 2.2, 0, 0); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
-    check('aim: crosshair goes hot on a receptacle', Game.aimHot, '');
+    check('aim: crosshair stays plain on a receptacle (the green lock is only for PRESSURE targets)', !Game.aimHot, '');
     click(1); T.step(DT, 30);
     check('scanner: the blue scanner refuses your red hand', Level.doorById('D0').target !== 1 && /BLUE SCANNER/.test(GrabPack.hint), GrabPack.hint);
     GrabPack.reset(); T.step(DT, 10); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
@@ -13080,6 +13124,9 @@ function init() {
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('pointerlockchange', () => {
     Input.locked = document.pointerLockElement === canvas;
+    // a lock that lands after you have already paused (it is granted a moment after it is asked for) would
+    // swallow every click on the pause screen: hand it straight back
+    if (Input.locked && !Game.isGameplay()) { Input.exitLock(); return; }
     if (!Input.locked && Game.isGameplay() && !Input.touchActive && autoRun) Game.uiAction('pause');
   });
   window.addEventListener('blur', () => { Input.releaseAll(); if (Game.isGameplay() && autoRun) Game.uiAction('pause'); });
@@ -14166,7 +14213,10 @@ const Dialogue = {
     const key = c ? c.speaker + txt : '';
     if (key === this.shown) return;
     this.shown = key;
-    this.el.style.display = c && Settings.values.subtitles !== false ? 'block' : 'none';
+    const showDlg = !!c && Settings.values.subtitles !== false;
+    this.el.style.display = showDlg ? 'block' : 'none';
+    // a hint line under a subtitle would print on top of it: lift the hint above the subtitle box while one shows
+    if (this.el.parentNode && this.shownDlg !== showDlg) { this.shownDlg = showDlg; this.el.parentNode.classList.toggle('talking', showDlg); }
     if (!c) return;
     const sp = SPEAKERS[c.speaker];
     this.nameEl.textContent = sp.name; this.nameEl.style.color = sp.color;
@@ -17168,7 +17218,7 @@ const Boss = {
           break;
         }
         // later phases: telegraphed pounce
-        if (PH.leap && M.stunTimer <= 0 && !M.inVent && M.state === MSTATE.LINE_OF_SIGHT_CHASE) {
+        if (PH.leap && M.stunTimer <= 0 && !M.inVent && M.state === MSTATE.LINE_OF_SIGHT_CHASE && !M.godHeld()) {
           this.leapCd -= dt;
           const d = V3.distXZ(M.pos, Player.body.pos);
           if (this.leapCd <= 0 && d > 3.5 && d < 11 && M.seesPlayer) {
@@ -18499,6 +18549,8 @@ const Gear = {
   init() {
     this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
+    // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
+    if (this.secretsFound.length !== UV_SECRETS.length) this.secretsFound = new Uint8Array(UV_SECRETS.length);
     // PIP's face on the teal glove uses the HUD companion canvas as a live texture
     if (Pip.faceCanvas) this.pipAsset = this.canvasQuad(Pip.faceCanvas, 'pip-face', 1.2, true);
     // the CONDUIT's little screen: a canvas redrawn whenever the element it holds changes
@@ -18984,7 +19036,8 @@ const Gear = {
 
   // ---------- gas ----------
   inGas(p) {
-    for (const z of GAS_ZONES) if (!z.off && p[0] > z.x0 && p[0] < z.x1 && p[2] > z.z0 && p[2] < z.z1) return z;
+    // (the smog hugs the floor: up on a ledge you are above it)
+    for (const z of GAS_ZONES) if (!z.off && p[0] > z.x0 && p[0] < z.x1 && p[2] > z.z0 && p[2] < z.z1 && p[1] < (z.top || 3.0)) return z;
     return null;
   },
   updateGas(dt) {
@@ -19009,8 +19062,8 @@ const Gear = {
     for (const zz of GAS_ZONES) {
       if (zz.off || !Streaming.visible[zz.sector] || gameRng() > dt * 14 * Math.max(1, (zz.x1 - zz.x0) * (zz.z1 - zz.z0) / 40)) continue;
       V3.set(this.tmp, zz.x0 + gameRng() * (zz.x1 - zz.x0), 0.3 + gameRng() * 1.6, zz.z0 + gameRng() * (zz.z1 - zz.z0));
-      // dense rose-red smog
-      for (let k = 0; k < 2; k++) { const q = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 0.6, this.tmp[1], this.tmp[2] + (gameRng() - 0.5) * 0.6); if (q) { q.size = 0.9; q.grow = 1.4; q.max = 4; q.alpha = 0.45; V3.set(q.color, 0.75, 0.16, 0.26); } }
+      // dense blood-red smog (a deep core puff and a brighter scarlet wisp)
+      for (let k = 0; k < 2; k++) { const q = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 0.6, this.tmp[1], this.tmp[2] + (gameRng() - 0.5) * 0.6); if (q) { q.size = 0.9; q.grow = 1.4; q.max = 4; q.alpha = k ? 0.42 : 0.6; if (k) V3.set(q.color, 1.0, 0.1, 0.06); else V3.set(q.color, 0.78, 0.02, 0.02); } }
     }
   },
 
@@ -19219,11 +19272,13 @@ const Gear = {
         const b = R.trs(p.c % 2 ? 'cone' : 'sphereLow', MAT.plastic, p.pos[0], y + 0.07, p.pos[2], ky, 0, 0, 0.035, 0.04, 0.035); if (b) { b.tint[0] = tc[0] * 0.7; b.tint[1] = tc[1] * 0.7; b.tint[2] = tc[2] * 0.7; }
       } else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
       else if (p.kind === 'hand') {
-        const T = HAND_TYPES[p.type], gm = 'glove_L_open';
-        if (Sculpt.ready(gm)) {
-          const it = R.push(gm, T.mat);
-          if (it) { M4.compose(it.model, p.pos[0], p.pos[1] + 0.12 + bob, p.pos[2], t * 0.8, -1.2, 0, 1.3, 1.3, 1.3); it.tint[0] = T.tint[0]; it.tint[1] = T.tint[1]; it.tint[2] = T.tint[2]; if (T.glow) { it.emis[0] = T.glow[0]; it.emis[1] = T.glow[1]; it.emis[2] = T.glow[2]; } }
-        }
+        // the same model you wear when it is on your arm (glove, steel linkage, its own fittings), standing on
+        // its wrist with the fingers up and turning slowly so you see the back of it
+        const a = t * 0.8, hp = this.tmp; V3.set(hp, p.pos[0], p.pos[1] + 0.06 + bob, p.pos[2]);
+        const hu = this.hu || (this.hu = V3.create()), hf = this.hf || (this.hf = V3.create());
+        V3.set(hu, Math.sin(a), 0.18, Math.cos(a)); V3.normalize(hu, hu);
+        V3.set(hf, -hu[0] * 0.18, 1, -hu[2] * 0.18); V3.normalize(hf, hf);
+        Game.drawLooseHand(p.type, hp, hu, hf, 1.25, true);
       } else {
         // the gas mask, turning slowly on the desk
         this.drawMask(p.pos[0], p.pos[1] + 0.14 + bob, p.pos[2], t * 0.6, 1.3);
@@ -23433,7 +23488,7 @@ const Admin = {
     const act = (a, label) => `<button data-a="${a}">${label}</button>`;
     p.innerHTML = '<h3>ADMIN PANEL</h3>' +
       '<div class="sec">CHEATS</div>' +
-      tog('god', 'God mode (nothing can hurt or catch you - enemies and bosses still fight, and you can fight back)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
+      tog('god', 'God mode (nothing can hurt or catch you; bosses and monsters stay where they are and never come for you, but you can still hit and beat them)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
       tog('speed', 'Super speed (x2.2)') + tog('slow', 'Slow motion (half speed world)') + tog('infCable', 'Infinite cable') +
       tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') + tog('hideHud', 'Hide the HUD') +
       '<div class="sec">CUTSCENES</div>' +
@@ -23548,7 +23603,15 @@ const Admin = {
   // called every gameplay frame
   tick(dt) {
     if (this.skipScenes && (Game.cutsceneActive() || Game.talkLock)) this.skipScene(false);
-    if (this.god) { Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0; }
+    if (this.god) {
+      Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0;
+      // and nothing comes for you: the bosses sit where they are (Monster.godHeld) and the grabbing, biting,
+      // beam-holding things let go - but none of them are stunned, so every hit still counts
+      if (typeof Act3 !== 'undefined' && Act3.built) {
+        Act3.grab = 0; Act3.leeches = 0; Act3.biteT = 0;
+        if (Act3.seraph) { Act3.seraph.see = 0; Act3.seraph.hold = 0; }
+      }
+    }
     if (this.noCool) for (const h of GrabPack.hands) h.cooldown = 0;
     // FREEZE makes every enemy passive: they stay where they are and never come for you, so you can finish
     // the level off at your own pace. God mode doesn't: everything still fights, it just can't hurt you
@@ -23918,11 +23981,32 @@ const NOTES = [
 const INV_TABS = ['KEYS', 'VHS TAPES', 'NOTES', 'HANDS', 'COLLECTIBLES'];
 
 const Inventory = {
-  tab: 0, pick: 0, focusNote: -1,
-  reset() { this.tab = 0; this.focusNote = -1; },
+  tab: 0, pick: 0, focusNote: -1, openNote: -1,
+  // notes you have read and tapes you have found stay in the index for good: dying, reloading a checkpoint or
+  // continuing never takes them back out (only a NEW GAME starts the record over)
+  kept: null,
+  keep(kind, id) {
+    const K = this.keptAll();
+    if (K[kind].indexOf(id) < 0) { K[kind].push(id); save('keptLore', JSON.stringify(K)); }
+  },
+  keptAll() { if (!this.kept) { const k = loadJSON('keptLore'); this.kept = { notes: (k && k.notes) || [], tapes: (k && k.tapes) || [] }; } return this.kept; },
+  forget() { this.kept = { notes: [], tapes: [] }; save('keptLore', JSON.stringify(this.kept)); },
+  hasNote(n) { return this.keptAll().notes.indexOf(n) >= 0 || Gear.pickups.some(p => p.kind === 'note' && p.note === n && p.taken); },
+  hasTape(id) { return this.keptAll().tapes.indexOf(id) >= 0 || Level.tapes.some(t => t.tapeId === id && t.collected); },
+  reset() { this.tab = 0; this.focusNote = -1; this.closeNote(); },
+  // a note blown up to fill the screen: click it (or press Esc) to put it back down
+  showNote(n) {
+    const N = NOTES[n], el = document.getElementById('noteFull'); if (!N || !el) return;
+    this.openNote = n; sfx('pickup');
+    el.querySelector('h3').textContent = N.title; el.querySelector('.stamp').textContent = N.stamp; el.querySelector('.body').textContent = N.text;
+    el.style.display = 'flex'; el.scrollTop = 0;
+    if (!el.hooked) { el.hooked = true; el.addEventListener('click', () => { sfx('uiBack'); this.closeNote(); }); }
+  },
+  closeNote() { this.openNote = -1; const el = document.getElementById('noteFull'); if (el) el.style.display = 'none'; },
   // [E] on a note: open the pause screen straight onto it
   readNote(id) {
     sfx('pickup');
+    this.keep('notes', id);
     this.tab = 2; this.focusNote = id;
     GrabPack.showHint('NOTE: ' + NOTES[id].title + '  (kept in your inventory - pause to read it again)');
     if (Game.isGameplay()) Game.uiAction('pause');
@@ -23930,6 +24014,12 @@ const Inventory = {
   // pause-screen input: Q / E cycle the tabs, up / down move through the buttons, Enter picks one
   update() {
     const J = Input.justPressed;
+    if (this.openNote >= 0) {
+      const el = document.getElementById('noteFull');
+      if (el) { if (J.has('PageDown') || J.has('ArrowDown') || J.has('KeyS')) el.scrollTop += el.clientHeight * 0.4; if (J.has('PageUp') || J.has('ArrowUp') || J.has('KeyW')) el.scrollTop -= el.clientHeight * 0.4; }
+      if (J.has('Enter') || J.has('Space') || Input.padJust(0)) { sfx('uiBack'); this.closeNote(); }
+      return;
+    }
     if (J.has('KeyQ') || Input.padJust(4)) { this.tab = (this.tab + INV_TABS.length - 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
     if (J.has('KeyE') || Input.padJust(5)) { this.tab = (this.tab + 1) % INV_TABS.length; this.focusNote = -1; sfx('uiHover'); this.render(); }
     // Page Up / Page Down scroll a long list or note
@@ -23951,7 +24041,9 @@ const Inventory = {
     if (!tabs || !list) return;
     // the list scrolls with the mouse wheel (the game swallows the wheel everywhere else)
     if (!list.wheelHooked) { list.wheelHooked = true; list.addEventListener('wheel', e => { e.stopPropagation(); e.preventDefault(); list.scrollTop += e.deltaY; }, { passive: false }); }
-    tabs.innerHTML = '<span class="qe">Q</span>' + INV_TABS.map((t, i) => '<span class="' + (i === this.tab ? 'on' : '') + '">' + t + '</span>').join('') + '<span class="qe">E</span>';
+    tabs.innerHTML = '<span class="qe">Q</span>' + INV_TABS.map((t, i) => '<span data-tab="' + i + '" class="' + (i === this.tab ? 'on' : '') + '">' + t + '</span>').join('') + '<span class="qe">E</span>';
+    // the tabs can be clicked as well as switched with Q / E
+    for (const sp of tabs.querySelectorAll('span[data-tab]')) sp.addEventListener('click', () => { const i = +sp.getAttribute('data-tab'); if (i !== this.tab) { this.tab = i; this.focusNote = -1; sfx('uiHover'); this.render(); } });
     list.textContent = '';
     const item = (name, sub) => { const d = document.createElement('div'); d.className = 'it'; d.textContent = name; if (sub) { const i = document.createElement('i'); i.textContent = '  -  ' + sub; d.appendChild(i); } list.appendChild(d); };
     const T = INV_TABS[this.tab];
@@ -23965,14 +24057,17 @@ const Inventory = {
       // click a tape to watch it again
       // your own tapes' colour: purple or orange
       { const b = document.createElement('div'); b.className = 'it tape'; b.textContent = 'YOUR TAPES (RICH): ' + (TapeFaces.richOrange() ? 'ORANGE' : 'PURPLE') + '   [CLICK TO SWITCH]'; b.addEventListener('click', () => { TapeFaces.toggleRich(); sfx('uiClick'); this.render(); }); list.appendChild(b); }
-      for (const t of Level.tapes) if (t.collected && TAPES[t.tapeId]) { item(TAPES[t.tapeId].title, (TAPES[t.tapeId].label || '') + '   [CLICK TO WATCH]'); const el = list.lastChild; el.classList.add('tape');
+      const seen = new Set();
+      for (const t of Level.tapes) if (this.hasTape(t.tapeId) && TAPES[t.tapeId] && !seen.has(t.tapeId)) { seen.add(t.tapeId); item(TAPES[t.tapeId].title, (TAPES[t.tapeId].label || '') + '   [CLICK TO WATCH]'); const el = list.lastChild; el.classList.add('tape');
         { const sc = TapeFaces.shell(TAPES[t.tapeId]), chip = document.createElement('i'); chip.style.cssText = 'display:inline-block;width:1.6em;height:0.9em;margin-right:0.6em;vertical-align:middle;border:1px solid rgba(255,255,255,0.35);background:rgb(' + sc.map(v => Math.min(255, (v * 255) | 0)).join(',') + ')' + (TAPES[t.tapeId].owner === 'harlan' ? ';box-shadow:inset 0 0 0 3px rgb(150,150,155)' : ''); el.insertBefore(chip, el.firstChild); } el.addEventListener('click', () => { sfx('tapeInsert'); Game.watchTape(t.tapeId); }); }
       if (list.children.length <= 1) item('NO TAPES FOUND YET');
     } else if (T === 'NOTES') {
-      const got = Gear.pickups.filter(p => p.kind === 'note' && p.taken).map(p => p.note);
+      const got = []; for (let n = 0; n < NOTES.length; n++) if (this.hasNote(n)) got.push(n);
       const order = this.focusNote >= 0 ? [this.focusNote].concat(got.filter(n => n !== this.focusNote)) : got;
       for (const n of order) {
         const N = NOTES[n], d = document.createElement('div'); d.className = 'note';
+        d.title = 'Click to read full screen';
+        d.addEventListener('click', () => this.showNote(n));
         const h = document.createElement('h4'); h.textContent = N.title; d.appendChild(h);
         const st = document.createElement('span'); st.className = 'stamp'; st.textContent = N.stamp; d.appendChild(st);
         d.appendChild(document.createTextNode(N.text));
@@ -25841,6 +25936,153 @@ const HandWork = {
             const q = R.push('torus', MAT.clothWine, false);
             if (q) { V3.set(this.tmp, A[0], y, A[2]); V3.set(this.tmp2, 0.25, 1, 0.15); V3.normalize(this.tmp2, this.tmp2); ringMatrix(q.model, this.tmp, this.tmp2, 0.05); q.tint[0] = 0.75; q.tint[1] = 0.3; q.tint[2] = 1.1; }
           }
+        }
+      }
+    }
+  }
+};
+
+// ===== module: 42_jumppads.js =====
+// =====================================================================================
+// JUMP PADS: old spring launch pads on the factory floors, each stamped with a big purple hand that points the
+// way it throws you. Stand on one and fire the purple SPRING hand down into it: the pad punches you up and
+// across the room onto a ledge you could never reach on foot - with a lost toy, a note or hidden ink up there.
+//   - they need no power (the Celestial Wing's pads still do: those are Act3's)
+//   - the purple hand on the pad points at where you land; chevrons on the floor point the same way
+//   - the Pressure Gallery has one on each side, throwing you across to the ledge on the far wall
+// Each ledge has a rail along its open edge with a gap where you land, so you can't walk off by accident.
+// =====================================================================================
+const JUMP_PADS = [
+  // id, sector, pad x/z, ledge: wall x, side (+1 east wall, -1 west), z0..z1, y; land = where you come down
+  { id: 'galW', sector: 2, pad: [3.0, -41.6], ledge: { x: -10, side: -1, z0: -44.4, z1: -38.8, y: 3.2 }, land: [-9.2, -41.6] },
+  { id: 'galE', sector: 2, pad: [-3.0, -31.6], ledge: { x: 10, side: 1, z0: -36.0, z1: -30.0, y: 3.2 }, land: [9.2, -33.0] },
+  { id: 'hall', sector: 1, pad: [-0.6, -10.4], ledge: { x: -12, side: -1, z0: -6.6, z1: -1.2, y: 3.6 }, land: [-11.2, -3.9] }
+];
+const PAD_DEPTH = 1.6;
+// the rewards up on the ledges (picked up like any other: [E])
+PICKUP_SPOTS.push(
+  { kind: 'collect', c: 27, label: 'BOUNCY BALL', sector: 2, pos: [-9.45, 3.24, -43.7] },
+  { kind: 'collect', c: 28, label: 'WIND-UP FROG', sector: 2, pos: [9.45, 3.24, -30.7] },
+  { kind: 'collect', c: 29, label: 'PAPER CROWN', sector: 1, pos: [-11.45, 3.64, -1.9] },
+  { kind: 'note', note: 8, sector: 2, pos: [9.86, 4.1, -35.1], wall: [-1, 0] }
+);
+COLLECT_TINT.push([1.5, 0.35, 0.55], [0.45, 1.25, 0.4], [1.5, 1.25, 0.35]);
+NOTES.push({ title: 'MAINTENANCE: SPRING PADS', stamp: 'OUT OF SERVICE', text: 'The old launch pads on every floor are still live. Nobody can reach the stock ledges without them, so the night crew keep "losing" things up there.\n\nTo use one: stand on the pad, put on the purple SPRING hand and fire it straight down into the plate. The painted hand on the pad points where it throws you.\n\nDo NOT use them while the jester is on the floor. It watches where you land.\n\n- Floor Maintenance' });
+// hidden ink up on the ledges (a blacklight or a LANTERN flash shows it)
+UV_SECRETS.push(
+  { sector: 2, pos: [-9.98, 4.25, -40.0], yaw: -Math.PI / 2, lines: ['>>> THE PURPLE HANDS POINT', 'WHERE THE PADS THROW YOU'] },
+  { sector: 2, pos: [9.98, 4.3, -31.8], yaw: Math.PI / 2, lines: ['THE GATE FUSE IS IN', 'THE CRATE BY THE SHELF  <<<'] },
+  { sector: 1, pos: [-11.98, 4.6, -4.6], yaw: -Math.PI / 2, lines: ['EVERY FLOOR HAS A PAD.', 'LOOK FOR THE PURPLE HAND.'] }
+);
+
+const JumpPads = {
+  pads: [], tmp: V3.create(), tmp2: V3.create(), u: V3.create(), f: V3.create(), saidAny: false,
+  build(L) {
+    this.pads = JUMP_PADS.map(s => {
+      const S = s.sector, [px, pz] = s.pad, lg = s.ledge, n = -lg.side, w = lg.x, y = lg.y;
+      const p = { s, sector: S, pos: V3.create(px, 0.12, pz), to: V3.create(s.land[0], y + 0.05, s.land[1]), squash: 0, glow: 0, said: false };
+      // the pad: a low steel drum you can stand on (the plate itself is the hand's target)
+      L.solid(S, px - 0.72, 0, pz - 0.72, px + 0.72, 0.12, pz + 0.72, MAT.steel, SURFACE.METAL, LAYER.SOLID, true);
+      const c = Physics.addBox(px - 0.7, 0.0, pz - 0.7, px + 0.7, 0.2, pz + 0.7, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, false, S);
+      c.kind = 'pad'; c.ref = p; p.col = c;
+      // the ledge out from the wall: grating deck, braces, a rail along the open edge with a gap where you land
+      const xa = Math.min(w, w + n * PAD_DEPTH), xb = Math.max(w, w + n * PAD_DEPTH), edge = w + n * PAD_DEPTH;
+      L.catwalk(S, xa, lg.z0, xb, lg.z1, y);
+      const box = (o0, o1, y0, y1, z0, z1, mat) => L.geom(S, Math.min(w + n * o0, w + n * o1), y0, z0, Math.max(w + n * o0, w + n * o1), y1, z1, mat);
+      for (let bz = lg.z0 + 0.4; bz <= lg.z1 - 0.3; bz += 1.8) for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6; box(0.02 + t0 * 1.4, 0.02 + t1 * 1.4 + 0.06, y - 0.24 - (1 - t0) * 1.3, y - 0.24 - (1 - t1) * 1.3 + 0.08, bz - 0.04, bz + 0.04, MAT.steel); }
+      const gap0 = s.land[1] - 1.2, gap1 = s.land[1] + 1.2;
+      for (const [z0, z1] of [[lg.z0, gap0], [gap1, lg.z1]]) {
+        if (z1 - z0 < 0.1) continue;
+        L.solid(S, Math.min(edge, edge - n * 0.06), y, z0, Math.max(edge, edge - n * 0.06), y + 1.05, z1, MAT.hazard, SURFACE.METAL);
+        L.geom(S, Math.min(edge, edge - n * 0.08), y + 0.98, z0, Math.max(edge, edge - n * 0.08), y + 1.06, z1, MAT.steel);
+      }
+      // gap posts with hazard caps, so the landing gap reads from the floor
+      for (const gz of [gap0, gap1]) { L.geom(S, Math.min(edge, edge - n * 0.1), y, gz - 0.05, Math.max(edge, edge - n * 0.1), y + 1.3, gz + 0.05, MAT.steel); L.geom(S, Math.min(edge, edge - n * 0.12), y + 1.3, gz - 0.07, Math.max(edge, edge - n * 0.12), y + 1.42, gz + 0.07, MAT.hazard); }
+      // the narrow ends: invisible walls so you don't step off sideways
+      L.solid(S, xa, y, lg.z0 - 0.05, xb, y + 1.05, lg.z0, MAT.steel, SURFACE.METAL, LAYER.PLAYER_ONLY, true);
+      L.solid(S, xa, y, lg.z1, xb, y + 1.05, lg.z1 + 0.05, MAT.steel, SURFACE.METAL, LAYER.PLAYER_ONLY, true);
+      // crates and a lamp up there, a pipe running along the wall over it
+      box(0.05, 0.8, y, y + 0.7, lg.z1 - 1.0, lg.z1 - 0.15, MAT.wood);
+      box(0.1, 0.6, y + 0.7, y + 1.1, lg.z1 - 0.9, lg.z1 - 0.4, MAT.wood);
+      L.light(S, w + n * 0.6, y + 2.0, (lg.z0 + lg.z1) / 2, [0.75, 0.45, 1.0], 2.2, 5.5, 0, 'cage', 0.4);
+      L.pipeZ(S, lg.z0, lg.z1, y + 2.3, w + n * 0.12, 0.06, MAT.copper);
+      return p;
+    });
+  },
+  reset() { for (const p of this.pads) { p.squash = 0; p.said = false; } this.saidAny = false; },
+  // the SPRING hand hits a pad: you have to be on it (or right beside it) to be thrown
+  handHit(h, p) {
+    if (!p) return false;
+    const b = Player.body.pos, d = Math.hypot(b[0] - p.pos[0], b[2] - p.pos[2]);
+    if (!(HAND_TYPES[Gear.cur] && HAND_TYPES[Gear.cur].id === 'SPRING') || h.side !== 1) {
+      sfx('handHit', h.pos, SURFACE.METAL);
+      GrabPack.showHint('SPRING PAD - put on the purple SPRING hand, stand on the pad and fire it into the plate');
+      return true;
+    }
+    if (d > 1.7 || b[1] > 0.9) {
+      sfx('deny', h.pos);
+      GrabPack.showHint('Stand ON the pad first, then fire the SPRING hand down into it');
+      return true;
+    }
+    p.squash = 1;
+    sfx('steamBurst', p.pos);
+    V3.set(b, p.pos[0], Math.max(b[1], 0.13), p.pos[2]);
+    this.launch(p.to);
+    Particles.burst(p.pos, 18, 'steam');
+    if (!this.saidAny) { this.saidAny = true; Dialogue.say('THIMBLE', 'WHEEEE - I mean... nice launch, bud. Where did it throw you?'); }
+    return true;
+  },
+  // an exact throw onto the target: up at the player's own gravity to an apex just under the ceiling's reach,
+  // then down at the faster falling gravity, with the sideways speed that covers the distance in that time
+  launch(to) {
+    const b = Player.body, g = FEEL.gravity, gf = FEEL.gravity * FEEL.fallMult;
+    const apex = Math.max(b.pos[1], to[1]) + 0.7, up = apex - b.pos[1], down = apex - to[1];
+    const vy = Math.sqrt(2 * g * up), T = vy / g + Math.sqrt(2 * down / gf);
+    b.vel[0] = (to[0] - b.pos[0]) / T; b.vel[2] = (to[2] - b.pos[2]) / T; b.vel[1] = vy; b.grounded = false;
+    Player.launchT = T; sfx('blast', b.pos); Player.addTrauma(0.3);
+  },
+  update(dt) {
+    const b = Player.body.pos, spring = HAND_TYPES[Gear.cur] && HAND_TYPES[Gear.cur].id === 'SPRING';
+    for (const p of this.pads) {
+      p.squash = Math.max(0, p.squash - dt * 2.2);
+      p.glow = damp(p.glow, spring ? 1 : 0.25, 4, dt);
+      if (!p.said && Streaming.current === p.sector && Math.hypot(b[0] - p.pos[0], b[2] - p.pos[2]) < 4.5 && !Dialogue.busy()) {
+        p.said = true;
+        if (spring) Dialogue.say('THIMBLE', 'A spring pad! See the purple hand on it? Stand on it and fire your SPRING hand down - it points where you\'ll land!');
+        else Dialogue.say('THIMBLE', 'That\'s an old spring pad - the purple hand means the SPRING hand. Switch to it and fire it into the plate while you stand on it.');
+      }
+    }
+  },
+  submit(vis) {
+    const R = RenderQueue, t = Game.time;
+    for (const p of this.pads) {
+      if (!vis[p.sector]) continue;
+      const x = p.pos[0], z = p.pos[2], sq = p.squash, top = 0.12 - sq * 0.07 + Math.sin(Math.min(1, sq * 1.4) * Math.PI) * 0.1;
+      const dx = p.to[0] - x, dz = p.to[2] - z, dl = Math.hypot(dx, dz) || 1, fx = dx / dl, fz = dz / dl, yaw = Math.atan2(fx, fz);
+      // base drum, hazard rim, three coil rings under the plate
+      R.trs('cyl', MAT.steel, x, 0, z, 0, 0, 0, 0.74, 0.06, 0.74);
+      R.trs('cyl', MAT.hazard, x, 0.06, z, 0, 0, 0, 0.73, 0.05, 0.73);
+      for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, x, 0.05 + (top - 0.05) * (k + 0.5) / 3, z, 0, 0, 0, 0.5, 0.35, 0.5);
+      // the plate: painted purple, rivets round the edge
+      const pl = R.trs('cyl', MAT.paintMetal, x, top - 0.03, z, 0, 0, 0, 0.62, 0.04, 0.62);
+      if (pl) { pl.tint[0] = 0.36; pl.tint[1] = 0.16; pl.tint[2] = 0.5; }
+      for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; R.trs('sphereLow', MAT.steel, x + Math.cos(a) * 0.55, top + 0.012, z + Math.sin(a) * 0.55, 0, 0, 0, 0.018, 0.012, 0.018); }
+      // the purple hand stamped on it, lying flat, its fingers pointing the way you will fly
+      V3.set(this.u, 0, 1, 0); V3.set(this.f, fx, 0, fz);
+      V3.set(this.tmp, x - fx * 0.2, top + 0.03, z - fz * 0.2);
+      Game.drawLooseHand(handIdx('SPRING'), this.tmp, this.u, this.f, 2.1, false);
+      // a glowing purple lamp ring when you have the SPRING hand on, so you know what it wants
+      for (let k = 0; k < 12; k++) {
+        const a = (k + 0.5) / 12 * Math.PI * 2, g = R.trs('sphereLow', MAT.screen, x + Math.cos(a) * 0.675, 0.115, z + Math.sin(a) * 0.675, 0, 0, 0, 0.03, 0.02, 0.03, false);
+        if (g) { const q = p.glow * (0.7 + 0.3 * Math.sin(t * 5 - k * 0.6)); g.emis[0] = 1.1 * q; g.emis[1] = 0.35 * q; g.emis[2] = 2.0 * q; g.tint[0] = 0.4; g.tint[1] = 0.2; g.tint[2] = 0.6; }
+      }
+      // chevrons painted on the floor in front of it, pointing the same way
+      for (let k = 0; k < 3; k++) {
+        const d = 1.05 + k * 0.45;
+        for (const sd of [-1, 1]) {
+          const cx = x + fx * d + fz * sd * 0.13, cz = z + fz * d - fx * sd * 0.13;
+          const ch = R.trs('box', MAT.paint, cx, 0.012, cz, yaw + sd * 0.7, 0, 0, 0.06, 0.006, 0.34, false);
+          if (ch) { ch.tint[0] = 0.55; ch.tint[1] = 0.25; ch.tint[2] = 0.8; }
         }
       }
     }
