@@ -1,8 +1,9 @@
 // =====================================================================================
 // ACT II - THE DEEP WORKS (sectors 6-10, stages 5-9; stage 10 = contained)
 //   After the Loom the Spoolwright drags itself down the drain shaft. The freight lift follows.
-//   5.1 STATION YARD      the Usher's monitor, recover your torn-off right hand, find Thimble and
-//                         Marigold on the platform, loop the yard gate circuit (a shunter car patrols).
+//   5.1 STATION YARD      the Usher's monitor; the Prototype has Marigold in the dark corner by the gate
+//                         (A BETTER PLACE, 45_rescue.js) - close the circuit to make him drop her; then
+//                         loop the yard gate circuit (a shunter car patrols).
 //   5.2 FABRICATION LINE  multi-tier assembly floor: route the cable across three moving belts (they
 //                         carry you toward the end stampers), then hit the piston override - Thimble
 //                         crawls into the machinery and jams the crushing pistons. Marigold watches
@@ -28,14 +29,6 @@ const DW_COLORS = [
   { name: 'YELLOW', hex: '#f2c230', rgb: [2.6, 2.0, 0.3], mat: [1.3, 1.05, 0.35] }
 ];
 const DW_SECTORS = [6, 7, 8, 9, 10];
-// Posie, hidden up on the high platform, calling down until you find her
-const POSIE_CALLS = [
-  '(from somewhere high above) Hello? HELLO? Is someone down there? Up here - I am up HERE!',
-  '(calling down) The high platform, by the north wall! The cable car on the west landing still runs... I think.',
-  '(from above) Take the stairs by the bench, cross the bridge over the tracks, and ride the car up. Please.',
-  '(quietly, from the dark up there) Something keeps walking past the windows. Please hurry.',
-  '(from above) I can see your light. Keep going - you are close!'
-];
 const OBJECTIVE_YARD_GATE = 'STATION YARD. Power the yard gate: latch the node in the signal box, loop the cable round both relay poles and plug the gate. Mind the shunter.';
 // The opening broadcast: you arrive in the freight yard under the main office, facing the Usher's computer.
 // Input stays locked until he has finished (he does not like being interrupted).
@@ -44,9 +37,9 @@ const USHER_YARD_LINES = [
   'The old freight yard, under the main office. You know the way down from here. You helped dig it.',
   'You kept the GrabPack on, I see. I will not insult you by explaining it - you knew those hands before anyone else did.',
   'The freight lift is dead. Its gate fuse went missing the night everything went wrong. Funny, that. Nobody ever found it.',
-  'Your little stitched friend came with you, I see. And the doll is hiding somewhere up high. Afraid of you, perhaps. Or of me.',
+  'Your little stitched friend came with you, I see. The doll was not so lucky. Something with long fingers found her hiding place before you did. Listen - you can hear her from here.',
   'And you still wear that cheap plastic star on your wrist. A novelty item. It always was.',
-  'Find the fuse. Wake the lift. Come down to me. Something below this yard has been sewing itself back together - and it remembers you too.'
+  'Find the fuse. Wake the lift. Come down to me. Something below this yard has been sewing itself back together - it came up for the doll, and it remembers you too.'
 ];
 // container bands in the sorting hub: each gap has a pocket beside it; a container sits in one or the other
 const HUB_BANDS = [
@@ -257,6 +250,8 @@ const DeepWorks = {
     L.hazardLamp(S, -12.3, 2.9, -165); L.hazardLamp(S, 6.5, 2.4, -175.7); L.hazardLamp(S, 10.4, 2.3, -175.6);
     L.light(S, 0, 1.6, -144.6, LIGHTING.fillColor, 2.0, 5, 1, 'none', 0.4);   // the screen's glow
     L.trigger(-3, -146, 3, -141.5, 'Y_ARRIVE');
+    // A BETTER PLACE: the Prototype's nest in the dark corner by the gate, where he holds Posie
+    Rescue.build(L);
   },
 
   // ---------- 5.2 FABRICATION LINE ----------
@@ -465,6 +460,7 @@ const DeepWorks = {
     this.met = false; this.descent = -1; this.hurtCool = 0;
     Gear.handsLost = false; this.toIntake = -1; this.liftLive = false; this.leftCage = false; this.cageGate = 0;
     for (const L of Level.lightEntities) if (L.sector >= 6 && L.colorHex === '#ff2a1a') L.base = 0;
+    Rescue.reset();
   },
   // after a checkpoint restore, rebuild Act II state from the saved flags
   restore() {
@@ -653,7 +649,8 @@ const DeepWorks = {
     if (Game.stage === 5 && this.toIntake < 0) {
       const b = Player.body.pos, inCage = Math.abs(b[0]) < 2.2 && b[2] > -143.9 && b[2] < -140.4;
       if (!inCage) this.leftCage = true;
-      if (this.liftLive && this.leftCage && inCage && Game.isGameplay()) {
+      if (this.liftLive && this.leftCage && inCage && Game.isGameplay() && !this.met && GrabPack.hintTimer <= 0) GrabPack.showHint('NOT WITHOUT POSIE - she is still out there in the dark corner by the gate');
+      if (this.liftLive && this.leftCage && inCage && Game.isGameplay() && this.met) {
         this.toIntake = 5.5; this.cageGate = 0;
         sfx('doorSlam', b); sfx('cableStart', b); Player.addTrauma(0.3);
         Dialogue.clear();
@@ -662,6 +659,7 @@ const DeepWorks = {
       }
     }
     if (Game.stage < 5) return;
+    Rescue.update(dt);
     const sec = Streaming.current, b = Player.body.pos;
     // overrides (Marigold in the wiring)
     for (let i = this.overrides.length - 1; i >= 0; i--) {
@@ -682,21 +680,8 @@ const DeepWorks = {
   },
 
   updateThimble(dt) {
-    const P = Cast.plush, b = Player.body.pos;
-    // finding Posie: she is hiding up on the high north-west platform and calls down to you until you reach her
-    // (catwalk stairs by the bench, across the bridge, then the cable car up)
-    if (Game.stage === 5 && !this.met && !this.broadcastLocked()) {
-      this.callT = (this.callT === undefined ? 4 : this.callT) - dt;
-      if (this.callT <= 0 && !Dialogue.busy()) { this.callT = 24; Dialogue.say('MARIGOLD', POSIE_CALLS[(this.callN = (this.callN || 0) + 1) % POSIE_CALLS.length]); Pip.react('sonar', 2.5); }
-    }
-    if (Game.stage === 5 && !this.met && Math.hypot(b[0] + 12.6, b[2] + 174.4) < 3.4 && b[1] > 4.8) {
-      this.met = true; P.wave = 1;
-      Dialogue.say('MARIGOLD', 'You found me. ...And you brought Mr. Morsel. Good. Nobody goes down alone this time.');
-      Dialogue.say('THIMBLE', 'Hi Posie! We\'re here to un-break everything. Probably.');
-      Dialogue.say('MARIGOLD', 'The gate needs current. The node is in the signal box by the west wall.');
-      Pip.react('happy', 2);
-      UI.setObjective(OBJECTIVE_YARD_GATE);
-    }
+    const P = Cast.plush;
+    // (finding Posie - the Prototype has her in the dark corner by the gate - is Rescue, 45_rescue.js)
     const T = this.thimbleTask;
     if (T && T.kind === 'JAM') {
       T.t += dt;
@@ -1016,6 +1001,7 @@ const DeepWorks = {
     if (!this.built) return;
     const R = RenderQueue, t = Game.time;
     // the Usher's monitor in the yard is drawn by Cast (shared code); here: moving machinery
+    Rescue.submit(vis);
     if (vis[6]) {
       const S = this.shunter, x = S.x;
       let it = R.trs('box', MAT.rustIron, x, 1.65, -160, 0, 0, 0, 4.6, 2.3, 2.3);

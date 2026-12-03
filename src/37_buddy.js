@@ -1,7 +1,7 @@
 // =====================================================================================
 // BUDDY: Mr. Morsel's own mind. He is not glued to your heel: while things are calm he
 //   - LEADS: walks ahead to whatever you need next (an unpowered panel, the fuse you are hunting, the lift once
-//     it has power, the stairs up to where Posie is calling from) and waits there, waving you over
+//     it has power, the dark corner Posie is calling from) and waits there, waving you over
 //   - EXPLORES: when you stop for a while he wanders off a few metres and pokes at things, looking about
 //   - FETCHES: stuck on an empty fuse box for a minute? he goes and finds the fuse and hands it to you
 //   - OPENS: a locked door he can get through (the records office mail slot) - he squeezes in and unlocks it
@@ -9,7 +9,7 @@
 // =====================================================================================
 const BUDDY_LINES = {
   lead: ['This way, bud! Over here!', 'Here - I think this is the one we need.', 'Follow me! I know where we\'re going. Mostly.', 'Over here! Look, look!'],
-  stairs: ['The stairs, bud! Posie\'s voice is coming from up high.'],
+  posie: ['This way, bud! Posie\'s voice - it\'s coming from that dark corner by the gate. ...I don\'t like that corner.'],
   lift: ['The lift\'s waiting! Whenever you\'re ready. No rush. ...Some rush.'],
   explore: [
     'Huh. Somebody left their lunch in here. In nineteen ninety-something.',
@@ -88,7 +88,7 @@ const Buddy = {
     if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && p.sector === sec); if (f) return f.pos; }
     if (Game.stage === 5 && typeof DeepWorks !== 'undefined') {
       if (DeepWorks.liftLive) return V3.set(this.tmp2, 0, 0, -145.4);
-      if (!DeepWorks.met) return V3.set(this.tmp2, 10.3, 0, -166.6);   // the foot of the catwalk stairs
+      if (!DeepWorks.met && !Rescue.scene) return V3.set(this.tmp2, 6.4, 0, -166.2);   // toward the dark corner where she is calling from
     }
     for (const r of Level.receptacles) {
       if (r.sector !== sec || r.powered) continue;
@@ -121,7 +121,7 @@ const Buddy = {
     if (this.idleT > 9 || (this.sectorT > 80 && this.idleT > 3)) {
       const g = this.goal();
       if (g && Math.hypot(g[0] - b[0], g[2] - b[2]) > 4 && this.reachable(P, g)) {
-        this.start(P, 'LEAD', g, Game.stage === 5 && DeepWorks.liftLive ? 'lift' : Game.stage === 5 && !DeepWorks.met ? 'stairs' : 'lead');
+        this.start(P, 'LEAD', g, Game.stage === 5 && DeepWorks.liftLive ? 'lift' : Game.stage === 5 && !DeepWorks.met ? 'posie' : 'lead');
         return;
       }
     }

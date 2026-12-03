@@ -364,8 +364,20 @@ async function runAll() {
     Dialogue.reset();
     const shX0 = DWo.shunter.x; T.step(DT, 60);
     check('opening: the shunter car patrols the second line', DWo.shunter.x !== shX0 || DWo.shunter.wait > 0, shX0 + ' -> ' + DWo.shunter.x);
-    T.setPlayerPose(8.6, 0, -170.6, -Math.PI / 2, 0); T.step(DT, 6);
-    check('opening: rendezvous with Posie on the platform', DWo.met && Cast.plush.mode === 'FOLLOW', String(DWo.met));
+    // A BETTER PLACE: Posie is not on the high platform - the Prototype holds her in the dark corner by the gate
+    check('rescue: Posie is nowhere to be seen until you find her (in his fist)', Rescue.posie === 'HELD' && Cast.doll.sector === -1 && !DWo.met, Rescue.posie + ' ' + Cast.doll.sector);
+    T.setPlayerPose(6.0, 0, -166.0, -Math.PI * 0.75, 0); T.step(DT, 6);
+    check('rescue: walking up to the dark corner starts A BETTER PLACE - he holds her up to the lamp', !!Rescue.scene && Monster.cardHold && Monster.visible && Cine.holding(), String(Rescue.scene && Rescue.scene.mode));
+    for (let i = 0; i < 1200 && Rescue.scene && Rescue.scene.mode === 'INTRO'; i++) T.step(DT, 1);
+    T.step(DT, 30);
+    check('rescue: the intro hands you control (standoff); she has not joined you yet', !!Rescue.scene && Rescue.scene.mode === 'STANDOFF' && !Cine.holding() && !DWo.met, String(Rescue.scene && Rescue.scene.mode));
+    T.aimAt(RESCUE.box[0], RESCUE.box[1], RESCUE.box[2] + 0.14); T.step(DT, 2); click(0); T.step(DT, 30);
+    check('rescue: a hand in the junction box closes the circuit through his raised hand', !!Rescue.scene && Rescue.scene.mode === 'SHOCK', String(Rescue.scene && Rescue.scene.mode) + ' ' + JSON.stringify(T.hands()[0]));
+    for (let i = 0; i < 1200 && Rescue.scene; i++) T.step(DT, 1);
+    check('rescue: he drops her and flees into the roof; Posie is on her feet and with you', DWo.met && Rescue.done && !Monster.visible && Rescue.posie === 'FOLLOW' && Cast.doll.sector === 6 && Cast.doll.pos[1] < 0.6 && Cast.plush.mode === 'FOLLOW', Rescue.posie + ' y=' + Cast.doll.pos[1].toFixed(2));
+    Dialogue.reset();
+    T.walkTo(0, -160); T.step(DT, 120);
+    check('rescue: Posie follows you round the yard', Math.hypot(Cast.doll.pos[0] - Player.body.pos[0], Cast.doll.pos[2] - Player.body.pos[2]) < 8, Cast.doll.pos[0].toFixed(1) + ',' + Cast.doll.pos[2].toFixed(1));
     Dialogue.reset();
     T.setPlayerPose(-10, 0, -165, Math.PI / 2, 0); T.step(DT, 2);
     T.aimAt(-12.45, 1.5, -165); click(0); T.step(DT, 20);
