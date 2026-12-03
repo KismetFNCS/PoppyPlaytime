@@ -298,7 +298,10 @@ const Rescue = {
     if (Cine.holding()) Cine.release(0.8);
     Game.invulnerable = false;
     DeepWorks.met = true;
-    Cast.plush.wave = 1; Pip.react('happy', 2);
+    // Morsel back out at your side if he ducked into the vents
+    const P = Cast.plush;
+    if (P.mode === 'HIDE') { P.mode = 'FOLLOW'; P.hidden = false; Companion.trailPoint(2.4, this.tmp); V3.copy(P.pos, this.tmp); P.vy = 0; }
+    P.wave = 1; Pip.react('happy', 2);
     UI.setObjective(OBJECTIVE_YARD_GATE);
     if (typeof Companion !== 'undefined') Companion.record(true);
   },
@@ -423,8 +426,12 @@ const Rescue = {
     for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(120,90,60,' + (Math.random() * 0.06) + ')'; c.fillRect(Math.random() * 640, Math.random() * 180, 2 + Math.random() * 30, 1); }
     // painted letters, a different colour each, wobbling up and down like a child did them
     const word = 'A BETTER PLACE', cols = ['rgb(200,40,90)', 'rgb(240,160,48)', 'rgb(26,165,154)', 'rgb(110,70,170)'];
-    c.font = 'bold 92px "Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif'; c.textBaseline = 'middle';
-    let x = 20 + (640 - 40 - c.measureText(word).width) / 2;
+    // (shrunk to fit the board when the fallback font runs wide)
+    const face = '"Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif';
+    c.font = 'bold 92px ' + face; c.textBaseline = 'middle';
+    const fit = Math.min(92, Math.floor(92 * 560 / Math.max(1, c.measureText(word).width)));
+    c.font = 'bold ' + fit + 'px ' + face;
+    let x = (640 - c.measureText(word).width) / 2;
     for (let i = 0; i < word.length; i++) {
       const ch = word[i], w = c.measureText(ch).width;
       c.save(); c.translate(x + w / 2, 92 + Math.sin(i * 1.7) * 7); c.rotate(Math.sin(i * 2.3) * 0.12);
