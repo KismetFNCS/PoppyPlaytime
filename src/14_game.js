@@ -269,7 +269,7 @@ const Game = {
   resetGame() {
     this.nameKnown = false; save('nameKnown', false);
     if (typeof Lovey !== 'undefined') { Lovey.met = false; Lovey.found = false; }
-    if (this.tv) { this.tv = null; if (VHS.tape) { VHS.tape = null; VHS.done = null; } }
+    if (this.tv) { this.tv = null; if (VHS.tape) VHS.halt(); }
     this.stage = 0; this.time = 0; this.threat = 0; this.chaseActive = false; this.victoryTimer = -1; this.invulnerable = false; this.liftTimer = 0;
     Boss.reset();
     this.fracture[0] = 0; this.fracture[1] = -100; this.fracture[2] = 0; this.fracture[3] = 0; this.fractureAmt = 0;
@@ -348,7 +348,7 @@ const Game = {
     cp.valid = true;
   },
   restoreCheckpoint() {
-    if (this.tv) { this.tv = null; if (VHS.tape) { VHS.tape = null; VHS.done = null; } }
+    if (this.tv) { this.tv = null; if (VHS.tape) VHS.halt(); }
     const cp = this.checkpoint;
     if (!cp.valid) { this.resetGame(); return; }
     // physics loops, hands, particles, AI and events are cleaned before state is re-applied
@@ -749,7 +749,7 @@ const Game = {
     const tv = this.tv = { tp: tape, hijack: false, t: 0 };
     VHS.play(tape.tapeId, () => {
       if (this.tv !== tv) return;
-      if (T && T.hijack) { tv.hijack = true; tv.t = 0; for (const l of T.hijack) Dialogue.say('USHER', l); sfx('usherGlitch'); }
+      if (T && T.hijack) { tv.hijack = true; tv.t = 0; for (const l of T.hijack) Dialogue.say(T.hijackBy || 'USHER', l); sfx('usherGlitch'); }
       else this.tv = null;
     });
   },
@@ -760,7 +760,7 @@ const Game = {
     const p = tv.tp.pos, b = Player.body.pos;
     if (Math.hypot(b[0] - p[0], b[2] - p[2]) > 16) { this.stopTv(); return; }
     if (!tv.hijack) VHS.update(dt);
-    else { VHS.drawHijack(Game.time); if ((!Dialogue.busy() && tv.t > 1.5) || tv.t > 30) { this.tv = null; return; } }
+    else { VHS.drawHijack(Game.time, TAPES[tv.tp.tapeId] && TAPES[tv.tp.tapeId].hijackBy); if ((!Dialogue.busy() && tv.t > 1.5) || tv.t > 30) { this.tv = null; return; } }
     // stream the tape canvas onto the TV screen at ~15 fps
     tv.frame = (tv.frame || 0) - dt;
     if (this.tvAsset && tv.frame <= 0) {

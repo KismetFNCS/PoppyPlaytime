@@ -13,7 +13,7 @@ const VHS_COLORS = {
 
 const TAPES = [
   {
-    title: 'ORIENTATION 06-A', label: 'EMPLOYEE TRAINING ARCHIVE', presenter: 'portrait', people: ['host', 'host', 'item:pack', 'hand:CONDUIT', 'monster:cherub'], pitch: 330,
+    title: 'ORIENTATION 06-A', label: 'EMPLOYEE TRAINING ARCHIVE', presenter: 'portrait', people: ['host', 'host', 'item:pack', 'hand:ROSE', 'monster:seraph'], pitch: 330, voice: 'TAPE_HOST',
     lines: [
       'Welcome to Sector Six: Reclamation. Down here, nothing is ever thrown away.',
       'Broken toys, broken machines, broken ideas... we stitch them back together, good as new!',
@@ -23,7 +23,7 @@ const TAPES = [
     ]
   },
   {
-    title: 'RECLAMATION LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190,
+    title: 'RECLAMATION LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
     lines: [
       'Reclamation log, entry nineteen. Doctor Ilse Varga recording.',
       'Experiment 6-06 refuses to stay disassembled. We cut its threads; by morning it has sewn itself back together.',
@@ -32,7 +32,7 @@ const TAPES = [
     ]
   },
   {
-    title: 'INCIDENT 6-06', label: 'FINAL TRANSMISSION', presenter: 'portrait', people: ['monster', 'varga', 'child2', 'harlan'], pitch: 300,
+    title: 'INCIDENT 6-06', label: 'FINAL TRANSMISSION', presenter: 'portrait', people: ['monster', 'varga', 'child2', 'harlan'], pitch: 300, voice: 'USHER',
     lines: [
       'The Epxirtype is still. For the first time in years, the Loom has stopped turning.',
       'Whatever we built down there only ever wanted one thing... to be finished.',
@@ -43,7 +43,7 @@ const TAPES = [
 ];
 
 TAPES.push({
-  title: 'RECLAMATION LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185,
+  title: 'RECLAMATION LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
   lines: [
     'Log twenty-three. The doll keeps turning up in places nobody carried her.',
     'Posie was our display model. Now she sits by the doors before they open, as if she knows.',
@@ -53,7 +53,7 @@ TAPES.push({
 });
 
 TAPES.push({
-  title: 'FOUNDERS REEL 1961', label: 'MERRIWEATHER FAMILY FILM', presenter: 'portrait', people: ['augustus', 'varga', 'child', 'nora'], pitch: 210,
+  title: 'FOUNDERS REEL 1961', label: 'MERRIWEATHER FAMILY FILM', presenter: 'portrait', people: ['augustus', 'varga', 'child', 'nora'], pitch: 210, voice: 'AUGUSTUS',
   lines: [
     'Augustus Merriweather here, standing in our brand-new freight yard. Every toy we make leaves from these rails.',
     'Doctor Varga tells me the new stitching lines will never stop. Toys that mend themselves! Imagine it.',
@@ -68,7 +68,7 @@ TAPES.push({
 });
 // the Epxirtype's old workshop in the chapel loft
 TAPES.push({
-  title: 'WORKSHOP REEL 6-06', label: 'R&D - DO NOT CIRCULATE', presenter: 'portrait', people: ['varga', 'monster', 'harlan', 'varga'], pitch: 190,
+  title: 'WORKSHOP REEL 6-06', label: 'R&D - DO NOT CIRCULATE', presenter: 'portrait', people: ['varga', 'monster', 'harlan', 'varga'], pitch: 190, voice: 'VARGA',
   lines: [
     'Doctor Varga, day forty. Subject 6-06 asked for a name today. Mr. Smithers said it does not need one.',
     'It sews in the loft at night. Little spools, little hands. It says it is making friends.',
@@ -81,17 +81,17 @@ TAPES.push({
   ]
 });
 
-// the GrabPack catalogue: Varga's R&D reel showing off the prototype hands (found in the reclamation hall)
+// the GrabPack catalogue: Varga's R&D reel on the three hands you have to FIND (found in the reclamation hall).
+// Hand reels are bench footage of the hands alone - no faces - each one demonstrating how it works
 TAPES.push({
-  title: 'GRABPACK CATALOGUE', label: 'R&D - PROTOTYPE HANDS', presenter: 'portrait',
-  people: ['varga', 'hand:THUMPER', 'hand:STITCHER', 'hand:LANTERN', 'item:mask', 'hand:FLARE'], pitch: 200,
+  title: 'GRABPACK CATALOGUE', label: 'R&D - PROTOTYPE HANDS', presenter: 'portrait', voice: 'VARGA',
+  people: ['hand:RACK', 'hand:STITCHER', 'hand:LANTERN', 'hand:MAGNET', 'hand:SOCKET'], pitch: 200,
   lines: [
-    'Doctor Varga, R and D. Three new hands came off the bench this month. Staff are to keep them under lock.',
-    'The THUMPER: a brass knuckle-buster. Stuns for seconds, not moments. It rides the hall hoist. The brake takes two hands at once.',
-    'The STITCHER: needle fingers that pin whatever they strike. It is in the foundry safe. The foreman keeps the numbers in glow-ink.',
-    'The LANTERN: a violet lamp that bursts like a flashbulb. Its case opens only while all three gallery lamps are burning.',
-    'Speaking of which - the gallery masks are in the intake. The lint smog will put you on the floor in a minute.',
-    'And the FLARE, for the ones who prefer to keep their distance. Two fingers on the trigger. Mind the ceiling.'
+    'Doctor Varga, R and D. Three hands came off the bench this month that do far more than the line models. Staff are to keep them locked away.',
+    'The STITCHER: needle fingers on a spool of wire. Fire it at a severed cable and it sews the two ends back together. Fire it at anything else and it pins it where it stands. It is in the foundry safe. The code is in blacklight ink.',
+    'The LANTERN: a lamp in the palm. It bursts like a flashbulb where it lands, bright enough to wake a photo-eye and show hidden ink. Its case in the gallery opens only while all three gas lamps are burning.',
+    'The MAGNET: an electromagnet in the palm. Lock it onto a magnet plate and it hauls you up after it. Fire it past something loose and it snatches it back to you. It hangs in the hoist basket over the hall. The brakes take two hands at once.',
+    'They click onto the same wrist socket as every other hand. And do not point the LANTERN at your own eyes.'
   ]
 });
 
@@ -127,15 +127,17 @@ TAPES.push({
     'We will bring him everyone, Sam. Every single one.'
   ]
 });
-// the second catalogue reel: the newer hands off the R&D bench (Sorting Hub entry hall)
+// the second catalogue reel: the line hands you carry from the start (Sorting Hub entry hall). Hands only
 TAPES.push({
-  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', people: ['varga', 'hand:CONDUIT', 'hand:THUMPER', 'hand:LANTERN', 'hand:MAGNET', 'varga'], pitch: 200,
+  title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', voice: 'VARGA',
+  people: ['hand:RACK2', 'hand:ROSE', 'hand:THUMPER', 'hand:CONDUIT', 'hand:SPRING', 'hand:FLARE', 'hand:SOCKET'], pitch: 200,
   lines: [
     'Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.',
-    'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current. Twenty seconds. Spend it at a charge socket.',
-    'The THUMPER has been rebuilt in steel. The gauge on the back tells you how hard it will hit. It always hits hard.',
-    'The LANTERN is yellow now, with a little face plate. The children named the face. It bursts like a flashbulb. Keep it off your own eyes.',
-    'And the MAGNET: white, with a red and blue horseshoe across the back. It pulls steel to you, or you to the steel. Mind your fillings.',
+    'The standard hand, red. Fire it and it flies out on its cable, grips whatever it hits, and reels back in. Latch it to a live node and it carries the power with it to a socket.',
+    'The PRESSURE hand, grey steel. Set it flat on a green scanner pad and hold the trigger. The gauge fills green, then yellow, then red, and the hand steams. Let go, and it blasts whatever is in front of it.',
+    'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current for twenty seconds. Spend it at a charge socket. A burner gives it fire. A coolant tank gives it ice.',
+    'The SPRING, purple, with a coiled piston in the wrist. Fire it at a spring pad and the pad throws you up and across.',
+    'And the FLARE, for the ones who prefer to keep their distance. Two fingers on the trigger, five shots in the drum. Whatever it hits, burns. Mind the ceiling.',
     'All hands come off the same wrist socket. Click them on, click them off. Do not put your fingers in the socket.'
   ]
 });
@@ -150,6 +152,10 @@ for (const tp of TAPES) {
   const L = tp.label || '';
   tp.owner = /VARGA|WORKSHOP/.test(L) ? 'varga' : /FAMILY/.test(L) ? 'founders' : /FINAL TRANSMISSION/.test(L) ? 'harlan' : /SUBJECT FILE/.test(L) ? 'rnd' : /TRAINING/.test(L) ? 'rich' : 'company';
   tp.reveals = tp.owner === 'varga' ? ['varga'] : tp.owner === 'founders' ? ['augustus', 'nora', 'child'] : tp.owner === 'harlan' ? ['harlan', 'child2'] : [];
+  // who reads it aloud: Dr. Varga narrates her logs and the R&D files; the subject file on 1105 ends in her own
+  // crimson tape - the doll herself, in her real, cold voice, on an audio-only screen
+  if (!tp.voice) tp.voice = tp.owner === 'varga' || tp.owner === 'rnd' ? 'VARGA' : tp.owner === 'founders' ? 'AUGUSTUS' : tp.owner === 'harlan' ? 'USHER' : 'TAPE_HOST';
+  if (!tp.hijackBy && /1105/.test(tp.title)) tp.hijackBy = 'CHERUB_COLD';
 }
 // whose name is written on the strip of masking tape across the top of each tape in the world
 const TAPE_LABEL_NAMES = { company: 'MERRIWEATHER', rich: 'RICH L.', varga: 'DR. VARGA', founders: 'AUGUSTUS M.', harlan: 'HARLAN S.', rnd: 'R&D FILES' };
@@ -167,55 +173,320 @@ const TapeFaces = {
   toggleRich() { try { localStorage.setItem('mw6.richTape', this.richOrange() ? 'purple' : 'orange'); } catch (e) { /* private mode */ } },
   shell(tp) { const o = tp && tp.owner || 'company'; return o === 'rich' ? (this.richOrange() ? TAPE_SHELL.richAlt : TAPE_SHELL.rich) : TAPE_SHELL[o] || TAPE_SHELL.company; }
 };
-// showcase footage on a tape: one of the hands, an item, or a creature, filmed on the R&D bench
+// showcase footage on a tape: an item or a creature on the R&D bench; a hand reel is bench footage of the hand
+// ALONE (no faces, no people), looping a demonstration of how it works
 const SHOW_HANDS = {
-  ROSE: [214, 120, 132], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
-  ANCHOR: [140, 80, 60], SPRING: [210, 50, 46], MAGNET: [200, 70, 64], FLARE: [236, 120, 40]
+  ROSE: [200, 40, 36], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
+  ANCHOR: [140, 80, 60], SPRING: [104, 40, 196], MAGNET: [214, 214, 220], FLARE: [214, 84, 40]
 };
+const showRgb = (a, k) => 'rgb(' + (Math.min(255, a[0] * k) | 0) + ',' + (Math.min(255, a[1] * k) | 0) + ',' + (Math.min(255, a[2] * k) | 0) + ')';
+// one GrabPack hand centred on its palm, fingers up (-y) and the cuff down (+y); grip 0..1 curls the fingers in
+function drawHandArt(c, id, s, t, grip) {
+  const col = SHOW_HANDS[id] || SHOW_HANDS.ROSE, rgb = showRgb, g = grip || 0;
+  // cuff with black rubber rings
+  c.fillStyle = rgb(col, 0.6); c.fillRect(-s * 0.42, s * 0.55, s * 0.84, s * 0.55);
+  c.fillStyle = 'rgb(20,20,22)'; c.fillRect(-s * 0.46, s * 0.6, s * 0.92, s * 0.08); c.fillRect(-s * 0.46, s * 0.95, s * 0.92, s * 0.08);
+  if (id === 'FLARE') {
+    // the flare gun: a fat barrel over the knuckles, a grip, two fingers curled on the trigger
+    c.fillStyle = rgb(col, 1); c.beginPath(); c.roundRect(-s * 0.5, -s * 0.25, s * 1.0, s * 0.85, s * 0.18); c.fill();
+    c.fillStyle = rgb(col, 1.08); c.beginPath(); c.roundRect(-s * 0.32, -s * 1.35, s * 0.64, s * 1.2, s * 0.12); c.fill();
+    c.fillStyle = 'rgb(18,16,16)'; c.beginPath(); c.ellipse(0, -s * 1.35, s * 0.24, s * 0.07, 0, 0, Math.PI * 2); c.fill();
+    c.fillRect(-s * 0.36, -s * 1.25, s * 0.72, s * 0.06);
+    c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(s * 0.5, s * 0.05, s * 0.28, -1.2, 1.4); c.stroke();
+    c.fillStyle = rgb(col, 0.85); for (const dy of [-0.05, 0.2]) { c.beginPath(); c.ellipse(s * 0.56, s * dy, s * 0.17, s * 0.1, 0.3, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = rgb(col, 0.8); c.beginPath(); c.ellipse(-s * 0.55, -s * 0.15, s * 0.14, s * 0.32, 0.2, 0, Math.PI * 2); c.fill();
+    return;
+  }
+  // padded palm and four thick fingers with black joints, the thumb out to the side
+  c.fillStyle = rgb(col, 1); c.beginPath(); c.roundRect(-s * 0.5, -s * 0.15, s * 1.0, s * 0.78, s * 0.2); c.fill();
+  for (let i = 0; i < 4; i++) {
+    const fx = -s * 0.36 + i * s * 0.24, len = s * (i === 1 || i === 2 ? 0.8 : 0.66) * (1 - 0.5 * g);
+    if (id === 'STITCHER') { c.strokeStyle = 'rgb(220,224,232)'; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(fx, -s * 0.1); c.lineTo(fx, -s * 1.15); c.stroke(); continue; }
+    c.fillStyle = rgb(col, 0.95); c.beginPath(); c.roundRect(fx - s * 0.1, -s * 0.1 - len, s * 0.2, len, s * 0.09); c.fill();
+    c.fillStyle = 'rgb(18,18,20)'; c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.45, s * 0.2, s * 0.05); c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.8, s * 0.2, s * 0.05);
+    c.beginPath(); c.arc(fx, -s * 0.1 - len + s * 0.06, s * 0.085, Math.PI, 0); c.fill();
+  }
+  c.fillStyle = rgb(col, 0.9); c.beginPath(); c.ellipse(-s * 0.62, s * 0.1, s * 0.13, s * 0.3, 0.6 - g * 0.4, 0, Math.PI * 2); c.fill();
+  // what makes each one different
+  if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
+  if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
+  if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
+  if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
+  if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
+  if (id === 'MAGNET') { c.lineWidth = s * 0.14; c.strokeStyle = 'rgb(200,40,40)'; c.beginPath(); c.arc(0, s * 0.2, s * 0.26, Math.PI / 2, Math.PI); c.stroke(); c.strokeStyle = 'rgb(40,80,200)'; c.beginPath(); c.arc(0, s * 0.2, s * 0.26, 0, Math.PI / 2); c.stroke(); }
+}
+// what each hand reel's demonstration is showing, step by step (shown over the footage)
+const HAND_DEMO_STEPS = {
+  ROSE: ['FIRE', 'GRIP THE POWER NODE', 'CARRY THE POWER BACK', 'REEL IN'],
+  THUMPER: ['FIRE AT THE GREEN PAD', 'HOLD: BUILD THE PRESSURE', 'LET GO: BLAST', 'REEL IN'],
+  STITCHER: ['FIRE AT THE CUT CABLE', 'SEW THE ENDS TOGETHER', 'THE POWER FLOWS AGAIN', 'REEL IN'],
+  LANTERN: ['FIRE', 'FLASH', 'PHOTO-EYE WAKES, HIDDEN INK SHOWS', 'REEL IN'],
+  CONDUIT: ['TOUCH A SOURCE', 'DRINK IT IN  (20 S)', 'FIRE IT INTO A TARGET', 'REEL IN'],
+  MAGNET: ['FIRE PAST IT', 'MAGNETISE', 'SNATCH IT BACK', 'LOCK ON A MAGNET PLATE', 'IT HAULS YOU UP'],
+  SPRING: ['FIRE AT THE SPRING PAD', 'THE PAD COMPRESSES', 'IT THROWS YOU UP AND ACROSS', 'REEL IN'],
+  FLARE: ['AIM', 'TWO FINGERS ON THE TRIGGER', 'WHATEVER IT HITS, BURNS', 'RELOAD: FIVE SHOTS'],
+  SOCKET: ['SLIDE IT ON', 'TWIST', 'CLICK: LOCKED', 'POP IT OFF'],
+  RACK: ['LOCKED AWAY: FIND THEM'], RACK2: ['PAINTED BY COLOUR']
+};
+function drawHandDemo(c, x, y, w, h, id, t) {
+  const P = 4.2, n = Math.floor(t / P), a = (t % P) / P;
+  const seg = (u, u0, u1) => clamp((u - u0) / (u1 - u0), 0, 1), ease = u => u * u * (3 - 2 * u);
+  const s = h * 0.13, fy = y + h * 0.8;
+  // the R&D test bay: a dark gridded wall, a floor with a hazard edge, a work lamp overhead
+  c.fillStyle = 'rgb(28,32,38)'; c.fillRect(x, y, w, h);
+  c.strokeStyle = 'rgba(140,160,180,0.12)'; c.lineWidth = 1;
+  for (let gx = x + 8; gx < x + w; gx += 16) { c.beginPath(); c.moveTo(gx, y); c.lineTo(gx, fy); c.stroke(); }
+  for (let gy = y + 8; gy < fy; gy += 16) { c.beginPath(); c.moveTo(x, gy); c.lineTo(x + w, gy); c.stroke(); }
+  c.fillStyle = 'rgb(46,44,42)'; c.fillRect(x, fy, w, y + h - fy);
+  for (let k = 0; k * 12 < w; k++) { c.fillStyle = k % 2 ? 'rgb(20,20,20)' : 'rgb(200,160,40)'; c.fillRect(x + k * 12, fy, 12, 4); }
+  const glowAt = (gx, gy, r, col) => { const g = c.createRadialGradient(gx, gy, 1, gx, gy, r); g.addColorStop(0, col); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(gx - r, gy - r, r * 2, r * 2); };
+  glowAt(x + w * 0.5, y, w * 0.6, 'rgba(255,236,200,0.16)');
+  // the launcher on the bench: a clamp holding a copper wrist socket that fires to the right (hang: on a trolley)
+  const rig = (mx, my, hang) => {
+    c.fillStyle = 'rgb(50,52,56)';
+    if (!hang) { c.fillRect(mx - 30, my + 9, 6, fy - my - 9); c.fillRect(mx - 14, my + 9, 6, fy - my - 9); } else c.fillRect(mx - 22, my - 22, 4, 13);
+    c.fillStyle = 'rgb(70,72,78)'; c.fillRect(mx - 34, my - 9, 30, 18);
+    c.fillStyle = 'rgb(176,120,60)'; c.beginPath(); c.ellipse(mx - 3, my, 5, 11, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(mx - 2, my, 2.5, 7, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(200,200,206)'; for (const k of [-1, 1]) { c.beginPath(); c.arc(mx - 26, my + k * 5, 1.6, 0, Math.PI * 2); c.fill(); }
+  };
+  // the cable from the socket to the back of the cuff, sagging while slack; glow = current running back along it
+  const cable = (mx, my, ex, ey, glow) => {
+    const d = Math.hypot(ex - mx, ey - my), sag = Math.max(0, 24 - d * 0.1), qx = (mx + ex) / 2, qy = Math.max(my, ey) + sag;
+    c.strokeStyle = 'rgb(16,16,18)'; c.lineWidth = 3.5; c.beginPath(); c.moveTo(mx, my); c.quadraticCurveTo(qx, qy, ex, ey); c.stroke();
+    c.strokeStyle = 'rgba(160,160,170,0.35)'; c.lineWidth = 1; c.stroke();
+    if (glow) {
+      c.fillStyle = glow;
+      for (let k = 0; k < 4; k++) { const u = 1 - ((t * 1.6 + k / 4) % 1), iu = 1 - u; c.beginPath(); c.arc(iu * iu * mx + 2 * iu * u * qx + u * u * ex, iu * iu * my + 2 * iu * u * qy + u * u * ey, 2.6, 0, Math.PI * 2); c.fill(); }
+    }
+  };
+  // a hand at (hx, hy) pointing along ang, on its cable back to the socket at (mx, my)
+  const hand = (hid, mx, my, hx, hy, ang, grip, glow) => {
+    cable(mx, my, hx - Math.cos(ang) * s * 1.05, hy - Math.sin(ang) * s * 1.05, glow);
+    c.save(); c.translate(hx, hy); c.rotate(ang + Math.PI / 2); drawHandArt(c, hid, s, t, grip); c.restore();
+  };
+  // out and back: the hand leaves the socket and flies to (tx, ty) as u goes 0 -> 1
+  const fly = (mx, my, tx, ty, u) => { const e = ease(u), hx0 = mx + s * 1.1; return [hx0 + (tx - hx0) * e, my + (ty - my) * e, Math.atan2(ty - my, tx - hx0)]; };
+  const zap = (x0, y0, x1, y1, col) => { c.strokeStyle = col; c.lineWidth = 1.6; c.beginPath(); c.moveTo(x0, y0); for (let k = 1; k < 6; k++) { const u = k / 6; c.lineTo(x0 + (x1 - x0) * u + (Math.random() - 0.5) * 9, y0 + (y1 - y0) * u + (Math.random() - 0.5) * 9); } c.lineTo(x1, y1); c.stroke(); };
+  const node = (nx, ny, lit) => {
+    c.fillStyle = 'rgb(84,86,92)'; c.fillRect(nx - 13, ny - 16, 26, 32);
+    c.fillStyle = lit ? 'rgb(255,214,80)' : 'rgb(150,120,40)';
+    c.beginPath(); c.moveTo(nx + 2, ny - 11); c.lineTo(nx - 6, ny + 2); c.lineTo(nx, ny + 2); c.lineTo(nx - 3, ny + 11); c.lineTo(nx + 6, ny - 2); c.lineTo(nx, ny - 2); c.closePath(); c.fill();
+    if (lit) glowAt(nx, ny, 30, 'rgba(255,220,90,0.35)');
+  };
+  const flame = (fx, fyy, fh, wd) => { c.fillStyle = 'rgb(255,140,40)'; c.beginPath(); c.moveTo(fx - wd, fyy); c.lineTo(fx, fyy - fh); c.lineTo(fx + wd, fyy); c.fill(); c.fillStyle = 'rgb(255,220,90)'; c.beginPath(); c.moveTo(fx - wd * 0.5, fyy); c.lineTo(fx, fyy - fh * 0.55); c.lineTo(fx + wd * 0.5, fyy); c.fill(); };
+  const steps = HAND_DEMO_STEPS[id] || HAND_DEMO_STEPS.ROSE;
+  let step = 0, label = 'PROTOTYPE HAND: ' + (id === 'THUMPER' ? 'PRESSURE' : id);
+  const mx = x + 40;
+  if (id === 'THUMPER') {
+    // PRESSURE: the palm goes flat on the green scanner pad, the gauge fills (clear, green, yellow, a little red),
+    // the hand steams, and on release the blast shoves the crate away
+    const my = fy - 26, slide = ease(seg(a, 0.68, 0.8)) * w * 0.18, bx = x + w * 0.58 + slide, by = fy - 50;
+    c.fillStyle = 'rgb(122,86,52)'; c.fillRect(bx, by, 52, 50);
+    c.strokeStyle = 'rgb(84,58,34)'; c.lineWidth = 2; for (let k = 1; k < 4; k++) { c.beginPath(); c.moveTo(bx, by + k * 12.5); c.lineTo(bx + 52, by + k * 12.5); c.stroke(); }
+    c.strokeRect(bx + 1, by + 1, 50, 48);
+    const pressed = a > 0.12 && a < 0.7, v = seg(a, 0.16, 0.62);
+    c.fillStyle = pressed ? 'rgb(70,220,110)' : 'rgb(40,150,70)'; c.beginPath(); c.roundRect(bx - 4, by + 10, 9, 30, 3); c.fill();
+    if (pressed) glowAt(bx, by + 25, 22, 'rgba(90,255,140,0.3)');
+    // the green hand-scanner symbol on the crate's face
+    c.fillStyle = 'rgb(40,150,70)'; c.fillRect(bx + 16, by + 14, 20, 22); c.fillStyle = 'rgb(220,250,226)'; c.fillRect(bx + 21, by + 24, 10, 8); for (let k = 0; k < 4; k++) c.fillRect(bx + 21 + k * 2.6, by + 17, 1.6, 7);
+    const out = seg(a, 0, 0.12) - seg(a, 0.85, 0.96), recoil = Math.sin(seg(a, 0.68, 0.76) * Math.PI) * 9;
+    const [hx, hy, ang] = fly(mx, my, x + w * 0.58 - s * 0.72, my, out);
+    rig(mx, my); hand('THUMPER', mx, my, hx - recoil, hy, ang, 0);
+    if (a > 0.14 && a < 0.7) {
+      // the arc meter over the hand: starts clear and fills green -> yellow -> a little red
+      const gx = hx - recoil, gy = hy - s * 1.5, col = v < 0.55 ? 'rgb(80,220,100)' : v < 0.86 ? 'rgb(240,210,60)' : 'rgb(240,60,50)';
+      c.globalAlpha = Math.min(1, 0.25 + v * 3);
+      c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 5; c.beginPath(); c.arc(gx, gy, 15, Math.PI, Math.PI * 2); c.stroke();
+      c.strokeStyle = col; c.beginPath(); c.arc(gx, gy, 15, Math.PI, Math.PI + v * Math.PI); c.stroke();
+      c.globalAlpha = 1;
+    }
+    if (a > 0.55 && a < 0.72) for (let k = 0; k < 5; k++) { const u = (t * 1.6 + k / 5) % 1; c.fillStyle = 'rgba(235,235,240,' + (0.5 * (1 - u)) + ')'; c.beginPath(); c.arc(hx - 6 + k * 3, hy - s * 0.6 - u * 26, 3 + u * 6, 0, Math.PI * 2); c.fill(); }
+    if (a > 0.68 && a < 0.8) { const u = seg(a, 0.68, 0.8); c.strokeStyle = 'rgba(220,240,255,' + (1 - u) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(x + w * 0.58, my, 6 + u * 60, -1.2, 1.2); c.stroke(); }
+    step = a < 0.12 ? 0 : a < 0.68 ? 1 : a < 0.85 ? 2 : 3;
+  } else if (id === 'STITCHER') {
+    const my = y + h * 0.45, cx2 = x + w - 60, gt = y + h * 0.3, gb = y + h * 0.56, sewn = seg(a, 0.14, 0.5), powered = a > 0.5;
+    c.strokeStyle = 'rgb(24,24,26)'; c.lineWidth = 6; c.beginPath(); c.moveTo(cx2, y); c.lineTo(cx2, gt); c.moveTo(cx2, gb); c.lineTo(cx2, fy - 40); c.stroke();
+    c.fillStyle = 'rgb(176,120,60)'; c.fillRect(cx2 - 4, gt - 3, 8, 4); c.fillRect(cx2 - 4, gb - 1, 8, 4);
+    // the cache it feeds: a steel box with a lamp, red until the power comes back
+    c.fillStyle = 'rgb(90,92,98)'; c.fillRect(cx2 - 20, fy - 40, 40, 34);
+    c.fillStyle = powered ? 'rgb(90,240,120)' : 'rgb(200,40,40)'; c.beginPath(); c.arc(cx2, fy - 30, 4, 0, Math.PI * 2); c.fill();
+    if (powered) { glowAt(cx2, fy - 30, 16, 'rgba(90,255,140,0.4)'); c.fillStyle = 'rgba(255,220,90,0.9)'; for (let k = 0; k < 3; k++) { const u = (t * 1.2 + k / 3) % 1; c.beginPath(); c.arc(cx2, y + u * (fy - 40 - y), 2.4, 0, Math.PI * 2); c.fill(); } }
+    if (sewn < 1) for (const ey of [gt, gb]) { c.strokeStyle = 'rgb(255,230,120)'; c.lineWidth = 1.2; for (let k = 0; k < 3; k++) { const an = Math.random() * Math.PI * 2, r = 4 + Math.random() * 7; c.beginPath(); c.moveTo(cx2, ey); c.lineTo(cx2 + Math.cos(an) * r, ey + Math.sin(an) * r); c.stroke(); } }
+    // the wire stitched across the gap, zig-zag, as the needles work down it
+    if (sewn > 0) { c.strokeStyle = 'rgb(230,230,240)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(cx2, gt); const N = Math.ceil(sewn * 8); for (let k = 1; k <= N; k++) c.lineTo(cx2 + (k % 2 ? 5 : -5), gt + (gb - gt) * Math.min(sewn, k / 8)); c.stroke(); }
+    const out = seg(a, 0, 0.14) - seg(a, 0.85, 0.96), jig = sewn > 0 && sewn < 1 ? Math.sin(t * 40) * 2 : 0;
+    const [hx, hy, ang] = fly(mx, my, cx2 - s * 1.25, gt + (gb - gt) * Math.max(0.2, sewn) + jig, out);
+    rig(mx, my); hand('STITCHER', mx, my, hx, hy, ang, 0);
+    step = a < 0.14 ? 0 : a < 0.5 ? 1 : a < 0.85 ? 2 : 3;
+  } else if (id === 'LANTERN') {
+    const my = y + h * 0.5, ex = x + w - 26, ey = y + h * 0.32, awake = a > 0.2 && a < 0.94;
+    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x, y, w, h);
+    // the photo-eye: a brass sensor with a lid that opens for a big bright flash, over a cache that rolls open
+    c.fillStyle = 'rgb(176,140,60)'; c.beginPath(); c.arc(ex, ey, 12, 0, Math.PI * 2); c.fill();
+    if (awake) { c.fillStyle = 'rgb(236,232,220)'; c.beginPath(); c.ellipse(ex, ey, 9, Math.max(0.5, 6 * seg(a, 0.2, 0.3)), 0, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(150,90,240)'; c.beginPath(); c.arc(ex, ey, 3, 0, Math.PI * 2); c.fill(); glowAt(ex, ey, 20, 'rgba(170,120,255,0.35)'); }
+    else { c.strokeStyle = 'rgb(60,46,20)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ex - 9, ey); c.lineTo(ex + 9, ey); c.stroke(); }
+    c.fillStyle = 'rgb(90,92,98)'; c.fillRect(ex - 20, ey + 24, 36, 30);
+    const roll = awake ? seg(a, 0.3, 0.5) : 0; c.fillStyle = 'rgb(130,132,138)'; c.fillRect(ex - 18, ey + 26, 32, 26 * (1 - roll));
+    if (roll > 0.5) { c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(ex - 2, ey + 46, 5, 0, Math.PI * 2); c.fill(); }
+    // hidden ink on the wall, only while the flash lights it
+    const ink = seg(a, 0.2, 0.28) * (1 - seg(a, 0.6, 0.8));
+    if (ink > 0) { c.globalAlpha = ink; c.fillStyle = 'rgb(190,140,255)'; c.font = 'bold 18px monospace'; c.textBaseline = 'middle'; c.fillText('4 - 1 - 7', x + w * 0.36, y + h * 0.22); c.globalAlpha = 1; }
+    const out = seg(a, 0, 0.14) - seg(a, 0.82, 0.94);
+    const [hx, hy, ang] = fly(mx, my, x + w * 0.58, fy - s * 0.9, out);
+    rig(mx, my); hand('LANTERN', mx, my, hx, hy, ang, 0);
+    const f = seg(a, 0.14, 0.16) * (1 - seg(a, 0.18, 0.42));
+    if (f > 0) { glowAt(hx, hy, 40 + 160 * seg(a, 0.14, 0.32), 'rgba(235,215,255,' + (0.95 * f) + ')'); c.fillStyle = 'rgba(255,255,255,' + (0.45 * f) + ')'; c.fillRect(x, y, w, h); }
+    step = a < 0.14 ? 0 : a < 0.22 ? 1 : a < 0.82 ? 2 : 3;
+  } else if (id === 'CONDUIT') {
+    // ELECTRIC from a live node into a charge socket, FIRE from a burner into a wooden board, ICE from a coolant
+    // tank into a steam vent - one per loop
+    const mode = n % 3, my = y + h * 0.5;
+    const mc = ['rgb(255,220,90)', 'rgb(255,140,40)', 'rgb(140,220,255)'][mode], mca = ['rgba(255,220,90,', 'rgba(255,140,40,', 'rgba(140,220,255,'][mode];
+    const sx = x + w - 30, sy = y + h * 0.28, gx = x + w - 30, gy = y + h * 0.66, drink = a > 0.1 && a < 0.3, hit = a > 0.6;
+    if (mode === 0) node(sx, sy, drink);
+    else if (mode === 1) { c.fillStyle = 'rgb(70,72,78)'; c.fillRect(sx - 14, sy, 28, 16); for (let k = -1; k <= 1; k++) flame(sx + k * 8, sy, 10 + Math.sin(t * 14 + k) * 4, 5); }
+    else { c.fillStyle = 'rgb(70,120,170)'; c.beginPath(); c.roundRect(sx - 12, sy - 18, 24, 36, 6); c.fill(); c.strokeStyle = 'rgb(230,245,255)'; c.lineWidth = 1.5; for (let k = 0; k < 3; k++) { const an = k * Math.PI / 3; c.beginPath(); c.moveTo(sx - Math.cos(an) * 7, sy - Math.sin(an) * 7); c.lineTo(sx + Math.cos(an) * 7, sy + Math.sin(an) * 7); c.stroke(); } }
+    if (mode === 0) { c.fillStyle = 'rgb(40,40,44)'; c.fillRect(gx - 13, gy - 13, 26, 26); c.strokeStyle = hit ? 'rgb(90,240,120)' : 'rgb(176,120,60)'; c.lineWidth = 3; c.beginPath(); c.arc(gx, gy, 7, 0, Math.PI * 2); c.stroke(); if (hit) glowAt(gx, gy, 24, 'rgba(90,255,140,0.4)'); }
+    else if (mode === 1) { const burn = seg(a, 0.6, 0.85); c.fillStyle = 'rgb(' + ((130 - 90 * burn) | 0) + ',' + ((92 - 70 * burn) | 0) + ',' + ((56 - 44 * burn) | 0) + ')'; c.fillRect(gx - 12, gy - 22, 24, 44); if (hit) for (let k = -1; k <= 1; k++) flame(gx + k * 7, gy - 4, 12 + Math.sin(t * 16 + k * 2) * 5, 6); }
+    else { c.fillStyle = hit ? 'rgb(190,225,245)' : 'rgb(90,92,98)'; c.fillRect(gx - 14, gy - 8, 28, 16); if (!hit) for (let k = 0; k < 3; k++) { const u = (t * 1.3 + k / 3) % 1; c.fillStyle = 'rgba(235,235,240,' + (0.5 * (1 - u)) + ')'; c.beginPath(); c.arc(gx, gy - 10 - u * 28, 4 + u * 7, 0, Math.PI * 2); c.fill(); } }
+    const out1 = seg(a, 0, 0.1) - seg(a, 0.3, 0.4), out2 = seg(a, 0.46, 0.56) - seg(a, 0.82, 0.94);
+    const [hx, hy, ang] = a < 0.43 ? fly(mx, my, sx - 13 - s * 0.9, sy, out1) : fly(mx, my, gx - 13 - s * 0.9, gy, out2);
+    const charge = a < 0.1 ? 0 : a < 0.3 ? seg(a, 0.1, 0.3) : a < 0.58 ? 1 : 1 - seg(a, 0.58, 0.76);
+    rig(mx, my); hand('CONDUIT', mx, my, hx, hy, ang, drink ? 1 : 0);
+    if (charge > 0) glowAt(hx, hy, 18, mca + (0.5 * charge) + ')');
+    if (drink) zap(sx - 12, sy, hx, hy, mc);
+    if (a > 0.58 && a < 0.76) zap(hx, hy, gx - 10, gy, mc);
+    // the charge it holds, on the rig, and which element this loop shows
+    c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(mx - 34, my - 30, 52, 7); c.fillStyle = mc; c.fillRect(mx - 33, my - 29, 50 * charge, 5);
+    c.font = 'bold 9px monospace'; c.textBaseline = 'middle';
+    ['ELECTRIC', 'FIRE', 'ICE'].forEach((m, k) => { c.fillStyle = k === mode ? mc : 'rgba(255,255,255,0.3)'; c.fillText(m, x + 12 + k * 62, y + 34); });
+    step = a < 0.1 ? 0 : a < 0.43 ? 1 : a < 0.82 ? 2 : 3;
+  } else if (id === 'MAGNET') {
+    const field = (fx, fy2, amt) => { for (let k = 1; k <= 3; k++) { c.strokeStyle = (k % 2 ? 'rgba(220,60,60,' : 'rgba(70,110,230,') + (0.7 * amt) + ')'; c.lineWidth = 1.4; c.beginPath(); c.ellipse(fx, fy2, 8 + k * 6 + Math.sin(t * 8 + k) * 2, 5 + k * 4, 0, 0, Math.PI * 2); c.stroke(); } };
+    if (n % 2 === 0) {
+      // snatch: fire it past a loose key on a ledge and it pulls the key back with it
+      const my = y + h * 0.5, kx = x + w - 34, ky = y + h * 0.4, out = seg(a, 0, 0.15) - seg(a, 0.35, 0.6);
+      c.fillStyle = 'rgb(84,86,92)'; c.fillRect(kx - 20, ky + 7, 40, 6);
+      const [hx, hy, ang] = fly(mx, my, kx - s * 0.6, ky, out);
+      rig(mx, my); hand('MAGNET', mx, my, hx, hy, ang, 0);
+      if (a > 0.15 && a < 0.6) field(hx + s * 0.6, hy, a < 0.35 ? seg(a, 0.15, 0.22) : 1 - seg(a, 0.5, 0.6));
+      const held = a > 0.35, kpx = a < 0.6 ? (held ? hx + s * 0.75 : kx + (a > 0.15 ? Math.sin(t * 50) * 1.5 : 0)) : mx - 18, kpy = a < 0.6 ? (held ? hy : ky) : my - 14;
+      c.strokeStyle = 'rgb(220,180,80)'; c.lineWidth = 2.5; c.beginPath(); c.arc(kpx - 5, kpy, 4, 0, Math.PI * 2); c.stroke(); c.fillStyle = 'rgb(220,180,80)'; c.fillRect(kpx - 1, kpy - 1.2, 11, 2.4); c.fillRect(kpx + 6, kpy, 2, 4);
+      step = a < 0.15 ? 0 : a < 0.35 ? 1 : 2;
+    } else {
+      // haul: lock onto a magnet plate high on the wall, and it drags the rig (you) up after it onto the ledge
+      const px = x + w - 22, py = y + h * 0.22, up = ease(seg(a, 0.3, 0.65)), my0 = fy - 30;
+      c.fillStyle = 'rgb(150,152,158)'; c.fillRect(px - 13, py - 13, 26, 26); c.fillStyle = 'rgb(200,40,40)'; c.fillRect(px - 13, py - 13, 13, 5); c.fillStyle = 'rgb(40,80,200)'; c.fillRect(px, py - 13, 13, 5);
+      c.fillStyle = 'rgb(84,86,92)'; c.fillRect(x + w - 90, py + 26, 90, 5); c.fillStyle = 'rgb(60,62,66)'; for (let k = 0; k < 4; k++) c.fillRect(x + w - 86 + k * 24, py + 31, 3, 10);
+      const rx = mx + (x + w - 74 - mx) * up, ry = my0 + (py + 14 - my0) * up;
+      c.globalAlpha = 1 - seg(a, 0.92, 1);
+      const [hx, hy, ang] = fly(rx, ry, px - 13 - s * 0.8, py, seg(a, 0, 0.15));
+      rig(rx, ry, up > 0.02); hand('MAGNET', rx, ry, hx, hy, ang, 0);
+      if (a > 0.15) field(px - 13, py, seg(a, 0.15, 0.22));
+      c.globalAlpha = 1;
+      step = a < 0.3 ? 3 : 4;
+    }
+  } else if (id === 'SPRING') {
+    const my = fy - 30, px = x + w * 0.64, sq = seg(a, 0.12, 0.3) * (1 - seg(a, 0.3, 0.36)), ph = 12 - 7 * sq;
+    // the spring pad: a coil under a square plate with the purple handprint on it
+    c.strokeStyle = 'rgb(200,200,210)'; c.lineWidth = 2; c.beginPath(); for (let k = 0; k <= 8; k++) { const yy = fy - k * ph / 8; k ? c.lineTo(px + (k % 2 ? 9 : -9), yy) : c.moveTo(px, yy); } c.stroke();
+    c.fillStyle = 'rgb(84,86,92)'; c.fillRect(px - 20, fy - ph - 4, 40, 5);
+    c.fillStyle = 'rgb(150,70,230)'; c.beginPath(); c.ellipse(px, fy - ph - 4, 7, 2, 0, 0, Math.PI * 2); c.fill();
+    if (a > 0.3 && a < 0.42) { c.strokeStyle = 'rgba(255,255,255,' + (1 - seg(a, 0.3, 0.42)) + ')'; c.lineWidth = 1.5; for (const k of [-1, 0, 1]) { c.beginPath(); c.moveTo(px + k * 10, fy - ph - 10); c.lineTo(px + k * 16, fy - ph - 22); c.stroke(); } }
+    const out = seg(a, 0, 0.12) - seg(a, 0.82, 0.94);
+    const [hx, hy, ang] = fly(mx, my, px, fy - ph - 4 - s * 0.95, out);
+    rig(mx, my); hand('SPRING', mx, my, hx, hy, ang, 0);
+    // where it throws you: a dotted arc up and across, an arrow riding it
+    if (a > 0.34 && a < 0.86) {
+      const u = seg(a, 0.34, 0.8), ax0 = mx - 10, ay0 = my - 14, ax1 = x + w - 20, ay1 = y + h * 0.36, pk = y + h * 0.08;
+      const pt = v => [ax0 + (ax1 - ax0) * v, (1 - v) * (1 - v) * ay0 + 2 * v * (1 - v) * pk + v * v * ay1];
+      c.fillStyle = 'rgba(200,170,255,0.8)'; for (let k = 0; k <= 24 && k / 24 <= u; k++) { const [qx, qy] = pt(k / 24); c.fillRect(qx - 1, qy - 1, 2, 2); }
+      const [ax, ay] = pt(u), [bx2, by2] = pt(Math.min(1, u + 0.02)), an = Math.atan2(by2 - ay, bx2 - ax);
+      c.save(); c.translate(ax, ay); c.rotate(an); c.fillStyle = 'rgb(200,170,255)'; c.beginPath(); c.moveTo(8, 0); c.lineTo(-5, -5); c.lineTo(-5, 5); c.fill(); c.restore();
+      c.font = 'bold 9px monospace'; c.textBaseline = 'middle'; c.fillText('YOU', ax - 8, ay - 10);
+    }
+    step = a < 0.12 ? 0 : a < 0.32 ? 1 : a < 0.82 ? 2 : 3;
+  } else if (id === 'FLARE') {
+    // a burst of five pellets at a wooden board, one after another; every hit sets it burning harder
+    const my = y + h * 0.56, ang = -0.18, bx = x + w - 34, ht = [0.12, 0.26, 0.4, 0.54, 0.68];
+    const hits = ht.filter(v => a > v + 0.1).length, fired = ht.filter(v => a > v).length;
+    c.fillStyle = 'rgb(' + ((130 - 12 * hits) | 0) + ',' + ((92 - 10 * hits) | 0) + ',56)'; c.fillRect(bx - 10, y + h * 0.26, 20, fy - y - h * 0.26);
+    c.fillStyle = 'rgb(60,62,66)'; c.fillRect(bx - 18, fy - 4, 36, 4);
+    for (let k = 0; k < hits; k++) flame(bx - 2 + Math.sin(t * 9 + k) * 2, y + h * 0.36 + k * 13, 10 + Math.sin(t * 15 + k * 1.7) * 4, 8);
+    if (hits) glowAt(bx, y + h * 0.5, 34 + hits * 4, 'rgba(255,140,40,0.25)');
+    const hx = mx + s * 1.1 * Math.cos(ang), hy = my + s * 1.1 * Math.sin(ang);
+    rig(mx, my); hand('FLARE', mx, my, hx, hy, ang, 0);
+    const tipx = hx + Math.cos(ang) * s * 1.4, tipy = hy + Math.sin(ang) * s * 1.4;
+    for (let k = 0; k < 5; k++) {
+      const u = seg(a, ht[k], ht[k] + 0.1);
+      if (u <= 0 || u >= 1) continue;
+      const qx = tipx + (bx - 10 - tipx) * u, qy = tipy + (y + h * 0.36 + k * 13 - tipy) * u - Math.sin(u * Math.PI) * 14;
+      glowAt(qx, qy, 10, 'rgba(255,170,60,0.7)'); c.fillStyle = 'rgb(255,230,150)'; c.beginPath(); c.arc(qx, qy, 2.5, 0, Math.PI * 2); c.fill();
+      if (u < 0.15) glowAt(tipx, tipy, 18, 'rgba(255,220,140,0.8)');
+    }
+    // the shot counter on the hand
+    const left = a > 0.95 ? 5 : 5 - fired;
+    c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(hx - 9, hy - s * 1.25 - 16, 18, 13); c.fillStyle = left ? 'rgb(255,170,60)' : 'rgb(240,60,50)'; c.font = 'bold 11px monospace'; c.textBaseline = 'middle'; c.fillText(String(left), hx - 3.5, hy - s * 1.25 - 9);
+    step = a < 0.12 ? 0 : a < 0.7 ? 1 : a < 0.88 ? 2 : 3;
+  } else if (id === 'SOCKET') {
+    // the wrist socket close up: each hand in turn slides on, twists, clicks home, and pops off for the next
+    const order = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE', 'STITCHER', 'LANTERN', 'MAGNET'], Q = 2.2;
+    const hid = order[Math.floor(t / Q) % order.length], b = (t % Q) / Q, S = s * 1.35, sx = x + 74, sy = y + h * 0.48;
+    c.fillStyle = 'rgb(70,72,78)'; c.fillRect(x, sy - 16, sx - x - 6, 32); c.fillStyle = 'rgb(20,20,22)'; for (let k = 0; k < 3; k++) c.fillRect(x + 10 + k * 18, sy - 16, 5, 32);
+    c.fillStyle = 'rgb(176,120,60)'; c.beginPath(); c.ellipse(sx, sy, 10, 24, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(20,20,22)'; c.beginPath(); c.ellipse(sx + 1, sy, 5, 16, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(220,190,120)'; for (let k = -1; k <= 1; k++) c.fillRect(sx + 2, sy + k * 8 - 1.5, 6, 3);
+    const inn = ease(seg(b, 0, 0.3)), off = ease(seg(b, 0.82, 1)), tw = Math.sin(seg(b, 0.3, 0.42) * Math.PI) * 0.35;
+    const hx = sx + 8 + S * 1.1 + (1 - inn) * 90 + off * 90;
+    c.save(); c.translate(hx, sy); c.rotate(Math.PI / 2 + tw); drawHandArt(c, hid, S, t, 0); c.restore();
+    const ck = seg(b, 0.42, 0.45) * (1 - seg(b, 0.55, 0.7));
+    if (ck > 0) { glowAt(sx + 6, sy, 30, 'rgba(255,240,200,' + (0.6 * ck) + ')'); c.globalAlpha = ck; c.fillStyle = 'rgb(255,236,170)'; c.font = 'bold 14px monospace'; c.textBaseline = 'middle'; c.fillText('CLICK', sx - 20, sy - 36); c.globalAlpha = 1; }
+    label = 'WRIST SOCKET: ' + (hid === 'THUMPER' ? 'PRESSURE' : hid); step = b < 0.3 ? 0 : b < 0.42 ? 1 : b < 0.82 ? 2 : 3;
+  } else if (id === 'RACK' || id === 'RACK2') {
+    // the R&D pegboard: the hands side by side in their colours (the vault hands each under a padlock)
+    const list = id === 'RACK' ? ['STITCHER', 'LANTERN', 'MAGNET'] : ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+    c.fillStyle = 'rgb(104,80,58)'; c.fillRect(x + 8, y + 30, w - 16, fy - y - 34);
+    c.fillStyle = 'rgb(60,44,30)'; for (let gx = x + 16; gx < x + w - 10; gx += 12) for (let gy = y + 38; gy < fy - 6; gy += 12) c.fillRect(gx, gy, 2, 2);
+    const S = s * (list.length > 3 ? 0.78 : 1);
+    list.forEach((hid, i) => {
+      const hx = x + w * (i + 0.5) / list.length, hy = y + h * 0.42 + Math.sin(t * 1.5 + i) * 1.5, nm = hid === 'THUMPER' ? 'PRESSURE' : hid;
+      c.save(); c.translate(hx, hy); drawHandArt(c, hid, S, t, 0); c.restore();
+      c.fillStyle = 'rgb(236,232,220)'; c.font = 'bold 8px monospace'; c.textBaseline = 'middle'; c.fillText(nm, hx - nm.length * 2.4, fy - 10);
+      if (id === 'RACK') { c.strokeStyle = 'rgb(200,200,206)'; c.lineWidth = 2.5; c.beginPath(); c.arc(hx + S * 0.6, hy + S * 0.9, 4, Math.PI, 0); c.stroke(); c.fillStyle = 'rgb(200,160,60)'; c.fillRect(hx + S * 0.6 - 6, hy + S * 0.9, 12, 9); }
+    });
+    glowAt(x + w * (((t * 0.35) % 1.4) - 0.2), y + h * 0.45, 60, 'rgba(255,240,210,0.18)');
+    label = id === 'RACK' ? 'THE VAULT HANDS' : 'THE LINE HANDS';
+  } else {
+    // ROSE (and any other hand): fire, grip a live power node, carry the power back down the cable, reel in
+    const my = y + h * 0.5, nx = x + w - 30, ny = y + h * 0.38, held = a > 0.12 && a < 0.85;
+    node(nx, ny, held);
+    const out = seg(a, 0, 0.12) - seg(a, 0.85, 0.96);
+    const [hx, hy, ang] = fly(mx, my, nx - 13 - s * 0.85, ny, out);
+    rig(mx, my); hand(SHOW_HANDS[id] ? id : 'ROSE', mx, my, hx, hy, ang, held ? 1 : 0, a > 0.3 && a < 0.85 ? 'rgba(255,220,90,0.95)' : null);
+    c.fillStyle = a > 0.36 && a < 0.85 ? 'rgb(255,214,80)' : 'rgb(70,60,30)'; c.beginPath(); c.arc(mx - 19, my - 15, 3, 0, Math.PI * 2); c.fill();
+    step = a < 0.12 ? 0 : a < 0.3 ? 1 : a < 0.85 ? 2 : 3;
+  }
+  // which step of the demonstration this is, over the footage
+  c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x + 8, y + 8, w - 16, 16);
+  c.fillStyle = 'rgb(159,232,168)'; c.font = 'bold 10px monospace'; c.textBaseline = 'middle';
+  c.fillText((steps.length > 1 ? (Math.min(step, steps.length - 1) + 1) + '/' + steps.length + '  ' : '') + steps[Math.min(step, steps.length - 1)], x + 14, y + 16);
+  // caption plate
+  c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(x + 8, y + h - 24, w - 16, 18);
+  c.fillStyle = 'rgb(232,195,90)'; c.font = 'bold 11px monospace'; c.textBaseline = 'middle';
+  c.fillText(label, x + 14, y + h - 15);
+}
 function drawShowcase(c, x, y, w, h, what, t) {
   const [kind, id] = what.split(':');
-  const cx = x + w / 2, cy = y + h * 0.5, s = h * 0.3, rgb = (a, k) => 'rgb(' + ((a[0] * k) | 0) + ',' + ((a[1] * k) | 0) + ',' + ((a[2] * k) | 0) + ')';
+  if (kind === 'hand') { drawHandDemo(c, x, y, w, h, id, t); return; }
+  const cx = x + w / 2, cy = y + h * 0.5, s = h * 0.3;
   // a turntable on the bench under a work lamp
   c.fillStyle = 'rgb(40,34,30)'; c.beginPath(); c.ellipse(cx, y + h * 0.86, w * 0.36, h * 0.07, 0, 0, Math.PI * 2); c.fill();
   c.fillStyle = 'rgb(70,62,54)'; c.beginPath(); c.ellipse(cx, y + h * 0.84, w * 0.33, h * 0.055, 0, 0, Math.PI * 2); c.fill();
   const g = c.createRadialGradient(cx, y + h * 0.2, 4, cx, y + h * 0.4, w * 0.5); g.addColorStop(0, 'rgba(255,236,200,0.28)'); g.addColorStop(1, 'rgba(255,236,200,0)');
   c.fillStyle = g; c.fillRect(x, y, w, h);
   c.save(); c.translate(cx, cy); c.rotate(Math.sin(t * 0.8) * 0.12);
-  if (kind === 'hand') {
-    const col = SHOW_HANDS[id] || SHOW_HANDS.ROSE;
-    if (id === 'LANTERN') { const lg = c.createRadialGradient(0, -s * 0.2, 2, 0, 0, s * 1.6); lg.addColorStop(0, 'rgba(190,140,255,' + (0.5 + 0.3 * Math.sin(t * 6)) + ')'); lg.addColorStop(1, 'rgba(120,60,255,0)'); c.fillStyle = lg; c.fillRect(-s * 2, -s * 2, s * 4, s * 4); }
-    // cuff with black rubber rings
-    c.fillStyle = rgb(col, 0.6); c.fillRect(-s * 0.42, s * 0.55, s * 0.84, s * 0.55);
-    c.fillStyle = 'rgb(20,20,22)'; c.fillRect(-s * 0.46, s * 0.6, s * 0.92, s * 0.08); c.fillRect(-s * 0.46, s * 0.95, s * 0.92, s * 0.08);
-    if (id === 'FLARE') {
-      // the flare gun: a fat barrel over the knuckles, a grip, two fingers curled on the trigger
-      c.fillStyle = rgb(col, 1); c.beginPath(); c.roundRect(-s * 0.5, -s * 0.25, s * 1.0, s * 0.85, s * 0.18); c.fill();
-      c.fillStyle = rgb(col, 1.08); c.beginPath(); c.roundRect(-s * 0.32, -s * 1.35, s * 0.64, s * 1.2, s * 0.12); c.fill();
-      c.fillStyle = 'rgb(18,16,16)'; c.beginPath(); c.ellipse(0, -s * 1.35, s * 0.24, s * 0.07, 0, 0, Math.PI * 2); c.fill();
-      c.fillRect(-s * 0.36, -s * 1.25, s * 0.72, s * 0.06);
-      c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(s * 0.5, s * 0.05, s * 0.28, -1.2, 1.4); c.stroke();
-      c.fillStyle = rgb(col, 0.85); for (const dy of [-0.05, 0.2]) { c.beginPath(); c.ellipse(s * 0.56, s * dy, s * 0.17, s * 0.1, 0.3, 0, Math.PI * 2); c.fill(); }
-      c.fillStyle = rgb(col, 0.8); c.beginPath(); c.ellipse(-s * 0.55, -s * 0.15, s * 0.14, s * 0.32, 0.2, 0, Math.PI * 2); c.fill();
-    } else {
-      // padded palm and four thick fingers with black joints, the thumb out to the side
-      c.fillStyle = rgb(col, 1); c.beginPath(); c.roundRect(-s * 0.5, -s * 0.15, s * 1.0, s * 0.78, s * 0.2); c.fill();
-      for (let i = 0; i < 4; i++) {
-        const fx = -s * 0.36 + i * s * 0.24, len = s * (i === 1 || i === 2 ? 0.8 : 0.66);
-        if (id === 'STITCHER') { c.strokeStyle = 'rgb(220,224,232)'; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(fx, -s * 0.1); c.lineTo(fx, -s * 0.15 - len * 1.4); c.stroke(); continue; }
-        c.fillStyle = rgb(col, 0.95); c.beginPath(); c.roundRect(fx - s * 0.1, -s * 0.1 - len, s * 0.2, len, s * 0.09); c.fill();
-        c.fillStyle = 'rgb(18,18,20)'; c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.45, s * 0.2, s * 0.05); c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.8, s * 0.2, s * 0.05);
-        c.beginPath(); c.arc(fx, -s * 0.1 - len + s * 0.06, s * 0.085, Math.PI, 0); c.fill();
-      }
-      c.fillStyle = rgb(col, 0.9); c.beginPath(); c.ellipse(-s * 0.62, s * 0.1, s * 0.13, s * 0.3, 0.6, 0, Math.PI * 2); c.fill();
-      // what makes each one different
-      if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
-      if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
-      if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
-      if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
-      if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
-      if (id === 'MAGNET') { c.strokeStyle = 'rgb(220,220,226)'; c.lineWidth = s * 0.14; c.beginPath(); c.arc(0, s * 0.2, s * 0.26, 0, Math.PI); c.stroke(); }
-    }
-  } else if (kind === 'item' && id === 'pack') {
+  if (kind === 'item' && id === 'pack') {
     c.fillStyle = 'rgb(70,64,58)'; c.beginPath(); c.roundRect(-s * 0.7, -s * 0.9, s * 1.4, s * 1.7, s * 0.2); c.fill();
     c.fillStyle = 'rgb(46,42,40)'; c.fillRect(-s * 0.5, -s * 0.6, s * 1.0, s * 0.5);
     c.fillStyle = 'rgba(90,220,255,' + (0.5 + 0.3 * Math.sin(t * 4)) + ')'; c.fillRect(-s * 0.4, -s * 0.5, s * 0.8 * (0.5 + 0.5 * Math.sin(t)), s * 0.12);
@@ -280,7 +551,7 @@ function drawShowcase(c, x, y, w, h, what, t) {
   // caption plate
   c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(x + 8, y + h - 24, w - 16, 18);
   c.fillStyle = 'rgb(232,195,90)'; c.font = 'bold 11px monospace'; c.textBaseline = 'middle';
-  c.fillText((kind === 'hand' ? 'PROTOTYPE HAND: ' : kind === 'item' ? 'EQUIPMENT: ' : 'SUBJECT: ') + (id || '').toUpperCase(), x + 14, y + h - 15);
+  c.fillText((kind === 'item' ? 'EQUIPMENT: ' : 'SUBJECT: ') + (id || '').toUpperCase(), x + 14, y + h - 15);
 }
 
 // a painted, film-grain portrait of one of the founders, staff or orphans (or the creature itself) for the tapes
@@ -396,6 +667,9 @@ function drawPortrait(c, x, y, w, h, who, t, talking, hideFace) {
 const VHS = {
   canvas: null, ctx: null, tape: null, tapeId: -1, line: 0, chars: 0, charAcc: 0, time: 0, glitch: 0, done: null,
   lastChar: 0, roll: 0, tear: 0, holdAfterLine: 0,
+  // the spoken voice of the line on screen: which line it was started for, whether it is being spoken, and how
+  // long it has been quiet since
+  voiceLine: -1, voiced: false, quiet: 0,
   init() {
     this.canvas = document.getElementById('vhsCanvas');
     this.ctx = this.canvas.getContext('2d');
@@ -404,19 +678,39 @@ const VHS = {
   },
   play(id, onDone) {
     this.tape = TAPES[id]; this.tapeId = id; this.line = 0; this.chars = 0; this.charAcc = 0; this.time = 0; this.glitch = 0.6;
-    this.done = onDone; this.holdAfterLine = 0;
+    this.done = onDone; this.holdAfterLine = 0; this.voiceLine = -1; this.voiced = false; this.quiet = 0;
     sfx('tapeInsert');
   },
+  // who is talking on a line: the tape's narrator, or a per-line override
+  speakerFor(line) { const tp = this.tape; return (tp.voices && tp.voices[line]) || tp.voice || 'STAFF'; },
+  // speak the line on screen in its speaker's voice, under a bed of old-tape hiss. A tape on an in-world TV is
+  // quieter the further away you stand, and never talks over a character who is already speaking
+  startLineVoice() {
+    const tp = this.tape, who = this.speakerFor(this.line), text = tp.lines[this.line];
+    this.voiceLine = this.line; this.voiced = false; this.quiet = 0;
+    let vol = 1;
+    const tv = typeof Game !== 'undefined' && Game.tv;
+    if (tv && tv.tp && tv.tp.pos && typeof Player !== 'undefined') { const b = Player.body.pos; vol = clamp(1.2 - Math.hypot(b[0] - tv.tp.pos[0], b[2] - tv.tp.pos[2]) / 14, 0.25, 1); }
+    // (watched full-screen, nothing else is talking: the tape has the floor)
+    const busy = !!tv && typeof Dialogue !== 'undefined' && !!Dialogue.current;
+    if (!busy && Voices.enabled()) { Voices.speak(who, text, { owner: 'vhs', vol }); this.voiced = Voices.owner === 'vhs' && Voices.startedAt > 0; }
+    sfx('voiceBed', null, { who, dur: 1.2 + text.length * 0.065, tape: true, loud: LOUD_LINE.test(text) });
+  },
+  stopVoice() { if (typeof Voices !== 'undefined') Voices.stopOwn('vhs'); this.voiced = false; },
+  // pull the tape without its ending (a checkpoint load, a new game): silence it too
+  halt() { this.stopVoice(); this.tape = null; this.done = null; },
   advance() {
     if (!this.tape) return;
     const text = this.tape.lines[this.line];
     if (this.chars < text.length) { this.chars = text.length; return; }
-    this.line++; this.chars = 0; this.charAcc = 0; this.glitch = Math.max(this.glitch, 0.35);
+    this.stopVoice();
+    this.line++; this.chars = 0; this.charAcc = 0; this.holdAfterLine = 0; this.glitch = Math.max(this.glitch, 0.35);
     sfx('tapeGlitch');
     if (this.line >= this.tape.lines.length) this.finish();
   },
   finish() {
     if (this.tape && this.tape.reveals) TapeFaces.reveal(this.tape.reveals);
+    this.stopVoice();
     const cb = this.done;
     this.tape = null; this.done = null;
     if (cb) cb();
@@ -425,14 +719,20 @@ const VHS = {
     if (!this.tape) return;
     this.time += dt;
     const text = this.tape.lines[this.line];
-    // typewriter: 30 chars/s with pauses on punctuation, voice blips per character
+    if (this.voiceLine !== this.line) this.startLineVoice();
+    // a character starting a line over the tape cuts its voice off: the subtitle carries on with blips
+    const speaking = this.voiced && Voices.active('vhs');
+    if (this.voiced && !speaking && this.chars < text.length && Voices.active() && Voices.owner !== 'vhs') this.voiced = false;
+    this.quiet = speaking ? 0 : this.quiet + dt;
+    // typewriter: 30 chars/s with pauses on punctuation and voice blips per character; while the line is spoken
+    // aloud the subtitle runs at the pace of the voice instead (about 15 chars/s) and the blips stay quiet
     if (this.chars < text.length) {
-      this.charAcc += dt * 30;
+      this.charAcc += dt * (this.voiced ? 15 : 30);
       while (this.charAcc >= 1 && this.chars < text.length) {
         const ch = text[this.chars];
         this.chars++;
         this.charAcc -= ch === '.' || ch === ',' || ch === ':' ? 6 : 1;
-        if (ch !== ' ' && ch !== '.' && ch !== ',') {
+        if (ch !== ' ' && ch !== '.' && ch !== ',' && !speaking) {
           const vowel = 'aeiouAEIOU'.indexOf(ch) >= 0 ? 1.18 : 1;
           const wob = 1 + 0.12 * Math.sin(this.chars * 1.7) + (this.glitch > 0.2 ? -0.25 : 0);
           sfx('voiceBlip', null, this.tape.pitch * vowel * wob);
@@ -441,16 +741,35 @@ const VHS = {
     } else {
       this.holdAfterLine += dt;
     }
-    if (this.chars >= text.length && this.holdAfterLine > 3.2) { this.holdAfterLine = 0; this.advance(); }
+    // the next line waits for the voice to finish (then a short beat), or 3.2 s on a silent tape; capped in case
+    // speech stalls
+    const ready = this.voiced ? (this.quiet > 0.9 && this.holdAfterLine > 0.6) || this.holdAfterLine > 18 : this.holdAfterLine > 3.2;
+    if (this.chars >= text.length && ready) { this.holdAfterLine = 0; this.advance(); }
     if (this.chars < text.length) this.holdAfterLine = 0;
     this.glitch = Math.max(0, this.glitch - dt * 0.8);
     if (gameRng() < dt * 0.35) { this.glitch = 0.5 + gameRng() * 0.4; sfx('tapeGlitch'); }
     this.draw();
   },
   // Harlan Smithers breaks into the set: his face from the office monitors, smeared with red static
-  drawHijack(t) {
+  drawHijack(t, who) {
     const c = this.ctx, W = 640, H = 360;
     if (!c) return;
+    if (who === 'CHERUB_COLD' || who === 'CHERUB') {
+      c.fillStyle = 'rgb(26,4,8)'; c.fillRect(0, 0, W, H);
+      c.fillStyle = 'rgba(160,10,20,0.35)'; c.fillRect(0, 0, W, H);
+      const talking = Voices.active() || (typeof Dialogue !== 'undefined' && !!Dialogue.current);
+      c.strokeStyle = 'rgb(255,59,46)'; c.lineWidth = 2; c.beginPath();
+      for (let i = 0; i <= 560; i += 3) { const a = talking ? 0.3 + 0.7 * Math.abs(Math.sin(t * 6 + i * 0.013)) : 0.05, v = Math.sin(i * 0.13 + t * 18) * Math.sin(i * 0.027 + t * 2.5) * a * 60; i ? c.lineTo(40 + i, 190 + v) : c.moveTo(40 + i, 190 + v); }
+      c.stroke();
+      // the winding key, turning slowly
+      c.save(); c.translate(W / 2, 92); c.rotate(t * 1.2); c.fillStyle = 'rgb(200,160,70)';
+      for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * 22, 0, 18, 11, 0, 0, Math.PI * 2); c.fill(); }
+      c.fillRect(-4, -5, 8, 10); c.restore();
+      for (let i = 0; i < 90; i++) { c.fillStyle = 'rgba(255,120,120,' + (Math.random() * 0.14) + ')'; c.fillRect(Math.random() * W, Math.random() * H, 2 + Math.random() * 30, 2); }
+      c.fillStyle = 'rgba(255,59,46,0.9)'; c.font = 'bold 22px monospace'; c.textBaseline = 'top';
+      if (Math.sin(t * 3) > -0.5) c.fillText('AUDIO ONLY // SUBJECT 1105', 20, 18);
+      return;
+    }
     if (Cast.screenCanvas) { Cast.drawScreen(t); c.imageSmoothingEnabled = false; c.drawImage(Cast.screenCanvas, 0, 0, W, H); c.imageSmoothingEnabled = true; }
     else { c.fillStyle = 'rgb(10,4,6)'; c.fillRect(0, 0, W, H); }
     c.fillStyle = 'rgba(160,10,20,0.22)'; c.fillRect(0, 0, W, H);
