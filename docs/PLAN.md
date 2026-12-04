@@ -44,6 +44,18 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
 1. **Hand showcase.** A yellow 3D test mannequin (a faceless training figure) demonstrates one GrabPack hand step by
    step. Which hand still needs confirming; default to the main new hand of this chapter. Narrated like an upbeat
    training film.
+   - Look (from the user's reference, screenshot 280): a late-90s CGI product demo.
+     - A flat purple backdrop with a lighter purple square grid.
+     - Chunky, smooth-shaded, slightly low-poly models in bright toy colours.
+     - The pack shown as an exploded view: two cables in pale yellow with teal and red collar bands, a grey reel
+       housing with thin rings, a red hand and a blue hand. It turns slowly on a turntable.
+     - A company logo badge in the top-left corner, and the product name as a faint watermark at the bottom
+       centre.
+   - Use OUR OWN branding: the Merriweather Works badge and our own product name for the pack. Never the real
+     game's logo or wording.
+   - Sequence: logo sting → the pack turns and the parts fly apart and back together → the yellow mannequin puts
+     the pack on and demonstrates the hand (aim, fire, latch, the hand's special use) → a closing slogan card.
+   - Under the VHS tape overlay: tracking lines, a timecode, slight colour bleed.
 2. **Containment tape: analog horror.** Cherubin Clara (the doll cherub) and Scythe-Hound Samuel (the one seraph,
    the dog) are held in containment and talk to the doctors in the children's care wing. It's grainy, wrong and
    unsettling, and it hints at the night everything went wrong. Use our own original names, not the real game's
