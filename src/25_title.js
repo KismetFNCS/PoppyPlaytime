@@ -340,12 +340,12 @@ const TitleScene = {
     // a gold finial on the dome's lantern
     P('sphere', 0, 20.9, 50.5, 0.42, 0.42, 0.42, [1.5, 1.1, 0.4]);
     // the P emblem on the drum: a cream badge (with a boss behind it, so it sits on the drum), a gold rim and a
-    // bold red M
+    // bold red P (for Posie Playwright)
     const ex = 0, ey = 10.1, ez = 58.2, sc = 0.58;
     P('cyl', ex, ey, ez - 0.9, 3.4 * sc, 0.9, 3.4 * sc, TITLE_COLORS.trim, Math.PI / 2);
     P('cyl', ex, ey, ez, 3.7 * sc, 0.25, 3.7 * sc, [1.2, 1.12, 0.95], Math.PI / 2);
     P('torus', ex, ey, ez + 0.1, 3.75 * sc, 1.2 * sc, 3.75 * sc, [1.5, 1.15, 0.42], Math.PI / 2);
-    const Mk = [[-2.05, -2.0, -2.05, 2.1], [2.05, -2.0, 2.05, 2.1], [-2.05, 2.1, 0, -0.6], [2.05, 2.1, 0, -0.6]];
+    const Mk = [[-1.7, -2.0, -1.7, 2.1], [-1.7, 2.1, 0.8, 2.1], [0.8, 2.1, 1.85, 1.35], [1.85, 1.35, 1.85, 0.55], [1.85, 0.55, 0.8, -0.15], [0.8, -0.15, -1.7, -0.15]];
     for (const [x0, y0, x1, y1] of Mk) {
       V3.set(this.tmp, ex + x0 * sc, ey + y0 * sc, ez + 0.35); V3.set(this.tmp2, ex + x1 * sc, ey + y1 * sc, ez + 0.35);
       const it = R.seg('cyl', MAT.plastic, this.tmp, this.tmp2, 0.5 * sc);
