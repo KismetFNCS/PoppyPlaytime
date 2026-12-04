@@ -277,7 +277,8 @@ const PALETTE = {
   hudText: '#d8dde6', accent: '#4fe3ff', handL: '#2fb8b0', handR: '#f4a3a8', danger: '#ff3b2e',
   chromaA: '#ff0044', chromaB: '#00e5ff', panelFill: '#0b0c10', dimText: '#8b919c', focusRing: '#4fe3ff',
   reportBg: '#050608', reportText: '#d8dde6', gridLine: '#ff00ff', live: '#4fe3ff',
-  relayIdle: '#ffb030', relayLinked: '#5cff9a', sourceGlow: '#4fe3ff', receptacleIdle: '#ff3b2e'
+  // scannerBlue #2a8cff: a blue hand scanner's lamp while it reads a hand (red scanners use receptacleIdle).
+  relayIdle: '#ffb030', relayLinked: '#5cff9a', sourceGlow: '#4fe3ff', receptacleIdle: '#ff3b2e', scannerBlue: '#2a8cff'
 };
 // Source: [ASSUMED] relay linked green #5cff9a reads distinct from the amber idle state (never color alone: idle pegs also pulse).
 

@@ -655,6 +655,8 @@ const SFX = {
     Audio.noise(t, 0.5, 0.3, 5000, 'highpass', out);
     Audio.ring(t + 0.3, [440, 554, 659], 1.0, 0.15, out);
   },
+  // a hand on the scanner: a soft rising sweep under a faint electric hum
+  scanSweep(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.7); Audio.tone(t, 'sine', 520, 1500, 0.7, 0.07, out); Audio.tone(t, 'triangle', 120, 120, 0.7, 0.04, out); },
   scanner(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.7); for (let i = 0; i < 3; i++) Audio.tone(t + i * 0.09, 'sine', 1200 + i * 300, 1200 + i * 300, 0.08, 0.12, out); },
   snap(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.7); Audio.noise(t, 0.2, 0.5, 4000, 'highpass', out); Audio.tone(t, 'sawtooth', 1800, 200, 0.25, 0.15, out); },
   blast(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.4); Audio.noise(t, 0.5, 0.9, 1200, 'lowpass', out); Audio.noise(t, 0.25, 0.5, 4500, 'highpass', out); Audio.tone(t, 'sine', 90, 40, 0.4, 0.5, out); },

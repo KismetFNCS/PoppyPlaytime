@@ -149,10 +149,12 @@ const Gear = {
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
     for (const k in this.tapeLabels) this.tapeLabels[k].materials[0].rough = 0.92;
     this.hugsleyCard = this.canvasQuad(this.tapeLabelCanvas('HUGSLEY', 'tea'), 'hugsley-card', 0, true); this.hugsleyCard.materials[0].rough = 0.92;
-    // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
-    // in red and in blue, each idle (bar part lit) and accepted (bar full)
+    // hand scanner faces: a dark glass panel with a hand print and a segmented LED bar on top, in red and in blue:
+    // waiting, six frames of the scan sweep, WRONG HAND (the print goes red with an X) and ACCEPTED (a flat green
+    // smiley, no glow)
     this.scanAssets = {};
-    for (const col of ['red', 'blue']) this.scanAssets[col] = [0, 1].map(done => { const a = this.canvasQuad(this.scannerCanvas(col, done), 'scan-' + col + done, 1.6, false); a.materials[0].rough = 0.95; return a; });
+    const face = (col, mode, k) => { const a = this.canvasQuad(this.scannerCanvas(col, mode, k), 'scan-' + col + '-' + mode + (k || 0), 1.6, false); a.materials[0].rough = 0.95; return a; };
+    for (const col of ['red', 'blue']) this.scanAssets[col] = { idle: face(col, 'idle'), scan: [0, 1, 2, 3, 4, 5].map(k => face(col, 'scan', k)), deny: face(col, 'deny'), ok: face(col, 'ok') };
     this.overlay = document.getElementById('maskOverlay');
     this.gasOverlay = document.getElementById('gasOverlay');
     this.reset();
@@ -230,33 +232,44 @@ const Gear = {
     mat.tex = tex;
     return asset;
   },
-  scannerCanvas(col, done) {
+  scannerCanvas(col, mode, k) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320;
     const c = cv.getContext('2d');
-    const rgb = col === 'red' ? [255, 52, 40] : [40, 150, 255];
+    const rgb = mode === 'deny' ? [255, 38, 30] : mode === 'ok' ? [70, 225, 95] : col === 'red' ? [255, 52, 40] : [40, 150, 255];
     const C = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
-    // scuffed dark housing with a bevelled bezel and corner screws
+    const glow = mode !== 'ok';                                  // ACCEPTED is flat, solid green: no glow
+    // scuffed dark housing with a bevelled bezel and corner screws (the same scuffs on every frame)
     c.fillStyle = 'rgb(26,27,30)'; c.fillRect(0, 0, 256, 320);
     c.strokeStyle = 'rgb(70,72,78)'; c.lineWidth = 10; c.strokeRect(5, 5, 246, 310);
     c.strokeStyle = 'rgb(12,12,14)'; c.lineWidth = 4; c.strokeRect(14, 14, 228, 292);
-    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.05) + ')'; c.fillRect(Math.random() * 256, Math.random() * 320, 1 + Math.random() * 6, 1); }
+    let sd = 77; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(255,255,255,' + (r() * 0.05) + ')'; c.fillRect(r() * 256, r() * 320, 1 + r() * 6, 1); }
     c.fillStyle = 'rgb(90,92,96)';
     for (const [x, y] of [[20, 20], [236, 20], [20, 300], [236, 300]]) { c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); }
-    // segmented LED bar across the top
-    const segs = 8, lit = done ? segs : 3;
+    // segmented LED bar across the top: part lit while waiting, filling while it scans, full when it decides
+    const segs = 8, lit = mode === 'idle' ? 3 : mode === 'scan' ? 2 + k : segs;
     for (let i = 0; i < segs; i++) {
       const x = 34 + i * 24;
       c.fillStyle = 'rgb(18,18,20)'; c.fillRect(x - 2, 30, 22, 22);
-      c.shadowColor = C(1); c.shadowBlur = i < lit ? 12 : 0;
+      c.shadowColor = C(1); c.shadowBlur = glow && i < lit ? 12 : 0;
       c.fillStyle = i < lit ? C(1) : C(0.14); c.fillRect(x, 32, 18, 18);
     }
     c.shadowBlur = 0;
     // the glass well, faintly lit from inside
-    const g = c.createRadialGradient(128, 190, 10, 128, 190, 120);
-    g.addColorStop(0, C(done ? 0.35 : 0.22)); g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = 'rgb(10,11,13)'; c.fillRect(34, 66, 188, 232);
-    c.fillStyle = g; c.fillRect(34, 66, 188, 232);
-    // the glowing hand print: palm, four fingers and a thumb, outlined with scan lines through it
+    if (glow) { const g = c.createRadialGradient(128, 190, 10, 128, 190, 120); g.addColorStop(0, C(mode === 'idle' ? 0.22 : 0.32)); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(34, 66, 188, 232); }
+    const label = t => { c.shadowBlur = 0; c.font = 'bold 16px monospace'; c.fillStyle = C(mode === 'ok' ? 1 : 0.85); c.textAlign = 'center'; c.fillText(t, 128, 293); };
+    if (mode === 'ok') {
+      // a big flat green smiley
+      c.fillStyle = C(1); c.strokeStyle = C(1); c.lineWidth = 10; c.lineCap = 'round';
+      c.beginPath(); c.arc(128, 178, 72, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(103, 158, 9, 14, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(153, 158, 9, 14, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(128, 182, 42, 0.18 * Math.PI, 0.82 * Math.PI); c.stroke();
+      label('ACCEPTED');
+      return cv;
+    }
+    // the hand print: palm, four fingers and a thumb, outlined with scan lines through it
     const hand = () => {
       c.beginPath();
       const rr = (x, y, w, h, r) => { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
@@ -268,13 +281,23 @@ const Gear = {
     c.shadowColor = C(1); c.shadowBlur = 18; c.lineWidth = 4; c.strokeStyle = C(0.95);
     hand(); c.stroke();
     c.save(); hand(); c.clip();
-    c.fillStyle = C(done ? 0.5 : 0.28); c.fillRect(0, 0, 256, 320);
+    c.fillStyle = C(mode === 'deny' ? 0.55 : mode === 'scan' ? 0.34 : 0.28); c.fillRect(0, 0, 256, 320);
     c.shadowBlur = 0; c.fillStyle = C(0.55);
     for (let y = 100; y < 290; y += 7) c.fillRect(0, y, 256, 2);
     c.restore();
-    c.shadowBlur = 0;
-    c.font = 'bold 16px monospace'; c.fillStyle = C(0.8); c.textAlign = 'center';
-    c.fillText(done ? 'ACCEPTED' : 'PLACE HAND', 128, 293);
+    if (mode === 'scan') {
+      // the sweep: a bright bar with a soft trail, moving down the print
+      const y = 96 + k * 36;
+      const g = c.createLinearGradient(0, y - 40, 0, y + 4); g.addColorStop(0, C(0)); g.addColorStop(1, C(0.45));
+      c.fillStyle = g; c.fillRect(38, y - 40, 180, 44);
+      c.shadowColor = C(1); c.shadowBlur = 14; c.fillStyle = 'rgba(255,255,255,0.95)'; c.fillRect(38, y, 180, 4); c.shadowBlur = 0;
+      label('SCANNING...');
+    } else if (mode === 'deny') {
+      // a big red X over the print
+      c.shadowColor = C(1); c.shadowBlur = 10; c.strokeStyle = C(1); c.lineWidth = 16; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(70, 112); c.lineTo(186, 256); c.moveTo(186, 112); c.lineTo(70, 256); c.stroke();
+      label('WRONG HAND');
+    } else label('PLACE HAND');
     return cv;
   },
   textQuad(lines) {

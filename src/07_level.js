@@ -346,7 +346,7 @@ const Level = {
   },
   receptacle(sector, x, y, z, nx, nz, requiresPower, requires, action, label) {
     const e = World.create();
-    const r = { entity: e, sector, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz), requiresPower, requires: requires || [], action, powered: false, label: label || '', denyFlash: 0, scanCol: this.receptacles.length % 2 ? 'red' : 'blue' };
+    const r = { entity: e, sector, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz), requiresPower, requires: requires || [], action, powered: false, label: label || '', denyFlash: 0, scanT: -1, scanPending: false, scanOk: false, scanCol: this.receptacles.length % 2 ? 'red' : 'blue' };
     r.collider = Physics.addBox(x - 0.4 + nx * 0.18, y - 0.4, z - 0.4 + nz * 0.18, x + 0.4 + nx * 0.18, y + 0.4, z + 0.4 + nz * 0.18, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, e, false, sector);
     r.collider.kind = 'receptacle'; r.collider.ref = r;
     World.add(e, 'receptacle', r);

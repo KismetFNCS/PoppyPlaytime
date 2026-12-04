@@ -310,15 +310,13 @@ const GrabPack = {
       // hand scanners only read the hand of their colour: blue scanner = your blue (left) hand, red scanner =
       // your red (right) hand
       const need = r.scanCol === 'red' ? 1 : 0;
-      if (h.side !== need) {
-        r.denyFlash = 1; sfx('deny', r.pos);
+      if (r.powered || r.scanT >= 0) return;                    // already accepted, or mid-scan
+      r.scanT = 0; r.scanOk = h.side === need; r.scanPending = true;
+      sfx('scanSweep', r.pos);
+      if (!r.scanOk) {
         this.showHint(r.scanCol === 'red' ? 'RED SCANNER - it only reads your RED hand (right)' : 'BLUE SCANNER - it only reads your BLUE hand (left)');
         EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
-        return;
       }
-      r.powered = true;
-      sfx('scanner', r.pos);
-      Game.action(r.action);
       return;
     }
     const t = this.tetheredHand();

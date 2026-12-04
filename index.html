@@ -827,7 +827,8 @@ const PALETTE = {
   hudText: '#d8dde6', accent: '#4fe3ff', handL: '#2fb8b0', handR: '#f4a3a8', danger: '#ff3b2e',
   chromaA: '#ff0044', chromaB: '#00e5ff', panelFill: '#0b0c10', dimText: '#8b919c', focusRing: '#4fe3ff',
   reportBg: '#050608', reportText: '#d8dde6', gridLine: '#ff00ff', live: '#4fe3ff',
-  relayIdle: '#ffb030', relayLinked: '#5cff9a', sourceGlow: '#4fe3ff', receptacleIdle: '#ff3b2e'
+  // scannerBlue #2a8cff: a blue hand scanner's lamp while it reads a hand (red scanners use receptacleIdle).
+  relayIdle: '#ffb030', relayLinked: '#5cff9a', sourceGlow: '#4fe3ff', receptacleIdle: '#ff3b2e', scannerBlue: '#2a8cff'
 };
 // Source: [ASSUMED] relay linked green #5cff9a reads distinct from the amber idle state (never color alone: idle pegs also pulse).
 
@@ -3753,7 +3754,7 @@ const Level = {
   },
   receptacle(sector, x, y, z, nx, nz, requiresPower, requires, action, label) {
     const e = World.create();
-    const r = { entity: e, sector, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz), requiresPower, requires: requires || [], action, powered: false, label: label || '', denyFlash: 0, scanCol: this.receptacles.length % 2 ? 'red' : 'blue' };
+    const r = { entity: e, sector, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz), requiresPower, requires: requires || [], action, powered: false, label: label || '', denyFlash: 0, scanT: -1, scanPending: false, scanOk: false, scanCol: this.receptacles.length % 2 ? 'red' : 'blue' };
     r.collider = Physics.addBox(x - 0.4 + nx * 0.18, y - 0.4, z - 0.4 + nz * 0.18, x + 0.4 + nx * 0.18, y + 0.4, z + 0.4 + nz * 0.18, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, e, false, sector);
     r.collider.kind = 'receptacle'; r.collider.ref = r;
     World.add(e, 'receptacle', r);
@@ -4587,15 +4588,13 @@ const GrabPack = {
       // hand scanners only read the hand of their colour: blue scanner = your blue (left) hand, red scanner =
       // your red (right) hand
       const need = r.scanCol === 'red' ? 1 : 0;
-      if (h.side !== need) {
-        r.denyFlash = 1; sfx('deny', r.pos);
+      if (r.powered || r.scanT >= 0) return;                    // already accepted, or mid-scan
+      r.scanT = 0; r.scanOk = h.side === need; r.scanPending = true;
+      sfx('scanSweep', r.pos);
+      if (!r.scanOk) {
         this.showHint(r.scanCol === 'red' ? 'RED SCANNER - it only reads your RED hand (right)' : 'BLUE SCANNER - it only reads your BLUE hand (left)');
         EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
-        return;
       }
-      r.powered = true;
-      sfx('scanner', r.pos);
-      Game.action(r.action);
       return;
     }
     const t = this.tetheredHand();
@@ -7247,6 +7246,8 @@ const SFX = {
     Audio.noise(t, 0.5, 0.3, 5000, 'highpass', out);
     Audio.ring(t + 0.3, [440, 554, 659], 1.0, 0.15, out);
   },
+  // a hand on the scanner: a soft rising sweep under a faint electric hum
+  scanSweep(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.7); Audio.tone(t, 'sine', 520, 1500, 0.7, 0.07, out); Audio.tone(t, 'triangle', 120, 120, 0.7, 0.04, out); },
   scanner(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.7); for (let i = 0; i < 3; i++) Audio.tone(t + i * 0.09, 'sine', 1200 + i * 300, 1200 + i * 300, 0.08, 0.12, out); },
   snap(t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.7); Audio.noise(t, 0.2, 0.5, 4000, 'highpass', out); Audio.tone(t, 'sawtooth', 1800, 200, 0.25, 0.15, out); },
   blast(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.4); Audio.noise(t, 0.5, 0.9, 1200, 'lowpass', out); Audio.noise(t, 0.25, 0.5, 4500, 'highpass', out); Audio.tone(t, 'sine', 90, 40, 0.4, 0.5, out); },
@@ -9948,7 +9949,7 @@ const Game = {
     this.fracture[0] = 0; this.fracture[1] = -100; this.fracture[2] = 0; this.fracture[3] = 0; this.fractureAmt = 0;
     this.failTimer = 0; this.jumpTimer = 0; this.fadeIn = 1;
     for (const d of Level.doors) { d.open = d.initialOpen; d.target = d.initialOpen; d.locked = false; d.slam = false; d.speed = 0.55; d.moving = false; d.collider.enabled = d.open < 0.97; d.collider.min[1] = d.open * d.height; }
-    for (const r of Level.receptacles) { r.powered = false; r.denyFlash = 0; }
+    for (const r of Level.receptacles) { r.powered = false; r.denyFlash = 0; r.scanT = -1; r.scanPending = false; }
     for (const l of Level.levers) { l.pulled = false; l.wrench = 0; l.grab = null; l.angle = LEVER_UP; }
     for (const p of Level.pegs) { p.linked = false; p.locked = false; }
     for (const t of Level.tapes) t.collected = false;
@@ -10043,7 +10044,7 @@ const Game = {
       d.target = cp.doors[i]; d.open = cp.doors[i]; d.locked = !!cp.doorLocked[i]; d.slam = false; d.moving = false; d.speed = 0.55;
       d.collider.enabled = d.open < 0.97; d.collider.min[1] = d.open * d.height;
     }
-    for (let i = 0; i < Level.receptacles.length; i++) { Level.receptacles[i].powered = !!cp.receptacles[i]; Level.receptacles[i].denyFlash = 0; }
+    for (let i = 0; i < Level.receptacles.length; i++) { Level.receptacles[i].powered = !!cp.receptacles[i]; Level.receptacles[i].denyFlash = 0; Level.receptacles[i].scanT = -1; Level.receptacles[i].scanPending = false; }
     for (let i = 0; i < Level.levers.length; i++) { const l = Level.levers[i]; l.pulled = !!cp.levers[i]; l.wrench = l.pulled ? 1 : 0; l.grab = null; l.angle = l.pulled ? LEVER_DOWN : LEVER_UP; }
     for (let i = 0; i < Level.pegs.length; i++) { Level.pegs[i].locked = !!cp.pegsLocked[i]; Level.pegs[i].linked = Level.pegs[i].locked; }
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
@@ -10481,9 +10482,21 @@ const Game = {
     }
     for (const r of Level.receptacles) {
       r.denyFlash = Math.max(0, r.denyFlash - dt * 2);
-      const target = r.powered ? _g.linked : _g.red;
-      V3.copy(r.light.color, target);
-      r.light.base = r.powered ? 2.0 : 1.0 + r.denyFlash * 6;
+      if (!r.requiresPower && r.scanT >= 0) {
+        // a hand scanner reading a hand: the sweep runs, then it accepts (green smiley) or refuses (red X)
+        r.scanT += dt;
+        if (r.scanPending && r.scanT >= (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME)) {
+          r.scanPending = false;
+          if (r.scanOk) { r.powered = true; r.scanT = -1; sfx('scanner', r.pos); this.action(r.action); }
+          else { r.scanT = 0; r.denyFlash = 1; sfx('deny', r.pos); }
+        } else if (!r.scanPending && r.scanT > SCAN_DENY_HOLD) r.scanT = -1;      // the red X clears and it waits again
+      }
+      const scanning = !r.requiresPower && r.scanT >= 0 && r.scanPending, refused = !r.requiresPower && r.scanT >= 0 && !r.scanPending;
+      // the lamp: dim red while waiting, the scanner's own colour pulsing while it reads, bright red on a refusal,
+      // solid steady green once accepted
+      if (scanning) { V3.copy(r.light.color, r.scanCol === 'blue' ? _g.scanBlue : _g.red); r.light.base = 1.6 + 0.8 * Math.sin(this.time * 30); }
+      else if (refused) { V3.copy(r.light.color, _g.red); r.light.base = 2.2; }
+      else { V3.copy(r.light.color, r.powered ? _g.linked : _g.red); r.light.base = r.powered ? 2.0 : 1.0 + r.denyFlash * 6; }
     }
   },
 
@@ -10879,7 +10892,8 @@ const Game = {
       } else {
         // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue
         const rr = frame(n), col = r.scanCol;
-        const A = Gear.scanAssets && Gear.scanAssets[col][r.powered ? 1 : 0];
+        const S = Gear.scanAssets && Gear.scanAssets[col];
+        const A = !S ? null : r.scanT >= 0 && r.scanPending ? S.scan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : r.scanT >= 0 ? S.deny : r.powered ? S.ok : S.idle;
         V3.set(_g.p1, p[0] + n[0] * 0.03, p[1] + 0.02, p[2] + n[2] * 0.03);
         const box = R.push('box', MAT.steel); if (box) basisMatrix(box.model, _g.p1, rr, _g.u, n, 0.56, 0.68, 0.06);
         if (A) {
@@ -10887,7 +10901,7 @@ const Game = {
           V3.scale(_g.d, rr, -1); V3.scale(_g.e, n, -1);
           basisMatrix(_g.m, _g.p1, _g.d, _g.u, _g.e, 0.5, 0.625, 1);
           const q = AssetQueue.push(A, _g.m, false);
-          if (q) { const k = r.powered ? 1 : 0.75 + 0.25 * Math.sin(t * 4); q.tint[0] = q.tint[1] = q.tint[2] = k; q.tint[3] = 0.05; }
+          if (q) { const k = r.powered || r.scanT >= 0 ? 1 : 0.75 + 0.25 * Math.sin(t * 4); q.tint[0] = q.tint[1] = q.tint[2] = k; q.tint[3] = 0.05; }
         }
       }
       const lp = r.light.pos;
@@ -11570,8 +11584,10 @@ const _g = {
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
-  idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle)
+  idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle), scanBlue: hexToLinear(PALETTE.scannerBlue)
 };
+// hand scanners: how long the sweep reads a hand before it accepts / refuses, and how long the red X stays up
+const SCAN_OK_TIME = 0.8, SCAN_DENY_TIME = 0.45, SCAN_DENY_HOLD = 1.5;
 // Finger phalanx lengths (index, middle, ring, little), metres at scale 1.
 const HAND_FINGERS = [[0.048, 0.035, 0.028], [0.053, 0.039, 0.03], [0.05, 0.036, 0.029], [0.041, 0.03, 0.024]];
 // where the fingers and thumb of the OPEN right glove (the 'glove_L_open' sculpt, mirror -1) run, in glove
@@ -12125,12 +12141,12 @@ async function runAll() {
     // ---------------- hand scanner -> D0 ----------------
     T.setPlayerPose(-2.6, 0, 2.2, 0, 0); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
     check('aim: crosshair stays plain on a receptacle (the green lock is only for PRESSURE targets)', !Game.aimHot, '');
-    click(1); T.step(DT, 30);
+    click(1); T.step(DT, 80);
     check('scanner: the blue scanner refuses your red hand', Level.doorById('D0').target !== 1 && /BLUE SCANNER/.test(GrabPack.hint), GrabPack.hint);
     GrabPack.reset(); T.step(DT, 10); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
-    click(0); T.step(DT, 30);
+    click(0); T.step(DT, 80);
     check('scanner: one scanner is not enough - the gate wants both', Level.doorById('D0').target !== 1 && /ONE SCANNER/.test(GrabPack.hint), GrabPack.hint);
-    GrabPack.reset(); T.step(DT, 10); T.aimAt(2.6, 1.45, 0.05); T.step(DT, 1); click(1); T.step(DT, 30);
+    GrabPack.reset(); T.step(DT, 10); T.aimAt(2.6, 1.45, 0.05); T.step(DT, 1); click(1); T.step(DT, 80);
     check('scanner: hand opens the intake gate', Level.doorById('D0').target === 1 && T.getScore() === 1, JSON.stringify(T.doors()[0]));
     check('checkpoint: saved on stage 1', Game.checkpoint.stage === 1 && T.getSfxLog().includes('checkpoint'), Game.checkpoint.stage);
     T.step(DT, 400);
@@ -18646,10 +18662,12 @@ const Gear = {
     for (const [own, name] of Object.entries(TAPE_LABEL_NAMES)) this.tapeLabels[own] = this.canvasQuad(this.tapeLabelCanvas(name, own), 'tape-label-' + own, 0, true);
     for (const k in this.tapeLabels) this.tapeLabels[k].materials[0].rough = 0.92;
     this.hugsleyCard = this.canvasQuad(this.tapeLabelCanvas('HUGSLEY', 'tea'), 'hugsley-card', 0, true); this.hugsleyCard.materials[0].rough = 0.92;
-    // hand scanner faces: a dark glass panel with a glowing hand print and a segmented LED bar on top,
-    // in red and in blue, each idle (bar part lit) and accepted (bar full)
+    // hand scanner faces: a dark glass panel with a hand print and a segmented LED bar on top, in red and in blue:
+    // waiting, six frames of the scan sweep, WRONG HAND (the print goes red with an X) and ACCEPTED (a flat green
+    // smiley, no glow)
     this.scanAssets = {};
-    for (const col of ['red', 'blue']) this.scanAssets[col] = [0, 1].map(done => { const a = this.canvasQuad(this.scannerCanvas(col, done), 'scan-' + col + done, 1.6, false); a.materials[0].rough = 0.95; return a; });
+    const face = (col, mode, k) => { const a = this.canvasQuad(this.scannerCanvas(col, mode, k), 'scan-' + col + '-' + mode + (k || 0), 1.6, false); a.materials[0].rough = 0.95; return a; };
+    for (const col of ['red', 'blue']) this.scanAssets[col] = { idle: face(col, 'idle'), scan: [0, 1, 2, 3, 4, 5].map(k => face(col, 'scan', k)), deny: face(col, 'deny'), ok: face(col, 'ok') };
     this.overlay = document.getElementById('maskOverlay');
     this.gasOverlay = document.getElementById('gasOverlay');
     this.reset();
@@ -18727,33 +18745,44 @@ const Gear = {
     mat.tex = tex;
     return asset;
   },
-  scannerCanvas(col, done) {
+  scannerCanvas(col, mode, k) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320;
     const c = cv.getContext('2d');
-    const rgb = col === 'red' ? [255, 52, 40] : [40, 150, 255];
+    const rgb = mode === 'deny' ? [255, 38, 30] : mode === 'ok' ? [70, 225, 95] : col === 'red' ? [255, 52, 40] : [40, 150, 255];
     const C = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
-    // scuffed dark housing with a bevelled bezel and corner screws
+    const glow = mode !== 'ok';                                  // ACCEPTED is flat, solid green: no glow
+    // scuffed dark housing with a bevelled bezel and corner screws (the same scuffs on every frame)
     c.fillStyle = 'rgb(26,27,30)'; c.fillRect(0, 0, 256, 320);
     c.strokeStyle = 'rgb(70,72,78)'; c.lineWidth = 10; c.strokeRect(5, 5, 246, 310);
     c.strokeStyle = 'rgb(12,12,14)'; c.lineWidth = 4; c.strokeRect(14, 14, 228, 292);
-    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(255,255,255,' + (Math.random() * 0.05) + ')'; c.fillRect(Math.random() * 256, Math.random() * 320, 1 + Math.random() * 6, 1); }
+    let sd = 77; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 260; i++) { c.fillStyle = 'rgba(255,255,255,' + (r() * 0.05) + ')'; c.fillRect(r() * 256, r() * 320, 1 + r() * 6, 1); }
     c.fillStyle = 'rgb(90,92,96)';
     for (const [x, y] of [[20, 20], [236, 20], [20, 300], [236, 300]]) { c.beginPath(); c.arc(x, y, 5, 0, Math.PI * 2); c.fill(); }
-    // segmented LED bar across the top
-    const segs = 8, lit = done ? segs : 3;
+    // segmented LED bar across the top: part lit while waiting, filling while it scans, full when it decides
+    const segs = 8, lit = mode === 'idle' ? 3 : mode === 'scan' ? 2 + k : segs;
     for (let i = 0; i < segs; i++) {
       const x = 34 + i * 24;
       c.fillStyle = 'rgb(18,18,20)'; c.fillRect(x - 2, 30, 22, 22);
-      c.shadowColor = C(1); c.shadowBlur = i < lit ? 12 : 0;
+      c.shadowColor = C(1); c.shadowBlur = glow && i < lit ? 12 : 0;
       c.fillStyle = i < lit ? C(1) : C(0.14); c.fillRect(x, 32, 18, 18);
     }
     c.shadowBlur = 0;
     // the glass well, faintly lit from inside
-    const g = c.createRadialGradient(128, 190, 10, 128, 190, 120);
-    g.addColorStop(0, C(done ? 0.35 : 0.22)); g.addColorStop(1, 'rgba(0,0,0,0)');
     c.fillStyle = 'rgb(10,11,13)'; c.fillRect(34, 66, 188, 232);
-    c.fillStyle = g; c.fillRect(34, 66, 188, 232);
-    // the glowing hand print: palm, four fingers and a thumb, outlined with scan lines through it
+    if (glow) { const g = c.createRadialGradient(128, 190, 10, 128, 190, 120); g.addColorStop(0, C(mode === 'idle' ? 0.22 : 0.32)); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(34, 66, 188, 232); }
+    const label = t => { c.shadowBlur = 0; c.font = 'bold 16px monospace'; c.fillStyle = C(mode === 'ok' ? 1 : 0.85); c.textAlign = 'center'; c.fillText(t, 128, 293); };
+    if (mode === 'ok') {
+      // a big flat green smiley
+      c.fillStyle = C(1); c.strokeStyle = C(1); c.lineWidth = 10; c.lineCap = 'round';
+      c.beginPath(); c.arc(128, 178, 72, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(103, 158, 9, 14, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(153, 158, 9, 14, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(128, 182, 42, 0.18 * Math.PI, 0.82 * Math.PI); c.stroke();
+      label('ACCEPTED');
+      return cv;
+    }
+    // the hand print: palm, four fingers and a thumb, outlined with scan lines through it
     const hand = () => {
       c.beginPath();
       const rr = (x, y, w, h, r) => { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
@@ -18765,13 +18794,23 @@ const Gear = {
     c.shadowColor = C(1); c.shadowBlur = 18; c.lineWidth = 4; c.strokeStyle = C(0.95);
     hand(); c.stroke();
     c.save(); hand(); c.clip();
-    c.fillStyle = C(done ? 0.5 : 0.28); c.fillRect(0, 0, 256, 320);
+    c.fillStyle = C(mode === 'deny' ? 0.55 : mode === 'scan' ? 0.34 : 0.28); c.fillRect(0, 0, 256, 320);
     c.shadowBlur = 0; c.fillStyle = C(0.55);
     for (let y = 100; y < 290; y += 7) c.fillRect(0, y, 256, 2);
     c.restore();
-    c.shadowBlur = 0;
-    c.font = 'bold 16px monospace'; c.fillStyle = C(0.8); c.textAlign = 'center';
-    c.fillText(done ? 'ACCEPTED' : 'PLACE HAND', 128, 293);
+    if (mode === 'scan') {
+      // the sweep: a bright bar with a soft trail, moving down the print
+      const y = 96 + k * 36;
+      const g = c.createLinearGradient(0, y - 40, 0, y + 4); g.addColorStop(0, C(0)); g.addColorStop(1, C(0.45));
+      c.fillStyle = g; c.fillRect(38, y - 40, 180, 44);
+      c.shadowColor = C(1); c.shadowBlur = 14; c.fillStyle = 'rgba(255,255,255,0.95)'; c.fillRect(38, y, 180, 4); c.shadowBlur = 0;
+      label('SCANNING...');
+    } else if (mode === 'deny') {
+      // a big red X over the print
+      c.shadowColor = C(1); c.shadowBlur = 10; c.strokeStyle = C(1); c.lineWidth = 16; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(70, 112); c.lineTo(186, 256); c.moveTo(186, 112); c.lineTo(70, 256); c.stroke();
+      label('WRONG HAND');
+    } else label('PLACE HAND');
     return cv;
   },
   textQuad(lines) {
