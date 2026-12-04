@@ -1323,7 +1323,7 @@ const SCULPTS = {
     for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, up = k % 2 ? 0.025 : -0.01; n.push({ t: 'cap', a: [Math.sin(a) * 0.08, 0.01, Math.cos(a) * 0.08], b: [Math.sin(a) * 0.26, up, Math.cos(a) * 0.26], r: 0.038, r2: 0.006, m: MAT.porcelain, k: 0.01 }); }
     return SDF.mesh(n, [-0.3, -0.06, -0.3], [0.3, 0.08, 0.3], 56);
   },
-  // one armoured segment of its caterpillar chassis (facing -z): a rounded shell drawn in the draw colour, steel
+  // one armoured body segment of Samuel's long back (facing -z): a rounded shell drawn in the draw colour, steel
   // rim plates front and back, and a steel hub on each side for the legs
   cherub_seg: () => {
     const M = -1, n = [
@@ -1400,7 +1400,7 @@ const SCULPTS = {
     n.push({ t: 'cap', a: [-0.115, -0.035, -0.15], b: [-0.085, -0.075, -0.19], r: 0.028, m: W, k: 0.012 });
     return SDF.mesh(n, [-0.17, -0.16, -0.32], [0.13, 0.11, 0.1], 64);
   },
-  // the rafter dolls of the Choir: little cracked porcelain baby-doll heads with hollow black eyes and an O mouth
+  // rafter dolls: little cracked porcelain baby-doll heads with hollow black eyes and an O mouth
   doll_head: () => {
     const P = -1, D = MAT.rubber, n = [
       { t: 'sph', c: [0, 0, 0], r: 0.17, m: P, n: [0.002, 40] },

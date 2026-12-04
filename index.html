@@ -8256,11 +8256,11 @@ TAPES.push({
   ]
 });
 
-// EXPERIMENT 1104: Scythe-Hound Samuel, the old jester caterpillar (found up on the station yard's high platform)
+// EXPERIMENT 1104: Scythe-Hound Samuel, the party hound on scythe legs (found up on the station yard's high platform)
 TAPES.push({
   title: 'EXPERIMENT 1104 - SCYTHE-HOUND SAMUEL', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'harlan', 'monster:seraph'], pitch: 188,
   lines: [
-    'Doctor Varga, subject file eleven-oh-four. Scythe-Hound Samuel. The staff just call him Sam. He was a parade mascot once: a caterpillar with a jester\'s face, built for the Christmas float.',
+    'Doctor Varga, subject file eleven-oh-four. Scythe-Hound Samuel. The staff just call him Sam. He was a parade mascot once: a party hound with a painted grin, built for the Christmas float.',
     'We gave him legs from the stamping line and a scythe blade from the cutting floor. He grew more legs. And wings, of a sort: moth wings, sewn on for the angel pageant. He folds himself up in the rafters to sleep.',
     'He sees well, and he hears better: there is a sensor grille in his chest that picks up footsteps, breathing, a hand going off three rooms away.',
     'He carries a pocket watch he took from a night-shift foreman. It runs backwards. When it ticks fast, he is awake.',
@@ -16503,7 +16503,7 @@ const SCULPTS = {
     for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2, up = k % 2 ? 0.025 : -0.01; n.push({ t: 'cap', a: [Math.sin(a) * 0.08, 0.01, Math.cos(a) * 0.08], b: [Math.sin(a) * 0.26, up, Math.cos(a) * 0.26], r: 0.038, r2: 0.006, m: MAT.porcelain, k: 0.01 }); }
     return SDF.mesh(n, [-0.3, -0.06, -0.3], [0.3, 0.08, 0.3], 56);
   },
-  // one armoured segment of its caterpillar chassis (facing -z): a rounded shell drawn in the draw colour, steel
+  // one armoured body segment of Samuel's long back (facing -z): a rounded shell drawn in the draw colour, steel
   // rim plates front and back, and a steel hub on each side for the legs
   cherub_seg: () => {
     const M = -1, n = [
@@ -16580,7 +16580,7 @@ const SCULPTS = {
     n.push({ t: 'cap', a: [-0.115, -0.035, -0.15], b: [-0.085, -0.075, -0.19], r: 0.028, m: W, k: 0.012 });
     return SDF.mesh(n, [-0.17, -0.16, -0.32], [0.13, 0.11, 0.1], 64);
   },
-  // the rafter dolls of the Choir: little cracked porcelain baby-doll heads with hollow black eyes and an O mouth
+  // rafter dolls: little cracked porcelain baby-doll heads with hollow black eyes and an O mouth
   doll_head: () => {
     const P = -1, D = MAT.rubber, n = [
       { t: 'sph', c: [0, 0, 0], r: 0.17, m: P, n: [0.002, 40] },

@@ -95,11 +95,11 @@ TAPES.push({
   ]
 });
 
-// EXPERIMENT 1104: Scythe-Hound Samuel, the old jester caterpillar (found up on the station yard's high platform)
+// EXPERIMENT 1104: Scythe-Hound Samuel, the party hound on scythe legs (found up on the station yard's high platform)
 TAPES.push({
   title: 'EXPERIMENT 1104 - SCYTHE-HOUND SAMUEL', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster:seraph', 'monster:seraph', 'harlan', 'monster:seraph'], pitch: 188,
   lines: [
-    'Doctor Varga, subject file eleven-oh-four. Scythe-Hound Samuel. The staff just call him Sam. He was a parade mascot once: a caterpillar with a jester\'s face, built for the Christmas float.',
+    'Doctor Varga, subject file eleven-oh-four. Scythe-Hound Samuel. The staff just call him Sam. He was a parade mascot once: a party hound with a painted grin, built for the Christmas float.',
     'We gave him legs from the stamping line and a scythe blade from the cutting floor. He grew more legs. And wings, of a sort: moth wings, sewn on for the angel pageant. He folds himself up in the rafters to sleep.',
     'He sees well, and he hears better: there is a sensor grille in his chest that picks up footsteps, breathing, a hand going off three rooms away.',
     'He carries a pocket watch he took from a night-shift foreman. It runs backwards. When it ticks fast, he is awake.',
