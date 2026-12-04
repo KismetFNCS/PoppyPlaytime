@@ -63,6 +63,13 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
        along its arms to the hands.
      - Big white rounded captions at the top of the screen for each step, in our own wording, e.g. "AIM WITH CARE",
        "LOCK ON TO A MAGNET PLATE".
+     - Third reference (screenshot 282): the mannequin fires the hand along a thin black cable into a hand scanner
+       beside a plain grey door frame. The scanner's screen shows the hand, then the doorway unlocks. The backdrop
+       changes per segment, here a dark red with film grain instead of the purple grid. Narration runs as white
+       rounded subtitles at the BOTTOM, e.g. "This hand opens high-clearance doors and equipment"; warnings stay at
+       the top.
+     - MAGNET segments: (a) fire into the scanner by a door frame and get the green accept (the same scanner look
+       as the in-game rework); (b) lock onto a magnet plate across a gap and zip over; (c) pull a steel crate.
      - A comic safety beat: misuse it and the caption warns of injury, then a second mannequin lies sprawled on the
        floor with a red splat under it. Keep it cartoonish: flat primitives, no gore detail.
    - Colour rule: a hand's showcase uses that hand's own colour, e.g. LANTERN amber-yellow, STITCHER purple, SPRING
