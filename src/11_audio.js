@@ -626,7 +626,7 @@ const SFX = {
       // an old tape down a phone line: hiss, a narrow band and the odd crackle
       Audio.noise(t, dur, 0.03, 2400, 'bandpass', out, 0.7);
       for (let k = 0; k < Math.floor(dur * 1.5); k++) Audio.noise(t + Math.random() * dur, 0.025, 0.07, 3500, 'bandpass', out, 3);
-    } else if (who === 'CUTOUT') {
+    } else if (who === 'CUTOUT' || who === 'CUTOUT_CLARA') {
       // a cheap toy speaker: hiss and crackle
       Audio.noise(t, dur, 0.022, 5200, 'highpass', out);
       for (let k = 0; k < Math.floor(dur * 2); k++) Audio.noise(t + Math.random() * dur, 0.03, 0.08, 3000, 'bandpass', out, 2);
