@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>It’s Playwright - Chapter 6: A Better Place</title>
+<title>Posie Playwright - Chapter 6: A Better Place</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--void); color: var(--hudText); }
   body { font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; }
@@ -379,7 +379,7 @@
       <div class="p">Moth Entertainment is a made-up studio.<br>This game is not affiliated with any real company.</div>
     </div>
     <div class="card" id="spCredits">
-      <div class="k">CREATED BY</div><div class="v">THE IT’S PLAYWRIGHT FAN TEAM</div>
+      <div class="k">CREATED BY</div><div class="v">THE POSIE PLAYWRIGHT FAN TEAM</div>
       <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHERUBIN CLARA &middot; SCYTHE-HOUND SAMUEL<br>AND THE EPXIRTYPE</div>
     </div>
     <div class="card" id="spWarn">
@@ -388,7 +388,7 @@
       <div class="p dim">Contains horror, blood, loud noises and flashing lights.</div>
     </div>
     <div class="card" id="spTitle">
-      <div class="t">IT’S PLAYWRIGHT</div>
+      <div class="t">POSIE PLAYWRIGHT</div>
       <div class="ch">CHAPTER 6 : A BETTER PLACE</div>
     </div>
     <div id="spSkip">[ANY KEY] SKIP</div>
@@ -398,7 +398,7 @@
     <div class="chapter" id="menuChapter">CHAPTER 6</div>
     <div class="title" id="menuTitle">&lsquo;A BETTER PLACE&rsquo;</div>
     <div class="rule" id="menuRule"></div>
-    <div class="desc" id="menuDesc">Far below the flooded reclamation floors, the machines that stitched every It’s Playwright toy are stirring again. Restore the power, follow the tapes, and outrun the thing that learned to sew itself back together.</div>
+    <div class="desc" id="menuDesc">Far below the flooded reclamation floors, the machines that stitched Posie Playwright's toys are stirring again. Restore the power, follow the tapes, and outrun the thing that learned to sew itself back together.</div>
     <div class="buttons" id="menuButtons">
       <button class="mbtn" id="btnContinue" data-act="continue">CONTINUE</button>
       <button class="mbtn" id="btnNew" data-act="new">NEW GAME</button>
@@ -425,7 +425,7 @@
       <g fill="rgb(226,160,62)" opacity="0.8"><rect x="30" y="500" width="22" height="16"/><rect x="120" y="500" width="22" height="16"/><rect x="210" y="500" width="22" height="16"/><rect x="1060" y="500" width="22" height="16"/><rect x="1180" y="500" width="22" height="16"/><rect x="1300" y="500" width="22" height="16"/><rect x="1420" y="500" width="22" height="16"/></g>
       <path stroke="rgb(226,160,62)" stroke-width="6" stroke-dasharray="30 26" d="M800 620V560"/>
     </svg>
-    <div class="logo"><b>IT’S</b><i>PLAYWRIGHT</i></div>
+    <div class="logo"><b>POSIE</b><i>PLAYWRIGHT</i></div>
     <div class="tbtns">
       <button class="mbtn" data-act="play">PLAY</button>
       <button class="mbtn" data-act="load">LOAD</button>
@@ -459,7 +459,7 @@
     <div class="panel credits">
       <h2>CREDITS</h2>
       <p><span class="k">ENGINE, SHADERS, AUDIO SYNTHESIS</span><br>Procedural runtime &mdash; every mesh, texture and sound generated in code</p>
-      <p><span class="k">SETTING</span><br>It’s Playwright, Sector 06: Reclamation (an original fictional factory)</p>
+      <p><span class="k">SETTING</span><br>Posie Playwright, Sector 06: Reclamation (an original fictional factory)</p>
       <p><span class="k">ENTITY DESIGN</span><br>Experiment 6-06 &ldquo;The Epxirtype&rdquo;</p>
       <p><span class="k">INSPIRATION</span><br>A fan tribute to the industrial toy-factory horror genre. Not affiliated with any studio.</p>
       <button class="mbtn" id="btnCreditsBack" data-act="creditsBack">BACK</button>
@@ -550,9 +550,9 @@ window.addEventListener('error', function (e) {
 // ===== module: 00_contracts.js =====
 'use strict';
 // =====================================================================================
-// IT’S PLAYWRIGHT - CHAPTER 6: "A BETTER PLACE"
+// POSIE PLAYWRIGHT - CHAPTER 6: "A BETTER PLACE"
 // Fan-made survival-horror engine slice. Original setting, characters and names:
-//   It’s Playwright, Sector 06; Experiment 6-06 "The Spoolwright";
+//   Posie Playwright, Sector 06; Experiment 6-06 "The Spoolwright";
 //   the LIFELINE (dual extendable gauntlets, TEAL left / ROSE right).
 // Every mesh, texture, sound and UI element below is generated in code at runtime.
 // =====================================================================================
@@ -3402,7 +3402,7 @@ const _segBox = { m: new Float32Array(3), e: new Float32Array(3) };
 
 // ===== module: 07_level.js =====
 // =====================================================================================
-// LEVEL: "It’s Playwright, Sector 06" (Chapter 6: A Better Place) - original layout.
+// LEVEL: "Posie Playwright, Sector 06" (Chapter 6: A Better Place) - original layout.
 //   S0 Intake Lift  ->  S1 Salvage Hall (circuit puzzle 1)  ->  S2 Pressure Gallery
 //   (stalker + circuit puzzle 2 + steam lever)  ->  S3 Spool Foundry (chase)  ->  S4 Freight Lift
 // Geometry is batched per sector (streaming unit); colliders feed the BVH; gameplay objects
@@ -8199,7 +8199,7 @@ const TAPES = [
       'The Epxirtype is still. For the first time in years, the Loom has stopped turning.',
       'Whatever we built down there only ever wanted one thing... to be finished.',
       'Somewhere below, the spools are still turning.',
-      'Thank you for choosing It’s Playwright. END OF TAPE.'
+      'Thank you for choosing Posie Playwright. END OF TAPE.'
     ]
   }
 ];
@@ -8320,7 +8320,7 @@ for (const tp of TAPES) {
   if (!tp.hijackBy && /1105/.test(tp.title)) tp.hijackBy = 'CHERUB_COLD';
 }
 // whose name is written on the strip of masking tape across the top of each tape in the world
-const TAPE_LABEL_NAMES = { company: 'IT’S PLAYWRIGHT', rich: 'RICH L.', varga: 'DR. VARGA', founders: 'AUGUSTUS M.', harlan: 'HARLAN S.', rnd: 'R&D FILES' };
+const TAPE_LABEL_NAMES = { company: 'POSIE PLAYWRIGHT', rich: 'RICH L.', varga: 'DR. VARGA', founders: 'AUGUSTUS M.', harlan: 'HARLAN S.', rnd: 'R&D FILES' };
 const TapeFaces = {
   set: null,
   load() { if (!this.set) { let a = []; try { a = JSON.parse(localStorage.getItem('mw6.tapeFaces') || '[]'); } catch (e) { a = []; } this.set = new Set(a); } return this.set; },
@@ -8989,7 +8989,7 @@ const VHS = {
     c.fillStyle = VHS_COLORS.bar; c.fillRect(0, 0, W, 44);
     this.drawLogo(c, 28, 22, 14, t);
     c.fillStyle = VHS_COLORS.text; c.font = 'bold 16px monospace'; c.textBaseline = 'middle';
-    c.fillText('IT’S PLAYWRIGHT', 52, 16);
+    c.fillText('POSIE PLAYWRIGHT', 52, 16);
     c.font = '11px monospace'; c.fillStyle = VHS_COLORS.cog; c.fillText(tp.label + '  //  ' + tp.title, 52, 32);
     // presenter
     const talking = this.chars < tp.lines[this.line].length;
@@ -13540,7 +13540,7 @@ function fatal(err) {
   lastError = String(err && err.stack ? err.stack : err);
   const el = document.getElementById('fatal');
   el.style.display = 'block';
-  el.textContent = 'IT’S PLAYWRIGHT hit an error and stopped the tape:\n\n' + lastError;
+  el.textContent = 'POSIE PLAYWRIGHT hit an error and stopped the tape:\n\n' + lastError;
 }
 window.onerror = function (msg, src, line) { if (!lastError) lastError = msg + ' @ ' + line; return false; };
 
@@ -18462,8 +18462,8 @@ const Gear = {
     // the FLARE gun's maker's mark: raised lettering, a darker shade of its own orange with a light edge
     { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 72; const c = cv.getContext('2d');
       c.clearRect(0, 0, 512, 72); c.font = 'bold 50px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('IT’S PLAYWRIGHT', 256, 37);
-      c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('IT’S PLAYWRIGHT', 256, 37);
+      c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('POSIE PLAYWRIGHT', 256, 37);
+      c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('POSIE PLAYWRIGHT', 256, 37);
       this.flareMark = this.canvasQuad(cv, 'flare-mark', 0, true); }
     // the FLARE's ammo counter screen: a seven-segment digit over a round eight-slice gauge, redrawn as they change
     this.flareCanvas = document.createElement('canvas'); this.flareCanvas.width = 148; this.flareCanvas.height = 200;
@@ -20591,7 +20591,7 @@ const DeepWorks = {
 
 // ===== module: 25_title.js =====
 // =====================================================================================
-// TITLE SCENE: the It’s Playwright seen from the road at dusk - a real 3D set (sector 11),
+// TITLE SCENE: the Posie Playwright seen from the road at dusk - a real 3D set (sector 11),
 // shown behind the factory title page before the chapter select.
 //   Long warehouse blocks with sawtooth roofs, striped chimneys, a domed entrance hall with a round
 //   window and arched doors, rows of porthole windows, a cracked road with a dashed line, and a glowing
@@ -20612,7 +20612,7 @@ const TitleScene = {
 
   build(L) {
     const S = TITLE_SECTOR;
-    L.sector(S, 'IT’S PLAYWRIGHT', -70, 20, 70, 140, 40);
+    L.sector(S, 'POSIE PLAYWRIGHT', -70, 20, 70, 140, 40);
     const B = L.builders[S], g = (x0, y0, z0, x1, y1, z1, m) => L.geom(S, x0, y0, z0, x1, y1, z1, m);
     // ground and the road leading to the gates
     g(-70, -0.5, 20, 70, 0, 140, MAT.concrete);
@@ -21883,7 +21883,7 @@ const CUTOUT_LINES = [
   ['CUTOUT', 'Wanna hear a joke? What\'s a hound dog\'s favourite time of day? PLAYTIME! What\'s yours? Woof-hee-hee!'],
   ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
   ['CUTOUT', 'Parade Pup safety tip! Always hold a grown-up\'s hand, stay with your group, and never wander off on your own!'],
-  ['CUTOUT', 'Every day\'s a parade at It’s Playwright! Wave your hands in the air - higher! HIGHER! Woo-hoo!'],
+  ['CUTOUT', 'Every day\'s a parade at Posie Playwright! Wave your hands in the air - higher! HIGHER! Woo-hoo!'],
   ['CUTOUT', 'Thanks for being my pal today! Be safe, have fun, and come back soon! Hoo-RAY!']
 ];
 const CUTOUT_BROKEN = [
@@ -22169,7 +22169,7 @@ const Standee = {
     L.push({ p: this.circ(452, 520, 32), f: white, inkW: 4, d: c2 => { c2.strokeStyle = blue; c2.lineWidth = 4; c2.beginPath(); c2.arc(452, 520, 25, 0, 7); c2.stroke(); this.label(c2, 'AGES', 452, 507, 10, blue, { inkW: 0 }); this.label(c2, '3+', 452, 527, 24, red, { inkW: 0 }); } });
     // the bottom banner and the company line, with the gold M roundel
     for (const e of this.banner(54, 458, 616, 60, red, 'rgb(196,44,64)')) L.push(e);
-    L.push({ p: this.rrect(88, 648, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'IT’S PLAYWRIGHT  •  EVERY DAY\'S A PARADE!', 268, 662, 12.5, 'rgb(196,44,64)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
+    L.push({ p: this.rrect(88, 648, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'POSIE PLAYWRIGHT  •  EVERY DAY\'S A PARADE!', 268, 662, 12.5, 'rgb(196,44,64)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
     L.push({ p: this.circ(92, 662, 20), f: yellow, inkW: 3, d: c2 => { this.label(c2, 'M', 92, 663, 22, red, { inkW: 0, face: 'Georgia, serif' }); } });
     this.print(c, W, L);
     // the balloon strings, down to his paw (only where there is card under them)
@@ -22277,7 +22277,7 @@ const Standee = {
     L.push({ p: this.circ(66, 560, 32), f: white, inkW: 4, d: c2 => { c2.strokeStyle = blueD; c2.lineWidth = 4; c2.beginPath(); c2.arc(66, 560, 25, 0, 7); c2.stroke(); this.label(c2, 'AGES', 66, 547, 10, blueD, { inkW: 0 }); this.label(c2, '3+', 66, 567, 24, red, { inkW: 0 }); } });
     // the bottom banner and the company line, with the gold M roundel
     for (const e of this.banner(46, 466, 686, 62, blueD, 'rgb(60,108,190)')) L.push(e);
-    L.push({ p: this.rrect(88, 722, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'IT’S PLAYWRIGHT  •  HUGS INCLUDED!', 268, 736, 12.5, 'rgb(60,108,190)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
+    L.push({ p: this.rrect(88, 722, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'POSIE PLAYWRIGHT  •  HUGS INCLUDED!', 268, 736, 12.5, 'rgb(60,108,190)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
     L.push({ p: this.circ(92, 736, 20), f: gold, inkW: 3, d: c2 => { this.label(c2, 'M', 92, 737, 22, 'rgb(60,108,190)', { inkW: 0, face: 'Georgia, serif' }); } });
     this.print(c, W, L);
     this.label(c, 'CHERUBIN CLARA', 256, 676, 36, 'rgb(255,232,130)', { shadow: 'rgb(30,50,110)', inkW: 6 });
@@ -22316,7 +22316,7 @@ const Standee = {
     c.translate(W, 0); c.scale(-1, 1);
     const K = CUTOUT_KINDS[kind], mx = W / 2, my = H * 0.46, stamp = 'rgba(50,34,22,0.8)', mono = { inkW: 0, weight: 'bold', face: 'Courier New, monospace' };
     c.strokeStyle = 'rgba(50,34,22,0.75)'; c.lineWidth = 3; c.strokeRect(mx - 120, my - 46, 240, 92);
-    this.label(c, 'IT’S PLAYWRIGHT DISPLAY', mx, my - 26, 15, stamp, mono);
+    this.label(c, 'POSIE PLAYWRIGHT DISPLAY', mx, my - 26, 15, stamp, mono);
     this.label(c, 'STANDEE No. ' + K.no, mx, my, 15, stamp, mono);
     this.label(c, 'THIS SIDE TO WALL', mx, my + 24, 13, stamp, mono);
     c.setLineDash([8, 6]); c.strokeStyle = 'rgba(50,34,22,0.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(mx - 50, H * 0.36); c.lineTo(mx + 50, H * 0.36); c.stroke(); c.setLineDash([]);
@@ -22732,7 +22732,7 @@ const Dressing = {
       c.fillStyle = ink; c.font = 'bold 10px sans-serif'; c.fillText(name, 64, 142);
       c.font = '9px sans-serif'; c.fillText('AGE ' + age + ' - LAST SEEN: ' + seen, 64, 154); c.fillText('HOLLOW PINES HOME', 64, 166);
     }
-    else if (kind === 2) { c.fillStyle = 'rgb(239,227,196)'; c.fillRect(0, 0, 128, 176); c.fillStyle = rose; c.font = 'bold 30px serif'; c.fillText('P', 64, 60); c.fillStyle = ink; c.font = 'bold 12px sans-serif'; c.fillText('IT’S', 64, 92); c.fillText('PLAYWRIGHT', 64, 108); c.font = '9px sans-serif'; c.fillText('EVERY TOY COMES HOME', 64, 140); }
+    else if (kind === 2) { c.fillStyle = 'rgb(239,227,196)'; c.fillRect(0, 0, 128, 176); c.fillStyle = rose; c.font = 'bold 30px serif'; c.fillText('P', 64, 60); c.fillStyle = ink; c.font = 'bold 12px sans-serif'; c.fillText('POSIE', 64, 92); c.fillText('PLAYWRIGHT', 64, 108); c.font = '9px sans-serif'; c.fillText('EVERY TOY COMES HOME', 64, 140); }
     // age it: stains, tears and fading
     for (let i = 0; i < 400; i++) { c.fillStyle = 'rgba(60,40,20,' + (Math.random() * 0.08) + ')'; c.fillRect(Math.random() * 128, Math.random() * 176, 3, 3); }
     c.fillStyle = 'rgba(80,60,30,0.25)'; c.fillRect(0, 150 + Math.random() * 20, 128, 30);
@@ -24091,7 +24091,7 @@ const BANTER = {
       ['THIMBLE', 'Scanners still work. Blue hand on the blue one, red on the red. Don\'t ask me what happens if you mix them up.']],
     idle: [
       [['THIMBLE', 'Smell that? Machine oil and birthday cake. The Playwright smell. It used to make me happy...']],
-      [['USHER', '(over the PA) Welcome back to It’s Playwright. Please keep your hands inside the GrabPack at all times.'], ['THIMBLE', '(muttering) Where else would they be?']],
+      [['USHER', '(over the PA) Welcome back to Posie Playwright. Please keep your hands inside the GrabPack at all times.'], ['THIMBLE', '(muttering) Where else would they be?']],
       [['THIMBLE', 'I used to ride that conveyor. Round and round. Best job I ever had.'], ['THIMBLE', '...Eleven years. Nobody ever told me to get off.']]
     ]
   },
@@ -26361,7 +26361,7 @@ const Belfry = {
       const a = -i / 12 * Math.PI * 2;   // backwards: I sits where XI should be
       c.save(); c.translate(256 + Math.sin(a) * 180, 256 - Math.cos(a) * 180); c.rotate(a); c.fillText(NUM[i], 0, 0); c.restore();
     }
-    c.font = 'bold 22px Georgia, serif'; c.fillStyle = 'rgb(120,36,30)'; c.fillText('IT’S PLAYWRIGHT', 256, 120);
+    c.font = 'bold 22px Georgia, serif'; c.fillStyle = 'rgb(120,36,30)'; c.fillText('POSIE PLAYWRIGHT', 256, 120);
     c.font = 'italic 18px Georgia, serif'; c.fillStyle = ink; c.fillText('every minute is mine', 256, 390);
     return cv;
   }

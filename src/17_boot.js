@@ -9,7 +9,7 @@ function fatal(err) {
   lastError = String(err && err.stack ? err.stack : err);
   const el = document.getElementById('fatal');
   el.style.display = 'block';
-  el.textContent = 'IT’S PLAYWRIGHT hit an error and stopped the tape:\n\n' + lastError;
+  el.textContent = 'POSIE PLAYWRIGHT hit an error and stopped the tape:\n\n' + lastError;
 }
 window.onerror = function (msg, src, line) { if (!lastError) lastError = msg + ' @ ' + line; return false; };
 

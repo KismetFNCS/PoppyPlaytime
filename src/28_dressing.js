@@ -15,7 +15,7 @@ const CUTOUT_LINES = [
   ['CUTOUT', 'Wanna hear a joke? What\'s a hound dog\'s favourite time of day? PLAYTIME! What\'s yours? Woof-hee-hee!'],
   ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
   ['CUTOUT', 'Parade Pup safety tip! Always hold a grown-up\'s hand, stay with your group, and never wander off on your own!'],
-  ['CUTOUT', 'Every day\'s a parade at It’s Playwright! Wave your hands in the air - higher! HIGHER! Woo-hoo!'],
+  ['CUTOUT', 'Every day\'s a parade at Posie Playwright! Wave your hands in the air - higher! HIGHER! Woo-hoo!'],
   ['CUTOUT', 'Thanks for being my pal today! Be safe, have fun, and come back soon! Hoo-RAY!']
 ];
 const CUTOUT_BROKEN = [
@@ -301,7 +301,7 @@ const Standee = {
     L.push({ p: this.circ(452, 520, 32), f: white, inkW: 4, d: c2 => { c2.strokeStyle = blue; c2.lineWidth = 4; c2.beginPath(); c2.arc(452, 520, 25, 0, 7); c2.stroke(); this.label(c2, 'AGES', 452, 507, 10, blue, { inkW: 0 }); this.label(c2, '3+', 452, 527, 24, red, { inkW: 0 }); } });
     // the bottom banner and the company line, with the gold M roundel
     for (const e of this.banner(54, 458, 616, 60, red, 'rgb(196,44,64)')) L.push(e);
-    L.push({ p: this.rrect(88, 648, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'IT’S PLAYWRIGHT  •  EVERY DAY\'S A PARADE!', 268, 662, 12.5, 'rgb(196,44,64)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
+    L.push({ p: this.rrect(88, 648, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'POSIE PLAYWRIGHT  •  EVERY DAY\'S A PARADE!', 268, 662, 12.5, 'rgb(196,44,64)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
     L.push({ p: this.circ(92, 662, 20), f: yellow, inkW: 3, d: c2 => { this.label(c2, 'M', 92, 663, 22, red, { inkW: 0, face: 'Georgia, serif' }); } });
     this.print(c, W, L);
     // the balloon strings, down to his paw (only where there is card under them)
@@ -409,7 +409,7 @@ const Standee = {
     L.push({ p: this.circ(66, 560, 32), f: white, inkW: 4, d: c2 => { c2.strokeStyle = blueD; c2.lineWidth = 4; c2.beginPath(); c2.arc(66, 560, 25, 0, 7); c2.stroke(); this.label(c2, 'AGES', 66, 547, 10, blueD, { inkW: 0 }); this.label(c2, '3+', 66, 567, 24, red, { inkW: 0 }); } });
     // the bottom banner and the company line, with the gold M roundel
     for (const e of this.banner(46, 466, 686, 62, blueD, 'rgb(60,108,190)')) L.push(e);
-    L.push({ p: this.rrect(88, 722, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'IT’S PLAYWRIGHT  •  HUGS INCLUDED!', 268, 736, 12.5, 'rgb(60,108,190)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
+    L.push({ p: this.rrect(88, 722, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'POSIE PLAYWRIGHT  •  HUGS INCLUDED!', 268, 736, 12.5, 'rgb(60,108,190)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
     L.push({ p: this.circ(92, 736, 20), f: gold, inkW: 3, d: c2 => { this.label(c2, 'M', 92, 737, 22, 'rgb(60,108,190)', { inkW: 0, face: 'Georgia, serif' }); } });
     this.print(c, W, L);
     this.label(c, 'CHERUBIN CLARA', 256, 676, 36, 'rgb(255,232,130)', { shadow: 'rgb(30,50,110)', inkW: 6 });
@@ -448,7 +448,7 @@ const Standee = {
     c.translate(W, 0); c.scale(-1, 1);
     const K = CUTOUT_KINDS[kind], mx = W / 2, my = H * 0.46, stamp = 'rgba(50,34,22,0.8)', mono = { inkW: 0, weight: 'bold', face: 'Courier New, monospace' };
     c.strokeStyle = 'rgba(50,34,22,0.75)'; c.lineWidth = 3; c.strokeRect(mx - 120, my - 46, 240, 92);
-    this.label(c, 'IT’S PLAYWRIGHT DISPLAY', mx, my - 26, 15, stamp, mono);
+    this.label(c, 'POSIE PLAYWRIGHT DISPLAY', mx, my - 26, 15, stamp, mono);
     this.label(c, 'STANDEE No. ' + K.no, mx, my, 15, stamp, mono);
     this.label(c, 'THIS SIDE TO WALL', mx, my + 24, 13, stamp, mono);
     c.setLineDash([8, 6]); c.strokeStyle = 'rgba(50,34,22,0.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(mx - 50, H * 0.36); c.lineTo(mx + 50, H * 0.36); c.stroke(); c.setLineDash([]);
@@ -864,7 +864,7 @@ const Dressing = {
       c.fillStyle = ink; c.font = 'bold 10px sans-serif'; c.fillText(name, 64, 142);
       c.font = '9px sans-serif'; c.fillText('AGE ' + age + ' - LAST SEEN: ' + seen, 64, 154); c.fillText('HOLLOW PINES HOME', 64, 166);
     }
-    else if (kind === 2) { c.fillStyle = 'rgb(239,227,196)'; c.fillRect(0, 0, 128, 176); c.fillStyle = rose; c.font = 'bold 30px serif'; c.fillText('P', 64, 60); c.fillStyle = ink; c.font = 'bold 12px sans-serif'; c.fillText('IT’S', 64, 92); c.fillText('PLAYWRIGHT', 64, 108); c.font = '9px sans-serif'; c.fillText('EVERY TOY COMES HOME', 64, 140); }
+    else if (kind === 2) { c.fillStyle = 'rgb(239,227,196)'; c.fillRect(0, 0, 128, 176); c.fillStyle = rose; c.font = 'bold 30px serif'; c.fillText('P', 64, 60); c.fillStyle = ink; c.font = 'bold 12px sans-serif'; c.fillText('POSIE', 64, 92); c.fillText('PLAYWRIGHT', 64, 108); c.font = '9px sans-serif'; c.fillText('EVERY TOY COMES HOME', 64, 140); }
     // age it: stains, tears and fading
     for (let i = 0; i < 400; i++) { c.fillStyle = 'rgba(60,40,20,' + (Math.random() * 0.08) + ')'; c.fillRect(Math.random() * 128, Math.random() * 176, 3, 3); }
     c.fillStyle = 'rgba(80,60,30,0.25)'; c.fillRect(0, 150 + Math.random() * 20, 128, 30);
