@@ -13837,7 +13837,7 @@ const Cast = {
     // CRT face animation at ~15 fps
     this.screenTimer -= dt;
     const hsOn = this.harlanScreens.some(S => Streaming.visible[S.sector]);
-    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || (Streaming.visible[10] && this.vaultScreensOn))) {
+    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || (Streaming.visible[10] && this.vaultScreensOn) || (typeof Pip !== 'undefined' && Pip.current === 'harlan'))) {
       this.screenTimer = 1 / 15;
       this.drawScreen(Game.time);
       const gl = Renderer.gl;
@@ -14175,7 +14175,8 @@ const Cast = {
   harlanScreens: [], hsBuilt: false, lookT: 0, lookScreen: null, lastUsherLine: null,
   buildHarlanScreens() {
     this.hsBuilt = true; this.harlanScreens.length = 0;
-    for (const S of [7, 8, 9]) {
+    // (the Fabrication Line and the Sorting Hub have no TV any more: there he breaks in through Starby's screen)
+    for (const S of [8]) {
       const sec = Level.sectors[S]; if (!sec) continue;
       let x = (sec.min[0] + sec.max[0]) / 2, z = sec.min[2] + 1.5, y = Math.min(Level.ceilingAt(x, z) - 1.5, 5.4), sc = 0.9;
       if (!(y > 2.8)) y = 2.8;
@@ -14217,6 +14218,7 @@ const Cast = {
         this.lastUsherLine = c;
         const S = this.nearestHarlanScreen();
         if (S) { this.lookScreen = S; this.lookT = 1.6; }
+        else if (!/^\(over the PA\)/i.test(c.text || '') && typeof Pip !== 'undefined') Pip.harlanHack(c);
       }
     }
     if (this.lookT > 0 && this.lookScreen) {
@@ -14944,6 +14946,10 @@ const Pip = {
     this.mood = m; this.moodTimer = Math.min(3.5, 1.2 + text.length * 0.02);
     this.sound(m); this.talk = 0.8;
   },
+  // Harlan Smithers breaks in through Starby's screen (where there is no TV for him): his face on the round glass,
+  // rolling and glitching, for as long as his line lasts, then Starby shakes it off
+  harlanLine: null, harlanTail: 0,
+  harlanHack(line) { this.harlanLine = line; this.harlanTail = 0.5; sfx('staticBurst'); sfx('pipWhir'); },
   // somebody was rude about him: a sad wobbling whine and a teary screen
   insulted() { this.mood = 'cry'; this.moodTimer = 3.2; sfx('pipInsulted'); },
   // derive the current expression from the game state; event reactions override for a while
@@ -14966,7 +14972,10 @@ const Pip = {
     // flashlight just switched on: the sun face for a moment
     if (Player.flashOn !== this.lastFlash) { if (Player.flashOn && this.lastFlash !== undefined && this.moodTimer <= 0) { this.mood = 'sunny'; this.moodTimer = 1.4; mood = 'sunny'; } this.lastFlash = Player.flashOn; }
     const carrying = GrabPack.hands.some(h => h.tethered && h.energized > 0.05) || (typeof Gear !== 'undefined' && Gear.charge > 0);
+    const harlanOn = this.harlanLine && (Dialogue.current === this.harlanLine || (this.harlanTail -= dt) > 0);
+    if (this.harlanLine && !harlanOn) { this.harlanLine = null; this.mood = 'angry'; this.moodTimer = 1.8; sfx('staticBurst'); }
     if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'static';
+    else if (harlanOn) mood = 'harlan';
     else if (typeof Watchers !== 'undefined' && Watchers.hack > 0.5) mood = 'hacked';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
     else if (this.moodTimer <= 0 && Enemies.cherubs.length && Enemies.danger()) mood = 'spooked';
@@ -15210,7 +15219,7 @@ const Pip = {
     const jitter = mood === 'panic' ? (Math.sin(this.time * 50) > 0 ? 1 : -1) : 0;
     c.fillStyle = color;
     for (let y = 0; y < PIP_H; y++) for (let x = 0; x < PIP_W; x++) if (this.grid[y * PIP_W + x]) c.fillRect(ox + x * sx - 0.6 + jitter, oy + y * sy - 0.6, 1.3, 1.3);
-    this.drawFace(color, jitter);
+    this.drawFace(color, jitter, mood);
   },
   // white dots normally; green for the battery, violet for the blacklight shades, a sick red when hacked
   moodColor(mood) {
@@ -15223,8 +15232,22 @@ const Pip = {
     if (mood === 'cry') return 'rgb(150,200,255)';
     return 'rgb(236,242,240)';
   },
-  drawFace(color, jitter) {
+  drawFace(color, jitter, mood) {
     const c = this.faceCtx; if (!c) return;
+    if (mood === 'harlan' && typeof Cast !== 'undefined' && Cast.screenCanvas) {
+      // Harlan's CRT face fills the round glass: rolling, tearing, with scan lines and a sick green cast
+      c.clearRect(0, 0, 256, 256);
+      c.save(); c.beginPath(); c.arc(128, 128, 127, 0, Math.PI * 2); c.clip();
+      c.fillStyle = 'rgb(4,6,5)'; c.fillRect(0, 0, 256, 256);
+      const roll = (this.time * 90) % 256, tear = gameRng() < 0.18 ? (gameRng() - 0.5) * 40 : 0;
+      c.globalAlpha = 0.92; c.drawImage(Cast.screenCanvas, -36 + tear, 20, 328, 246); c.globalAlpha = 1;
+      c.fillStyle = 'rgba(40,255,140,0.10)'; c.fillRect(0, 0, 256, 256);
+      c.fillStyle = 'rgba(0,0,0,0.35)'; for (let y = 0; y < 256; y += 4) c.fillRect(0, y, 256, 2);
+      c.fillStyle = 'rgba(255,255,255,0.08)'; c.fillRect(0, roll, 256, 18);
+      if (gameRng() < 0.25) { c.fillStyle = 'rgba(255,255,255,0.18)'; c.fillRect(0, gameRng() * 256, 256, 3); }
+      c.restore();
+      return;
+    }
     // an opaque black glass screen (fills the whole texture) with a faint grid of unlit dots, then the lit ones
     c.clearRect(0, 0, 256, 256);
     c.save(); c.beginPath(); c.arc(128, 128, 127, 0, Math.PI * 2); c.clip();   // round glass: the corners are cut away
