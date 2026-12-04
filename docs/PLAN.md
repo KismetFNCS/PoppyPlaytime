@@ -73,7 +73,10 @@ the MAGNET hand.
      3. PULL: lock onto a steel crate and drag it into place to make a step up to a ledge.
      4. Only if the in-game hand supports it, POLARITY: flip the ring, red attracts and blue repels, and a hanging
         steel ball swings away. Otherwise skip this segment.
-     5. SAFETY (dark red backdrop): "KEEP LOOSE METAL CLEAR!". A wrench and a lunchbox fly onto the hand, and a
+     5. SAFETY GAG 1 (purple grid, from screenshot 283): the top caption reads "NEVER AIM AT A COWORKER!". The
+        mannequin fires at a second mannequin wearing a steel hard hat. The magnet clamps the hat, the cable yanks
+        the coworker off its feet and it slides across the floor. A buzzer sounds and a big red X stamps the screen.
+     6. SAFETY GAG 2 (dark red backdrop): "KEEP LOOSE METAL CLEAR!". A wrench and a lunchbox fly onto the hand, and a
         second mannequin who got too close lies sprawled with a cartoon red splat under it. Flat primitives, no gore
         detail.
    - **Ending:** a slogan card ("THE MAGNET HAND: PULL YOUR WEIGHT AT MERRIWEATHER WORKS!"), a jingle, then static.
