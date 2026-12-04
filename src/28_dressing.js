@@ -560,7 +560,9 @@ const Standee = {
     // the printed front, the corrugated edge (layers of bare card with the dark flute line in the middle), the back
     const at = (d) => V3.set(C, F.base[0] + F.up[0] * H / 2 + F.bk[0] * d, F.base[1] + F.up[1] * H / 2 + F.bk[1] * d, F.base[2] + F.up[2] * H / 2 + F.bk[2] * d);
     at(0); this.axes(m, C, F.r, F.up, F.bk, W, H, 1);
-    let it = AssetQueue.push(A.front, m, true); if (it) { it.tint[0] = 0.56; it.tint[1] = 0.55; it.tint[2] = 0.52; }
+    // a low albedo so the glossy pastel print keeps its colours in a flashlight beam up close, with a faint
+    // self-glow (as if a display lamp catches it) so it still reads in the dark
+    let it = AssetQueue.push(A.front, m, true); if (it) { it.tint[0] = 0.36; it.tint[1] = 0.355; it.tint[2] = 0.34; it.tint[3] = 0.3; }
     for (const [d, k] of [[0.12, 1.3], [0.25, 1.25], [0.38, 1.2], [0.5, 0.4], [0.62, 1.15], [0.75, 1.1], [0.88, 1.05]]) {
       at(TH * d); this.axes(m, C, F.r, F.up, F.bk, W, H, 1);
       it = AssetQueue.push(A.back, m, false); if (it) { it.tint[0] = k; it.tint[1] = k * 0.95; it.tint[2] = k * 0.88; }
