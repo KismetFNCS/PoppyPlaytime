@@ -912,7 +912,7 @@ const SFX = {
   // an old wall phone: a mechanical double ring, and the clunk of the receiver coming off the hook
   phoneRing(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.6); for (let k = 0; k < 2; k++) for (let j = 0; j < 9; j++) Audio.ring(t + k * 0.42 + j * 0.035, [1700, 2400], 0.05, 0.07, out); },
   phonePickup(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.noise(t, 0.06, 0.4, 900, 'bandpass', out, 3); Audio.ring(t + 0.03, [640, 1500], 0.12, 0.08, out); Audio.noise(t + 0.15, 0.6, 0.03, 3000, 'highpass', out); },
-  // Samuel's pocket watch: a dry tick and a lower tock, one per call (alternating), close and quiet
+  // Samuel's ticking (his scythe legs tapping the metal): a dry tick and a lower tock, one per call (alternating), close and quiet
   watchTick(t, pos, tock) { const out = Audio.dest(pos, 'sfx', 2.5, 1.1); Audio.noise(t, 0.012, tock ? 0.16 : 0.22, tock ? 2400 : 4200, 'bandpass', out, 6); Audio.tone(t, 'sine', tock ? 1300 : 2100, tock ? 1200 : 1900, 0.025, 0.04, out); },
   // the cherub's lullaby: a warped, backwards music box from deep inside his body
   musicBox(t, pos) {

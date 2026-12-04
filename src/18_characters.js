@@ -888,7 +888,7 @@ const SPEAKERS = {
   CUTOUT: { name: 'SAMUEL THE PARADE PAL  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
-  // Scythe-Hound Samuel: the old jester caterpillar, deep and raspy
+  // Scythe-Hound Samuel (experiment 1104): the tan spider-hound in the dog mask, deep and raspy
   SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
@@ -992,8 +992,11 @@ const Voices = {
     if (!this.enabled()) return;
     const vol = opts && opts.vol;
     const whisper = /^\(whisper/i.test(text), loud = LOUD_LINE.test(text);
-    // stage directions in brackets are not read; dashes become pauses; ellipses stay as hesitations
-    const clean = text.replace(/\([^)]*\)/g, '').replace(/\s-\s|--/g, ', ').replace(/\s+/g, ' ').trim();
+    // stage directions in brackets are not read; a dash at the very end is the speaker cutting himself off (the
+    // voice just stops there); other dashes become pauses; ellipses stay as hesitations, and one at the very end
+    // trails off - the last phrase slower and quieter
+    const trail = /\.\.\.\s*$/.test(text);
+    const clean = text.replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\s-\s|--/g, ', ').replace(/\s+/g, ' ').trim();
     if (!clean) return;
     try {
       if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
@@ -1009,7 +1012,11 @@ const Voices = {
           const u = this.utter(t, who, whisper, Math.sin(i * 2.7) * 1.5, false, vol);
           u.onstart = () => { if (typeof sfx === 'function') sfx('usherGlitch'); };
           speechSynthesis.speak(u);
-        } else speechSynthesis.speak(this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length), loud, vol));
+        } else {
+          const u = this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length), loud, vol);
+          if (trail && i === parts.length - 1) { u.rate = clamp(u.rate * 0.78, 0.5, 1.6); u.volume *= 0.6; u.pitch = clamp(u.pitch - 0.06, 0.1, 2); }
+          speechSynthesis.speak(u);
+        }
       }
       this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
     } catch (e) { /* speech unavailable */ }
@@ -1022,36 +1029,93 @@ const Voices = {
 };
 Voices.init();
 
+// =====================================================================================
+// DIALOGUE: one speaker at a time, subtitled and voiced.
+//   Dialogue.say(speaker, text, opts)   (opts may be left out; a bare `true` is the old "force" flag)
+//     opts.prio  'scene'   (default) a line the moment needs. It CUTS OFF idle chatter mid-word (the chatterer's
+//                          subtitle ends in a dash and the voice stops) and drops any chatter still waiting.
+//                          Other scene lines are not cut: they queue in order behind each other.
+//                'bark'    a quick reaction to something that just happened (a puzzle step, a hit, a hint): dropped
+//                          if anyone is already talking; cut off by any scene line.
+//                'ambient' idle banter: never queues behind anything - dropped if anyone is talking, something is
+//                          waiting, a scripted scene holds the floor, or the last line ended under CHAT_GAP s ago.
+//     opts.cut   true: also cut off a SCENE line that is playing (somebody talks over them).
+//     opts.force true: speak even while a scripted scene holds the floor (Dialogue.scriptOnly).
+//   Dialogue.chat([[speaker, text], ...])  an ambient exchange: all of it plays, or none of it does.
+//   Dialogue.canChat()                     whether idle chatter may start now.
+//   Dialogue.clear()                       a scripted moment takes over: the line being spoken is cut off, the
+//                                          queue is dropped.
+//   In the TEXT: a line ending in an em dash is the speaker cutting HIMSELF off - the voice stops dead there and
+//   the next line comes straight in; ' — ' inside a line is a break in the thought; '...' at the end trails off
+//   (the voice slows and fades on the last phrase and the line hangs a moment longer).
+// Queued lines from an earlier stage are dropped when the stage changes.
+// =====================================================================================
+const DLG_FORCE = { force: true }, DLG_NONE = {}, DLG_BARK = { prio: 'bark' }, DLG_AMBIENT = { prio: 'ambient' }, DLG_CUT = { cut: true };
 const Dialogue = {
   queue: [], current: null, chars: 0, acc: 0, hold: 0, el: null, nameEl: null, textEl: null, shown: '',
+  CHAT_GAP: 7, quietT: 99, frame: 0, stage: -1,
   init() { this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText'); },
-  // the same line is never queued twice in a row, and the queue is long enough for a whole scene
-  say(speaker, text, force) {
+  canChat() { return !this.scriptOnly && !this.current && !this.queue.length && this.quietT > this.CHAT_GAP; },
+  // returns true if the line was taken (played or queued)
+  say(speaker, text, opts) {
+    const o = opts === true ? DLG_FORCE : (opts || DLG_NONE), prio = o.prio || 'scene';
     // a scripted scene can hold the floor: nothing else is queued while it plays
-    if (this.scriptOnly && !force) return;
+    if (this.scriptOnly && !o.force) return false;
+    if (prio === 'ambient' && !o.group && !this.canChat()) return false;
+    if (prio === 'bark' && this.busy()) return false;
     // STARBY does not talk: he feels it, and his screen and his servos show it
-    if (speaker === 'PIP') { if (typeof Pip !== 'undefined') Pip.emote(text); return; }
+    if (speaker === 'PIP') { if (typeof Pip !== 'undefined') Pip.emote(text); return true; }
     if (typeof Game !== 'undefined' && !Game.nameKnown) text = nameless(speaker, text);
     const last = this.queue.length ? this.queue[this.queue.length - 1] : this.current;
-    if (last && last.speaker === speaker && last.text === text) return;
-    if (this.queue.length < 40) this.queue.push({ speaker, text });
+    if (last && last.speaker === speaker && last.text === text) return false;
+    if (prio === 'scene') {
+      // the scene wants the floor: chatter waiting its turn is dropped, chatter being spoken stops mid-word
+      if (this.queue.length) this.queue = this.queue.filter(q => q.prio === 'scene');
+      const c = this.current;
+      if (c && !c.cutAt && (c.prio !== 'scene' || (o.cut && c.frame !== this.frame))) this.cutOff();
+    }
+    if (this.queue.length >= 40) return false;
+    this.queue.push({ speaker, text, prio, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
+    return true;
   },
-  // a scripted moment taking over: drop what was waiting, but let the line being spoken FINISH (no cut-off);
-  // the new scene's lines follow straight after it
-  clear() { this.queue.length = 0; if (this.current) this.current.finishing = true; },
+  chat(lines) {
+    if (!this.canChat() || !lines || !lines.length) return false;
+    let first = true;
+    for (const [sp, line] of lines) { this.say(sp, line, first ? { prio: 'ambient' } : { prio: 'ambient', group: true }); first = false; }
+    return true;
+  },
+  // stop the line being spoken where the voice (or, with voices off, the typing) has got to, ending it in a dash
+  cutOff() {
+    const c = this.current; if (!c || c.cutAt) return;
+    let n = this.chars;
+    if (c.spokeAt && Voices.active('dialogue')) n = Math.min(n, Math.floor((performance.now() - c.spokeAt) / 1000 * 14.5));
+    else if (this.chars >= c.text.length) { this.endLine(); return; }   // all said already, just hanging on screen
+    if (n >= c.text.length - 2) { this.endLine(); return; }
+    const head = c.text.slice(0, Math.max(3, n)).replace(/[\s,.;:!?—-]+$/, '');
+    c.text = head + '—'; c.cutAt = true; this.chars = c.text.length; this.hold = 0;
+    Voices.stopOwn('dialogue');
+  },
+  endLine() { this.current = null; this.quietT = 0; },
+  // a scripted moment taking over: drop what was waiting and cut off the line being spoken
+  clear() { this.queue.length = 0; this.cutOff(); },
   // hard stop (new game, death, loading a checkpoint, leaving a tape)
-  reset() { this.queue.length = 0; this.current = null; this.scriptOnly = false; Voices.stop(); this.render(); },
+  reset() { this.queue.length = 0; this.current = null; this.scriptOnly = false; this.quietT = this.CHAT_GAP - 3; Voices.stop(); this.render(); },
   // skip the line being spoken; a second press soon after skips the rest of the conversation
   skip() {
     const now = performance.now();
     if (now - (this.lastSkip || -1e9) < 700) this.queue.length = 0;
     this.lastSkip = now;
-    this.current = null; Voices.stop(); this.render();
+    this.endLine(); Voices.stop(); this.render();
   },
   busy() { return !!this.current || this.queue.length > 0; },
   update(dt) {
+    this.frame++;
+    if (!this.current) this.quietT += dt;
+    // a new stage: anything still waiting from the last one is dropped
+    if (typeof Game !== 'undefined' && Game.stage !== this.stage) { this.stage = Game.stage; if (this.queue.length) this.queue = this.queue.filter(q => q.stage === this.stage); }
     if (!this.current && this.queue.length) {
-      this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0; Voices.speak(this.current.speaker, this.current.text);
+      this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0;
+      Voices.speak(this.current.speaker, this.current.text); this.current.spokeAt = performance.now();
       // a line about Starby: a kind one cheers him up, a rude one makes him droop (as it is said, not before)
       if (typeof Pip !== 'undefined' && STARBY_ADDRESSED.test(this.current.text)) { if (STARBY_KIND.test(this.current.text)) Pip.react('soft', 2.5); else if (STARBY_INSULT.test(this.current.text)) Pip.insulted(); }
       sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055, loud: LOUD_LINE.test(this.current.text) });
@@ -1059,19 +1123,23 @@ const Dialogue = {
     const c = this.current;
     if (c) {
       const sp = SPEAKERS[c.speaker];
-      if (c.finishing && this.chars < c.text.length) { this.chars = c.text.length; }
-      if (this.chars < c.text.length) {
+      if (c.cutAt) {
+        // cut off: the broken-off line hangs a beat, then whoever cut in takes over
+        this.hold += dt; if (this.hold > 0.45) this.endLine();
+      } else if (this.chars < c.text.length) {
         this.acc += dt * 34;
         while (this.acc >= 1 && this.chars < c.text.length) {
           const ch = c.text[this.chars++];
-          this.acc -= ch === '.' || ch === ',' || ch === '?' || ch === '!' ? 5 : 1;
+          this.acc -= ch === '.' || ch === ',' || ch === '?' || ch === '!' || ch === '—' ? 5 : 1;
           if (/[a-z]/i.test(ch) && this.chars % 2 === 0 && !Voices.active()) sfx('voiceBlip', null, sp.pitch * (1 + sp.wobble * Math.sin(this.chars * 2.3)) * ('aeiou'.indexOf(ch.toLowerCase()) >= 0 ? 1.15 : 1));
         }
       } else {
         this.hold += dt;
+        // a line the speaker cuts off himself ends the moment the voice does; a trailing-off one hangs longer
+        const selfCut = /—\s*$/.test(c.text), trail = /\.\.\.\s*$/.test(c.text);
+        const base = selfCut ? 0.2 : 1.6 + c.text.length * 0.035 + (trail ? 0.8 : 0);
         // the next line never starts over a voice that is still speaking (capped, in case speech stalls)
-        const base = c.finishing && this.queue.length ? 0.5 : 1.6 + c.text.length * 0.035;
-        if (this.hold > base && !(Voices.active() && this.hold < base + 14)) this.current = null;
+        if (this.hold > base && !(Voices.active() && this.hold < base + 14)) this.endLine();
       }
     }
     this.render();

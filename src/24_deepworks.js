@@ -33,13 +33,11 @@ const OBJECTIVE_YARD_GATE = 'STATION YARD. Power the yard gate: latch the node i
 // The opening broadcast: you arrive in the freight yard under the main office, facing the Usher's computer.
 // Input stays locked until he has finished (he does not like being interrupted).
 const USHER_YARD_LINES = [
-  'Ah. You came back. Of course you did. They always come back to the factory.',
-  'The old freight yard, under the main office. You know the way down from here. You helped dig it.',
-  'You kept the GrabPack on, I see. I will not insult you by explaining it - you knew those hands before anyone else did.',
-  'The freight lift is dead. Its gate fuse went missing the night everything went wrong. Funny, that. Nobody ever found it.',
-  'Your little stitched friend came with you, I see. The doll was not so lucky. Something with long fingers found her hiding place before you did. Listen - you can hear her from here.',
-  'And you still wear that cheap plastic star on your wrist. A novelty item. It always was.',
-  'Find the fuse. Wake the lift. Come down to me. Something below this yard has been sewing itself back together - it came up for the doll, and it remembers you too.'
+  'Ah. You came back. Of course you did. They always come back.',
+  'The old freight yard, Mr. Loveitz. You know the way down from here. You helped dig it.',
+  'The freight lift is dead. Its gate fuse went missing the night everything went wrong. Funny. Nobody ever found it.',
+  'Your little stitched friend came with you. The doll was not so lucky. Something with long fingers found her first. Listen. You can hear her from here.',
+  'Find the fuse. Wake the lift. Come down to me. Something below this yard has been sewing itself back togeth\u2014 (static) ...it remembers you.'
 ];
 // container bands in the sorting hub: each gap has a pocket beside it; a container sits in one or the other
 const HUB_BANDS = [
@@ -490,8 +488,9 @@ const DeepWorks = {
   beginDescent() {
     this.descent = 6.5;
     Dialogue.say('SPOOLWRIGHT', '(from somewhere up in the dark) Not... finished. Downstairs. Come and find me in the Vault.');
-    Dialogue.say('MARIGOLD', 'He fell through the drain. ...Oliver always ran when he was hurt. The freight lift goes deeper - into the Deep Works.');
-    Dialogue.say('THIMBLE', 'Oh no. Oh no no no. We\'re going after it, aren\'t we?');
+    Dialogue.say('MARIGOLD', 'He fell through the drain. ...Oliver always ran when he was hurt. The freight lift goes deeper. Into the Deep Works.');
+    Dialogue.say('THIMBLE', 'Oh no. Oh no no no. We\'re going after it, aren\'t w\u2014');
+    Dialogue.say('MARIGOLD', 'Yes.');
   },
   // NEW GAME: the story opens in the station yard under the main office, facing the Usher's computer
   startOpening() {
@@ -559,17 +558,17 @@ const DeepWorks = {
         // yard first if you like, then walk back into the lift cage to ride it down
         this.liftLive = true;
         Dialogue.say('MARIGOLD', 'The lift has power. It goes down from here - into the factory. Whenever you are ready.');
-        Dialogue.say('THIMBLE', 'Down. It\'s always down. Why is it never UP?');
+        Dialogue.say('THIMBLE', 'Down. It\'s always down. Why is it never UP...');
         sfx('doorStart', V3.set(this.tmp, 0, 1.5, -142));
         GrabPack.showHint('THE FREIGHT LIFT HAS POWER - look around if you like, then step into the lift cage to go down');
         UI.setObjective('STATION YARD. The freight lift has power. Step into the lift cage (where you woke up) to ride down into the factory.');
         return true;
       case 'F_CIRCUIT':
         Doors.setOpen('DF', true);
-        Dialogue.say('MARIGOLD', 'The piston hall... there is an override panel on its west wall. Hit it, and do not stand under them.');
+        Dialogue.say('MARIGOLD', 'The piston hall. There is an override panel on its west wall. Hit it, and do not stand under them.');
         return true;
       case 'F_PATH':
-        Dialogue.say('THIMBLE', 'Those pistons will flatten you! Hold on - I fit where you don\'t!');
+        Dialogue.say('THIMBLE', 'Those pistons will flatten you\u2014 hold on! I fit where you don\'t!');
         this.thimbleTask = { kind: 'JAM', target: [1.6, -199.4], t: 0 };
         GrabPack.showHint('Morsel is crawling into the piston machinery...');
         return true;
@@ -655,7 +654,7 @@ const DeepWorks = {
         sfx('doorSlam', b); sfx('cableStart', b); Player.addTrauma(0.3);
         Dialogue.clear();
         Dialogue.say('MARIGOLD', 'Hold on to the rail. It drops fast at the bottom.');
-        Dialogue.say('THIMBLE', '(hugging your leg) I am not scared. I am just... holding on. Supportively.');
+        Dialogue.say('THIMBLE', '(hugging your leg) I am not scared. I am just... holding on. Supportively...');
       }
     }
     if (Game.stage < 5) return;
@@ -667,7 +666,7 @@ const DeepWorks = {
       if (o.t <= 0) {
         this.overrides.splice(i, 1);
         Doors.setOpen(o.door, true); sfx('scanner', b);
-        Dialogue.say('MARIGOLD', 'There. It opened for me. ...Things never used to open for me.');
+        Dialogue.say('MARIGOLD', 'There. It opened for me. ...Things never used to open for me...');
         if (o.nextStage) { Game.stage = o.nextStage; UI.setObjective(OBJECTIVES[o.nextStage]); Game.saveCheckpoint(o.nextStage); }
       }
     }
@@ -868,8 +867,8 @@ const DeepWorks = {
     sfx('monsterStep', V3.set(this.tmp, 0, 0, -291)); Player.addTrauma(0.3);
     Dialogue.clear();
     Dialogue.say('SPOOLWRIGHT', 'You followed me all the way down. Good. I was running out of parts.');
-    Dialogue.say('MARIGOLD', 'The trains still run through the vault. Use them - Morsel, take the switch!');
-    Dialogue.say('THIMBLE', 'On it! Hit the switch box and I\'ll send the next train down whatever line it\'s standing on!');
+    Dialogue.say('MARIGOLD', 'The trains still run through the vault. Use them. Morsel, the swi\u2014');
+    Dialogue.say('THIMBLE', 'On it! Hit the switch box and I\'ll send the next train down whatever line he\'s standing on!');
     const P = Cast.plush; P.mode = 'VSWITCH'; P.hidden = false; V3.set(P.pos, -14.4, 0, -311.8); P.yaw = -Math.PI / 2;
     UI.setObjective(OBJECTIVES[9]);
   },
@@ -989,7 +988,7 @@ const DeepWorks = {
     if (V.coreN >= 3) {
       V.mode = 'CONTAIN'; V.t = 0;
       Dialogue.clear();
-      Dialogue.say('SPOOLWRIGHT', 'No - NO! Not the cradle again! Not the--');
+      Dialogue.say('SPOOLWRIGHT', 'No. NO! Not the cradle again! Not the\u2014');
       GrabPack.reset();
     } else Dialogue.say('MARIGOLD', V.coreN === 1 ? 'One core out! The containment is waking up!' : 'One more! He is weakening!');
   },
