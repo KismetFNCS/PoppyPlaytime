@@ -176,7 +176,7 @@ const HandWork = {
   cheer(sp) {
     if (this.said['done' + sp.s.kind]) return;
     this.said['done' + sp.s.kind] = true;
-    Dialogue.say('THIMBLE', sp.s.kind === 'seam' ? 'Ha! Sewn up neat as a hem. That\'s what a STITCHER\'s for, bud!' : 'Pow! Lit it right up. Those old photo-eyes never could resist a good flash.');
+    Dialogue.say('THIMBLE', sp.s.kind === 'seam' ? 'Ha! Sewn up neat as a hem. That\'s what a STITCHER\'s for, bud!' : 'Pow! Lit it right up. Those old photo-eyes never could resist a good flash.', DLG_BARK);
   },
   // MAGNET: a flying hand passing right by a loose pickup snatches it back to you
   // (radius: how close the hand's path - or, once it lands, the hand itself - has to come; it pulls through
@@ -198,7 +198,7 @@ const HandWork = {
       this.fetching.push(p);
       sfx('tether', p.pos); Particles.burst(p.pos, 10, 'spark');
       GrabPack.showHint('MAGNET - got it! Reeling it in');
-      if (!this.said.fetch) { this.said.fetch = true; Dialogue.say('THIMBLE', 'Ooh, it snatched it right out of the air! That MAGNET\'ll fetch anything loose, bud.'); }
+      if (!this.said.fetch) { this.said.fetch = true; Dialogue.say('THIMBLE', 'Ooh, it snatched it right out of the air! That MAGNET\'ll fetch anything loose, bud.', DLG_BARK); }
       return true;
     }
   },

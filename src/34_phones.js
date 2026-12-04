@@ -16,58 +16,53 @@ const PHONES = [
 ];
 const PHONE_CALLS = {
   dale: [
-    ['STAFF', '(an old answering-machine tape) ...this is Dale, on the freight line. If anyone gets this - the trains run empty now, and they still stop at every platform.'],
-    ['STAFF', 'I rode the last one down. The doors opened on a floor that is not on any map.'],
-    ['STAFF', 'There were drawings on the walls. Children\'s drawings. Hundreds of them. All of the same tall thing.'],
-    ['STAFF', 'If you find my lunchbox by the signal box, tell my wife I didn\'t leave her. I just... went down.'],
-    ['THIMBLE', 'Dale. I remember Dale. He used to share his sandwiches with the toys. Even the scary ones.']
+    ['STAFF', '(an old answering-machine tape) ...this is Dale, freight line. If anyone gets this: the trains run empty now. They still stop at every platform.'],
+    ['STAFF', 'I rode the last one down. The doors opened on a floor that isn\'t on any map.'],
+    ['STAFF', 'Drawings on the walls. Kids\' drawings. Hundreds of them. All of the same tall— (the tape chews and stops)'],
+    ['THIMBLE', 'Dale. He shared his sandwiches with the toys. Even the scary ones...']
   ],
   records: [
     ['USHER', '(the line clicks) Records. Good. You can read. That already puts you ahead of most of my staff.'],
-    ['USHER', 'Everything that happened down here is in those cabinets, Mr. Loveitz. In triplicate. With your initials on the second copy.'],
-    ['USHER', 'Do not bother burning them. I have it all on tape as well.'],
-    ['USHER', 'Enjoy the office. It was yours, once.'],
-    ['THIMBLE', 'Rich? He called you Rich. ...Bud, what does he mean, "yours"?']
+    ['USHER', 'Everything that happened down here is in those cabinets, Mr. Loveitz. In triplicate. Your initials are on the second copy.'],
+    ['USHER', 'Don\'t bother burning them. I have it all on tape. Enjoy the office. It was yours, once.'],
+    ['THIMBLE', 'Rich? He called you Rich. ...Bud, what does he mean, yours?']
   ],
   child: [
     ['CHILD', '(a child, right up against the mouthpiece) Hello? Is this the toy line? My friend is stuck in the walls.'],
     ['CHILD', 'He keeps knocking. Three knocks, then two. That means hurry.'],
-    ['CHILD', 'The nice man said we could go home after one more test. That was a really long time ago.'],
-    ['CHILD', '(whispering) If you see the tall one, don\'t look at its face. It likes it when you look.'],
-    ['PIP', 'That recording is older than I am. ...I don\'t like it. I don\'t like it at all.']
+    ['CHILD', 'The nice man said we could go home after one more test. That was a really long ti— (a click; the dial tone)'],
+    ['THIMBLE', '(quietly) That tape is older than Starby. ...Older than me.']
   ],
   cherub: [
-    ['SERAPH', '(deep and raspy, very close) ...tick... tock... You picked up. Nobody picks up anymore.'],
-    ['SERAPH', '(slow) I can hear you breathing down the line. And through the wall. Both at once.'],
-    ['SERAPH', '(a raspy chuckle) Hang up if you like. I will still be on the line.'],
-    ['THIMBLE', 'Put it DOWN, Bud. Put the phone down and walk the other way. Quietly.']
+    ['SERAPH', '(deep and raspy, very close) ...tick... tick... You picked up. Nobody picks up anymore.'],
+    ['SERAPH', 'I can hear you breathing. Down the line, and through the wall. Both at once.'],
+    ['THIMBLE', 'Put it down. Bud, put it DOWN and walk the other way. Quietly—'],
+    ['SERAPH', '(a raspy chuckle) Hang up if you like. I\'ll still be on the line.']
   ],
   mimic: [
-    ['SPOOLWRIGHT', '(in Posie\'s voice) Rich? Rich, it\'s me. I\'m hurt. I\'m in the foundry. Please come quickly.'],
-    ['SPOOLWRIGHT', '(the voice slips and deepens) ...She sounds like that when she is frightened. I listened very carefully.'],
-    ['SPOOLWRIGHT', '(in Mr. Morsel\'s voice) Bud? Don\'t go in there, Bud! (then its own) ...Too late.'],
-    ['THIMBLE', 'That wasn\'t them. That was HIM. He can copy anyone he has ever heard.'],
-    ['MARIGOLD', '(very quietly) He used to do my voice when we were little, to get me into trouble with Mother. It was funny, then.']
+    ['SPOOLWRIGHT', '(in Posie\'s voice) Rich? Rich, it\'s me. I\'m hurt. I\'m in the foundry. Please, please come quick—'],
+    ['SPOOLWRIGHT', '(the voice slips and deepens) ...She sounds like that when she\'s frightened. I listened very carefully.'],
+    ['THIMBLE', 'That wasn\'t her. That was HIM. He can copy anyone he\'s ever heard.'],
+    ['MARIGOLD', '(very quietly) He did my voice when we were little, to get me into trouble with Mother. It was funny, then.']
   ],
   safety: [
     ['STAFF', '(a recorded safety message) Attention, Fabrication Line staff. The end stampers do not stop for limbs.'],
-    ['STAFF', 'Do not reach into the belt to retrieve a toy. The toy is not worth it. The toy is never worth it.'],
-    ['STAFF', 'If a toy reaches back, report it to your floor supervisor at once.'],
+    ['STAFF', 'Do not reach into the belt for a toy. The toy is not worth it. If a toy reaches back, report it to your floor supervisor.'],
     ['STAFF', '(a different voice, scratched over the tape) Your floor supervisor IS a toy now.'],
-    ['THIMBLE', 'Ha. Ha ha. ...That\'s not funny. Who taped over the safety message?']
+    ['THIMBLE', 'Ha. Ha ha. ...Who taped over the safety message?']
   ],
   lovey: [
     ['STAFF', '(a muffled recording from the infirmary) Subject: Lovey. Voice box removed for "compliance". She will follow anyone who is kind to her.'],
     ['STAFF', 'Do not be kind to her.'],
-    ['MARIGOLD', 'They took her voice so she could never tell anyone. She tells me anyway. With her hands.'],
-    ['THIMBLE', 'Well, we\'re kind to her. Every single day. Take THAT, infirmary.']
+    ['MARIGOLD', 'They took her voice so she could never tell. She tells me anyway. With her hands.'],
+    ['THIMBLE', 'Well, we\'re kind to her. Every day. Take THAT, infirmary.']
   ],
   sorting: [
     ['USHER', 'Sorting. We sort everything here, Mr. Loveitz. Toys. Children. Staff.'],
-    ['USHER', 'Supervisor Oliver sorted himself into Experiment 6-06. Did you know he volunteered? He said he wanted to see the children again.'],
-    ['USHER', 'And you signed his transfer, too. Do you not remember? You always had such neat handwriting.'],
-    ['MARIGOLD', '(quietly) Rich... what is he talking about?'],
-    ['THIMBLE', 'He\'s lying! He lies! That\'s all he does - he lies and he plays tapes!']
+    ['USHER', 'Supervisor Oliver sorted himself into Experiment 6-06. He volunteered. He said he wanted to see the children again.'],
+    ['USHER', 'And you signed his transfer. Don\'t you remember? You always had such neat handwriting.'],
+    ['MARIGOLD', '(quietly) Rich... what is he talking ab—'],
+    ['THIMBLE', 'He\'s LYING! That\'s all he does, he lies and he plays tapes!']
   ]
 };
 const Phones = {
@@ -93,7 +88,10 @@ const Phones = {
       if (use) {
         p.answered = true; sfx('phonePickup', p.pos);
         if (p.call === 'records') Game.revealName('phone');
-        for (const [sp, line] of PHONE_CALLS[p.call]) Dialogue.say(sp, line);
+        // a call is a scene: it cuts off whatever chatter was going; Posie only answers back if she is with you
+        Dialogue.clear();
+        const here = typeof ClaraTalk === 'undefined' || ClaraTalk.posieHere();
+        for (const [sp, line] of PHONE_CALLS[p.call]) if (sp !== 'MARIGOLD' || here) Dialogue.say(sp, line);
       }
     }
   },

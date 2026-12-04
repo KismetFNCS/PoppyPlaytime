@@ -113,7 +113,7 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
   static) or synced (a white ring on every screen while it hunts). A tracking bank close to you hacks Starby,
   talks through the screens and sharpens the hunt. Smash a screen with a hand to blind it.
 - **Wall phones** ring as you pass; [E] answers. Eight calls: an old freight driver's message, Harlan in the
-  records office, a child on the toy line, Chuckles breathing down the line, the Epxirtype in Posie's voice, a
+  records office, a child on the toy line, Samuel's watch ticking down the line, the Epxirtype in Posie's voice, a
   taped-over safety message, the infirmary file on Lovey, and Harlan on how Supervisor Oliver was sorted.
 - **Every room** has a big duct near the ceiling, pipe runs on brackets, grey conduit with junction boxes and
   switch boxes, and cables sagging across the ceiling.
@@ -133,9 +133,7 @@ and a stalker then slinks back into the vents. Only in the Loom boss fight can i
 **The opening.** A new game starts in the **Station Yard** under the main office, facing Harlan Smithers's old desk
 computer (his eye watches you from the CRT). His briefing locks your movement until he has finished. Your
 hands are in a crate by the tracks (until you take them the triggers do nothing); Morsel is already with you,
-and you have to **find Posie**: she is hiding up on a high platform by the north-west wall and calls down to you
-until you reach her (the catwalk stairs by the bench, across the bridge over the tracks, then the **cable car**
-from the west landing up to her platform, where Chuckles' tape waits on a desk). Then loop the yard-gate
+and you have to **find Posie**: she is calling for help from the dark north-east corner of the yard, where the Prototype holds her up in its fist. Latch a hand in the junction box behind it (or hit it with a charged hand) to shock it into dropping her; she follows you from then on. The cable car only leads up to her empty hut. Then loop the yard-gate
 circuit and the freight lift takes you down into the Intake, where a second monitor picks up the story. After the Loom, the lift keeps going to the Fabrication Line.
 
 **Menus.** The game opens on a 3D factory exterior at dusk (PLAY / LOAD / SETTINGS / QUIT), then a six-chapter
@@ -254,32 +252,25 @@ Every level is dressed with ceiling pipe runs, wall conduits and junction boxes,
 
 ## Enemies before the Epxirtype
 
-- **Chuckles the Cherub** - there is only one. A long furry caterpillar of armoured beige segments striped
-  red, yellow and blue, with steel spines down his back, on thick jointed mechanical legs (plated thighs with
-  brass pistons, disc knees, blade shins) whose knees fold as he walks. His jester face (black heart eyes, red
-  nose, a wide grin, a jester cap and a pleated ruff) rides on a ribbed neck. He has one real arm, furry and
-  disc-jointed in a white cartoon glove, holding up a gold pocket watch on a chain that swings like a pendulum
-  (its hands run backwards); his other "arm" is one of his legs, a big bladed limb he leans on like a crutch and
-  raises over you when he wakes. You hear the watch ticking before you see him.
-  He speaks deep, slow and raspy, mostly in a whisper ("Shhh. Don't wake me. You won't like me awake.") with a
-  growl under the words - and ROARS when you wake him ("YOU'RE LATE!"). He sleeps facing the wall in one of his
-  lairs in the Reclamation Hall and the Pressure Gallery. Come within 5 m and his head snaps round 180 degrees,
-  he roars and sirens, then drags himself into the nearest vent (he never attacks you, but the siren calls
-  Seraphim Sam). Walk past his vent and he talks to you from inside it. Later he comes out of another lair
-  further on. A THUMPER hit smashes him ("YOU... BROKE... MY... CLOCK..."); he pulls himself back together and
-  returns a minute later.
-- **The PRESS HERE cutout:** a cardboard Chuckles holding a sign with a real red button. The first presses play
-  a cheery toy recording (jokes), then the tape drags, the real Chuckles starts talking through the speaker,
-  deep and quiet, until he roars RUN and the speaker blows; after that it loops glitched lines.
-- **Seraphim Sam** (a parade marionette): a cracked porcelain angel face with dark tear streaks, a hood
-  behind it, a tattered jester tunic split purple and gold down the middle with a big dagged gold collar, bells
-  and a rope belt, six huge rusted lattice-truss wings fanned out like an angel's, hung with angular metal
-  blade-feathers and carrying syringes, long blades and snapping scissors, and a braided cable bundle dragging
-  down to a rig of two spoked, rusted wheels. It prowls the gallery rafters (you mostly see its red camera-eye, and hear metal
-  scraping overhead). Chuckles' siren, or your light held on its face for 2 s, brings it crashing down to
-  chase you, booming over its chest PA ("SYSTEM ALERT. FORBIDDEN MATERIAL DETECTED..."). Sprint, break line of
-  sight or get into a locker; its strike hurts badly, then it climbs back up. Your hands stun it (a charged
-  hand the longest).
+- **Scythe-Hound Samuel** (Experiment 1104, "Sam" to the staff): the old parade mascot rebuilt as a big tan
+  spider-hound. A furry spider body (a thorax and a round striped abdomen) walks on six long tan puppet legs
+  with bolted joints and dirty bandage wraps, each ending in a long curved black scythe blade; he raises the
+  front pair like a mantis when he hunts. Out of the front rises an upright brown furry torso with a round grey
+  sound-sensor in the chest, a pair of pink-purple moth wings sewn on behind the shoulders, a white pleated ruff
+  and, on a short neck, his dog head: a white painted mask (round black eyes, red cheeks, a small black nose, a
+  huge black grin full of teeth), long floppy ears and a red-and-white striped party hat with a pom-pom. His
+  pocket watch hangs off the ruff, so you hear him ticking before you see him. He is not blind: he sees you
+  and he hears you, so break his line of sight, keep low and keep quiet. Your hands only stun him. He takes
+  the LINE POWER fuse into the Belfry, off the fabrication line.
+- **Cherubin Clara** (Experiment 1105): the little Guardian Angel doll. A big chibi head with a tan stitched
+  cloth face, huge round hollow black eyes and small red lips, a blue bonnet with a red flower on the top-front
+  and blonde curls; a long blue coat-dress over a white lace petticoat, a gold crown crest and a dark strap,
+  tan wooden arms and legs, black shoes, grey-white feathered wings and a brass winding key in her back. You
+  find her crying in a glass case on the fabrication line. She is sweet, helpful and knows the way into the
+  Belfry a little too well. Posie can't stand her.
+- **The PRESS HERE cutouts:** cardboard promo standees with a real red button: Samuel the Parade Pal and Clara
+  the Guardian Angel. The first presses play a cheery toy recording, then the tape drags and something else
+  starts talking through the speaker.
 
 ## Cast
 
