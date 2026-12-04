@@ -8664,28 +8664,68 @@ function drawShowcase(c, x, y, w, h, what, t) {
     c.strokeStyle = 'rgb(210,170,80)'; c.lineWidth = s * 0.16; c.beginPath(); c.arc(0, -s * 0.6, s * 0.32, 0, Math.PI * 2); c.stroke();
     c.fillStyle = 'rgb(210,170,80)'; c.fillRect(-s * 0.08, -s * 0.3, s * 0.16, s * 1.4); c.fillRect(0, s * 0.8, s * 0.36, s * 0.14); c.fillRect(0, s * 0.5, s * 0.26, s * 0.12);
   } else if (kind === 'monster' && id === 'seraph') {
-    // Scythe-Hound Samuel: a long beige caterpillar body striped red, yellow and blue on jointed steel legs, the jester
-    // face up front under a three-point cap, and its gloved hand swinging the pocket watch
-    c.translate(-s * 0.2, s * 0.25);
-    for (let k = 5; k >= 0; k--) {
-      const bx = s * (0.55 + k * 0.42), by = s * 0.35 + Math.sin(t * 3 - k) * s * 0.03;
-      c.strokeStyle = 'rgb(70,72,78)'; c.lineWidth = s * 0.06;
-      for (const lx of [-0.12, 0.12]) { c.beginPath(); c.moveTo(bx + lx * s, by); c.lineTo(bx + lx * s * 2.2, by - s * 0.35); c.lineTo(bx + lx * s * 1.6, by + s * 0.75); c.stroke(); }
-      c.fillStyle = 'rgb(212,186,150)'; c.beginPath(); c.ellipse(bx, by, s * 0.3, s * 0.26, 0, 0, Math.PI * 2); c.fill();
-      c.fillStyle = ['rgb(186,40,36)', 'rgb(222,192,64)', 'rgb(110,150,196)'][k % 3]; c.fillRect(bx - s * 0.06, by - s * 0.26, s * 0.12, s * 0.52);
-      c.fillStyle = 'rgb(170,172,180)'; c.beginPath(); c.moveTo(bx - s * 0.05, by - s * 0.24); c.lineTo(bx + s * 0.08, by - s * 0.5); c.lineTo(bx + s * 0.09, by - s * 0.22); c.fill();
+    // Scythe-Hound Samuel: a tan spider-hound - a round striped abdomen on six long bandaged puppet legs ending in
+    // black scythe blades, an upright brown torso with a grey chest sensor, pink-purple moth wings, a white ruff,
+    // and the dog head: white mask, round black eyes, red cheeks, a big toothy grin, floppy ears, a party hat
+    c.translate(-s * 0.35, s * 0.42); c.scale(0.8, 0.8);
+    const bob = Math.sin(t * 3) * s * 0.03;
+    // the abdomen, behind
+    c.fillStyle = 'rgb(176,136,88)'; c.beginPath(); c.ellipse(s * 0.95, s * 0.35 + bob, s * 0.62, s * 0.46, 0.15, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(110,78,48)'; c.lineWidth = s * 0.07;
+    for (const k of [0.65, 0.95, 1.25]) { c.beginPath(); c.ellipse(s * k, s * 0.35 + bob, s * 0.08, s * 0.4, 0.15, -Math.PI / 2, Math.PI / 2); c.stroke(); }
+    // six legs: knee high, bandage wraps, a black curved blade to the floor
+    const leg = (hx, hy, kx, ky, fx, fy, back) => {
+      c.strokeStyle = 'rgb(196,150,92)'; c.lineWidth = s * 0.075; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(hx, hy); c.lineTo(kx, ky); c.lineTo(fx, fy - s * 0.32); c.stroke();
+      c.fillStyle = 'rgb(232,226,206)'; for (const [px, py] of [[kx, ky], [fx, fy - s * 0.32]]) { c.beginPath(); c.arc(px, py, s * 0.07, 0, Math.PI * 2); c.fill(); }
+      c.fillStyle = 'rgb(150,152,158)'; c.beginPath(); c.arc(kx, ky, s * 0.035, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgb(18,16,18)'; c.beginPath(); c.moveTo(fx - s * 0.04, fy - s * 0.34);
+      c.quadraticCurveTo(fx + (back ? s * 0.22 : -s * 0.22), fy - s * 0.18, fx, fy); c.quadraticCurveTo(fx + (back ? s * 0.08 : -s * 0.08), fy - s * 0.2, fx + s * 0.05, fy - s * 0.32); c.fill();
+    };
+    leg(s * 1.1, s * 0.3, s * 1.6, -s * 0.35, s * 2.0, s * 1.15, true);
+    leg(s * 0.75, s * 0.3, s * 1.15, -s * 0.45, s * 1.3, s * 1.2, true);
+    leg(s * 0.35, s * 0.25, s * 0.55, -s * 0.5, s * 0.5, s * 1.2, false);
+    leg(s * 0.1, s * 0.2, -s * 0.1, -s * 0.35, -s * 0.3, s * 1.18, false);
+    // the moth wings behind the shoulders
+    c.fillStyle = 'rgb(196,120,186)';
+    for (const [ex, ey, rx, ry, rot] of [[s * 0.55, -s * 0.85, s * 0.5, s * 0.3, -0.6], [s * 0.45, -s * 0.45, s * 0.36, s * 0.22, 0.2]]) { c.beginPath(); c.ellipse(ex, ey + bob, rx, ry, rot, 0, Math.PI * 2); c.fill(); }
+    c.strokeStyle = 'rgb(110,60,110)'; c.lineWidth = s * 0.02; c.beginPath(); c.ellipse(s * 0.55, -s * 0.85 + bob, s * 0.5, s * 0.3, -0.6, 0, Math.PI * 2); c.stroke();
+    c.fillStyle = 'rgb(60,30,50)'; c.beginPath(); c.arc(s * 0.72, -s * 0.98 + bob, s * 0.08, 0, Math.PI * 2); c.fill();
+    // the upright torso and its chest sensor
+    c.fillStyle = 'rgb(150,104,62)'; c.beginPath(); c.ellipse(0, -s * 0.3 + bob, s * 0.36, s * 0.55, -0.1, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(150,154,160)'; c.beginPath(); c.arc(-s * 0.02, -s * 0.38 + bob, s * 0.17, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(210,212,216)'; c.lineWidth = s * 0.03; c.stroke();
+    c.fillStyle = 'rgb(220,40,30)'; c.beginPath(); c.arc(-s * 0.02, -s * 0.38 + bob, s * 0.045, 0, Math.PI * 2); c.fill();
+    // the front legs, raised like a mantis with the blades out
+    for (const [kx, ky, bx2, by2] of [[-s * 0.55, -s * 0.85, -s * 0.85, -s * 0.2], [s * 0.3, -s * 1.0, -s * 0.2, -s * 0.15]]) {
+      c.strokeStyle = 'rgb(196,150,92)'; c.lineWidth = s * 0.07; c.beginPath(); c.moveTo(0, -s * 0.6 + bob); c.lineTo(kx, ky + bob); c.lineTo(bx2, by2 - s * 0.3 + bob); c.stroke();
+      c.fillStyle = 'rgb(18,16,18)'; c.beginPath(); c.moveTo(bx2 - s * 0.04, by2 - s * 0.32 + bob); c.quadraticCurveTo(bx2 - s * 0.3, by2 - s * 0.1 + bob, bx2 - s * 0.05, by2 + s * 0.12 + bob); c.quadraticCurveTo(bx2 - s * 0.12, by2 - s * 0.12 + bob, bx2 + s * 0.05, by2 - s * 0.3 + bob); c.fill();
     }
-    c.strokeStyle = 'rgb(90,92,98)'; c.lineWidth = s * 0.09; c.beginPath(); c.moveTo(s * 0.5, s * 0.25); c.lineTo(0, -s * 0.5); c.stroke();
-    c.fillStyle = 'rgb(232,222,200)'; c.beginPath(); c.arc(0, -s * 0.75, s * 0.42, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(14,12,12)'; for (const sx of [-1, 1]) { c.save(); c.translate(sx * s * 0.15, -s * 0.85); c.beginPath(); c.moveTo(0, s * 0.06); c.bezierCurveTo(-s * 0.1, -s * 0.02, -s * 0.06, -s * 0.12, 0, -s * 0.05); c.bezierCurveTo(s * 0.06, -s * 0.12, s * 0.1, -s * 0.02, 0, s * 0.06); c.fill(); c.restore(); }
-    c.fillStyle = 'rgb(200,40,40)'; c.beginPath(); c.arc(0, -s * 0.72, s * 0.06, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(14,12,12)'; c.beginPath(); c.ellipse(0, -s * 0.6, s * 0.24, s * 0.1, 0, 0, Math.PI); c.fill();
-    for (let k = -1; k <= 1; k++) { c.fillStyle = ['rgb(186,40,36)', 'rgb(222,192,64)', 'rgb(110,150,196)'][k + 1]; c.beginPath(); c.moveTo(k * s * 0.2 - s * 0.12, -s * 1.08); c.lineTo(k * s * 0.32, -s * 1.5); c.lineTo(k * s * 0.2 + s * 0.12, -s * 1.08); c.fill(); }
+    // the ruff
+    c.fillStyle = 'rgb(240,238,230)'; c.beginPath();
+    for (let k = 0; k <= 14; k++) { const a = Math.PI + k / 14 * Math.PI, r = k % 2 ? s * 0.3 : s * 0.42; c.lineTo(Math.cos(a) * r, -s * 0.82 + bob - Math.sin(a) * r * 0.35); }
+    c.fill();
+    // floppy ears, the head behind the mask, the mask face
+    const hy2 = -s * 1.12 + bob;
+    c.fillStyle = 'rgb(128,82,48)'; for (const sx of [-1, 1]) { c.beginPath(); c.ellipse(sx * s * 0.42, hy2 + s * 0.2, s * 0.13, s * 0.34, sx * 0.25 + Math.sin(t * 2 + sx) * 0.1, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(140,96,58)'; c.beginPath(); c.arc(0, hy2, s * 0.42, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(240,236,226)'; c.beginPath(); c.ellipse(0, hy2 + s * 0.02, s * 0.36, s * 0.38, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(14,12,12)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.14, hy2 - s * 0.08, s * 0.085, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(200,50,50)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.24, hy2 + s * 0.06, s * 0.055, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = 'rgb(14,12,12)'; c.beginPath(); c.ellipse(0, hy2 + s * 0.02, s * 0.05, s * 0.035, 0, 0, Math.PI * 2); c.fill();
+    c.beginPath(); c.moveTo(-s * 0.26, hy2 + s * 0.1); c.quadraticCurveTo(0, hy2 + s * 0.42, s * 0.26, hy2 + s * 0.1); c.quadraticCurveTo(0, hy2 + s * 0.24, -s * 0.26, hy2 + s * 0.1); c.fill();
+    c.fillStyle = 'rgb(244,242,232)'; for (let k = -3; k <= 3; k++) c.fillRect(k * s * 0.055 - s * 0.02, hy2 + s * 0.14 + Math.abs(k) * -s * 0.008, s * 0.035, s * 0.045);
+    // the party hat: red with white stripes, a red pom-pom
+    c.save(); c.translate(s * 0.05, hy2 - s * 0.32); c.rotate(0.2);
+    c.fillStyle = 'rgb(206,40,40)'; c.beginPath(); c.moveTo(-s * 0.2, 0); c.lineTo(s * 0.2, 0); c.lineTo(0, -s * 0.62); c.fill();
+    c.fillStyle = 'rgb(244,242,236)'; for (const f of [0.18, 0.44, 0.7]) { const w0 = s * 0.2 * (1 - f), w1 = s * 0.2 * (1 - f - 0.1), y0 = -s * 0.62 * f, y1 = -s * 0.62 * (f + 0.1); c.beginPath(); c.moveTo(-w0, y0); c.lineTo(w0, y0); c.lineTo(w1, y1); c.lineTo(-w1, y1); c.fill(); }
+    c.fillStyle = 'rgb(214,36,36)'; c.beginPath(); c.arc(0, -s * 0.66, s * 0.09, 0, Math.PI * 2); c.fill();
+    c.restore();
+    // his pocket watch swinging off the ruff
     const ws = Math.sin(t * 2.4) * 0.5;
-    c.fillStyle = 'rgb(240,240,236)'; c.beginPath(); c.arc(-s * 0.55, -s * 0.35, s * 0.11, 0, Math.PI * 2); c.fill();
-    c.strokeStyle = 'rgb(220,180,80)'; c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(-s * 0.55, -s * 0.28); c.lineTo(-s * 0.55 + Math.sin(ws) * s * 0.35, -s * 0.28 + Math.cos(ws) * s * 0.35); c.stroke();
-    c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.1, 0, Math.PI * 2); c.fill();
-    c.fillStyle = 'rgb(240,232,210)'; c.beginPath(); c.arc(-s * 0.55 + Math.sin(ws) * s * 0.42, -s * 0.28 + Math.cos(ws) * s * 0.42, s * 0.07, 0, Math.PI * 2); c.fill();
+    c.strokeStyle = 'rgb(220,180,80)'; c.lineWidth = s * 0.02; c.beginPath(); c.moveTo(s * 0.1, -s * 0.72 + bob); c.lineTo(s * 0.1 + Math.sin(ws) * s * 0.3, -s * 0.72 + bob + Math.cos(ws) * s * 0.3); c.stroke();
+    c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(s * 0.1 + Math.sin(ws) * s * 0.36, -s * 0.72 + bob + Math.cos(ws) * s * 0.36, s * 0.08, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(240,232,210)'; c.beginPath(); c.arc(s * 0.1 + Math.sin(ws) * s * 0.36, -s * 0.72 + bob + Math.cos(ws) * s * 0.36, s * 0.055, 0, Math.PI * 2); c.fill();
   } else if (kind === 'monster' && id === 'cherub') {
     // Cherubin Clara: a little Guardian Angel doll - blue bonnet with a red flower, blonde curls, a tan stitched face
     // with big hollow eyes and small red lips, a blue dress with a gold crest, white petticoat, grey wings
@@ -8712,7 +8752,8 @@ function drawShowcase(c, x, y, w, h, what, t) {
   // caption plate
   c.fillStyle = 'rgba(0,0,0,0.6)'; c.fillRect(x + 8, y + h - 24, w - 16, 18);
   c.fillStyle = 'rgb(232,195,90)'; c.font = 'bold 11px monospace'; c.textBaseline = 'middle';
-  c.fillText((kind === 'item' ? 'EQUIPMENT: ' : 'SUBJECT: ') + (id || '').toUpperCase(), x + 14, y + h - 15);
+  const subj = kind === 'monster' ? ({ seraph: 'SCYTHE-HOUND SAMUEL', cherub: 'CHERUBIN CLARA' }[id] || (id || '').toUpperCase()) : (id || '').toUpperCase();
+  c.fillText((kind === 'item' ? 'EQUIPMENT: ' : 'SUBJECT: ') + subj, x + 14, y + h - 15);
 }
 
 // a painted, film-grain portrait of one of the founders, staff or orphans (or the creature itself) for the tapes
@@ -20772,7 +20813,7 @@ const TitleScene = {
 // =====================================================================================
 // CHAPTER CARDS: each card in the chapter select is a live window onto one of our own characters,
 // rendered by the engine. One card is re-rendered per frame (round robin) and copied into its canvas.
-//   1 Cherub Cheeks   2 Seraphim Sam   3 Mr. Morsel   4 Posie   5 Harlan Smithers   6 the Epxirtype
+//   1 Cherubin Clara   2 Scythe-Hound Samuel   3 Mr. Morsel   4 Posie   5 Harlan Smithers   6 the Epxirtype
 // =====================================================================================
 const CARD_SHOTS = [
   // eye, yaw, pitch, sectors to show, look-at (for the key light)

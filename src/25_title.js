@@ -216,7 +216,7 @@ const TitleScene = {
 // =====================================================================================
 // CHAPTER CARDS: each card in the chapter select is a live window onto one of our own characters,
 // rendered by the engine. One card is re-rendered per frame (round robin) and copied into its canvas.
-//   1 Cherub Cheeks   2 Seraphim Sam   3 Mr. Morsel   4 Posie   5 Harlan Smithers   6 the Epxirtype
+//   1 Cherubin Clara   2 Scythe-Hound Samuel   3 Mr. Morsel   4 Posie   5 Harlan Smithers   6 the Epxirtype
 // =====================================================================================
 const CARD_SHOTS = [
   // eye, yaw, pitch, sectors to show, look-at (for the key light)
