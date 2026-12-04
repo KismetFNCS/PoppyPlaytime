@@ -247,4 +247,82 @@ function tapeStopPlaywright(buf, from, len) {
     }
   }
 }
+
+
+// ---------- the title-screen player: "It's Playwright" on the menus ----------
+// The whole record is rendered once, off the main thread (an OfflineAudioContext at 22.05 kHz: the gramophone
+// horn tops out well below that), then loops through the music bus while any menu page is open: the needle
+// drops, the song plays, the turntable winds down, and the record starts again. Leaving the menu fades it out.
+//   MenuTheme.keep()  call every frame a menu page is showing.
+const MenuTheme = {
+  INTRO: 20, buf: null, intro: null, rendering: 0, failed: false, src: null, gain: null, wantUntil: 0, timer: 0, loopEnd: 0, t0: 0, fromIntro: false,
+  get on() { return !!this.src; },
+  // render [0, len) seconds of the record; the same seeded score, so the short and long renders match sample for sample
+  render(len, done) {
+    this.rendering++;
+    try {
+      const sr = 22050, off = new OfflineAudioContext(2, Math.ceil(len * sr), sr);
+      schedulePlaywright(off);
+      off.startRendering().then(b => { this.rendering--; done(b); }, () => { this.rendering--; this.failed = true; });
+    } catch (e) { this.rendering--; this.failed = true; }
+  },
+  prepare() {
+    if (this.rendering || this.failed || typeof OfflineAudioContext === 'undefined') return;
+    // the pre-rendered record: decoded at 22.05 kHz (a quarter of the memory of a 48 kHz decode)
+    if (!this.buf && typeof PLAYWRIGHT_MP3 !== 'undefined' && !this.noMp3) {
+      this.rendering++;
+      try {
+        const bin = atob(PLAYWRIGHT_MP3), bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        new OfflineAudioContext(2, 1, 22050).decodeAudioData(bytes.buffer).then(
+          b => { this.rendering--; this.buf = b; this.loopEnd = b.duration; this.handOver(); },
+          () => { this.rendering--; this.noMp3 = true; });
+      } catch (e) { this.rendering--; this.noMp3 = true; }
+      return;
+    }
+    // first a short opening, so the needle drops within a second or two, then the whole record in the background
+    if (!this.intro) this.render(this.INTRO, b => { this.intro = b; this.prepare(); });
+    else if (!this.buf) this.render(LENGTH_PLAYWRIGHT, b => {
+      const stopAt = PW.START + (PW.BARS - 1) * PW.BAR + 2.6;
+      tapeStopPlaywright(b, stopAt, 2.4);
+      this.buf = b; this.loopEnd = stopAt + 2.9; this.handOver();
+    });
+  },
+  source(buf, when, offset, loop) {
+    const ctx = Audio.ctx, s = ctx.createBufferSource();
+    s.buffer = buf; if (loop) { s.loop = true; s.loopStart = 0; s.loopEnd = this.loopEnd; }
+    s.connect(this.gain); s.start(when, offset || 0);
+    return s;
+  },
+  // the full record arrived while the opening is playing: carry on from the same sample in the full render
+  handOver() {
+    if (!this.src || !this.fromIntro || !Audio.ctx) return;
+    const t = Audio.ctx.currentTime + 0.08, at = t - this.t0;
+    if (at > this.INTRO - 0.05) return;            // the opening already ran out; keep() restarts from the top
+    this.src.stop(t); this.src = this.source(this.buf, t, at, true); this.fromIntro = false;
+  },
+  keep() {
+    const A = typeof Audio !== 'undefined' ? Audio : null;
+    if (!A || !A.ctx || A.ctx.state !== 'running' || typeof OfflineAudioContext === 'undefined' || A.ctx instanceof OfflineAudioContext) return;
+    this.prepare();
+    this.wantUntil = A.ctx.currentTime + 0.3;
+    if (!this.timer) this.timer = setInterval(() => this.watch(), 200);
+    const t = A.ctx.currentTime;
+    if (this.src && this.fromIntro && t - this.t0 > this.INTRO) { this.src = null; if (this.gain) this.gain.disconnect(); this.gain = null; }
+    if (!this.src && (this.buf || this.intro)) {
+      const g = this.gain = A.ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.1, t + 1.0); g.connect(A.buses.music);
+      this.t0 = t; this.fromIntro = !this.buf;
+      this.src = this.buf ? this.source(this.buf, t, 0, true) : this.source(this.intro, t, 0, false);
+    }
+  },
+  // fade out once nobody is asking for it (you left the menu)
+  watch() {
+    const A = Audio;
+    if (!A.ctx || !this.src || A.ctx.currentTime < this.wantUntil) return;
+    const t = A.ctx.currentTime, s = this.src, g = this.gain;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
+    s.stop(t + 1.3); this.src = null; this.gain = null;
+  }
+};
 if (typeof module !== 'undefined') module.exports = { PW, LENGTH_PLAYWRIGHT, schedulePlaywright, tapeStopPlaywright };

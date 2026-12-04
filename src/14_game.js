@@ -825,7 +825,8 @@ const Game = {
     if (UI.menuPage === 'title') {
       this.scene.fogDensity = TITLE_ATMOS.fogDensity; this.scene.atmos = TITLE_ATMOS;
       TitleScene.update(dt, t);
-      Audio.updateDrone(0.15, true); Audio.updateChase(false); Audio.updateEmitters(false, false);
+      if (typeof MenuTheme !== 'undefined') MenuTheme.keep();
+      Audio.updateDrone(typeof MenuTheme !== 'undefined' && MenuTheme.on ? 0 : 0.15, true); Audio.updateChase(false); Audio.updateEmitters(false, false);
       Audio.updateListener(TitleScene.tmp, Renderer.camFwd, Renderer.camUp);
       return;
     }
@@ -837,7 +838,8 @@ const Game = {
     Lights.threatLevel = 0;
     Lights.update(dt, this.time + t, Streaming.visible);
     Particles.update(dt, this.menuEye);
-    Audio.updateDrone(0.25, true);
+    if (typeof MenuTheme !== 'undefined') MenuTheme.keep();
+    Audio.updateDrone(typeof MenuTheme !== 'undefined' && MenuTheme.on ? 0 : 0.25, true);
     Audio.updateChase(false);
     Audio.updateEmitters(false, false);
     Audio.updateListener(this.menuEye, Renderer.camFwd, Renderer.camUp);

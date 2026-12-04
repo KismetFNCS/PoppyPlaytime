@@ -42,7 +42,7 @@ const WAV_HELPER = `window.__wav = function (buf, dur) {
   // 1. It's Playwright
   {
     const page = await browser.newPage();
-    await page.addScriptTag({ content: fs.readFileSync(path.join(__dirname, 'its_playwright.js'), 'utf8') + '\n' + WAV_HELPER });
+    await page.addScriptTag({ content: fs.readFileSync(path.join(ROOT, 'src', '47_playwright.js'), 'utf8') + '\n' + WAV_HELPER });
     wavs['01'] = await page.evaluate(async () => {
       const ctx = new OfflineAudioContext(2, Math.ceil(LENGTH_PLAYWRIGHT * 44100), 44100);
       schedulePlaywright(ctx);
@@ -124,5 +124,9 @@ const WAV_HELPER = `window.__wav = function (buf, dur) {
   fs.writeFileSync(path.join(tmp, 'concat.txt'), list.join('\n') + '\n');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'concat.txt'), '-c:a', 'libmp3lame', '-q:a', '4',
     '-metadata', 'title=' + ALBUM.replace(' (', ' - Full Soundtrack ('), '-metadata', 'artist=Posie Playwright', '-metadata', 'album=' + ALBUM, path.join(OUT, 'It’s Playwright OST - Full Soundtrack.mp3')]);
+  // the title-screen copy baked into the game (src/48_playwright_data.js)
+  const menuMp3 = path.join(tmp, 'menu.mp3');
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', path.join(tmp, '01_raw.wav'), '-ar', '22050', '-ac', '2', '-c:a', 'libmp3lame', '-b:a', '48k', menuMp3]);
+  fs.writeFileSync(path.join(ROOT, 'src', '48_playwright_data.js'), "// \"It's Playwright\", pre-rendered from src/47_playwright.js (MP3, 22.05 kHz, 48 kbps) so the title music starts at once.\n// Made by tools/ost/render_ost.cjs. If a browser cannot decode it, MenuTheme renders the record itself.\nconst PLAYWRIGHT_MP3 = '" + fs.readFileSync(menuMp3).toString('base64') + "';\n");
   console.log('done', OUT);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -45,7 +45,7 @@ for fn in ['update', 'render']:
     for pattern, why in hot if src else []:
         need(not re.search(pattern, src), why + ' inside ' + fn + '()')
 
-need(not re.search(r'RampToValueAtTime\(\s*0(\.0+)?\s*,', html), 'exponential ramp to 0')
+need(not re.search(r'exponentialRampToValueAtTime\(\s*0(\.0+)?\s*,', html), 'exponential ramp to 0')
 need('dt > 0.1' in html or 'Math.min(dt, 0.1)' in html or 'Math.min(0.1' in html, 'dt clamp not found')
 assigns = re.findall(r'(?<![\w.])state\s*=(?!=)', html)
 need(len(assigns) <= 2, 'state assigned in %d places; only its declaration and setState may' % len(assigns))
