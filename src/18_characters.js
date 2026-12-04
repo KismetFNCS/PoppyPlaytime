@@ -30,9 +30,8 @@ const USHER_NAME_LINES = [
   'You wrote that name on every form in this building. I kept them all.'
 ];
 const USHER_MONITOR_LINES = [
-  'Down you came. Welcome to Sector Six. Salvage. Everything that broke in this factory was brought here to stay broken.',
-  'There\'s a hand scanner beside the gate. You know what to do with it. You always did.',
-  'And if you hear bells... keep walking. Whatever you do, don\'t go looking for them. I\'ll be watching. I\'m always watching.'
+  'Down you came. Welcome to Sector Six. Everything that broke in this factory was brought here to stay broken.',
+  'There\'s a hand scanner beside the gate. You know what to do with it. You always did. ...I\'ll be watching.'
 ];
 
 const Cast = {
@@ -228,7 +227,6 @@ const Cast = {
     if (!D.met && near < 6.5 && D.sector === 1) {
       D.met = true;
       Dialogue.say('MARIGOLD', 'There you are. I was beginning to think Harlan had locked you in the intake again.');
-      Dialogue.say('MARIGOLD', 'Salvage. We swore we would never come back to this floor, and here we are.');
       Dialogue.say('MARIGOLD', 'Close the circuit for the door. Morsel and I will keep watch.');
     }
     if (D.sector === 4 && near < 3.5 && !D.farewell) {
@@ -401,7 +399,6 @@ const Cast = {
       // at the Intake he says your name, if you have not learned it yet
       if (M.stage === 0 && !Game.nameKnown) { for (const line of USHER_NAME_LINES) Dialogue.say('USHER', line); Game.revealName('usher'); }
       for (const line of M.stage === 5 ? USHER_YARD_LINES : USHER_MONITOR_LINES) Dialogue.say('USHER', line);
-      if (M.stage === 5) Dialogue.say('THIMBLE', '(after the screen goes quiet) Don\'t listen to him, Starby. You\'re not a novelty. You\'re a light. A good one.');
     }
     // its eye follows you around the lift; the picture tears now and then
     if (U.state === 'HIDDEN') {
@@ -1045,20 +1042,53 @@ Voices.init();
 //   Dialogue.canChat()                     whether idle chatter may start now.
 //   Dialogue.clear()                       a scripted moment takes over: the line being spoken is cut off, the
 //                                          queue is dropped.
+//   VHS TAPES have the floor: from the moment a tape starts playing until it ends, the tape (and the voice that
+//   breaks into its screen) is the only thing talking. Dialogue.tapeStart() cuts off the line being spoken and
+//   drops any chatter; while it plays, scene lines are HELD (they play once the tape ends) and barks and idle
+//   chatter are refused; after it ends nobody remarks on it (barks and chatter stay refused for TAPE_QUIET s).
+//   Lines said with opts.tape (the tape's own voices) are the exception.
 //   In the TEXT: a line ending in an em dash is the speaker cutting HIMSELF off - the voice stops dead there and
 //   the next line comes straight in; ' — ' inside a line is a break in the thought; '...' at the end trails off
 //   (the voice slows and fades on the last phrase and the line hangs a moment longer).
 // Queued lines from an earlier stage are dropped when the stage changes.
 // =====================================================================================
-const DLG_FORCE = { force: true }, DLG_NONE = {}, DLG_BARK = { prio: 'bark' }, DLG_AMBIENT = { prio: 'ambient' }, DLG_CUT = { cut: true };
+const DLG_FORCE = { force: true }, DLG_NONE = {}, DLG_BARK = { prio: 'bark' }, DLG_AMBIENT = { prio: 'ambient' }, DLG_CUT = { cut: true }, DLG_TAPE = { tape: true, force: true };
 const Dialogue = {
   queue: [], current: null, chars: 0, acc: 0, hold: 0, el: null, nameEl: null, textEl: null, shown: '',
   CHAT_GAP: 7, quietT: 99, frame: 0, stage: -1,
+  // VHS: scene lines waiting for the tape to end; seconds since the last tape ended
+  held: [], TAPE_QUIET: 8, tapeT: 99,
   init() { this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText'); },
-  canChat() { return !this.scriptOnly && !this.current && !this.queue.length && this.quietT > this.CHAT_GAP; },
-  // returns true if the line was taken (played or queued)
+  tapeOn() { return typeof VHS !== 'undefined' && !!VHS.tape; },
+  canChat() { return !this.scriptOnly && !this.current && !this.queue.length && this.quietT > this.CHAT_GAP && !this.tapeOn() && this.tapeT > this.TAPE_QUIET; },
+  // a tape starts: it gets the floor. The line being spoken is cut off, chatter is dropped, and scene lines that
+  // were waiting are held until it ends
+  tapeStart() {
+    for (const q of this.queue) if (q.prio === 'scene' && this.held.length < 12) this.held.push(q);
+    this.queue.length = 0;
+    if (this.current && !this.current.tape) { if (this.current.prio === 'scene' && !this.current.cutAt) this.cutOff(); else this.endLine(); }
+    this.tapeT = 0;
+  },
+  // the tape is over: the held scene lines (from this stage) play now; nobody comments on what was on it
+  tapeEnd() {
+    this.tapeT = 0;
+    const st = typeof Game !== 'undefined' ? Game.stage : 0;
+    for (const q of this.held) if (q.stage === st && this.queue.length < 40) this.queue.push(q);
+    this.held.length = 0;
+  },
+  // returns true if the line was taken (played, queued, or held until a tape ends)
   say(speaker, text, opts) {
     const o = opts === true ? DLG_FORCE : (opts || DLG_NONE), prio = o.prio || 'scene';
+    // a tape is playing: only the tape talks. Scene lines wait for it; barks and chatter are dropped
+    if (!o.tape && this.tapeOn()) {
+      if (prio !== 'scene' || this.held.length >= 12) return false;
+      if (typeof Game !== 'undefined' && !Game.nameKnown) text = nameless(speaker, text);
+      if (speaker === 'PIP') return false;
+      this.held.push({ speaker, text, prio, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
+      return true;
+    }
+    // and just after one, nobody pipes up about it
+    if (!o.tape && prio !== 'scene' && this.tapeT < this.TAPE_QUIET) return false;
     // a scripted scene can hold the floor: nothing else is queued while it plays
     if (this.scriptOnly && !o.force) return false;
     if (prio === 'ambient' && !o.group && !this.canChat()) return false;
@@ -1075,7 +1105,7 @@ const Dialogue = {
       if (c && !c.cutAt && (c.prio !== 'scene' || (o.cut && c.frame !== this.frame))) this.cutOff();
     }
     if (this.queue.length >= 40) return false;
-    this.queue.push({ speaker, text, prio, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
+    this.queue.push({ speaker, text, prio, tape: !!o.tape, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
     return true;
   },
   chat(lines) {
@@ -1099,7 +1129,7 @@ const Dialogue = {
   // a scripted moment taking over: drop what was waiting and cut off the line being spoken
   clear() { this.queue.length = 0; this.cutOff(); },
   // hard stop (new game, death, loading a checkpoint, leaving a tape)
-  reset() { this.queue.length = 0; this.current = null; this.scriptOnly = false; this.quietT = this.CHAT_GAP - 3; Voices.stop(); this.render(); },
+  reset() { this.queue.length = 0; this.held.length = 0; this.current = null; this.scriptOnly = false; this.quietT = this.CHAT_GAP - 3; Voices.stop(); this.render(); },
   // skip the line being spoken; a second press soon after skips the rest of the conversation
   skip() {
     const now = performance.now();
@@ -1107,10 +1137,12 @@ const Dialogue = {
     this.lastSkip = now;
     this.endLine(); Voices.stop(); this.render();
   },
-  busy() { return !!this.current || this.queue.length > 0; },
+  // (a tape playing counts: whoever waits for a quiet moment waits for the tape to end)
+  busy() { return !!this.current || this.queue.length > 0 || this.tapeOn(); },
   update(dt) {
     this.frame++;
     if (!this.current) this.quietT += dt;
+    if (!this.tapeOn()) this.tapeT += dt;
     // a new stage: anything still waiting from the last one is dropped
     if (typeof Game !== 'undefined' && Game.stage !== this.stage) { this.stage = Game.stage; if (this.queue.length) this.queue = this.queue.filter(q => q.stage === this.stage); }
     if (!this.current && this.queue.length) {

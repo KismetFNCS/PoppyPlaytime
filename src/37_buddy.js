@@ -7,37 +7,23 @@
 //   - OPENS: a locked door he can get through (the records office mail slot) - he squeezes in and unlocks it
 // Anything dangerous (a chase, a threat, a boss, the Epxirtype seeing you) and he drops it and sticks close.
 // =====================================================================================
-// (all of these are barks - a reaction to what he is doing right now - except the wall and explore mutters,
-// which are idle chatter: none of them ever wait in line behind somebody else's line)
+// He does all of this quietly: a wave says "this way". He only speaks when it means something - the corner
+// Posie is calling from, the lift being live, a lever or fuse he got for you after you were stuck a long while,
+// a door he opened - and never more than once for each (all barks: none of them ever wait behind another line).
+const BUDDY_SPOKEN = { posie: 1, lift: 1, lever: 1 };
 const BUDDY_LINES = {
-  lead: ['This way, Bud!', 'Here. I think this is the one we need.', 'Follow me! I know where we\'re going. Mostly.', 'Over here! Look, look—'],
-  posie: ['That\'s Posie\'s voice. The dark corner by the gate. ...I don\'t like that corner.'],
+  posie: ['That\'s Posie\'s voice. The dark corner by the gate... I don\'t like that corner.'],
   lift: ['Lift\'s waiting! No rush. ...Some rush.'],
-  explore: [
-    'Somebody left their lunch in here. A long time ago. It\'s... moving a little.',
-    'Ooh, a button. I won\'t press it. ...I really want to press it.',
-    'All this dust. I could knit a whole new me out of it.',
-    'This crate says MORSELS on it. Not me. Different thing. I checked. Twice.',
-    'I remember this corner. Somebody cried here. ...Probably me.',
-    'Just rust and an old glove over here. Not one of ours. ...I hope.'
-  ],
-  fetch: ['Hang on, I think I saw it! Wait here!', 'Stay put! I\'m small, I can get in there!'],
-  give: ['Here! Found it under all that junk. You owe me a button.', 'Got it! It was right where nobody ever looks.'],
-  open: ['Locked? Not for long. I fit through the mail slot!', 'Hold on... (a lot of squeezing) ...got it! It\'s open!'],
-  staff: ['HEY! Get away from my friend!', 'Oh, you want some of THIS?', 'Not on my watch, you porcelain pest!'],
-  staffHit: ['HOME RUN!', 'And STAY down!', 'Ha! Still got it.', 'That\'s for my button eye!'],
-  vent: ['I\'ll take the vents. I\'m faster in the walls. See you up ahead!', 'Shortcut! Don\'t wait up.', 'Into the walls I go! Keep walking.'],
-  wall: ['(from somewhere inside the wall) It\'s really dusty in he— (a sneeze)', '(muffled, through the wall) I can hear you walking! Keep going!', '(inside the vent) Something just ran past me. A rat. Probably a rat...', '(from the ducts above) I can see you through the grate! Hi!'],
-  pop: ['Ta-da! Told you I\'d find a shortcut.', '(climbing out of a vent) Phew. Did you miss me?', 'Made it! Only got stuck twice.'],
-  ride: ['Wait for me— ...made it! Don\'t look down.', 'Room for one more! Scoot over.'],
-  lever: ['You\'ve been at this a while. Let me get that lever.', 'I\'ll pull this one. You look like you need a break.']
+  give: ['Here! Found it under all that junk. You owe me a button.'],
+  open: ['(a lot of squeezing) ...Got it! It\'s open!'],
+  lever: ['You\'ve been at this a while. Let me get that lever.']
 };
 const Buddy = {
   t: 0, idleT: 0, sectorT: 0, lastSector: -1, cool: 25, stuckT: 0, waitT: 0, item: null, door: null,
   target: V3.create(), lastPos: V3.create(), tmp: V3.create(), tmp2: V3.create(),
   owns(m) { return m === 'LEAD' || m === 'EXPLORE' || m === 'FETCH' || m === 'OPEN' || m === 'STAFF' || m === 'VENT' || m === 'LEVER'; },
-  ventCool: 80, wallT: 0, helped: {},
-  reset() { this.idleT = 0; this.sectorT = 0; this.cool = 25; this.item = null; this.door = null; this.lastSector = -1; this.ventCool = 80; this.helped = {}; this.foe = null; this.lever = null; },
+  ventCool: 80, wallT: 0, helped: {}, said: {},
+  reset() { this.idleT = 0; this.sectorT = 0; this.cool = 25; this.item = null; this.door = null; this.lastSector = -1; this.ventCool = 80; this.helped = {}; this.said = {}; this.foe = null; this.lever = null; },
   calm() {
     return Game.isGameplay() && state === STATE.GAMEPLAY_ACTIVE && !Game.chaseActive && Game.threat < 0.25 && !Boss.active && !Player.hidden &&
       !(Monster.active && Monster.seesPlayer) && !(typeof DeepWorks !== 'undefined' && DeepWorks.broadcastLocked());
@@ -54,7 +40,7 @@ const Buddy = {
     const car = typeof CableCar !== 'undefined' && CableCar.cars && CableCar.cars.find(c => c.moving && CableCar.inside(c));
     if (car) {
       if (this.owns(P.mode)) this.end(P, true);
-      if (!P.riding) { P.riding = true; Dialogue.say('THIMBLE', BUDDY_LINES.ride[(gameRng() * BUDDY_LINES.ride.length) | 0], DLG_BARK); }
+      if (!P.riding) P.riding = true;
       V3.set(P.pos, car.pos[0] + 0.45, car.pos[1], car.pos[2] + 0.4); P.hidden = false; P.walk = damp(P.walk, 0, 8, dt);
       return true;
     }
@@ -77,7 +63,8 @@ const Buddy = {
     P.mode = mode; V3.set(this.target, pos[0], 0, pos[2]); this.t = 0; this.stuckT = 0; this.waitT = 0; V3.copy(this.lastPos, P.pos);
     if (mode === 'FETCH') this.item = extra; if (mode === 'OPEN') this.door = extra; if (mode === 'STAFF') this.foe = extra; if (mode === 'LEVER') this.lever = extra;
     if (mode === 'STAFF') P.swingT = 0; if (mode === 'VENT') { this.wallT = 6; this.ventDur = 18 + gameRng() * 12; }
-    const L = BUDDY_LINES[lines]; if (L && (mode !== 'EXPLORE' || gameRng() < 0.35)) Dialogue.say('THIMBLE', L[(gameRng() * L.length) | 0], mode === 'EXPLORE' ? DLG_AMBIENT : DLG_BARK);
+    // (only the moments that mean something are spoken, each once a run)
+    const L = BUDDY_LINES[lines]; if (L && BUDDY_SPOKEN[lines] && !this.said[lines]) { if (Dialogue.say('THIMBLE', L[(gameRng() * L.length) | 0], DLG_BARK)) this.said[lines] = true; }
     P.wave = mode === 'LEAD' ? 1 : P.wave;
   },
   end(P, quiet) {
@@ -137,11 +124,11 @@ const Buddy = {
       this.cool = 6;
     }
   },
-  // something small near you he can whack with his staff: an Act II cherub, a rafter doll that has come down,
+  // something small near you he can whack with his staff: Clara on the loose (outside the Belfry), a rafter doll that has come down,
   // a scrapling - close to you, and not too far from him
   findFoe(P) {
     const b = Player.body.pos, near = (q, r) => Math.hypot(q[0] - b[0], q[2] - b[2]) < r && Math.hypot(q[0] - P.pos[0], q[2] - P.pos[2]) < 11;
-    for (const c of Enemies.cherubs) if (!c.dead && c.state !== 'GONE' && c.sector !== 19 && Streaming.visible[c.sector] && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'cherub', c, pos: c.pos };
+    for (const c of Enemies.cherubs) if (!c.dead && !c.friendly && c.state !== 'CASE' && c.state !== 'GONE' && c.sector !== 19 && Streaming.visible[c.sector] && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'cherub', c, pos: c.pos };
     if (typeof Act3 !== 'undefined') {
       for (const c of Act3.cherubs || []) if (!c.dead && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'a3cherub', c, pos: c.pos };
       for (const c of Act3.scraps || []) if (!c.dead && near(c.pos, 6)) return { kind: 'scrap', c, pos: c.pos };
@@ -196,7 +183,7 @@ const Buddy = {
         this.walk(dt, P, 4.0);
         if (dp < 1.7) {
           it.carried = false; Gear.take(it);
-          const L = BUDDY_LINES.give; Dialogue.say('THIMBLE', L[(gameRng() * L.length) | 0], DLG_BARK); P.wave = 1;
+          if (!this.said.give) { const L = BUDDY_LINES.give; if (Dialogue.say('THIMBLE', L[(gameRng() * L.length) | 0], DLG_BARK)) this.said.give = true; } P.wave = 1;
           this.end(P);
         }
       }
@@ -217,7 +204,6 @@ const Buddy = {
           V3.set(this.tmp, F.pos[0], Math.max(0.6, F.pos[1]), F.pos[2]);
           if (F.kind === 'a3cherub') Act3.breakCherub(F.c); else F.c.dead = true;
           Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); sfx('thump', this.tmp); Player.addTrauma(0.08);
-          Dialogue.say('THIMBLE', BUDDY_LINES.staffHit[(gameRng() * BUDDY_LINES.staffHit.length) | 0], DLG_BARK);
           this.swung = false; this.end(P); this.cool = 6;
         }
       }
@@ -230,7 +216,6 @@ const Buddy = {
       if (this.t < 1.6) { V3.set(this.target, P.pos[0] + Math.sin(P.yaw) * -1, 0, P.pos[2] + Math.cos(P.yaw) * -1); this.walk(dt, P, 2.4); return true; }
       if (!P.hidden) { P.hidden = true; sfx('ventClick', P.pos); }
       this.wallT -= dt;
-      if (this.wallT <= 0) { this.wallT = 20 + gameRng() * 12; Dialogue.say('THIMBLE', BUDDY_LINES.wall[(gameRng() * BUDDY_LINES.wall.length) | 0], DLG_AMBIENT); }
       if (this.t > this.ventDur && Game.threat < 0.4) {
         // out of a vent ahead of you: along your facing, just short of the wall (or 7 m out)
         const e = Player.eyePos, f = Renderer.camFwd;
@@ -240,7 +225,7 @@ const Buddy = {
         if (Level.sectorAt(x, z) === Streaming.current) V3.set(P.pos, x, 0, z); else V3.copy(P.pos, Companion.trailPoint(3, this.tmp));
         P.hidden = false; P.yaw = Math.atan2(-(b[0] - P.pos[0]), -(b[2] - P.pos[2]));
         V3.set(this.tmp, P.pos[0], 0.7, P.pos[2]); sfx('ventBurst', this.tmp); Particles.burst(this.tmp, 12, 'debris');
-        Dialogue.say('THIMBLE', BUDDY_LINES.pop[(gameRng() * BUDDY_LINES.pop.length) | 0], DLG_BARK); P.wave = 1;
+        P.wave = 1;
         this.end(P);
       }
       return true;
@@ -264,7 +249,7 @@ const Buddy = {
         if (this.waitT > 0.6 && this.waitT - dt <= 0.6) sfx('ventClick', P.pos);
         if (this.waitT > 3.2) {                           // then unlocks it from inside
           d.locked = false; d.key = null; Doors.setOpen(d.id, true); sfx('doorStart', P.pos);
-          Dialogue.say('THIMBLE', BUDDY_LINES.open[1], DLG_BARK); P.wave = 1;
+          Dialogue.say('THIMBLE', BUDDY_LINES.open[0], DLG_BARK); P.wave = 1;
           this.end(P);
         }
       }

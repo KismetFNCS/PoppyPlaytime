@@ -286,8 +286,7 @@ const Act3 = {
       this.updateSwarm(dt, M);
       if (H.t > 9) {
         H.mode = 'TAKEDOWN'; H.t = 0; H.hits[0] = H.hits[1] = false; H.hp = 1;
-        Dialogue.say('THIMBLE', 'It\'s buried in them! Lovey, hold it - Posie, now! Partner - BOTH HANDS, into its core!');
-        Dialogue.say('MARIGOLD', 'Together, like always. Finish it!');
+        Dialogue.say('THIMBLE', 'It\'s buried in them! Lovey, hold it! Partner - BOTH HANDS, into its core!');
         GrabPack.showHint('FINAL BLOW: fire BOTH hands into its exposed core');
         // Lovey pins it, Morsel braces with his staff
         if (Lovey.active) { V3.set(Lovey.pos, 1.6, 0, -348.4); Lovey.yaw = Math.atan2(-(M.pos[0] - 1.6), -(M.pos[2] + 348.4)); Lovey.mode = 'FOLLOW'; Lovey.swingT = 3; Lovey.cool = 99; }
@@ -481,9 +480,7 @@ const Act3 = {
     if (E.phase === 'betray') {
       if (!E.said) {
         E.said = true;
-        Dialogue.say('MARIGOLD', 'Stay down. Please... just stay down.');
-        Dialogue.say('MARIGOLD', 'I found the transfer sheets in the vault. Fourteen children sent down to Sector 06. Countersigned: Supervisor Oliver.');
-        Dialogue.say('MARIGOLD', 'Oliver. The prototype. That thing in the vault was a man once - he signed us away, and then they made him into IT.');
+        Dialogue.say('MARIGOLD', 'Stay down. I found the transfer sheets in the vault. Fourteen children sent down to Sector 06. Countersigned: Supervisor Oliver. The prototype was a man once...');
         Dialogue.say('MARIGOLD', 'And the man who walked us down to him? "Escorted by R. Loveitz." That is you, Rich. You held my hand all the way down.');
         Dialogue.say('THIMBLE', 'Posie - what are you DOING? That\'s our Bud! That\'s RICH!');
         Dialogue.say('MARIGOLD', 'Lovey. We are going up. He stays down here, with everything else he helped make.');

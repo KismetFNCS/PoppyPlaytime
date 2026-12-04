@@ -260,9 +260,6 @@ const Game = {
     if (src === 'file') {
       GrabPack.showHint('PERSONNEL FILE: RICHARD "RICH" LOVEITZ - that is you');
       Dialogue.say('THIMBLE', 'Richard Loveitz. Rich. ...That\'s YOU, bud? You never told me your name. I\'d have stitched it on something.');
-      if (DeepWorks.met) Dialogue.say('MARIGOLD', 'Loveitz. I have heard that name before. On the lift, a long time ago. ...I will think about where.');
-    } else if (src === 'usher') {
-      Dialogue.say('THIMBLE', 'Rich? ...Rich. Okay. Hi, Rich. I\'m still calling you bud.');
     }
     Pip.react('stars', 2.5);
   },
@@ -316,6 +313,9 @@ const Game = {
     for (let i = 0; i < Level.triggers.length; i++) cp.triggers[i] = Level.triggers[i].fired ? 1 : 0;
     for (let i = 0; i < Gear.pickups.length; i++) cp.pickups[i] = Gear.pickups[i].taken ? 1 : 0;
     cp.belfry = stage === 6 && typeof Belfry !== 'undefined' && Belfry.won;
+    // sprung Clara's trap (and not won yet): a reload puts you back inside the Belfry, the door locked
+    cp.belfryTrap = stage === 6 && typeof Belfry !== 'undefined' && Belfry.trapped && !Belfry.won;
+    if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
     cp.steamActive = Level.steam.length && Level.steam[0].active ? 1 : 0;
     cp.monsterMode = stage === 4 ? 2 : Monster.active && !Monster.scripted && stage === 2 ? 1 : 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -328,7 +328,8 @@ const Game = {
       receptacles: Array.from(cp.receptacles.subarray(0, Level.receptacles.length)), levers: Array.from(cp.levers.subarray(0, Level.levers.length)),
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
-      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length))
+      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)),
+      belfry: cp.belfry ? 1 : 0, belfryTrap: cp.belfryTrap ? 1 : 0
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -345,6 +346,8 @@ const Game = {
     arr(o.triggers, cp.triggers, Level.triggers.length, 1);
     arr(o.pickups, cp.pickups, Gear.pickups.length, 1);
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
+    cp.belfry = cp.stage === 6 && num(o.belfry, 0, 1, 0) === 1; cp.belfryTrap = cp.stage === 6 && !cp.belfry && num(o.belfryTrap, 0, 1, 0) === 1;
+    if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -386,6 +389,8 @@ const Game = {
     this.fractureAmt = 0;
     Level.resetBreakables();
     DeepWorks.restore(); Act3.restore();
+    // the Belfry again, now the checkpoint's stage and doors are back (Cast.reset ran before they were)
+    if (typeof Belfry !== 'undefined') Belfry.reset();
     sfxLog.push('restore');
   },
 
@@ -556,6 +561,8 @@ const Game = {
       let f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
       // (the PRESSURE hand fires like any other: its palm clamps onto a green-marked target, and only then does
       // holding fire build the pressure and bring up the meter - see GrabPack.pressLatched)
+      // (while a hand has Clara's key hooked in the Belfry, fire is the tug of war instead)
+      if (typeof Belfry !== 'undefined' && Belfry.tugInput(f0, f1)) { f0 = f1 = false; }
       if (f0) GrabPack.fire(0, Player.cam); if (f1) GrabPack.fire(1, Player.cam);
       // keyed doors: walk up and press [E]; with the right key it unlocks and rolls up
       if (usePressed) for (const d of Level.doors) {
@@ -722,7 +729,7 @@ const Game = {
     const tv = this.tv = { tp: tape, hijack: false, t: 0 };
     VHS.play(tape.tapeId, () => {
       if (this.tv !== tv) return;
-      if (T && T.hijack) { tv.hijack = true; tv.t = 0; for (const l of T.hijack) Dialogue.say(T.hijackBy || 'USHER', l); sfx('usherGlitch'); }
+      if (T && T.hijack) { tv.hijack = true; tv.t = 0; for (const l of T.hijack) Dialogue.say(T.hijackBy || 'USHER', l, DLG_TAPE); sfx('usherGlitch'); }
       else this.tv = null;
     });
   },

@@ -16,18 +16,14 @@ const CHUM_SPOT = { sector: 9, x: 3.0, z: -290.6, yaw: Math.PI };   // beside th
 const CHUM_BEATS = [3.6, 8.0, 13.0, 18.0, 20.5, 24.5, 27.5, 32.0, 36.0, 38.5];
 const CHUM_SCENE = [
   [0.0, 'THIMBLE', 'CHUMLEY! Oh, you big beautiful lump - bud, this is Chum-- ...Chumley? What is it? What do you hear?'],
-  [3.6, 'SPOOLWRIGHT', '(from the dark, slow, almost fond) Chumley. Old friend. Still standing guard over the scraps, I see.'],
   [8.0, 'SPOOLWRIGHT', '(closer, sniffing) No - not scraps. Cable grease. Copper. A heartbeat going far too fast... I found you. ...Butcher.'],
   [13.0, 'SPOOLWRIGHT', 'You let him slip through your arms once, Chumley. I forgave you. Open up and hand him to me, and I will forgive you again.'],
-  [18.0, 'SPOOLWRIGHT', '(very quietly) ...No? You always did love them more than you loved me.'],
   [27.5, 'SPOOLWRIGHT', '(breathing hard, standing over the place where Chumley fell) I am sorry, my good friend. We were stitched on the same line, you and I...'],
-  [32.0, 'SPOOLWRIGHT', 'But you were always too soft. And soft things are no USE to me anymore.'],
   [36.0, 'SPOOLWRIGHT', '(turning his head toward you, slowly) Run to the Core, Butcher. Run as fast as those little legs will carry you. I want you tired when I catch you.']
 ];
 const CHUM_MEET = [
   ['THIMBLE', 'CHUMLEY! Oh, you big beautiful lump! Bud - this is Chumley. He doesn\'t talk. He never did.'],
-  ['THIMBLE', 'But if anything big comes this way, get close to him. His belly opens up. Teeth all round, I know, I KNOW... but nothing gets you in there.'],
-  ['THIMBLE', '(quietly) He\'s waving at you. I think. It\'s hard to tell with the arms.']
+  ['THIMBLE', 'But if anything big comes this way, get close to him. His belly opens up. Teeth all round, I know, I KNOW... but nothing gets you in there.']
 ];
 // the Epxirtype talking to Chumley while you hide inside him (it knows; it cannot get in)
 const CHUM_EPX = [

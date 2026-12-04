@@ -485,6 +485,7 @@ uniform float uHurt;
 uniform float uVignette;
 uniform float uFade;
 uniform float uGrain;
+uniform float uClean;
 uniform float uFlash;
 uniform float uSlats;
 uniform vec3 uFlashTint;
@@ -508,14 +509,15 @@ void main() {
   float bandY = fract(uTime * 0.07);
   float band = exp(-pow((uv.y - bandY) * 38.0, 2.0)) * uVhs;
   float headSwitch = smoothstep(0.015, 0.0, uv.y) * uVhs;
-  uv.x += jitter + band * 0.0015 + headSwitch * (hash(line + uTime) - 0.5) * 0.03;
+  uv.x += (jitter + band * 0.0015) * (1.0 - uClean) + headSwitch * (hash(line + uTime) - 0.5) * 0.03;
   // jumpscare shock wave: radial refraction ring travelling outward
   vec2 dc = uv - 0.5;
   float r = length(dc);
   float wave = uRedWave * sin(r * 34.0 - uTime * 26.0) * exp(-r * 2.0);
   uv += normalize(dc + 1e-5) * wave * 0.018;
   // radial chromatic aberration responsive to fear
-  float ca = uCA + uFear * 0.0065 + uRedWave * 0.03;
+  // (uClean: the title postcard keeps its edges clean - no fringe, no chroma smear, a lighter grain)
+  float ca = (uCA + uFear * 0.0065) * (1.0 - uClean) + uRedWave * 0.03;
   vec3 col;
   col.r = sampleHdr(uv + dc * ca).r;
   col.g = sampleHdr(uv).g;
@@ -544,7 +546,7 @@ void main() {
   vec3 smear = (sampleHdr(uv + vec2(0.004, 0.0)) + sampleHdr(uv + vec2(0.008, 0.0))) * 0.5;
   float luma = dot(col, vec3(0.299, 0.587, 0.114));
   float smearLuma = dot(smear, vec3(0.299, 0.587, 0.114));
-  col = mix(col, vec3(luma) + (smear - vec3(smearLuma)), 0.45 * uVhs);
+  col = mix(col, vec3(luma) + (smear - vec3(smearLuma)), 0.45 * uVhs * (1.0 - uClean));
   col *= uExposure;
   col = aces(col);
   // red jumpscare grade
@@ -553,8 +555,8 @@ void main() {
   float scan = 1.0 - uVhs * 0.16 * (0.5 + 0.5 * cos(vUv.y * uRes.y * 3.14159265));
   col *= scan;
   float tapeNoise = hash2(vec2(floor(vUv.x * 320.0), line) + floor(uTime * 24.0)) - 0.5;
-  col += tapeNoise * (0.01 * uVhs + band * 0.08);
-  col += (hash2(vUv * uRes + fract(uTime) * 91.0) - 0.5) * uGrain;
+  col += tapeNoise * (0.01 * uVhs + band * 0.08) * (1.0 - 0.7 * uClean);
+  col += (hash2(vUv * uRes + fract(uTime) * 91.0) - 0.5) * uGrain * (1.0 - 0.75 * uClean);
   col += headSwitch * 0.25 * (hash(line * 3.1 + uTime) - 0.3);
   // vignette
   float vig = 1.0 - uVignette * smoothstep(0.25, 0.95, r * 1.45) - uFear * 0.25 * smoothstep(0.15, 0.8, r);
@@ -586,7 +588,7 @@ const Renderer = {
   fovDeg: 95, frustum: new Float32Array(24),
   normalMat: new Float32Array(9), identity: M4.create(), identity3: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
   stats: { draws: 0, lights: 0, tris: 0, assetDraws: 0 },
-  post: { hurt: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
+  post: { clean: 0, hurt: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
   fogUpload: new Float32Array(3), ambSkyUpload: new Float32Array(3), ambGroundUpload: new Float32Array(3),
   flashColorUpload: new Float32Array(3), flashOn: true,
   particleData: null, particleCount: 0, particleVbo: null, particleVao: null,
@@ -1252,6 +1254,8 @@ const Renderer = {
     gl.uniform1f(this.u('composite', 'uFade'), cal ? 0 : P.fade);
     const SV = Settings.values;
     gl.uniform1f(this.u('composite', 'uGrain'), cal ? 0 : 0.036 * SV.filmGrain);
+    // the title sets this every frame it is on screen; it lapses on its own the frame it is not
+    gl.uniform1f(this.u('composite', 'uClean'), cal ? 0 : P.clean || 0); P.clean = 0;
     gl.uniform1f(this.u('composite', 'uAA'), SV.antiAliasing === 'FXAA' ? 1 : 0);
     gl.uniform1f(this.u('composite', 'uGamma'), cal ? 1 : SV.brightness);
     gl.uniform2f(this.u('composite', 'uSrcRes'), this.rw, this.rh);

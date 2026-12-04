@@ -91,7 +91,6 @@ const Puzzles = {
         c.busy = false; c.zone.off = true;
         sfx(c.kind === 'button' ? 'power' : 'steamBurst', c.pos); sfx('click', c.pos);
         GrabPack.showHint('THE RED SMOKE DIES AWAY');
-        if (!Dialogue.busy()) Dialogue.say('THIMBLE', c.kind === 'valve' ? 'Righty tighty! The smoke\'s thinning out.' : c.kind === 'switch' ? 'That did it - the vents are shutting down!' : 'Big red button! I LOVE a big red button.');
       }
     }
     // using a keypad: type on the number keys

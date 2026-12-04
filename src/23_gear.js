@@ -4,10 +4,10 @@
 //
 //   RIGHT HAND (the teal left hand never changes). tap [X] / pad Y for the next hand, or hold it (or [Tab]) for the hand wheel:
 //     ROSE      your old hand. A plain hit staggers (1.3 s).
-//     THUMPER   brass knuckle-buster. Heavy hit: 3.2 s stun, knock-back, smashes nearby cherubs.
-//     STITCHER  steel needle fingers that pin whatever they hit in place (4.5 s; cherubs 6 s).
+//     THUMPER   brass knuckle-buster. Heavy hit: 3.2 s stun, knock-back, knocks Clara (the cherub) flat.
+//     STITCHER  steel needle fingers that pin whatever they hit in place (4.5 s; Clara 6 s).
 //     LANTERN   violet lamp-hand: bursts with blinding light wherever it lands, stunning everything
-//               within 7 m (Spoolwright 2.6 s, the seraph hides its face 6 s, cherubs flee 5 s).
+//               within 7 m (Spoolwright 2.6 s, Samuel - the seraph - hides his face 6 s, Clara flees 5 s).
 //   GAS MASK  you carry it from the start. [G] puts it on / takes it off: a dual-lens view with a
 //             breathing rasp and breath fog. The back corner of the gallery is full of toxic lint smog.
 //   BLACKLIGHT [B] switches PIP's lamp to ultraviolet: it reveals messages painted in invisible ink.
@@ -588,7 +588,7 @@ const Gear = {
       if (gameRng() < dt * 40) Particles.burst(P.pos, 1, 'ember');
       let hit = false;
       const fake = { pos: V3.create(), side: 1, state: HAND.FLYING, prev: o };
-      // creatures first (the Epxirtype, the early cherubs and seraph, every Act III creature), then the world
+      // creatures first (the Epxirtype, Clara the cherub and Samuel the seraph, every Act III creature), then the world
       const M = Monster;
       if (M.active && M.visible && !M.inVent) {
         const px = M.hitPoint[0] - o[0], py = M.hitPoint[1] - o[1], pz = M.hitPoint[2] - o[2], t = clamp(px * d[0] + py * d[1] + pz * d[2], 0, step);

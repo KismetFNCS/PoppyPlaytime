@@ -1,146 +1,114 @@
 // =====================================================================================
-// EARLY ENEMIES (before the Spoolwright shows itself) - two old Playtime-style toys:
+// THE BELFRY PAIR (stage 6: the fabrication line, and THE BELFRY through the door in its west wall) - two old
+// Guardian Angel toys, rebuilt into something else:
 //
-//   CHUCKLES THE CHERUB - there is only ONE. A long furry caterpillar of armoured segments on thick, jointed
-//     mechanical legs, steel spines down its back, the vintage jester face on a ribbed neck. One real arm in a
-//     white glove dangles a pocket watch on a chain (you hear it ticking before you see him); his other "arm"
-//     is one of his legs, a big bladed limb he walks on like a crutch and raises when he wakes.
-//     He speaks deep, slow and raspy, mostly in a whisper - and ROARS when you wake him.
-//       SIT    curled up asleep facing the wall in one of his lairs, the watch ticking, a backwards lullaby
-//       ALERT  come within 5 m and his head SNAPS round 180 degrees, he roars and sirens (which brings
-//              Seraphim Sam down from the rafters)
-//       FLEE   he drops low and drags himself into the nearest vent. He never attacks you.
-//       GONE   a while later he comes out of another lair further on. Smash him and he pulls himself back
-//              together and returns later.
-//     Acid puddles under the vents give away where he hides.
+//   SCYTHE-HOUND SAMUEL ("Sam", experiment 1104) - a big tan spider-hound on six bandaged puppet legs that end
+//     in scythe blades, a white party-mascot dog mask with a huge black grin, floppy ears, a party hat, pink moth
+//     wings and a round sound-sensor in his chest. He is NOT blind: he SEES (a wide cone, line of sight, a lot
+//     shorter when you crouch) AND he HEARS (crouched and still you are silent; crouch-walking carries 2.2 m,
+//     walking 7.5 m, sprinting 17 m, and anything loud - a hand slamming, a crate, a door - carries its own way).
+//     He growls, pants, ticks and giggles through the mask in a warped party-mascot voice.
+//       REVEAL   in the fabrication line he crawls out with the LINE POWER fuse in his jaws, his head snaps round
+//                to you, and he scuttles off through the Belfry door, which slams and locks behind him
+//       ROOST    curled up asleep on a Belfry rafter until Clara wakes him; DROP: he comes down
+//       HUNT     prowls the floor, stopping to listen; INVESTIGATE: goes to what he heard (or where Clara says)
+//       CHASE    runs you down. Up close: the SCYTHE SLAM (blade raised high, brought down in front of him, then
+//                stuck in the floor a moment) or the SWEEP (he crouches, the blade drops low, and he spins it
+//                all the way round him at shin height: JUMP it). In the finale he POUNCES: a 0.9 s crouch, then a
+//                leap at where you were standing that carries on 3.5 m past it
+//       SEARCH   lost you: sniffs round where he last had you, then goes back to hunting
+//       THRASH   a sonic blast from a Belfry amplifier within 14 m overloads his sensor: he runs blind to the
+//                nearest standing pillar and smashes it to rubble
+//       Hands never break him: they make him reel (STUNNED), and a short guard follows every stun.
 //
-//   SERAPHIM SAM - a towering parade marionette: a cracked porcelain angel face in a dark hood, a tattered
-//     purple-and-gold jester tunic hung with bells, six mechanical wings of rusted rods and brake lines
-//     ending in tools (needles, scissors, saw blades), and a bundle of cables dragging down to a two-wheel rig.
-//       PROWL  hangs from the rafters by its wings, silent but for metal scraping; you see its red eye
-//       DROP   a Cherub's siren nearby, or your light held on its face for 2 s, brings it crashing down
-//       CHASE  it rolls after you, scissors snapping, booming over its chest PA. Sprint, break line of sight
-//              or get into a locker; a strike hurts badly, then it climbs back up
-//       Your hands stun it for longer or shorter depending on the hand (charged hits the longest).
+//   CHERUBIN CLARA (experiment 1105) - the little Guardian Angel doll in the glass case. She is cherubs[0];
+//     her whole story (freed, wound up, following you, riding a hand over the locked door, walking you onto the
+//     pressure plate, the booth, the fight and the end) is run by 44_belfry.js.
 // =====================================================================================
-// his lairs: he lives in THE BELFRY now (off the fabrication line's west wall), nowhere on the opening floors.
-// sector, x, z, facing yaw (toward the wall), flee vent x, z
-const CHERUB_LAIRS = [
-  [19, -36.5, -196, Math.PI / 2, -43.6, -190],    // asleep on the clock dais, facing the great clock
-  [19, -30, -212.4, 0, -30, -213.7],              // the north vent
-  [19, -30, -179.6, Math.PI, -30, -178.3]         // the south vent
-];
-// THE REVEAL (the fabrication line): you walk in, the lights stutter, his watch starts ticking somewhere, and
-// the view is drawn to him crawling out across the floor; he stops, his head snaps round to you, he roars and
-// drags himself into the vent on the west wall
+// THE REVEAL (the fabrication line): you walk in, the lights stutter, a pocket watch ticks somewhere, and your
+// eyes are drawn to him crawling out along the floor by the inner wall; his head snaps round to you, and he
+// is through the Belfry door in the west wall
 const CHERUB_REVEAL = { sector: 7, from: [-5.5, -195.6], to: [-16.2, -195.4], trigger: -181.5 };
-// Chuckles' own voice: deep, slow and raspy; mostly quiet, a (roaring ...) line is LOUD
-const CHERUB_LINES = {
-  sleep: [
-    '(low and raspy, barely a breath) ...tick... tock... tick... I can hear you counting too.',
-    '(a deep, rattling whisper) Shhh. Don\'t wake me. You won\'t like me awake.',
-    '(raspy, slow, half asleep) Every minute you spend down here... is a minute I get to keep.',
-    '(a deep, wet breath) Closer... let me see what time you are.'
-  ],
-  wake: [
-    '(roaring, the voice tearing) YOU\'RE LATE!',
-    '(bellowing) TIME\'S UP!',
-    '(roaring) I SAID... DON\'T... WAKE ME!'
-  ],
-  flee: [
-    '(low, already somewhere in the walls) ...plenty of time. I have all of yours.',
-    '(raspy, fading into the vent) Tick... tock...'
-  ],
-  vent: [
-    '(deep, from inside the vent) ...I know where you\'re going. I got there first.',
-    '(a raspy chuckle in the walls) Heh... heh... heh... I hear your heart. It\'s running fast.',
-    '(whispering through the grate) The watch never stops. Neither do I.'
-  ],
-  broken: '(a roar breaking into static) YOU... BROKE... MY... CLOCK...'
-};
-const cherubLine = k => { const L = CHERUB_LINES[k]; return L[Math.floor(gameRng() * L.length) % L.length]; };
-// Chuckles' size: everything about his body is scaled by this (his head rides about 2.85 m up)
-const CHERUB_K = 1.6;
-// THE SERAPHIM: three of them hang in the Belfry rafters, each with its own patrol loop (x, z)
-const SERAPH_PATHS = [
-  [[-20, -184], [-25, -181.5], [-31, -183], [-27, -189], [-21, -190]],
-  [[-21, -203], [-27, -201], [-33, -205], [-29, -210], [-22, -209.5]],
-  [[-35, -186], [-40.5, -184], [-41, -199], [-38, -207], [-34, -198]]
-];
-const SERAPH_PATH = SERAPH_PATHS[0];
-const SERAPH_PROWL_Y = 7.3;
+// where he sleeps: lying along the rafter nearest the door, over the south pews
+const SAMUEL_ROOST = [-27.0, 10.3, -190.0];
+// Samuel's voice: a hound - growls, panting, ticking, and a giggle warped through a party-mascot voice box.
+// A line whose direction starts (roaring / screaming ...) comes out LOUD.
 const SERAPH_LINES = {
-  spot: 'SYSTEM ALERT. FORBIDDEN MATERIAL DETECTED IN THE SANCTUM. BEGINNING HARVEST.',
-  chase: 'THE FATHER REQUIRES YOUR COMPONENTS. YIELD. YIELD. YIELD.',
-  more: ['UNIT TWO. FLANK THE MATERIAL.', 'MATERIAL IS RUNNING. CUT IT OFF.', 'YIELD. THE CHOIR IS INCOMPLETE WITHOUT YOU.', 'HOLD STILL. THIS WILL NOT HURT. THIS WILL HURT.', 'I CAN HEAR YOUR HEART. IT IS VERY LOUD.'],
-  search: ['MATERIAL LOST. SEARCHING.', 'COME OUT. COME OUT. COME OUT.', 'I KNOW YOU ARE STILL IN THE SANCTUM.'],
-  crack: ['DAMAGE... DETECTED.', 'FACE... COMPROMISED. HARVEST CONTINUES.', 'YOU CRACKED ME. YOU WILL PAY FOR THE FACE.'],
-  broken: ['HARVEST... IN... COMPLETE...', 'FATHER... I... FAILED... THE...', 'SYSTEM... SILENT... NOW...']
+  reveal: '(a wet giggle round the fuse in his teeth) Hhh-hhh-hhh... new friend.',
+  wake: '(a long yawn that curdles into a growl) ...mmmrrrr. Play time?',
+  snore: ['(snoring, a little growl in it) ...mnnh... five more minutes...', '(asleep, his watch ticking) ...tick... tick... hhh...'],
+  spot: [
+    '(a squeaky party-horn giggle) Found you! Found you found you!',
+    '(panting, the grin stretching) There\'s the guest. There\'s the GUEST.',
+    '(a low growl through a sing-song voice box) Tag. You\'re it.'
+  ],
+  chase: [
+    '(panting hard) Hhh. Hhh. Don\'t run. Running\'s my favourite.',
+    '(the voice box warbling) Happy... happy... happy...',
+    '(growling) Hold still for the picture.',
+    '(a stretched-tape giggle) Party! Party! Party!',
+    '(ticking, then a growl) Tick... tick... grrr.'
+  ],
+  hear: [
+    '(sniffing, ears pricked) ...little shoes.',
+    '(a soft panting giggle) Was that you? That was you.',
+    '(the chest sensor whining) ...shhh. Listening.'
+  ],
+  search: [
+    '(snuffling along the floor) Where\'d the guest go? Where\'d the guest gooo...',
+    '(very quiet, ticking) Tick... tick... I can wait...',
+    '(a sulky whine through the mask) No fair. No fair hiding.'
+  ],
+  stung: ['(a yelp, then a giggle) Ow! Ow. Again?', '(shaking his head, the hat flopping) Hnn. That tickled.', '(growling) Naughty.'],
+  thrash: ['(screaming, clawing at his ears) LOUD! TOO LOUD! MAKE IT STOP!', '(screaming through the voice box) OFF! TURN IT OFF!'],
+  blitz: ['(roaring) YOU HURT HER!', '(roaring, the mask buzzing) CLARA! CLARAAA!'],
+  pounce: ['(a long rising growl) Mmmmine.', '(a giggle cut short) Hup—'],
+  pinned: '(screaming, the voice box skipping) No no no NO— stuck— STUCK— Clara—',
+  taken: '(whimpering as he is dragged up into the dark) ...not up there... not with HIM... not—'
 };
 const pickLine = L => L[Math.floor(gameRng() * L.length) % L.length];
-const makeSeraph = (i) => ({ id: i, pos: V3.create(), yaw: 0, state: 'DORMANT', timer: 0, wp: 0, sector: 19, active: false, eye: V3.create(), face: V3.create(),
-  eyeGlow: 0.3, wing: 0, litT: 0, lostT: 0, lineT: 0, cool: 0, stun: 0, wheel: 0, scrapeT: 3, spoke: false,
-  hp: 3, broken: false, fall: 0, sus: 0, last: V3.create(), lastT: 99, role: i === 1 ? 'flank' : 'hunt', path: new Float32Array(400), pathLen: 0, pathIdx: 0, repath: 0,
-  lunge: V3.create(), struck: false, hitFlash: 0, sparkT: 0, searchT: 0, heard: null, stalkT: 0,
+// the floor states: where he can hear you, see you and come for you
+const SAM_FLOOR = { HUNT: 1, INVESTIGATE: 1, CHASE: 1, SEARCH: 1, WINDUP: 1, STRIKE: 1, SWEEP_WIND: 1, SWEEP: 1, RECOVER: 1, LAND: 1, STUNNED: 1, THRASH: 1, POUNCE_WIND: 1 };
+const SAM_CALM = { HUNT: 1, INVESTIGATE: 1, SEARCH: 1 };
+const makeSeraph = (i) => ({ id: i, pos: V3.create(), yaw: 0, state: 'DORMANT', timer: 0, sector: 19, active: false, eye: V3.create(), face: V3.create(),
+  eyeGlow: 0.3, wing: 0, broken: false, sus: 0, last: V3.create(), lastT: 99, path: new Float32Array(400), pathLen: 0, pathIdx: 0, repath: 0,
+  lunge: V3.create(), struck: false, hitFlash: 0, stun: 0, guard: 0, cool: 0, sweepCool: 0, pounceCool: 0, lineT: 0, barkT: 0, blitz: 0, fuse: false,
+  pillar: -1, slams: 0, wander: V3.create(), wanderT: 0, listenT: 4, stepT: 0, tickT: 0, tock: false, searchT: 0, spoke: false,
+  from: V3.create(), landAt: V3.create(), air: 0, dur: 1,
   trail: null, belly: false, crouch: 0, moveAmt: 0.3, alertAmt: 0, swing: 0, sweep: 0, head: 0, headPitch: 0, split: 0, listen: 0, seed: i * 2.3 });
+// Clara's own record (the pose fields are drawDoll's; the rest is 44_belfry.js)
+const makeClara = () => ({ sector: 7, pos: V3.create(), yaw: 0, state: 'CASE', timer: 0, friendly: false, dead: false, deadT: 0, fighting: false,
+  scale: 0.9, hl: [-0.17, 0.36, -0.03], hr: [0.17, 0.36, -0.03], lean: 0, roll: 0, headYaw: 0, headPitch: 0, headRoll: 0, walkPh: 0, walkAmt: 0,
+  fly: 0, keyAng: 0, keySpin: 0.8, redEye: 0, cracks: 0, wingsOff: false, hitFlash: 0, trail: [], vy: 0, from: V3.create(), to: V3.create(), panel: 0, work: 0, tug: 0, lineT: 0 });
 
 const Enemies = {
   disabled: false,
   cherubs: [],
-  seraphs: [0, 1, 2].map(makeSeraph),
+  seraphs: [makeSeraph(0)],
   get seraph() { return this.seraphs[0]; },
-  tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), hit: null, m: M4.create(), m2: M4.create(), watchFace: null,
+  tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), hit: null, m: M4.create(), m2: M4.create(), watchFace: null, reveal: null,
 
   init() {
     this.cherubs.length = 0;
-    // only one cherub: Chuckles, moving between his lairs
-    this.cherubs.push({ sector: 1, lair: 0, home: V3.create(), pos: V3.create(), homeYaw: 0, yaw: 0, flee: V3.create(),
-      state: 'SIT', timer: 0, head: 0, split: 0, dead: false, deadT: 0, boxT: gameRng() * 6, whispered: false, ventSaid: false, gears: 0, tickT: 0, tock: false });
-    this.placeCherub(this.cherubs[0], 0);
+    this.cherubs.push(makeClara());
     this.hit = makeHit();
-    // the seraphim hear you: a hand slamming into something, a crate, a jump - anything loud within earshot
-    EventBus.on(EV.NOISE, (x, y, z, radius) => {
-      for (const S of this.seraphs) {
-        if (!S.active || S.broken || !Streaming.visible[S.sector]) continue;
-        const d = Math.hypot(S.pos[0] - x, S.pos[2] - z);
-        if (d > radius * 1.3) continue;
-        if (S.state === 'PROWL') { S.sus += 0.55 * (1 - d / (radius * 1.3 + 0.01)) + 0.2; S.heard = S.heard || V3.create(); V3.set(S.heard, x, 0, z); }
-        else if (S.state === 'SEARCH') { V3.set(S.last, x, 0, z); S.searchT = 0; }
-      }
-    });
+    // Samuel hears anything loud: a hand slamming into something, a crate, a door, a landing
+    EventBus.on(EV.NOISE, (x, y, z, radius) => { for (const S of this.seraphs) this.hear(S, x, z, radius, false); });
     this.reset();
   },
 
   reset() {
-    for (const c of this.cherubs) { this.placeCherub(c, 0); c.dead = false; c.deadT = 0; }
-    // the fabrication line reveal plays once; past it (a checkpoint further on) it is already done
-    this.reveal = { t: -1, done: Game.stage >= 7 && Game.stage <= 10, look: V3.create() };
+    // the fabrication line reveal plays once; past it (a later checkpoint) it is already done
+    this.reveal = { t: -1, done: Game.stage >= 7, look: V3.create() };
     for (const S of this.seraphs) {
-      S.state = 'DORMANT'; S.timer = 0; S.wp = 0; S.active = false; S.litT = 0; S.lostT = 0; S.lineT = 0; S.cool = 0; S.stun = 0; S.wing = 0; S.eyeGlow = 0.3; S.spoke = false;
-      S.hp = 3; S.broken = false; S.fall = 0; S.sus = 0; S.lastT = 99; S.pathLen = 0; S.hitFlash = 0; S.heard = null; S.searchT = 0;
-      const P0 = SERAPH_PATHS[S.id][0]; V3.set(S.pos, P0[0], SERAPH_PROWL_Y, P0[1]); S.yaw = 0;
+      S.state = 'DORMANT'; S.timer = 0; S.active = false; S.sector = 19; S.broken = false; S.sus = 0; S.lastT = 99; S.pathLen = 0; S.hitFlash = 0;
+      S.stun = 0; S.guard = 0; S.cool = 0; S.sweepCool = 0; S.pounceCool = 0; S.lineT = 0; S.barkT = 0; S.blitz = 0; S.fuse = false; S.pillar = -1; S.slams = 0;
+      S.wing = 0; S.eyeGlow = 0.3; S.spoke = false; S.air = 0; S.trail = null; S.belly = false; S.crouch = 0; S.moveAmt = 0.3; S.alertAmt = 0;
+      S.swing = 0; S.sweep = 0; S.head = 0; S.headPitch = 0; S.split = 0; S.listen = 0;
+      V3.set(S.pos, SAMUEL_ROOST[0], SAMUEL_ROOST[1], SAMUEL_ROOST[2]); S.yaw = Math.PI / 2;
     }
+    for (const c of this.cherubs) { c.dead = false; c.deadT = 0; }
     if (typeof Belfry !== 'undefined') Belfry.reset();
-  },
-
-  // put Chuckles in lair i, curled up asleep
-  placeCherub(c, i) {
-    const [sector, x, z, yaw, fx, fz] = CHERUB_LAIRS[i];
-    c.lair = i; c.sector = sector; V3.set(c.home, x, 0, z); V3.copy(c.pos, c.home); c.homeYaw = yaw; c.yaw = yaw;
-    V3.set(c.flee, fx, 0, fz); c.state = 'SIT'; c.timer = 0; c.head = 0; c.split = 0; c.trail = null; c.whispered = false; c.ventSaid = false;
-  },
-  // after hiding (or being smashed), he comes out of another lair: one in a loaded sector, out of sight range
-  // of you (12-45 m away), preferring the ones further on
-  nextLair(c) {
-    const b = Player.body.pos;
-    let best = -1, bestS = -1e9;
-    for (let i = 0; i < CHERUB_LAIRS.length; i++) {
-      const L = CHERUB_LAIRS[i]; if (i === c.lair || !Streaming.visible[L[0]]) continue;
-      const d = Math.hypot(L[1] - b[0], L[2] - b[2]); if (d < 12 || d > 45) continue;
-      const sc = (b[2] - L[2]) - d * 0.3;
-      if (sc > bestS) { bestS = sc; best = i; }
-    }
-    return best;
   },
 
   // ---------- shared helpers ----------
@@ -167,259 +135,423 @@ const Enemies = {
     V3.scale(this.tmp, this.tmp, 1 / l);
     return !Physics.raycast(a, this.tmp, l - 0.3, LAYER.HAND, this.hit);
   },
-  // a Cherub's siren brings the Seraph down if it is near
-  siren(pos) {
-    const S = this.seraph;
-    if (S.active && S.state === 'PROWL' && S.cool <= 0 && Math.hypot(S.pos[0] - pos[0], S.pos[2] - pos[2]) < 22) this.drop();
+  // how far your footsteps carry this frame (metres): crouched and still you make no sound at all
+  playerNoise() {
+    if (Player.hidden) return 0;
+    const v = Player.body.vel, sp = Math.hypot(v[0], v[2]);
+    if (sp < 0.35) return Player.crouching ? 0 : 1.2;
+    if (Player.crouching) return 2.2;
+    return Player.sprinting && sp > FEEL.walkSpeed + 0.3 ? 17 : 7.5;
   },
-  drop() {
-    const S = this.seraph;
-    S.state = 'DROP'; S.timer = 0; S.litT = 0;
-    sfx('seraphShriek', S.pos);
+  bark(S, line) { if (S.barkT > 0) return; if (Dialogue.say('SERAPH', line, DLG_BARK)) S.barkT = 9 + gameRng() * 5; },
+  // something made a noise at (x, z) that carries 'radius' metres: if he is down on the floor and it reaches
+  // him, he turns his sensor to it and goes to look ('player' = your own footsteps)
+  hear(S, x, z, radius, player) {
+    if (!S.active || !SAM_CALM[S.state] || S.sector !== 19 || !Streaming.visible[S.sector]) return;
+    const d = Math.hypot(S.pos[0] - x, S.pos[2] - z);
+    if (d > radius) return;
+    // the further away, the rougher his guess
+    const e = player ? Math.min(2.5, d * 0.12) : 0.6;
+    V3.set(S.last, x + (gameRng() - 0.5) * e, 0, z + (gameRng() - 0.5) * e);
+    S.listen = 1;
+    if (S.state !== 'INVESTIGATE') { S.state = 'INVESTIGATE'; S.timer = 0; S.searchT = 0; sfx('monsterSniff', S.pos); if (player) this.bark(S, pickLine(SERAPH_LINES.hear)); }
+  },
+  // Clara calls out where you are from the booth: he goes straight there (and if he is already on you, keeps on)
+  tell(x, z) {
+    for (const S of this.seraphs) {
+      if (!S.active || S.sector !== 19) continue;
+      if (S.state === 'CHASE') { V3.set(S.last, x, 0, z); S.lastT = Math.min(S.lastT, 0.5); continue; }
+      if (!SAM_CALM[S.state]) continue;
+      V3.set(S.last, x, 0, z); S.sus = Math.max(S.sus, 0.6); S.listen = 1;
+      S.state = 'INVESTIGATE'; S.timer = 0; S.searchT = 0;
+    }
+  },
+  // wake him off his rafter (Clara: "Sam, darling. Wake up.")
+  wake(S) {
+    S = S || this.seraph;
+    if (S.state !== 'ROOST') return;
+    S.state = 'DROP'; S.timer = 0; S.vy = 0; S.belly = false;
+    sfx('seraphShriek', S.pos); Dialogue.say('SERAPH', SERAPH_LINES.wake, DLG_BARK);
+  },
+  // put him to sleep on his rafter in the Belfry
+  roost(S) {
+    S = S || this.seraph;
+    S.active = true; S.sector = 19; S.state = 'ROOST'; S.timer = 0; S.trail = null; S.fuse = true; S.blitz = 0;
+    V3.set(S.pos, SAMUEL_ROOST[0], SAMUEL_ROOST[1], SAMUEL_ROOST[2]); S.yaw = Math.PI / 2;
   },
 
-  // Chuckles shows himself properly, once, in the fabrication line
-  updateReveal(dt, c) {
+  // Samuel shows himself, once, in the fabrication line: out along the floor with the LINE POWER fuse in his
+  // jaws, a head-snap at you, and through the Belfry door, which slams and locks behind him
+  updateReveal(dt, S) {
     const R = this.reveal || (this.reveal = { t: -1, done: false, look: V3.create() }), b = Player.body.pos;
     if (R.done) return false;
     if (R.t < 0) {
-      if (typeof Belfry !== 'undefined' && Belfry.won) { R.done = true; return false; }
-      if (Game.stage < 6 || Streaming.current !== CHERUB_REVEAL.sector || b[2] > CHERUB_REVEAL.trigger || !Game.isGameplay() || Game.chaseActive) return false;
-      R.t = 0; c.dead = false; c.sector = CHERUB_REVEAL.sector;
-      V3.set(c.pos, CHERUB_REVEAL.from[0], 0, CHERUB_REVEAL.from[1]); V3.set(c.flee, CHERUB_REVEAL.to[0], 0, CHERUB_REVEAL.to[1]);
-      c.yaw = -Math.PI / 2; c.state = 'REVEAL'; c.head = 0; c.split = 0;
-      Dialogue.clear(); Lights.flicker && Lights.flicker(1.2);
-      sfx('watchTick', V3.set(this.tmp, c.pos[0], 1, c.pos[2]), true); Player.addTrauma(0.2);
+      if (typeof Belfry !== 'undefined' && (Belfry.won || Belfry.trapped)) { R.done = true; return false; }
+      if (Game.stage !== 6 || Streaming.current !== CHERUB_REVEAL.sector || b[2] > CHERUB_REVEAL.trigger || !Game.isGameplay() || Game.chaseActive) return false;
+      R.t = 0; S.active = true; S.sector = CHERUB_REVEAL.sector; S.state = 'REVEAL'; S.timer = 0; S.fuse = true; S.trail = null;
+      V3.set(S.pos, CHERUB_REVEAL.from[0], 0, CHERUB_REVEAL.from[1]); S.yaw = Math.PI / 2;
+      S.belly = true; S.crouch = 0.5; S.alertAmt = 0; S.head = 0.5; S.split = 0; S.eyeGlow = 0.4; S.wing = 0;
+      Lights.flicker && Lights.flicker(1.2);
+      sfx('watchTick', V3.set(this.tmp, S.pos[0], 1, S.pos[2]), true); Player.addTrauma(0.2);
       Player.lockTarget = R.look; Player.lockAmt = 0;
-      Dialogue.say('THIMBLE', '(whispering) Bud. Bud. Don\'t move. ...Over by the belts.');
+      Dialogue.say('THIMBLE', '(whispering) Bud. Bud. Don\'t move. ...By the wall. Under the belts.');
     }
     R.t += dt;
-    V3.set(R.look, c.pos[0], 0.7, c.pos[2]);
-    Player.lockAmt = R.t < 5.6 ? Math.min(0.12, Player.lockAmt + dt * 0.08) : Math.max(0, Player.lockAmt - dt * 0.3);
-    c.gears += dt * 3;
-    c.tickT -= dt; if (c.tickT <= 0) { c.tickT = R.t > 2.6 ? 0.22 : 0.5; c.tock = !c.tock; V3.set(this.tmp, c.pos[0], 1.0, c.pos[2]); sfx('watchTick', this.tmp, c.tock); }
-    if (R.t < 2.4) {
-      // he drags himself slowly across the floor, not looking at you, humming his backwards lullaby
-      const fx = c.flee[0] - c.pos[0], fz = c.flee[2] - c.pos[2], fd = Math.hypot(fx, fz);
-      c.pos[0] += fx / fd * 0.9 * dt; c.pos[2] += fz / fd * 0.9 * dt; c.yaw = Math.atan2(-fx, -fz);
-      if (R.t - dt <= 0.6 && R.t > 0.6) { sfx('musicBox', V3.set(this.tmp, c.pos[0], 0.6, c.pos[2])); Dialogue.say('CHERUB', '(low, raspy, to nobody) ...tick... tock... somebody new on the line today...'); }
-    } else if (R.t < 4.4) {
-      // he stops; the head SNAPS round to face you, the face splits, he roars
-      if (c.state === 'REVEAL' && R.t - dt < 2.4) {
-        c.head = wrapAngle(Math.atan2(-(b[0] - c.pos[0]), -(b[2] - c.pos[2])) - c.yaw);
-        V3.set(this.tmp, c.pos[0], 0.6, c.pos[2]); sfx('headSnap', this.tmp); sfx('cherubSiren', this.tmp);
-        Dialogue.say('CHERUB', '(roaring, the voice tearing) THERE you are! You\'re LATE! You\'re ALWAYS LATE!');
-        Player.addTrauma(0.5); Pip.react('scared', 3);
+    V3.set(R.look, S.pos[0], 1.2, S.pos[2]);
+    Player.lockAmt = R.t < 5.0 ? Math.min(0.12, Player.lockAmt + dt * 0.08) : Math.max(0, Player.lockAmt - dt * 0.3);
+    S.tickT -= dt; if (S.tickT <= 0) { S.tickT = R.t > 2.6 ? 0.22 : 0.5; S.tock = !S.tock; V3.set(this.tmp, S.pos[0], 1.4, S.pos[2]); sfx('watchTick', this.tmp, S.tock); }
+    this.eyeFromPose(S);
+    if (R.t < 2.6) {
+      // low on his belly, dragging himself along the floor with the fuse in his teeth, not looking at you
+      S.pos[0] -= 1.0 * dt; S.moveAmt = 0.45; S.head = damp(S.head, 0.4, 2, dt);
+      if (R.t - dt <= 0.8 && R.t > 0.8) sfx('breathRattle', S.pos);
+    } else if (R.t < 4.6) {
+      // he stops, rears up, and his head SNAPS round to you: blades up, the grin splitting
+      if (R.t - dt < 2.6) {
+        V3.set(this.tmp, S.pos[0], 2.6, S.pos[2]); sfx('headSnap', this.tmp); sfx('monsterSniff', this.tmp);
+        Dialogue.say('SERAPH', SERAPH_LINES.reveal, DLG_NONE);
+        Player.addTrauma(0.45); Pip.react('scared', 3);
+        // the Belfry door grinds open on its own, for him
+        Doors.setOpen('DB', true);
       }
-      c.split = damp(c.split, 1, 10, dt);
-      c.head = wrapAngle(Math.atan2(-(b[0] - c.pos[0]), -(b[2] - c.pos[2])) - c.yaw);
+      S.belly = false; S.crouch = damp(S.crouch, 0.15, 6, dt); S.moveAmt = 0; S.alertAmt = damp(S.alertAmt, 1, 8, dt); S.split = damp(S.split, 1, 10, dt); S.eyeGlow = 1.3;
+      S.head = wrapAngle(Math.atan2(-(b[0] - S.pos[0]), -(b[2] - S.pos[2])) - S.yaw);
+      S.head = clamp(S.head, -1.4, 1.4);
     } else {
-      // and he is gone: flat on his belly, dragging himself into the vent at speed
-      if (R.t - dt < 4.4) { sfx('cherubFlee', V3.set(this.tmp, c.pos[0], 0.3, c.pos[2])); Dialogue.say('CHERUB', '(dragging himself through the west door, a deep rattling laugh) Come to the Belfry, little worker. Bring your hands. I collect hands.'); }
-      const fx = c.flee[0] - c.pos[0], fz = c.flee[2] - c.pos[2], fd = Math.hypot(fx, fz);
-      c.split = damp(c.split, 0, 4, dt); c.head = Math.sin(R.t * 21) * 0.6;
-      if (fd > 0.3) { const st = Math.min(fd, 5.5 * dt); c.pos[0] += fx / fd * st; c.pos[2] += fz / fd * st; c.yaw = Math.atan2(-fx, -fz); }
-      else {
+      // and he is gone: low and fast, through the door, which slams behind him
+      if (R.t - dt < 4.6) sfx('cherubFlee', V3.set(this.tmp, S.pos[0], 0.4, S.pos[2]));
+      S.belly = true; S.alertAmt = damp(S.alertAmt, 0, 6, dt); S.split = damp(S.split, 0, 4, dt); S.head = damp(S.head, 0, 8, dt); S.moveAmt = 1;
+      const tx = CHERUB_REVEAL.to[0] - 4, fx = tx - S.pos[0], fz = CHERUB_REVEAL.to[1] - S.pos[2], fd = Math.hypot(fx, fz);
+      if (fd > 0.3) { const st = Math.min(fd, 6.5 * dt); S.pos[0] += fx / fd * st; S.pos[2] += fz / fd * st; S.yaw = Math.atan2(-fx, -fz); }
+      if (S.pos[0] < -14.6) S.sector = 19;
+      if (fd <= 0.3 || R.t > 9) {
         R.done = true; Player.lockTarget = null; Player.lockAmt = 0;
-        this.placeCherub(c, 0);
-        Dialogue.say('THIMBLE', 'That was Chuckles. He went through that door in the west wall - the old Belfry. ...He took the line fuse with him, bud. I saw it in his glove.');
-        if (typeof Banter !== 'undefined' && Banter.note) Banter.note('cherubSeen');
+        const DB = Level.doorById('DB'); Doors.setOpen('DB', false, true); if (DB) DB.locked = true;
+        sfx('doorSlam', V3.set(this.tmp, -14.25, 1.5, -195.4));
+        this.roost(S);
+        Dialogue.say('THIMBLE', 'That was Samuel. Scythe-Hound Samuel... He went into the Belfry. He had the LINE POWER fuse in his MOUTH, bud. ...And he locked the door behind him.');
+        if (typeof Banter !== 'undefined' && Banter.note) Banter.note('samuelSeen');
       }
     }
     return true;
   },
   update(dt) {
-    if (this.disabled || !this.cherubs.length) return;
-    const b = Player.body.pos, eye = Player.eyePos;
-    if (this.updateReveal(dt, this.cherubs[0])) { this.updateSeraphs(dt, b, eye); return; }
-    // Chuckles lives (and fights) in the Belfry
-    if (typeof Belfry !== 'undefined') Belfry.updateCherub(dt, this.cherubs[0], b);
-    this.updateSeraphs(dt, b, eye);
+    if (this.disabled || !this.seraphs.length) return;
+    const S = this.seraph;
+    if (this.updateReveal(dt, S)) return;
+    this.updateSamuel(S, dt);
   },
-  updateSeraphs(dt, b, eye) { for (const S of this.seraphs) this.updateSeraph(S, dt, b, eye); },
-  // can this seraph see you? (red camera-eye, a wide cone, line of sight; not while you hide)
-  seraphSees(S, eye, d) {
-    if (Player.hidden || d > 20 || (typeof Admin !== 'undefined' && Admin.god)) return false;
-    const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), dx = eye[0] - S.eye[0], dz = eye[2] - S.eye[2], l = Math.hypot(dx, dz) || 1;
-    const cone = S.state === 'PROWL' ? 0.25 : -0.3;   // prowling it looks ahead and down; hunting it looks everywhere
-    if ((dx * fx + dz * fz) / l < cone && d > 3) return false;
+  // his eye (for seeing you, and the red glow): the draw puts it on the mask exactly; this keeps it about right
+  // between draws (and while he is not drawn at all)
+  eyeFromPose(S) {
+    if (S.belly) Cast.pt(S.eye, S.pos, S.yaw, 0, 1.75, -0.9);
+    else Cast.pt(S.eye, S.pos, S.yaw, 0, 2.95 - S.crouch * 0.55, -0.25);
+    V3.copy(S.face, S.eye);
+  },
+  // can he see you? a wide cone in front, line of sight, about 24 m standing (11 crouched); never in a locker
+  samuelSees(S, d) {
+    if (Player.hidden || (typeof Admin !== 'undefined' && Admin.god)) return false;
+    if (d > (Player.crouching ? 11 : 24)) return false;
+    const eye = Player.eyePos, fx = -Math.sin(S.yaw + S.head * 0.6), fz = -Math.cos(S.yaw + S.head * 0.6), dx = eye[0] - S.eye[0], dz = eye[2] - S.eye[2], l = Math.hypot(dx, dz) || 1;
+    if ((dx * fx + dz * fz) / l < (S.state === 'CHASE' ? -0.2 : 0.25) && d > 2.5) return false;
     return this.clearLine(S.eye, eye);
   },
-  // the other seraph on the floor (for flanking)
-  partner(S) { for (const o of this.seraphs) if (o !== S && o.active && !o.broken && (o.state === 'CHASE' || o.state === 'WINDUP' || o.state === 'STRIKE')) return o; return null; },
-  updateSeraph(S, dt, b, eye) {
-    if (!S.active || !Streaming.visible[S.sector]) return;
-    Cast.pt(S.face, S.pos, S.yaw, 0, 2.2, -0.08);
-    Cast.pt(S.eye, S.pos, S.yaw, 0.06, 2.228, -0.235);
-    if (S.state === 'DORMANT') return;
-    S.timer += dt; S.cool = Math.max(0, S.cool - dt); S.hitFlash = Math.max(0, S.hitFlash - dt * 3);
-    if (S.state === 'BROKEN') {
-      // smashed: it topples over backwards and lies twitching, sparking now and then
-      S.fall = damp(S.fall, 1, 3, dt); S.wing = damp(S.wing, 0.15, 2, dt); S.eyeGlow = damp(S.eyeGlow, 0, 1.5, dt);
-      if (S.pos[1] > 0) S.pos[1] = Math.max(0, S.pos[1] - (3 + S.timer * 9) * dt);
-      S.sparkT -= dt; if (S.sparkT <= 0 && S.timer < 30) { S.sparkT = 1.5 + gameRng() * 3; V3.set(this.tmp, S.pos[0], 0.6, S.pos[2]); Particles.burst(this.tmp, 8, 'spark'); sfx('spark', this.tmp); }
-      return;
+  // the walking: along the nav grid round pillars and pews, straight at the target once it is close
+  roll(S, tx, tz, sp, dt) {
+    S.repath -= dt;
+    if (S.repath <= 0 || !S.pathLen) { S.repath = 0.35; S.pathLen = NavGrid.findPath(S.pos[0], S.pos[2], tx, tz, S.path, 200); S.pathIdx = Math.min(1, S.pathLen - 1); }
+    let gx = tx, gz = tz;
+    if (S.pathLen > 1 && Math.hypot(tx - S.pos[0], tz - S.pos[2]) > 2.5) {
+      while (S.pathIdx < S.pathLen - 1 && Math.hypot(S.path[S.pathIdx * 2] - S.pos[0], S.path[S.pathIdx * 2 + 1] - S.pos[2]) < 0.6) S.pathIdx++;
+      gx = S.path[S.pathIdx * 2]; gz = S.path[S.pathIdx * 2 + 1];
     }
-    const dx = b[0] - S.pos[0], dz = b[2] - S.pos[2], d = Math.hypot(dx, dz);
-    const sees = this.seraphSees(S, eye, d);
-    if (sees) { V3.set(S.last, b[0], 0, b[2]); S.lastT = 0; } else S.lastT += dt;
-    const turnTo = (tx, tz, k) => { S.yaw += wrapAngle(Math.atan2(-(tx - S.pos[0]), -(tz - S.pos[2])) - S.yaw) * Math.min(1, dt * k); };
-    const glide = (tx, tz, sp, face) => {
-      const gx = tx - S.pos[0], gz = tz - S.pos[2], gd = Math.hypot(gx, gz);
-      if (gd > 0.05) {
-        const st = Math.min(gd, sp * dt); S.pos[0] += gx / gd * st; S.pos[2] += gz / gd * st; S.wheel += st / 0.26;
-        if (face !== false) S.yaw += wrapAngle(Math.atan2(-gx, -gz) - S.yaw) * Math.min(1, dt * 5);
-      }
-      return gd;
-    };
-    // on the floor it rolls along the nav grid (round pillars and benches), straight at you when it is close
-    const roll = (tx, tz, sp) => {
-      S.repath -= dt;
-      if (S.repath <= 0 || !S.pathLen) { S.repath = 0.35; S.pathLen = NavGrid.findPath(S.pos[0], S.pos[2], tx, tz, S.path, 200); S.pathIdx = Math.min(1, S.pathLen - 1); }
-      let gx = tx, gz = tz;
-      if (S.pathLen > 1 && Math.hypot(tx - S.pos[0], tz - S.pos[2]) > 2.5) {
-        while (S.pathIdx < S.pathLen - 1 && Math.hypot(S.path[S.pathIdx * 2] - S.pos[0], S.path[S.pathIdx * 2 + 1] - S.pos[2]) < 0.6) S.pathIdx++;
-        gx = S.path[S.pathIdx * 2]; gz = S.path[S.pathIdx * 2 + 1];
-      }
-      glide(gx, gz, sp);
-    };
-    const lineT = () => { S.lineT -= dt; if (S.lineT <= 0 && !Dialogue.busy()) { S.lineT = 7 + gameRng() * 6; Dialogue.say('SERAPH', S.spoke ? pickLine(SERAPH_LINES.more) : SERAPH_LINES.chase); S.spoke = true; } };
+    return this.glide(S, gx, gz, sp, dt, true);
+  },
+  glide(S, tx, tz, sp, dt, face) {
+    const gx = tx - S.pos[0], gz = tz - S.pos[2], gd = Math.hypot(gx, gz);
+    if (gd > 0.05) {
+      const st = Math.min(gd, sp * dt); S.pos[0] += gx / gd * st; S.pos[2] += gz / gd * st;
+      if (face !== false) S.yaw += wrapAngle(Math.atan2(-gx, -gz) - S.yaw) * Math.min(1, dt * 6);
+      S.moveAmt = damp(S.moveAmt, Math.min(1.2, sp / 4.5), 6, dt);
+    }
+    return gd;
+  },
+  turnTo(S, tx, tz, k, dt) { S.yaw += wrapAngle(Math.atan2(-(tx - S.pos[0]), -(tz - S.pos[2])) - S.yaw) * Math.min(1, dt * k); },
+
+  updateSamuel(S, dt) {
+    if (!S.active || S.state === 'DORMANT' || S.state === 'TAKEN_GONE') return;
+    if (!Streaming.visible[S.sector] && S.state !== 'TAKEN') return;
+    const b = Player.body.pos, B = typeof Belfry !== 'undefined' ? Belfry : null;
+    S.timer += dt; S.cool = Math.max(0, S.cool - dt); S.sweepCool = Math.max(0, S.sweepCool - dt); S.pounceCool = Math.max(0, S.pounceCool - dt);
+    S.guard = Math.max(0, S.guard - dt); S.hitFlash = Math.max(0, S.hitFlash - dt * 3); S.barkT -= dt; S.listen = Math.max(0, S.listen - dt * 0.8);
+    S.blitz = Math.max(0, S.blitz - dt);
+    this.eyeFromPose(S);
+    // his pocket watch ticks whenever you are near (faster when he is after you)
+    S.tickT -= dt;
+    const dP = Math.hypot(b[0] - S.pos[0], b[2] - S.pos[2]);
+    if (S.tickT <= 0 && dP < 16 && S.state !== 'TAKEN') { S.tickT = SAM_CALM[S.state] || S.state === 'ROOST' ? 0.55 : 0.28; S.tock = !S.tock; V3.set(this.tmp, S.pos[0], S.pos[1] + 2.2, S.pos[2]); sfx('watchTick', this.tmp, S.tock); }
     switch (S.state) {
-      case 'PROWL': {
-        // creeping along the rafters by its wings; it notices you a little at a time (faster close up, if you
-        // sprint, or if you shine your light in its face), and anything loud makes it listen
-        S.wing = damp(S.wing, 0, 3, dt); S.eyeGlow = damp(S.eyeGlow, 0.45 + Math.min(1, S.sus) * 0.6, 3, dt);
-        S.pos[1] = SERAPH_PROWL_Y + Math.sin(S.timer * 0.9 + S.id) * 0.06;
-        const P = SERAPH_PATHS[S.id], w = P[S.wp % P.length];
-        if (S.sus > 0.35 && S.lastT < 0.5) turnTo(b[0], b[2], 3);
-        else if (S.heard && S.sus > 0.3) { turnTo(S.heard[0], S.heard[2], 2); }
-        else if (glide(w[0], w[1], 1.1) < 0.4) S.wp = (S.wp + 1) % P.length;
-        S.scrapeT -= dt;
-        if (S.scrapeT <= 0 && d < 18) { S.scrapeT = 3 + gameRng() * 3; sfx('ceilingScrape', S.pos); }
-        const lit = this.inBeam(S.face) && d < 14 && sees;
-        if (sees) S.sus += dt * (0.25 + 3.2 / Math.max(2, d)) * (Player.sprinting ? 1.8 : Player.crouching ? 0.45 : 1) * (lit ? 3 : 1);
-        else S.sus = Math.max(0, S.sus - dt * 0.12);
-        if (S.sus >= 1 && S.cool <= 0 && (typeof Belfry === 'undefined' || Belfry.mayDrop(S))) this.stalk(S);
-        break;
-      }
-      case 'STALK':
-        // it scuttles along the rafters to get above where you are going, then drops on you
-        S.wing = damp(S.wing, 0.35, 4, dt); S.eyeGlow = 1.2; S.stalkT += dt;
-        S.pos[1] = SERAPH_PROWL_Y;
-        {
-          const vx = Player.body.vel[0], vz = Player.body.vel[2];
-          const tx = (S.lastT < 1.5 ? b[0] : S.last[0]) + vx * 0.6, tz = (S.lastT < 1.5 ? b[2] : S.last[2]) + vz * 0.6;
-          const gd = glide(tx, tz, 4.2);
-          if (gd < 1.2 || S.stalkT > 3.2) this.drop(S);
-          if (Player.hidden && S.lastT > 0.6) { S.state = 'PROWL'; S.sus = 0.4; }
-        }
-        break;
+      case 'ROOST':
+        // asleep along the rafter: curled, breathing slow, the blades tucked under him
+        S.belly = true; S.crouch = 0.9 + Math.sin(S.timer * 1.1) * 0.06; S.moveAmt = 0; S.alertAmt = 0; S.wing = 0; S.eyeGlow = 0.12; S.headPitch = 0.5; S.head = Math.sin(S.timer * 0.4) * 0.2;
+        S.pos[1] = SAMUEL_ROOST[1];
+        return;
       case 'DROP':
-        S.wing = damp(S.wing, 1, 8, dt); S.eyeGlow = 1.4;
-        S.pos[1] = Math.max(0, S.pos[1] - (2 + S.timer * 16) * dt);
+        // off the rafter: he unfolds, drops, and lands on all six with a crash
+        S.belly = false; S.crouch = 0.4; S.wing = damp(S.wing, 1, 8, dt); S.eyeGlow = 1.5; S.headPitch = damp(S.headPitch, 0, 4, dt);
+        S.vy = (S.vy || 0) + 22 * dt; S.pos[1] = Math.max(0, S.pos[1] - S.vy * dt);
         if (S.pos[1] <= 0) {
-          S.pos[1] = 0; S.state = 'CHASE'; S.timer = 0; S.lostT = 0; S.lineT = S.id * 2.5;
+          S.pos[1] = 0; S.state = 'INVESTIGATE'; S.timer = 0; S.searchT = 0; V3.set(S.last, b[0], 0, b[2]); S.sus = 0.7; S.lineT = 4;
           sfx('seraphLand', S.pos); Particles.burst(S.pos, 30, 'debris'); Player.addTrauma(0.6);
-          if (d < 1.5 && !Player.hidden) this.hurt(20, S.pos, 'CRUSHED BY SERAPHIM SAM');
-          if (!S.spoke) { Dialogue.say('SERAPH', SERAPH_LINES.spot); S.spoke = true; }
-          GrabPack.showHint('IT DROPPED! Stun it with a hand, then hit it again while it reels to crack its face');
+          if (dP < 1.8 && !Player.hidden) this.hurt(20, S.pos, 'CRUSHED BY SCYTHE-HOUND SAMUEL');
+          GrabPack.showHint('SAMUEL SEES YOU AND HEARS YOU - crouch and keep still to go quiet; break his line of sight');
         }
-        break;
-      case 'CHASE': {
-        S.wing = 1; S.eyeGlow = 1.4;
-        if (S.lastT > 4.5) { S.state = 'SEARCH'; S.timer = 0; S.searchT = 0; if (!Dialogue.busy()) Dialogue.say('SERAPH', pickLine(SERAPH_LINES.search)); break; }
-        lineT();
-        // the hunter cuts you off where you are going; a second one swings round to the far side of you
-        let tx = S.lastT < 0.3 ? b[0] + Player.body.vel[0] * Math.min(0.9, d / 8) : S.last[0];
-        let tz = S.lastT < 0.3 ? b[2] + Player.body.vel[2] * Math.min(0.9, d / 8) : S.last[2];
-        const mate = this.partner(S);
-        if (mate && S.role === 'flank' && d > 3.5) {
-          const ox = b[0] - mate.pos[0], oz = b[2] - mate.pos[2], ol = Math.hypot(ox, oz) || 1;
-          tx = b[0] + ox / ol * 3.2 + oz / ol * 1.5; tz = b[2] + oz / ol * 3.2 - ox / ol * 1.5;
+        return;
+      case 'REVEAL': return;
+      case 'PINNED':
+        // caught in the turning gears: he thrashes and screams, but cannot get out
+        S.belly = false; S.alertAmt = 1; S.moveAmt = 1.2; S.swing = 0.5 + Math.sin(S.timer * 17) * 0.4; S.wing = 1; S.eyeGlow = 1.6 + Math.sin(S.timer * 30) * 0.6;
+        S.head = Math.sin(S.timer * 11) * 0.7; S.split = 1; S.hitFlash = Math.max(S.hitFlash, 0.3 * (Math.sin(S.timer * 25) > 0 ? 1 : 0));
+        return;
+      case 'TAKEN':
+        // in the arm's fist, being dragged up: limp, the blades dangling (Belfry moves him)
+        S.belly = false; S.alertAmt = 0; S.moveAmt = 0.4 + Math.sin(S.timer * 9) * 0.3; S.swing = 0; S.sweep = 0; S.wing = 0.3; S.eyeGlow = damp(S.eyeGlow, 0.2, 1, dt); S.headPitch = 0.6;
+        return;
+    }
+    // ---------------- down on the floor: hunting you ----------------
+    const blitz = S.blitz > 0, finale = !!(B && B.phase === 3);
+    const sees = this.samuelSees(S, dP);
+    if (sees) { V3.set(S.last, b[0], 0, b[2]); S.lastT = 0; } else S.lastT += dt;
+    // Clara's shriek: he knows exactly where you are, and he is coming
+    if (blitz) { V3.set(S.last, b[0], 0, b[2]); S.lastT = 0; if (SAM_CALM[S.state]) { S.state = 'CHASE'; S.timer = 0; } }
+    // he hears your feet
+    if (SAM_CALM[S.state]) { const r = this.playerNoise(); if (r > 0) this.hear(S, b[0], b[2], r, true); }
+    // he notices you a little at a time (all at once up close)
+    if (SAM_CALM[S.state]) {
+      if (sees) S.sus += dt * (dP < 6 ? 5 : 1.1 + 9 / dP) * (Player.crouching ? 0.6 : 1);
+      else S.sus = Math.max(0, S.sus - dt * 0.25);
+      if (S.sus >= 1 && sees) {
+        S.state = 'CHASE'; S.timer = 0; sfx('seraphShriek', S.pos);
+        if (!S.spoke) { S.spoke = true; Dialogue.say('SERAPH', pickLine(SERAPH_LINES.spot), DLG_BARK); S.barkT = 8; } else this.bark(S, pickLine(SERAPH_LINES.spot));
+      }
+    }
+    // the wings, eyes and blades show his mood
+    const hot = !SAM_CALM[S.state];
+    S.wing = damp(S.wing, hot || blitz ? 1 : 0.15, 4, dt); S.eyeGlow = damp(S.eyeGlow, blitz ? 2.6 : hot ? 1.5 : 0.55 + S.sus * 0.6, 4, dt);
+    S.alertAmt = damp(S.alertAmt, hot ? 1 : S.sus > 0.4 ? 0.6 : 0, 5, dt);
+    if (S.state !== 'WINDUP' && S.state !== 'STRIKE' && S.state !== 'RECOVER' && S.state !== 'THRASH') S.swing = damp(S.swing, 0, 6, dt);
+    if (S.state !== 'SWEEP' && S.state !== 'SWEEP_WIND') S.sweep = 0;
+    if (S.state !== 'POUNCE_WIND' && S.state !== 'SWEEP_WIND') S.crouch = damp(S.crouch, 0, 5, dt);
+    S.belly = false; S.headPitch = damp(S.headPitch, 0, 4, dt); S.split = damp(S.split, hot ? 0.8 : 0.1, 3, dt);
+    const sp = (base) => base * (blitz ? 1.35 : 1);
+    switch (S.state) {
+      case 'HUNT': {
+        // prowling the floor; every few seconds he stops dead and listens
+        S.listenT -= dt;
+        if (S.listenT < 0) {
+          S.moveAmt = damp(S.moveAmt, 0, 6, dt); S.listen = 1; S.head = Math.sin(S.timer * 1.7) * 0.6;
+          if (S.listenT < -1.6) S.listenT = 4 + gameRng() * 3;
+          break;
         }
-        roll(tx, tz, S.role === 'flank' ? 4.6 : 4.3);
-        if (sees && d < 2.7 && S.cool <= 0) { S.state = 'WINDUP'; S.timer = 0; sfx('seraphStrike', S.pos); }
+        S.head = damp(S.head, 0, 3, dt);
+        S.wanderT -= dt;
+        if (S.wanderT <= 0 || Math.hypot(S.wander[0] - S.pos[0], S.wander[2] - S.pos[2]) < 1.2) {
+          S.wanderT = 7 + gameRng() * 4;
+          if (B && B.wanderPoint) B.wanderPoint(S.wander); else V3.set(S.wander, -29 + (gameRng() - 0.5) * 20, 0, -196 + (gameRng() - 0.5) * 26);
+        }
+        this.roll(S, S.wander[0], S.wander[2], sp(1.9), dt);
         break;
       }
-      case 'WINDUP':
-        // it stops and draws its scissors back - you have a moment to get out of reach
-        S.wing = 1; S.eyeGlow = 2.2; turnTo(b[0], b[2], 10);
-        if (S.timer > 0.55) { S.state = 'STRIKE'; S.timer = 0; S.struck = false; V3.set(S.lunge, S.pos[0] - Math.sin(S.yaw) * 2.3, 0, S.pos[2] - Math.cos(S.yaw) * 2.3); }
+      case 'INVESTIGATE': {
+        // straight to what he heard (or where Clara pointed), then a good sniff round
+        const gd = Math.hypot(S.last[0] - S.pos[0], S.last[2] - S.pos[2]);
+        if (gd > 1.0 && S.searchT <= 0) this.roll(S, S.last[0], S.last[2], sp(3.4), dt);
+        else { S.searchT += dt; S.moveAmt = damp(S.moveAmt, 0.2, 4, dt); S.yaw += dt * 1.4; S.listen = 1; S.headPitch = 0.3; if (S.searchT > 2.6) { S.state = 'HUNT'; S.timer = 0; S.listenT = 2; } }
+        if (S.timer > 14) { S.state = 'HUNT'; S.timer = 0; }
         break;
-      case 'STRIKE':
-        glide(S.lunge[0], S.lunge[2], 11, false);
-        if (!S.struck && d < 1.5 && !Player.hidden) {
-          S.struck = true;
-          this.hurt(25, S.pos, 'HARVESTED BY SERAPHIM SAM');
-          const P = Renderer.post; P.fear = 1; P.redWave = 0.5;
+      }
+      case 'CHASE': {
+        if (S.lastT > 3.5 && !blitz) { S.state = 'SEARCH'; S.timer = 0; S.searchT = 0; this.bark(S, pickLine(SERAPH_LINES.search)); break; }
+        S.lineT -= dt; if (S.lineT <= 0) { S.lineT = 9 + gameRng() * 6; this.bark(S, pickLine(SERAPH_LINES.chase)); }
+        // cut you off where you are going
+        const lead = S.lastT < 0.3 ? Math.min(0.8, dP / 8) : 0;
+        const tx = S.lastT < 0.3 ? b[0] + Player.body.vel[0] * lead : S.last[0], tz = S.lastT < 0.3 ? b[2] + Player.body.vel[2] * lead : S.last[2];
+        this.roll(S, tx, tz, sp(finale ? 4.6 : 5.0), dt);
+        if (sees && dP < 3.0 && S.cool <= 0) {
+          if (S.sweepCool <= 0 && (gameRng() < 0.4 || Player.crouching)) { S.state = 'SWEEP_WIND'; S.timer = 0; sfx('servoWhine', S.pos); sfx('legJoint', S.pos); if (B && B.tipOnce) B.tipOnce('sweep'); }
+          else { S.state = 'WINDUP'; S.timer = 0; sfx('seraphStrike', S.pos); }
+        } else if (finale && sees && dP > 4.5 && dP < 15 && S.pounceCool <= 0 && S.cool <= 0) {
+          S.state = 'POUNCE_WIND'; S.timer = 0; sfx('protoWindUp', S.pos); sfx('monsterSniff', S.pos);
+          Dialogue.say('SERAPH', pickLine(SERAPH_LINES.pounce), DLG_BARK);
+          if (B && B.tipOnce) B.tipOnce('pounce');
         }
-        if (S.timer > 0.24) { S.state = 'RECOVER'; S.timer = 0; S.cool = 1.4; }
         break;
-      case 'RECOVER':
-        // over-reached: slow to turn round again - a good moment to stun it
-        S.wing = damp(S.wing, 0.6, 4, dt); S.eyeGlow = 0.8;
-        if (S.timer > 0.9) { S.state = 'CHASE'; S.timer = 0; }
-        break;
+      }
       case 'SEARCH':
-        // rolls to where it last saw (or heard) you, then turns slowly, looking; then gives up and climbs
-        S.wing = 0.7; S.eyeGlow = 1.0;
-        if (sees) { S.state = 'CHASE'; S.timer = 0; break; }
-        if (glide(S.last[0], S.last[2], 2.6) < 0.6) { S.searchT += dt; S.yaw += dt * 1.6 * (S.id % 2 ? 1 : -1); }
-        if (S.searchT > 3.5 || S.timer > 10) { S.state = 'CLIMB'; S.timer = 0; S.cool = 5; S.sus = 0.3; }
+        // lost you: to where he last had you, then nose down, turning, sniffing
+        if (sees && S.sus > 0.5) { S.state = 'CHASE'; S.timer = 0; break; }
+        if (sees) S.sus += dt * 2;
+        if (Math.hypot(S.last[0] - S.pos[0], S.last[2] - S.pos[2]) > 0.8 && S.searchT <= 0) this.roll(S, S.last[0], S.last[2], sp(2.8), dt);
+        else { S.searchT += dt; S.moveAmt = damp(S.moveAmt, 0.15, 4, dt); S.yaw += dt * 1.5; S.headPitch = 0.45; S.listen = 1; }
+        if (S.searchT > 4 || S.timer > 12) { S.state = 'HUNT'; S.timer = 0; S.sus = 0.2; }
         break;
+      case 'WINDUP':
+        // the blade goes up high over his head: you have a moment to get out of reach
+        this.turnTo(S, b[0], b[2], 9, dt); S.moveAmt = damp(S.moveAmt, 0, 8, dt);
+        S.swing = 0.03;
+        if (S.timer > (blitz ? 0.5 : 0.72)) { S.state = 'STRIKE'; S.timer = 0; S.struck = false; V3.set(S.lunge, S.pos[0] - Math.sin(S.yaw) * 1.6, 0, S.pos[2] - Math.cos(S.yaw) * 1.6); }
+        break;
+      case 'STRIKE': {
+        // down it comes, in front of him
+        S.swing = Math.min(1, 0.03 + S.timer / 0.22);
+        this.glide(S, S.lunge[0], S.lunge[2], 9, dt, false);
+        if (!S.struck && S.swing > 0.55) {
+          S.struck = true;
+          const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), dx = b[0] - S.pos[0], dz = b[2] - S.pos[2];
+          const ahead = dx * fx + dz * fz, side = Math.abs(dx * fz - dz * fx);
+          V3.set(this.tmp, S.pos[0] + fx * 2.2, 0.1, S.pos[2] + fz * 2.2);
+          sfx('crash', this.tmp); Particles.burst(this.tmp, 18, 'debris'); Player.addTrauma(0.3);
+          EventBus.emit(EV.NOISE, this.tmp[0], 0, this.tmp[2], 12, 0);
+          if (ahead > -0.6 && ahead < 3.3 && side < 1.5 && !Player.hidden) { this.hurt(25, S.pos, 'CUT DOWN BY SCYTHE-HOUND SAMUEL'); const P = Renderer.post; P.fear = 1; P.redWave = 0.5; }
+        }
+        if (S.timer > 0.24) { S.state = 'RECOVER'; S.timer = 0; S.cool = 1.4; S.rec = 1.0; }
+        break;
+      }
+      case 'SWEEP_WIND':
+        // he drops low and the blade swings down by his feet: a sweep is coming - jump
+        this.turnTo(S, b[0], b[2], 6, dt); S.moveAmt = damp(S.moveAmt, 0, 8, dt);
+        S.crouch = damp(S.crouch, 0.7, 8, dt); S.sweep = 0.001;
+        if (S.timer > (blitz ? 0.6 : 0.8)) { S.state = 'SWEEP'; S.timer = 0; S.struck = false; sfx('stab', S.pos); }
+        break;
+      case 'SWEEP': {
+        // the blade goes all the way round him at shin height
+        const prev = S.sweep; S.sweep = Math.min(1, S.timer / 0.55);
+        if (!S.struck) {
+          const dx = b[0] - S.pos[0], dz = b[2] - S.pos[2], rd = Math.hypot(dx, dz);
+          // the blade's bearing round him and yours (the draw sweeps it from straight ahead, a full turn)
+          const ang = wrapAngle(Math.atan2(-dx, -dz) - S.yaw), a0 = prev * Math.PI * 2, a1 = S.sweep * Math.PI * 2;
+          let pa = ang; while (pa < 0) pa += Math.PI * 2;
+          const crossed = pa >= a0 - 0.05 && pa <= a1 + 0.05;
+          if (crossed && rd < 3.4 && !Player.hidden) {
+            S.struck = true;
+            if (!Player.body.grounded || b[1] > 0.4) GrabPack.showHint('YOU JUMPED IT');
+            else { this.hurt(18, S.pos, 'SWEPT OFF YOUR FEET BY SCYTHE-HOUND SAMUEL'); Player.body.vel[1] = Math.max(Player.body.vel[1], 2.5); }
+          }
+        }
+        if (S.timer > 0.6) { S.state = 'RECOVER'; S.timer = 0; S.cool = 1.6; S.sweepCool = 4.5; S.rec = 0.8; S.sweep = 0; }
+        break;
+      }
+      case 'RECOVER':
+        // over-reached: the blade stuck in the boards a moment, slow to turn
+        S.moveAmt = damp(S.moveAmt, 0, 6, dt);
+        if (S.timer > (S.rec || 0.9) * (blitz ? 0.6 : 1)) { S.state = S.lastT < 2 ? 'CHASE' : 'SEARCH'; S.timer = 0; S.searchT = 0; }
+        break;
+      case 'LAND':
+        // a missed pounce: skidding, blades dug in
+        S.moveAmt = damp(S.moveAmt, 0, 6, dt); S.crouch = damp(S.crouch, 0.3, 4, dt);
+        if (S.timer > 1.3) { S.state = 'CHASE'; S.timer = 0; S.pounceCool = 2.4; }
+        break;
+      case 'POUNCE_WIND':
+        // a deep crouch, wings up, the growl rising: he is about to jump at where you are standing
+        this.turnTo(S, b[0], b[2], 8, dt); S.moveAmt = damp(S.moveAmt, 0, 8, dt);
+        S.crouch = damp(S.crouch, 1, 6, dt); S.wing = 1; S.eyeGlow = 2.6; S.alertAmt = 1;
+        if (S.timer > 0.9) {
+          const dx = b[0] - S.pos[0], dz = b[2] - S.pos[2], l = Math.hypot(dx, dz) || 1;
+          V3.copy(S.from, S.pos);
+          V3.set(S.landAt, b[0] + dx / l * 3.5, 0, b[2] + dz / l * 3.5);
+          if (B && B.keepIn) B.keepIn(S.landAt, true);
+          S.dur = clamp(Math.hypot(S.landAt[0] - S.from[0], S.landAt[2] - S.from[2]) / 13, 0.45, 1.1);
+          S.state = 'POUNCE'; S.timer = 0; S.struck = false; S.yaw = Math.atan2(-dx, -dz);
+          sfx('seraphShriek', S.pos); Particles.burst(S.pos, 14, 'debris');
+        }
+        break;
+      case 'POUNCE': {
+        const u = Math.min(1, S.timer / S.dur);
+        S.pos[0] = S.from[0] + (S.landAt[0] - S.from[0]) * u; S.pos[2] = S.from[2] + (S.landAt[2] - S.from[2]) * u;
+        S.pos[1] = 4 * 2.1 * u * (1 - u); S.crouch = 0.2; S.moveAmt = 0; S.wing = 1;
+        if (!S.struck && u > 0.5 && Math.hypot(b[0] - S.pos[0], b[2] - S.pos[2]) < 1.8 && b[1] < S.pos[1] + 2.0 && !Player.hidden) {
+          S.struck = true; this.hurt(28, S.pos, 'POUNCED ON BY SCYTHE-HOUND SAMUEL'); const P = Renderer.post; P.fear = 1; P.redWave = 0.7;
+        }
+        if (u >= 1) {
+          S.pos[1] = 0; sfx('seraphLand', S.pos); Particles.burst(S.pos, 34, 'debris'); Player.addTrauma(0.55);
+          EventBus.emit(EV.NOISE, S.pos[0], 0, S.pos[2], 16, 0);
+          if (B && B.pounceLanded && B.pounceLanded(S)) break;
+          S.state = 'LAND'; S.timer = 0;
+        }
+        break;
+      }
       case 'STUNNED':
-        S.stun -= dt; S.wing = damp(S.wing, 0.3, 4, dt); S.eyeGlow = 0.2 + Math.abs(Math.sin(S.timer * 23)) * 0.8;
-        if (S.stun <= 0) { S.state = S.pos[1] > 0.1 ? 'CLIMB' : 'CHASE'; S.timer = 0; S.cool = 1; S.lastT = 0; V3.set(S.last, b[0], 0, b[2]); }
+        // reeling: wobbling on his legs, the eyes stuttering
+        S.stun -= dt; S.moveAmt = damp(S.moveAmt, 0.6, 4, dt); S.eyeGlow = 0.2 + Math.abs(Math.sin(S.timer * 23)) * 0.8;
+        S.head = Math.sin(S.timer * 7) * 0.5; S.headPitch = 0.3; S.alertAmt = 0.2;
+        if (S.stun <= 0) { S.state = 'CHASE'; S.timer = 0; S.cool = 0.6; S.lastT = 0; V3.set(S.last, b[0], 0, b[2]); }
         break;
-      case 'CLIMB':
-        S.wing = damp(S.wing, 0, 3, dt); S.eyeGlow = damp(S.eyeGlow, 0.45, 2, dt);
-        S.pos[1] = Math.min(SERAPH_PROWL_Y, S.pos[1] + 2.2 * dt);
-        if (S.pos[1] >= SERAPH_PROWL_Y) { S.state = 'PROWL'; S.timer = 0; S.sus = Math.min(S.sus, 0.4); }
+      case 'THRASH': {
+        // his sensor overloaded: clawing at his ears, then a blind run at the nearest pillar to smash it
+        const P = B && S.pillar >= 0 ? B.pillarSpot(S.pillar, this.tmp3, S.pos) : null;
+        S.listen = 1; S.eyeGlow = 0.4 + Math.abs(Math.sin(S.timer * 19)) * 2;
+        if (S.timer < 1.2 || !P) {
+          S.head = Math.sin(S.timer * 13) * 0.9; S.headPitch = 0.4 + Math.sin(S.timer * 9) * 0.3; S.swing = 0.3 + Math.abs(Math.sin(S.timer * 8)) * 0.4; S.moveAmt = 1.1;
+          if (!P && S.timer > 3.5) { S.state = 'STUNNED'; S.stun = 1.5; S.timer = 0; S.swing = 0; }
+          break;
+        }
+        S.head = Math.sin(S.timer * 6) * 0.3; S.headPitch = 0;
+        const gd = Math.hypot(P[0] - S.pos[0], P[2] - S.pos[2]);
+        if (gd > 0.4 && S.slams === 0 && S.timer < 9) {
+          this.roll(S, P[0], P[2], 6.0, dt); S.swing = 0;
+          // blind: anything in the way gets trampled
+          if (dP < 1.4 && !Player.hidden && S.cool <= 0) { S.cool = 1.5; this.hurt(12, S.pos, 'TRAMPLED BY SCYTHE-HOUND SAMUEL'); }
+          S.slamT = 0;
+        } else {
+          // three blows, each brought down from high over his head
+          const [px, pz] = B.pillarAt(S.pillar);
+          this.turnTo(S, px, pz, 10, dt); S.moveAmt = damp(S.moveAmt, 0, 8, dt);
+          S.slamT = (S.slamT || 0) + dt;
+          const ph = S.slamT % 0.75;
+          S.swing = ph < 0.5 ? 0.03 : Math.min(1, 0.03 + (ph - 0.5) / 0.18);
+          if (ph >= 0.62 && ph - dt < 0.62) { S.slams++; B.smashPillar(S.pillar, S); }
+          if (S.slams >= 3 || S.slamT > 3) { S.state = 'STUNNED'; S.stun = 2.2; S.timer = 0; S.slams = 0; S.pillar = -1; S.swing = 0; S.guard = 3; }
+        }
         break;
+      }
     }
-    const sec = Level.sectors[S.sector];
-    if (sec) { S.pos[0] = clamp(S.pos[0], sec.min[0] + 0.9, sec.max[0] - 0.9); S.pos[2] = clamp(S.pos[2], sec.min[2] + 0.9, sec.max[2] - 0.9); }
-  },
-  // a Cherub's siren (or Chuckles' roar) brings the nearest prowling seraph after you
-  siren(pos) {
-    let best = null, bd = 30;
-    for (const S of this.seraphs) {
-      if (!S.active || S.broken || S.state !== 'PROWL' || S.cool > 0) continue;
-      const d = Math.hypot(S.pos[0] - pos[0], S.pos[2] - pos[2]); if (d < bd && (typeof Belfry === 'undefined' || Belfry.mayDrop(S))) { bd = d; best = S; }
+    if (S.state !== 'POUNCE') S.pos[1] = 0;
+    if (B && B.keepIn && S.state !== 'PINNED') B.keepIn(S.pos, false);
+    // footfalls: the blades knocking the boards
+    S.stepT -= dt * Math.max(0.2, S.moveAmt) * 2.4;
+    if (S.stepT <= 0 && S.moveAmt > 0.25) { S.stepT = 1; sfx(S.moveAmt > 0.8 ? 'monsterStep' : 'legJoint', S.pos); }
+    // you cannot walk through him
+    if (dP < 1.2 && S.state !== 'POUNCE' && !Player.hidden) {
+      const k = (1.2 - dP) / (dP || 1);
+      Player.body.pos[0] += (b[0] - S.pos[0]) * k; Player.body.pos[2] += (b[2] - S.pos[2]) * k;
     }
-    if (best) { best.sus = 1; V3.copy(best.last, Player.body.pos); best.lastT = 0; this.stalk(best); }
   },
-  stalk(S) { S.state = 'STALK'; S.timer = 0; S.stalkT = 0; sfx('seraphShriek', S.pos); },
-  drop(S) {
-    S = S || this.seraph;
-    S.state = 'DROP'; S.timer = 0; S.litT = 0;
+  // compatibility: an old name for Clara's "Sam!" - the nearest calm Samuel goes straight to where you are
+  siren(pos) { const b = Player.body.pos; this.tell(b[0], b[2]); },
+  // the sonic blast from an amplifier: within 14 m (and on the floor) it overloads his sensor and he thrashes
+  overload(S, at, pillar) {
+    if (!S.active || !SAM_FLOOR[S.state] || S.state === 'THRASH' || S.pos[1] > 0.3) return false;
+    if (Math.hypot(S.pos[0] - at[0], S.pos[2] - at[2]) > 14) return false;
+    S.state = 'THRASH'; S.timer = 0; S.slams = 0; S.pillar = pillar; S.swing = 0; S.sweep = 0; S.crouch = 0;
     sfx('seraphShriek', S.pos);
+    Dialogue.say('SERAPH', pickLine(SERAPH_LINES.thrash), DLG_BARK);
+    return true;
   },
-  // stun a seraph (charged = other hand tethered to a live node); in the rafters it gets knocked down instead
+  // a hand (or Lovey, or a blast) makes him reel. He is never broken by it - and while his guard is up after a
+  // stun he only flinches
   stunSeraph(seconds, S) {
     S = S || this.seraph;
-    if (S.broken) return;
-    if (S.state === 'PROWL' || S.state === 'CLIMB' || S.state === 'STALK') { this.drop(S); return; }
-    S.state = 'STUNNED'; S.stun = seconds; S.timer = 0;
-  },
-  // a solid hit while it reels cracks its porcelain face; three cracks and it shatters for good
-  crackSeraph(S, n, at) {
-    S.hp -= n; S.hitFlash = 1;
-    sfx('glassCrack', at); Particles.burst(at, 18, 'spark'); Particles.burst(at, 8, 'debris'); Player.addTrauma(0.15);
-    if (S.hp <= 0) {
-      S.state = 'BROKEN'; S.broken = true; S.timer = 0; S.fall = 0;
-      sfx('shatter', at); sfx('seraphShriek', at); Particles.burst(at, 40, 'debris');
-      Dialogue.say('SERAPH', pickLine(SERAPH_LINES.broken));
-      if (typeof Belfry !== 'undefined') Belfry.onSeraphBroken(S);
-      return;
-    }
-    Dialogue.say('SERAPH', pickLine(SERAPH_LINES.crack));
-    S.state = 'STUNNED'; S.stun = 1.6; S.timer = 0;
+    if (!S.active || !SAM_FLOOR[S.state] || S.state === 'THRASH') return false;
+    S.hitFlash = 1;
+    if (S.guard > 0) return false;
+    S.state = 'STUNNED'; S.stun = seconds; S.timer = 0; S.guard = seconds + 3; S.swing = 0; S.sweep = 0; S.crouch = 0;
+    this.bark(S, pickLine(SERAPH_LINES.stung));
+    return true;
   },
   // the LANTERN hand's burst
   burst(pos) {
-    for (const S of this.seraphs) if (S.active && !S.broken && (S.state === 'CHASE' || S.state === 'DROP' || S.state === 'WINDUP' || S.state === 'SEARCH') && V3.dist(S.pos, pos) < 9) this.stunSeraph(3, S);
-    if (typeof Belfry !== 'undefined') Belfry.burst(pos);
+    for (const S of this.seraphs) if (S.active && SAM_FLOOR[S.state] && V3.dist(S.pos, pos) < 9) this.stunSeraph(2.5, S);
+    if (typeof Belfry !== 'undefined' && Belfry.burst) Belfry.burst(pos);
   },
 
   // ---------- hand hits ----------
@@ -433,54 +565,44 @@ const Enemies = {
     };
     const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
     const tether = GrabPack.tetheredHand(), charged = !!(tether && tether !== h);
-    // Chuckles: his head (up high) or his long body
-    for (const c of this.cherubs) {
-      if (c.dead || c.state === 'GONE' || c.state === 'VENT' || c.state === 'DEFEATED' || !Streaming.visible[c.sector]) continue;
-      const low = c.belly || c.state === 'FLEE';
-      V3.set(this.tmp, c.pos[0], low ? 1.0 : 2.85, c.pos[2]);
-      const fx = -Math.sin(c.yaw), fz = -Math.cos(c.yaw);
-      let hit = test(this.tmp, 0.95);
-      if (!hit) for (const k of [0.6, 1.8, 3.0]) { V3.set(this.tmp2, c.pos[0] - fx * k, low ? 0.6 : 1.5, c.pos[2] - fz * k); if (test(this.tmp2, 0.85)) { hit = true; V3.copy(this.tmp, this.tmp2); break; } }
-      if (!hit) continue;
-      V3.copy(h.pos, this.tmp);
-      if (typeof Belfry !== 'undefined' && Belfry.handHitCherub(c, type, charged, tether, this.tmp)) return true;
-      return true;
-    }
+    // the Belfry's own targets first: Clara, the amplifiers, the transom over the door
+    if (typeof Belfry !== 'undefined' && Belfry.handHit && Belfry.handHit(h, o, d, len, type, charged, tether, test)) return true;
     for (const S of this.seraphs) {
-      if (!S.active || S.state === 'DORMANT' || S.broken) continue;
-      for (const hy of [1.4, 1.9, 2.25]) {
-        V3.set(this.tmp, S.pos[0], S.pos[1] + hy, S.pos[2]);
-        if (!test(this.tmp, 0.42)) continue;
-        V3.copy(h.pos, this.tmp);
-        const reeling = S.state === 'STUNNED' || S.state === 'RECOVER';
-        if (charged) {
-          GrabPack.release(tether, false);
-          sfx('shock', this.tmp); Particles.burst(this.tmp, 36, 'spark');
-          Lights.pulse(this.tmp, 0.45, 0.85, 1.0, 6, 3.5, 0.5);
-          if (reeling) this.crackSeraph(S, 2, this.tmp);
-          else { this.stunSeraph(5.5, S); if (S.state === 'STUNNED') this.crackSeraph(S, 1, this.tmp), S.stun = 4.5; }
-          GrabPack.showHint('SHOCKED - it cracks and reels for a long while');
-        } else if (reeling && S.pos[1] < 0.2) {
-          const heavy = type === 'THUMPER' && Gear.pressureShot > 0.6;
-          sfx(type === 'THUMPER' ? 'thump' : 'handHitFlesh', this.tmp);
-          this.crackSeraph(S, heavy ? 2 : 1, this.tmp);
-          GrabPack.showHint(S.broken ? 'IT SHATTERED' : 'CRACKED (' + (3 - S.hp) + '/3) - stun it again, then hit it while it reels');
-        } else {
-          const st = Gear.stunFor(h.side);
-          this.stunSeraph(type === 'STITCHER' ? 5 : type === 'THUMPER' ? 3.5 : type === 'LANTERN' ? 3 : st, S);
-          sfx(type === 'STITCHER' ? 'pin' : type === 'THUMPER' ? 'thump' : 'handHitFlesh', this.tmp);
-          Particles.burst(this.tmp, 10, 'debris');
-          GrabPack.showHint(S.state === 'DROP' ? 'KNOCKED OFF THE RAFTERS!' : type + ': it reels - hit it again NOW to crack its face');
-        }
+      if (!S.active || S.state === 'DORMANT' || S.state === 'TAKEN_GONE' || !Streaming.visible[S.sector]) continue;
+      // his body, his chest and his head
+      const fx = -Math.sin(S.yaw), fz = -Math.cos(S.yaw), Y = S.pos[1], lowB = S.belly ? 0.55 : 1.25 - S.crouch * 0.4;
+      let hit = null;
+      for (const [k, y, r] of [[-0.45, lowB, 0.75], [0.15, lowB + 0.9, 0.55], [0, -1, 0.42]]) {
+        if (y < 0) V3.copy(this.tmp, S.eye); else V3.set(this.tmp, S.pos[0] + fx * k, Y + y, S.pos[2] + fz * k);
+        if (test(this.tmp, r)) { hit = this.tmp; break; }
+      }
+      if (!hit) continue;
+      V3.copy(h.pos, hit);
+      if (S.state === 'ROOST') {
+        sfx('handHitFlesh', hit); Dialogue.say('SERAPH', pickLine(SERAPH_LINES.snore), DLG_BARK);
+        GrabPack.showHint('HE\'S ASLEEP. ...Maybe leave him that way');
         return true;
       }
+      if (!SAM_FLOOR[S.state] || S.state === 'THRASH') { sfx('handHitFlesh', hit); Particles.burst(hit, 6, 'debris'); return true; }
+      let st = type === 'STITCHER' ? 3 : type === 'THUMPER' ? 2.2 : type === 'LANTERN' ? 2.5 : Math.min(2, Gear.stunFor(h.side));
+      if (charged) {
+        GrabPack.release(tether, false);
+        sfx('shock', hit); Particles.burst(hit, 36, 'spark');
+        Lights.pulse(hit, 0.45, 0.85, 1.0, 6, 3.5, 0.5);
+        st = 3.5;
+      } else sfx(type === 'STITCHER' ? 'pin' : type === 'THUMPER' ? 'thump' : 'handHitFlesh', hit);
+      Particles.burst(hit, 10, 'debris');
+      const reeled = this.stunSeraph(st, S);
+      GrabPack.showHint(reeled ? (charged ? 'SHOCKED - he reels for a while (hands only stun him: use the Belfry against him)' : 'HE REELS - hands only stun him. Get clear!') : 'HE SHRUGS IT OFF - he is still shaking off the last one');
+      if (S.state === 'CHASE' || SAM_CALM[S.state]) { V3.copy(S.last, Player.body.pos); S.lastT = 0; if (SAM_CALM[S.state]) { S.state = 'CHASE'; S.timer = 0; } }
+      return true;
     }
     return false;
   },
 
   danger() {
     const b = Player.body.pos;
-    for (const S of this.seraphs) if (S.active && !S.broken && (S.state === 'DROP' || S.state === 'CHASE' || S.state === 'WINDUP' || S.state === 'STALK') && Math.hypot(S.pos[0] - b[0], S.pos[2] - b[2]) < 16) return true;
+    for (const S of this.seraphs) if (S.active && S.sector === 19 && SAM_FLOOR[S.state] && !SAM_CALM[S.state] && Math.hypot(S.pos[0] - b[0], S.pos[2] - b[2]) < 18) return true;
     for (const c of this.cherubs) if (!c.dead && c.fighting && Math.hypot(c.pos[0] - b[0], c.pos[2] - b[2]) < 14) return true;
     return false;
   },
@@ -517,7 +639,7 @@ const Enemies = {
     V3.lerp(_en.p1, K, F, 0.4); V3.set(_en.p2, _en.p1[0] - n[0] * 0.09 * w + u[0] * 0.1, _en.p1[1] - n[1] * 0.09 * w + u[1] * 0.1, _en.p1[2] - n[2] * 0.09 * w + u[2] * 0.1);
     it = R.seg('cone', MAT.steel, _en.p1, _en.p2, 0.03 * w, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.2; }
   },
-  // his pocket watch hanging from his glove at G on a gold chain, swinging like a pendulum (angle from 'ph',
+  // Samuel's pocket watch hanging at G (off his ruff) on a gold chain, swinging like a pendulum (angle from 'ph',
   // amplitude amp); a cream face with numerals, a gold case and bow, and hands that run BACKWARDS
   pocketWatch(R, G, sy, ph, amp, t, ws) {
     const W0 = ws || 1, s = Math.sin(ph) * amp, fx = -Math.sin(sy), fz = -Math.cos(sy), rx = Math.cos(sy), rz = -Math.sin(sy);
@@ -568,7 +690,19 @@ const Enemies = {
     if (this.disabled) return;
     const R = RenderQueue, t = Game.time;
     for (const c of this.cherubs) if (!c.dead && c.state !== 'GONE' && c.state !== 'HIDDEN' && vis[c.sector]) this.drawDoll(R, c, t);
-    for (const S of this.seraphs) if (S.active && vis[S.sector] && S.state !== 'TAKEN_GONE') this.drawHound(R, S, t);
+    for (const S of this.seraphs) if (S.active && vis[S.sector] && S.state !== 'TAKEN_GONE') { this.drawHound(R, S, t); if (S.fuse) this.drawFuse(R, S, t); }
+  },
+  // the LINE POWER fuse he carries crossways in his jaws: a glass barrel with brass caps and an amber glow
+  drawFuse(R, S, t) {
+    const hy = S.yaw + (S.head || 0), fx = -Math.sin(hy), fz = -Math.cos(hy), rx = Math.cos(hy), rz = -Math.sin(hy);
+    const M = V3.set(_en.g, S.eye[0] + fx * 0.08, S.eye[1] - 0.24, S.eye[2] + fz * 0.08);
+    V3.set(_en.a, M[0] - rx * 0.17, M[1], M[2] - rz * 0.17); V3.set(_en.b, M[0] + rx * 0.17, M[1], M[2] + rz * 0.17);
+    let it = R.seg('cylLow', MAT.screen, _en.a, _en.b, 0.045, false);
+    if (it) { it.tint[0] = 1.0; it.tint[1] = 0.6; it.tint[2] = 0.2; const g = 1.2 + Math.sin(t * 6) * 0.3; it.emis[0] = 1.6 * g; it.emis[1] = 0.8 * g; it.emis[2] = 0.15 * g; }
+    for (const sg of [-1, 1]) {
+      V3.set(_en.a, M[0] + rx * sg * 0.15, M[1], M[2] + rz * sg * 0.15); V3.set(_en.b, M[0] + rx * sg * 0.22, M[1], M[2] + rz * sg * 0.22);
+      it = R.seg('cylLow', MAT.copper, _en.a, _en.b, 0.055, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.2; it.tint[2] = 0.45; }
+    }
   },
   // a draw item laid out on an explicit basis: U, N, V (unit, world) scaled su, sn, sv, centred at C
   basis(R, mesh, mat, C, U, N, V, su, sn, sv) {

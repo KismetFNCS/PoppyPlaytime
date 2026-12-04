@@ -15,7 +15,7 @@ const TAPES = [
   {
     title: 'ORIENTATION 06-A', label: 'EMPLOYEE TRAINING ARCHIVE', presenter: 'portrait', people: ['host', 'host', 'item:pack', 'hand:ROSE', 'monster:seraph'], pitch: 330, voice: 'TAPE_HOST',
     lines: [
-      'Welcome to Sector Six: Salvage. Down here, nothing is ever thrown away.',
+      'Welcome to Sector Six. Down here, nothing is ever thrown away.',
       'Broken toys, broken machines, broken ideas... we stitch them back together, good as new!',
       'This is your LIFELINE pack: two reaching hands on live cables. Teal on the left, rose on the right.',
       'Latch a hand onto a power node, carry the current around the relays, and close the circuit.',
@@ -23,9 +23,9 @@ const TAPES = [
     ]
   },
   {
-    title: 'SALVAGE LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
+    title: 'VARGA LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
     lines: [
-      'Salvage log, entry nineteen. Doctor Ilse Varga recording.',
+      'Personal log, entry nineteen. Doctor Ilse Varga recording.',
       'Experiment 6-06 refuses to stay disassembled. We cut its threads; by morning it has sewn itself back together.',
       'It hunts by sound. It reads the tremor of footsteps through the grating. Walk. Do not run unless it has seen you.',
       'If you are hearing this, the freight lift past the Spool Foundry is the only way out. Seal the foundry behind you.'
@@ -43,7 +43,7 @@ const TAPES = [
 ];
 
 TAPES.push({
-  title: 'SALVAGE LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
+  title: 'VARGA LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
   lines: [
     'Log twenty-three. The doll keeps turning up in places nobody carried her.',
     'Posie was our display model. Now she sits by the doors before they open, as if she knows.',
@@ -721,6 +721,8 @@ const VHS = {
     this.tape = TAPES[id]; this.tapeId = id; this.line = 0; this.chars = 0; this.charAcc = 0; this.time = 0; this.glitch = 0.6;
     this.done = onDone; this.holdAfterLine = 0; this.voiceLine = -1; this.voiced = false; this.quiet = 0;
     sfx('tapeInsert');
+    // the tape has the floor: whoever was talking stops, and nobody else speaks until it ends
+    if (typeof Dialogue !== 'undefined') Dialogue.tapeStart();
   },
   // who is talking on a line: the tape's narrator, or a per-line override
   speakerFor(line) { const tp = this.tape; return (tp.voices && tp.voices[line]) || tp.voice || 'STAFF'; },
@@ -732,14 +734,15 @@ const VHS = {
     let vol = 1;
     const tv = typeof Game !== 'undefined' && Game.tv;
     if (tv && tv.tp && tv.tp.pos && typeof Player !== 'undefined') { const b = Player.body.pos; vol = clamp(1.2 - Math.hypot(b[0] - tv.tp.pos[0], b[2] - tv.tp.pos[2]) / 14, 0.25, 1); }
-    // (watched full-screen, nothing else is talking: the tape has the floor)
-    const busy = !!tv && typeof Dialogue !== 'undefined' && !!Dialogue.current;
+    // (the tape has the floor - Dialogue holds everyone else's lines while it plays - so this only guards a
+    // voice that is still finishing a word)
+    const busy = !!tv && typeof Dialogue !== 'undefined' && !!Dialogue.current && !Dialogue.current.cutAt;
     if (!busy && Voices.enabled()) { Voices.speak(who, text, { owner: 'vhs', vol }); this.voiced = Voices.owner === 'vhs' && Voices.startedAt > 0; }
     sfx('voiceBed', null, { who, dur: 1.2 + text.length * 0.065, tape: true, loud: LOUD_LINE.test(text) });
   },
   stopVoice() { if (typeof Voices !== 'undefined') Voices.stopOwn('vhs'); this.voiced = false; },
   // pull the tape without its ending (a checkpoint load, a new game): silence it too
-  halt() { this.stopVoice(); this.tape = null; this.done = null; },
+  halt() { this.stopVoice(); this.tape = null; this.done = null; if (typeof Dialogue !== 'undefined') Dialogue.tapeEnd(); },
   advance() {
     if (!this.tape) return;
     const text = this.tape.lines[this.line];
@@ -755,6 +758,8 @@ const VHS = {
     const cb = this.done;
     this.tape = null; this.done = null;
     if (cb) cb();
+    // (lines held while it played come after anything that breaks into the screen as it ends)
+    if (typeof Dialogue !== 'undefined') Dialogue.tapeEnd();
   },
   update(dt) {
     if (!this.tape) return;
@@ -1382,12 +1387,13 @@ const UI = {
     const AH = Act3.heart, heartOn = AH && (AH.mode === 'FIGHT' || AH.mode === 'SWARM' || AH.mode === 'TAKEDOWN');
     let bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
     let bossLeft = bossKey, bossWant = Boss.active ? Boss.maxHp : 6, bossName = 'THE EPXIRTYPE';
-    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.bar(); if (bf >= 0) { bossKey = 1000 + bf; bossLeft = bf; bossWant = 10; bossName = 'CHERUBIN CLARA'; } }
+    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.barInfo(); if (bf) { bossKey = 1000 + bf.key * 100 + bf.n; bossLeft = bf.n; bossWant = bf.max; bossName = bf.name; } }
     if (H.boss !== bossKey) {
       H.boss = bossKey;
       document.getElementById('hudBoss').style.display = bossKey >= 0 ? 'block' : 'none';
       const bt = document.querySelector('#hudBoss b'); if (bt && bt.textContent !== bossName) bt.textContent = bossName;
-      // one segment per point of health: 9 in the Loom, 6 in the vault, 10 for Clara in the Belfry
+      // one segment per point of health: 9 in the Loom, 6 in the vault; in the Belfry one per pillar still standing,
+      // then one per shock Clara has left, then a single one for Samuel
       const segBox = document.getElementById('hudBossSegs'), want = bossWant;
       while (segBox.children.length < want) segBox.appendChild(document.createElement('i'));
       while (segBox.children.length > want) segBox.removeChild(segBox.lastChild);

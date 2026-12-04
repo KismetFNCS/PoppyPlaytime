@@ -196,7 +196,7 @@ function showReport(text) {
 async function runAll() {
   const T = window.__TEST__, F = window.__TEST_FIDELITY__;
   const results = [];
-  // the cherubs and the seraph are tested in their own section; keep them out of the walkthrough
+  // Clara (the cherub) and Samuel (the seraph) are tested in their own section; keep them out of the walkthrough
   Enemies.disabled = true; Gear.gasDisabled = true;
   Game.dialogueLock = false;   // the walkthrough moves through Harlan's lines (the lock has its own test)
   const voicesWas = Settings.values.voices; Settings.values.voices = false;
@@ -338,7 +338,7 @@ async function runAll() {
     tap('Enter'); tap('Space'); T.step(DT, 2);
     check('cutscene: the broadcast cannot be skipped', DWo.broadcastLocked(), '');
     Dialogue.reset(); T.step(DT, 2);
-    Dialogue.reset(); Dialogue.say('THIMBLE', 'First line of a long chat between friends.'); Dialogue.say('PIP', 'Second line.'); Dialogue.say('MARIGOLD', 'Third line.'); T.step(DT, 3);
+    Dialogue.reset(); Dialogue.say('THIMBLE', 'First line of a long chat between friends.'); Dialogue.say('USHER', 'Second line.'); Dialogue.say('MARIGOLD', 'Third line.'); T.step(DT, 3);
     tap('Enter'); tap('Enter'); T.step(DT, 1);
     check('dialogue: lines play out in full (no skipping)', Dialogue.current && Dialogue.current.speaker === 'THIMBLE' && Dialogue.queue.length === 2, Dialogue.current ? Dialogue.current.speaker : 'none');
     Dialogue.reset();
@@ -1005,10 +1005,10 @@ async function runAll() {
       T.step(DT, 60);
       const tdist = Math.hypot(Cast.plush.pos[0] - Player.body.pos[0], Cast.plush.pos[2] - Player.body.pos[2]);
       check('thimble: follows you along your trail', tdist < 4.5 && Math.hypot(Cast.plush.pos[0] - tp0[0], Cast.plush.pos[2] - tp0[2]) > 6, 'gap ' + tdist.toFixed(2));
-      Dialogue.reset(); Companion.cool = 0; Companion.lineCool.dark = 0; Player.flashOn = false; T.step(DT, 100);
-      check('thimble: speaks up and lights the way when your flashlight is off', Lights.thimbleGlow.current > 0 && Dialogue.busy() && Dialogue.current.speaker === 'THIMBLE', Lights.thimbleGlow.current.toFixed(2));
+      Dialogue.reset(); Companion.cool = 0; Player.flashOn = false; T.step(DT, 100);
+      check('thimble: lights the way when your flashlight is off (quietly - no remark)', Lights.thimbleGlow.current > 0 && !(Dialogue.current && Dialogue.current.speaker === 'THIMBLE'), Lights.thimbleGlow.current.toFixed(2));
       Player.flashOn = true; Dialogue.reset();
-      Companion.cool = 0; Companion.stageTime = 50; Companion.lineCool.hint = 0; T.step(DT, 2);
+      Companion.cool = 0; Companion.stageTime = 130; Companion.lineCool.hint = 0; T.step(DT, 2);
       check('thimble: hints at the puzzle when you are stuck', Dialogue.busy() && Dialogue.current.speaker === 'THIMBLE' && /lever|gate/.test(Dialogue.current.text), Dialogue.current ? Dialogue.current.text : '');
       Dialogue.reset(); Companion.cool = 0; Companion.lineCool.threat = 0;
       Game.invulnerable = true; T.spawnMonsterNear(9); Monster.targetSpeed = 0; T.step(DT, 3);

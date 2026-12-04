@@ -53,7 +53,7 @@ const Watchers = {
       if (b.state >= 2 && best < 13) reach = 1;
       // tracking you for long enough: it speaks through the screens, and its attention sharpens the hunt
       if (b.state === 2 && b.watch > 4 && this.lineCool <= 0 && !Dialogue.busy()) {
-        this.lineCool = 40; Dialogue.say('SPOOLWRIGHT', WATCH_LINES[this.saidN++ % WATCH_LINES.length], DLG_BARK); sfx('usherGlitch');
+        this.lineCool = 120; Dialogue.say('SPOOLWRIGHT', WATCH_LINES[this.saidN++ % WATCH_LINES.length], DLG_BARK); sfx('usherGlitch');
         Game.threat = Math.min(1, Game.threat + 0.15);
       }
     }

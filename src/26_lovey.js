@@ -4,8 +4,8 @@
 //   button eye, one stitched X, floppy ears, a sewn heart patch, a split seam spilling stuffing, bandages, and
 //   her left arm torn off at the shoulder. She never speaks (her voice box is gone); she nods, pats and points.
 //   Gentle with friends: Posie rides on her shoulder, she pats you when you stand by her, and she follows a
-//   few steps behind. Fierce with anything that comes for you: she charges and swats cherubs to pieces,
-//   knocks the seraph out of the air and slams the Epxirtype back (a long stun, then a cooldown).
+//   few steps behind. Fierce with anything that comes for you: she charges and swats Clara (the cherub) aside,
+//   knocks Samuel (the seraph) out of the air and slams the Epxirtype back (a long stun, then a cooldown).
 //   Colour: rose #d77a90 - the rose felt material, dulled with grime.
 // =====================================================================================
 const LOVEY_TINT = [1.15, 1.0, 1.12];   // a touch of light on her own magenta fur material (MAT.furMagenta)
@@ -13,12 +13,8 @@ const LOVEY_TINT = [1.15, 1.0, 1.12];   // a touch of light on her own magenta f
 const LOVEY_MEET = [
   ['MARIGOLD', 'She is alive... she is ALIVE! Lovey! Lovey, it is us. It is only us. You are safe now.'],
   ['THIMBLE', 'Is she... is she having a TEA PARTY? Down here? With her arm hanging off?'],
-  ['MARIGOLD', 'It is what she did in the playroom. When the little ones were frightened, Lovey poured the tea. She is trying to feel safe.'],
-  ['MARIGOLD', 'She set a place for Hugsley. Oh, Lovey... his cup is still full.'],
-  ['THIMBLE', 'Easy, big girl... easy. Look at you - shaking like a loose bolt. Party\'s over. Come on.'],
-  ['MARIGOLD', 'Her arm... it is still spilling stuffing. It has only been a few hours since he did that to her. Let me up, Lovey. Like before.'],
-  ['THIMBLE', 'There she goes. She\'s with us now, Bud - and anything that wants us goes through her first.'],
-  ['MARIGOLD', 'We all saw what Oliver did to you, Lovey. And to Hugsley. We will find him. I promise.']
+  ['MARIGOLD', 'It is what she did in the playroom. When the little ones were frightened, Lovey poured the tea. She set a place for Hugsley... his cup is still full.'],
+  ['MARIGOLD', 'We all saw what Oliver did to you, Lovey. We will find him. Let me up, Lovey. Like before.']
 ];
 // where she is hiding when you reach the fabrication line: the last place you would look for a 3.4 m monster.
 // In the far west corner, between the belts and the piston-hall wall, she has laid out a children's tea party -
@@ -104,13 +100,13 @@ const Lovey = {
     if (this.gapeCool <= 0) { this.gapeCool = 12 + gameRng() * 16; this.gapeT = 1.2 + gameRng() * 1.4; sfx(gameRng() < 0.5 ? 'loveySnarl' : 'loveyGrowl', this.pos); }
     const b = Player.body.pos, P = this.pos;
     const dp = Math.hypot(b[0] - P[0], b[2] - P[2]);
-    // look for something to fight: the Epxirtype near you first, then cherubs and the seraph
+    // look for something to fight: the Epxirtype near you first, then Clara and Samuel
     if (this.mode === 'FOLLOW' && this.cool <= 0) {
       const M = Monster;
       if (M.active && M.visible && !M.inVent && Math.hypot(M.pos[0] - b[0], M.pos[2] - b[2]) < (Streaming.current === 17 ? 15 : 11)) { this.mode = 'CHARGE'; this.target = { kind: 'monster', pos: M.pos }; }
       else {
         for (const c of Enemies.cherubs) {
-          if (c.dead || c.state === 'GONE' || c.state === 'VENT' || c.state === 'DEFEATED' || (c.sector === 19 && !c.fighting) || !Streaming.visible[c.sector]) continue;
+          if (c.dead || c.friendly || c.state === 'CASE' || c.state === 'GONE' || c.state === 'VENT' || c.state === 'DEFEATED' || (c.sector === 19 && !c.fighting) || !Streaming.visible[c.sector]) continue;
           if (Math.hypot(c.pos[0] - P[0], c.pos[2] - P[2]) < 10) { this.mode = 'CHARGE'; this.target = { kind: 'cherub', c, pos: c.pos }; break; }
         }
         for (const S of Enemies.seraphs) {

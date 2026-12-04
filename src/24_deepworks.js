@@ -34,7 +34,6 @@ const OBJECTIVE_YARD_GATE = 'STATION YARD. Power the yard gate: latch the node i
 // Input stays locked until he has finished (he does not like being interrupted).
 const USHER_YARD_LINES = [
   'Ah. You came back. Of course you did. They always come back.',
-  'The old freight yard, Mr. Loveitz. You know the way down from here. You helped dig it.',
   'The freight lift is dead. Its gate fuse went missing the night everything went wrong. Funny. Nobody ever found it.',
   'Your little stitched friend came with you. The doll was not so lucky. Something with long fingers found her first. Listen. You can hear her from here.',
   'Find the fuse. Wake the lift. Come down to me. Something below this yard has been sewing itself back togeth\u2014 (static) ...it remembers you.'
@@ -489,8 +488,6 @@ const DeepWorks = {
     this.descent = 6.5;
     Dialogue.say('SPOOLWRIGHT', '(from somewhere up in the dark) Not... finished. Downstairs. Come and find me in the Vault.');
     Dialogue.say('MARIGOLD', 'He fell through the drain. ...Oliver always ran when he was hurt. The freight lift goes deeper. Into the Deep Works.');
-    Dialogue.say('THIMBLE', 'Oh no. Oh no no no. We\'re going after it, aren\'t w\u2014');
-    Dialogue.say('MARIGOLD', 'Yes.');
   },
   // NEW GAME: the story opens in the station yard under the main office, facing the Usher's computer
   startOpening() {
@@ -558,7 +555,6 @@ const DeepWorks = {
         // yard first if you like, then walk back into the lift cage to ride it down
         this.liftLive = true;
         Dialogue.say('MARIGOLD', 'The lift has power. It goes down from here - into the factory. Whenever you are ready.');
-        Dialogue.say('THIMBLE', 'Down. It\'s always down. Why is it never UP...');
         sfx('doorStart', V3.set(this.tmp, 0, 1.5, -142));
         GrabPack.showHint('THE FREIGHT LIFT HAS POWER - look around if you like, then step into the lift cage to go down');
         UI.setObjective('STATION YARD. The freight lift has power. Step into the lift cage (where you woke up) to ride down into the factory.');
@@ -582,7 +578,6 @@ const DeepWorks = {
         return true;
       case 'C_LADDER':
         sfx('collapse', this.tmp); Player.addTrauma(0.3);
-        Dialogue.say('THIMBLE', 'A ladder! Thank you - these legs were never stitched for jumping.');
         GrabPack.showHint('LADDER DOWN - walk into it and push forward to climb');
         return true;
       case 'H_EXIT':
@@ -630,7 +625,9 @@ const DeepWorks = {
   update(dt) {
     if (!this.built) return;
     this.hurtCool -= dt;
-    Player.traction = 1; Player.speedMul = 1; Player.climb = 0;
+    Player.traction = 1; Player.climb = 0;
+    // Clara's shriek in the Belfry: your legs go to jelly for a moment
+    Player.speedMul = typeof Belfry !== 'undefined' && Belfry.shriekT > 0 ? 0.45 : 1;
     if (this.descent > 0) {
       this.descent -= dt;
       if (this.descent < 1.6) Renderer.post.fade = Game.fadeIn = clamp(1 - this.descent / 1.6, 0, 1);
@@ -654,7 +651,6 @@ const DeepWorks = {
         sfx('doorSlam', b); sfx('cableStart', b); Player.addTrauma(0.3);
         Dialogue.clear();
         Dialogue.say('MARIGOLD', 'Hold on to the rail. It drops fast at the bottom.');
-        Dialogue.say('THIMBLE', '(hugging your leg) I am not scared. I am just... holding on. Supportively...');
       }
     }
     if (Game.stage < 5) return;
@@ -666,7 +662,6 @@ const DeepWorks = {
       if (o.t <= 0) {
         this.overrides.splice(i, 1);
         Doors.setOpen(o.door, true); sfx('scanner', b);
-        Dialogue.say('MARIGOLD', 'There. It opened for me. ...Things never used to open for me...');
         if (o.nextStage) { Game.stage = o.nextStage; UI.setObjective(OBJECTIVES[o.nextStage]); Game.saveCheckpoint(o.nextStage); }
       }
     }
@@ -815,7 +810,7 @@ const DeepWorks = {
         H.announced = true;
         sfx('klaxon', b.pos);
         GrabPack.showHint(DW_COLORS[col].name + ' CONTAINERS SHIFTING');
-        if (H.count < 4 && !Dialogue.busy()) Dialogue.say(H.count % 2 ? 'THIMBLE' : 'MARIGOLD', H.count % 2 ? 'Intercom says ' + DW_COLORS[col].name.toLowerCase() + ' is next - get out of the ' + DW_COLORS[col].name.toLowerCase() + ' gaps!' : 'Listen to the intercom. When it calls ' + DW_COLORS[col].name.toLowerCase() + ', every ' + DW_COLORS[col].name.toLowerCase() + ' container moves.');
+        if (H.count < 1 && !Dialogue.busy()) Dialogue.say(H.count % 2 ? 'THIMBLE' : 'MARIGOLD', H.count % 2 ? 'Intercom says ' + DW_COLORS[col].name.toLowerCase() + ' is next - get out of the ' + DW_COLORS[col].name.toLowerCase() + ' gaps!' : 'Listen to the intercom. When it calls ' + DW_COLORS[col].name.toLowerCase() + ', every ' + DW_COLORS[col].name.toLowerCase() + ' container moves.');
       }
       if (H.t >= HUB_CYCLE) {
         H.t = 0; H.announced = false; H.count++;

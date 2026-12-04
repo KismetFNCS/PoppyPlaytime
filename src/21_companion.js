@@ -1,61 +1,52 @@
 // =====================================================================================
 // COMPANION: Mister Thimble talks to you (the silent player) while he follows you.
 //   - breadcrumb trail he walks along
-//   - ambient chatter, reactions to how you move (sprinting ahead, standing still and looking
-//     around, killing the flashlight, bumping into things), stuck-puzzle hints, threat warnings
-//     (he hides in the vents while the Spoolwright prowls), the Spoolwright's PA taunts
+//   - he only speaks when it matters: a danger warning (then he hides in the vents while the Spoolwright
+//     prowls), a hint once you have been stuck on a puzzle for a long while, and the Spoolwright's one PA taunt
+//     per floor. No reactions to how you move, no replies, no chatter.
 //   - AMBUSH: the scripted scene at the start of the foundry chase
-//   - banter between Thimble and Marigold in the Loom once the Spoolwright is down
+//   - Posie's few words about her brother in the Loom once the Spoolwright is down
 // =====================================================================================
 const TRAIL_N = 96;
 
-// (his idle chatter and each area's arrival talk live in BANTER (36_banter.js) - one voice for the quiet
-// stretches, so nobody talks over anybody. What is here is what he says because something just HAPPENED.)
+// (each area's one arrival line lives in BANTER (36_banter.js). What is here is what he says because something
+// dangerous is happening, or because you have been stuck a long time. Nobody answers him.)
 const COMPANION_LINES = {
-  sprint: ['Bud— BUD! Legs! Mostly stuffing! Wait up!', 'Not so fast! I can\'t run with a needle this big—'],
-  dark: ['Lights off? Okay. Okay... stay right behind me. I\'ve got my little lantern.'],
-  idle: ['Anything? ...No? Then let\'s not stand still. Things find you down here when you stand still.'],
-  bump: ['Ow— that was you, right? Not the wall moving?', 'Careful. The floors in here bite back.'],
-  seraph: ['He\'s coming down— RUN! Find a locker!'],
-  cherubs: ['Shh... hear that ticking? That\'s Samuel\'s scythe legs, on the pipes. He sees you AND he hears you. Low and quiet, Bud.'],
-  threat: ['Shh— hear that? Scraping. It\'s following your cables...', 'Locker. NOW. I\'ll take the vents—'],
-  safe: ['...Is it gone? It\'s gone. My seams nearly came undone.'],
+  seraph: ['Samuel\'s coming down— RUN! Find a locker!'],
+  hound: ['Shh... hear that ticking? Samuel\'s scythe legs. He sees you AND he hears you. Low and quiet, Bud.'],
+  threat: ['Locker. NOW. I\'ll take the vents—'],
   hintLever: ['That lever past the steam, up on the right wall. Clamp it, hold on, and drag it down. Hard.'],
   hintGate: ['The gate\'s dead without current. Latch the power node, loop the amber relays, then hit the receptacle.'],
   taunts: [
     'Run along the seams, little thread. My needles drop on the beat... and you are always half a beat late.',
-    'Testing... testing. Is the old microphone still warm? Good. Do take the cutting room, employee. The shears are ever so gentle. (a wet chuckle) No. No, they aren\'t.',
-    'I see you, little thread. I see the bear, too. Morsel, my boy... your head is sagging lower every time you cross my monitors.'
+    'Testing... testing. Is the old microphone still warm? Good. Do take the cutting room, employee. The shears are ever so gentle. (a wet chuckle) No. No, they aren\'t.'
   ],
   ambush: [
     ['SPOOLWRIGHT', 'Well, well. The broken bear and the silent little employee. Back on MY floor.'],
     ['THIMBLE', 'Leave us alone. We worked here before you were ever stitched toge—'],
     ['SPOOLWRIGHT', 'You CLOCKED IN. You wore the badge. You tightened the straps on every toy he ruined. On ME.'],
-    ['THIMBLE', 'That was Augustus! He\'s gone! Harlan\'s the one pulling your strings, and you KNOW it—'],
-    ['SPOOLWRIGHT', 'Then I will start with his employees... and work my way up.'],
     ['THIMBLE', '(whispering) When my staff hits the floor, run. Don\'t look back for me.']
   ],
   banter: [
-    ['MARIGOLD', '(staring into the pit) He was my brother. Oliver. Mother and Father took him in the winter I turned six.'],
-    ['MARIGOLD', 'He was frightened of the dark. He slept with my nightlight. Then Smithers took him down to the workshop... and sent THAT back up.'],
-    ['THIMBLE', 'Posie, I didn\'t know— I\'m sorry. I\'m so sorry.'],
-    ['MARIGOLD', 'Don\'t be sorry, Morsel. Be quick. The lift is that way.']
+    ['MARIGOLD', '(staring into the pit) He was my brother. Oliver. He was frightened of the dark... he slept with my nightlight.'],
+    ['MARIGOLD', 'Then Smithers took him down to the workshop... and sent THAT back up.'],
+    ['THIMBLE', 'Posie... I\'m so sorry...']
   ]
 };
 
 const Companion = {
   trail: new Float32Array(TRAIL_N * 3), head: 0, count: 0,
-  cool: 0, lineCool: { sprint: 0, dark: 0, idle: 0, bump: 0, threat: 0, hint: 0, seraph: 0, cherubs: 0 },
-  ambientIdx: 0, calm: 0, tauntIdx: 0, tauntTimer: 60, stageTime: 0, lastStage: -1,
-  idleTime: 0, lookAmt: 0, lastYaw: 0, darkTime: 0, hideTimer: 0, banterDone: false, loomGreeted: false,
+  cool: 0, lineCool: { threat: 0, hint: 0, seraph: 0, hound: 0 },
+  ambientIdx: 0, calm: 0, tauntIdx: 0, tauntTimer: 60, stageTime: 0, lastStage: -1, taunted: {},
+  hideTimer: 0, banterDone: false, loomGreeted: false,
   tmp: V3.create(),
 
   reset() {
     this.head = 0; this.count = 0;
     this.cool = 4; for (const k in this.lineCool) this.lineCool[k] = 0;
     this.calm = 0; this.tauntTimer = 60; this.stageTime = 0; this.lastStage = Game.stage;
-    this.idleTime = 0; this.lookAmt = 0; this.lastYaw = Player.yaw; this.darkTime = 0; this.hideTimer = 0;
-    this.banterDone = false; this.loomGreeted = false;
+    this.hideTimer = 0;
+    this.banterDone = false; this.loomGreeted = false; this.taunted = {};
     this.record(true);
     Ambush.reset();
   },
@@ -116,7 +107,7 @@ const Companion = {
     if (P.mode === 'LOOM') { this.updateLoom(); return; }
     if (P.mode === 'HIDE') { this.updateHide(dt); return; }
     if (P.mode !== 'FOLLOW' || Ambush.active || !Game.isGameplay()) return;
-    const b = Player.body.pos, d = Math.hypot(b[0] - P.pos[0], b[2] - P.pos[2]);
+    const b = Player.body.pos;
     // the Spoolwright is close: warn, then hide in the vents
     const M = Monster;
     // (not while he stands holding Posie in A BETTER PLACE - Morsel stays out to watch that with you)
@@ -127,48 +118,38 @@ const Companion = {
       Particles.burst(P.pos, 8, 'debris');
       return;
     }
-    // the seraph opening its wings, or cherubs creeping close
-    const S = Enemies.seraphs.find(q => q.active && q.state === 'DROP') || Enemies.seraph;
-    if (S.active && S.state === 'DROP' && this.lineCool.seraph <= 0) {
+    // the seraph - Scythe-Hound Samuel, the one and only - dropping on you, or prowling close by (his ticking)
+    const S = (Enemies.seraphs && Enemies.seraphs.find(q => q.active && q.state === 'DROP')) || Enemies.seraph;
+    if (S && S.active && S.state === 'DROP' && this.lineCool.seraph <= 0) {
       this.lineCool.seraph = 25; this.sayLines('THIMBLE', COMPANION_LINES.seraph, DLG_CUT);
       P.mode = 'HIDE'; P.hidden = true; this.hideTimer = 0;
       return;
     }
-    if (this.lineCool.cherubs <= 0 && Enemies.cherubs.some(c => !c.dead && c.state === 'SIT' && Streaming.visible[c.sector] && Math.hypot(c.pos[0] - b[0], c.pos[2] - b[2]) < 10)) {
-      if (this.sayLines('THIMBLE', COMPANION_LINES.cherubs)) this.lineCool.cherubs = 60;
+    const sam = (Enemies.seraphs && Enemies.seraphs.find(q => q.active && !q.broken)) || Enemies.seraph;
+    if (this.lineCool.hound <= 0 && sam && sam.active && !sam.broken && sam.pos && Streaming.current !== 19 && Math.hypot(sam.pos[0] - b[0], sam.pos[2] - b[2]) < 12) {
+      if (this.sayLines('THIMBLE', COMPANION_LINES.hound)) this.lineCool.hound = 90;
     }
     this.calm = threat || Enemies.danger() ? 0 : this.calm + dt;
     this.tauntTimer -= dt;
-    // reactions to how you move
-    const spd = Math.hypot(Player.body.vel[0], Player.body.vel[2]);
-    if (spd < 0.3) { this.idleTime += dt; this.lookAmt += Math.abs(wrapAngle(Player.yaw - this.lastYaw)); } else { this.idleTime = 0; this.lookAmt = 0; }
-    this.lastYaw = Player.yaw;
-    this.darkTime = Player.flashOn ? 0 : this.darkTime + dt;
     if (!this.ready()) return;
     const C = COMPANION_LINES, LC = this.lineCool;
-    if (this.darkTime > 1.2 && LC.dark <= 0) { LC.dark = 45; this.sayLines('THIMBLE', C.dark); return; }
-    if (Player.sprinting && d > 6 && LC.sprint <= 0) { LC.sprint = 60; this.sayLines('THIMBLE', [C.sprint[(gameRng() * C.sprint.length) | 0]]); return; }
-    if (Player.body.bumpSpeed > 3 && LC.bump <= 0) { LC.bump = 45; this.sayLines('THIMBLE', [C.bump[(gameRng() * C.bump.length) | 0]]); return; }
-    if (this.idleTime > 8 && this.lookAmt > 1.2 && LC.idle <= 0) { LC.idle = 90; this.sayLines('THIMBLE', C.idle, DLG_AMBIENT); return; }
-    // stuck on the gallery puzzle for a while: point at the next step
-    if (Game.stage === 2 && this.stageTime > 45 && LC.hint <= 0) {
+    // stuck on the gallery puzzle for a long while: point at the next step (once a minute and a half at most)
+    if (Game.stage === 2 && this.stageTime > 120 && LC.hint <= 0) {
       const lever = Level.levers.find(l => l.action === 'L1');
-      if (this.sayLines('THIMBLE', lever && !lever.pulled ? C.hintLever : C.hintGate, DLG_BARK)) LC.hint = 60;
+      if (this.sayLines('THIMBLE', lever && !lever.pulled ? C.hintLever : C.hintGate, DLG_BARK)) LC.hint = 90;
       return;
     }
-    // the Spoolwright taunts over the PA now and then
-    if (this.tauntTimer <= 0 && !threat && (Game.stage === 2 || Game.stage === 3)) {
+    // the Spoolwright taunts over the PA once per floor (nobody answers him)
+    if (this.tauntTimer <= 0 && !threat && (Game.stage === 2 || Game.stage === 3) && !this.taunted[Game.stage]) {
       const k = this.tauntIdx % C.taunts.length;
-      const lines = [['SPOOLWRIGHT', C.taunts[k]]];
-      if (k === 2) lines.push(['THIMBLE', '...My head is fine. ...Bud? Is my head fine?']);
-      if (Dialogue.chat(lines)) { this.tauntIdx++; this.tauntTimer = 90 + gameRng() * 40; this.cool = 12; } else this.tauntTimer = 8;
+      if (Dialogue.chat([['SPOOLWRIGHT', C.taunts[k]]])) { this.tauntIdx++; this.taunted[Game.stage] = true; this.cool = 12; } else this.tauntTimer = 8;
       return;
     }
   },
 
   updateHide(dt) {
     const P = Cast.plush, M = Monster;
-    const seraphOut = Enemies.seraphs.some(q => q.active && !q.broken && (q.state === 'CHASE' || q.state === 'DROP'));
+    const seraphOut = (Enemies.seraphs || [Enemies.seraph]).some(q => q && q.active && !q.broken && (q.state === 'CHASE' || q.state === 'DROP'));
     const gone = (!M.active || M.inVent || V3.dist(M.pos, Player.body.pos) > 22) && !seraphOut;
     this.hideTimer = gone ? this.hideTimer + dt : 0;
     if (this.hideTimer > 4 && !Player.hidden) {
@@ -176,7 +157,6 @@ const Companion = {
       V3.set(P.pos, back[0], 0, back[2]);
       P.mode = 'FOLLOW'; P.hidden = false;
       this.lineCool.threat = 20;
-      this.sayLines('THIMBLE', COMPANION_LINES.safe);
     }
   },
 

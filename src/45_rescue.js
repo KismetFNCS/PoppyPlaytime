@@ -127,7 +127,7 @@ const Rescue = {
     if (!this.scene) {
       // her voice across the yard
       this.callT -= dt;
-      if (this.callT <= 0 && !Dialogue.busy()) { this.callT = 22; Dialogue.say('MARIGOLD', RESCUE_CALLS[this.callN++ % RESCUE_CALLS.length]); Pip.react('sonar', 2.5); }
+      if (this.callT <= 0 && !Dialogue.busy()) { this.callT = 30; Dialogue.say('MARIGOLD', RESCUE_CALLS[this.callN++ % RESCUE_CALLS.length]); Pip.react('sonar', 2.5); }
       // close enough to see into the corner: the scene
       if (Streaming.current === 6 && Game.isGameplay() && Math.hypot(b[0] - D.x, b[2] - D.z) < 11.5 && b[0] > 1.5 && b[2] < -162) this.begin();
       return;
@@ -214,8 +214,8 @@ const Rescue = {
     }
     // his talk, and her hints
     this.tauntT -= dt; this.hintT -= dt;
-    if (this.tauntT <= 0 && !Dialogue.busy()) { this.tauntT = 10 + gameRng() * 5; Dialogue.say('SPOOLWRIGHT', RESCUE_TAUNTS[this.tauntN++ % RESCUE_TAUNTS.length]); }
-    if (this.hintT <= 0 && !Dialogue.busy()) { this.hintT = 16; Dialogue.say('MARIGOLD', RESCUE_HINTS[this.hintN++ % RESCUE_HINTS.length]); if (this.hintN > 1) GrabPack.showHint('THE JUNCTION BOX - north wall, behind him, under the cable that runs to his lamp'); }
+    if (this.tauntT <= 0 && this.tauntN < 3 && !Dialogue.busy()) { this.tauntT = 22 + gameRng() * 6; Dialogue.say('SPOOLWRIGHT', RESCUE_TAUNTS[this.tauntN++ % RESCUE_TAUNTS.length]); }
+    if (this.hintT <= 0 && this.hintN < RESCUE_HINTS.length && !Dialogue.busy()) { this.hintT = 24; Dialogue.say('MARIGOLD', RESCUE_HINTS[this.hintN++ % RESCUE_HINTS.length]); if (this.hintN > 1) GrabPack.showHint('THE JUNCTION BOX - north wall, behind him, under the cable that runs to his lamp'); }
   },
 
   // ---------------------------------------------------------------- the circuit
@@ -279,10 +279,8 @@ const Rescue = {
       sfx('ventBurst', this.tmp); Player.addTrauma(0.25);
       const Dl = Cast.doll; V3.set(this.tmp, 9.5, 1.35, -169.3); V3.set(this.tmp2, Dl.pos[0], Dl.pos[1] + 0.55, Dl.pos[2]); Cine.rush(this.tmp, this.tmp2, 0.9);
       Dialogue.say('MARIGOLD', '(scrambling up off the boards, shaking) You came. ...You actually came for me.');
-      Dialogue.say('MARIGOLD', 'He pulled me out of my hut up on the high platform and carried me down here like a prize. He kept calling it a better place.');
-      Dialogue.say('MARIGOLD', 'Look at it, Rich. It is a cage with a ribbon on it.');
-      Dialogue.say('THIMBLE', 'Posie! Sparks and all, bud - nice shot! You stick with us now, okay? Nobody goes anywhere alone this time.');
-      Dialogue.say('MARIGOLD', 'Together, then. The gate needs current - the node is in the signal box by the west wall.');
+      Dialogue.say('MARIGOLD', 'He kept calling it a better place. Look at it, Rich. It is a cage with a ribbon on it...');
+      Dialogue.say('MARIGOLD', 'The gate needs current - the node is in the signal box by the west wall.');
     }
     if (t >= 8.2) this.finish();
   },

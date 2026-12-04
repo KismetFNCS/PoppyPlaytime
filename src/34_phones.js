@@ -1,14 +1,14 @@
 // =====================================================================================
 // WALL PHONES: old rotary phones on the factory walls. Walk near one and it rings; press [E] to answer.
 // Each line has one call on it - an old answering-machine tape, a child, Harlan Smithers, Samuel, or the
-// Epxirtype doing somebody else's voice - and your friends react afterwards.
+// Epxirtype doing somebody else's voice. Like a tape, only the voice on the line speaks: nobody answers it.
 // =====================================================================================
 // sector, x, y, z, yaw (the way the phone faces, out of the wall), call
 const PHONES = [
   [6, -13.93, 1.5, -147.5, -Math.PI / 2, 'dale'],
   [6, 9.13, 1.5, -141.7, -Math.PI / 2, 'records'],
   [1, 11.93, 1.5, -20.5, Math.PI / 2, 'child'],
-  [2, -9.93, 1.5, -30.5, -Math.PI / 2, 'cherub'],
+  [2, -9.93, 1.5, -30.5, -Math.PI / 2, 'hound'],
   [3, 5.93, 1.5, -60.0, Math.PI / 2, 'mimic'],
   [7, 13.93, 1.5, -208.0, Math.PI / 2, 'safety'],
   [8, -13.93, 1.5, -240.0, -Math.PI / 2, 'lovey'],
@@ -18,51 +18,40 @@ const PHONE_CALLS = {
   dale: [
     ['STAFF', '(an old answering-machine tape) ...this is Dale, freight line. If anyone gets this: the trains run empty now. They still stop at every platform.'],
     ['STAFF', 'I rode the last one down. The doors opened on a floor that isn\'t on any map.'],
-    ['STAFF', 'Drawings on the walls. Kids\' drawings. Hundreds of them. All of the same tall— (the tape chews and stops)'],
-    ['THIMBLE', 'Dale. He shared his sandwiches with the toys. Even the scary ones...']
+    ['STAFF', 'Drawings on the walls. Kids\' drawings. Hundreds of them. All of the same tall— (the tape chews and stops)']
   ],
   records: [
     ['USHER', '(the line clicks) Records. Good. You can read. That already puts you ahead of most of my staff.'],
     ['USHER', 'Everything that happened down here is in those cabinets, Mr. Loveitz. In triplicate. Your initials are on the second copy.'],
-    ['USHER', 'Don\'t bother burning them. I have it all on tape. Enjoy the office. It was yours, once.'],
-    ['THIMBLE', 'Rich? He called you Rich. ...Bud, what does he mean, yours?']
+    ['USHER', 'Don\'t bother burning them. I have it all on tape. Enjoy the office. It was yours, once.']
   ],
   child: [
     ['CHILD', '(a child, right up against the mouthpiece) Hello? Is this the toy line? My friend is stuck in the walls.'],
     ['CHILD', 'He keeps knocking. Three knocks, then two. That means hurry.'],
-    ['CHILD', 'The nice man said we could go home after one more test. That was a really long ti— (a click; the dial tone)'],
-    ['THIMBLE', '(quietly) That tape is older than Starby. ...Older than me.']
+    ['CHILD', 'The nice man said we could go home after one more test. That was a really long ti— (a click; the dial tone)']
   ],
-  cherub: [
+  hound: [
     ['SERAPH', '(deep and raspy, very close) ...tick... tick... You picked up. Nobody picks up anymore.'],
     ['SERAPH', 'I can hear you breathing. Down the line, and through the wall. Both at once.'],
-    ['THIMBLE', 'Put it down. Bud, put it DOWN and walk the other way. Quietly—'],
     ['SERAPH', '(a raspy chuckle) Hang up if you like. I\'ll still be on the line.']
   ],
   mimic: [
     ['SPOOLWRIGHT', '(in Posie\'s voice) Rich? Rich, it\'s me. I\'m hurt. I\'m in the foundry. Please, please come quick—'],
-    ['SPOOLWRIGHT', '(the voice slips and deepens) ...She sounds like that when she\'s frightened. I listened very carefully.'],
-    ['THIMBLE', 'That wasn\'t her. That was HIM. He can copy anyone he\'s ever heard.'],
-    ['MARIGOLD', '(very quietly) He did my voice when we were little, to get me into trouble with Mother. It was funny, then.']
+    ['SPOOLWRIGHT', '(the voice slips and deepens) ...She sounds like that when she\'s frightened. I listened very carefully.']
   ],
   safety: [
     ['STAFF', '(a recorded safety message) Attention, Fabrication Line staff. The end stampers do not stop for limbs.'],
     ['STAFF', 'Do not reach into the belt for a toy. The toy is not worth it. If a toy reaches back, report it to your floor supervisor.'],
-    ['STAFF', '(a different voice, scratched over the tape) Your floor supervisor IS a toy now.'],
-    ['THIMBLE', 'Ha. Ha ha. ...Who taped over the safety message?']
+    ['STAFF', '(a different voice, scratched over the tape) Your floor supervisor IS a toy now.']
   ],
   lovey: [
     ['STAFF', '(a muffled recording from the infirmary) Subject: Lovey. Voice box removed for "compliance". She will follow anyone who is kind to her.'],
-    ['STAFF', 'Do not be kind to her.'],
-    ['MARIGOLD', 'They took her voice so she could never tell. She tells me anyway. With her hands.'],
-    ['THIMBLE', 'Well, we\'re kind to her. Every day. Take THAT, infirmary.']
+    ['STAFF', 'Do not be kind to her.']
   ],
   sorting: [
     ['USHER', 'Sorting. We sort everything here, Mr. Loveitz. Toys. Children. Staff.'],
     ['USHER', 'Supervisor Oliver sorted himself into Experiment 6-06. He volunteered. He said he wanted to see the children again.'],
-    ['USHER', 'And you signed his transfer. Don\'t you remember? You always had such neat handwriting.'],
-    ['MARIGOLD', '(quietly) Rich... what is he talking ab—'],
-    ['THIMBLE', 'He\'s LYING! That\'s all he does, he lies and he plays tapes!']
+    ['USHER', 'And you signed his transfer. Don\'t you remember? You always had such neat handwriting.']
   ]
 };
 const Phones = {
@@ -88,10 +77,9 @@ const Phones = {
       if (use) {
         p.answered = true; sfx('phonePickup', p.pos);
         if (p.call === 'records') Game.revealName('phone');
-        // a call is a scene: it cuts off whatever chatter was going; Posie only answers back if she is with you
+        // a call is a scene: it cuts off whatever chatter was going, and only the voice on the line speaks
         Dialogue.clear();
-        const here = typeof ClaraTalk === 'undefined' || ClaraTalk.posieHere();
-        for (const [sp, line] of PHONE_CALLS[p.call]) if (sp !== 'MARIGOLD' || here) Dialogue.say(sp, line);
+        for (const [sp, line] of PHONE_CALLS[p.call]) Dialogue.say(sp, line);
       }
     }
   },
