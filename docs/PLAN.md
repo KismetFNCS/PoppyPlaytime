@@ -56,6 +56,19 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
    - Sequence: logo sting → the pack turns and the parts fly apart and back together → the yellow mannequin puts
      the pack on and demonstrates the hand (aim, fire, latch, the hand's special use) → a closing slogan card.
    - Under the VHS tape overlay: tracking lines, a timecode, slight colour bleed.
+   - Colour rule: a hand's showcase uses that hand's own colour, e.g. LANTERN amber-yellow, STITCHER purple, SPRING
+     violet, PRESSURE steel. The pack's hand and accents in the tape, and the cassette's label, are in that colour.
+   - Chosen hand: **MAGNET**, silver-white with red and blue pole marks. It reads clearly against both the purple
+     grid and the yellow mannequin, and zipping across gaps on magnet plates makes a strong demo.
+
+### Tape labels (each cassette has its own coloured label and handwritten marker)
+| Tape | Label colour | Marker writing on the label |
+|---|---|---|
+| 1. Hand showcase | silver-white, red and blue stripe | "MAGNET HAND - TRAINING" |
+| 2. Containment | split label: Clara pink and Samuel tan | "EXP. 1104 SAMUEL / 1105 CLARA - CONTAINMENT - DO NOT AIR" |
+| 3. The Prototype's session | Prototype red | "EXP. 6-06 - SESSION 1 - PRIVATE" |
+- The same label and colour appear on the cassette in the world, on its pickup prompt, in the pause inventory list,
+  and on the title card when it plays.
 2. **Containment tape: analog horror.** Cherubin Clara (the doll cherub) and Scythe-Hound Samuel (the one seraph,
    the dog) are held in containment and talk to the doctors in the children's care wing. It's grainy, wrong and
    unsettling, and it hints at the night everything went wrong. Use our own original names, not the real game's
