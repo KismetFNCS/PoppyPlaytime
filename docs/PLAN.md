@@ -14,6 +14,8 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
   - `extract.cjs` collects every spoken line.
   - `render.py` voices each line with Kokoro-82M (Apache-2.0) and the per-character effects.
   - `asr_check.py` checks that every voice is still clear.
+- The soundtrack is in `tools/ost/`: `its_playwright.js` is the main theme and `render_ost.cjs` renders the OST.
+  The tracklist and scenes are in `docs/OST.md`.
 - Setup: the model downloads from huggingface.co. The personal "PoppyPlaytime" environment already allows it.
 
 ## 1. Voices (the user's top request)
@@ -149,7 +151,27 @@ and on the title card when it plays.
    - 2 or 3 hand puzzles.
    - Ends with the existing rescue of Posie. Listed in LEVEL SELECT.
 
-## 4. Then
+## 4. "It's Playwright" is the main OST and the game's signature tune
+Its melody (the piano hook and the sax line) is the tune everyone remembers. Use it in these places, always built
+from `tools/ost/its_playwright.js` so every version shares the same notes:
+1. **The main song you play:**
+   - The title screen and the chapter menus play the full theme, looping. They have no music today.
+   - An old gramophone in the game (the abandoned lobby) plays it when you use it: the needle drops, it plays
+     through the horn, and using it again stops the turntable.
+2. **The MAGNET HAND training tape:** its music is a cheerful version of the same tune.
+   - A bright, bouncy late-90s corporate arrangement in a major key, with no horror effects.
+   - During the two safety gags, the tune warps and slows like a stretched tape, then snaps back.
+   - The tape's ending jingle is the first bar of the hook.
+3. **The Prototype hums it:**
+   - Now and then, in his own deep voice, he hums a phrase of the hook with his mouth closed ("mm-mm-mm"). He does
+     this while stalking, in his nest in "A Better Place", and once on the SESSION 1 tape just before he snaps.
+   - It is a warning: when you hear the humming, he is close. The hum comes from where he stands and gets louder as
+     he gets nearer.
+   - Make the hum from his voice, tuned note by note to the melody, slow and a little off-key. It's his voice,
+     never a stolen one.
+   - Keep it rare, so it stays creepy.
+
+## 5. Then
 Fix cutscenes and bugs: run the built-in test harness and walk through every stage. Then improve puzzle quality and
 general polish.
 
