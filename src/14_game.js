@@ -281,7 +281,7 @@ const Game = {
     this.hidTip = false;
     Steam.setAll(true);
     Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
-    DeepWorks.reset(); Act3.reset();
+    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
     for (const L of Level.lightEntities) { L.pulse = 0; L.enabled = true; }
@@ -380,7 +380,7 @@ const Game = {
     for (const L of Level.lightEntities) L.pulse = 0;
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
-    Boss.reset();
+    Boss.reset(); ProtoSounds.reset();
     if (cp.monsterMode === 1) Monster.activateStalker(2);
     if (cp.monsterMode === 2) Boss.arm(1.6);
     UI.setObjective(OBJECTIVES[Math.min(cp.stage, OBJECTIVES.length - 1)]);
@@ -595,6 +595,7 @@ const Game = {
     Boss.update(dt);
     DeepWorks.update(dt);
     Act3.update(dt);
+    ProtoSounds.update(dt);
     if (!this.isGameplay()) return;   // the monster or a hazard handed control to an override state
     Streaming.update(Player.body.pos);
     Lights.update(dt, this.time, Streaming.visible);
