@@ -1,4 +1,4 @@
-// "It's Playwright" - main title theme of Merriweather Works, Chapter 6: "A Better Place".
+// "It's Playwright" - main title theme of Posie Playwright, Chapter 6: "A Better Place".
 // 83 bpm, 4/4, C# minor. A detuned upright piano arpeggio (the hook), a distant alto sax counter-melody,
 // low analog synth plucks, a faint choir pad, all played back off a worn 78 through a gramophone horn:
 // tape saturation, wow and flutter, vinyl crackle, dropouts. Instrumental, built entirely in WebAudio.

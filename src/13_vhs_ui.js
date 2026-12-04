@@ -37,7 +37,7 @@ const TAPES = [
       'The Epxirtype is still. For the first time in years, the Loom has stopped turning.',
       'Whatever we built down there only ever wanted one thing... to be finished.',
       'Somewhere below, the spools are still turning.',
-      'Thank you for choosing Merriweather. END OF TAPE.'
+      'Thank you for choosing Posie Playwright. END OF TAPE.'
     ]
   }
 ];
@@ -158,7 +158,7 @@ for (const tp of TAPES) {
   if (!tp.hijackBy && /1105/.test(tp.title)) tp.hijackBy = 'CHERUB_COLD';
 }
 // whose name is written on the strip of masking tape across the top of each tape in the world
-const TAPE_LABEL_NAMES = { company: 'MERRIWEATHER', rich: 'RICH L.', varga: 'DR. VARGA', founders: 'AUGUSTUS M.', harlan: 'HARLAN S.', rnd: 'R&D FILES' };
+const TAPE_LABEL_NAMES = { company: 'POSIE PLAYWRIGHT', rich: 'RICH L.', varga: 'DR. VARGA', founders: 'AUGUSTUS M.', harlan: 'HARLAN S.', rnd: 'R&D FILES' };
 const TapeFaces = {
   set: null,
   load() { if (!this.set) { let a = []; try { a = JSON.parse(localStorage.getItem('mw6.tapeFaces') || '[]'); } catch (e) { a = []; } this.set = new Set(a); } return this.set; },
@@ -827,7 +827,7 @@ const VHS = {
     c.fillStyle = VHS_COLORS.bar; c.fillRect(0, 0, W, 44);
     this.drawLogo(c, 28, 22, 14, t);
     c.fillStyle = VHS_COLORS.text; c.font = 'bold 16px monospace'; c.textBaseline = 'middle';
-    c.fillText('MERRIWEATHER TOY WORKS', 52, 16);
+    c.fillText('POSIE PLAYWRIGHT', 52, 16);
     c.font = '11px monospace'; c.fillStyle = VHS_COLORS.cog; c.fillText(tp.label + '  //  ' + tp.title, 52, 32);
     // presenter
     const talking = this.chars < tp.lines[this.line].length;

@@ -745,7 +745,7 @@ const Belfry = {
       const a = -i / 12 * Math.PI * 2;   // backwards: I sits where XI should be
       c.save(); c.translate(256 + Math.sin(a) * 180, 256 - Math.cos(a) * 180); c.rotate(a); c.fillText(NUM[i], 0, 0); c.restore();
     }
-    c.font = 'bold 22px Georgia, serif'; c.fillStyle = 'rgb(120,36,30)'; c.fillText('MERRIWEATHER', 256, 120);
+    c.font = 'bold 22px Georgia, serif'; c.fillStyle = 'rgb(120,36,30)'; c.fillText('POSIE PLAYWRIGHT', 256, 120);
     c.font = 'italic 18px Georgia, serif'; c.fillStyle = ink; c.fillText('every minute is mine', 256, 390);
     return cv;
   }

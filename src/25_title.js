@@ -1,5 +1,5 @@
 // =====================================================================================
-// TITLE SCENE: the Merriweather Toy Works seen from the road at dusk - a real 3D set (sector 11),
+// TITLE SCENE: the Posie Playwright seen from the road at dusk - a real 3D set (sector 11),
 // shown behind the factory title page before the chapter select.
 //   Long warehouse blocks with sawtooth roofs, striped chimneys, a domed entrance hall with a round
 //   window and arched doors, rows of porthole windows, a cracked road with a dashed line, and a glowing
@@ -20,7 +20,7 @@ const TitleScene = {
 
   build(L) {
     const S = TITLE_SECTOR;
-    L.sector(S, 'MERRIWEATHER TOY WORKS', -70, 20, 70, 140, 40);
+    L.sector(S, 'POSIE PLAYWRIGHT', -70, 20, 70, 140, 40);
     const B = L.builders[S], g = (x0, y0, z0, x1, y1, z1, m) => L.geom(S, x0, y0, z0, x1, y1, z1, m);
     // ground and the road leading to the gates
     g(-70, -0.5, 20, 70, 0, 140, MAT.concrete);
@@ -105,7 +105,7 @@ const TitleScene = {
     L.light(S, 34, 24, 92, '#ffd27a', 34, 48, 0, 'none', 0);
     // the dusk light on the facade
     L.light(S, 0, 16, 74, '#f2b84a', 28, 48, 0, 'none', 0);
-    L.light(S, 0, 8, 66, '#f2b84a', 10, 14, 0, 'none', 0);   // floodlight up onto the M emblem
+    L.light(S, 0, 8, 66, '#f2b84a', 10, 14, 0, 'none', 0);   // floodlight up onto the P emblem
     L.light(S, -26, 10, 66, '#e2a03e', 14, 34, 0, 'none', 0); L.light(S, 26, 10, 66, '#e2a03e', 14, 34, 0, 'none', 0);
     L.light(S, -46, 10, 64, '#d6784a', 12, 30, 0, 'none', 0);
     L.light(S, 46, 10, 64, '#962e46', 12, 30, 0, 'none', 0);
@@ -197,13 +197,13 @@ const TitleScene = {
       if (Math.abs(x) < 12.5) continue;
       const st = R.trs('box', MAT.burnt, x, 7.0 - (i % 3), 56.18, 0, 0, 0, 0.5 + (i % 2) * 0.4, 2.4 + (i % 4), 0.02, false); if (st) { st.tint[0] = 0.55; st.tint[1] = 0.48; st.tint[2] = 0.42; }
     }
-    // the M emblem on the dome: a smaller cream badge with a gold rim and a bold red M
+    // the P emblem on the dome: a smaller cream badge with a gold rim and a bold red P
     const ex = 0, ey = 13.4, ez = 61.9, sc = 0.58;
     let b = R.trs('cyl', MAT.porcelain, ex, ey, ez, 0, Math.PI / 2, 0, 3.7 * sc, 0.25, 3.7 * sc);
     if (b) { b.tint[0] = 1.25; b.tint[1] = 1.18; b.tint[2] = 1.0; }
     b = R.trs('torus', MAT.copper, ex, ey, ez + 0.1, 0, Math.PI / 2, 0, 3.75 * sc, 1.2 * sc, 3.75 * sc);
     if (b) { b.tint[0] = 1.6; b.tint[1] = 1.3; b.tint[2] = 0.5; }
-    const M = [[-2.05, -2.0, -2.05, 2.1], [2.05, -2.0, 2.05, 2.1], [-2.05, 2.1, 0, -0.6], [2.05, 2.1, 0, -0.6]];
+    const M = [[-1.7, -2.0, -1.7, 2.1], [-1.7, 2.1, 0.8, 2.1], [0.8, 2.1, 1.85, 1.35], [1.85, 1.35, 1.85, 0.55], [1.85, 0.55, 0.8, -0.15], [0.8, -0.15, -1.7, -0.15]];
     for (const [x0, y0, x1, y1] of M) {
       V3.set(this.tmp, ex + x0 * sc, ey + y0 * sc, ez + 0.35); V3.set(this.tmp2, ex + x1 * sc, ey + y1 * sc, ez + 0.35);
       const it = R.seg('cyl', MAT.paint, this.tmp, this.tmp2, 0.5 * sc);

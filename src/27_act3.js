@@ -532,7 +532,7 @@ const Act3 = {
       Game.scene.atmos = TITLE_ATMOS; Game.scene.fogDensity = TITLE_ATMOS.fogDensity;
       sfx('shatter', b);
       Dialogue.say('THIMBLE', 'Snow... real snow, Bud. We made it. We actually made it.');
-      Dialogue.say('THIMBLE', 'There it goes. All of it. Goodbye, Merriweather.');
+      Dialogue.say('THIMBLE', 'There it goes. All of it. Goodbye, old factory.');
     }
     V3.set(this.tmp, 0, 1.7, 112 - Math.min(10, t * 0.6));
     Game.applyCamera(this.tmp, 0, 0.16, 0);

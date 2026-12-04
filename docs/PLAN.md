@@ -14,6 +14,8 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
   - `extract.cjs` collects every spoken line.
   - `render.py` voices each line with Kokoro-82M (Apache-2.0) and the per-character effects.
   - `asr_check.py` checks that every voice is still clear.
+- The game is now called **Posie Playwright**: the title, menus, signs, posters, badges and the dome logo (now a "P").
+  The founding family keeps its surname (Augustus and Nora Merriweather), because they are people, not the company.
 - The soundtrack is in `tools/ost/`: `its_playwright.js` is the main theme and `render_ost.cjs` renders the OST.
   The tracklist and scenes are in `docs/OST.md`.
 - Setup: the model downloads from huggingface.co. The personal "PoppyPlaytime" environment already allows it.
@@ -51,7 +53,7 @@ the MAGNET hand.
    - **Look:**
      - A flat purple backdrop with a lighter square grid; the safety segment switches to dark red with film grain.
      - Chunky, smooth-shaded, slightly low-poly models in bright toy colours.
-     - The Merriweather Works badge in the top-left corner; "MAGNET HAND" as a faint watermark at the bottom.
+     - The Posie Playwright badge in the top-left corner; "MAGNET HAND" as a faint watermark at the bottom.
      - Narration as white rounded subtitles at the bottom; warnings as big captions at the top.
      - The VHS overlay on top: tracking lines, a timecode, colour bleed.
    - **The hand on the turntable:** the MAGNET hand alone, slowly rotating.
@@ -81,12 +83,12 @@ the MAGNET hand.
      6. SAFETY GAG 2 (dark red backdrop): "KEEP LOOSE METAL CLEAR!". A wrench and a lunchbox fly onto the hand, and a
         second mannequin who got too close lies sprawled with a cartoon red splat under it. Flat primitives, no gore
         detail.
-   - **Ending:** a slogan card ("THE MAGNET HAND: PULL YOUR WEIGHT AT MERRIWEATHER WORKS!"), a jingle, then static.
+   - **Ending:** a slogan card ("THE MAGNET HAND: PULL YOUR WEIGHT AT POSIE PLAYWRIGHT!"), a jingle, then static.
    - Our own branding and wording only: never the real game's logo, product name or caption text.
 2. **"EXP. 1104 / 1105 - CONTAINMENT": analog horror.** Cherubin Clara (the doll cherub) and Scythe-Hound Samuel
    (the one seraph, the dog) are held in containment and talk to the doctors in the children's care wing. It's
    grainy, wrong and unsettling, and it hints at the night everything went wrong. Use our own original names
-   (placeholders: the care wing is "the Merriweather Home", the disaster is "the Last Parade").
+   (placeholders: the care wing is "the Posie Playwright Home", the disaster is "the Last Parade").
 3. **"EXP. 6-06 - SESSION 1": the Prototype's session.** Filmed by his maker, his "father". For the first time he
    talks about his feelings, then snaps: his voice turns, he gets angry and he breaks out of the room. The tape
    ends in static.
@@ -171,7 +173,41 @@ from `tools/ost/its_playwright.js` so every version shares the same notes:
      never a stolen one.
    - Keep it rare, so it stays creepy.
 
-## 5. Then
+## 5. Realistic music and sound effects
+Today every sound and every note is synthesized live from oscillators and noise, so it all sounds artificial. Replace
+it with realistic audio, rendered ahead of time and stored inside index.html as Ogg Opus.
+1. **Music:**
+   - Re-record every track in `docs/OST.md` with real-sounding instruments: upright piano, saxophone, strings,
+     choir, brass, music box, percussion.
+   - Keep each track's name, scene and melody. Do "It's Playwright" first.
+   - Keep the adaptive score: each scene crossfades between looping layers that change on the bar.
+2. **Sound effects:**
+   - Footsteps for each surface; the GrabPack firing, clamping and reeling in.
+   - Doors, vents, machinery, alarms, toys, creatures and impacts.
+   - Several takes of each sound, so repeats never sound copied.
+   - Room echo that matches each space.
+3. **Sources:** openly licensed instrument samples and recordings (CC0 where possible), or an open audio model run
+   offline.
+   - Check that each license allows a free fan game before using it.
+   - Credit every source in the README.
+4. **Size:** about 7 MB for music and 2 MB for sound effects, on top of the voices. Check the load time on a phone.
+5. Send a sample reel for approval before replacing everything.
+
+## 6. The Prototype's fight sounds
+During every fight with the Prototype he uses the factory's own sounds against you:
+1. **He plays the alarms:** klaxons, the PA chime, the shift whistle, the fire bell and the conveyor start-up horn.
+   - Each sound comes out of his body, from where he stands, warped and out of tune.
+   - When he gets angry, they turn slow and pitched down.
+2. **Every attack has its own sound just before it**, so you can hear it coming:
+   - a klaxon before he charges;
+   - the PA chime before he grabs;
+   - a machine starting up before he throws scrap.
+3. **Phase changes** set off the whole factory alarm, with red warning lights.
+4. **Mimicry:** he also plays the GrabPack's own sounds, toy jingles and Starby's beeps to trick you. A fake GrabPack
+   shot comes from where he is.
+5. These sounds mix with his "It's Playwright" hum from section 4.
+
+## 7. Then
 Fix cutscenes and bugs: run the built-in test harness and walk through every stage. Then improve puzzle quality and
 general polish.
 

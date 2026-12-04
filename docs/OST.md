@@ -1,4 +1,4 @@
-# Merriweather Works – Chapter 6: "A Better Place" (Original Soundtrack)
+# Posie Playwright – Chapter 6: "A Better Place" (Original Soundtrack)
 
 All 15 tracks are synthesized: no samples and no recordings. Track 1 is a new composition. Tracks 2–15 are recorded
 straight from the game's own music engine. Total length is 18:54.
@@ -13,7 +13,7 @@ ffmpeg and Playwright's Chromium. It writes:
 |---|---|---|---|
 | 1 | **It's Playwright** | 2:00 | Main title. The old gramophone in the abandoned lobby plays the factory its own theme. |
 | 2 | Freight at Dusk | 1:12 | Station Yard. Rich steps off the last freight car into the abandoned yard. |
-| 3 | Faded Threads | 1:20 | Intake Lift and Salvage Hall. The first walk into Merriweather Works. |
+| 3 | Faded Threads | 1:20 | Intake Lift and Salvage Hall. The first walk into Posie Playwright. |
 | 4 | Tick-Tock Gallery | 1:10 | Pressure Gallery. The watch-tick halls of glass and steam. |
 | 5 | The Looming Rhythm | 0:56 | Hand puzzles. Plays whenever a live tether is out and a circuit needs finishing. |
 | 6 | Spool and Anvil | 1:12 | Spool Foundry. The furnaces and the anvil presses. |

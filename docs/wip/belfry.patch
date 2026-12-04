@@ -3114,7 +3114,7 @@ index de60385..88f8935 100644
 @@ -746,7 +1422,7 @@ const Belfry = {
        c.save(); c.translate(256 + Math.sin(a) * 180, 256 - Math.cos(a) * 180); c.rotate(a); c.fillText(NUM[i], 0, 0); c.restore();
      }
-     c.font = 'bold 22px Georgia, serif'; c.fillStyle = 'rgb(120,36,30)'; c.fillText('MERRIWEATHER', 256, 120);
+     c.font = 'bold 22px Georgia, serif'; c.fillStyle = 'rgb(120,36,30)'; c.fillText('POSIE PLAYWRIGHT', 256, 120);
 -    c.font = 'italic 18px Georgia, serif'; c.fillStyle = ink; c.fillText('every minute is mine', 256, 390);
 +    c.font = 'italic 18px Georgia, serif'; c.fillStyle = ink; c.fillText('the angels keep the hours', 256, 390);
      return cv;

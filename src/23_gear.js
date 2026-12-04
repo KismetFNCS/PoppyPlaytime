@@ -130,8 +130,8 @@ const Gear = {
     // the FLARE gun's maker's mark: raised lettering, a darker shade of its own orange with a light edge
     { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 72; const c = cv.getContext('2d');
       c.clearRect(0, 0, 512, 72); c.font = 'bold 50px Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('MERRIWEATHER CO.', 256, 37);
-      c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('MERRIWEATHER CO.', 256, 37);
+      c.lineWidth = 7; c.strokeStyle = 'rgba(96,34,14,0.95)'; c.strokeText('POSIE PLAYWRIGHT', 256, 37);
+      c.fillStyle = 'rgba(255,222,184,0.98)'; c.fillText('POSIE PLAYWRIGHT', 256, 37);
       this.flareMark = this.canvasQuad(cv, 'flare-mark', 0, true); }
     // the FLARE's ammo counter screen: a seven-segment digit over a round eight-slice gauge, redrawn as they change
     this.flareCanvas = document.createElement('canvas'); this.flareCanvas.width = 148; this.flareCanvas.height = 200;
