@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
-<title>Merriweather Works - Chapter 6: Resurrection</title>
+<title>Merriweather Works - Chapter 6: A Better Place</title>
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; background: var(--void); color: var(--hudText); }
   body { font-family: ui-monospace, 'Cascadia Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; }
@@ -76,9 +76,9 @@
   /* ---------- HUD ---------- */
   #hudFps { position: absolute; right: 1vw; top: 1vh; font: bold clamp(11px, 1.6vh, 16px) ui-monospace, Consolas, monospace; letter-spacing: 0.08em; color: rgb(236,236,236); text-shadow: 0 1px 2px #000; display: none; }
   #hudFps.on { display: block; }
-  /* clean gameplay screen: no objective, cassette icon or hand chips (the objective is on the pause screen); the
-     reticle stays */
-  #hud .objective, #hud .hand, #hudVhs.on, #hud .mute { display: none !important; }
+  /* clean gameplay screen: no objective or hand chips (the objective is on the pause screen); the reticle and the
+     VHS save cassette stay */
+  #hud .objective, #hud .hand, #hud .mute { display: none !important; }
   @media (pointer: fine) { #hud .pausebtn { display: none; } }
   /* the reticle: a thin white ring with a dot in the middle. On something a hand can work it fills green and a
      little white hand shows inside it; it hides while a cutscene holds the camera */
@@ -105,8 +105,9 @@
   #maskOverlay .fog { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 35% at 50% 85%, rgba(220,225,230,0.55), rgba(220,225,230,0) 70%); opacity: 0; }
   #gasOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 29; opacity: 0; background: radial-gradient(ellipse at center, rgba(190,20,16,0.28), rgba(100,4,4,0.8)); }
   /* VHS cassette icon shown while the game saves or loads */
-  #hudVhs { position: absolute; left: 2.4vw; top: 9vh; display: none; align-items: center; gap: 10px; color: var(--accent); font: bold clamp(11px, 1.5vh, 15px) ui-monospace, Consolas, monospace; letter-spacing: 0.15em; opacity: 0.9; }
+  #hudVhs { position: absolute; right: 2.6vw; bottom: 5vh; display: none; align-items: center; gap: 10px; color: var(--accent); font: bold clamp(11px, 1.5vh, 15px) ui-monospace, Consolas, monospace; letter-spacing: 0.15em; opacity: 0.9; }
   #hudVhs.on { display: flex; }
+  html.dev-mobile #hudVhs { right: auto; bottom: auto; left: 2.4vw; top: 9vh; }
   #hudVhs .reel { transform-box: fill-box; transform-origin: center; animation: vhsSpin 0.8s linear infinite; }
   @keyframes vhsSpin { to { transform: rotate(360deg); } }
   #hud .cable { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); width: min(40vw, 380px); display: none; font-size: clamp(14px, 1.7vh, 18px); text-align: center; color: var(--live); }
@@ -388,14 +389,14 @@
     </div>
     <div class="card" id="spTitle">
       <div class="t">MERRIWEATHER WORKS</div>
-      <div class="ch">CHAPTER 6 : RESURRECTION</div>
+      <div class="ch">CHAPTER 6 : A BETTER PLACE</div>
     </div>
     <div id="spSkip">[ANY KEY] SKIP</div>
     <div id="spLoad"><i class="reel"></i><span id="loadMsg">LOADING 0%</span><div class="barwrap"><i id="loadBar"></i></div></div>
   </div>
   <div id="menu" class="screen">
     <div class="chapter" id="menuChapter">CHAPTER 6</div>
-    <div class="title" id="menuTitle">&lsquo;RESURRECTION&rsquo;</div>
+    <div class="title" id="menuTitle">&lsquo;A BETTER PLACE&rsquo;</div>
     <div class="rule" id="menuRule"></div>
     <div class="desc" id="menuDesc">Far below the flooded reclamation floors, the machines that stitched Merriweather's toys are stirring again. Restore the power, follow the tapes, and outrun the thing that learned to sew itself back together.</div>
     <div class="buttons" id="menuButtons">
@@ -440,7 +441,7 @@
       <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><path d="M50 14l10 30h30l-24 18 9 30-25-18-25 18 9-30-24-18h30z" fill="none" stroke="rgb(200,200,200)" stroke-width="5"/></svg><span class="cn">CHAPTER 3</span><span class="ct">&lsquo;LIGHTS OUT&rsquo;</span></button>
       <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><path d="M20 80L80 20M28 72l-8 8M70 24a8 8 0 1 1 6 6" stroke="rgb(200,200,200)" stroke-width="6" fill="none"/></svg><span class="cn">CHAPTER 4</span><span class="ct">&lsquo;THE STITCHING ROOM&rsquo;</span></button>
       <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="18" fill="none" stroke="rgb(200,200,200)" stroke-width="6"/><path d="M50 14v14M50 72v14M14 50h14M72 50h14M25 25l10 10M65 65l10 10M75 25L65 35M35 65L25 75" stroke="rgb(200,200,200)" stroke-width="6"/></svg><span class="cn">CHAPTER 5</span><span class="ct">&lsquo;SPARE PARTS&rsquo;</span></button>
-      <button class="mbtn card live" data-act="chapter6"><svg viewBox="0 0 100 100"><path d="M18 34q4-24 32-24t32 24q-14-8-16 2-8-14-16-14t-16 14q-2-10-16-2z" fill="rgb(30,140,140)"/><circle cx="18" cy="34" r="5" fill="rgb(226,160,62)"/><circle cx="82" cy="34" r="5" fill="rgb(226,160,62)"/><circle cx="50" cy="60" r="26" fill="rgb(236,230,220)"/><circle cx="40" cy="54" r="7" fill="rgb(12,10,12)"/><circle cx="60" cy="54" r="7" fill="rgb(12,10,12)"/><circle cx="40" cy="54" r="2" fill="rgb(255,200,60)"/><path d="M30 66q20 16 40 0z" fill="rgb(12,10,12)"/><path d="M34 67h32M38 67v6M44 67v8M50 67v8M56 67v8M62 67v6" stroke="rgb(236,230,220)" stroke-width="2"/></svg><span class="cn">CHAPTER 6</span><span class="ct">&lsquo;RESURRECTION&rsquo;</span></button>
+      <button class="mbtn card live" data-act="chapter6"><svg viewBox="0 0 100 100"><path d="M18 34q4-24 32-24t32 24q-14-8-16 2-8-14-16-14t-16 14q-2-10-16-2z" fill="rgb(30,140,140)"/><circle cx="18" cy="34" r="5" fill="rgb(226,160,62)"/><circle cx="82" cy="34" r="5" fill="rgb(226,160,62)"/><circle cx="50" cy="60" r="26" fill="rgb(236,230,220)"/><circle cx="40" cy="54" r="7" fill="rgb(12,10,12)"/><circle cx="60" cy="54" r="7" fill="rgb(12,10,12)"/><circle cx="40" cy="54" r="2" fill="rgb(255,200,60)"/><path d="M30 66q20 16 40 0z" fill="rgb(12,10,12)"/><path d="M34 67h32M38 67v6M44 67v8M50 67v8M56 67v8M62 67v6" stroke="rgb(236,230,220)" stroke-width="2"/></svg><span class="cn">CHAPTER 6</span><span class="ct">&lsquo;A BETTER PLACE&rsquo;</span></button>
     </div>
     <button class="mbtn exit" data-act="exitChapters">EXIT</button>
   </div>
