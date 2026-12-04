@@ -41,56 +41,63 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
 
 ## 2. VHS tapes that look like real tapes
 ### Only THREE tapes in the chapter (cut every other tape: don't spam them)
-1. **Hand showcase.** A yellow 3D test mannequin (a faceless training figure) demonstrates one GrabPack hand step by
-   step. Which hand still needs confirming; default to the main new hand of this chapter. Narrated like an upbeat
-   training film.
-   - Look (from the user's reference, screenshot 280): a late-90s CGI product demo.
-     - A flat purple backdrop with a lighter purple square grid.
-     - Chunky, smooth-shaded, slightly low-poly models in bright toy colours.
-     - The pack shown as an exploded view: two cables in pale yellow with teal and red collar bands, a grey reel
-       housing with thin rings, a red hand and a blue hand. It turns slowly on a turntable.
-     - A company logo badge in the top-left corner, and the product name as a faint watermark at the bottom
-       centre.
-   - Use OUR OWN branding: the Merriweather Works badge and our own product name for the pack. Never the real
-     game's logo or wording.
-   - Sequence: logo sting → the pack turns and the parts fly apart and back together → the yellow mannequin puts
-     the pack on and demonstrates the hand (aim, fire, latch, the hand's special use) → a closing slogan card.
-   - Under the VHS tape overlay: tracking lines, a timecode, slight colour bleed.
-   - The mannequin (from the user's second reference, screenshot 281), on the same purple grid:
-     - Mustard-yellow, built from simple chunky primitives: a ball head on a short neck, a boxy two-part torso,
-       capsule and cylinder limb segments, mitten hands.
-     - It wears the pack: the reel housing on its back with red and blue collar rings, the yellow cables running
-       along its arms to the hands.
-     - Big white rounded captions at the top of the screen for each step, in our own wording, e.g. "AIM WITH CARE",
-       "LOCK ON TO A MAGNET PLATE".
-     - Third reference (screenshot 282): the mannequin fires the hand along a thin black cable into a hand scanner
-       beside a plain grey door frame. The scanner's screen shows the hand, then the doorway unlocks. The backdrop
-       changes per segment, here a dark red with film grain instead of the purple grid. Narration runs as white
-       rounded subtitles at the BOTTOM, e.g. "This hand opens high-clearance doors and equipment"; warnings stay at
-       the top.
-     - MAGNET segments: (a) fire into the scanner by a door frame and get the green accept (the same scanner look
-       as the in-game rework); (b) lock onto a magnet plate across a gap and zip over; (c) pull a steel crate.
-     - A comic safety beat: misuse it and the caption warns of injury, then a second mannequin lies sprawled on the
-       floor with a red splat under it. Keep it cartoonish: flat primitives, no gore detail.
-   - Colour rule: a hand's showcase uses that hand's own colour, e.g. LANTERN amber-yellow, STITCHER purple, SPRING
-     violet, PRESSURE steel. The pack's hand and accents in the tape, and the cassette's label, are in that colour.
-   - Chosen hand: **MAGNET**, silver-white with red and blue pole marks. It reads clearly against both the purple
-     grid and the yellow mannequin, and zipping across gaps on magnet plates makes a strong demo.
+The user's screenshots 280-282 are loose references only. Keep what fits, drop the rest, and make tape 1 all about
+the MAGNET hand.
 
-### Tape labels (each cassette has its own coloured label and handwritten marker)
+1. **"MAGNET HAND - TRAINING"**: an upbeat late-90s CGI training film, about 60-75 s, narrated by the training
+   tape host.
+   - **Look:**
+     - A flat purple backdrop with a lighter square grid; the safety segment switches to dark red with film grain.
+     - Chunky, smooth-shaded, slightly low-poly models in bright toy colours.
+     - The Merriweather Works badge in the top-left corner; "MAGNET HAND" as a faint watermark at the bottom.
+     - Narration as white rounded subtitles at the bottom; warnings as big captions at the top.
+     - The VHS overlay on top: tracking lines, a timecode, colour bleed.
+   - **The hand on the turntable:** the MAGNET hand alone, slowly rotating.
+     - A silver-white palm and fingers, red north pads on the fingertips and blue south pads on the palm.
+     - A copper electro-coil wound around the wrist, a polarity ring with red and blue halves, a small indicator lamp
+       and the cable socket.
+     - Exploded view: coil, iron core, grip pads, polarity ring and socket fly apart, with pop-up labels on leader
+       lines ("ELECTRO-COIL", "GRIP PADS", "POLARITY RING"), then click back together.
+     - It switches on: stylised red and blue field lines arc around it, and iron filings on a tray snap into the
+       field pattern.
+   - **The mannequin:**
+     - Mustard-yellow and built from chunky primitives: a ball head, a boxy two-part torso, capsule limb segments,
+       mitten hands.
+     - It wears the pack (the reel on its back with red and blue rings, cables along its arms), with the MAGNET
+       hand on its right arm.
+   - **Segments** (each with a bottom subtitle):
+     1. LOCK ON: aim at a steel magnet plate marked with the red and blue M (the in-game plate design). Fire, the
+        hand clamps on with a clunk, and the lamp turns green.
+     2. ZIP ACROSS: a gap between two platforms. Lock onto a plate on the far wall, the cable reels in and the
+        mannequin zips across and lands. "Hold to reel in. Let go to drop."
+     3. PULL: lock onto a steel crate and drag it into place to make a step up to a ledge.
+     4. Only if the in-game hand supports it, POLARITY: flip the ring, red attracts and blue repels, and a hanging
+        steel ball swings away. Otherwise skip this segment.
+     5. SAFETY (dark red backdrop): "KEEP LOOSE METAL CLEAR!". A wrench and a lunchbox fly onto the hand, and a
+        second mannequin who got too close lies sprawled with a cartoon red splat under it. Flat primitives, no gore
+        detail.
+   - **Ending:** a slogan card ("THE MAGNET HAND: PULL YOUR WEIGHT AT MERRIWEATHER WORKS!"), a jingle, then static.
+   - Our own branding and wording only: never the real game's logo, product name or caption text.
+2. **"EXP. 1104 / 1105 - CONTAINMENT": analog horror.** Cherubin Clara (the doll cherub) and Scythe-Hound Samuel
+   (the one seraph, the dog) are held in containment and talk to the doctors in the children's care wing. It's
+   grainy, wrong and unsettling, and it hints at the night everything went wrong. Use our own original names
+   (placeholders: the care wing is "the Merriweather Home", the disaster is "the Last Parade").
+3. **"EXP. 6-06 - SESSION 1": the Prototype's session.** Filmed by his maker, his "father". For the first time he
+   talks about his feelings, then snaps: his voice turns, he gets angry and he breaks out of the room. The tape
+   ends in static.
+
+### Tape labels: each cassette's label is in its own colour, with handwritten marker
+Colour rule for hand tapes: a hand's tape uses that hand's colour (e.g. LANTERN amber-yellow, STITCHER purple,
+SPRING violet, PRESSURE steel). This chapter's only hand tape is MAGNET.
+
 | Tape | Label colour | Marker writing on the label |
 |---|---|---|
 | 1. Hand showcase | silver-white, red and blue stripe | "MAGNET HAND - TRAINING" |
 | 2. Containment | split label: Clara pink and Samuel tan | "EXP. 1104 SAMUEL / 1105 CLARA - CONTAINMENT - DO NOT AIR" |
 | 3. The Prototype's session | Prototype red | "EXP. 6-06 - SESSION 1 - PRIVATE" |
-- The same label and colour appear on the cassette in the world, on its pickup prompt, in the pause inventory list,
-  and on the title card when it plays.
-2. **Containment tape: analog horror.** Cherubin Clara (the doll cherub) and Scythe-Hound Samuel (the one seraph,
-   the dog) are held in containment and talk to the doctors in the children's care wing. It's grainy, wrong and
-   unsettling, and it hints at the night everything went wrong. Use our own original names, not the real game's
-   (placeholders: the care wing is "the Merriweather Home", the disaster is "the Last Parade").
-3. **The Prototype's session.** Filmed by his maker, his "father". For the first time he talks about his feelings,
-   then snaps: his voice turns, he gets angry and he breaks out of the room. The tape ends in static.
+
+The same label and colour appear on the cassette in the world, on its pickup prompt, in the pause inventory list
+and on the title card when it plays.
 
 ### After tape 3: the massacre memory, then the final battle
 - What happened to the children is IMPLIED, not shown. No realistic child models, and no gore on children.
