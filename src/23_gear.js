@@ -53,7 +53,7 @@ const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
   // the three hands you have to find, each locked in a vault of its own (see HandVaults):
-  //   MAGNET   in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
+  //   MAGNET   in the hoist basket over the salvage hall - both brake levers down at once, one per hand
   //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
   //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
   { kind: 'hand', type: 7, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },

@@ -5,7 +5,7 @@
 //     drags you under (back to the landing, hurt). Carry the power cable from the node by the door across the lids,
 //     round two relays, to the receptacle on the far balcony: the prize cage lifts. Toy heads bob in the dye
 //     and turn to watch you.
-//   TEST LANES (off the Reclamation Hall, east wall): a GrabPack test range. Smash the three glass targets at the
+//   TEST LANES (off the Salvage Hall, east wall): a GrabPack test range. Smash the three glass targets at the
 //     end of the lanes with charged PRESSURE shots to open the prize cage; shove the crate under the stock shelf
 //     to climb up to what is hidden there. The crash-test dummies are never quite where you left them.
 //   SPOOL STORE (off the Spool Foundry, west wall): a tall store room. Climb the crate stacks to the high catwalk

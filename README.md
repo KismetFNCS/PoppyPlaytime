@@ -4,7 +4,7 @@ A fan-made, first-person survival-horror slice inspired by industrial toy-factor
 **single self-contained `index.html`** on a custom WebGL2 deferred renderer. Every mesh, texture, sound, tape
 and UI element is generated in code at runtime. The game uses no engines, libraries, image files or audio files.
 
-The setting and cast are original: Posie Playwright, Sector 06 "Reclamation", the **LIFELINE** (twin
+The setting and cast are original: Posie Playwright, Sector 06 "Salvage", the **LIFELINE** (twin
 launchable hands) and Experiment 1006, **"The Epxirtype"**. It is not affiliated with any studio.
 
 ## Play
@@ -62,7 +62,7 @@ percentage in the corner. Any key or click skips to the title card; the menu ope
 
 **The boss fight:** the freight lift drops into **The Loom**, a machine hall with pillars for cover and four live power nodes on the walls. Latch one hand onto a live node, then strike the Epxirtype with your other hand to shock it. Each shock stuns it and burns out that node for the rest of the phase. It takes six shocks over three phases: it hunts you, gets faster, and finally starts pouncing (it crouches first, so dodge sideways). Between phases it retreats into the ceiling ducts and drops back in from another vent.
 
-**Hiding:** lockers stand in the Reclamation Hall, the Pressure Gallery and the Spool Foundry. Press **E** in front of one to hide and peek out through the slats; press **E** again to leave. The Epxirtype can't see you inside, but it will sniff around, and if it watched you climb in, it walks over and rips the door open. Hide before it sees you, never after.
+**Hiding:** lockers stand in the Salvage Hall, the Pressure Gallery and the Spool Foundry. Press **E** in front of one to hide and peek out through the slats; press **E** again to leave. The Epxirtype can't see you inside, but it will sniff around, and if it watched you climb in, it walks over and rips the door open. Hide before it sees you, never after.
 
 **How the circuit puzzles work:** fire a hand into a glowing power node to latch it. The cable from your
 pack to that node goes live. Walk so the cable wraps around the amber relay pegs; they turn green as they link.
@@ -78,7 +78,7 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
   (your red right hand), **CONDUIT** (glossy green), **BELLOWS** (silver, with a pressure gauge), **SPRING**,
   **MAGNET** and **FLARE** (a finger-gun flare launcher: it fires burning pellets instead of grabbing).
   Four hands have to be found, each locked away by a puzzle of its own:
-  - **THUMPER** (gold-orange, with a little face screen) hangs in a wire basket on the Reclamation Hall's crane
+  - **THUMPER** (gold-orange, with a little face screen) hangs in a wire basket on the Salvage Hall's crane
     hoist. The brake is spring-loaded: two levers on the back of the fence, and they only stay down if you wrench
     **both at once** - clamp one with each hand and drag down. Pull one alone and it springs back.
   - **LANTERN** sits in a wax-sealed display case in the Pressure Gallery. The wax only melts while **all three
@@ -145,7 +145,7 @@ rubber-lined lenses with hairline cracks at the edges.
 You wake in the intake lift under a big flickering monitor: Harlan Smithers's eye watches you from it while it gives
 the opening briefing (the LIFELINE hands, the hand scanner, STARBY, and a warning about the bells).
 
-Route: Intake Lift → Reclamation Hall (circuit puzzle 1, a found tape) → Pressure Gallery (you meet Mister
+Route: Intake Lift → Salvage Hall (circuit puzzle 1, a found tape) → Pressure Gallery (you meet Mister
 Morsel, who comes along; something only rattles through the ducts overhead and taunts you over the PA; a
 steam lever and circuit puzzle 2) → Spool Foundry (the Epxirtype is finally revealed standing at the far end: it never moves while you watch it, but each time
 you look away it jerks closer into a new, twisted pose, its hat bells jingling softly; when it reaches you it

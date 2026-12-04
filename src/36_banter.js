@@ -16,12 +16,12 @@ const BANTER = {
     ]
   },
   1: {
-    enter: [['THIMBLE', 'Reclamation Hall. Broken things come here to get fixed. Or... reclaimed.'], ['THIMBLE', 'Don\'t look at the stains, Bud. I looked at the stains once.']],
+    enter: [['THIMBLE', 'Salvage Hall. Broken things come here to get fixed. Or... reclaimed.'], ['THIMBLE', 'Don\'t look at the stains, Bud. I looked at the stains once.']],
     idle: [
       [['THIMBLE', 'Loop a cable round those relay posts and they carry power. Varga taught the night crew that trick.']],
       [['THIMBLE', 'Starby, you\'re a glorified nightlight. ...KIDDING. I\'m kidding! Don\'t do the sad fa—'], ['THIMBLE', '...He\'s doing the sad face. Sorry, Starby. Best light in the whole factory.']],
       [['THIMBLE', 'Hear that hum? The hoist. Still running. Nobody ever turned it off.'], ['MARIGOLD', 'Nobody was left to turn it off.']],
-      [['USHER', '(over the PA) Reclamation reminds all staff: a broken toy is merely a toy that is waiting.']],
+      [['USHER', '(over the PA) Salvage Hall reminds all staff: a broken toy is merely a toy that is waiting.']],
       [['SERAPH', '(deep and raspy, from inside the walls) ...tick... tick... I can smell the glue on your hands...'], ['THIMBLE', '(whispering) Nope. Didn\'t hear that. Walking.']]
     ]
   },

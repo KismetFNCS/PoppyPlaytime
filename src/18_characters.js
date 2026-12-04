@@ -30,7 +30,7 @@ const USHER_NAME_LINES = [
   'You wrote that name on every form in this building. I kept them all.'
 ];
 const USHER_MONITOR_LINES = [
-  'Down you came. Welcome to Sector Six. Reclamation. Everything that broke in this factory was brought here to stay broken.',
+  'Down you came. Welcome to Sector Six. Salvage. Everything that broke in this factory was brought here to stay broken.',
   'There\'s a hand scanner beside the gate. You know what to do with it. You always did.',
   'And if you hear bells... keep walking. Whatever you do, don\'t go looking for them. I\'ll be watching. I\'m always watching.'
 ];
@@ -228,7 +228,7 @@ const Cast = {
     if (!D.met && near < 6.5 && D.sector === 1) {
       D.met = true;
       Dialogue.say('MARIGOLD', 'There you are. I was beginning to think Harlan had locked you in the intake again.');
-      Dialogue.say('MARIGOLD', 'Reclamation. We swore we would never come back to this floor, and here we are.');
+      Dialogue.say('MARIGOLD', 'Salvage. We swore we would never come back to this floor, and here we are.');
       Dialogue.say('MARIGOLD', 'Close the circuit for the door. Morsel and I will keep watch.');
     }
     if (D.sector === 4 && near < 3.5 && !D.farewell) {

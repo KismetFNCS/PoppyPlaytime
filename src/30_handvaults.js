@@ -1,6 +1,6 @@
 // =====================================================================================
 // HAND VAULTS: the three hands you came down here for are each locked away by a puzzle of its own.
-//   MAGNET    hangs in a wire basket on the reclamation hall's crane hoist. The hoist brake is spring-loaded:
+//   MAGNET    hangs in a wire basket on the salvage hall's crane hoist. The hoist brake is spring-loaded:
 //             two levers on the back of the fence, and they only stay down if you wrench BOTH at once - clamp
 //             one with each hand and haul. Pull just one and it springs back up.
 //   LANTERN   sealed in a wax-latched display case in the pressure gallery. The wax only melts while all three

@@ -14,7 +14,7 @@ index 0000000..560a0ac
 +// =====================================================================================
 +const BANTER = {
 +  0: { enter: [['THIMBLE', 'The Intake. Scanners still work - blue hand on the blue one, red on the red.']] },
-+  1: { enter: [['THIMBLE', 'Reclamation Hall. Broken things come here to get fixed. Or... reclaimed.']] },
++  1: { enter: [['THIMBLE', 'Salvage Hall. Broken things come here to get fixed. Or... reclaimed.']] },
 +  2: { enter: [['THIMBLE', 'The Pressure Gallery. If you hear ticking up in the rafters, Bud... that\'s Samuel\'s legs. Walk the other way.']] },
 +  3: { enter: [['THIMBLE', 'The Spool Foundry. Don\'t run unless he\'s already seen you. Running is how he finds you.']] },
 +  4: { enter: [['THIMBLE', 'The freight lift. Cables are holding. Probably...']] },
@@ -96,7 +96,7 @@ index 0000000..4e2c04b
 +];""", """  'There\\'s a hand scanner beside the gate. You know what to do with it. You always did. ...I\\'ll be watching.'
 +];""")
 +s = rep(s, """      Dialogue.say('MARIGOLD', 'There you are. I was beginning to think Harlan had locked you in the intake again.');
-+      Dialogue.say('MARIGOLD', 'Reclamation. We swore we would never come back to this floor, and here we are.');
++      Dialogue.say('MARIGOLD', 'Salvage. We swore we would never come back to this floor, and here we are.');
 +      Dialogue.say('MARIGOLD', 'Close the circuit for the door. Morsel and I will keep watch.');""", """      Dialogue.say('MARIGOLD', 'There you are. I was beginning to think Harlan had locked you in the intake again.');
 +      Dialogue.say('MARIGOLD', 'Close the circuit for the door. Morsel and I will keep watch.');""")
 +s = rep(s, """      if (M.stage === 5) Dialogue.say('THIMBLE', '(after the screen goes quiet) Don\\'t listen to him, Starby. You\\'re not a novelty. You\\'re a light. A good one.');
@@ -592,18 +592,18 @@ index 0000000..54f3f65
 +    s = s.replace(old, new, cnt)
 +    open(path, 'w').write(s)
 +
-+# ---- Reclamation must not show anywhere
-+rep('src/13_vhs_ui.js', "'Welcome to Sector Six: Reclamation. Down here, nothing is ever thrown away.'", "'Welcome to Sector Six. Down here, nothing is ever thrown away.'")
-+rep('src/13_vhs_ui.js', "title: 'RECLAMATION LOG 19'", "title: 'VARGA LOG 19'")
-+rep('src/13_vhs_ui.js', "'Reclamation log, entry nineteen. Doctor Ilse Varga recording.'", "'Personal log, entry nineteen. Doctor Ilse Varga recording.'")
-+rep('src/13_vhs_ui.js', "title: 'RECLAMATION LOG 23'", "title: 'VARGA LOG 23'")
-+rep('src/13_vhs_ui.js', "(found in the reclamation hall)", "(found in the salvage hall)")
-+rep('src/18_characters.js', "'Down you came. Welcome to Sector Six. Reclamation. Everything that broke in this factory was brought here to stay broken.'",
++# ---- Salvage must not show anywhere
++rep('src/13_vhs_ui.js', "'Welcome to Sector Six: Salvage. Down here, nothing is ever thrown away.'", "'Welcome to Sector Six. Down here, nothing is ever thrown away.'")
++rep('src/13_vhs_ui.js', "title: 'SALVAGE LOG 19'", "title: 'VARGA LOG 19'")
++rep('src/13_vhs_ui.js', "'Salvage log, entry nineteen. Doctor Ilse Varga recording.'", "'Personal log, entry nineteen. Doctor Ilse Varga recording.'")
++rep('src/13_vhs_ui.js', "title: 'SALVAGE LOG 23'", "title: 'VARGA LOG 23'")
++rep('src/13_vhs_ui.js', "(found in the salvage hall)", "(found in the salvage hall)")
++rep('src/18_characters.js', "'Down you came. Welcome to Sector Six. Salvage. Everything that broke in this factory was brought here to stay broken.'",
 +    "'Down you came. Welcome to Sector Six. Everything that broke in this factory was brought here to stay broken.'")
-+rep('src/36_banter.js', "  1: { enter: [['THIMBLE', 'Reclamation Hall. Broken things come here to get fixed. Or... reclaimed.']] },\n", "")
-+rep('src/23_gear.js', "in the hoist basket over the reclamation hall", "in the hoist basket over the salvage hall")
-+rep('src/30_handvaults.js', "on the reclamation hall's crane hoist", "on the salvage hall's crane hoist")
-+rep('src/43_annex.js', "(off the Reclamation Hall, east wall)", "(off the Salvage Hall, east wall)")
++rep('src/36_banter.js', "  1: { enter: [['THIMBLE', 'Salvage Hall. Broken things come here to get fixed. Or... reclaimed.']] },\n", "")
++rep('src/23_gear.js', "in the hoist basket over the salvage hall", "in the hoist basket over the salvage hall")
++rep('src/30_handvaults.js', "on the salvage hall's crane hoist", "on the salvage hall's crane hoist")
++rep('src/43_annex.js', "(off the Salvage Hall, east wall)", "(off the Salvage Hall, east wall)")
 +
 +# ---- one seraph (Scythe-Hound Samuel, the dog); the cherub is Cherubin Clara (the doll)
 +p = 'src/21_companion.js'
@@ -755,7 +755,7 @@ index 4e33c35..3354fca 100644
    {
      title: 'ORIENTATION 06-A', label: 'EMPLOYEE TRAINING ARCHIVE', presenter: 'portrait', people: ['host', 'host', 'item:pack', 'hand:ROSE', 'monster:seraph'], pitch: 330, voice: 'TAPE_HOST',
      lines: [
--      'Welcome to Sector Six: Reclamation. Down here, nothing is ever thrown away.',
+-      'Welcome to Sector Six: Salvage. Down here, nothing is ever thrown away.',
 +      'Welcome to Sector Six. Down here, nothing is ever thrown away.',
        'Broken toys, broken machines, broken ideas... we stitch them back together, good as new!',
        'This is your LIFELINE pack: two reaching hands on live cables. Teal on the left, rose on the right.',
@@ -764,10 +764,10 @@ index 4e33c35..3354fca 100644
      ]
    },
    {
--    title: 'RECLAMATION LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
+-    title: 'SALVAGE LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
 +    title: 'VARGA LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
      lines: [
--      'Reclamation log, entry nineteen. Doctor Ilse Varga recording.',
+-      'Salvage log, entry nineteen. Doctor Ilse Varga recording.',
 +      'Personal log, entry nineteen. Doctor Ilse Varga recording.',
        'Experiment 6-06 refuses to stay disassembled. We cut its threads; by morning it has sewn itself back together.',
        'It hunts by sound. It reads the tremor of footsteps through the grating. Walk. Do not run unless it has seen you.',
@@ -776,7 +776,7 @@ index 4e33c35..3354fca 100644
  ];
  
  TAPES.push({
--  title: 'RECLAMATION LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
+-  title: 'SALVAGE LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
 +  title: 'VARGA LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
    lines: [
      'Log twenty-three. The doll keeps turning up in places nobody carried her.',
@@ -785,7 +785,7 @@ index 4e33c35..3354fca 100644
    ]
  });
  
--// the GrabPack catalogue: Varga's R&D reel on the three hands you have to FIND (found in the reclamation hall).
+-// the GrabPack catalogue: Varga's R&D reel on the three hands you have to FIND (found in the salvage hall).
 +// the GrabPack catalogue: Varga's R&D reel on the three hands you have to FIND (found in the salvage hall).
  // Hand reels are bench footage of the hands alone - no faces - each one demonstrating how it works
  TAPES.push({
@@ -894,7 +894,7 @@ index e204981..f9f54f9 100644
    'You wrote that name on every form in this building. I kept them all.'
  ];
  const USHER_MONITOR_LINES = [
--  'Down you came. Welcome to Sector Six. Reclamation. Everything that broke in this factory was brought here to stay broken.',
+-  'Down you came. Welcome to Sector Six. Salvage. Everything that broke in this factory was brought here to stay broken.',
 -  'There\'s a hand scanner beside the gate. You know what to do with it. You always did.',
 -  'And if you hear bells... keep walking. Whatever you do, don\'t go looking for them. I\'ll be watching. I\'m always watching.'
 +  'Down you came. Welcome to Sector Six. Everything that broke in this factory was brought here to stay broken.',
@@ -906,7 +906,7 @@ index e204981..f9f54f9 100644
      if (!D.met && near < 6.5 && D.sector === 1) {
        D.met = true;
        Dialogue.say('MARIGOLD', 'There you are. I was beginning to think Harlan had locked you in the intake again.');
--      Dialogue.say('MARIGOLD', 'Reclamation. We swore we would never come back to this floor, and here we are.');
+-      Dialogue.say('MARIGOLD', 'Salvage. We swore we would never come back to this floor, and here we are.');
        Dialogue.say('MARIGOLD', 'Close the circuit for the door. Morsel and I will keep watch.');
      }
      if (D.sector === 4 && near < 3.5 && !D.farewell) {
@@ -1192,7 +1192,7 @@ index 95d1302..1a1f675 100644
  const CW_ROOF = 3.38;
  const PICKUP_SPOTS = [
    // the three hands you have to find, each locked in a vault of its own (see HandVaults):
--  //   MAGNET   in the hoist basket over the reclamation hall - both brake levers down at once, one per hand
+-  //   MAGNET   in the hoist basket over the salvage hall - both brake levers down at once, one per hand
 +  //   MAGNET   in the hoist basket over the salvage hall - both brake levers down at once, one per hand
    //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
    //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
@@ -1339,7 +1339,7 @@ index d7675a4..7717ca1 100644
 @@ -1,6 +1,6 @@
  // =====================================================================================
  // HAND VAULTS: the three hands you came down here for are each locked away by a puzzle of its own.
--//   MAGNET    hangs in a wire basket on the reclamation hall's crane hoist. The hoist brake is spring-loaded:
+-//   MAGNET    hangs in a wire basket on the salvage hall's crane hoist. The hoist brake is spring-loaded:
 +//   MAGNET    hangs in a wire basket on the salvage hall's crane hoist. The hoist brake is spring-loaded:
  //             two levers on the back of the fence, and they only stay down if you wrench BOTH at once - clamp
  //             one with each hand and haul. Pull just one and it springs back up.
@@ -1535,12 +1535,12 @@ index 7eef8e0..27fb6e7 100644
 -    ]
 -  },
 -  1: {
--    enter: [['THIMBLE', 'Reclamation Hall. Broken things come here to get fixed. Or... reclaimed.'], ['THIMBLE', 'Don\'t look at the stains, Bud. I looked at the stains once.']],
+-    enter: [['THIMBLE', 'Salvage Hall. Broken things come here to get fixed. Or... reclaimed.'], ['THIMBLE', 'Don\'t look at the stains, Bud. I looked at the stains once.']],
 -    idle: [
 -      [['THIMBLE', 'Loop a cable round those relay posts and they carry power. Varga taught the night crew that trick.']],
 -      [['THIMBLE', 'Starby, you\'re a glorified nightlight. ...KIDDING. I\'m kidding! Don\'t do the sad fa—'], ['THIMBLE', '...He\'s doing the sad face. Sorry, Starby. Best light in the whole factory.']],
 -      [['THIMBLE', 'Hear that hum? The hoist. Still running. Nobody ever turned it off.'], ['MARIGOLD', 'Nobody was left to turn it off.']],
--      [['USHER', '(over the PA) Reclamation reminds all staff: a broken toy is merely a toy that is waiting.']],
+-      [['USHER', '(over the PA) Salvage Hall reminds all staff: a broken toy is merely a toy that is waiting.']],
 -      [['SERAPH', '(deep and raspy, from inside the walls) ...tick... tick... I can smell the glue on your hands...'], ['THIMBLE', '(whispering) Nope. Didn\'t hear that. Walking.']]
 -    ]
 -  },
@@ -1836,7 +1836,7 @@ index 6a10e17..4df52c5 100644
  //     drags you under (back to the landing, hurt). Carry the power cable from the node by the door across the lids,
  //     round two relays, to the receptacle on the far balcony: the prize cage lifts. Toy heads bob in the dye
  //     and turn to watch you.
--//   TEST LANES (off the Reclamation Hall, east wall): a GrabPack test range. Smash the three glass targets at the
+-//   TEST LANES (off the Salvage Hall, east wall): a GrabPack test range. Smash the three glass targets at the
 +//   TEST LANES (off the Salvage Hall, east wall): a GrabPack test range. Smash the three glass targets at the
  //     end of the lanes with charged PRESSURE shots to open the prize cage; shove the crate under the stock shelf
  //     to climb up to what is hidden there. The crash-test dummies are never quite where you left them.

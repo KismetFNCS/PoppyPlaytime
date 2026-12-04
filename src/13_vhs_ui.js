@@ -15,7 +15,7 @@ const TAPES = [
   {
     title: 'ORIENTATION 06-A', label: 'EMPLOYEE TRAINING ARCHIVE', presenter: 'portrait', people: ['host', 'host', 'item:pack', 'hand:ROSE', 'monster:seraph'], pitch: 330, voice: 'TAPE_HOST',
     lines: [
-      'Welcome to Sector Six: Reclamation. Down here, nothing is ever thrown away.',
+      'Welcome to Sector Six: Salvage. Down here, nothing is ever thrown away.',
       'Broken toys, broken machines, broken ideas... we stitch them back together, good as new!',
       'This is your LIFELINE pack: two reaching hands on live cables. Teal on the left, rose on the right.',
       'Latch a hand onto a power node, carry the current around the relays, and close the circuit.',
@@ -23,9 +23,9 @@ const TAPES = [
     ]
   },
   {
-    title: 'RECLAMATION LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
+    title: 'SALVAGE LOG 19', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'monster', 'monster', 'varga'], pitch: 190, voice: 'VARGA',
     lines: [
-      'Reclamation log, entry nineteen. Doctor Ilse Varga recording.',
+      'Salvage log, entry nineteen. Doctor Ilse Varga recording.',
       'Experiment 6-06 refuses to stay disassembled. We cut its threads; by morning it has sewn itself back together.',
       'It hunts by sound. It reads the tremor of footsteps through the grating. Walk. Do not run unless it has seen you.',
       'If you are hearing this, the freight lift past the Spool Foundry is the only way out. Seal the foundry behind you.'
@@ -43,7 +43,7 @@ const TAPES = [
 ];
 
 TAPES.push({
-  title: 'RECLAMATION LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
+  title: 'SALVAGE LOG 23', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'varga', 'monster'], pitch: 185, voice: 'VARGA',
   lines: [
     'Log twenty-three. The doll keeps turning up in places nobody carried her.',
     'Posie was our display model. Now she sits by the doors before they open, as if she knows.',
@@ -81,7 +81,7 @@ TAPES.push({
   ]
 });
 
-// the GrabPack catalogue: Varga's R&D reel on the three hands you have to FIND (found in the reclamation hall).
+// the GrabPack catalogue: Varga's R&D reel on the three hands you have to FIND (found in the salvage hall).
 // Hand reels are bench footage of the hands alone - no faces - each one demonstrating how it works
 TAPES.push({
   title: 'GRABPACK CATALOGUE', label: 'R&D - PROTOTYPE HANDS', presenter: 'portrait', voice: 'VARGA',
