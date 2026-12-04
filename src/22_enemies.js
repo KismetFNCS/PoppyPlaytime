@@ -879,12 +879,12 @@ const Enemies = {
     M4.compose(lm, 0, 0.835, 0, c.headYaw || 0, c.headPitch || 0, c.headRoll || 0, HSc, HSc, HSc); M4.multiply(hm, bm, lm);
     const Lh = (out, x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(out, hm, _en.l); };
     it = Sculpt.ready('cherub_doll_face') ? R.push('cherub_doll_face', MAT.clothCream) : null;
-    if (it) { it.model.set(hm); it.tint[0] = 0.74 + hf * 2; it.tint[1] = 0.5; it.tint[2] = 0.32; }
+    if (it) { it.model.set(hm); it.tint[0] = 0.6 + hf * 2; it.tint[1] = 0.4; it.tint[2] = 0.25; }
     it = Sculpt.ready('cherub_doll_head') ? R.push('cherub_doll_head', MAT.porcelain) : null;
     if (it) { it.model.set(hm); it.tint[0] = 1.05 + hf * 2; it.tint[1] = 1.0; it.tint[2] = 0.95; }
     // her neck
     Lb(_en.a, 0, 0.6, 0); Lh(_en.b, 0, -0.1, 0.0);
-    it = R.seg('cylLow', MAT.clothCream, _en.a, _en.b, 0.035 * S, false); if (it) { it.tint[0] = 0.74; it.tint[1] = 0.5; it.tint[2] = 0.32; }
+    it = R.seg('cylLow', MAT.clothCream, _en.a, _en.b, 0.035 * S, false); if (it) { it.tint[0] = 0.6; it.tint[1] = 0.4; it.tint[2] = 0.25; }
     // the big red flower on the top-front of her bonnet: six petals round a yellow heart, and two leaves
     {
       const cx = -0.075, cy = 0.198, cz = -0.13, e2y = 0.62, e2z = 0.78, PS = S * HSc;
