@@ -41,7 +41,15 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
 
 ## 2. VHS tapes that look like real tapes
 - KEEP the existing VHS tape models (the user is happy with them). Everything else in this section still applies.
-- The tape sits next to its VCR. The VCR has a slot, LEDs and a clock display. You push the tape in (an insert animation and a clunk) and press play.
+- Tapes are NOT next to the VCR. You find each tape hidden in a certain place in the level: on a shelf, in a
+  locker, up a catwalk, behind a puzzle, in a vent. It goes into your inventory, and you carry it to a VCR and TV
+  set to play it.
+  - Place each tape deliberately, a little out of the way, so finding it is a reward. Give each a subtle hint (a
+    glint, a note, a Starby beep nearby).
+  - The pause inventory lists the tapes you've found and which ones you've watched; watched tapes can be replayed
+    from there.
+  - Spread the VCR stations out, about one per area. Any tape plays in any VCR.
+- The VCR has a slot, LEDs and a clock display. You push the tape in (an insert animation and a clunk) and press play.
 - Playback appears only on the in-world CRT TV:
   - Footage: rendered scenes and stills of the cast.
   - Overlays: scanlines, tracking noise, "PLAY ▶" and a timecode in the corner, colour bleed, a rolling bar.
