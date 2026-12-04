@@ -1,10 +1,10 @@
-# Posie Playwright — Chapter 6: "A Better Place"
+# It's Playwright — Chapter 6: "A Better Place"
 
 A fan-made, first-person survival-horror slice inspired by industrial toy-factory horror games, built as a
 **single self-contained `index.html`** on a custom WebGL2 deferred renderer. Every mesh, texture, sound, tape
 and UI element is generated in code at runtime. The game uses no engines, libraries, image files or audio files.
 
-The setting and cast are original: Posie Playwright, Sector 06 "Reclamation", the **LIFELINE** (twin
+The setting and cast are original: It's Playwright, Sector 06 "Reclamation", the **LIFELINE** (twin
 launchable hands) and Experiment 1006, **"The Epxirtype"**. It is not affiliated with any studio.
 
 ## Play

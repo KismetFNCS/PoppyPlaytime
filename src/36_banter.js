@@ -11,7 +11,7 @@ const BANTER = {
       ['THIMBLE', 'Scanners still work. Blue hand on the blue one, red on the red. Don\'t ask me what happens if you mix them up.']],
     idle: [
       [['THIMBLE', 'Smell that? Machine oil and birthday cake. The Playwright smell. It used to make me happy...']],
-      [['USHER', '(over the PA) Welcome back to Posie Playwright. Please keep your hands inside the GrabPack at all times.'], ['THIMBLE', '(muttering) Where else would they be?']],
+      [['USHER', '(over the PA) Welcome back to It’s Playwright. Please keep your hands inside the GrabPack at all times.'], ['THIMBLE', '(muttering) Where else would they be?']],
       [['THIMBLE', 'I used to ride that conveyor. Round and round. Best job I ever had.'], ['THIMBLE', '...Eleven years. Nobody ever told me to get off.']]
     ]
   },

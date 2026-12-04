@@ -70,7 +70,7 @@ for (const p of parts) { views.push({ buffer: 0, byteOffset: off, byteLength: p.
 views[3].byteLength = idx.length * 2; views[4].byteLength = tex.length;
 const bin = Buffer.concat(parts);
 const json = {
-  asset: { version: '2.0', generator: 'posie-playwright-sample' },
+  asset: { version: '2.0', generator: 'its-playwright-sample' },
   scene: 0, scenes: [{ nodes: [0] }], nodes: [{ mesh: 0, name: 'crate' }],
   meshes: [{ primitives: [{ attributes: { POSITION: 0, NORMAL: 1, TEXCOORD_0: 2 }, indices: 3, material: 0 }] }],
   materials: [{ name: 'crate', pbrMetallicRoughness: { baseColorFactor: [1, 1, 1, 1], baseColorTexture: { index: 0 }, metallicFactor: 0, roughnessFactor: 0.85 } }],

@@ -1,5 +1,5 @@
 // =====================================================================================
-// LEVEL: "Posie Playwright, Sector 06" (Chapter 6: A Better Place) - original layout.
+// LEVEL: "It’s Playwright, Sector 06" (Chapter 6: A Better Place) - original layout.
 //   S0 Intake Lift  ->  S1 Salvage Hall (circuit puzzle 1)  ->  S2 Pressure Gallery
 //   (stalker + circuit puzzle 2 + steam lever)  ->  S3 Spool Foundry (chase)  ->  S4 Freight Lift
 // Geometry is batched per sector (streaming unit); colliders feed the BVH; gameplay objects

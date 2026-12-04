@@ -5,12 +5,12 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path'), { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '../..'), OUT = path.resolve(process.argv[2] || path.join(ROOT, 'ost_out'));
 fs.mkdirSync(OUT, { recursive: true });
-const ALBUM = 'Posie Playwright - Chapter 6: A Better Place (Original Soundtrack)';
+const ALBUM = 'It’s Playwright - Chapter 6: A Better Place (Original Soundtrack)';
 // [file, title, scene, how to render, seconds]
 const TRACKS = [
   ['01', "It's Playwright", 'Main Title - the old gramophone in the abandoned lobby, playing the factory its own theme', 'playwright'],
   ['02', 'Freight at Dusk', 'Station Yard - Rich steps off the last freight car into the abandoned yard', { theme: 'yard' }, 72],
-  ['03', 'Faded Threads', 'Intake Lift and Salvage Hall - the first walk into Posie Playwright', { theme: 'factory' }, 80],
+  ['03', 'Faded Threads', 'Intake Lift and Salvage Hall - the first walk into It’s Playwright', { theme: 'factory' }, 80],
   ['04', 'Tick-Tock Gallery', 'Pressure Gallery - the watch-tick halls of glass and steam', { theme: 'gallery' }, 70],
   ['05', 'The Looming Rhythm', 'Hand puzzles - whenever a live tether is out and a circuit needs finishing', 'puzzle', 56],
   ['06', 'Spool and Anvil', 'Spool Foundry - the furnaces and the anvil presses', { theme: 'foundry' }, 72],
@@ -114,15 +114,15 @@ const WAV_HELPER = `window.__wav = function (buf, dur) {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', raw, '-af', `${fades},loudnorm=I=-15:TP=-1.2:LRA=12`, '-ar', '44100', '-c:a', 'pcm_s16le', norm]);
     const file = `${id} - ${title.replace(/'/g, '’')}.mp3`;
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', norm, '-c:a', 'libmp3lame', '-q:a', '3', '-id3v2_version', '3',
-      '-metadata', 'title=' + title, '-metadata', 'artist=Posie Playwright', '-metadata', 'album=' + ALBUM, '-metadata', 'album_artist=Posie Playwright',
+      '-metadata', 'title=' + title, '-metadata', 'artist=It’s Playwright', '-metadata', 'album=' + ALBUM, '-metadata', 'album_artist=It’s Playwright',
       '-metadata', `track=${parseInt(id)}/${TRACKS.length}`, '-metadata', 'genre=Soundtrack', '-metadata', 'date=2026', '-metadata', 'comment=' + scene, path.join(OUT, file)]);
-    m3u.push(`#EXTINF:${Math.round(dur)},Posie Playwright - ${title}`, file);
+    m3u.push(`#EXTINF:${Math.round(dur)},It’s Playwright - ${title}`, file);
     list.push(`file '${norm}'`, `file '${path.join(tmp, 'gap.wav')}'`);
     console.log('mastered', file);
   }
-  fs.writeFileSync(path.join(OUT, 'Posie Playwright OST.m3u'), m3u.join('\n') + '\n');
+  fs.writeFileSync(path.join(OUT, 'It’s Playwright OST.m3u'), m3u.join('\n') + '\n');
   fs.writeFileSync(path.join(tmp, 'concat.txt'), list.join('\n') + '\n');
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-safe', '0', '-i', path.join(tmp, 'concat.txt'), '-c:a', 'libmp3lame', '-q:a', '4',
-    '-metadata', 'title=' + ALBUM + ' (Full Soundtrack)', '-metadata', 'artist=Posie Playwright', '-metadata', 'album=' + ALBUM, path.join(OUT, 'Posie Playwright OST - Full Soundtrack.mp3')]);
+    '-metadata', 'title=' + ALBUM + ' (Full Soundtrack)', '-metadata', 'artist=It’s Playwright', '-metadata', 'album=' + ALBUM, path.join(OUT, 'It’s Playwright OST - Full Soundtrack.mp3')]);
   console.log('done', OUT);
 })().catch(e => { console.error(e); process.exit(1); });

@@ -1,8 +1,8 @@
 'use strict';
 // =====================================================================================
-// POSIE PLAYWRIGHT - CHAPTER 6: "A BETTER PLACE"
+// IT’S PLAYWRIGHT - CHAPTER 6: "A BETTER PLACE"
 // Fan-made survival-horror engine slice. Original setting, characters and names:
-//   Posie Playwright, Sector 06; Experiment 6-06 "The Spoolwright";
+//   It’s Playwright, Sector 06; Experiment 6-06 "The Spoolwright";
 //   the LIFELINE (dual extendable gauntlets, TEAL left / ROSE right).
 // Every mesh, texture, sound and UI element below is generated in code at runtime.
 // =====================================================================================

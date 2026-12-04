@@ -14,8 +14,9 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
   - `extract.cjs` collects every spoken line.
   - `render.py` voices each line with Kokoro-82M (Apache-2.0) and the per-character effects.
   - `asr_check.py` checks that every voice is still clear.
-- The game is now called **Posie Playwright**: the title, menus, signs, posters, badges and the dome logo (now a "P").
-  The founding family keeps its surname (Augustus and Nora Merriweather), because they are people, not the company.
+- The game is now called **It's Playwright**: the title, menus, signs, posters, badges and the dome logo (now a "P").
+  The founding family keeps its surname (Augustus and Nora Merriweather), and the doll keeps her full name, Posie
+  Playwright. The main theme song shares the game's name.
 - The soundtrack is in `tools/ost/`: `its_playwright.js` is the main theme and `render_ost.cjs` renders the OST.
   The tracklist and scenes are in `docs/OST.md`.
 - Setup: the model downloads from huggingface.co. The personal "PoppyPlaytime" environment already allows it.
@@ -53,7 +54,7 @@ the MAGNET hand.
    - **Look:**
      - A flat purple backdrop with a lighter square grid; the safety segment switches to dark red with film grain.
      - Chunky, smooth-shaded, slightly low-poly models in bright toy colours.
-     - The Posie Playwright badge in the top-left corner; "MAGNET HAND" as a faint watermark at the bottom.
+     - The It's Playwright badge in the top-left corner; "MAGNET HAND" as a faint watermark at the bottom.
      - Narration as white rounded subtitles at the bottom; warnings as big captions at the top.
      - The VHS overlay on top: tracking lines, a timecode, colour bleed.
    - **The hand on the turntable:** the MAGNET hand alone, slowly rotating.
@@ -83,12 +84,12 @@ the MAGNET hand.
      6. SAFETY GAG 2 (dark red backdrop): "KEEP LOOSE METAL CLEAR!". A wrench and a lunchbox fly onto the hand, and a
         second mannequin who got too close lies sprawled with a cartoon red splat under it. Flat primitives, no gore
         detail.
-   - **Ending:** a slogan card ("THE MAGNET HAND: PULL YOUR WEIGHT AT POSIE PLAYWRIGHT!"), a jingle, then static.
+   - **Ending:** a slogan card ("THE MAGNET HAND: PULL YOUR WEIGHT AT IT'S PLAYWRIGHT!"), a jingle, then static.
    - Our own branding and wording only: never the real game's logo, product name or caption text.
 2. **"EXP. 1104 / 1105 - CONTAINMENT": analog horror.** Cherubin Clara (the doll cherub) and Scythe-Hound Samuel
    (the one seraph, the dog) are held in containment and talk to the doctors in the children's care wing. It's
    grainy, wrong and unsettling, and it hints at the night everything went wrong. Use our own original names
-   (placeholders: the care wing is "the Posie Playwright Home", the disaster is "the Last Parade").
+   (placeholders: the care wing is "the Playwright Home", the disaster is "the Last Parade").
 3. **"EXP. 6-06 - SESSION 1": the Prototype's session.** Filmed by his maker, his "father". For the first time he
    talks about his feelings, then snaps: his voice turns, he gets angry and he breaks out of the room. The tape
    ends in static.

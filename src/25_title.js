@@ -1,5 +1,5 @@
 // =====================================================================================
-// TITLE SCENE: the Posie Playwright seen from the road at dusk - a real 3D set (sector 11),
+// TITLE SCENE: the It’s Playwright seen from the road at dusk - a real 3D set (sector 11),
 // shown behind the factory title page before the chapter select.
 //   Long warehouse blocks with sawtooth roofs, striped chimneys, a domed entrance hall with a round
 //   window and arched doors, rows of porthole windows, a cracked road with a dashed line, and a glowing
@@ -20,7 +20,7 @@ const TitleScene = {
 
   build(L) {
     const S = TITLE_SECTOR;
-    L.sector(S, 'POSIE PLAYWRIGHT', -70, 20, 70, 140, 40);
+    L.sector(S, 'IT’S PLAYWRIGHT', -70, 20, 70, 140, 40);
     const B = L.builders[S], g = (x0, y0, z0, x1, y1, z1, m) => L.geom(S, x0, y0, z0, x1, y1, z1, m);
     // ground and the road leading to the gates
     g(-70, -0.5, 20, 70, 0, 140, MAT.concrete);
