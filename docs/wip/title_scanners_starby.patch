@@ -1,0 +1,441 @@
+diff --git a/src/06_renderer.js b/src/06_renderer.js
+index 968454c..0921886 100644
+--- a/src/06_renderer.js
++++ b/src/06_renderer.js
+@@ -485,6 +485,7 @@ uniform float uHurt;
+ uniform float uVignette;
+ uniform float uFade;
+ uniform float uGrain;
++uniform float uClean;
+ uniform float uFlash;
+ uniform float uSlats;
+ uniform vec3 uFlashTint;
+@@ -508,14 +509,15 @@ void main() {
+   float bandY = fract(uTime * 0.07);
+   float band = exp(-pow((uv.y - bandY) * 38.0, 2.0)) * uVhs;
+   float headSwitch = smoothstep(0.015, 0.0, uv.y) * uVhs;
+-  uv.x += jitter + band * 0.0015 + headSwitch * (hash(line + uTime) - 0.5) * 0.03;
++  uv.x += (jitter + band * 0.0015) * (1.0 - uClean) + headSwitch * (hash(line + uTime) - 0.5) * 0.03;
+   // jumpscare shock wave: radial refraction ring travelling outward
+   vec2 dc = uv - 0.5;
+   float r = length(dc);
+   float wave = uRedWave * sin(r * 34.0 - uTime * 26.0) * exp(-r * 2.0);
+   uv += normalize(dc + 1e-5) * wave * 0.018;
+   // radial chromatic aberration responsive to fear
+-  float ca = uCA + uFear * 0.0065 + uRedWave * 0.03;
++  // (uClean: the title postcard keeps its edges clean - no fringe, no chroma smear, a lighter grain)
++  float ca = (uCA + uFear * 0.0065) * (1.0 - uClean) + uRedWave * 0.03;
+   vec3 col;
+   col.r = sampleHdr(uv + dc * ca).r;
+   col.g = sampleHdr(uv).g;
+@@ -544,7 +546,7 @@ void main() {
+   vec3 smear = (sampleHdr(uv + vec2(0.004, 0.0)) + sampleHdr(uv + vec2(0.008, 0.0))) * 0.5;
+   float luma = dot(col, vec3(0.299, 0.587, 0.114));
+   float smearLuma = dot(smear, vec3(0.299, 0.587, 0.114));
+-  col = mix(col, vec3(luma) + (smear - vec3(smearLuma)), 0.45 * uVhs);
++  col = mix(col, vec3(luma) + (smear - vec3(smearLuma)), 0.45 * uVhs * (1.0 - uClean));
+   col *= uExposure;
+   col = aces(col);
+   // red jumpscare grade
+@@ -553,8 +555,8 @@ void main() {
+   float scan = 1.0 - uVhs * 0.16 * (0.5 + 0.5 * cos(vUv.y * uRes.y * 3.14159265));
+   col *= scan;
+   float tapeNoise = hash2(vec2(floor(vUv.x * 320.0), line) + floor(uTime * 24.0)) - 0.5;
+-  col += tapeNoise * (0.01 * uVhs + band * 0.08);
+-  col += (hash2(vUv * uRes + fract(uTime) * 91.0) - 0.5) * uGrain;
++  col += tapeNoise * (0.01 * uVhs + band * 0.08) * (1.0 - 0.7 * uClean);
++  col += (hash2(vUv * uRes + fract(uTime) * 91.0) - 0.5) * uGrain * (1.0 - 0.75 * uClean);
+   col += headSwitch * 0.25 * (hash(line * 3.1 + uTime) - 0.3);
+   // vignette
+   float vig = 1.0 - uVignette * smoothstep(0.25, 0.95, r * 1.45) - uFear * 0.25 * smoothstep(0.15, 0.8, r);
+@@ -586,7 +588,7 @@ const Renderer = {
+   fovDeg: 95, frustum: new Float32Array(24),
+   normalMat: new Float32Array(9), identity: M4.create(), identity3: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
+   stats: { draws: 0, lights: 0, tris: 0, assetDraws: 0 },
+-  post: { hurt: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
++  post: { clean: 0, hurt: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
+   fogUpload: new Float32Array(3), ambSkyUpload: new Float32Array(3), ambGroundUpload: new Float32Array(3),
+   flashColorUpload: new Float32Array(3), flashOn: true,
+   particleData: null, particleCount: 0, particleVbo: null, particleVao: null,
+@@ -1252,6 +1254,8 @@ const Renderer = {
+     gl.uniform1f(this.u('composite', 'uFade'), cal ? 0 : P.fade);
+     const SV = Settings.values;
+     gl.uniform1f(this.u('composite', 'uGrain'), cal ? 0 : 0.036 * SV.filmGrain);
++    // the title sets this every frame it is on screen; it lapses on its own the frame it is not
++    gl.uniform1f(this.u('composite', 'uClean'), cal ? 0 : P.clean || 0); P.clean = 0;
+     gl.uniform1f(this.u('composite', 'uAA'), SV.antiAliasing === 'FXAA' ? 1 : 0);
+     gl.uniform1f(this.u('composite', 'uGamma'), cal ? 1 : SV.brightness);
+     gl.uniform2f(this.u('composite', 'uSrcRes'), this.rw, this.rh);
+diff --git a/src/25_title.js b/src/25_title.js
+index ce75ff9..dcc505d 100644
+--- a/src/25_title.js
++++ b/src/25_title.js
+@@ -15,6 +15,69 @@ const TITLE_CAM = { pos: V3.create(0, 1.7, 118), yaw: 0, pitch: 0.16 };
+ const CARD_ACTOR_X = [-12, -6, 0, 6, 12];
+ const CARD_LEAN = 0.25;   // + tilts a model forward toward the camera (-z)
+ 
++// the factory palette (tints on the clean white PLASTIC material): butter-yellow paint, cream trim, red brick,
++// terracotta roofs, mint copper domes, dark glass; the bunting in red, mint and cream
++const TITLE_COLORS = {
++  wall: [1.32, 1.02, 0.5], trim: [1.08, 1.0, 0.84], brick: [0.66, 0.2, 0.13], roof: [0.56, 0.2, 0.13],
++  dome: [0.4, 0.82, 0.66], glass: [0.55, 0.6, 0.7], red: [1.3, 0.36, 0.28], mint: [0.55, 1.15, 0.9], cream: [1.25, 1.15, 0.9]
++};
++// smokestacks: brick ones built into the meshes [x, z, height, radius, banded], and coloured ones drawn with
++// tints [x, z, radius, height, colour]
++const TITLE_STACKS_STATIC = [[0, 34, 38, 3.2, 1], [-30, 30, 26, 1.6, 0], [-46, 32, 22, 1.4, 1], [-20, 28, 20, 1.2, 0], [28, 30, 28, 1.7, 1], [44, 32, 21, 1.3, 0], [56, 28, 24, 1.5, 0]];
++const TITLE_STACKS_COLOR = [[-58, 24, 1.7, 20, [0.55, 1.3, 1.0]], [-42, 20, 1.3, 18, [1.6, 0.75, 0.62]], [-24, 22, 1.5, 24, [1.25, 1.18, 0.9]], [-14, 26, 1.2, 17, [0.55, 0.85, 1.3]],
++  [18, 22, 1.8, 26, [0.55, 0.85, 1.35]], [32, 24, 1.4, 20, [1.6, 0.7, 0.6]], [46, 22, 1.5, 21, [0.6, 1.3, 1.0]], [60, 26, 1.6, 23, [1.3, 1.2, 0.75]]];
++// title-only mesh pieces for the builder (material -1: each merged mesh is drawn with its own tint)
++const _tq = { m: M4.create() };
++const TitleMesh = {
++  // a flat disc (or a slice of one, a0..a1) facing +z
++  disc(B, cx, cy, z, r, seg, a0, a1) {
++    a0 = a0 || 0; if (a1 === undefined) a1 = Math.PI * 2;
++    const c = B.vert(cx, cy, z, 0, 0, 1, -1), ring = B.vertCount();
++    for (let i = 0; i <= seg; i++) { const a = a0 + (a1 - a0) * i / seg; B.vert(cx + Math.cos(a) * r, cy + Math.sin(a) * r, z, 0, 0, 1, -1); }
++    for (let i = 0; i < seg; i++) B.tri(c, ring + i, ring + i + 1);
++  },
++  // a ring (torus) around the z axis: a window frame on a wall facing +z
++  ringZ(B, cx, cy, z, R, r, segU, segV) {
++    const base = B.vertCount();
++    for (let j = 0; j <= segV; j++) {
++      const v = j / segV * Math.PI * 2, cv = Math.cos(v), sv = Math.sin(v);
++      for (let i = 0; i <= segU; i++) { const u = i / segU * Math.PI * 2, cu = Math.cos(u), su = Math.sin(u); B.vert(cx + (R + r * cv) * cu, cy + (R + r * cv) * su, z + r * sv, cv * cu, cv * su, sv, -1); }
++    }
++    for (let j = 0; j < segV; j++) for (let i = 0; i < segU; i++) { const a = base + j * (segU + 1) + i, b = a + segU + 1; B.tri(a, a + 1, b); B.tri(a + 1, b + 1, b); }
++  },
++  // one sawtooth roof tooth: a right-angled prism rising from (x0, y0) to (x1, y1), running from z0 to z1
++  wedge(B, x0, x1, y0, y1, z0, z1) {
++    const dx = x1 - x0, dy = y1 - y0, l = Math.hypot(dx, dy) || 1;
++    B.quad([x0, y0, z1], [x1, y1, z1], [x1, y1, z0], [x0, y0, z0], -dy / l, dx / l, 0, -1);
++    B.quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], 1, 0, 0, -1);
++    B.quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x1, y1, z1], 0, 0, 1, -1);
++    B.quad([x0, y0, z0], [x1, y1, z0], [x1, y0, z0], [x1, y0, z0], 0, 0, -1, -1);
++  },
++  // the top half of an ellipsoid (a dome) sitting on y = cy
++  dome(B, cx, cy, cz, r, h, segU, segV) {
++    const base = B.vertCount();
++    for (let j = 0; j <= segV; j++) {
++      const phi = j / segV * Math.PI / 2;
++      for (let i = 0; i <= segU; i++) {
++        const th = i / segU * Math.PI * 2, nx = Math.sin(phi) * Math.cos(th), ny = Math.cos(phi), nz = Math.sin(phi) * Math.sin(th);
++        const gx = nx / r, gy = ny / h, gz = nz / r, L = Math.hypot(gx, gy, gz) || 1;
++        B.vert(cx + nx * r, cy + ny * h, cz + nz * r, gx / L, gy / L, gz / L, -1);
++      }
++    }
++    for (let j = 0; j < segV; j++) for (let i = 0; i < segU; i++) { const a = base + j * (segU + 1) + i, b = a + segU + 1; B.tri(a, a + 1, b); B.tri(a + 1, b + 1, b); }
++  },
++  // a box from point a to point b, w wide along the side vector s (a unit vector square to a->b) and h deep
++  segBox(B, a, b, s, w, h) {
++    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], L = Math.hypot(ux, uy, uz) || 1e-6;
++    const nx = (uy * s[2] - uz * s[1]) / L, ny = (uz * s[0] - ux * s[2]) / L, nz = (ux * s[1] - uy * s[0]) / L, m = _tq.m;
++    m[0] = s[0] * w; m[1] = s[1] * w; m[2] = s[2] * w; m[3] = 0;
++    m[4] = nx * h; m[5] = ny * h; m[6] = nz * h; m[7] = 0;
++    m[8] = ux; m[9] = uy; m[10] = uz; m[11] = 0;
++    m[12] = (a[0] + b[0]) / 2; m[13] = (a[1] + b[1]) / 2; m[14] = (a[2] + b[2]) / 2; m[15] = 1;
++    B.box(-0.5, -0.5, -0.5, 0.5, 0.5, 0.5, -1, m);
++  }
++};
++
+ const TitleScene = {
+   chimneys: [], smokeAcc: 0, tmp: V3.create(), tmp2: V3.create(),
+ 
+@@ -22,52 +85,15 @@ const TitleScene = {
+     const S = TITLE_SECTOR;
+     L.sector(S, 'MERRIWEATHER TOY WORKS', -70, 20, 70, 140, 40);
+     const B = L.builders[S], g = (x0, y0, z0, x1, y1, z1, m) => L.geom(S, x0, y0, z0, x1, y1, z1, m);
+-    // ground and the road leading to the gates
++    // ground and the road leading to the gates (the dashes sit a clear 2 cm proud of the asphalt so they
++    // never flicker against it far down the road)
+     g(-70, -0.5, 20, 70, 0, 140, MAT.concrete);
+     g(-4, 0, 60, 4, 0.02, 140, MAT.rubber);
+-    for (let z = 64; z < 140; z += 5) g(-0.12, 0.02, z, 0.12, 0.03, z + 2.4, MAT.hazard);
++    for (let z = 64; z < 140; z += 5) g(-0.12, 0.02, z, 0.12, 0.04, z + 2.4, MAT.hazard);
+     for (const x of [-4.2, 4.0]) g(x, 0, 60, x + 0.2, 0.15, 140, MAT.concrete);
+-    // two long warehouse wings with sawtooth roofs and porthole windows
+-    const wing = (x0, x1, dir) => {
+-      g(x0, 0, 40, x1, 9, 56, MAT.paint);
+-      g(x0, 0, 55.8, x1, 2.2, 56.3, MAT.rustIron);                       // a rose-red plinth
+-      for (let x = Math.min(x0, x1) + 1.5; x < Math.max(x0, x1) - 1; x += 3.2) {
+-        B.cylinder(x, 56.05, 4.2, 4.3, 0.75, 14, MAT.steel);              // porthole frame (disc)
+-        g(x - 0.55, 3.65, 56.0, x + 0.55, 4.75, 56.12, MAT.rubber);       // dark glass
+-        g(x - 0.6, 6.2, 56.0, x + 0.6, 7.6, 56.12, MAT.rubber);           // upper windows
+-      }
+-      // sawtooth roof: a run of stepped teeth, each with a glazed (dark) north face
+-      for (let x = Math.min(x0, x1); x < Math.max(x0, x1) - 0.1; x += 4) {
+-        for (let k = 0; k < 6; k++) g(x + k * 0.55, 9, 40, x + 4, 9 + 0.45 * (k + 1), 56, MAT.rustIron);
+-        g(x + 3.9, 9, 40, x + 4.05, 11.7, 56, MAT.rubber);
+-      }
+-    };
+-    wing(-62, -12, -1); wing(12, 62, 1);
+-    // the domed entrance hall in the middle
+-    g(-12, 0, 44, 12, 7, 58, MAT.paint);
+-    B.cylinder(0, 52, 7, 11, 9.5, 28, MAT.handTeal);
+-    B.cylinder(0, 52, 11, 13.5, 7.2, 24, MAT.handTeal);
+-    B.cylinder(0, 52, 13.5, 15, 4.2, 20, MAT.handTeal);
+-    B.cylinder(0, 52, 15, 15.6, 1.6, 12, MAT.copper);
+-    B.cylinder(0, 57.9, 3.8, 6.2, 2.4, 22, MAT.steel);                     // the round window frame
+-    g(-1.9, 4.1, 58.0, 1.9, 5.9, 58.2, MAT.rubber);
+-    for (const x of [-7.5, 0, 7.5]) {                                       // three arched doorways
+-      g(x - 1.8, 0, 57.95, x + 1.8, 3.2, 58.3, MAT.rubber);
+-      B.cylinder(x, 58.1, 3.2, 3.3, 1.8, 16, MAT.steel);
+-    }
+-    g(-12.5, 7, 43.5, 12.5, 7.4, 58.5, MAT.rustIron);
+-    // a tall striped smokestack behind the dome, and smaller stacks along the skyline
+-    const stack = (x, z, r, h, stripes) => {
+-      B.cylinder(x, z, 0, h, r, 18, MAT.paint);
+-      if (stripes) for (let y = 2; y < h - 1; y += 4) B.cylinder(x, z, y, y + 2, r + 0.05, 18, MAT.rustIron);
+-      B.cylinder(x, z, h, h + 0.6, r + 0.3, 18, MAT.steel);
+-      this.chimneys.push([x, h + 0.8, z]);
+-    };
+-    stack(0, 34, 3.2, 38, true);
+-    stack(-30, 30, 1.6, 26, false); stack(-46, 32, 1.4, 22, true); stack(-20, 28, 1.2, 20, false);
+-    stack(28, 30, 1.7, 28, true); stack(44, 32, 1.3, 21, false); stack(56, 28, 1.5, 24, false);
+-    // domed water towers on the wings
+-    for (const x of [-52, -24, 24, 52]) { B.cylinder(x, 48, 9, 13, 2.6, 16, MAT.paint); B.cylinder(x, 48, 13, 14, 2.0, 16, MAT.handTeal); }
++    // the factory itself (walls, trim, brick, roofs, glass, dome) is built once as tinted meshes on clean
++    // plastic in buildMeshes() and drawn in submit(); only the smokestack tops are noted here for the smoke
++    for (const [x, z, h] of TITLE_STACKS_STATIC) this.chimneys.push([x, h + 0.8, z]);
+     // fences and lamp posts by the road
+     for (let z = 64; z < 136; z += 8) for (const x of [-6, 6]) { g(x - 0.06, 0, z - 0.06, x + 0.06, 4.2, z + 0.06, MAT.steel); g(x - 0.4, 4.1, z - 0.1, x + 0.4, 4.25, z + 0.1, MAT.steel); }
+     for (const x of [-6, 6]) L.light(S, x, 4.0, 96, LIGHTING.hazardColor, 3.5, 14, 0, 'bulb', 0.3);
+@@ -103,6 +129,10 @@ const TitleScene = {
+     L.light(S, -34, 24, 92, '#ffd27a', 34, 48, 0, 'none', 0);
+     L.light(S, 0, 26, 96, '#ffd27a', 40, 48, 0, 'none', 0);
+     L.light(S, 34, 24, 92, '#ffd27a', 34, 48, 0, 'none', 0);
++    // floodlights along the forecourt washing the facades evenly (inverse-square lights from 40 m away barely
++    // reach the walls, which left them a flat, muddy ochre)
++    for (const x of [-52, -37, -22, 22, 37, 52]) L.light(S, x, 6.5, 69, '#ffd27a', 52, 24, 0, 'none', 0);
++    L.light(S, 0, 4.5, 68.5, '#ffd27a', 34, 18, 0, 'none', 0);
+     // the dusk light on the facade
+     L.light(S, 0, 16, 74, '#f2b84a', 28, 48, 0, 'none', 0);
+     L.light(S, 0, 8, 66, '#f2b84a', 10, 14, 0, 'none', 0);   // floodlight up onto the M emblem
+@@ -118,6 +148,8 @@ const TitleScene = {
+     Game.applyCamera(this.tmp, C.yaw + Math.sin(t * 0.11) * 0.015, C.pitch, 0);
+     Streaming.visible.fill(0); Streaming.visible[TITLE_SECTOR] = 1;
+     Lights.threatLevel = 0;
++    // a clean picture for the postcard view: no chroma smear, colour fringe or heavy grain on the title
++    Renderer.post.clean = 1;
+     Lights.update(dt, t, Streaming.visible);
+     this.smokeAcc += dt * 14;
+     while (this.smokeAcc > 1) {
+@@ -153,62 +185,172 @@ const TitleScene = {
+     for (let i = 0; i < 1600; i++) { c.fillStyle = 'rgba(120,70,20,' + (rnd() * 0.05) + ')'; c.fillRect(rnd() * 512, rnd() * 256, 2, 1); }
+     return cv;
+   },
+-  submit() {
+-    const R = RenderQueue;
+-    if (!this.skyAsset && Gear.canvasQuad) this.skyAsset = Gear.canvasQuad(this.skyCanvas(), 'title-sky', 2.6, false);
+-    if (this.skyAsset) { M4.compose(this.m || (this.m = M4.create()), 0, 70, 8, 0, 0, 0, 460, 190, 1); AssetQueue.push(this.skyAsset, this.m, false); }
+-    // colourful smokestacks along the skyline (striped, mint, salmon, cream, slate blue), a little sooty
+-    const STK = [[-58, 24, 1.7, 20, [0.55, 1.3, 1.0]], [-42, 20, 1.3, 18, [1.6, 0.75, 0.62]], [-24, 22, 1.5, 24, [1.25, 1.18, 0.9]], [-14, 26, 1.2, 17, [0.55, 0.85, 1.3]],
+-      [18, 22, 1.8, 26, [0.55, 0.85, 1.35]], [32, 24, 1.4, 20, [1.6, 0.7, 0.6]], [46, 22, 1.5, 21, [0.6, 1.3, 1.0]], [60, 26, 1.6, 23, [1.3, 1.2, 0.75]]];
+-    for (const [x, z, r, h, col] of STK) {
+-      const it = R.trs('cyl', MAT.porcelain, x, 0, z, 0, 0, 0, r, h, r); if (it) { it.tint[0] = col[0] * 0.75; it.tint[1] = col[1] * 0.75; it.tint[2] = col[2] * 0.75; }
+-      const cap = R.trs('cyl', MAT.steel, x, h, z, 0, 0, 0, r + 0.25, 0.6, r + 0.25); if (cap) cap.tint[0] = cap.tint[1] = cap.tint[2] = 0.6;
+-      const soot = R.trs('cyl', MAT.burnt, x, h - 3, z, 0, 0, 0, r + 0.03, 3, r + 0.03); if (soot) { soot.tint[0] = 0.7; soot.tint[1] = 0.6; soot.tint[2] = 0.55; }
+-    }
+-    // the big stack behind the dome gets bold red-and-yellow candy stripes
+-    for (let y = 0; y < 38; y += 4) {
+-      const band = R.trs('cyl', MAT.porcelain, 0, y, 34, 0, 0, 0, 3.26, 2, 3.26);
+-      if (band) { band.tint[0] = 1.4; band.tint[1] = 0.32; band.tint[2] = 0.25; }
+-      const bandY = R.trs('cyl', MAT.porcelain, 0, y + 2, 34, 0, 0, 0, 3.24, 2, 3.24);
+-      if (bandY) { bandY.tint[0] = 1.45; bandY.tint[1] = 1.2; bandY.tint[2] = 0.35; }
++  // the factory as a handful of merged meshes (material -1, so each draws in one call with its own tint on
++  // the clean PLASTIC material). Built once; kept in PRIM so a lost WebGL context re-uploads them.
++  buildMeshes() {
++    const TM = TitleMesh, mk = () => makeMeshBuilder();
++    const W = mk(), T = mk(), K = mk(), F = mk(), G = mk(), GL = mk(), D = mk(), BR = mk(), BM = mk(), BC = mk();
++    // ---- the two long warehouse wings: painted walls, a brick plinth, cream pilasters and cornice, round
++    // portholes below and tall sash windows above, and a sawtooth roof with glazed north lights
++    for (const side of [-1, 1]) {
++      const x0 = side < 0 ? -62 : 12, x1 = side < 0 ? -12 : 62, fz = 56;
++      W.box(x0, 0, 40.5, x1, 9, fz);
++      K.box(x0 - 0.06, 0, fz - 0.15, x1 + 0.06, 1.5, fz + 0.22);
++      T.box(x0 - 0.08, 1.5, fz - 0.1, x1 + 0.08, 1.68, fz + 0.3);
++      T.box(x0, 2.95, fz - 0.05, x1, 3.1, fz + 0.16);
++      K.box(x0, 8.0, fz - 0.05, x1, 8.45, fz + 0.12);
++      T.box(x0 - 0.12, 8.45, fz - 0.25, x1 + 0.12, 8.75, fz + 0.4);
++      T.box(x0 - 0.2, 8.75, fz - 0.4, x1 + 0.2, 9.05, fz + 0.5);
++      // pilasters from the hall outward every 6.4 m, and one at the far corner
++      const pil = [];
++      for (let k = 0; ; k++) { const px = side * (12.3 + k * 6.4); if (Math.abs(px) > 61.2) break; pil.push(px); }
++      pil.push(side * 61.7);
++      for (const px of pil) T.box(px - 0.32, 1.68, fz - 0.05, px + 0.32, 8.0, fz + 0.24);
++      let lit = side > 0 ? 1 : 0;
++      for (let i = 0; i + 1 < pil.length; i++) {
++        const a = pil[i], b = pil[i + 1], w = Math.abs(b - a), n = Math.max(1, Math.round(w / 3.2));
++        for (let k = 0; k < n; k++) {
++          const cx = a + (b - a) * (k + 0.5) / n;
++          // round porthole: cream ring, dark glass
++          TM.ringZ(T, cx, 4.15, fz + 0.12, 0.62, 0.1, 20, 6);
++          TM.disc(G, cx, 4.15, fz + 0.08, 0.6, 20);
++          // tall window with a sill, a frame and a glazing cross; every third pane has the lights on inside
++          T.box(cx - 0.8, 6.12, fz - 0.05, cx + 0.8, 6.26, fz + 0.3);
++          T.box(cx - 0.72, 6.26, fz - 0.05, cx - 0.6, 7.88, fz + 0.16);
++          T.box(cx + 0.6, 6.26, fz - 0.05, cx + 0.72, 7.88, fz + 0.16);
++          T.box(cx - 0.6, 7.76, fz - 0.05, cx + 0.6, 7.88, fz + 0.16);
++          T.box(cx - 0.035, 6.26, fz - 0.05, cx + 0.035, 7.76, fz + 0.13);
++          T.box(cx - 0.6, 6.98, fz - 0.05, cx + 0.6, 7.04, fz + 0.13);
++          ((lit++ % 3) === 0 ? GL : G).box(cx - 0.6, 6.26, fz - 0.05, cx + 0.6, 7.76, fz + 0.08);
++        }
++      }
++      // sawtooth roof: sloped teeth rising toward +x, each with a glazed vertical face
++      for (let x = x0; x < x1 - 0.1; x += 4) {
++        const xe = Math.min(x + 4, x1), top = 9.05 + 2.6 * (xe - x) / 4;
++        TM.wedge(F, x, xe, 9.05, top, 40.6, 55.6);
++        G.box(xe, 9.15, 40.7, xe + 0.08, top - 0.15, 55.5);
++      }
++      // scalloped bunting between the window rows: red, mint and cream in turn
++      for (let x = -60; x <= 60; x += 2.4) {
++        if (Math.sign(x) !== side || Math.abs(x) < 12.5) continue;
++        const k = ((Math.round(x / 2.4) % 3) + 3) % 3;
++        (k === 0 ? BR : k === 1 ? BM : BC).sphere(x, 5.5, fz + 0.22, 1, 12, 8, -1, 1.2, 0.55, 0.24);
++      }
+     }
+-    // brick towers on the left wing capped with verdigris domes, and arched gable fronts on the right wing
++    // ---- brick towers with mint domes on the left wing, stepped gable fronts with rose windows on the right
+     for (const x of [-56, -40, -26]) {
+-      const tw = R.trs('box', MAT.rustIron, x, 6.5, 50, 0, 0, 0, 4.2, 13, 4.2); if (tw) { tw.tint[0] = 1.25; tw.tint[1] = 0.75; tw.tint[2] = 0.6; }
+-      const dm = R.trs('sphere', MAT.handTeal, x, 13.2, 50, 0, 0, 0, 2.3, 1.7, 2.3); if (dm) { dm.tint[0] = 0.65; dm.tint[1] = 1.0; dm.tint[2] = 0.8; }
++      K.box(x - 2.1, 0, 47.9, x + 2.1, 13, 52.1);
++      T.box(x - 2.3, 12.6, 47.7, x + 2.3, 13.0, 52.3);
++      TM.dome(D, x, 13.0, 50, 2.0, 1.9, 16, 6);
+     }
+     for (const x of [22, 36, 50]) {
+-      const gf = R.trs('box', MAT.paint, x, 12.5, 56.3, 0, 0, 0, 12, 7, 0.4); if (gf) { gf.tint[0] = 1.15; gf.tint[1] = 1.0; gf.tint[2] = 0.6; }
+-      // a stepped gable top and one round window with a brick-red frame
+-      const gt = R.trs('box', MAT.paint, x, 16.6, 56.3, 0, 0, 0, 7, 1.2, 0.4); if (gt) { gt.tint[0] = 1.15; gt.tint[1] = 1.0; gt.tint[2] = 0.6; }
+-      const cr = R.trs('box', MAT.rustIron, x, 17.3, 56.35, 0, 0, 0, 7.4, 0.25, 0.5); if (cr) { cr.tint[0] = 1.3; cr.tint[1] = 0.6; cr.tint[2] = 0.5; }
+-      R.trs('cyl', MAT.rubber, x, 13.0, 56.55, 0, Math.PI / 2, 0, 1.3, 0.05, 1.3);
+-      const wr = R.trs('torus', MAT.rustIron, x, 13.0, 56.6, 0, Math.PI / 2, 0, 1.35, 0.35, 1.35); if (wr) { wr.tint[0] = 1.3; wr.tint[1] = 0.6; wr.tint[2] = 0.5; }
++      W.box(x - 6, 9.0, 56.12, x + 6, 16.0, 56.42);
++      W.box(x - 3.5, 16.0, 56.12, x + 3.5, 17.2, 56.42);
++      T.box(x - 6.1, 15.9, 56.06, x + 6.1, 16.1, 56.52); T.box(x - 3.6, 17.15, 56.06, x + 3.6, 17.4, 56.52);
++      T.box(x - 6.1, 9.05, 56.06, x - 5.8, 15.9, 56.5); T.box(x + 5.8, 9.05, 56.06, x + 6.1, 15.9, 56.5);
++      TM.ringZ(K, x, 12.9, 56.5, 1.4, 0.2, 28, 8);
++      TM.disc(GL, x, 12.9, 56.48, 1.32, 28);
++      T.box(x - 1.3, 12.85, 56.42, x + 1.3, 12.95, 56.58); T.box(x - 0.05, 11.6, 56.42, x + 0.05, 14.2, 56.58);
++    }
++    // ---- water towers on the roofs (cream tanks, red bands, mint caps), clear of the brick towers
++    for (const x of [-48, -33, 24, 52]) {
++      W.cylinder(x, 48, 9, 13, 2.6, 20, -1);
++      K.cylinder(x, 48, 11.4, 11.9, 2.66, 20, -1);
++      D.cone(x, 48, 13, 14.8, 2.85, 20, -1);
++    }
++    // ---- the domed entrance hall: painted walls, brick base, three arched doorways with fanlights, round
++    // windows over the side doors, a red frieze and a cream cornice; a mint drum and dome with cream ribs
++    const hz = 58;
++    W.box(-12, 0, 44, 12, 7, hz);
++    for (const [a, b] of [[-12.06, -9.08], [-5.92, -1.58], [1.58, 5.92], [9.08, 12.06]]) { K.box(a, 0, hz - 0.1, b, 0.9, hz + 0.22); T.box(a, 0.9, hz - 0.1, b, 1.02, hz + 0.26); }
++    for (const px of [-11.7, -3.75, 3.75, 11.7]) T.box(px - 0.3, 1.02, hz - 0.05, px + 0.3, 6.6, hz + 0.24);
++    K.box(-12, 6.6, hz - 0.05, 12, 7.0, hz + 0.12);
++    T.box(-12.5, 7.0, hz - 0.3, 12.5, 7.4, hz + 0.5);
++    const zA = V3.create(0, 0, 1), pa = V3.create(), pb = V3.create();
++    for (const x of [-7.5, 0, 7.5]) {
++      G.box(x - 1.4, 0, hz - 0.1, x + 1.4, 2.9, hz + 0.06);
++      TM.disc(GL, x, 2.9, hz + 0.06, 1.4, 16, 0, Math.PI);
++      T.box(x - 1.58, 0, hz - 0.05, x - 1.4, 2.9, hz + 0.2); T.box(x + 1.4, 0, hz - 0.05, x + 1.58, 2.9, hz + 0.2);
++      for (let i = 0; i < 10; i++) {
++        const t0 = Math.PI * i / 10, t1 = Math.PI * (i + 1) / 10;
++        V3.set(pa, x + Math.cos(t0) * 1.49, 2.9 + Math.sin(t0) * 1.49, hz + 0.08); V3.set(pb, x + Math.cos(t1) * 1.49, 2.9 + Math.sin(t1) * 1.49, hz + 0.08);
++        TM.segBox(T, pa, pb, zA, 0.26, 0.18);
++      }
++      K.box(x - 0.22, 4.22, hz - 0.05, x + 0.22, 4.66, hz + 0.28);
++      T.box(x - 1.4, 2.84, hz - 0.05, x + 1.4, 2.96, hz + 0.14); T.box(x - 0.06, 0, hz - 0.05, x + 0.06, 2.84, hz + 0.14);
++      if (x !== 0) { TM.ringZ(T, x, 5.55, hz + 0.12, 0.7, 0.11, 20, 6); TM.disc(GL, x, 5.55, hz + 0.08, 0.66, 20); }
++    }
++    D.cylinder(0, 50.5, 7.4, 12.4, 7.4, 40, -1);
++    T.cylinder(0, 50.5, 12.4, 12.8, 7.6, 40, -1);
++    T.cylinder(0, 50.5, 7.4, 7.7, 7.55, 40, -1);
++    TM.dome(D, 0, 12.8, 50.5, 6.6, 5.4, 32, 10);
++    const sd = V3.create();
++    for (let r = 0; r < 12; r++) {
++      const ph = r / 12 * Math.PI * 2; V3.set(sd, Math.cos(ph), 0, -Math.sin(ph));
++      for (let i = 0; i < 7; i++) {
++        const t0 = i / 7 * Math.PI / 2 * 0.92, t1 = (i + 1) / 7 * Math.PI / 2 * 0.92;
++        V3.set(pa, Math.sin(ph) * 6.66 * Math.cos(t0), 12.8 + 5.45 * Math.sin(t0), 50.5 + Math.cos(ph) * 6.66 * Math.cos(t0));
++        V3.set(pb, Math.sin(ph) * 6.66 * Math.cos(t1), 12.8 + 5.45 * Math.sin(t1), 50.5 + Math.cos(ph) * 6.66 * Math.cos(t1));
++        TM.segBox(T, pa, pb, sd, 0.22, 0.16);
++      }
++    }
++    T.cylinder(0, 50.5, 17.9, 19.4, 1.25, 16, -1);
++    TM.dome(D, 0, 19.4, 50.5, 1.45, 1.2, 16, 5);
++    // ---- the smaller brick smokestacks along the skyline (cream caps and bands); the big striped one in the
++    // middle gets its candy colours in submit()
++    for (const [x, z, h, r, striped] of TITLE_STACKS_STATIC) {
++      if (x === 0) { T.cylinder(x, z, h, h + 0.6, r + 0.3, 24, -1); continue; }
++      K.cylinder(x, z, 0, h, r, 18, -1);
++      T.cylinder(x, z, h, h + 0.6, r + 0.3, 18, -1);
++      if (striped) for (let y = 3; y < h - 1; y += 4) T.cylinder(x, z, y, y + 1, r + 0.06, 18, -1);
+     }
+-    // scalloped trim along both wings: alternating red, mint and cream waves over the portholes
+-    for (let x = -60; x <= 60; x += 2.4) {
+-      if (Math.abs(x) < 12.5) continue;
+-      const k = Math.round(x / 2.4) % 3, col = k === 0 ? [1.4, 0.4, 0.32] : k === 1 || k === -1 ? [0.6, 1.25, 1.0] : [1.35, 1.25, 1.0];
+-      const w = R.trs('sphere', MAT.porcelain, x, 5.6, 56.25, 0, 0, 0, 1.2, 0.75, 0.25); if (w) { w.tint[0] = col[0]; w.tint[1] = col[1]; w.tint[2] = col[2]; }
++    const parts = { W, T, K, F, G, GL, D, BR, BM, BC };
++    for (const k in parts) { PRIM['title_' + k] = parts[k].finish(); if (Renderer.ok) Renderer.meshes['title_' + k] = Renderer.uploadMesh(PRIM['title_' + k]); }
++    this.meshesBuilt = true;
++  },
++  submit() {
++    const R = RenderQueue;
++    if (!this.meshesBuilt && Renderer.ok) this.buildMeshes();
++    if (!this.skyAsset && Gear.canvasQuad) this.skyAsset = Gear.canvasQuad(this.skyCanvas(), 'title-sky', 2.6, false);
++    // the sky sits at z 16: close enough that its top edge stays inside the 120 m far plane (at z 8 the upper
++    // sky was clipped away into a flat band across the top of the screen)
++    if (this.skyAsset) { M4.compose(this.m || (this.m = M4.create()), 0, 66, 16, 0, 0, 0, 440, 180, 1); AssetQueue.push(this.skyAsset, this.m, false); }
++    const P = (mesh, x, y, z, sx, sy, sz, c, pitch) => { const it = R.trs(mesh, MAT.plastic, x, y, z, 0, pitch || 0, 0, sx, sy, sz); if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; } return it; };
++    if (this.meshesBuilt) {
++      const C = TITLE_COLORS;
++      const M = (n, c) => {
++        if (!Renderer.meshes['title_' + n]) return null;
++        const it = R.push('title_' + n, n === 'G' || n === 'GL' ? MAT.screen : MAT.plastic);
++        if (it) { M4.identity(it.model); it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
++        return it;
++      };
++      M('W', C.wall); M('T', C.trim); M('K', C.brick); M('F', C.roof); M('D', C.dome); M('G', C.glass);
++      M('BR', C.red); M('BM', C.mint); M('BC', C.cream);
++      // warm light in some of the windows: the night shift is still on
++      const gl = M('GL', C.glass); if (gl) { gl.emis[0] = 0.85; gl.emis[1] = 0.46; gl.emis[2] = 0.14; }
+     }
+-    // soot streaks running down the walls and grime along the plinths
+-    for (let i = 0; i < 26; i++) {
+-      const x = -60 + i * 4.8 + Math.sin(i * 7.1) * 1.2;
+-      if (Math.abs(x) < 12.5) continue;
+-      const st = R.trs('box', MAT.burnt, x, 7.0 - (i % 3), 56.18, 0, 0, 0, 0.5 + (i % 2) * 0.4, 2.4 + (i % 4), 0.02, false); if (st) { st.tint[0] = 0.55; st.tint[1] = 0.48; st.tint[2] = 0.42; }
++    // colourful smokestacks along the skyline (mint, salmon, cream, slate blue) with a soot-dark lip
++    for (const [x, z, r, h, col] of TITLE_STACKS_COLOR) {
++      P('cyl', x, 0, z, r, h, r, [col[0] * 0.72, col[1] * 0.72, col[2] * 0.72]);
++      P('cyl', x, h - 1.6, z, r + 0.04, 1.6, r + 0.04, [col[0] * 0.3, col[1] * 0.27, col[2] * 0.26]);
++      P('cyl', x, h, z, r + 0.28, 0.6, r + 0.28, TITLE_COLORS.trim);
+     }
+-    // the M emblem on the dome: a smaller cream badge with a gold rim and a bold red M
+-    const ex = 0, ey = 13.4, ez = 61.9, sc = 0.58;
+-    let b = R.trs('cyl', MAT.porcelain, ex, ey, ez, 0, Math.PI / 2, 0, 3.7 * sc, 0.25, 3.7 * sc);
+-    if (b) { b.tint[0] = 1.25; b.tint[1] = 1.18; b.tint[2] = 1.0; }
+-    b = R.trs('torus', MAT.copper, ex, ey, ez + 0.1, 0, Math.PI / 2, 0, 3.75 * sc, 1.2 * sc, 3.75 * sc);
+-    if (b) { b.tint[0] = 1.6; b.tint[1] = 1.3; b.tint[2] = 0.5; }
+-    const M = [[-2.05, -2.0, -2.05, 2.1], [2.05, -2.0, 2.05, 2.1], [-2.05, 2.1, 0, -0.6], [2.05, 2.1, 0, -0.6]];
+-    for (const [x0, y0, x1, y1] of M) {
++    // the big stack behind the dome: bold red-and-yellow candy stripes (one radius, so no band overlaps another)
++    for (let y = 0; y < 38; y += 4) { P('cyl', 0, y, 34, 3.25, 2, 3.25, [1.3, 0.3, 0.24]); P('cyl', 0, y + 2, 34, 3.25, 2, 3.25, [1.35, 1.1, 0.34]); }
++    // a gold finial on the dome's lantern
++    P('sphere', 0, 20.9, 50.5, 0.42, 0.42, 0.42, [1.5, 1.1, 0.4]);
++    // the M emblem on the drum: a cream badge (with a boss behind it, so it sits on the drum), a gold rim and a
++    // bold red M
++    const ex = 0, ey = 10.1, ez = 58.2, sc = 0.58;
++    P('cyl', ex, ey, ez - 0.9, 3.4 * sc, 0.9, 3.4 * sc, TITLE_COLORS.trim, Math.PI / 2);
++    P('cyl', ex, ey, ez, 3.7 * sc, 0.25, 3.7 * sc, [1.2, 1.12, 0.95], Math.PI / 2);
++    P('torus', ex, ey, ez + 0.1, 3.75 * sc, 1.2 * sc, 3.75 * sc, [1.5, 1.15, 0.42], Math.PI / 2);
++    const Mk = [[-2.05, -2.0, -2.05, 2.1], [2.05, -2.0, 2.05, 2.1], [-2.05, 2.1, 0, -0.6], [2.05, 2.1, 0, -0.6]];
++    for (const [x0, y0, x1, y1] of Mk) {
+       V3.set(this.tmp, ex + x0 * sc, ey + y0 * sc, ez + 0.35); V3.set(this.tmp2, ex + x1 * sc, ey + y1 * sc, ez + 0.35);
+-      const it = R.seg('cyl', MAT.paint, this.tmp, this.tmp2, 0.5 * sc);
++      const it = R.seg('cyl', MAT.plastic, this.tmp, this.tmp2, 0.5 * sc);
+       if (it) { it.tint[0] = 1.1; it.tint[1] = 0.12; it.tint[2] = 0.12; }
+-      for (const e of [this.tmp, this.tmp2]) { const j = R.trs('sphereLow', MAT.paint, e[0], e[1], e[2], 0, 0, 0, 0.5 * sc, 0.5 * sc, 0.5 * sc); if (j) { j.tint[0] = 1.1; j.tint[1] = 0.12; j.tint[2] = 0.12; } }
++      for (const e of [this.tmp, this.tmp2]) P('sphereLow', e[0], e[1], e[2], 0.5 * sc, 0.5 * sc, 0.5 * sc, [1.1, 0.12, 0.12]);
+     }
+   }
+ };

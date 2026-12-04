@@ -1,0 +1,78 @@
+# Work plan: resume after the usage reset (Wednesday 9 December)
+
+Nothing below is started. Work runs in this order, with at most two helpers at a time so the usage limit lasts.
+
+## Saved so far
+- Branch `claude/upbeat-darwin-q390z1` is pushed. It has the Chapter 6 title "A Better Place", the restored VHS save
+  cassette, the toy-era standees and the new dialogue system.
+- Unfinished work, saved as patches in `docs/wip/`. Apply each with `git apply --3way docs/wip/<name>.patch`:
+  - `belfry.patch`: Belfry and Samuel AI rewrite, part done.
+  - `dialogue_vhs.patch`: sparse dialogue and VHS-only scenes, part done.
+  - `title_scanners_starby.patch`: title factory texture fix, started.
+  - The "A Better Place" level had not started, so it has no patch.
+- Voice tools are in `tools/voices/`:
+  - `extract.cjs` collects every spoken line.
+  - `render.py` voices each line with Kokoro-82M (Apache-2.0) and the per-character effects.
+  - `asr_check.py` checks that every voice is still clear.
+- Setup: the model downloads from huggingface.co. The personal "PoppyPlaytime" environment already allows it.
+
+## 1. Voices (the user's top request)
+1. **Starby never talks.** Remove every spoken Starby line. Starby reacts only with screen faces, beeps and chirps,
+   and gets no voice clips.
+2. **The Epxirtype steals voices.** He speaks phrase by phrase in the voices of victims (staff, a child, Dr. Varga)
+   and of foes and allies (Posie, Morsel, Harlan, Samuel, Clara), switching mid-sentence. His own deep voice breaks
+   through at the end. Render each phrase in the stolen voice with a corrupted, warped effect, and pick the voices to
+   suit the line, e.g. Posie's voice to lure you, a staff voice to beg.
+3. **Better pitch and tone per character:**
+   - Tune each voice's pitch, formant, speed and blend.
+   - Deliver by stage direction:
+     - whisper: breathy and close;
+     - roar: strained and distorted;
+     - sing-song: lilting;
+     - crying: shaky;
+     - a cut-off ("—"): abrupt;
+     - a trail-off ("..."): slower and fading.
+   - Small take-to-take variation, so repeated lines don't sound copied.
+   - Send the user a sample reel for approval before rendering everything.
+4. Fix wrongly assigned lines: some old Samuel lines ("tick... tock", "You're LATE!") are tagged as Clara.
+5. **Engine:** `Voices.speak` plays the clip for the speaker and line, keyed as in `render.py`. If a line has no clip,
+   show the subtitle with the character's speech beeps; no robot voice. Clips are stored as Ogg Opus at about
+   10 KB per line inside index.html. Volume and distance work as now.
+
+## 2. VHS tapes that look like real tapes
+- The tape is a real 3D black VHS cassette: reel windows, a printed paper label with the title and date, and a
+  cardboard sleeve. It sits next to its VCR.
+- The VCR has a slot, LEDs and a clock display. You push the tape in (an insert animation and a clunk) and press play.
+- Playback appears only on the in-world CRT TV:
+  - Footage: rendered scenes and stills of the cast.
+  - Overlays: scanlines, tracking noise, "PLAY ▶" and a timecode in the corner, colour bleed, a rolling bar.
+- Watching up close is a camera move toward the TV, not the old full-screen panel layout, which is removed.
+- Only the tape talks while it plays.
+
+## 3. Finish the paused work
+1. **The Belfry:** apply `belfry.patch`, then finish it.
+   - Only ONE seraph, Scythe-Hound Samuel (the dog). Clara is the doll cherub.
+   - A proper set-piece fight: clear phases, telegraphed attacks, a hand puzzle to beat him.
+   - Clara's story: the glass case, winding her key, the pressure-plate betrayal.
+2. **Dialogue:** apply `dialogue_vhs.patch`, then finish it.
+   - Nobody answers automatically after a line, and there's no idle banter.
+   - Each scene keeps only a few deliberate lines.
+   - No "Reclamation" anywhere. Seraph = dog, cherub = doll.
+3. **Title, scanners, Harlan:** apply `title_scanners_starby.patch`, then finish:
+   - **Title factory textures:** remove the grain, z-fighting and colour fringes.
+   - **Hand scanners:**
+     - A scan sweep animation.
+     - Wrong hand: the light turns red, the hand on the screen turns red with an X, then it resets.
+     - Right hand: a green smiley face and a solid green light (no glow texture).
+     - Scanners stay in place after use.
+   - **Harlan hacks Starby:** he sometimes talks through Starby's screen instead of a TV; remove those TVs.
+4. **"A Better Place" level:** the Prototype's nest as its own level.
+   - A scrap cathedral with landmarks and dramatic lighting.
+   - 2 or 3 hand puzzles.
+   - Ends with the existing rescue of Posie. Listed in LEVEL SELECT.
+
+## 4. Then
+Fix cutscenes and bugs: run the built-in test harness and walk through every stage. Then improve puzzle quality and
+general polish.
+
+After each step: build, static check, a headless check of every stage, then commit, push and send index.html.
