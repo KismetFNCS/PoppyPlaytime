@@ -84,7 +84,7 @@ const JumpPads = {
     V3.set(b, p.pos[0], Math.max(b[1], 0.13), p.pos[2]);
     this.launch(p.to);
     Particles.burst(p.pos, 18, 'steam');
-    if (!this.saidAny) { this.saidAny = true; Dialogue.say('THIMBLE', 'WHEEEE - I mean... nice launch, bud. Where did it throw you?'); }
+    if (!this.saidAny) { this.saidAny = true; Dialogue.say('THIMBLE', 'WHEEEE\u2014 I mean... nice launch, bud.', DLG_BARK); }
     return true;
   },
   // an exact throw onto the target: up at the player's own gravity to an apex just under the ceiling's reach,

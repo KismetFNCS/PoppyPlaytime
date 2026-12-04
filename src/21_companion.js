@@ -9,105 +9,49 @@
 // =====================================================================================
 const TRAIL_N = 96;
 
+// (his idle chatter and each area's arrival talk live in BANTER (36_banter.js) - one voice for the quiet
+// stretches, so nobody talks over anybody. What is here is what he says because something just HAPPENED.)
 const COMPANION_LINES = {
-  ambient: [
-    ['Same old factory, same old dust. You\'d think after everything we\'ve been through down here, it would at least learn to sweep.',
-      'Still not much of a talker, partner. That\'s alright. You never were - and you\'ve never once left me behind.'],
-    ['Those straps holding? You\'ve hauled that pack through every floor of this place. Your shoulders must hate us both.',
-      'When this is over, I\'m buying you the softest chair Merriweather ever made. If any are left.'],
-    ['We used to clock in through that gate, remember? Rows of lights, the presses singing... it all worked, once.',
-      'Then the Director moved in upstairs and the lights went out one floor at a time.'],
-    ['Posie\'s been quiet. She does that when she\'s worried. Lovey too - well, Lovey\'s always quiet now.',
-      'We\'ll get them out. All of us. That\'s the deal we made, isn\'t it?']
-  ],
-  sprint: ['Hey - wait up! These legs are mostly stuffing, partner!', 'Slow down a little? I can\'t run that fast with a needle this big!'],
-  dark: ['Too dark, partner. Stay right behind me - I\'ve got my little lantern, it\'ll show you the floor.'],
-  idle: ['Anything back there? Same as always, I bet - rust, lint and old memos nobody read. We should move.'],
-  bump: ['Whoa - easy! You okay? That one sounded like it hurt.', 'Careful! The floors in here bite back.'],
-  seraph: ['It\'s coming down! Run - find a locker!'],
-  cherubs: ['Shh... hear that ticking? That\'s Samuel\'s watch. He sees you AND he hears you - stay out of his sight and keep it quiet.'],
-  threat: ['Shh! Do you hear that scraping up in the rafters? It\'s tracking the sound of your cables!',
-    'Hide in a locker - quickly! I\'ll slip into the vents!'],
-  safe: ['...Is it gone? Phew. My stuffing nearly jumped out of my seams.'],
-  hintLever: ['Hey... see that lever up on the right wall, past the steam? Clamp it with a hand, hold on tight, and pull it down hard!'],
-  hintGate: ['That gate\'s dead without current. Latch a hand onto the power node, loop the cable around the amber relays, then hit the receptacle!'],
+  sprint: ['Bud— BUD! Legs! Mostly stuffing! Wait up!', 'Not so fast! I can\'t run with a needle this big—'],
+  dark: ['Lights off? Okay. Okay... stay right behind me. I\'ve got my little lantern.'],
+  idle: ['Anything? ...No? Then let\'s not stand still. Things find you down here when you stand still.'],
+  bump: ['Ow— that was you, right? Not the wall moving?', 'Careful. The floors in here bite back.'],
+  seraph: ['He\'s coming down— RUN! Find a locker!'],
+  cherubs: ['Shh... hear that ticking? That\'s Samuel\'s scythe legs, on the pipes. He sees you AND he hears you. Low and quiet, Bud.'],
+  threat: ['Shh— hear that? Scraping. It\'s following your cables...', 'Locker. NOW. I\'ll take the vents—'],
+  safe: ['...Is it gone? It\'s gone. My seams nearly came undone.'],
+  hintLever: ['That lever past the steam, up on the right wall. Clamp it, hold on, and drag it down. Hard.'],
+  hintGate: ['The gate\'s dead without current. Latch the power node, loop the amber relays, then hit the receptacle.'],
   taunts: [
-    'Run along the seams, little thread! But mind your step... my needles drop on the beat, and your stitching is dreadfully messy today!',
-    'Testing, one, two... is this dusty old microphone still wired? Ah, there we are! To our silent little guest: why not take a shortcut through the cutting room? I promise my shears don\'t bite... too hard!',
-    'I see you, little thread! And you brought the matching set along! Morsel, my boy, you really must get that head restitched... it\'s sagging lower every time you cross my monitors!'
+    'Run along the seams, little thread. My needles drop on the beat... and you are always half a beat late.',
+    'Testing... testing. Is the old microphone still warm? Good. Do take the cutting room, employee. The shears are ever so gentle. (a wet chuckle) No. No, they aren\'t.',
+    'I see you, little thread. I see the bear, too. Morsel, my boy... your head is sagging lower every time you cross my monitors.'
   ],
   ambush: [
-    ['SPOOLWRIGHT', 'Well, well. The rag doll, the broken bear and the silent little employee. Back on my floor again.'],
-    ['THIMBLE', 'Leave us ALONE, Epxirtype. We worked here before you were ever stitched together. We\'ve spent years trying to make this place better!'],
-    ['SPOOLWRIGHT', 'Better? You CLOCKED IN. You wore the badge. Merriweather\'s little helpers, tightening the straps on every toy he ruined - on ME.'],
-    ['THIMBLE', 'That was the old man, not us! Augustus is gone. Harlan is the one still pulling your strings and you know it!'],
-    ['SPOOLWRIGHT', 'Then I will start with his employees and work my way UP.'],
-    ['THIMBLE', '(whispering) When my staff hits the floor... run. Don\'t look back for me.']
+    ['SPOOLWRIGHT', 'Well, well. The broken bear and the silent little employee. Back on MY floor.'],
+    ['THIMBLE', 'Leave us alone. We worked here before you were ever stitched toge—'],
+    ['SPOOLWRIGHT', 'You CLOCKED IN. You wore the badge. You tightened the straps on every toy he ruined. On ME.'],
+    ['THIMBLE', 'That was Augustus! He\'s gone! Harlan\'s the one pulling your strings, and you KNOW it—'],
+    ['SPOOLWRIGHT', 'Then I will start with his employees... and work my way up.'],
+    ['THIMBLE', '(whispering) When my staff hits the floor, run. Don\'t look back for me.']
   ],
   banter: [
-    ['MARIGOLD', '(staring at the pit where he fell) He was my brother, you know. Oliver. Mother and Father adopted him the winter I turned six.'],
+    ['MARIGOLD', '(staring into the pit) He was my brother. Oliver. Mother and Father took him in the winter I turned six.'],
     ['MARIGOLD', 'He was frightened of the dark. He slept with my nightlight. Then Smithers took him down to the workshop... and sent THAT back up.'],
-    ['THIMBLE', '...I didn\'t know he was your brother, Posie. I\'m sorry. I\'m so sorry.'],
-    ['THIMBLE', 'Posie, if we reach the main lift, we might finally see the sky again. Real light. Not these humming tubes.'],
-    ['MARIGOLD', 'I remember it, Morsel. Gold over the rooftops when the whistle blew for the end of the shift. We will see it again.'],
-    ['THIMBLE', 'You hear that, Bud? Posie\'s planning our escape. Again.'],
-    ['MARIGOLD', 'Someone has to. You two would wander into every vent in the building.'],
-    ['THIMBLE', 'Fair. Keep those gauntlets ready, Bud.']
+    ['THIMBLE', 'Posie, I didn\'t know— I\'m sorry. I\'m so sorry.'],
+    ['MARIGOLD', 'Don\'t be sorry, Morsel. Be quick. The lift is that way.']
   ]
 };
-
-// arriving somewhere for the first time: the whole group talks it over (Lovey never speaks - the others speak
-// for her), Harlan cuts in over the PA, the Epxirtype hisses from the dark, Starby chirps
-const AREA_LINES = {
-  0: [['THIMBLE', 'Intake lift. Scanner ahead - the blue scanner wants your blue hand. I don\'t make the rules!'],
-    ['USHER', '(over the PA) Good morning, staff. Please keep your hands inside the lift until it has fully stopped. Ha.']],
-  2: [['THIMBLE', 'The Pressure Gallery. We used to eat lunch on those pipes before the steam got angry.'],
-    ['THIMBLE', 'Lint smog in the back corner. Mask on before you breathe that, bud.']],
-  3: [['THIMBLE', 'The Spool Foundry... this is where it was put together. I swore I\'d never set foot in here again.'],
-    ['SPOOLWRIGHT', '(somewhere in the dark, very softly) Home again, home again. Do come closer.']],
-  6: [['MARIGOLD', 'The station yard. The last place any of us saw daylight. It smells of rain and rust.'],
-    ['THIMBLE', 'And look who left the lights on for us. Harlan never did pay the power bill on time.'],
-    ['THIMBLE', 'Pack on, hands on, Starby on the wrist. Good. Let\'s find Posie before Harlan finds us.']],
-  7: [['MARIGOLD', 'The fabrication line. Mind the belts - they still run, even with nothing on them.'],
-    ['THIMBLE', 'Every toy in the catalogue went down this line once. Some of them went down it twice.']],
-  8: [['MARIGOLD', 'The drainage catacombs. Everything the factory wanted to forget ran down into here.'],
-    ['THIMBLE', 'Watch the gel, Bud. It\'s slick, it\'s pink and it is NOT strawberry.'],
-    ['MARIGOLD', 'Lovey hates this place. Look at her - she has not let go of the wall once.']],
-  9: [['THIMBLE', 'The sorting hub. When the intercom calls a colour, those containers move whether you\'re in the way or not.'],
-    ['USHER', '(over the intercom) Sorting is a privilege. Please do not get sorted.']],
-  10: [['MARIGOLD', 'The Core Vault. We sealed him in once. Harlan made us sign papers promising we would never come back.'],
-    ['THIMBLE', 'Funny how papers never stopped anything down here.'],
-    ['SPOOLWRIGHT', '(from the cradle) There they are. My old co-workers. Did you miss the smell of the line?']],
-  17: [['MARIGOLD', 'The Heart. Everything in this factory runs off that core. Including him.'],
-    ['THIMBLE', 'Then this is where it ends. Lovey - you ready? ...Yeah. She\'s ready.']]
-};
-// longer chats between Morsel and Posie on quiet stretches, once they are both with you
-const DUO_LINES = [
-  [['THIMBLE', 'Posie, do you remember the employee picnic? The one where the cotton candy machine caught fire?'],
-    ['MARIGOLD', 'I remember you trying to put it out with a lemonade jug, Morsel.'],
-    ['THIMBLE', 'And it WORKED. Mostly.']],
-  [['MARIGOLD', 'Lovey keeps looking at your hands, partner. She used to help test the old GrabPacks, before.'],
-    ['THIMBLE', 'She was the only one who could catch a misfired hand without losing a finger. Well. She had more arms then.']],
-  [['THIMBLE', 'You know what I miss? The lunch whistle. Three short blasts and everybody laughing.'],
-    ['MARIGOLD', 'You miss the pudding cups. Be honest.'],
-    ['THIMBLE', '...I miss the pudding cups.']],
-  [['MARIGOLD', 'We tried, you know. All of us. Petitions, safety reports, all of it. Harlan filed them in the incinerator.'],
-    ['THIMBLE', 'That\'s why it hates us, Bud. We wore the badge. It doesn\'t care that we were trying to stop it all.']],
-  [['THIMBLE', 'Lovey! Stop patting my head, I\'m not a lamp. ...Okay, one more.'],
-    ['MARIGOLD', 'She likes you, Morsel. Try not to sound so pleased about it.']],
-  [['MARIGOLD', 'When we get out, I want to see a real garden. Poppies. Fields of them.'],
-    ['THIMBLE', 'After those cherubs? I never want to see another poppy as long as I live.']]
-];
 
 const Companion = {
   trail: new Float32Array(TRAIL_N * 3), head: 0, count: 0,
   cool: 0, lineCool: { sprint: 0, dark: 0, idle: 0, bump: 0, threat: 0, hint: 0, seraph: 0, cherubs: 0 },
   ambientIdx: 0, calm: 0, tauntIdx: 0, tauntTimer: 60, stageTime: 0, lastStage: -1,
   idleTime: 0, lookAmt: 0, lastYaw: 0, darkTime: 0, hideTimer: 0, banterDone: false, loomGreeted: false,
-  tmp: V3.create(), areaSaid: {}, duoIdx: 0,
+  tmp: V3.create(),
 
   reset() {
-    this.head = 0; this.count = 0; this.areaSaid = {};
+    this.head = 0; this.count = 0;
     this.cool = 4; for (const k in this.lineCool) this.lineCool[k] = 0;
     this.calm = 0; this.tauntTimer = 60; this.stageTime = 0; this.lastStage = Game.stage;
     this.idleTime = 0; this.lookAmt = 0; this.lastYaw = Player.yaw; this.darkTime = 0; this.hideTimer = 0;
@@ -152,7 +96,8 @@ const Companion = {
     }
     Lights.pulse(pos, 0.55, 0.12, 1.0, 7.5, 5.0, 1.1, 1);
   },
-  sayLines(speaker, lines) { for (const l of lines) Dialogue.say(speaker, l); this.cool = 10; },
+  // reactions are barks: dropped (not queued) if somebody is already talking; returns whether he said it
+  sayLines(speaker, lines, opts) { let ok = false; for (const l of lines) ok = Dialogue.say(speaker, l, opts || DLG_BARK) || ok; if (ok) this.cool = 10; return ok; },
   ready() { return this.cool <= 0 && !Dialogue.busy(); },
 
   update(dt) {
@@ -164,15 +109,6 @@ const Companion = {
     this.cool -= dt;
     for (const k in this.lineCool) this.lineCool[k] -= dt;
     this.record(false);
-    // first time in each area: everyone has something to say about it
-    const sec = Streaming.current;
-    if (AREA_LINES[sec] && !this.areaSaid[sec] && Game.isGameplay() && !(Game.stage === 5 && !Cast.monitor.said) && !Ambush.active) {
-      this.areaSaid[sec] = true;
-      for (const [who, line] of AREA_LINES[sec]) {
-        if ((who === 'MARIGOLD' && Game.stage < 5 && sec < 5) || (who === 'THIMBLE' && Game.stage < 2 && sec < 2)) continue;
-        Dialogue.say(who, line);
-      }
-    }
     // below in the Loom he waits by Marigold
     if (Game.stage === 4 && P.mode !== 'LOOM' && !Ambush.active) {
       const s = Cast.PLUSH_LOOM; P.mode = 'LOOM'; P.hidden = false; V3.set(P.pos, s[0], 0, s[1]); P.yaw = s[2];
@@ -186,7 +122,7 @@ const Companion = {
     // (not while he stands holding Posie in A BETTER PLACE - Morsel stays out to watch that with you)
     const threat = M.active && M.visible && !M.inVent && !M.creeping && !Game.chaseActive && !(typeof Rescue !== 'undefined' && Rescue.scene) && V3.dist(M.pos, b) < 14;
     if (threat && this.lineCool.threat <= 0) {
-      this.lineCool.threat = 30; Dialogue.clear(); this.sayLines('THIMBLE', COMPANION_LINES.threat);
+      this.lineCool.threat = 30; Dialogue.clear(); this.sayLines('THIMBLE', COMPANION_LINES.threat, DLG_NONE);
       P.mode = 'HIDE'; P.hidden = true; this.hideTimer = 0;
       Particles.burst(P.pos, 8, 'debris');
       return;
@@ -194,12 +130,12 @@ const Companion = {
     // the seraph opening its wings, or cherubs creeping close
     const S = Enemies.seraphs.find(q => q.active && q.state === 'DROP') || Enemies.seraph;
     if (S.active && S.state === 'DROP' && this.lineCool.seraph <= 0) {
-      this.lineCool.seraph = 25; this.sayLines('THIMBLE', COMPANION_LINES.seraph);
+      this.lineCool.seraph = 25; this.sayLines('THIMBLE', COMPANION_LINES.seraph, DLG_CUT);
       P.mode = 'HIDE'; P.hidden = true; this.hideTimer = 0;
       return;
     }
     if (this.lineCool.cherubs <= 0 && Enemies.cherubs.some(c => !c.dead && c.state === 'SIT' && Streaming.visible[c.sector] && Math.hypot(c.pos[0] - b[0], c.pos[2] - b[2]) < 10)) {
-      this.lineCool.cherubs = 60; if (!Dialogue.busy()) this.sayLines('THIMBLE', COMPANION_LINES.cherubs);
+      if (this.sayLines('THIMBLE', COMPANION_LINES.cherubs)) this.lineCool.cherubs = 60;
     }
     this.calm = threat || Enemies.danger() ? 0 : this.calm + dt;
     this.tauntTimer -= dt;
@@ -211,31 +147,22 @@ const Companion = {
     if (!this.ready()) return;
     const C = COMPANION_LINES, LC = this.lineCool;
     if (this.darkTime > 1.2 && LC.dark <= 0) { LC.dark = 45; this.sayLines('THIMBLE', C.dark); return; }
-    if (Player.sprinting && d > 6 && LC.sprint <= 0) { LC.sprint = 40; this.sayLines('THIMBLE', [C.sprint[(gameRng() * C.sprint.length) | 0]]); return; }
-    if (Player.body.bumpSpeed > 3 && LC.bump <= 0) { LC.bump = 30; this.sayLines('THIMBLE', [C.bump[(gameRng() * C.bump.length) | 0]]); return; }
-    if (this.idleTime > 5 && this.lookAmt > 1.2 && LC.idle <= 0) { LC.idle = 70; this.sayLines('THIMBLE', C.idle); return; }
+    if (Player.sprinting && d > 6 && LC.sprint <= 0) { LC.sprint = 60; this.sayLines('THIMBLE', [C.sprint[(gameRng() * C.sprint.length) | 0]]); return; }
+    if (Player.body.bumpSpeed > 3 && LC.bump <= 0) { LC.bump = 45; this.sayLines('THIMBLE', [C.bump[(gameRng() * C.bump.length) | 0]]); return; }
+    if (this.idleTime > 8 && this.lookAmt > 1.2 && LC.idle <= 0) { LC.idle = 90; this.sayLines('THIMBLE', C.idle, DLG_AMBIENT); return; }
     // stuck on the gallery puzzle for a while: point at the next step
     if (Game.stage === 2 && this.stageTime > 45 && LC.hint <= 0) {
-      LC.hint = 50;
       const lever = Level.levers.find(l => l.action === 'L1');
-      this.sayLines('THIMBLE', lever && !lever.pulled ? C.hintLever : C.hintGate);
+      if (this.sayLines('THIMBLE', lever && !lever.pulled ? C.hintLever : C.hintGate, DLG_BARK)) LC.hint = 60;
       return;
     }
     // the Spoolwright taunts over the PA now and then
     if (this.tauntTimer <= 0 && !threat && (Game.stage === 2 || Game.stage === 3)) {
-      this.tauntTimer = 75 + gameRng() * 30;
-      const k = this.tauntIdx++ % C.taunts.length;
-      Dialogue.say('SPOOLWRIGHT', C.taunts[k]);
-      if (k === 2) Dialogue.say('THIMBLE', '...Hey! My head is fine. ...Is my head fine?');
-      this.cool = 12;
+      const k = this.tauntIdx % C.taunts.length;
+      const lines = [['SPOOLWRIGHT', C.taunts[k]]];
+      if (k === 2) lines.push(['THIMBLE', '...My head is fine. ...Bud? Is my head fine?']);
+      if (Dialogue.chat(lines)) { this.tauntIdx++; this.tauntTimer = 90 + gameRng() * 40; this.cool = 12; } else this.tauntTimer = 8;
       return;
-    }
-    if (this.calm > 38) {
-      this.calm = 0;
-      // once Posie and Lovey are with you, quiet stretches turn into conversations between all of you
-      if (Lovey.active && this.ambientIdx % 2 === 1) for (const [who, line] of DUO_LINES[(this.duoIdx++) % DUO_LINES.length]) Dialogue.say(who, line);
-      else this.sayLines('THIMBLE', C.ambient[this.ambientIdx % C.ambient.length]);
-      this.ambientIdx++;
     }
   },
 
@@ -249,7 +176,7 @@ const Companion = {
       V3.set(P.pos, back[0], 0, back[2]);
       P.mode = 'FOLLOW'; P.hidden = false;
       this.lineCool.threat = 20;
-      if (!Dialogue.busy()) this.sayLines('THIMBLE', COMPANION_LINES.safe);
+      this.sayLines('THIMBLE', COMPANION_LINES.safe);
     }
   },
 
@@ -258,7 +185,7 @@ const Companion = {
     const d = Math.hypot(b[0] - P.pos[0], b[2] - P.pos[2]);
     if (Game.stage === 4 && !this.loomGreeted && !Dialogue.busy() && !Boss.active) {
       this.loomGreeted = true;
-      Dialogue.say('THIMBLE', 'We made it down! I\'ll keep out from under its feet - you show it what those gauntlets can do!');
+      Dialogue.say('THIMBLE', 'We made it down! I\'ll stay out from under its feet. You show it what those gauntlets can do!');
     }
     if (Game.stage === 4 && Boss.mode === 'DEFEATED' && !this.banterDone && d < 7 && !Dialogue.busy()) {
       this.banterDone = true;
@@ -335,7 +262,7 @@ const Ambush = {
     Game.invulnerable = this.prevInv;
     // he takes the vents to the shutter and waits there
     const s = Cast.PLUSH_SHUTTER; P.mode = 'SHUTTER'; V3.set(P.pos, s[0], 0, s[1]); P.yaw = s[2]; P.plugState = 0; P.plug = 0;
-    Dialogue.say('THIMBLE', 'Run, friend! I\'ll meet you at the shutter!');
+    Dialogue.say('THIMBLE', 'RUN! I\'ll meet you at the shutter!', DLG_CUT);
     GrabPack.showHint('RUN! Get to the shutter - Morsel will meet you there (or wrench the high lever)');
     Pip.react('scared', 2);
   }
