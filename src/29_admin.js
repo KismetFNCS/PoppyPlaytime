@@ -11,7 +11,7 @@
 //   section #9b8bb8, title #c9a8ff, button text #e9d7ff.
 // =====================================================================================
 const ADMIN_LEVELS = [
-  [5, 'Station Yard (opening)'], [0, 'Intake Lift'], [1, 'Reclamation Hall'], [2, 'Pressure Gallery'], [3, 'Spool Foundry (chase)'],
+  [5, 'Station Yard (opening)'], [0, 'Intake Lift'], [1, 'Salvage Hall'], [2, 'Pressure Gallery'], [3, 'Spool Foundry (chase)'],
   [4, 'THE LOOM (boss)'], [6, 'Fabrication Line'], [7, 'Drainage Catacombs'], [8, 'Sorting Hub'], [9, 'CORE VAULT (boss)'],
   [10, 'THE HEART (final boss)'], [11, 'Self-destruct escape']
 ];

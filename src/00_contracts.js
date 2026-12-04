@@ -1,8 +1,8 @@
 'use strict';
 // =====================================================================================
-// MERRIWEATHER WORKS - CHAPTER 6: "RESURRECTION"
+// MERRIWEATHER WORKS - CHAPTER 6: "A BETTER PLACE"
 // Fan-made survival-horror engine slice. Original setting, characters and names:
-//   Merriweather Toy Works, Sector 06 "Reclamation"; Experiment 6-06 "The Spoolwright";
+//   Merriweather Toy Works, Sector 06; Experiment 6-06 "The Spoolwright";
 //   the LIFELINE (dual extendable gauntlets, TEAL left / ROSE right).
 // Every mesh, texture, sound and UI element below is generated in code at runtime.
 // =====================================================================================

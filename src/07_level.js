@@ -1,6 +1,6 @@
 // =====================================================================================
-// LEVEL: "Merriweather Works, Sector 06: Reclamation" - original layout.
-//   S0 Intake Lift  ->  S1 Reclamation Hall (circuit puzzle 1)  ->  S2 Pressure Gallery
+// LEVEL: "Merriweather Works, Sector 06" (Chapter 6: A Better Place) - original layout.
+//   S0 Intake Lift  ->  S1 Salvage Hall (circuit puzzle 1)  ->  S2 Pressure Gallery
 //   (stalker + circuit puzzle 2 + steam lever)  ->  S3 Spool Foundry (chase)  ->  S4 Freight Lift
 // Geometry is batched per sector (streaming unit); colliders feed the BVH; gameplay objects
 // are ECS entities.
@@ -8,7 +8,7 @@
 
 // lever handle angles: 0 = straight up, positive tilts out toward the player (pulling it DOWN toward you)
 const LEVER_UP = -0.3, LEVER_DOWN = 2.3;
-const SECTOR_NAMES = ['INTAKE LIFT', 'RECLAMATION HALL', 'PRESSURE GALLERY', 'SPOOL FOUNDRY', 'FREIGHT LIFT', 'THE LOOM',
+const SECTOR_NAMES = ['INTAKE LIFT', 'SALVAGE HALL', 'PRESSURE GALLERY', 'SPOOL FOUNDRY', 'FREIGHT LIFT', 'THE LOOM',
   'STATION YARD', 'FABRICATION LINE', 'DRAINAGE CATACOMBS', 'SORTING HUB', 'CORE VAULT'];
 
 const Level = {
@@ -543,7 +543,7 @@ const Level = {
     this.pipeY(0, 3.7, 0.3, 0, 4.2, 0.12);
     this.pipeX(0, -4, 4, 3.8, 0.35, 0.1, MAT.copper);
 
-    // ---------- S1: reclamation hall (circuit puzzle 1) ----------
+    // ---------- S1: salvage hall (circuit puzzle 1) ----------
     // dividing fence (grating) with a gap at the east end
     this.solid(1, -12, 0, -12.15, 7.6, 3.2, -11.85, MAT.grating, SURFACE.METAL);
     this.geom(1, -12, 3.2, -12.2, 7.6, 3.35, -11.8, MAT.hazard);

@@ -1,4 +1,4 @@
-# Merriweather Works — Chapter 6: "Resurrection"
+# Merriweather Works — Chapter 6: "A Better Place"
 
 A fan-made, first-person survival-horror slice inspired by industrial toy-factory horror games, built as a
 **single self-contained `index.html`** on a custom WebGL2 deferred renderer. Every mesh, texture, sound, tape
