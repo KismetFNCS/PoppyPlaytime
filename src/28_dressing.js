@@ -8,55 +8,52 @@
 // =====================================================================================
 // how many Posie Gel pools (and wall runs) each floor gets
 const GEL_DENSITY = { 0: 1, 1: 2, 2: 3, 3: 5, 5: 4, 6: 4, 7: 5, 8: 11, 9: 5, 10: 8, 17: 12 };
-// what Sam's PRESS HERE standee says, one line per press: a cheery toy voice for three presses, then the tape
-// drags and the real Scythe-Hound Samuel (the Parade Pal on the print) starts talking through the speaker - deep,
-// raspy and quiet - until he roars RUN and the speaker blows. After that it is broken: it only stutters and loops
+// what Sam's PRESS HERE standee says, one line per press: a cheery toy recording, jokes and a safety tip. After
+// the last one the old tape is worn out: it only stutters, slows down and loops bits of itself
 const CUTOUT_LINES = [
-  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Samuel, the Parade Pal! Press me again - it TICKLES! Hee-hee-hee!'],
+  ['CUTOUT', 'Hiya, hiya, HIYA! I\'m Samuel, the Parade Pup! Press me again - it TICKLES! Hee-hee-hee!'],
   ['CUTOUT', 'Wanna hear a joke? What\'s a hound dog\'s favourite time of day? PLAYTIME! What\'s yours? Woof-hee-hee!'],
   ['CUTOUT', 'Knock knock! Who\'s there? Tick. Tick who? Tick-tock, it\'s PLAYTIME o\'clock! HONK HONK!'],
-  ['CUTOUT', '(the tape drags, slower and slower) Do you like new friends? We LOVE new friends... we love them so much... we keep them...'],
-  ['SERAPH', '(deep and raspy, right up against the speaker) ...that isn\'t the tape anymore, little friend. That\'s me.'],
-  ['SERAPH', '(quiet, slow) The last one pressed my button nine times. I counted every press. I\'m counting yours.'],
-  ['SERAPH', '(roaring through the speaker until it crackles) ...run... RUN!']
+  ['CUTOUT', 'Parade Pup safety tip! Always hold a grown-up\'s hand, stay with your group, and never wander off on your own!'],
+  ['CUTOUT', 'Every day\'s a parade at Merriweather Works! Wave your hands in the air - higher! HIGHER! Woo-hoo!'],
+  ['CUTOUT', 'Thanks for being my pal today! Be safe, have fun, and come back soon! Hoo-RAY!']
 ];
 const CUTOUT_BROKEN = [
-  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m S-S-S-Sam-Sam-S-Samuel... hi-hi-hiya...'],
-  ['SERAPH', '(a slow, raspy breath through the dead speaker) ...still pressing?'],
-  ['CUTOUT', '(static) ...press me again... it tick- tick- tick- tock...'],
-  ['CUTOUT', '(a long electronic giggle that winds down like a dying toy)']
+  ['CUTOUT', '(crackling) Hiya, hi-hi-hi-hiya... I\'m S-S-S-Sam-Sam-Samuel... hi-hi-hiya...'],
+  ['CUTOUT', '(the tape slows right down) Be... safe... have... fuuun...'],
+  ['CUTOUT', '(static) ...tick-tock, it\'s play- play- play- PLAYTIME o\'clock...'],
+  ['CUTOUT', '(a long, happy honk that winds down like a toy with tired batteries)']
 ];
 // ---------------------------------------------------------------------------------------------------
 // CARDBOARD STANDEES: life-size promotional cutouts, die-cut round the printed art. Each one is a printed front,
 // a corrugated edge you can see when you look at it side-on (pale card with a dark flute line through it), a
 // plain brown back with stencilled shipping marks, a folding card easel strut, and beside it a printed card
-// podium with a little speaker box and a big round red PRESS HERE button. Years in the dark have worn them:
-// scuffed edges, a fold crease across the middle, tape over the tears, a water stain, a corner of the print
-// peeling off.
-//   samuel  SAMUEL THE PARADE PAL (the vintage mascot print of the Scythe-Hound) in the Sorting Hub entry hall
-//   clara   CHERUBIN CLARA, YOUR LITTLE GUARDIAN ANGEL on the Fabrication Line, by the way in
+// podium with a little speaker box and a big round red PRESS HERE button. They are bright, glossy, friendly
+// toy-company adverts, still in good shape: a little grain, a few light scuffs on the edge, one creased corner.
+//   samuel  SAMUEL THE PARADE PUP: the plush party-puppy toy Samuel was sold as in the happy years (Sorting Hub)
+//   clara   CHERUBIN CLARA, YOUR LITTLE GUARDIAN ANGEL: the angel doll's toy advert (Fabrication Line)
 // ---------------------------------------------------------------------------------------------------
-// her recording: sweet and sing-song, then not quite right
+// her recording: sweet and sing-song, a lullaby and a little advice
 Object.assign(SPEAKERS, { CUTOUT_CLARA: { name: 'CHERUBIN CLARA  (RECORDING)', color: '#f4a3a8', pitch: 820, wobble: 0.3 } });
 Object.assign(VOICE_PROFILES, { CUTOUT_CLARA: { pitch: 1.8, rate: 1.04, volume: 0.75, want: 'f', age: 'young' } });
 const CLARA_CUTOUT_LINES = [
   ['CUTOUT_CLARA', 'Hello, hello, little lamb! I\'m Cherubin Clara, your very own Guardian Angel! Press me again and I\'ll sing you a song!'],
-  ['CUTOUT_CLARA', '(sing-song) Wind me up and hold me tight, I\'ll keep you safe all through the night... and the next night... and the next...'],
-  ['CUTOUT_CLARA', 'Do you know why angels have wings? So they can always, ALWAYS find you! Wherever you hide! Hee-hee!'],
-  ['CUTOUT_CLARA', '(the music box behind the voice slows down) A good little lamb stays in the fold. A good little lamb never, ever leaves. I keep all my lambs... forever and ever and ever and...'],
-  ['CUTOUT_CLARA', '(the voice goes flat and clear, as if somebody else is reading it out) Subject eleven-oh-five. Forty turns of the key. Never forty-one.'],
-  ['CUTOUT_CLARA', '(sweet again, much too fast) Count with me, lamb! Thirty-eight... thirty-nine... forty... forty-one... forty-tw- (something snaps inside the speaker)']
+  ['CUTOUT_CLARA', '(sing-song) Twinkle, twinkle, little light, Clara keeps you safe tonight! Close your eyes and count to three, and dream of all your friends... and me!'],
+  ['CUTOUT_CLARA', 'Do you know why angels have wings? So they can fly down and help whenever somebody needs a friend! Hee-hee!'],
+  ['CUTOUT_CLARA', 'Guardian Angel tip! Look both ways, tie your laces, share your toys, and always say please and thank you!'],
+  ['CUTOUT_CLARA', 'Wind my little key and I\'ll dance for you! One, two, three... twirl! One, two, three... twirl!'],
+  ['CUTOUT_CLARA', 'Sweet dreams, little lamb! Remember: a kind heart is the brightest light of all. Bye-bye!']
 ];
 const CLARA_CUTOUT_BROKEN = [
   ['CUTOUT_CLARA', '(a music box, stuck on one note) ...ding... ding... ding...'],
-  ['CUTOUT_CLARA', '(a whisper, very close to the speaker) ...I can see you through the cardboard, lamb.'],
-  ['CUTOUT_CLARA', '(crackling) Guardian An- An- Angel... keep you... keep you... keep...'],
-  ['CUTOUT_CLARA', '(a key turning, slowly: click... click... click...)']
+  ['CUTOUT_CLARA', '(the tape slows down) Twin-kle... twin-kle... little... liiight...'],
+  ['CUTOUT_CLARA', '(crackling) Guardian An- An- Angel... bye-bye... bye-bye...'],
+  ['CUTOUT_CLARA', '(a tinny little tune that winds down and stops)']
 ];
 // W x H of the board in metres (the print is 512 px wide); theme / dark tint the podium and its speaker box
 const CUTOUT_KINDS = {
-  samuel: { W: 1.5, H: 2.0, lines: CUTOUT_LINES, broken: CUTOUT_BROKEN, no: '1104', theme: [1.25, 0.34, 0.3], dark: [0.55, 0.12, 0.1] },
-  clara: { W: 1.15, H: 1.7, lines: CLARA_CUTOUT_LINES, broken: CLARA_CUTOUT_BROKEN, no: '1105', theme: [0.42, 0.58, 1.2], dark: [0.14, 0.2, 0.45] }
+  samuel: { W: 1.5, H: 2.0, lines: CUTOUT_LINES, broken: CUTOUT_BROKEN, no: '1104', theme: [1.4, 1.02, 0.42], dark: [1.0, 0.36, 0.4] },
+  clara: { W: 1.15, H: 1.7, lines: CLARA_CUTOUT_LINES, broken: CLARA_CUTOUT_BROKEN, no: '1105', theme: [0.66, 0.84, 1.3], dark: [1.15, 0.62, 0.8] }
 };
 // where they stand: sector, x, z, yaw (the way the print faces), kind
 const CUTOUT_SPOTS = [[9, 5.4, -259.2, Math.PI - 0.3, 'samuel'], [7, 6.5, -178.3, 1.89, 'clara']];
@@ -154,251 +151,299 @@ const Standee = {
     return { p: this.poly(pts), f: col, shade: [cx - r, cy - r, cx + r, cy + r] };
   },
 
-  // ---- SAMUEL THE PARADE PAL: the vintage mascot print of the scythe-hound, waving a parade pennant ----
+  // ---- small shapes for the toy-advert art ----
+  // a bubbly cloud edge: n bumps round an ellipse
+  scallop(cx, cy, rx, ry, n, bump) {
+    const p = new Path2D();
+    for (let i = 0; i <= n; i++) {
+      const a = i / n * Math.PI * 2, x = cx + Math.cos(a) * rx, y = cy + Math.sin(a) * ry;
+      if (!i) { p.moveTo(x, y); continue; }
+      const am = (i - 0.5) / n * Math.PI * 2;
+      p.quadraticCurveTo(cx + Math.cos(am) * rx * (1 + bump), cy + Math.sin(am) * ry * (1 + bump), x, y);
+    }
+    p.closePath(); return p;
+  },
+  // a heart, centred on (cx, cy), w wide
+  heart(cx, cy, w) {
+    const p = new Path2D(), s = w / 2;
+    p.moveTo(cx, cy + s * 0.95);
+    p.bezierCurveTo(cx - s * 1.25, cy + s * 0.1, cx - s * 0.95, cy - s * 0.95, cx, cy - s * 0.42);
+    p.bezierCurveTo(cx + s * 0.95, cy - s * 0.95, cx + s * 1.25, cy + s * 0.1, cx, cy + s * 0.95);
+    p.closePath(); return p;
+  },
+  // a four-point sparkle
+  sparkle(c, x, y, r, col) {
+    c.fillStyle = col; c.beginPath(); c.moveTo(x, y - r);
+    c.quadraticCurveTo(x + r * 0.16, y - r * 0.16, x + r, y); c.quadraticCurveTo(x + r * 0.16, y + r * 0.16, x, y + r);
+    c.quadraticCurveTo(x - r * 0.16, y + r * 0.16, x - r, y); c.quadraticCurveTo(x - r * 0.16, y - r * 0.16, x, y - r); c.fill();
+  },
+  // a five-point star path
+  star(cx, cy, r, rot) {
+    const pts = []; for (let i = 0; i < 10; i++) { const a = (rot || 0) - Math.PI / 2 + i / 10 * Math.PI * 2, k = i % 2 ? 0.45 : 1; pts.push([cx + Math.cos(a) * r * k, cy + Math.sin(a) * r * k]); }
+    return this.poly(pts);
+  },
+  // a rounded rectangle path
+  rrect(x, y, w, h, r) { const p = new Path2D(); p.moveTo(x + r, y); p.arcTo(x + w, y, x + w, y + h, r); p.arcTo(x + w, y + h, x, y + h, r); p.arcTo(x, y + h, x, y, r); p.arcTo(x, y, x + w, y, r); p.closePath(); return p; },
+  // confetti and sparkles scattered over an area
+  confetti(c, x0, y0, x1, y1, n, cols) {
+    for (let i = 0; i < n; i++) {
+      const x = x0 + this.rnd() * (x1 - x0), y = y0 + this.rnd() * (y1 - y0), col = cols[i % cols.length];
+      c.save(); c.translate(x, y); c.rotate(this.rnd() * 3);
+      c.fillStyle = col; if (i % 3) { c.beginPath(); c.roundRect ? c.roundRect(-5, -2.5, 10, 5, 2) : c.rect(-5, -2.5, 10, 5); c.fill(); } else { c.beginPath(); c.arc(0, 0, 3.5, 0, 7); c.fill(); }
+      c.restore();
+    }
+  },
+  // big glossy cartoon eyes: a white eye, a coloured iris (bright at the bottom), a pupil, two sparkle highlights
+  // and a dark lid line; lashes on the outer corner (side -1 = the viewer's left eye)
+  eye(c, x, y, rx, ry, iris, irisD, side, lashes) {
+    c.fillStyle = 'rgb(255,255,255)'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill();
+    c.save(); c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.clip();
+    const ir = rx * 0.8, iy = y + ry * 0.12, g = c.createRadialGradient(x, iy + ir * 0.5, ir * 0.1, x, iy, ir);
+    g.addColorStop(0, iris); g.addColorStop(1, irisD);
+    c.fillStyle = g; c.beginPath(); c.arc(x, iy, ir, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(10,10,30,0.55)'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = 'rgb(16,16,32)'; c.beginPath(); c.arc(x, iy, ir * 0.48, 0, 7); c.fill();
+    c.fillStyle = 'rgb(255,255,255)'; c.beginPath(); c.ellipse(x - ir * 0.38, iy - ir * 0.42, ir * 0.36, ir * 0.3, -0.4, 0, 7); c.fill();
+    c.beginPath(); c.arc(x + ir * 0.42, iy + ir * 0.38, ir * 0.16, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.35)'; c.beginPath(); c.arc(x + ir * 0.1, iy + ir * 0.62, ir * 0.3, 0, Math.PI); c.fill();
+    c.restore();
+    c.strokeStyle = 'rgb(22,18,18)'; c.lineWidth = 3; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.stroke();
+    c.lineWidth = 5; c.lineCap = 'round'; c.beginPath(); c.ellipse(x, y, rx, ry, 0, Math.PI * 1.08, Math.PI * 1.92); c.stroke();
+    if (lashes) { c.lineWidth = 3.2; for (let k = 0; k < 3; k++) { const a = side < 0 ? Math.PI * (1.08 + k * 0.08) : Math.PI * (1.92 - k * 0.08), ex = x + Math.cos(a) * rx, ey = y + Math.sin(a) * ry; c.beginPath(); c.moveTo(ex, ey); c.lineTo(ex + Math.cos(a) * 11 + side * 3, ey + Math.sin(a) * 11 - 3); c.stroke(); } }
+  },
+
+  // ---- SAMUEL THE PARADE PUP: the toy-era advert for the plush party-puppy, bouncing in a burst of confetti ----
   samuelPrint() {
     const W = 512, H = 683, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d'); this.seed = 1104;
-    const ink = 'rgb(22,18,18)', tan = 'rgb(218,174,118)', brown = 'rgb(156,98,58)', brownD = 'rgb(116,70,40)', fur = 'rgba(80,46,24,0.55)', furL = 'rgba(236,196,150,0.5)';
-    const pink = 'rgb(222,146,206)', purple = 'rgb(112,58,126)', white = 'rgb(246,242,232)', red = 'rgb(206,44,40)', black = 'rgb(26,24,28)';
+    const ink = 'rgb(22,18,18)', tan = 'rgb(236,188,126)', tanD = 'rgb(198,138,82)', cream = 'rgb(255,238,206)', pink = 'rgb(255,150,172)', white = 'rgb(255,255,255)';
+    const red = 'rgb(240,74,92)', yellow = 'rgb(255,212,74)', blue = 'rgb(92,168,246)', lilac = 'rgb(206,170,246)', fur = 'rgba(176,112,60,0.35)', furL = 'rgba(255,240,214,0.55)';
     const L = [];
-    // the moth wings behind his shoulders (left, then mirrored): a big forewing and a smaller hindwing
-    const wing = new Path2D(); wing.moveTo(222, 392); wing.bezierCurveTo(170, 300, 60, 232, 34, 300); wing.bezierCurveTo(14, 360, 70, 420, 214, 410); wing.closePath();
-    const hind = new Path2D(); hind.moveTo(222, 418); hind.bezierCurveTo(140, 420, 44, 450, 58, 520); hind.bezierCurveTo(76, 570, 170, 520, 226, 440); hind.closePath();
-    const wingD = (c2, fore) => {
-      const ry = fore ? 400 : 430;
-      c2.save(); c2.translate(222, ry); c2.scale(0.84, 0.82); c2.translate(-222, -ry); c2.fillStyle = pink; c2.fill(fore ? wing : hind); c2.restore();
-      c2.strokeStyle = purple; c2.lineWidth = 2.2;
-      for (const [x, y] of fore ? [[52, 300], [80, 262], [130, 270], [70, 360]] : [[70, 500], [100, 458], [150, 500]]) { c2.beginPath(); c2.moveTo(222, ry); c2.quadraticCurveTo((222 + x) / 2, ry - 18, x, y); c2.stroke(); }
-      if (fore) { for (const [r, col] of [[24, purple], [17, 'rgb(226,170,70)'], [8, black]]) { c2.fillStyle = col; c2.beginPath(); c2.arc(96, 322, r, 0, 7); c2.fill(); } c2.fillStyle = white; c2.beginPath(); c2.arc(92, 318, 3, 0, 7); c2.fill(); }
-      else { c2.fillStyle = purple; for (const [x, y] of [[90, 492], [120, 470]]) { c2.beginPath(); c2.arc(x, y, 7, 0, 7); c2.fill(); } }
-    };
-    for (const mir of [false, true]) { L.push({ p: hind, f: purple, mir, d: c2 => wingD(c2, false) }); L.push({ p: wing, f: purple, mir, d: c2 => wingD(c2, true) }); }
-    // six tan puppet legs ending in black scythe blades: back and middle pairs mirrored, the front two as arms
-    // (the right front one raised, waving a parade pennant)
-    const legs = [];
-    for (const mir of [false, true]) {
-      legs.push([[[196, 556], [92, 470], [52, 566]], mir, [26, 652]]);
-      legs.push([[[200, 536], [70, 418], [30, 506]], mir, [10, 590]]);
-    }
-    legs.push([[[206, 462], [128, 410], [118, 512]], false, [150, 572]]);
-    legs.push([[[306, 462], [402, 420], [446, 318]], false, [478, 252]]);
-    for (const [pts, mir, tip] of legs) {
-      L.push({ p: this.line(pts), f: tan, line: 17, mir, hi: 'rgba(255,236,200,0.5)' });
-      const [ax, ay] = pts[2], [kx, ky] = pts[1];
-      // the blade bellies away from the knee
-      const sgn = ((tip[0] - ax) * (ky - ay) - (tip[1] - ay) * (kx - ax)) > 0 ? -1 : 1;
-      L.push({ p: this.blade(ax, ay, tip[0], tip[1], 20, sgn), f: black, mir, inkW: 2.5,
-        d: c2 => { const dx = tip[0] - ax, dy = tip[1] - ay, l = Math.hypot(dx, dy), nx = -dy / l * sgn, ny = dx / l * sgn; c2.strokeStyle = 'rgba(200,200,210,0.85)'; c2.lineWidth = 2.2; c2.beginPath(); c2.moveTo(ax + nx * 8, ay + ny * 8); c2.quadraticCurveTo(ax + dx * 0.5 + nx * l * 0.36, ay + dy * 0.5 + ny * l * 0.36, tip[0], tip[1]); c2.stroke(); } });
-    }
-    // the parade pennant hooked on his raised blade
-    L.push({ p: this.line([[466, 268], [470, 150]]), f: 'rgb(120,80,44)', line: 5 });
-    L.push({ p: this.poly([[470, 152], [396, 174], [470, 198]]), f: red, d: c2 => { this.label(c2, 'HOORAY!', 444, 175, 12, white, { inkW: 0, rot: 0.1 }); } });
-    // the spider body behind him, then his upright torso with the chest sensor
-    L.push({ p: this.furBlob(256, 556, 112, 50, 26, 0.12), f: brown, shade: [256, 506, 256, 606], d: c2 => this.fur(c2, 256, 556, 104, 44, 160, fur, furL) });
-    L.push({ p: this.furBlob(256, 446, 84, 108, 24, 0.08), f: brown, shade: [180, 360, 330, 540], d: c2 => {
-      c2.fillStyle = 'rgb(196,140,92)'; c2.beginPath(); c2.ellipse(256, 470, 50, 72, 0, 0, 7); c2.fill();
-      this.fur(c2, 256, 446, 80, 104, 220, fur, furL);
-      // the chest sensor: a pale ring, a dark dotted grille, an inner ring and a red lens
-      c2.fillStyle = 'rgb(206,206,212)'; c2.beginPath(); c2.arc(256, 428, 37, 0, 7); c2.fill(); c2.strokeStyle = ink; c2.lineWidth = 2.5; c2.stroke();
-      c2.fillStyle = 'rgb(104,106,114)'; c2.beginPath(); c2.arc(256, 428, 29, 0, 7); c2.fill(); c2.stroke();
-      c2.fillStyle = 'rgb(40,40,46)'; for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) if (i * i + j * j < 11) { c2.beginPath(); c2.arc(256 + i * 7, 428 + j * 7, 1.8, 0, 7); c2.fill(); }
-      c2.strokeStyle = 'rgb(206,206,212)'; c2.lineWidth = 3; c2.beginPath(); c2.arc(256, 428, 14, 0, 7); c2.stroke();
-      c2.fillStyle = red; c2.beginPath(); c2.arc(256, 428, 8, 0, 7); c2.fill(); c2.fillStyle = white; c2.beginPath(); c2.arc(253, 425, 2.5, 0, 7); c2.fill();
+    // the sunny backdrop: a bubbly cloud of sunbeams, confetti and sparkles
+    L.push({ p: this.scallop(256, 322, 234, 232, 22, 0.07), f: 'rgb(255,234,150)', inkW: 4, d: c2 => {
+      for (let i = 0; i < 24; i++) { const a0 = i / 24 * Math.PI * 2, a1 = a0 + Math.PI / 24; c2.fillStyle = i % 2 ? 'rgb(255,222,120)' : 'rgb(255,244,196)'; c2.beginPath(); c2.moveTo(256, 322); c2.arc(256, 322, 260, a0, a1); c2.closePath(); c2.fill(); }
+      const g = c2.createRadialGradient(256, 300, 30, 256, 322, 240); g.addColorStop(0, 'rgba(255,255,240,0.75)'); g.addColorStop(1, 'rgba(255,255,240,0)'); c2.fillStyle = g; c2.fillRect(0, 0, W, H);
+      this.confetti(c2, 30, 100, 480, 560, 70, [red, blue, lilac, 'rgb(110,214,150)', pink]);
+      for (const [x, y, r] of [[70, 300, 14], [440, 280, 12], [110, 470, 10], [420, 470, 14], [180, 120, 9], [360, 130, 10]]) this.sparkle(c2, x, y, r, white);
     } });
-    // the ruff
-    const ruff = new Path2D(); for (let k = 0; k <= 36; k++) { const a = k / 36 * Math.PI * 2, r = k % 2 ? 1 : 0.7; const x = 256 + Math.cos(a) * 118 * r, y = 346 + Math.sin(a) * 34 * r; k ? ruff.lineTo(x, y) : ruff.moveTo(x, y); } ruff.closePath();
-    L.push({ p: ruff, f: white, shade: [256, 312, 256, 380], d: c2 => { c2.strokeStyle = 'rgba(120,110,100,0.6)'; c2.lineWidth = 1.4; for (let k = 0; k < 18; k++) { const a = k / 18 * Math.PI * 2; c2.beginPath(); c2.moveTo(256 + Math.cos(a) * 30, 346 + Math.sin(a) * 9); c2.lineTo(256 + Math.cos(a) * 112, 346 + Math.sin(a) * 32); c2.stroke(); } } });
-    // the head: brown fur, the long floppy ears, then the white mask face
-    L.push({ p: this.furBlob(256, 250, 96, 92, 26, 0.07), f: brown, shade: [180, 170, 330, 340], d: c2 => this.fur(c2, 256, 250, 90, 86, 120, fur, furL) });
-    const ear = new Path2D(); ear.moveTo(196, 186); ear.bezierCurveTo(150, 200, 110, 300, 118, 388); ear.bezierCurveTo(124, 420, 160, 420, 170, 380); ear.bezierCurveTo(182, 320, 196, 260, 214, 214); ear.closePath();
-    for (const mir of [false, true]) L.push({ p: ear, f: brownD, mir, shade: [110, 200, 210, 400], d: c2 => { c2.fillStyle = 'rgb(176,116,74)'; c2.beginPath(); c2.ellipse(150, 320, 14, 60, 0.15, 0, 7); c2.fill(); this.fur(c2, 150, 300, 40, 100, 50, fur, furL); } });
-    L.push({ p: this.ell(256, 258, 76, 82), f: white, shade: [200, 180, 320, 340], d: c2 => {
-      // round hollow eyes, a little black dog nose, red cheeks, the huge toothy grin and a crack
-      for (const x of [226, 286]) { c2.fillStyle = black; c2.beginPath(); c2.arc(x, 236, 20, 0, 7); c2.fill(); c2.strokeStyle = 'rgb(70,64,64)'; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, 236, 16, 0.6, 2.4); c2.stroke(); }
-      c2.fillStyle = black; c2.beginPath(); c2.moveTo(242, 266); c2.quadraticCurveTo(256, 260, 270, 266); c2.quadraticCurveTo(268, 280, 256, 282); c2.quadraticCurveTo(244, 280, 242, 266); c2.fill();
-      c2.fillStyle = white; c2.beginPath(); c2.ellipse(251, 267, 4, 2.2, 0, 0, 7); c2.fill();
-      c2.fillStyle = 'rgb(214,64,58)'; for (const x of [202, 310]) { c2.beginPath(); c2.arc(x, 282, 14, 0, 7); c2.fill(); }
-      c2.fillStyle = black; c2.beginPath(); c2.moveTo(196, 284); c2.quadraticCurveTo(256, 306, 316, 284); c2.quadraticCurveTo(300, 344, 256, 346); c2.quadraticCurveTo(212, 344, 196, 284); c2.fill();
-      c2.fillStyle = white; c2.strokeStyle = 'rgb(120,110,100)'; c2.lineWidth = 1;
-      for (let i = 0; i < 9; i++) { const t = (i + 0.5) / 9, x = 202 + t * 108, y = 284 + Math.sin(t * Math.PI) * 11; c2.beginPath(); c2.rect(x - 5.5, y + 1, 11, 11); c2.fill(); c2.stroke(); }
-      for (let i = 0; i < 7; i++) { const t = (i + 0.5) / 7, x = 216 + t * 80, y = 334 + Math.sin(t * Math.PI) * 8; c2.beginPath(); c2.rect(x - 5, y - 12, 10, 10); c2.fill(); c2.stroke(); }
-      c2.strokeStyle = 'rgb(60,52,50)'; c2.lineWidth = 1.6; c2.beginPath(); c2.moveTo(290, 180); c2.lineTo(298, 196); c2.lineTo(292, 206); c2.lineTo(302, 222); c2.stroke();
-    } });
-    // the party hat: a red cone with white stripes, tipped over, with a red pom-pom
-    L.push({ p: this.poly([[200, 186], [300, 168], [318, 66]]), f: red, shade: [200, 120, 320, 120], d: c2 => { c2.strokeStyle = white; c2.lineWidth = 12; for (let k = 0; k < 4; k++) { const t = 0.18 + k * 0.22; const ax = 200 + (318 - 200) * t, ay = 186 + (66 - 186) * t, bx = 300 + (318 - 300) * t, by = 168 + (66 - 168) * t; c2.beginPath(); c2.moveTo(ax - 10, ay + 4); c2.lineTo(bx + 10, by - 2); c2.stroke(); } } });
-    L.push({ p: this.furBlob(320, 62, 22, 22, 14, 0.25), f: red, d: c2 => { c2.fillStyle = 'rgba(255,220,210,0.5)'; for (let k = 0; k < 8; k++) { c2.beginPath(); c2.arc(312 + this.rnd() * 14, 54 + this.rnd() * 14, 2.5, 0, 7); c2.fill(); } } });
-    // the starburst badge, top left
-    L.push(Object.assign(this.burst(92, 104, 70, 16, 'rgb(242,198,64)'), { d: c2 => {
-      c2.strokeStyle = red; c2.lineWidth = 3; c2.beginPath(); c2.arc(92, 104, 48, 0, 7); c2.stroke();
-      this.label(c2, 'HE\'S A', 92, 80, 15, red, { inkW: 0 }); this.label(c2, 'PARADE', 92, 102, 22, white, { inkW: 4 }); this.label(c2, 'PAL!', 92, 127, 24, white, { inkW: 4 });
+    // three balloons, top right
+    for (const [x, y, col] of [[408, 92, red], [464, 154, blue], [398, 170, yellow]]) {
+      L.push({ p: this.ell(x, y, 30, 36), f: col, inkW: 3.5, d: c2 => { c2.fillStyle = 'rgba(255,255,255,0.6)'; c2.beginPath(); c2.ellipse(x - 11, y - 14, 7, 11, -0.5, 0, 7); c2.fill(); } });
+      L.push({ p: this.poly([[x - 6, y + 40], [x + 6, y + 40], [x, y + 33]]), f: col, inkW: 2 });
+    }
+    // the NEW! starburst, top left
+    L.push(Object.assign(this.burst(94, 104, 72, 14, 'rgb(255,92,120)'), { inkW: 4, d: c2 => {
+      c2.strokeStyle = white; c2.lineWidth = 3; c2.setLineDash([6, 5]); c2.beginPath(); c2.arc(94, 104, 50, 0, 7); c2.stroke(); c2.setLineDash([]);
+      this.label(c2, 'NEW!', 94, 84, 34, yellow, { inkW: 5 }); this.label(c2, 'PARADE', 94, 112, 18, white, { inkW: 3.5 }); this.label(c2, 'PUP!', 94, 134, 20, white, { inkW: 3.5 });
     } }));
-    // the bottom banner: SAMUEL - THE PARADE PAL - and the company line
-    for (const e of this.banner(54, 458, 616, 60, red, 'rgb(150,28,26)')) L.push(e);
-    L.push({ p: this.poly([[92, 650], [420, 650], [408, 676], [104, 676]]), f: 'rgb(242,232,206)', d: c2 => { this.label(c2, 'MERRIWEATHER WORKS  •  EVERY DAY\'S A PARADE!', 256, 663, 12.5, 'rgb(150,28,26)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
-    this.print(c, W, L);
-    this.label(c, 'SAMUEL', 256, 606, 40, 'rgb(250,226,120)', { shadow: 'rgb(60,10,10)', inkW: 6 });
-    this.label(c, 'THE  PARADE  PAL!', 256, 634, 15, white, { inkW: 3.5 });
-    // bolts and bandage wraps on the limbs, over everything they touch
-    for (const [pts, mir] of legs) {
-      c.save(); if (mir) { c.translate(W, 0); c.scale(-1, 1); }
-      for (const [i, f] of [[0, 0.72], [0, 0.82], [1, 0.14], [1, 0.24], [1, 0.84]]) {
-        const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], x = x0 + (x1 - x0) * f, y = y0 + (y1 - y0) * f, l = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / l * 11, ny = (x1 - x0) / l * 11;
-        c.strokeStyle = ink; c.lineWidth = 7; c.lineCap = 'butt'; c.beginPath(); c.moveTo(x - nx, y - ny); c.lineTo(x + nx, y + ny); c.stroke();
-        c.strokeStyle = 'rgb(236,228,206)'; c.lineWidth = 4.5; c.beginPath(); c.moveTo(x - nx * 0.9, y - ny * 0.9); c.lineTo(x + nx * 0.9, y + ny * 0.9); c.stroke();
-      }
-      for (const [k, [x, y]] of pts.entries()) { c.fillStyle = 'rgb(196,196,202)'; c.beginPath(); c.arc(x, y, k ? 9 : 10, 0, 7); c.fill(); c.strokeStyle = ink; c.lineWidth = 2; c.stroke(); c.fillStyle = ink; c.beginPath(); c.arc(x, y, 3, 0, 7); c.fill(); }
-      c.restore();
+    // tiny pastel fairy wings behind his shoulders, dotted with white
+    for (const mir of [false, true]) {
+      L.push({ p: this.ell(142, 338, 62, 40, -0.55), f: lilac, mir, inkW: 3.5, d: c2 => { c2.fillStyle = 'rgb(255,196,226)'; c2.beginPath(); c2.ellipse(150, 342, 40, 22, -0.55, 0, 7); c2.fill(); c2.fillStyle = white; for (const [x, y, r] of [[118, 322, 6], [140, 344, 4], [162, 326, 5]]) { c2.beginPath(); c2.arc(x, y, r, 0, 7); c2.fill(); } } });
+      L.push({ p: this.ell(150, 416, 44, 30, 0.45), f: lilac, mir, inkW: 3.5, d: c2 => { c2.fillStyle = 'rgb(255,196,226)'; c2.beginPath(); c2.ellipse(156, 414, 26, 16, 0.45, 0, 7); c2.fill(); c2.fillStyle = white; c2.beginPath(); c2.arc(140, 420, 5, 0, 7); c2.fill(); } });
     }
-    this.wear(c, W, H, { crease: 0.53, tape: [[160, 520, 0.4], [380, 360, -0.7]], stain: [300, 600, 70], peel: [452, 640] });
+    // four stubby soft legs: the back pair splayed out as curly felt legs with stitched seams, the front pair
+    // as round little paws with pink toe beans
+    for (const mir of [false, true]) {
+      L.push({ p: this.line([[188, 520], [140, 548], [118, 528]]), f: tanD, line: 30, mir, hi: 'rgba(255,230,190,0.6)' });
+      L.push({ p: this.ell(112, 524, 22, 18, -0.4), f: cream, mir, inkW: 3.5, d: c2 => { c2.fillStyle = pink; for (const [x, y] of [[104, 518], [114, 514], [123, 520]]) { c2.beginPath(); c2.arc(x, y, 3.6, 0, 7); c2.fill(); } c2.beginPath(); c2.ellipse(112, 529, 7, 5, 0, 0, 7); c2.fill(); } });
+      L.push({ p: this.ell(214, 566, 32, 24), f: tan, mir, inkW: 3.5, d: c2 => {
+        c2.fillStyle = cream; c2.beginPath(); c2.ellipse(214, 574, 22, 13, 0, 0, 7); c2.fill();
+        c2.fillStyle = pink; for (const x of [202, 214, 226]) { c2.beginPath(); c2.arc(x, 568, 4, 0, 7); c2.fill(); } c2.beginPath(); c2.ellipse(214, 579, 9, 6, 0, 0, 7); c2.fill();
+      } });
+    }
+    // the chubby round body with a cream tummy and a gold star badge
+    L.push({ p: this.furBlob(256, 468, 106, 94, 34, 0.045), f: tan, inkW: 4, shade: [170, 380, 340, 560], d: c2 => {
+      this.fur(c2, 256, 468, 98, 86, 120, fur, furL);
+      c2.fillStyle = cream; c2.beginPath(); c2.ellipse(256, 488, 64, 62, 0, 0, 7); c2.fill();
+      c2.save(); c2.translate(256, 440); c2.fillStyle = yellow; c2.strokeStyle = ink; c2.lineWidth = 2.5; c2.fill(this.star(0, 0, 20, 0)); c2.stroke(this.star(0, 0, 20, 0)); c2.restore();
+      c2.fillStyle = 'rgba(255,255,255,0.7)'; c2.beginPath(); c2.arc(250, 434, 4, 0, 7); c2.fill();
+    } });
+    // the left paw waving, the right one holding the balloon strings
+    L.push({ p: this.line([[200, 410], [138, 372]]), f: tan, line: 30, hi: 'rgba(255,236,200,0.6)' });
+    L.push({ p: this.ell(128, 364, 24, 22), f: cream, inkW: 3.5, d: c2 => { c2.fillStyle = pink; for (const [x, y] of [[116, 356], [128, 351], [140, 356]]) { c2.beginPath(); c2.arc(x, y, 4, 0, 7); c2.fill(); } c2.beginPath(); c2.ellipse(128, 369, 9, 7, 0, 0, 7); c2.fill(); } });
+    L.push({ p: this.line([[312, 410], [376, 396]]), f: tan, line: 30, hi: 'rgba(255,236,200,0.6)' });
+    L.push({ p: this.ell(388, 392, 24, 22), f: cream, inkW: 3.5, d: c2 => { c2.fillStyle = pink; c2.beginPath(); c2.ellipse(388, 397, 9, 7, 0, 0, 7); c2.fill(); } });
+    // the scalloped party collar: sky blue with white polka dots
+    L.push({ p: this.scallop(256, 364, 78, 20, 12, 0.26), f: 'rgb(130,196,255)', inkW: 3.5, d: c2 => { c2.fillStyle = white; for (let k = 0; k < 7; k++) { c2.beginPath(); c2.arc(196 + k * 20, 372 + (k % 2) * 4, 3.5, 0, 7); c2.fill(); } } });
+    // the big round fluffy head
+    L.push({ p: this.furBlob(256, 252, 110, 100, 34, 0.04), f: tan, inkW: 4, shade: [170, 160, 340, 350], d: c2 => {
+      this.fur(c2, 256, 236, 100, 70, 90, fur, furL);
+      c2.fillStyle = cream; c2.beginPath(); c2.ellipse(256, 300, 66, 48, 0, 0, 7); c2.fill();
+      // eyebrows, big shiny eyes, rosy cheeks, a round button nose and a happy open smile with a pink tongue
+      c2.strokeStyle = 'rgb(120,72,40)'; c2.lineWidth = 4; c2.lineCap = 'round'; for (const x of [212, 300]) { c2.beginPath(); c2.arc(x, 214, 16, Math.PI * 1.2, Math.PI * 1.8); c2.stroke(); }
+      this.eye(c2, 212, 248, 24, 29, 'rgb(176,112,62)', 'rgb(70,40,24)', -1, false);
+      this.eye(c2, 300, 248, 24, 29, 'rgb(176,112,62)', 'rgb(70,40,24)', 1, false);
+      c2.fillStyle = 'rgba(255,120,140,0.55)'; for (const x of [176, 336]) { c2.beginPath(); c2.ellipse(x, 296, 20, 12, 0, 0, 7); c2.fill(); }
+      const mouth = new Path2D(); mouth.moveTo(224, 306); mouth.quadraticCurveTo(256, 316, 288, 306); mouth.quadraticCurveTo(286, 352, 256, 354); mouth.quadraticCurveTo(226, 352, 224, 306); mouth.closePath();
+      c2.fillStyle = 'rgb(150,40,58)'; c2.fill(mouth);
+      c2.save(); c2.clip(mouth); c2.fillStyle = 'rgb(255,128,150)'; c2.beginPath(); c2.ellipse(256, 346, 22, 15, 0, 0, 7); c2.fill(); c2.strokeStyle = 'rgba(200,70,100,0.8)'; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(256, 336); c2.lineTo(256, 350); c2.stroke(); c2.restore();
+      c2.strokeStyle = ink; c2.lineWidth = 3; c2.stroke(mouth);
+      c2.beginPath(); c2.moveTo(256, 292); c2.lineTo(256, 309); c2.stroke();
+      for (const s of [-1, 1]) { c2.beginPath(); c2.arc(256 + s * 36, 304, 6, s < 0 ? -0.3 : Math.PI * 0.8, s < 0 ? Math.PI * 0.2 : Math.PI * 1.3); c2.stroke(); }
+      c2.fillStyle = 'rgb(40,28,30)'; c2.beginPath(); c2.moveTo(238, 280); c2.quadraticCurveTo(256, 268, 274, 280); c2.quadraticCurveTo(272, 296, 256, 297); c2.quadraticCurveTo(240, 296, 238, 280); c2.fill();
+      c2.fillStyle = 'rgba(255,255,255,0.85)'; c2.beginPath(); c2.ellipse(250, 279, 6, 3.4, -0.2, 0, 7); c2.fill();
+    } });
+    // a red bow tie under his chin
+    for (const mir of [false, true]) L.push({ p: this.poly([[256, 368], [222, 352], [218, 386]]), f: 'rgb(240,74,92)', mir, inkW: 3.5, d: c2 => { c2.fillStyle = 'rgba(255,255,255,0.8)'; c2.beginPath(); c2.arc(232, 368, 3.5, 0, 7); c2.fill(); } });
+    L.push({ p: this.ell(256, 368, 10, 9), f: 'rgb(212,52,72)', inkW: 3 });
+    // the long floppy ears with pink insides, and a fluffy forehead tuft
+    const ear = new Path2D(); ear.moveTo(178, 190); ear.bezierCurveTo(130, 196, 112, 270, 120, 334); ear.bezierCurveTo(126, 372, 170, 372, 176, 334); ear.bezierCurveTo(182, 296, 186, 250, 204, 214); ear.closePath();
+    for (const mir of [false, true]) L.push({ p: ear, f: tanD, mir, inkW: 4, shade: [110, 200, 210, 380], d: c2 => { c2.fillStyle = 'rgb(255,178,178)'; c2.beginPath(); c2.ellipse(150, 300, 14, 46, 0.1, 0, 7); c2.fill(); } });
+    L.push({ p: this.furBlob(256, 160, 30, 18, 10, 0.3), f: tan, inkW: 3 });
+    // the striped party hat with a fluffy yellow pom-pom
+    L.push({ p: this.poly([[214, 172], [304, 158], [300, 50]]), f: red, inkW: 4, shade: [214, 100, 310, 100], d: c2 => {
+      for (let k = 0; k < 4; k++) { const t0 = 0.12 + k * 0.22, t1 = t0 + 0.1, P = (t) => [[214 + (300 - 214) * t, 172 + (50 - 172) * t], [304 + (300 - 304) * t, 158 + (50 - 158) * t]];
+        const [a0, b0] = P(t0), [a1, b1] = P(t1); c2.fillStyle = k % 2 ? white : yellow; c2.beginPath(); c2.moveTo(a0[0] - 6, a0[1]); c2.lineTo(b0[0] + 6, b0[1]); c2.lineTo(b1[0] + 6, b1[1]); c2.lineTo(a1[0] - 6, a1[1]); c2.closePath(); c2.fill(); }
+      c2.fillStyle = white; for (const [x, y] of [[250, 140], [282, 100]]) { c2.beginPath(); c2.arc(x, y, 3, 0, 7); c2.fill(); }
+    } });
+    L.push({ p: this.furBlob(301, 46, 22, 22, 14, 0.22), f: yellow, inkW: 3, d: c2 => { c2.fillStyle = 'rgba(255,255,230,0.7)'; c2.beginPath(); c2.arc(294, 38, 7, 0, 7); c2.fill(); } });
+    // the AGES 3+ badge
+    L.push({ p: this.circ(452, 520, 32), f: white, inkW: 4, d: c2 => { c2.strokeStyle = blue; c2.lineWidth = 4; c2.beginPath(); c2.arc(452, 520, 25, 0, 7); c2.stroke(); this.label(c2, 'AGES', 452, 507, 10, blue, { inkW: 0 }); this.label(c2, '3+', 452, 527, 24, red, { inkW: 0 }); } });
+    // the bottom banner and the company line, with the gold M roundel
+    for (const e of this.banner(54, 458, 616, 60, red, 'rgb(196,44,64)')) L.push(e);
+    L.push({ p: this.rrect(88, 648, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'MERRIWEATHER WORKS  •  EVERY DAY\'S A PARADE!', 268, 662, 12.5, 'rgb(196,44,64)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
+    L.push({ p: this.circ(92, 662, 20), f: yellow, inkW: 3, d: c2 => { this.label(c2, 'M', 92, 663, 22, red, { inkW: 0, face: 'Georgia, serif' }); } });
+    this.print(c, W, L);
+    // the balloon strings, down to his paw (only where there is card under them)
+    c.save(); c.globalCompositeOperation = 'source-atop'; c.strokeStyle = ink; c.lineWidth = 1.8;
+    for (const [x, y] of [[408, 132], [464, 194], [398, 210]]) { c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + 388) / 2 + 12, (y + 384) / 2, 388, 384); c.stroke(); }
+    // little wave lines by the waving paw
+    c.lineWidth = 3; c.lineCap = 'round'; for (const r of [36, 48]) { c.beginPath(); c.arc(128, 364, r, Math.PI * 1.05, Math.PI * 1.4); c.stroke(); }
+    c.restore();
+    this.label(c, 'SAMUEL', 256, 606, 40, 'rgb(255,230,120)', { shadow: 'rgb(120,20,30)', inkW: 6 });
+    this.label(c, 'THE  PARADE  PUP!', 256, 634, 15, white, { inkW: 3.5 });
+    this.wear(c, W, H);
     return cv;
   },
 
-  // ---- CHERUBIN CLARA: the Guardian Angel promo, standing in a sunburst with her hands clasped ----
+  // ---- CHERUBIN CLARA: the toy-era advert for the angel doll, hugging a big red heart in a cloud of stars ----
   claraPrint() {
     const W = 512, H = 757, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d'); this.seed = 1105;
-    const ink = 'rgb(22,18,18)', blue = 'rgb(58,98,176)', blueD = 'rgb(34,60,120)', tanF = 'rgb(214,170,122)', tanA = 'rgb(206,160,110)', gold = 'rgb(232,190,70)', white = 'rgb(246,242,232)', red = 'rgb(206,44,48)', blond = 'rgb(240,206,104)', black = 'rgb(26,24,28)';
+    const ink = 'rgb(22,18,18)', blue = 'rgb(140,188,248)', blueD = 'rgb(92,146,226)', skin = 'rgb(255,222,198)', gold = 'rgb(255,204,72)', white = 'rgb(255,255,255)', red = 'rgb(236,64,84)', blond = 'rgb(255,214,110)', pink = 'rgb(255,150,180)';
     const L = [];
-    // the sunburst halo behind her
-    const sun = [], R0 = 214; for (let i = 0; i < 64; i++) { const a = i / 64 * Math.PI * 2, r = R0 * (i % 2 ? 0.93 : 1); sun.push([256 + Math.cos(a) * r, 262 + Math.sin(a) * r]); }
-    L.push({ p: this.poly(sun), f: 'rgb(250,226,150)', d: c2 => {
-      for (let i = 0; i < 32; i++) { const a0 = i / 32 * Math.PI * 2, a1 = a0 + Math.PI / 32; c2.fillStyle = i % 2 ? 'rgb(248,214,120)' : 'rgb(252,238,190)'; c2.beginPath(); c2.moveTo(256, 262); c2.arc(256, 262, 230, a0, a1); c2.closePath(); c2.fill(); }
-      c2.strokeStyle = gold; c2.lineWidth = 5; c2.beginPath(); c2.arc(256, 262, 196, 0, 7); c2.stroke();
-      c2.strokeStyle = 'rgba(200,150,60,0.6)'; c2.lineWidth = 2; c2.beginPath(); c2.arc(256, 262, 186, 0, 7); c2.stroke();
+    // the pastel-pink cloud backdrop with soft rays, stars and sparkles
+    L.push({ p: this.scallop(256, 352, 236, 250, 22, 0.07), f: 'rgb(255,214,232)', inkW: 4, d: c2 => {
+      for (let i = 0; i < 24; i++) { const a0 = i / 24 * Math.PI * 2, a1 = a0 + Math.PI / 24; c2.fillStyle = i % 2 ? 'rgb(255,202,224)' : 'rgb(255,232,242)'; c2.beginPath(); c2.moveTo(256, 260); c2.arc(256, 260, 320, a0, a1); c2.closePath(); c2.fill(); }
+      const g = c2.createRadialGradient(256, 250, 40, 256, 260, 220); g.addColorStop(0, 'rgba(255,248,210,0.9)'); g.addColorStop(1, 'rgba(255,248,210,0)'); c2.fillStyle = g; c2.fillRect(0, 0, W, H);
+      for (const [x, y, r] of [[60, 300, 14], [454, 320, 12], [84, 470, 10], [430, 470, 14], [150, 130, 10], [376, 112, 9], [72, 390, 7], [448, 400, 8]]) this.sparkle(c2, x, y, r, white);
+      for (const [x, y, r] of [[110, 560, 10], [404, 560, 10], [56, 220, 8]]) { c2.save(); c2.fillStyle = gold; c2.fill(this.star(x, y, r, 0.2)); c2.restore(); }
     } });
-    // the grey-white feather wings, swept up and out from behind her shoulders: long primaries with scalloped
-    // tips, then two rows of rounded coverts near the shoulder
-    const tips = [[30, 172], [42, 234], [56, 292], [76, 348], [102, 398], [136, 438], [176, 462], [222, 454]], wb = [224, 396];
-    const wing = new Path2D(); wing.moveTo(226, 356); wing.bezierCurveTo(186, 292, 118, 204, 30, 172);
-    for (let i = 1; i < tips.length; i++) { const [x0, y0] = tips[i - 1], [x1, y1] = tips[i]; wing.quadraticCurveTo((x0 + x1) / 2 - 15, (y0 + y1) / 2 + 9, x1, y1); }
+    // the HUGS INCLUDED! starburst, top right
+    L.push(Object.assign(this.burst(424, 152, 70, 14, 'rgb(255,92,130)'), { inkW: 4, d: c2 => {
+      c2.strokeStyle = white; c2.lineWidth = 3; c2.setLineDash([6, 5]); c2.beginPath(); c2.arc(424, 152, 48, 0, 7); c2.stroke(); c2.setLineDash([]);
+      this.label(c2, 'HUGS', 424, 140, 26, white, { inkW: 4.5 }); this.label(c2, 'INCLUDED!', 424, 166, 15, gold, { inkW: 3.5 });
+    } }));
+    // fluffy white feather wings: round scalloped feathers in two soft rows
+    const tips = [[40, 196], [36, 252], [46, 306], [66, 356], [96, 400], [134, 432], [180, 448], [222, 440]], wb = [226, 392];
+    const wing = new Path2D(); wing.moveTo(228, 352); wing.bezierCurveTo(190, 280, 120, 200, 40, 196);
+    for (let i = 1; i < tips.length; i++) { const [x0, y0] = tips[i - 1], [x1, y1] = tips[i], mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = mx - wb[0], dy = my - wb[1], l = Math.hypot(dx, dy); wing.quadraticCurveTo(mx + dx / l * 22, my + dy / l * 22, x1, y1); }
     wing.closePath();
-    const covert = sc => { const p = new Path2D(); p.moveTo(226, 360); let [px, py] = [226 + (30 - 226) * sc, 356 + (172 - 356) * sc - 24 * sc]; p.lineTo(px, py);
-      for (let i = 1; i < tips.length; i++) { const x = wb[0] + (tips[i][0] - wb[0]) * sc, y = wb[1] + (tips[i][1] - wb[1]) * sc; p.quadraticCurveTo((px + x) / 2 - 10 * sc, (py + y) / 2 + 7 * sc, x, y); px = x; py = y; }
+    const covert = sc => { const p = new Path2D(); const t = tips.map(([x, y]) => [wb[0] + (x - wb[0]) * sc, wb[1] + (y - wb[1]) * sc]); p.moveTo(wb[0], wb[1] - 30 * sc); p.lineTo(t[0][0], t[0][1]);
+      for (let i = 1; i < t.length; i++) { const [x0, y0] = t[i - 1], [x1, y1] = t[i], mx = (x0 + x1) / 2, my = (y0 + y1) / 2, dx = mx - wb[0], dy = my - wb[1], l = Math.hypot(dx, dy); p.quadraticCurveTo(mx + dx / l * 18 * sc, my + dy / l * 18 * sc, x1, y1); }
       p.closePath(); return p; };
-    const cov1 = covert(0.68), cov2 = covert(0.42);
-    for (const mir of [false, true]) L.push({ p: wing, f: 'rgb(214,214,222)', mir, shade: [40, 170, 220, 460], d: c2 => {
-      for (let i = 0; i + 1 < tips.length; i++) { c2.fillStyle = i % 2 ? 'rgb(236,236,242)' : 'rgb(224,224,232)'; c2.beginPath(); c2.moveTo(wb[0], wb[1]); c2.lineTo(tips[i][0], tips[i][1]); c2.lineTo(tips[i + 1][0], tips[i + 1][1]); c2.closePath(); c2.fill(); }
-      c2.strokeStyle = 'rgba(110,110,128,0.75)'; c2.lineWidth = 1.6;
-      for (const [x, y] of tips.slice(1, -1)) { c2.beginPath(); c2.moveTo(wb[0], wb[1]); c2.quadraticCurveTo((wb[0] + x) / 2 + 8, (wb[1] + y) / 2 - 10, x + 6, y - 4); c2.stroke(); }
-      for (const [p, col] of [[cov1, 'rgb(240,240,246)'], [cov2, 'rgb(250,250,252)']]) { c2.fillStyle = col; c2.fill(p); c2.strokeStyle = 'rgba(110,110,128,0.8)'; c2.lineWidth = 1.8; c2.stroke(p); }
+    const cov1 = covert(0.7), cov2 = covert(0.45);
+    for (const mir of [false, true]) L.push({ p: wing, f: 'rgb(246,248,255)', mir, inkW: 4, shade: [40, 190, 220, 450], d: c2 => {
+      c2.strokeStyle = 'rgba(150,170,210,0.7)'; c2.lineWidth = 2;
+      for (const [x, y] of tips.slice(1, -1)) { c2.beginPath(); c2.moveTo(wb[0], wb[1]); c2.quadraticCurveTo((wb[0] + x) / 2 + 6, (wb[1] + y) / 2 - 8, x + 8, y - 6); c2.stroke(); }
+      for (const [p, col] of [[cov1, 'rgb(252,252,255)'], [cov2, 'rgb(255,255,255)']]) { c2.fillStyle = col; c2.fill(p); c2.strokeStyle = 'rgba(150,170,210,0.8)'; c2.lineWidth = 2; c2.stroke(p); }
+      this.sparkle(c2, 96, 300, 9, 'rgba(255,255,255,0.95)');
     } });
-    // the brass winding key sticking out of her back, over her left shoulder
-    const kd = [0.845, -0.536], kn = [0.536, 0.845], kc = [426, 292];
-    L.push({ p: this.line([[330, 354], [414, 300]]), f: 'rgb(206,152,60)', line: 9, hi: 'rgba(255,236,170,0.7)' });
-    L.push({ p: (() => { const p = new Path2D(); for (const s of [-1, 1]) { const x = kc[0] + kn[0] * 15 * s, y = kc[1] + kn[1] * 15 * s; p.moveTo(x + 15, y); p.arc(x, y, 15, 0, 7); } p.moveTo(kc[0] + 9, kc[1]); p.arc(kc[0], kc[1], 9, 0, 7); return p; })(), f: 'rgb(214,160,64)', inkW: 2.5, shade: [400, 270, 450, 320], d: c2 => {
-      c2.fillStyle = 'rgb(130,90,30)'; for (const s of [-1, 1]) { c2.beginPath(); c2.arc(kc[0] + kn[0] * 17 * s, kc[1] + kn[1] * 17 * s, 5.5, 0, 7); c2.fill(); }
-      c2.fillStyle = 'rgba(255,240,190,0.7)'; c2.beginPath(); c2.arc(kc[0] - 9, kc[1] - 13, 3, 0, 7); c2.fill();
-    } });
-    L.push({ p: this.ell(412 - kd[0] * 4, 301 - kd[1] * 4, 7, 10, Math.atan2(kd[1], kd[0])), f: 'rgb(184,130,48)', inkW: 2 });
-    // little tan legs and black strap shoes under the petticoat
+    // her little gold wind-up key, peeking over her shoulder
+    const kc = [404, 300];
+    L.push({ p: this.line([[330, 356], [396, 308]]), f: gold, line: 9, hi: 'rgba(255,248,200,0.8)' });
+    L.push({ p: (() => { const p = new Path2D(); for (const s of [-1, 1]) { const x = kc[0] + 0.55 * 15 * s, y = kc[1] + 0.84 * 15 * s; p.moveTo(x + 14, y); p.arc(x, y, 14, 0, 7); } return p; })(), f: gold, inkW: 3, d: c2 => { c2.fillStyle = 'rgba(255,250,220,0.8)'; c2.beginPath(); c2.arc(kc[0] - 6, kc[1] - 18, 4, 0, 7); c2.fill(); } });
+    // white socks and red shiny shoes under the dress
     for (const mir of [false, true]) {
-      L.push({ p: this.poly([[226, 616], [246, 616], [244, 668], [228, 668]]), f: tanA, mir });
-      L.push({ p: this.ell(232, 676, 24, 14), f: black, mir, d: c2 => { c2.strokeStyle = 'rgba(200,200,210,0.6)'; c2.lineWidth = 2; c2.beginPath(); c2.ellipse(228, 670, 12, 5, 0, 3.4, 5.6); c2.stroke(); } });
+      L.push({ p: this.rrect(222, 586, 24, 52, 10), f: white, mir, inkW: 3 });
+      L.push({ p: this.ell(232, 646, 26, 15), f: red, mir, inkW: 3.5, d: c2 => { c2.fillStyle = 'rgba(255,255,255,0.7)'; c2.beginPath(); c2.ellipse(224, 640, 9, 4, -0.2, 0, 7); c2.fill(); } });
     }
-    // the lace petticoat showing at the hem
-    const lace = new Path2D(); lace.moveTo(128, 590); for (let i = 0; i <= 16; i++) { const x = 128 + i * 16; lace.lineTo(x - 8, 622); lace.arc(x, 622, 8, Math.PI, 0, true); } lace.lineTo(384, 590); lace.closePath();
-    L.push({ p: lace, f: white, d: c2 => { c2.strokeStyle = 'rgba(140,130,120,0.6)'; c2.lineWidth = 1.2; for (let i = 0; i < 16; i++) { c2.beginPath(); c2.arc(136 + i * 16, 616, 3, 0, 7); c2.stroke(); } } });
-    // the long blue coat-dress
-    const dress = new Path2D(); dress.moveTo(210, 352); dress.lineTo(302, 352); dress.bezierCurveTo(330, 420, 370, 520, 392, 604); dress.quadraticCurveTo(256, 624, 120, 604); dress.bezierCurveTo(142, 520, 182, 420, 210, 352); dress.closePath();
-    L.push({ p: dress, f: blue, shade: [150, 400, 380, 600], d: c2 => {
-      c2.strokeStyle = blueD; c2.lineWidth = 3; for (const x of [180, 214, 298, 332]) { c2.beginPath(); c2.moveTo(256 + (x - 256) * 0.3, 380); c2.quadraticCurveTo(x, 500, x + (x - 256) * 0.35, 610); c2.stroke(); }
-      c2.strokeStyle = 'rgb(30,50,100)'; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(256, 366); c2.lineTo(256, 612); c2.stroke();
-      c2.fillStyle = white; for (let i = 0; i < 5; i++) { c2.beginPath(); c2.arc(264, 392 + i * 40, 5, 0, 7); c2.fill(); c2.strokeStyle = ink; c2.lineWidth = 1.2; c2.stroke(); }
-      // the black strap, left shoulder to right hip
-      c2.strokeStyle = black; c2.lineWidth = 11; c2.beginPath(); c2.moveTo(206, 356); c2.quadraticCurveTo(270, 440, 336, 520); c2.stroke();
-      c2.strokeStyle = 'rgba(200,200,210,0.4)'; c2.lineWidth = 2; c2.beginPath(); c2.moveTo(206, 352); c2.quadraticCurveTo(270, 436, 336, 516); c2.stroke();
-      // the gold crown crest
-      c2.fillStyle = gold; c2.strokeStyle = ink; c2.lineWidth = 2.2; c2.beginPath(); c2.moveTo(200, 420); c2.lineTo(206, 394); c2.lineTo(216, 410); c2.lineTo(226, 388); c2.lineTo(236, 410); c2.lineTo(246, 394); c2.lineTo(252, 420); c2.closePath(); c2.fill(); c2.stroke();
-      c2.fillStyle = red; for (const [x, y] of [[206, 392], [226, 386], [246, 392]]) { c2.beginPath(); c2.arc(x, y, 4, 0, 7); c2.fill(); c2.stroke(); }
-      c2.fillStyle = 'rgb(255,240,190)'; c2.fillRect(204, 412, 44, 4);
+    // the lace petticoat and the pastel-blue dress with gold buttons
+    const lace = new Path2D(); lace.moveTo(132, 570); for (let i = 0; i <= 15; i++) { const x = 132 + i * 16.5; lace.lineTo(x - 8, 600); lace.arc(x, 600, 8.25, Math.PI, 0, true); } lace.lineTo(388, 570); lace.closePath();
+    L.push({ p: lace, f: white, inkW: 3, d: c2 => { c2.strokeStyle = 'rgba(200,170,190,0.8)'; c2.lineWidth = 1.5; for (let i = 0; i < 15; i++) { c2.beginPath(); c2.arc(140 + i * 16.5, 596, 3.5, 0, 7); c2.stroke(); } } });
+    const dress = new Path2D(); dress.moveTo(212, 350); dress.lineTo(300, 350); dress.bezierCurveTo(330, 420, 366, 510, 386, 582); dress.quadraticCurveTo(256, 604, 126, 582); dress.bezierCurveTo(146, 510, 182, 420, 212, 350); dress.closePath();
+    L.push({ p: dress, f: blue, inkW: 4, shade: [150, 380, 380, 590], d: c2 => {
+      c2.strokeStyle = blueD; c2.lineWidth = 3; for (const x of [176, 212, 300, 336]) { c2.beginPath(); c2.moveTo(256 + (x - 256) * 0.35, 420); c2.quadraticCurveTo(x, 510, x + (x - 256) * 0.35, 594); c2.stroke(); }
+      c2.fillStyle = 'rgba(255,255,255,0.8)'; for (let i = 0; i < 26; i++) { c2.beginPath(); c2.arc(150 + this.rnd() * 212, 420 + this.rnd() * 160, 3, 0, 7); c2.fill(); }
+      c2.strokeStyle = white; c2.lineWidth = 7; c2.beginPath(); c2.moveTo(140, 556); c2.quadraticCurveTo(256, 576, 372, 556); c2.stroke();
     } });
-    // puffed sleeves, then tan arms down to the hands clasped in front of her
+    // puffed sleeves, then arms wrapped round the big red heart she is hugging
+    for (const mir of [false, true]) L.push({ p: this.scallop(198, 376, 32, 27, 7, 0.18), f: blue, mir, inkW: 3.5, shade: [168, 350, 230, 404] });
+    L.push({ p: this.heart(256, 476, 128), f: red, inkW: 4, shade: [200, 420, 310, 540], d: c2 => {
+      c2.fillStyle = 'rgba(255,255,255,0.55)'; c2.beginPath(); c2.ellipse(222, 448, 16, 9, -0.6, 0, 7); c2.fill();
+      this.label(c2, 'HUGS!', 256, 502, 17, white, { inkW: 3.5 });
+    } });
     for (const mir of [false, true]) {
-      L.push({ p: this.ell(200, 372, 30, 26, -0.3), f: blue, mir, shade: [170, 350, 230, 400] });
-      const arm = new Path2D(); arm.moveTo(186, 380); arm.quadraticCurveTo(178, 450, 232, 486); arm.lineTo(244, 472); arm.quadraticCurveTo(204, 446, 210, 384); arm.closePath();
-      L.push({ p: arm, f: tanA, mir, shade: [180, 380, 250, 490] });
+      const arm = new Path2D(); arm.moveTo(178, 384); arm.quadraticCurveTo(160, 446, 200, 486); arm.lineTo(214, 470); arm.quadraticCurveTo(190, 440, 204, 392); arm.closePath();
+      L.push({ p: arm, f: skin, mir, inkW: 3.5, shade: [170, 380, 220, 490] });
+      L.push({ p: this.ell(212, 482, 17, 15), f: skin, mir, inkW: 3.5 });
     }
-    L.push({ p: this.ell(256, 482, 24, 20), f: tanA, d: c2 => { c2.strokeStyle = 'rgba(90,50,24,0.7)'; c2.lineWidth = 1.6; for (const x of [246, 254, 262]) { c2.beginPath(); c2.moveTo(x, 470); c2.lineTo(x + 2, 492); c2.stroke(); } } });
-    // the white collar
-    L.push({ p: (() => { const p = new Path2D(); p.moveTo(212, 344); p.quadraticCurveTo(236, 378, 256, 360); p.quadraticCurveTo(276, 378, 300, 344); p.closePath(); return p; })(), f: white });
-    // her head: the blue bonnet behind, blonde curls, the tan face, then the brim and the beret puff on top
-    L.push({ p: this.circ(256, 236, 124), f: blue, shade: [140, 120, 370, 360] });
-    for (const mir of [false, true]) for (let k = 0; k < 5; k++) { const x = 150 + (k % 2) * 10, y = 232 + k * 26; L.push({ p: this.circ(x, y, 20 - (k > 3 ? 3 : 0)), f: blond, mir, inkW: 2.2, d: c2 => { c2.strokeStyle = 'rgba(170,120,40,0.7)'; c2.lineWidth = 1.5; c2.beginPath(); c2.arc(x, y, 9, 0.5, 4); c2.stroke(); } }); }
-    L.push({ p: this.circ(256, 252, 96), f: tanF, shade: [180, 170, 330, 350], d: c2 => {
-      // big round hollow eyes, small red lips, a stitched seam down one cheek and a little blush
-      for (const x of [220, 292]) { c2.fillStyle = black; c2.beginPath(); c2.arc(x, 248, 28, 0, 7); c2.fill(); c2.strokeStyle = 'rgb(84,60,44)'; c2.lineWidth = 3; c2.beginPath(); c2.arc(x, 248, 29, 0, 7); c2.stroke(); c2.strokeStyle = 'rgba(90,90,100,0.6)'; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, 250, 21, 0.4, 2.6); c2.stroke(); }
-      c2.fillStyle = 'rgba(220,110,100,0.35)'; for (const x of [196, 316]) { c2.beginPath(); c2.ellipse(x, 296, 15, 9, 0, 0, 7); c2.fill(); }
-      c2.fillStyle = red; c2.beginPath(); c2.moveTo(242, 312); c2.quadraticCurveTo(249, 302, 256, 308); c2.quadraticCurveTo(263, 302, 270, 312); c2.quadraticCurveTo(256, 326, 242, 312); c2.fill(); c2.strokeStyle = ink; c2.lineWidth = 1.5; c2.stroke();
-      c2.strokeStyle = 'rgb(60,36,24)'; c2.lineWidth = 1.6; c2.beginPath(); c2.moveTo(330, 214); c2.quadraticCurveTo(338, 250, 330, 300); c2.stroke();
-      for (let i = 0; i < 6; i++) { const y = 220 + i * 14, x = 333 + Math.sin(i) * 2; c2.beginPath(); c2.moveTo(x - 6, y - 3); c2.lineTo(x + 6, y + 3); c2.stroke(); }
+    // the white Peter Pan collar with a little red bow
+    for (const mir of [false, true]) L.push({ p: this.ell(234, 352, 26, 14, 0.25), f: white, mir, inkW: 3 });
+    L.push({ p: this.heart(256, 364, 22), f: red, inkW: 2.5 });
+    // her head: the bonnet behind, blonde curls, the face, the brim, a puff on top, the red flower and a halo
+    L.push({ p: this.circ(256, 236, 122), f: blue, inkW: 4, shade: [140, 120, 370, 360] });
+    for (const mir of [false, true]) for (let k = 0; k < 5; k++) { const x = 152 + (k % 2) * 10, y = 228 + k * 26; L.push({ p: this.circ(x, y, 20 - (k > 3 ? 3 : 0)), f: blond, mir, inkW: 3, d: c2 => { c2.strokeStyle = 'rgba(214,150,50,0.8)'; c2.lineWidth = 2; c2.beginPath(); c2.arc(x, y, 9, 0.5, 4); c2.stroke(); c2.fillStyle = 'rgba(255,250,220,0.8)'; c2.beginPath(); c2.arc(x - 6, y - 8, 3.5, 0, 7); c2.fill(); } }); }
+    L.push({ p: this.circ(256, 252, 96), f: skin, inkW: 4, shade: [180, 170, 330, 350], d: c2 => {
+      // a blonde fringe, soft brows, big sparkly blue eyes with long lashes, rosy cheeks and a sweet open smile
+      c2.fillStyle = blond; for (const [x, r] of [[196, 30], [236, 32], [278, 32], [318, 30]]) { c2.beginPath(); c2.arc(x, 168, r, 0, 7); c2.fill(); }
+      c2.strokeStyle = 'rgba(214,150,50,0.8)'; c2.lineWidth = 2; for (const x of [210, 256, 300]) { c2.beginPath(); c2.moveTo(x, 180); c2.quadraticCurveTo(x + 8, 192, x + 2, 200); c2.stroke(); }
+      c2.strokeStyle = 'rgb(200,140,70)'; c2.lineWidth = 3.5; c2.lineCap = 'round'; for (const x of [216, 296]) { c2.beginPath(); c2.arc(x, 222, 18, Math.PI * 1.25, Math.PI * 1.75); c2.stroke(); }
+      this.eye(c2, 216, 258, 25, 30, 'rgb(130,200,255)', 'rgb(36,96,210)', -1, true);
+      this.eye(c2, 296, 258, 25, 30, 'rgb(130,200,255)', 'rgb(36,96,210)', 1, true);
+      c2.fillStyle = 'rgba(255,120,150,0.5)'; for (const x of [184, 328]) { c2.beginPath(); c2.ellipse(x, 300, 19, 11, 0, 0, 7); c2.fill(); }
+      c2.strokeStyle = 'rgb(200,120,100)'; c2.lineWidth = 2.5; c2.beginPath(); c2.arc(256, 286, 5, 0.3, Math.PI - 0.3); c2.stroke();
+      const mouth = new Path2D(); mouth.moveTo(238, 304); mouth.quadraticCurveTo(256, 310, 274, 304); mouth.quadraticCurveTo(272, 328, 256, 329); mouth.quadraticCurveTo(240, 328, 238, 304); mouth.closePath();
+      c2.fillStyle = 'rgb(196,60,84)'; c2.fill(mouth); c2.save(); c2.clip(mouth); c2.fillStyle = 'rgb(255,140,160)'; c2.beginPath(); c2.ellipse(256, 326, 12, 8, 0, 0, 7); c2.fill(); c2.restore();
+      c2.strokeStyle = ink; c2.lineWidth = 2.5; c2.stroke(mouth);
     } });
     const brim = new Path2D(); brim.arc(256, 248, 112, Math.PI * 0.93, Math.PI * 2.07); brim.arc(256, 252, 94, Math.PI * 2.07, Math.PI * 0.93, true); brim.closePath();
-    L.push({ p: brim, f: blue, shade: [256, 140, 256, 240], d: c2 => { c2.strokeStyle = blueD; c2.lineWidth = 2; c2.beginPath(); c2.arc(256, 250, 103, Math.PI * 1.0, Math.PI * 2.0); c2.stroke(); } });
-    L.push({ p: this.ell(262, 128, 132, 44, -0.08), f: blue, shade: [262, 84, 262, 172], d: c2 => { c2.fillStyle = blueD; c2.beginPath(); c2.arc(262, 88, 8, 0, 7); c2.fill(); } });
-    // the red flower on the top-front of the bonnet
-    const fl = new Path2D(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 - 0.3, x = 318 + Math.cos(a) * 20, y = 136 + Math.sin(a) * 20; fl.moveTo(x + 15, y); fl.arc(x, y, 15, 0, 7); }
-    L.push({ p: this.ell(290, 158, 22, 8, 0.45), f: 'rgb(70,140,70)', inkW: 2 });
-    L.push({ p: fl, f: red, inkW: 2.4, d: c2 => { c2.fillStyle = gold; c2.beginPath(); c2.arc(318, 136, 10, 0, 7); c2.fill(); c2.strokeStyle = ink; c2.lineWidth = 2; c2.stroke(); c2.fillStyle = 'rgba(255,200,200,0.45)'; c2.beginPath(); c2.arc(310, 126, 5, 0, 7); c2.fill(); } });
-    // the top ribbon and the bottom banner
-    for (const e of this.banner(150, 362, 34, 34, 'rgb(242,232,206)', 'rgb(200,184,150)')) L.push(e);
-    for (const e of this.banner(46, 466, 712, 62, blue, blueD)) L.push(e);
+    L.push({ p: brim, f: blue, inkW: 4, shade: [256, 140, 256, 240], d: c2 => { c2.strokeStyle = white; c2.lineWidth = 3; c2.setLineDash([5, 5]); c2.beginPath(); c2.arc(256, 250, 103, Math.PI * 1.0, Math.PI * 2.0); c2.stroke(); c2.setLineDash([]); } });
+    L.push({ p: this.scallop(262, 130, 100, 34, 12, 0.14), f: blue, inkW: 4, shade: [262, 90, 262, 170] });
+    L.push({ p: this.ell(294, 158, 22, 8, 0.45), f: 'rgb(96,190,110)', inkW: 2.5 });
+    const fl = new Path2D(); for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2 - 0.3, x = 320 + Math.cos(a) * 20, y = 136 + Math.sin(a) * 20; fl.moveTo(x + 15, y); fl.arc(x, y, 15, 0, 7); }
+    L.push({ p: fl, f: red, inkW: 3, d: c2 => { c2.fillStyle = gold; c2.beginPath(); c2.arc(320, 136, 10, 0, 7); c2.fill(); c2.strokeStyle = ink; c2.lineWidth = 2; c2.stroke(); c2.fillStyle = 'rgba(255,220,220,0.6)'; c2.beginPath(); c2.arc(311, 125, 5, 0, 7); c2.fill(); } });
+    const halo = new Path2D(); halo.ellipse(256, 58, 74, 18, 0, 0, Math.PI * 2); halo.ellipse(256, 58, 56, 9, 0, 0, Math.PI * 2, true);
+    L.push({ p: halo, f: gold, inkW: 3.5, d: c2 => { c2.fillStyle = 'rgba(255,250,210,0.9)'; c2.beginPath(); c2.ellipse(220, 46, 12, 4, -0.1, 0, 7); c2.fill(); } });
+    // the AGES 3+ badge
+    L.push({ p: this.circ(66, 560, 32), f: white, inkW: 4, d: c2 => { c2.strokeStyle = blueD; c2.lineWidth = 4; c2.beginPath(); c2.arc(66, 560, 25, 0, 7); c2.stroke(); this.label(c2, 'AGES', 66, 547, 10, blueD, { inkW: 0 }); this.label(c2, '3+', 66, 567, 24, red, { inkW: 0 }); } });
+    // the bottom banner and the company line, with the gold M roundel
+    for (const e of this.banner(46, 466, 686, 62, blueD, 'rgb(60,108,190)')) L.push(e);
+    L.push({ p: this.rrect(88, 722, 336, 28, 14), f: white, inkW: 3, d: c2 => { this.label(c2, 'MERRIWEATHER WORKS  •  HUGS INCLUDED!', 268, 736, 12.5, 'rgb(60,108,190)', { inkW: 0, weight: 'bold', face: 'Georgia, serif', maxW: 290 }); } });
+    L.push({ p: this.circ(92, 736, 20), f: gold, inkW: 3, d: c2 => { this.label(c2, 'M', 92, 737, 22, 'rgb(60,108,190)', { inkW: 0, face: 'Georgia, serif' }); } });
     this.print(c, W, L);
-    this.label(c, 'MERRIWEATHER WORKS', 256, 32, 17, 'rgb(34,60,120)', { inkW: 0, weight: 'bold', face: 'Georgia, serif' });
-    this.label(c, 'CHERUBIN CLARA', 256, 700, 38, 'rgb(250,226,120)', { shadow: 'rgb(16,24,60)', inkW: 6 });
-    this.label(c, 'YOUR LITTLE GUARDIAN ANGEL!', 256, 730, 16, white, { inkW: 3.5 });
-    this.wear(c, W, H, { crease: 0.48, tape: [[120, 300, 0.5], [404, 560, -0.3]], stain: [180, 650, 60], peel: [60, 720] });
+    this.label(c, 'CHERUBIN CLARA', 256, 676, 36, 'rgb(255,232,130)', { shadow: 'rgb(30,50,110)', inkW: 6 });
+    this.label(c, 'YOUR LITTLE GUARDIAN ANGEL!', 256, 704, 15, white, { inkW: 3.5 });
+    this.wear(c, W, H);
     return cv;
   },
 
-  // ---- the years of wear: grain, scuffed edges showing the card, a fold crease, tape, a stain, peeling ----
-  wear(c, W, H, o) {
+  // ---- light handling wear only: a fine print grain, a gloss sheen, a few rubbed spots on the die-cut edge and
+  //      one softly creased corner ----
+  wear(c, W, H) {
     const img = c.getImageData(0, 0, W, H), a = img.data, inside = (x, y) => x >= 0 && y >= 0 && x < W && y < H && a[(y * W + x) * 4 + 3] > 128;
     c.save(); c.globalCompositeOperation = 'source-atop';
-    // halftone-ish print grain
-    for (let k = 0; k < 9000; k++) { c.fillStyle = this.rnd() < 0.5 ? 'rgba(30,24,20,0.16)' : 'rgba(255,250,238,0.14)'; c.fillRect(this.rnd() * W, this.rnd() * H, 1.4, 1.4); }
-    // scuffed edges: find spots on the die-cut edge and rub the print off down to the brown card
-    for (let k = 0, n = 0; k < 8000 && n < 56; k++) {
+    for (let k = 0; k < 4000; k++) { c.fillStyle = this.rnd() < 0.5 ? 'rgba(30,24,20,0.06)' : 'rgba(255,250,238,0.08)'; c.fillRect(this.rnd() * W, this.rnd() * H, 1.4, 1.4); }
+    // the glossy sheen: a soft diagonal band of light
+    const g = c.createLinearGradient(0, 0, W, H * 0.7); g.addColorStop(0.2, 'rgba(255,255,255,0)'); g.addColorStop(0.32, 'rgba(255,255,255,0.16)'); g.addColorStop(0.4, 'rgba(255,255,255,0)'); g.addColorStop(0.46, 'rgba(255,255,255,0.08)'); g.addColorStop(0.5, 'rgba(255,255,255,0)');
+    c.fillStyle = g; c.fillRect(0, 0, W, H);
+    for (let k = 0, n = 0; k < 6000 && n < 14; k++) {
       const x = (this.rnd() * W) | 0, y = (this.rnd() * H) | 0;
-      if (!inside(x, y) || (inside(x - 7, y) && inside(x + 7, y) && inside(x, y - 7) && inside(x, y + 7))) continue;
-      n++;
-      c.fillStyle = 'rgba(176,138,92,' + (0.5 + this.rnd() * 0.4) + ')'; c.beginPath(); c.ellipse(x, y, 2.5 + this.rnd() * 5, 1.5 + this.rnd() * 3, this.rnd() * 3, 0, 7); c.fill();
-      c.fillStyle = 'rgba(250,246,236,0.5)'; c.beginPath(); c.arc(x + 2, y + 1, 1.5, 0, 7); c.fill();
+      if (!inside(x, y) || (inside(x - 6, y) && inside(x + 6, y) && inside(x, y - 6) && inside(x, y + 6))) continue;
+      n++; c.fillStyle = 'rgba(214,190,150,0.45)'; c.beginPath(); c.ellipse(x, y, 1.5 + this.rnd() * 2.5, 1 + this.rnd() * 1.5, this.rnd() * 3, 0, 7); c.fill();
     }
-    // the fold crease across it, with flakes of print gone along it
-    const cy = H * o.crease;
-    const g = c.createLinearGradient(0, cy - 14, 0, cy + 14); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.45, 'rgba(40,24,12,0.28)'); g.addColorStop(0.55, 'rgba(255,250,240,0.25)'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    c.fillStyle = g; c.fillRect(0, cy - 14, W, 28);
-    c.strokeStyle = 'rgba(50,30,16,0.55)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(0, cy); for (let x = 0; x <= W; x += 16) c.lineTo(x, cy + (this.rnd() - 0.5) * 3); c.stroke();
-    for (let k = 0; k < 26; k++) { c.fillStyle = 'rgba(176,138,92,0.8)'; c.fillRect(this.rnd() * W, cy - 2 + this.rnd() * 4, 2 + this.rnd() * 6, 1.5 + this.rnd() * 2); }
-    // a water stain: a pale, tide-marked blotch
-    const [sx, sy, sr] = o.stain;
-    const sg = c.createRadialGradient(sx, sy, sr * 0.2, sx, sy, sr); sg.addColorStop(0, 'rgba(140,110,60,0.1)'); sg.addColorStop(0.85, 'rgba(120,90,50,0.16)'); sg.addColorStop(0.95, 'rgba(90,60,30,0.38)'); sg.addColorStop(1, 'rgba(90,60,30,0)');
-    c.fillStyle = sg; c.beginPath(); for (let i = 0; i <= 24; i++) { const an = i / 24 * Math.PI * 2, r = sr * (0.85 + this.rnd() * 0.2); c.lineTo(sx + Math.cos(an) * r, sy + Math.sin(an) * r * 0.8); } c.fill();
-    // tape patches over the tears: a ragged tear line under a strip of yellowed tape
-    for (const [tx, ty, rot] of o.tape) {
-      c.save(); c.translate(tx, ty); c.rotate(rot);
-      c.strokeStyle = 'rgba(40,24,14,0.8)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(-26, 0); for (let x = -26; x <= 26; x += 6) c.lineTo(x, (this.rnd() - 0.5) * 6); c.stroke();
-      c.fillStyle = 'rgba(232,214,150,0.5)'; c.fillRect(-12, -36, 24, 72);
-      c.strokeStyle = 'rgba(170,140,80,0.6)'; c.lineWidth = 1; c.strokeRect(-12, -36, 24, 72);
-      c.fillStyle = 'rgba(255,255,240,0.3)'; c.fillRect(-8, -34, 4, 68);
-      c.restore();
-    }
-    // a peeling corner: the print lifted off, the brown fluted card under it, and the curled-up flap of paper
-    const [px, py] = o.peel;
-    c.fillStyle = 'rgb(168,128,84)'; c.beginPath(); c.moveTo(px - 26, py - 14); c.lineTo(px + 20, py - 24); c.lineTo(px + 26, py + 22); c.lineTo(px - 18, py + 20); c.closePath(); c.fill();
-    c.strokeStyle = 'rgba(110,80,50,0.7)'; c.lineWidth = 1.5; for (let x = px - 24; x < px + 26; x += 5) { c.beginPath(); c.moveTo(x, py - 22); c.lineTo(x + 2, py + 22); c.stroke(); }
-    c.fillStyle = 'rgb(232,226,212)'; c.strokeStyle = 'rgba(80,60,40,0.7)'; c.lineWidth = 1.2;
-    c.beginPath(); c.moveTo(px - 26, py - 14); c.quadraticCurveTo(px - 8, py - 40, px + 20, py - 24); c.quadraticCurveTo(px - 4, py - 22, px - 26, py - 14); c.fill(); c.stroke();
+    // a softly creased bottom-right corner
+    c.strokeStyle = 'rgba(255,255,255,0.45)'; c.lineWidth = 2; c.beginPath(); c.moveTo(W - 70, H - 4); c.lineTo(W - 4, H - 64); c.stroke();
+    c.strokeStyle = 'rgba(60,40,30,0.18)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(W - 72, H - 6); c.lineTo(W - 6, H - 66); c.stroke();
     c.restore();
   },
-  // the back: the same silhouette in plain brown corrugated card, stencilled marks, tape and a marker scrawl
+  // the back: the same silhouette in plain brown corrugated card with neutral stencilled shipping marks and tape
   back(front, kind) {
     const W = front.width, H = front.height, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d'); this.seed = 77 + H;
-    c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = 'rgb(160,122,80)'; c.fillRect(0, 0, W, H);
+    c.drawImage(front, 0, 0); c.globalCompositeOperation = 'source-in'; c.fillStyle = 'rgb(176,136,92)'; c.fillRect(0, 0, W, H);
     c.globalCompositeOperation = 'source-atop';
-    c.strokeStyle = 'rgba(96,68,42,0.28)'; c.lineWidth = 1.2; for (let x = 0; x < W; x += 5) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
-    for (let k = 0; k < 14; k++) { c.fillStyle = 'rgba(70,48,28,' + (0.08 + this.rnd() * 0.12) + ')'; c.beginPath(); c.ellipse(this.rnd() * W, this.rnd() * H, 10 + this.rnd() * 30, 6 + this.rnd() * 16, this.rnd() * 3, 0, 7); c.fill(); }
+    c.strokeStyle = 'rgba(110,80,50,0.22)'; c.lineWidth = 1.2; for (let x = 0; x < W; x += 5) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke(); }
     // (the back is seen mirrored: write it so it reads the right way round from behind)
     c.translate(W, 0); c.scale(-1, 1);
     const K = CUTOUT_KINDS[kind], mx = W / 2, my = H * 0.46, stamp = 'rgba(50,34,22,0.8)', mono = { inkW: 0, weight: 'bold', face: 'Courier New, monospace' };
@@ -408,41 +453,54 @@ const Standee = {
     this.label(c, 'THIS SIDE TO WALL', mx, my + 24, 13, stamp, mono);
     c.setLineDash([8, 6]); c.strokeStyle = 'rgba(50,34,22,0.6)'; c.lineWidth = 2; c.beginPath(); c.moveTo(mx - 50, H * 0.36); c.lineTo(mx + 50, H * 0.36); c.stroke(); c.setLineDash([]);
     this.label(c, 'FOLD STRUT HERE', mx, H * 0.34, 11, 'rgba(50,34,22,0.7)', mono);
-    c.fillStyle = 'rgba(232,214,150,0.55)'; c.fillRect(mx - 70, H * 0.62, 140, 22); c.fillRect(mx + 60, H * 0.18, 22, 90);
-    const marker = { inkW: 0, weight: 'bold', face: '"Comic Sans MS", "Marker Felt", cursive', rot: -0.12 };
-    if (kind === 'clara') { this.label(c, 'SHE MOVED.', mx - 10, H * 0.72, 30, 'rgba(24,20,26,0.85)', marker); this.label(c, 'don\'t wind it', mx + 20, H * 0.77, 16, 'rgba(24,20,26,0.75)', marker); }
-    else this.label(c, 'RETURN TO PROMO DEPT.', mx - 10, H * 0.72, 17, 'rgba(24,20,26,0.85)', marker);
+    // THIS WAY UP arrows and a HANDLE WITH CARE stamp
+    c.fillStyle = 'rgba(50,34,22,0.7)'; for (const x of [mx - 26, mx + 26]) { c.beginPath(); c.moveTo(x, H * 0.6); c.lineTo(x + 12, H * 0.6 + 16); c.lineTo(x + 5, H * 0.6 + 16); c.lineTo(x + 5, H * 0.6 + 34); c.lineTo(x - 5, H * 0.6 + 34); c.lineTo(x - 5, H * 0.6 + 16); c.lineTo(x - 12, H * 0.6 + 16); c.closePath(); c.fill(); }
+    this.label(c, 'THIS WAY UP', mx, H * 0.6 + 48, 12, stamp, mono);
+    c.strokeStyle = 'rgba(50,34,22,0.6)'; c.lineWidth = 2; c.strokeRect(mx - 86, H * 0.72 - 14, 172, 28);
+    this.label(c, 'HANDLE WITH CARE', mx, H * 0.72, 13, stamp, mono);
+    c.fillStyle = 'rgba(232,214,150,0.55)'; c.fillRect(mx + 60, H * 0.18, 22, 90);
     return cv;
   },
-  // the printed card podium front: PRESS HERE with an arrow up to the button, a little portrait, the company
+  // the printed card podium front: bright and bubbly, a big rounded arrow up to the button, a little portrait with
+  // real eyes, stars and the company name
   podium(kind) {
     const W = 128, H = 340, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const c = cv.getContext('2d'); this.seed = 5 + W + kind.length;
-    const clara = kind === 'clara', bg = clara ? 'rgb(58,98,176)' : 'rgb(196,46,40)', bg2 = clara ? 'rgb(34,60,120)' : 'rgb(150,28,26)', ink = 'rgb(22,18,18)';
+    const clara = kind === 'clara', bg = clara ? 'rgb(150,196,250)' : 'rgb(255,206,80)', bg2 = clara ? 'rgb(255,190,214)' : 'rgb(255,150,160)', ink = 'rgb(22,18,18)', red = 'rgb(236,64,84)', white = 'rgb(255,255,255)';
     c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    c.fillStyle = bg2; for (let y = 140; y < H; y += 24) c.fillRect(0, y, W, 10);
-    c.fillStyle = 'rgb(242,232,206)'; c.fillRect(8, 8, W - 16, 118);
-    c.strokeStyle = ink; c.lineWidth = 3; c.strokeRect(8, 8, W - 16, 118);
-    c.fillStyle = 'rgb(206,44,40)'; c.beginPath(); c.moveTo(64, 14); c.lineTo(94, 44); c.lineTo(76, 44); c.lineTo(76, 62); c.lineTo(52, 62); c.lineTo(52, 44); c.lineTo(34, 44); c.closePath(); c.fill(); c.stroke();
-    this.label(c, 'PRESS', 64, 82, 26, 'rgb(206,44,40)', { inkW: 3 });
-    this.label(c, 'HERE!', 64, 110, 26, 'rgb(206,44,40)', { inkW: 3 });
-    c.fillStyle = 'rgb(250,226,150)'; c.beginPath(); c.arc(64, 186, 42, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = bg2; for (let y = 140; y < H; y += 28) for (let x = (y / 28) % 2 ? 14 : 0; x < W; x += 28) { c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
+    const panel = this.rrect(8, 8, W - 16, 120, 18); c.fillStyle = white; c.fill(panel); c.strokeStyle = ink; c.lineWidth = 3; c.stroke(panel);
+    const arrow = new Path2D(); arrow.moveTo(64, 14); arrow.lineTo(96, 44); arrow.lineTo(78, 44); arrow.lineTo(78, 62); arrow.arcTo(78, 66, 74, 66, 4); arrow.lineTo(54, 66); arrow.arcTo(50, 66, 50, 62, 4); arrow.lineTo(50, 44); arrow.lineTo(32, 44); arrow.closePath();
+    c.lineJoin = 'round'; c.fillStyle = red; c.fill(arrow); c.stroke(arrow);
+    this.label(c, 'PRESS', 64, 86, 26, red, { inkW: 3 });
+    this.label(c, 'HERE!', 64, 113, 26, red, { inkW: 3 });
+    c.fillStyle = white; c.beginPath(); c.arc(64, 188, 44, 0, 7); c.fill(); c.stroke();
     if (clara) {
-      c.fillStyle = 'rgb(58,98,176)'; c.beginPath(); c.arc(64, 184, 33, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgb(214,170,122)'; c.beginPath(); c.arc(64, 192, 24, 0, 7); c.fill(); c.stroke();
-      c.fillStyle = 'rgb(26,24,28)'; for (const x of [55, 73]) { c.beginPath(); c.arc(x, 190, 7, 0, 7); c.fill(); }
-      c.fillStyle = 'rgb(206,44,48)'; c.beginPath(); c.arc(64, 205, 3, 0, 7); c.fill(); c.beginPath(); c.arc(82, 160, 7, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = 'rgb(140,188,248)'; c.beginPath(); c.arc(64, 186, 34, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = 'rgb(255,214,110)'; for (const x of [38, 90]) { c.beginPath(); c.arc(x, 196, 9, 0, 7); c.fill(); c.stroke(); }
+      c.fillStyle = 'rgb(255,222,198)'; c.beginPath(); c.arc(64, 194, 25, 0, 7); c.fill(); c.stroke();
+      this.eye(c, 55, 192, 7.5, 9, 'rgb(130,200,255)', 'rgb(36,96,210)', -1, false); this.eye(c, 73, 192, 7.5, 9, 'rgb(130,200,255)', 'rgb(36,96,210)', 1, false);
+      c.fillStyle = 'rgba(255,120,150,0.55)'; for (const x of [46, 82]) { c.beginPath(); c.arc(x, 204, 4, 0, 7); c.fill(); }
+      c.strokeStyle = ink; c.lineWidth = 2; c.beginPath(); c.arc(64, 204, 5, 0.3, Math.PI - 0.3); c.stroke();
+      c.fillStyle = red; c.beginPath(); c.arc(84, 162, 7, 0, 7); c.fill(); c.stroke();
+      c.strokeStyle = 'rgb(255,204,72)'; c.lineWidth = 3; c.beginPath(); c.ellipse(64, 150, 20, 5, 0, 0, 7); c.stroke();
     } else {
-      c.fillStyle = 'rgb(156,98,58)'; c.beginPath(); c.arc(64, 190, 30, 0, 7); c.fill(); c.stroke(); c.fillStyle = 'rgb(246,242,232)'; c.beginPath(); c.ellipse(64, 192, 22, 24, 0, 0, 7); c.fill(); c.stroke();
-      c.fillStyle = 'rgb(26,24,28)'; for (const x of [56, 72]) { c.beginPath(); c.arc(x, 186, 5.5, 0, 7); c.fill(); }
-      c.beginPath(); c.moveTo(50, 198); c.quadraticCurveTo(64, 214, 78, 198); c.quadraticCurveTo(64, 204, 50, 198); c.fill();
-      c.fillStyle = 'rgb(206,44,40)'; c.beginPath(); c.moveTo(52, 166); c.lineTo(78, 162); c.lineTo(70, 136); c.closePath(); c.fill(); c.stroke();
+      c.fillStyle = 'rgb(198,138,82)'; for (const s of [-1, 1]) { c.beginPath(); c.ellipse(64 + s * 27, 200, 8, 17, s * 0.2, 0, 7); c.fill(); c.stroke(); }
+      c.fillStyle = 'rgb(236,188,126)'; c.beginPath(); c.arc(64, 190, 28, 0, 7); c.fill(); c.stroke();
+      c.fillStyle = 'rgb(255,238,206)'; c.beginPath(); c.ellipse(64, 200, 16, 12, 0, 0, 7); c.fill();
+      this.eye(c, 54, 186, 7, 8.5, 'rgb(176,112,62)', 'rgb(70,40,24)', -1, false); this.eye(c, 74, 186, 7, 8.5, 'rgb(176,112,62)', 'rgb(70,40,24)', 1, false);
+      c.fillStyle = 'rgb(40,28,30)'; c.beginPath(); c.ellipse(64, 197, 5, 3.5, 0, 0, 7); c.fill();
+      c.fillStyle = 'rgb(150,40,58)'; c.beginPath(); c.moveTo(56, 203); c.quadraticCurveTo(64, 216, 72, 203); c.closePath(); c.fill();
+      c.fillStyle = red; c.beginPath(); c.moveTo(48, 168); c.lineTo(76, 162); c.lineTo(68, 134); c.closePath(); c.fill(); c.strokeStyle = ink; c.lineWidth = 2; c.stroke();
+      c.fillStyle = 'rgb(255,212,74)'; c.beginPath(); c.arc(68, 132, 6, 0, 7); c.fill(); c.stroke();
     }
-    this.label(c, clara ? 'SING-ALONG' : 'TALKING', 64, 250, 15, 'rgb(250,226,120)', { inkW: 3 });
-    this.label(c, clara ? 'ANGEL!' : 'PAL!', 64, 270, 15, 'rgb(250,226,120)', { inkW: 3 });
-    this.label(c, 'MERRIWEATHER', 64, 306, 12, 'rgb(242,232,206)', { inkW: 0, weight: 'bold', face: 'Georgia, serif' });
-    this.label(c, 'WORKS', 64, 322, 12, 'rgb(242,232,206)', { inkW: 0, weight: 'bold', face: 'Georgia, serif' });
-    for (let k = 0; k < 2500; k++) { c.fillStyle = this.rnd() < 0.5 ? 'rgba(30,24,20,0.2)' : 'rgba(255,250,238,0.15)'; c.fillRect(this.rnd() * W, this.rnd() * H, 1.5, 1.5); }
-    c.fillStyle = 'rgba(176,138,92,0.8)'; for (let k = 0; k < 14; k++) { const x = this.rnd() < 0.5 ? this.rnd() * 6 : W - this.rnd() * 6; c.fillRect(x, this.rnd() * H, 3, 4 + this.rnd() * 10); }
+    for (const [x, y, r] of [[18, 150, 8], [110, 230, 7], [20, 232, 6], [108, 148, 6]]) this.sparkle(c, x, y, r, white);
+    this.label(c, clara ? 'SING-ALONG' : 'TALKING', 64, 252, 15, 'rgb(255,232,130)', { inkW: 3.5 });
+    this.label(c, clara ? 'ANGEL!' : 'PUP!', 64, 273, 17, 'rgb(255,232,130)', { inkW: 3.5 });
+    const tag = this.rrect(10, 294, W - 20, 38, 14); c.fillStyle = white; c.fill(tag); c.strokeStyle = ink; c.lineWidth = 2.5; c.stroke(tag);
+    this.label(c, 'MERRIWEATHER', 64, 306, 11, red, { inkW: 0, weight: 'bold', face: 'Georgia, serif' });
+    this.label(c, 'WORKS', 64, 321, 11, red, { inkW: 0, weight: 'bold', face: 'Georgia, serif' });
+    for (let k = 0; k < 1200; k++) { c.fillStyle = this.rnd() < 0.5 ? 'rgba(30,24,20,0.06)' : 'rgba(255,250,238,0.08)'; c.fillRect(this.rnd() * W, this.rnd() * H, 1.5, 1.5); }
     return cv;
   },
   // upload a canvas as a die-cut (or plain) card quad, with mipmaps so it does not shimmer at a distance
@@ -502,7 +560,7 @@ const Standee = {
     // the printed front, the corrugated edge (layers of bare card with the dark flute line in the middle), the back
     const at = (d) => V3.set(C, F.base[0] + F.up[0] * H / 2 + F.bk[0] * d, F.base[1] + F.up[1] * H / 2 + F.bk[1] * d, F.base[2] + F.up[2] * H / 2 + F.bk[2] * d);
     at(0); this.axes(m, C, F.r, F.up, F.bk, W, H, 1);
-    let it = AssetQueue.push(A.front, m, true); if (it) { it.tint[0] = 0.66; it.tint[1] = 0.64; it.tint[2] = 0.6; }
+    let it = AssetQueue.push(A.front, m, true); if (it) { it.tint[0] = 0.56; it.tint[1] = 0.55; it.tint[2] = 0.52; }
     for (const [d, k] of [[0.12, 1.3], [0.25, 1.25], [0.38, 1.2], [0.5, 0.4], [0.62, 1.15], [0.75, 1.1], [0.88, 1.05]]) {
       at(TH * d); this.axes(m, C, F.r, F.up, F.bk, W, H, 1);
       it = AssetQueue.push(A.back, m, false); if (it) { it.tint[0] = k; it.tint[1] = k * 0.95; it.tint[2] = k * 0.88; }
@@ -532,9 +590,9 @@ const Standee = {
     it = R.seg('cyl', MAT.grating, _st.a, _st.b, 0.075, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.55; }
     it = R.push('torus', MAT.plastic, false); if (it) { ringMatrix(it.model, _st.b, F.f, 0.078); it.tint[0] = 0.85; it.tint[1] = 0.82; it.tint[2] = 0.76; }
     // the button: a white collar, then the red cap - lit while it talks, a slow glow waiting, dark once broken
-    it = R.trs('cyl', MAT.plastic, P[0], PH + BH, P[2], q.yaw, 0, 0, 0.085, 0.015, 0.085, false); if (it) { it.tint[0] = 0.95; it.tint[1] = 0.93; it.tint[2] = 0.88; }
+    it = R.trs('cyl', MAT.plastic, P[0], PH + BH, P[2], q.yaw, 0, 0, 0.1, 0.015, 0.1, false); if (it) { it.tint[0] = 0.95; it.tint[1] = 0.93; it.tint[2] = 0.88; }
     const push = q.talkT > 0 && q.talkT > (q.talkMax || 0) - 0.25 ? -0.012 : 0;
-    it = R.trs('cyl', MAT.lining, P[0], PH + BH + 0.012 + push, P[2], q.yaw, 0, 0, 0.066, 0.025, 0.066, false);
+    it = R.trs('cyl', MAT.lining, P[0], PH + BH + 0.012 + push, P[2], q.yaw, 0, 0, 0.08, 0.028, 0.08, false);
     if (it) { const lit = q.broken ? 0.05 : q.talkT > 0 ? 1.2 + 0.6 * Math.sin(t * 20) : 0.35 + 0.25 * Math.sin(t * 3); it.tint[0] = 1.6; it.tint[1] = 0.5; it.tint[2] = 0.45; it.emis[0] = 1.6 * lit; it.emis[1] = 0.08 * lit; it.emis[2] = 0.06 * lit; }
   }
 };
@@ -780,12 +838,12 @@ const Dressing = {
     sfx('relay', _dr.c);
     if (q.broken) {
       q.step++;
-      sfx('usherGlitch', _dr.c); Particles.burst(_dr.c, 12, 'spark'); q.talkT = q.talkMax = 2.5;
+      q.talkT = q.talkMax = 2.5;
       return;
     }
     const step = q.step || 0;
     q.step = step + 1; q.talkT = q.talkMax = 2.2 + LINES[step][1].length * 0.04;
-    if (q.step >= LINES.length) { q.broken = true; q.step = 0; sfx('overload', _dr.c); Particles.burst(_dr.c, 30, 'spark'); Lights.pulse(_dr.c, 1, 0.2, 0.1, 4, 3, 0.4, 0); }
+    if (q.step >= LINES.length) { q.broken = true; q.step = 0; Particles.burst(_dr.c, 6, 'spark'); }
   },
   posterCanvas(kind) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 176;
