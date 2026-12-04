@@ -40,6 +40,26 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
    10 KB per line inside index.html. Volume and distance work as now.
 
 ## 2. VHS tapes that look like real tapes
+### Only THREE tapes in the chapter (cut every other tape: don't spam them)
+1. **Hand showcase.** A yellow 3D test mannequin (a faceless training figure) demonstrates one GrabPack hand step by
+   step. Which hand still needs confirming; default to the main new hand of this chapter. Narrated like an upbeat
+   training film.
+2. **Containment tape: analog horror.** Cherubin Clara (the doll cherub) and Scythe-Hound Samuel (the one seraph,
+   the dog) are held in containment and talk to the doctors in the children's care wing. It's grainy, wrong and
+   unsettling, and it hints at the night everything went wrong. Use our own original names, not the real game's
+   (placeholders: the care wing is "the Merriweather Home", the disaster is "the Last Parade").
+3. **The Prototype's session.** Filmed by his maker, his "father". For the first time he talks about his feelings,
+   then snaps: his voice turns, he gets angry and he breaks out of the room. The tape ends in static.
+
+### After tape 3: the massacre memory, then the final battle
+- What happened to the children is IMPLIED, not shown. No realistic child models, and no gore on children.
+  - Shadows on the wall, the lights failing, screams cut off by static, the camera falling over.
+  - The aftermath: empty little shoes, dropped toys, a torn drawing.
+- Posie watches and breaks down sobbing, held by Kissy and Giblet (Mr. Morsel).
+- **Final battle:** everyone helps bring the Prototype down: Posie, Kissy, Giblet, and the toys he hurt or changed,
+  who turn on him.
+
+### Finding and playing them
 - KEEP the existing VHS tape models (the user is happy with them). Everything else in this section still applies.
 - Tapes are NOT next to the VCR. You find each tape hidden in a certain place in the level: on a shelf, in a
   locker, up a catwalk, behind a puzzle, in a vent. It goes into your inventory, and you carry it to a VCR and TV
