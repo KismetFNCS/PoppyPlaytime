@@ -181,6 +181,7 @@ const DeepWorks = {
     L.geom(S, -1.6, 0, -146.6, 1.6, 2.7, -146.35, MAT.paint);
     L.geom(S, -1.6, 2.7, -146.7, 1.6, 2.85, -145.6, MAT.steel);
     L.geom(S, -1.3, 2.05, -146.36, 1.3, 2.45, -146.3, MAT.rubber);
+    Gramophone.build(L);   // the lobby gramophone on its side table, by the desk
     // crates, lamp posts, catenary pipes
     L.crate(S, -8.2, -144.6, 1.2, 2); L.crate(S, 12.6, -153.5, 1.0, 1); L.crate(S, -11.5, -170.5, 1.1, 2);
     L.crate(S, 3.5, -165.5, 1.0, 1); L.tank(S, -11.8, -143.5, 1.0, 4.2);
