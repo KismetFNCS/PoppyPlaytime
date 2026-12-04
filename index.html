@@ -22639,14 +22639,18 @@ const Dressing = {
     if (!q || !use || q.talkT > 0) return;
     const K = CUTOUT_KINDS[q.kind], LINES = K.lines, BROKEN = K.broken;
     Standee.buttonPos(q, _dr.c);
-    sfx('click', _dr.c); sfx('relay', _dr.c);
+    sfx('click', _dr.c);
+    // the recording is a bark: it never talks over anybody (or cuts a scene line) - while someone else is
+    // speaking the button just clicks, and the tape stays where it was
+    const L = q.broken ? BROKEN[q.step % BROKEN.length] : LINES[q.step || 0];
+    if (!Dialogue.say(L[0], L[1], DLG_BARK)) { q.talkT = q.talkMax = 0.4; return; }
+    sfx('relay', _dr.c);
     if (q.broken) {
-      const L = BROKEN[(q.step++) % BROKEN.length]; Dialogue.say(L[0], L[1]);
+      q.step++;
       sfx('usherGlitch', _dr.c); Particles.burst(_dr.c, 12, 'spark'); q.talkT = q.talkMax = 2.5;
       return;
     }
     const step = q.step || 0;
-    Dialogue.say(LINES[step][0], LINES[step][1]);
     q.step = step + 1; q.talkT = q.talkMax = 2.2 + LINES[step][1].length * 0.04;
     if (q.step >= LINES.length) { q.broken = true; q.step = 0; sfx('overload', _dr.c); Particles.burst(_dr.c, 30, 'spark'); Lights.pulse(_dr.c, 1, 0.2, 0.1, 4, 3, 0.4, 0); }
   },
