@@ -56,6 +56,15 @@ Nothing below is started. Work runs in this order, with at most two helpers at a
    - Sequence: logo sting → the pack turns and the parts fly apart and back together → the yellow mannequin puts
      the pack on and demonstrates the hand (aim, fire, latch, the hand's special use) → a closing slogan card.
    - Under the VHS tape overlay: tracking lines, a timecode, slight colour bleed.
+   - The mannequin (from the user's second reference, screenshot 281), on the same purple grid:
+     - Mustard-yellow, built from simple chunky primitives: a ball head on a short neck, a boxy two-part torso,
+       capsule and cylinder limb segments, mitten hands.
+     - It wears the pack: the reel housing on its back with red and blue collar rings, the yellow cables running
+       along its arms to the hands.
+     - Big white rounded captions at the top of the screen for each step, in our own wording, e.g. "AIM WITH CARE",
+       "LOCK ON TO A MAGNET PLATE".
+     - A comic safety beat: misuse it and the caption warns of injury, then a second mannequin lies sprawled on the
+       floor with a red splat under it. Keep it cartoonish: flat primitives, no gore detail.
    - Colour rule: a hand's showcase uses that hand's own colour, e.g. LANTERN amber-yellow, STITCHER purple, SPRING
      violet, PRESSURE steel. The pack's hand and accents in the tape, and the cassette's label, are in that colour.
    - Chosen hand: **MAGNET**, silver-white with red and blue pole marks. It reads clearly against both the purple
