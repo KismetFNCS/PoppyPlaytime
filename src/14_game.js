@@ -280,7 +280,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Gramophone.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset(); ProtoSounds.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -553,7 +553,6 @@ const Game = {
     Puzzles.update(dt, usePressed && !Player.interactTarget && !CableCar.target);
     Dread.update(dt);
     Phones.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active, dt);
-    Gramophone.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active && !Phones.target, dt);
     Chum.update(dt);
     Level.updatePushables(dt);
     Banter.update(dt);
@@ -953,7 +952,6 @@ const Game = {
     Watchers.submit(vis);
     CableCar.submit(vis);
     Phones.submit(vis);
-    Gramophone.submit(vis);
     Chum.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);

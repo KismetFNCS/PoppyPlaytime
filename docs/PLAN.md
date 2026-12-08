@@ -159,8 +159,7 @@ Its melody (the piano hook and the sax line) is the tune everyone remembers. Use
 from `tools/ost/its_playwright.js` so every version shares the same notes:
 1. **The main song you play:**
    - The title screen and the chapter menus play the full theme, looping. They have no music today.
-   - An old gramophone in the game (the abandoned lobby) plays it when you use it: the needle drops, it plays
-     through the horn, and using it again stops the turntable.
+   - (The lobby gramophone was removed at your request.)
 2. **The MAGNET HAND training tape:** its music is a cheerful version of the same tune.
    - A bright, bouncy late-90s corporate arrangement in a major key, with no horror effects.
    - During the two safety gags, the tune warps and slows like a stretched tape, then snaps back.
