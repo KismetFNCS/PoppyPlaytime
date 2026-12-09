@@ -37,6 +37,9 @@ const MODEL_DEFS = {
   glove_robotic: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'LANTERN' },
   hand_cyber: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'SPRING' },
   glove_complete: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'ICE' },
+  // the old GrabPack's own two hands (before the PACK 4.0): the worn blue left hand and the red right hand
+  glove_blue: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'BLUE', left: true },
+  glove_red: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'ROSE' },
   gauntlet_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'FIRE' },
   // the cast: the Surgeon, Harlan Smithers in the flesh (the screen-headed wanderer), and Glimmer the star
   surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped' },
@@ -99,7 +102,7 @@ const Models = {
         for (let i = 0; i < n; i++) buf[i] = bin.charCodeAt(i);
         const asset = await GLB.build(buf.buffer, name + '.glb');
         this.bake(asset, def);
-        if (def.rig === 'glove') this.rigGlove(asset);
+        if (def.rig === 'glove') this.rigGlove(asset, def);
         else if (def.rig === 'biped') this.rigBiped(asset);
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def;
@@ -164,15 +167,17 @@ const Models = {
   },
   // the glove: bone 0 the palm, 1 the fingers past the knuckles, 2 the fingers past the middle joints.
   // The thumb (out on +x, low on the hand) stays with the palm
-  rigGlove(asset) {
+  rigGlove(asset, def) {
     const rig = this.newRig(asset, 3), mn = asset.min, mx = asset.max, len = mx[2] - mn[2], wid = mx[0] - mn[0];
-    const k1 = mn[2] + len * 0.56, k2 = mn[2] + len * 0.77, band = len * 0.035, xThumb = (mn[0] + mx[0]) / 2 + wid * 0.2, zThumb = mn[2] + len * 0.7;
+    // (a left hand has its thumb on -x)
+    const sd = def && def.left ? -1 : 1;
+    const k1 = mn[2] + len * 0.56, k2 = mn[2] + len * 0.77, band = len * 0.035, xThumb = sd * wid * 0.2 + (mn[0] + mx[0]) / 2, zThumb = mn[2] + len * 0.7;
     rig.k1 = k1; rig.k2 = k2; rig.py = (mn[1] + mx[1]) / 2;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     let j = 0;
     for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
       const x = pr.vertices[i], z = pr.vertices[i + 2];
-      const thumb = x > xThumb && z < zThumb ? 0 : 1;
+      const thumb = sd * (x - xThumb) > 0 && z < zThumb ? 0 : 1;
       // (the two joints' blend bands never overlap, so past the middle joints s1 is already 1)
       const s1 = sm(k1 - band, k1 + band, z) * thumb, s2 = sm(k2 - band, k2 + band, z) * thumb;
       if (s2 > 0.001) { rig.b0[j] = 1; rig.b1[j] = 2; rig.w[j] = s2; }

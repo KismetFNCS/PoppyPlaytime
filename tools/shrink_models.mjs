@@ -7,8 +7,9 @@
 // Usage:
 //   node tools/shrink_models.mjs <in.glb> <out.glb> <triangles> <textureSize>
 //   e.g. node tools/shrink_models.mjs Meshy_AI_Nursery_Ward_Nightmare.glb assets/models/surgeon.glb 16000 1024
-// Budgets used for the shipped models: creatures 14-16k triangles / 1024 px, gloves 9k / 512 px,
-// scanners and terminals 5k / 512 px, small props 3-4k / 512 px.
+// Budgets used for the shipped models (kept high so they look the way they were made: the simplifier keeps
+// every UV seam): hands and gloves 60k triangles / 2048 px, bodies 50k / 2048 px, the pack 40k / 2048 px,
+// puzzle parts and props 20k / 1024 px.
 import { NodeIO } from '@gltf-transform/core';
 import { weld, simplify, prune, dedup, textureCompress } from '@gltf-transform/functions';
 import { MeshoptSimplifier } from 'meshoptimizer';
@@ -28,8 +29,8 @@ for (const mat of root.listMaterials()) {
 }
 await MeshoptSimplifier.ready;
 const ratio = Math.min(1, +(target || 9000) / tris);
-await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.02, lockBorder: false }), prune(),
-  textureCompress({ encoder: sharp, targetFormat: 'jpeg', resize: [+(texSize || 512), +(texSize || 512)], quality: 78 }));
+await doc.transform(dedup(), weld(), simplify({ simplifier: MeshoptSimplifier, ratio, error: 0.004, lockBorder: true }), prune(),
+  textureCompress({ encoder: sharp, targetFormat: 'jpeg', resize: [+(texSize || 2048), +(texSize || 2048)], quality: 90 }));
 let after = 0;
 for (const m of root.listMeshes()) for (const p of m.listPrimitives()) after += p.getIndices().getCount() / 3;
 await io.write(out, doc);

@@ -39,12 +39,22 @@ function underSpeaker(spk, n, file) {
     for (const e of n.elements) { const t = strs(e); if (t) t.forEach(x => add(spk, x, file)); else underSpeaker(spk, e, file); }
   }
 }
+// line tables of plain strings that one speaker always says (the call site picks a line at run time)
+const TABLES = { USHER_NAME_LINES: 'USHER', USHER_MONITOR_LINES: 'USHER', USHER_LINES: 'USHER', USHER_YARD_LINES: 'USHER', HB_LINES: 'USHER',
+  WATCH_LINES: 'SPOOLWRIGHT', COMPANION_LINES: 'THIMBLE', BUDDY_LINES: 'THIMBLE', SERAPH_LINES: 'SERAPH', BELFRY_LINES: 'CHERUB' };
+function table(spk, n, file) {
+  if (!n) return;
+  const t = strs(n); if (t) { t.forEach(x => add(spk, x, file)); return; }
+  if (n.type === 'ArrayExpression') { if (isSpk(n.elements[0])) return; n.elements.forEach(e => table(spk, e, file)); }
+  else if (n.type === 'ObjectExpression') n.properties.forEach(p => p.type === 'Property' && table(spk, p.value, file));
+}
 for (const f of files) {
   const src = fs.readFileSync(path.join(dir, f), 'utf8');
   let ast;
   try { ast = acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true }); }
   catch (e) { console.error('parse fail', f, e.message); continue; }
   walk.full(ast, n => {
+    if (n.type === 'VariableDeclarator' && n.id.type === 'Identifier' && TABLES[n.id.name]) table(TABLES[n.id.name], n.init, f);
     if (n.type === 'CallExpression' || n.type === 'NewExpression') pairs(n.arguments, f);
     else if (n.type === 'ArrayExpression') pairs(n.elements, f);
     else if (n.type === 'ObjectExpression') {

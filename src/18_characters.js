@@ -57,7 +57,8 @@ const Cast = {
 
   init() {
     // CRT face: a dynamic canvas texture drawn through the textured G-buffer path
-    const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192;
+    if (typeof HarlanTV !== 'undefined') HarlanTV.init();
     this.screenCanvas = cv; this.screenCtx = cv.getContext('2d');
     this.drawScreen(0);
     const gl = Renderer.gl;
@@ -542,6 +543,7 @@ const Cast = {
   // ---------- CRT face ----------
   drawScreen(t) {
     const c = this.screenCtx, W = 128, H = 96, U = this.usher, C = CAST_COLORS, MO = this.monitor;
+    c.setTransform(this.screenCanvas.width / W, 0, 0, this.screenCanvas.height / H, 0, 0);   // drawn in 128 x 96 units
     // a dead screen (the Intake before you walk in): black glass; then the switch-on - a white line that
     // opens into rolling static before his face settles
     if (MO.active && !MO.on && Game.stage === MO.stage) { c.fillStyle = 'rgb(4,5,6)'; c.fillRect(0, 0, W, H); return; }
@@ -555,6 +557,12 @@ const Cast = {
     c.fillStyle = C.screenBg; c.fillRect(0, 0, W, H);
     if (U.glitch > 0.05) {
       for (let i = 0; i < 260; i++) { c.fillStyle = gameRng() < 0.5 ? C.static : C.pupil; c.fillRect(gameRng() * W, gameRng() * H, 2 + gameRng() * 6, 1 + gameRng() * 2); }
+      return;
+    }
+    // his own faces (the player's eye pictures), alive and changing channel; the drawn eye below until they load
+    if (typeof HarlanTV !== 'undefined' && HarlanTV.ready) {
+      c.setTransform(1, 0, 0, 1, 0, 0);
+      HarlanTV.draw(c, 0, 0, this.screenCanvas.width, this.screenCanvas.height, U);
       return;
     }
     const cx = 64 + Math.sin(t * 0.7) * 2, cy = 50;
@@ -981,7 +989,48 @@ const Voices = {
     this.picked[speaker] = best;
     return best;
   },
-  enabled() { return this.ok && Settings.values.voices && !Game.muted && Settings.values.master > 0.01; },
+  enabled() { return (this.ok || this.hasClips()) && Settings.values.voices && !Game.muted && Settings.values.master > 0.01; },
+  // ---- recorded character voices (tools/voices renders every line ahead of time into VOICE_CLIPS) ----
+  // mode: 'clip' while a recording plays, 'tts' while the browser's speech is used for a line with no recording
+  mode: null, src: null, clipEnd: 0, pending: false, req: 0, bufs: new Map(),
+  hasClips() { return typeof VOICE_CLIPS !== 'undefined'; },
+  // the same key the renderer uses: FNV-1a over speaker|text, stage directions and punctuation dropped
+  clipKey(speaker, text) {
+    const t = (speaker + '|' + text.replace(/\([^)]*\)/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+    let h = 0x811c9dc5;
+    for (const ch of t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
+    return h.toString(36);
+  },
+  playClip(speaker, text, opts) {
+    if (!this.hasClips() || typeof Audio === 'undefined' || !Audio.ctx) return false;
+    const k = this.clipKey(speaker, text), b64 = VOICE_CLIPS[k];
+    if (!b64) return false;
+    const req = ++this.req, vol = opts && opts.vol !== undefined ? opts.vol : 1;
+    this.mode = 'clip'; this.pending = true; this.clipEnd = 0;
+    this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
+    const start = (buf) => {
+      if (req !== this.req) return;
+      const ctx = Audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain();
+      src.buffer = buf; g.gain.value = clamp(vol, 0, 1.5);
+      src.connect(g); g.connect(Audio.buses.voice);
+      const t = ctx.currentTime + 0.02;
+      src.start(t); this.src = src; this.pending = false; this.clipEnd = t + buf.duration;
+    };
+    const have = this.bufs.get(k);
+    if (have) { start(have); return true; }
+    try {
+      const bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      Audio.ctx.decodeAudioData(bytes.buffer).then(buf => {
+        this.bufs.set(k, buf); if (this.bufs.size > 48) this.bufs.delete(this.bufs.keys().next().value);
+        start(buf);
+      }, () => {
+        // this browser cannot play the recording: fall back to its own speech for this line
+        if (req === this.req) { this.pending = false; this.mode = null; this.speakTTS(speaker, text, opts); }
+      });
+    } catch (e) { this.pending = false; this.mode = null; return false; }
+    return true;
+  },
   utter(text, speaker, whisper, jitter, loud, vol) {
     const P0 = VOICE_PROFILES[speaker] || VOICE_PROFILES.THIMBLE;
     // a roared line: same voice, a touch higher and faster, at full volume
@@ -996,6 +1045,12 @@ const Voices = {
   // opts: { owner: 'vhs', vol: 0..1 } (a tape on a TV is quieter the further away you stand)
   speak(speaker, text, opts) {
     if (!this.enabled()) return;
+    this.stop();
+    if (this.playClip(speaker, text, opts)) return;
+    this.speakTTS(speaker, text, opts);
+  },
+  speakTTS(speaker, text, opts) {
+    if (!this.ok) return;
     const vol = opts && opts.vol;
     const whisper = /^\(whisper/i.test(text), loud = LOUD_LINE.test(text);
     // stage directions in brackets are not read; a dash at the very end is the speaker cutting himself off (the
@@ -1024,12 +1079,20 @@ const Voices = {
           speechSynthesis.speak(u);
         }
       }
-      this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
+      this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue'; this.mode = 'tts';
     } catch (e) { /* speech unavailable */ }
   },
   // speaking (or about to: queued phrases count); with an owner, only if that owner started it
-  active(owner) { return this.ok && this.startedAt > 0 && (!owner || this.owner === owner) && (speechSynthesis.speaking || speechSynthesis.pending) && performance.now() - this.startedAt < 20000; },
-  stop() { if (this.ok) { try { speechSynthesis.cancel(); } catch (e) { /* ignore */ } } this.startedAt = -1; this.owner = null; },
+  active(owner) {
+    if (this.startedAt <= 0 || (owner && this.owner !== owner)) return false;
+    if (this.mode === 'clip') return this.pending ? performance.now() - this.startedAt < 3000 : Audio.ctx.currentTime < this.clipEnd;
+    return this.ok && (speechSynthesis.speaking || speechSynthesis.pending) && performance.now() - this.startedAt < 20000;
+  },
+  stop() {
+    if (this.ok) { try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+    if (this.src) { try { this.src.stop(); } catch (e) { /* already ended */ } this.src = null; }
+    this.req++; this.pending = false; this.mode = null; this.startedAt = -1; this.owner = null;
+  },
   // stop only what this owner started (leaving anyone else's line alone)
   stopOwn(owner) { if (this.owner === owner) this.stop(); }
 };
@@ -1542,6 +1605,35 @@ const Pip = {
   },
   drawFace(color, jitter, mood) {
     const c = this.faceCtx; if (!c) return;
+    // Harlan takes over the glass: the set changes channel off Starby's face and his own picture comes up,
+    // cropped round to fit the screen
+    const harlanNow = mood === 'harlan';
+    if (harlanNow && !this.wasHarlan && typeof HarlanTV !== 'undefined') HarlanTV.kick();
+    this.wasHarlan = harlanNow;
+    if (harlanNow && typeof HarlanTV !== 'undefined' && HarlanTV.ready) {
+      c.clearRect(0, 0, 256, 256);
+      c.save(); c.beginPath(); c.arc(128, 128, 127, 0, Math.PI * 2); c.clip();
+      HarlanTV.draw(c, 0, 0, 256, 256, typeof Cast !== 'undefined' ? Cast.usher : null);
+      c.restore();
+      return;
+    }
+    // every other face is drawn in the style of the player's star model (cream bars and a flat smile), and
+    // StarbyFace paints it onto the model's own screen; the little utility screens keep their lit dots
+    if (typeof StarbyFace !== 'undefined' && !StarbyFace.DOTS[mood] && mood !== 'harlan') {
+      // now and then he glances to one side
+      const tNow = this.time || 0;
+      if (!(this.glanceUntil > tNow - 6)) { this.glanceUntil = tNow + 4 + gameRng() * 5; this.glanceTo = 0; }
+      if (tNow > this.glanceUntil - 1.3 && tNow < this.glanceUntil) this.glanceTo = this.glanceTo || (gameRng() < 0.5 ? -0.07 : 0.07);
+      else if (tNow >= this.glanceUntil) { this.glanceTo = 0; this.glanceUntil = tNow + 4 + gameRng() * 5; }
+      this.glanceX = (this.glanceX || 0) + ((this.glanceTo || 0) - (this.glanceX || 0)) * 0.25;
+      const bg = StarbyFace.bg;
+      c.clearRect(0, 0, 256, 256);
+      c.save(); c.beginPath(); c.arc(128, 128, 127, 0, Math.PI * 2); c.clip();
+      c.fillStyle = 'rgb(' + (bg[0] | 0) + ',' + (bg[1] | 0) + ',' + (bg[2] | 0) + ')'; c.fillRect(0, 0, 256, 256);
+      StarbyFace.draw(c, mood, mood === 'smile' || mood === 'talk' ? 'rgb(238,232,214)' : color, this);
+      c.restore();
+      return;
+    }
     if (mood === 'harlan' && typeof Cast !== 'undefined' && Cast.screenCanvas) {
       // Harlan's CRT face fills the round glass: rolling, tearing, with scan lines and a sick green cast
       c.clearRect(0, 0, 256, 256);

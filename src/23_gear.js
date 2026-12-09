@@ -40,7 +40,7 @@ const HAND_TYPES = [
   //           and stuns lurkers
   { id: 'SPRING', mat: MAT.paintMetal, tint: [0.38, 0.1, 0.78], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.82, 0.82, 0.85], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
-  { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' },
+  { id: 'FLARE', name: 'FLARE GUN', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' },
   // NEGATION  the new hand (the player's own dark-steel gauntlet, purple veins, an iris on the back): an EMP in
   //           a fist. Fire it into the Prototype and every wire in him dies - he locks up for 6 s, even
   //           through stun immunity (then it needs 14 s to build again). Found on the Prototype's workbench
@@ -364,6 +364,7 @@ const Gear = {
       gl.bindTexture(gl.TEXTURE_2D, this.pipAsset.materials[0].tex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.pipAsset.canvas);
     }
+    if (typeof StarbyFace !== 'undefined' && StarbyFace.ready) StarbyFace.update(dt, Pip.faceCanvas);
   },
   // fuses you have not found hum and give off a slow amber pulse; once you have tried the empty fuse box,
   // Starby points at it (his compass face) and Morsel will go and fetch it if you stay stuck
@@ -464,7 +465,7 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + HAND_TYPES[p.type].id + ' HAND'; },
+  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
   take(p) {
     p.taken = true;
     if (p.kind === 'note') { Inventory.readNote(p.note); if (p.note === 7) Game.revealName('file'); return; }
@@ -492,7 +493,7 @@ const Gear = {
     } else {
       this.owned[p.type] = 1;
       this.swapTo = p.type; this.swapT = SWAP_TIME;
-      GrabPack.showHint('NEW HAND: ' + HAND_TYPES[p.type].id + ' - ' + HAND_TYPES[p.type].desc + '  (tap [X] to swap, hold for the hand wheel)');
+      GrabPack.showHint('NEW HAND: ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id) + ' - ' + HAND_TYPES[p.type].desc + '  (tap [X] to swap, hold for the hand wheel)');
     }
     Pip.react('stars', 2.5);
   },
@@ -1043,15 +1044,19 @@ const Gear = {
       V3.scale(_gear.d, right, -1); V3.scale(_gear.b, toCam, -1);   // the model faces -z: its -z onto you
       basisMatrix(this.m, pos, _gear.d, up, _gear.b, k, k, k);
       AssetQueue.push(SB, this.m, false);
-      if (this.pipAsset && Pip.mood !== 'smile') {
-        const SR = 0.042, front = SB.size[2] * 0.5 * k + 0.002;
-        V3.addScaled(_gear.c, pos, toCam, front); V3.addScaled(_gear.c, _gear.c, up, -0.004 * S);
+      // his faces are painted straight onto the model's own screen (StarbyFace); the floating screen below is
+      // only for a model whose screen could not be found
+      if (typeof StarbyFace !== 'undefined' && StarbyFace.build(SB)) return;
+      // (it covers the model's own round screen exactly: Harlan's hack shows his picture right across the glass)
+      if (this.pipAsset && Pip.current !== 'smile') {
+        const SR = 0.052, front = SB.size[2] * 0.5 * k + 0.002;
+        V3.addScaled(_gear.c, pos, toCam, front); V3.addScaled(_gear.c, _gear.c, up, -0.014 * S);
         const bk = R.push('cyl', MAT.rubber, false);
         if (bk) { V3.addScaled(this.tmp, _gear.c, toCam, -0.003); basisMatrix(bk.model, this.tmp, up, toCam, right, SR * S, 0.003, SR * S); bk.tint[0] = bk.tint[1] = bk.tint[2] = 0.25; }
         V3.scale(this.tmp, toCam, -1);
         basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, SR * 2 * S, SR * 2 * S, 1);
         const q = AssetQueue.push(this.pipAsset, this.m, false);
-        if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
+        if (q) { q.tint[0] = q.tint[1] = q.tint[2] = Pip.current === 'harlan' ? 0.8 : 0.55; q.tint[3] = 0; }
       }
       return;
     }

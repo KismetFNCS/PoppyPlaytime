@@ -21,6 +21,12 @@ def _load():
     if _sess is not None:
         return
     import onnxruntime as ort
+    try:   # the espeak-ng library bundled with espeakng-loader (no system install needed)
+        import espeakng_loader
+        from phonemizer.backend.espeak.wrapper import EspeakWrapper
+        EspeakWrapper.set_library(espeakng_loader.get_library_path()); EspeakWrapper.set_data_path(espeakng_loader.get_data_path())
+    except ImportError:
+        pass
     from misaki import en, espeak
     so = ort.SessionOptions()
     so.intra_op_num_threads = int(os.environ.get('TTS_THREADS', '4'))

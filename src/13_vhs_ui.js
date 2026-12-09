@@ -1361,7 +1361,7 @@ const UI = {
         H[key] = code;
         const el = s === 0 ? E.hudHandL : E.hudHandR;
         const stateTxt = h.tethered ? 'LIVE' : h.state === HAND.DOCKED ? 'READY' : h.state === HAND.FLYING ? 'FIRED' : h.state === HAND.LATCHED ? 'GRIP' : 'RECALL';
-        el.textContent = (s === 0 ? 'L · BLUE ' : 'R · ' + HAND_TYPES[Gear.cur].id + ' ') + stateTxt;
+        el.textContent = (s === 0 ? 'L · BLUE ' : 'R · ' + (HAND_TYPES[Gear.cur].name || HAND_TYPES[Gear.cur].id) + ' ') + stateTxt;
         el.classList.toggle('away', h.state !== HAND.DOCKED && !h.tethered);
       }
     }
