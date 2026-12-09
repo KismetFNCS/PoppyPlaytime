@@ -1952,7 +1952,7 @@ const Game = {
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
 const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
-const GLOVE_SIDEWAYS = 1.25;
+const GLOVE_SIDEWAYS = 0.6;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
 const _g = {
