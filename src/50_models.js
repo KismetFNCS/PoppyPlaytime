@@ -43,7 +43,9 @@ const MODEL_DEFS = {
   gauntlet_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'FIRE' },
   // the cast: the Surgeon, Harlan Smithers in the flesh (the screen-headed wanderer), and Glimmer the star
   surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped' },
-  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped' },
+  // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
+  // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.5 } },
   hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -59,7 +61,7 @@ const MODEL_DEFS = {
   camera_cart: { rot: 'none', h: 1.7, anchor: 'ground' },
   lamppost: { rot: 'none', h: 3.3, anchor: 'ground' },
   crate_neon: { rot: 'none', h: 1.0, anchor: 'ground' },
-  gaze: { rot: 'none', h: 0.85, anchor: 'ground' },
+  gaze: { rot: 'none', h: 0.85, anchor: 'ground', screen: { face: 1, y0: 0.4, y1: 0.98, x0: -0.62, x1: 0.4, pick: 'litGlass', glow: 0.55 } },
   grabpack: { rot: 'none', h: 0.42, anchor: 'ground' }
 };
 // where the furniture stands: [model, sector, x, y, z, yaw, box]. yaw turns the model's front (+z) to
@@ -103,6 +105,7 @@ const Models = {
         for (let i = 0; i < n; i++) buf[i] = bin.charCodeAt(i);
         const asset = await GLB.build(buf.buffer, name + '.glb');
         this.bake(asset, def);
+        if (def.screen) { try { this.splitScreen(asset, def.screen); } catch (e) { console.warn('[models] ' + name + ' screen: ' + e.message); } }
         if (def.rig === 'glove') this.rigGlove(asset, def);
         else if (def.rig === 'biped') this.rigBiped(asset);
         if (Renderer.ok) Assets.upload(asset);
@@ -154,6 +157,96 @@ const Models = {
     asset.size = [ext[0] * s, ext[1] * s, ext[2] * s];
     // Meshy's colour maps carry the lighting; keep them a touch rough so the game's own lights read on them
     for (const m of asset.materials) { m.rough = Math.max(m.rough, 0.62); m.metal = Math.min(m.metal, 0.35); }
+  },
+
+  // ---------------------------------------------------------------- TV glass
+  // Find a model's screen glass and cut it out of the mesh into a prim of its own whose UVs span the screen
+  // (left to right, top to bottom as you look at it) and whose material is Harlan's live face, self-lit like a
+  // tube. Nothing is laid over the model: the face is on the model's own glass, behind its own bezel and hood.
+  //   face  +1 / -1: the way the screen faces (+z or -z)
+  //   y0 y1 (x0 x1 | w): where to look, in fractions of the height (and width, about the middle)
+  //   pick  'darkGlass': the glass is the paler of two dark tones (a dark screen in a black bezel);
+  //         'litGlass': the glass is whatever is not the shell's plain pale plastic (a lit picture)
+  splitScreen(asset, S) {
+    const pr = asset.prims.find(q => q.material && q.material.image);
+    if (!pr) return;
+    const im = pr.material.image, W = im.width, H = im.height;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+    const T = cx.getImageData(0, 0, W, H).data;
+    const col = (u, v) => { const o = (clamp((v * H) | 0, 0, H - 1) * W + clamp((u * W) | 0, 0, W - 1)) * 4; return [T[o], T[o + 1], T[o + 2]]; };
+    const V = pr.vertices, I = pr.indices, mn = asset.min, mx = asset.max, h = mx[1] - mn[1], wd = mx[0] - mn[0], mid = (mn[0] + mx[0]) / 2;
+    const rx0 = S.w ? mid - wd * S.w / 2 : mid + wd * S.x0 / 2, rx1 = S.w ? mid + wd * S.w / 2 : mid + wd * S.x1 / 2;
+    const ry0 = mn[1] + h * S.y0, ry1 = mn[1] + h * S.y1;
+    // every triangle facing the screen's way in the search box: its centroid, area, depth and colour
+    const tri = [];
+    for (let k = 0; k < I.length; k += 3) {
+      const a = I[k] * 8, b = I[k + 1] * 8, c = I[k + 2] * 8;
+      const ux = V[b] - V[a], uy = V[b + 1] - V[a + 1], uz = V[b + 2] - V[a + 2], vx = V[c] - V[a], vy = V[c + 1] - V[a + 1], vz = V[c + 2] - V[a + 2];
+      const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1e-12;
+      if (nz / nl * S.face < 0.55) continue;
+      const X = (V[a] + V[b] + V[c]) / 3, Y = (V[a + 1] + V[b + 1] + V[c + 1]) / 3, Z = (V[a + 2] + V[b + 2] + V[c + 2]) / 3;
+      if (X < rx0 || X > rx1 || Y < ry0 || Y > ry1) continue;
+      const q = col((V[a + 6] + V[b + 6] + V[c + 6]) / 3, (V[a + 7] + V[b + 7] + V[c + 7]) / 3);
+      const L = 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2], M = Math.max(q[0], q[1], q[2]), sat = M ? (M - Math.min(q[0], q[1], q[2])) / M : 0;
+      tri.push({ k, X, Y, Z, A: nl / 2, L, sat });
+    }
+    // which of them are glass
+    let pick;
+    if (S.pick === 'darkGlass') {
+      // the dark tones split in two (Otsu): the black bezel and the slightly paler glass
+      const dk = tri.filter(t => t.L < 90), hist = new Float64Array(90);
+      for (const t of dk) hist[t.L | 0] += t.A;
+      let tot = 0, sum = 0; for (let i = 0; i < 90; i++) { tot += hist[i]; sum += i * hist[i]; }
+      let wB = 0, sB = 0, best = -1, thr = 40;
+      for (let i = 0; i < 90; i++) { wB += hist[i]; if (!wB || wB >= tot) continue; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / (tot - wB), b = wB * (tot - wB) * (mB - mF) * (mB - mF); if (b > best) { best = b; thr = i; } }
+      pick = t => t.L > thr && t.L < 90;
+    } else pick = t => t.sat > 0.45 || t.L > 195 || t.L < 60;
+    const g = tri.filter(pick), gA = g.reduce((s, t) => s + t.A, 0);
+    // enough glass by area (a low-poly screen is a handful of big triangles)
+    if (g.length < 3 || gA < (rx1 - rx0) * (ry1 - ry0) * 0.04) throw new Error('no glass found');
+    // the glass rectangle: where nearly all of the glass's area lies, on each axis (its corners, not just centres); and its depth
+    const pts = [];
+    for (const t of g) for (let j = 0; j < 3; j++) { const o = I[t.k + j] * 8; pts.push({ X: V[o], Y: V[o + 1], Z: V[o + 2], A: t.A }); }
+    const pct = (key, f) => { const a = pts.slice().sort((p, q) => p[key] - q[key]), tot = a.reduce((s, t) => s + t.A, 0); let acc = 0; for (const t of a) { acc += t.A; if (acc >= tot * f) return t[key]; } return a[a.length - 1][key]; };
+    const bx0 = pct('X', 0.01), bx1 = pct('X', 0.99), by0 = pct('Y', 0.01), by1 = pct('Y', 0.99), zm = pct('Z', 0.5), bw = bx1 - bx0, bh = by1 - by0;
+    if (bw <= 0 || bh <= 0) throw new Error('flat glass');
+    const tol = bh * 0.08, ix = bw * 0.06, iy = bh * 0.06;
+    const take = new Set();
+    for (const t of tri) {
+      if (t.X < bx0 || t.X > bx1 || t.Y < by0 || t.Y > by1 || Math.abs(t.Z - zm) > tol * 2.5) continue;
+      const inner = t.X > bx0 + ix && t.X < bx1 - ix && t.Y > by0 + iy && t.Y < by1 - iy && Math.abs(t.Z - zm) < tol;
+      if (pick(t) || inner) take.add(t.k);
+    }
+    // the glass's own prim: its vertices copied, their UVs across the screen (the face canvas: top row v 0)
+    const map = new Map(), nv = [], ni = [], keep = [];
+    for (let k = 0; k < I.length; k += 3) {
+      if (!take.has(k)) { keep.push(I[k], I[k + 1], I[k + 2]); continue; }
+      for (let j = 0; j < 3; j++) {
+        const o = I[k + j];
+        let n = map.get(o);
+        if (n === undefined) {
+          n = nv.length / 8; map.set(o, n);
+          const X = V[o * 8], Y = V[o * 8 + 1];
+          nv.push(X, Y, V[o * 8 + 2], V[o * 8 + 3], V[o * 8 + 4], V[o * 8 + 5],
+            clamp(S.face > 0 ? (X - bx0) / bw : (bx1 - X) / bw, 0, 1), clamp((by1 - Y) / bh, 0, 1));
+        }
+        ni.push(n);
+      }
+    }
+    pr.indices = I instanceof Uint32Array ? Uint32Array.from(keep) : Uint16Array.from(keep);
+    // (dark until the face canvas is hooked up: screenOn)
+    const mat = { baseColor: new Float32Array([0.02, 0.02, 0.025, 1]), image: null, tex: null, rough: 0.12, metal: 0, emissive: new Float32Array(3), cutoff: -1, doubleSided: false, texEmissive: S.glow || 1 };
+    const sp = { vertices: Float32Array.from(nv), indices: nv.length / 8 > 65535 ? Uint32Array.from(ni) : Uint16Array.from(ni), node: M4.create(), material: mat, gpu: null, tris: ni.length / 3 };
+    asset.prims.push(sp); asset.materials.push(mat);
+    asset.screenMat = mat; asset.screenBox = [bx0, bx1, by0, by1, zm];
+  },
+  // the glass shows whatever Harlan's screens show (Cast's live face canvas); false until both are up
+  screenOn(A) {
+    const M = A && A.screenMat;
+    if (!M) return false;
+    if (!M.tex && typeof Cast !== 'undefined' && Cast.screen && Cast.screen.materials[0].tex) { M.tex = Cast.screen.materials[0].tex; M.baseColor.fill(1); }
+    return !!M.tex;
   },
 
   // ---------------------------------------------------------------- rigs

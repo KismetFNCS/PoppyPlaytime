@@ -384,7 +384,9 @@ const HarlanBody = {
     const m = this.m, c = Math.cos(C.yaw), s = Math.sin(C.yaw);
     m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = C.pos[0]; m[13] = C.pos[1]; m[14] = C.pos[2]; m[15] = 1;
     if (!AssetQueue.push(A, m, true)) return;
-    const f = Models.harlanFace(C, A.rig, m);
+    // his face: on the TV's own glass (cut out of the model, self-lit - Models.splitScreen), else a card on it
+    const glass = Models.screenOn(A) ? A.screenMat : null;
+    const f = glass ? { tint: [1, 1, 1, 0], emis: [0, 0, 0] } : Models.harlanFace(C, A.rig, m);
     if (!f) return;
     // his face: red while he runs at you, guttering while stunned, darker with every crack, dead when down
     const t = Game.time;
@@ -396,6 +398,8 @@ const HarlanBody = {
       if (red) { f.emis[0] = 0.5 + 0.2 * Math.sin(t * 17); f.emis[1] = 0.02; f.emis[2] = 0.02; }
       if (this.crackFx > 0) { f.emis[0] = f.emis[1] = f.emis[2] = this.crackFx; }
     }
+    // (on the glass: the same tint and glow, through its material)
+    if (glass) { for (let k = 0; k < 3; k++) { glass.baseColor[k] = f.tint[k]; glass.emissive[k] = f.emis[k]; } }
   },
   drawLever() {
     const R = RenderQueue, fx = Math.sin(Math.atan2(3.4, 3.6)), fz = -Math.cos(Math.atan2(3.4, 3.6));

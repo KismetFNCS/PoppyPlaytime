@@ -782,6 +782,21 @@ async function runAll() {
     T.setPlayerPose(-4, 0, -251, Math.PI, 0); T.step(DT, 2); T.aimAt(-4, 1.6, -249.15); click(scanHand('C_TERM2')); T.step(DT, 320);
     check('catacombs: the last terminal opens the drain gate (stage 8)', Level.doorById('D8').target === 1 && Game.stage === 8 && Game.checkpoint.stage === 8, Game.stage);
     T.step(DT, 300);
+    // the old hospital ward off the catacombs' east wall
+    if (typeof Ward !== 'undefined') {
+      const wp = new Float32Array(400), wn = NavGrid.findPath(10, -246.6, 24, -229, wp, 200);
+      check('ward: the catacombs door leads into the hospital ward (walkable)', Level.sectorAt(24, -229) === 8 && wn > 1 && Math.hypot(wp[(wn - 1) * 2] - 24, wp[(wn - 1) * 2 + 1] + 229) < 1.5, wn);
+      Dialogue.clear(); T.setPlayerPose(24, 0, -229, 0, 0); T.step(DT, 4);
+      check('ward: twenty screens and Harlan on the intercom; Rich answers him', Ward.scene >= 0 && Dialogue.queue.some(q => q.speaker === 'RICH' && /talk too much/.test(q.text)), Ward.scene);
+      check('ward: the blast doors refuse the old pack', Ward.socket && Ward.socket.gate && !Ward.socket.gate(), '');
+      Ward.flags.hatch = true; Ward.vent = 0; T.step(DT, 140);
+      check('ward: venting the nitrogen freezes the lock and the vault lifts', Ward.flags.vault && Ward.cage.kp.open && Ward.cage.lift > 0.8, Ward.cage.lift.toFixed(2));
+      Ward.flags.pack = true;
+      check('ward: with the PACK 4.0 the emergency grid will hold', Ward.socket.gate(), '');
+      Game.action('WARD_BLAST'); T.step(DT, 400);
+      check('ward: closing the circuit grinds the blast doors open', Level.doorById('WB').target === 1 && Level.doorById('WB').open > 0.5, Level.doorById('WB').open.toFixed(2));
+      Ward.reset(); Dialogue.clear();
+    }
 
     await breathe();
     // sorting hub

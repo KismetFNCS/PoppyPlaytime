@@ -337,8 +337,18 @@ const GrabPack = {
       EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], linked, r.requires.length);
       return;
     }
+    // some circuits need more than the old pack can push (r.gate says no: a shower of sparks and the hand is thrown off)
+    if (r.gate && !r.gate()) {
+      r.denyFlash = 1; sfx('deny', r.pos); sfx('shock', r.pos); Particles.burst(r.pos, 30, 'spark');
+      this.showHint(r.gateMsg || 'THE CIRCUIT WILL NOT HOLD');
+      EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
+      this.release(t, true);
+      return;
+    }
     r.powered = true;
     for (let i = 0; i < r.requires.length; i++) Level.pegs[r.requires[i]].locked = true;
+    // the circuit closes with a sharp snap; both hands let go and the line goes back to black
+    sfx('snap', r.pos); sfx('cableArc', r.pos);
     sfx('power', r.pos);
     Particles.burst(r.pos, 40, 'spark');
     EventBus.emit(EV.POWER_ON, r.pos[0], r.pos[1], r.pos[2], 0, 0);
@@ -677,8 +687,12 @@ const CableMesh = {
       const h = GrabPack.hands[c], rg = this.ranges[c];
       rg.offset = c * this.perCable;
       rg.count = h.cableActive ? this.perCable : 0;
-      const e = h.energized;
-      rg.emis[0] = 0.31 * e * 1.1; rg.emis[1] = 0.77 * e * 1.1; rg.emis[2] = 1.0 * e * 1.1;   // a live cable glows, but stays a cable
+      // a live cable glows, but stays a cable; looped round a relay (a circuit being closed) the whole line goes
+      // neon blue and pulses (0.8 Hz)
+      const loop = h.tethered && h.wrapCount > 0 ? 1 : 0;
+      h.loopGlow = damp(h.loopGlow || 0, loop, 6.7, 1 / 60);
+      const e = h.energized * (1 + h.loopGlow * (1.4 + 0.8 * Math.sin((typeof Game !== 'undefined' ? Game.time : 0) * Math.PI * 1.6)));
+      rg.emis[0] = 0.31 * e * 1.1; rg.emis[1] = 0.77 * e * 1.1; rg.emis[2] = 1.0 * e * 1.1;
       if (!h.cableActive) continue;
       this.indexCount += rg.count;
       const radius = 0.017;

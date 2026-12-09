@@ -138,7 +138,7 @@ const Cast = {
     this.updateHarlanLook(dt);
     // CRT face animation at ~15 fps
     this.screenTimer -= dt;
-    const hsOn = this.harlanScreens.some(S => Streaming.visible[S.sector]);
+    const hsOn = this.harlanScreens.some(S => Streaming.visible[S.sector]) || (typeof HarlanBody !== 'undefined' && HarlanBody.ready() && HarlanBody.visible());
     if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || (Streaming.visible[10] && this.vaultScreensOn) || (typeof Pip !== 'undefined' && Pip.current === 'harlan'))) {
       this.screenTimer = 1 / 15;
       this.drawScreen(Game.time);
@@ -419,8 +419,8 @@ const Cast = {
       // your Gaze model when it has loaded: Harlan's face on its glass
       const g = typeof Models !== 'undefined' ? Models.computer(x, z + 0.07) : null;
       if (g) {
-        M4.compose(this.monM, g[0], g[1], g[2], Math.PI, 0, 0, g[3], g[4], 1);
-        AssetQueue.push(this.screen, this.monM, false);
+        // (his face is on the model's own glass when that has been cut out - Models.splitScreen; else a card on it)
+        if (!Models.screenOn(Models.get('gaze'))) { M4.compose(this.monM, g[0], g[1], g[2], Math.PI, 0, 0, g[3], g[4], 1); AssetQueue.push(this.screen, this.monM, false); }
         return;
       }
       // a chunky old office computer: deep CRT in a lavender-grey shell, a desktop case under it, keyboard
@@ -486,13 +486,16 @@ const Cast = {
     this.hsBuilt = true; this.harlanScreens.length = 0;
     // (the Fabrication Line and the Sorting Hub have no TV any more: there he breaks in through Starby's screen)
     for (const S of [8]) {
-      const sec = Level.sectors[S]; if (!sec) continue;
+      const s0 = Level.sectors[S]; if (!s0) continue;
+      const sec = s0.core || s0;   // (a widened sector keeps its hall's own box)
       let x = (sec.min[0] + sec.max[0]) / 2, z = sec.min[2] + 1.5, y = Math.min(Level.ceilingAt(x, z) - 1.5, 5.4), sc = 0.9;
       if (!(y > 2.8)) y = 2.8;
       this.harlanScreens.push({ sector: S, x, y, z, sc });
     }
     // the three big Core Vault screens are drawn with the vault, but the view turns to them all the same
     for (const [x, y, z] of [[-15.6, 6.2, -311], [15.6, 6.2, -311], [0, 4.6, -292.5]]) this.harlanScreens.push({ sector: 10, x, y, z, sc: 1, noDraw: true });
+    // the live set in the trauma ward's monitor wall (drawn by Ward)
+    if (typeof WARD !== 'undefined') { const M = WARD.monitors, c = M.live % M.cols, r = (M.live / M.cols) | 0; this.harlanScreens.push({ sector: 8, x: M.x + (c - (M.cols - 1) / 2) * M.dx, y: M.y0 + r * M.dy, z: M.z - 0.1, sc: 1, noDraw: true }); }
   },
   // the screen to turn to: the nearest one in a sector you can see (the Intake / yard monitor too), preferring
   // one with a clear line to it
@@ -903,8 +906,15 @@ const SPEAKERS = {
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
   // Scythe-Hound Samuel (experiment 1104): the tan spider-hound in the dog mask, deep and raspy
-  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
+  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
+  // Harlan over an old valve radio (the morgue set): the subtitles shake with the static
+  RADIO: { name: 'HARLAN SMITHERS  (RADIO)', color: '#3fd4a8', pitch: 105, wobble: 0.04, jitter: 2.2 },
+  // you: Rich Loveitz, who hardly ever says a word
+  RICH: { name: 'RICH LOVEITZ', color: '#e8e4de', pitch: 140, wobble: 0.03 }
 };
+// subtitles for damaged toys, old tapes and distorted radio jitter and pulse (the master doc: amplitude 1-3 px,
+// scale pulse 2-8 Hz); living voices stay clean
+SPEAKERS.CUTOUT.jitter = 1.6; SPEAKERS.STAFF.jitter = 1.0;
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
 // Spoken voices (the browser's speech synthesis), shaped per character. Stage directions in brackets are
 // not read out; a "(whispering)" line is spoken softer and slower.
@@ -923,7 +933,9 @@ const VOICE_PROFILES = {
   STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
   CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
   // Samuel: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
-  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' }
+  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
+  RADIO: { pitch: 0.82, rate: 0.9, volume: 0.75, want: 'm', age: 'old' },
+  RICH: { pitch: 0.92, rate: 0.86, volume: 0.8, want: 'm', age: 'young' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
@@ -1247,6 +1259,16 @@ const Dialogue = {
       }
     }
     this.render();
+    // a radio or a broken toy: the words shake and swell with the voice
+    const jt = c && SPEAKERS[c.speaker] && SPEAKERS[c.speaker].jitter || 0;
+    if (this.textEl && (jt || this.jit)) {
+      this.jit = jt;
+      if (!jt) this.textEl.style.transform = '';
+      else {
+        const amp = jt * (0.45 + 0.55 * Math.abs(Math.sin(Game.time * 7.3) * Math.sin(Game.time * 2.9))), hz = 2 + jt * 2;
+        this.textEl.style.transform = 'translate(' + ((Math.random() - 0.5) * amp * 2).toFixed(1) + 'px,' + ((Math.random() - 0.5) * amp).toFixed(1) + 'px) scale(' + (1 + Math.sin(Game.time * hz * 6.283) * 0.018 * jt).toFixed(3) + ')';
+      }
+    }
   },
   render() {
     if (!this.el) return;

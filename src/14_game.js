@@ -280,7 +280,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset(); Redemption.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -466,7 +466,7 @@ const Game = {
         sfx('doorSlam', Player.body.pos);
         break;
       default:
-        if (!DeepWorks.action(id)) Act3.action(id);
+        if (!DeepWorks.action(id) && !(typeof Ward !== 'undefined' && Ward.action(id))) Act3.action(id);
     }
   },
 
@@ -552,7 +552,8 @@ const Game = {
     CableCar.update(usePressed && !Player.interactTarget, dt);
     Puzzles.update(dt, usePressed && !Player.interactTarget && !CableCar.target);
     Dread.update(dt);
-    Phones.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active, dt);
+    if (typeof Ward !== 'undefined') Ward.use(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active, dt);
+    Phones.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active && !(typeof Ward !== 'undefined' && Ward.target), dt);
     Chum.update(dt);
     Level.updatePushables(dt);
     Banter.update(dt);
@@ -582,7 +583,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); Belfry.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); Belfry.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -946,7 +947,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); Belfry.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); Belfry.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);

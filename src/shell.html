@@ -116,6 +116,7 @@
   #hud .sub { position: absolute; left: 50%; bottom: 14vh; transform: translateX(-50%); max-width: 80vw; text-align: center; font-size: clamp(14px, 2.3vh, 24px); color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 400ms; }
   #hud .dialog { position: absolute; left: 50%; bottom: 16vh; transform: translateX(-50%); width: min(66vw, 720px); text-align: center; display: none; padding: 1vh 1.4vw; background: var(--panelFill); border-left: 3px solid var(--accent); font-size: clamp(14px, 2.2vh, 23px); line-height: 1.35; color: var(--hudText); }
   #hud .dialog b { display: block; font-size: 0.72em; letter-spacing: 0.16em; margin-bottom: 0.4vh; }
+  #hud .dialog span { display: inline-block; will-change: transform; }
   #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,var(--subBg, 0.6)); font-size: calc(clamp(14px, 2.2vh, 23px) * var(--subScale, 1)); }
   #hud .sub { font-size: calc(clamp(14px, 2.3vh, 24px) * var(--subScale, 1)); }
   #hud.talking .sub { bottom: calc(16vh + 4.4em); }

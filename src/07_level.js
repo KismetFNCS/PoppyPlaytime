@@ -688,6 +688,7 @@ const Level = {
     HandWork.build(this);
     JumpPads.build(this);
     Annex.build(this);
+    if (typeof Ward !== 'undefined') Ward.build(this);
     Belfry.build(this);
     Dressing.build(this);
     Watchers.build(this);
@@ -760,7 +761,7 @@ const NavGrid = {
   x0: -46, z0: -392, cell: 0.75, w: 0, h: 0, blocked: null, g: null, f: null, parent: null, closed: null, heap: null, stamp: null,
   searchId: 0,
   build() {
-    this.w = Math.ceil(74 / this.cell); this.h = Math.ceil(404 / this.cell);
+    this.w = Math.ceil(92 / this.cell); this.h = Math.ceil(404 / this.cell);
     const n = this.w * this.h;
     this.blocked = new Uint8Array(n);
     this.g = new Float32Array(n); this.f = new Float32Array(n); this.parent = new Int32Array(n);

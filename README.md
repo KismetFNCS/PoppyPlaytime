@@ -167,6 +167,16 @@ shaft and the freight lift follows it into five more levels (sectors 6-10, each 
    terminals Posie overrides through the wiring, a pipe that collapses behind you, a sludge channel with a
    shaky catwalk that drops once you're across, and an exit ladder you wrench down (latch the ring, drag your
    view down) and climb with W.
+   - **The Ward** (through the door on the catacombs' east wall, past the sludge channel): the old hospital
+     wing. A flooded, tiled corridor ends in fused **blast doors**. In the **trauma ward**, twenty CRT
+     monitors (nineteen static, one Harlan's eye) all snap to his face while he talks over the intercom, and
+     Rich speaks for the first time: "You talk too much." In the **prep room**, open the coolant hatch on the
+     back of the console and vent the liquid nitrogen: the lock freezes and the containment vault lifts on
+     the **PACK 4.0**. The **morgue** has Harlan's old valve radio to tune in. With the 4.0 the blast doors are
+     the cable tutorial: latch the power node, walk the line round both relays (it glows neon blue and
+     pulses while it's looped), fire the other hand into the grid - a snap, both hands let go, and the doors
+     grind open in three stages. The old pack can't hold that grid: it throws your hand off. Once you carry
+     the 4.0, the Surgeon does his rounds in the ward.
 4. **Sorting Hub.** Three bands of colour-coded containers. When the intercom calls a colour, every
    container of that colour slides between its gap and its pocket (each band always keeps one way through; a
    closing container shoves you out). Then time a run past two crushing walls.
