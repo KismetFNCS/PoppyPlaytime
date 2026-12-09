@@ -1830,7 +1830,16 @@ const Game = {
     // (the player's own gloves come first on the right arm: Models.glove poses the fingers to this grip)
     const custom = (side === 1 ? Models.glove(HT.id, curl) : Models.glove('BLUE', curl)) || Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
     if (custom) {
-      basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
+      // the old GrabPack's own blue and red hands ride turned on their sides in your view - thumbs up, palms in
+      // (a roll about the fingers: the thumb, +x on the right glove and -x on the left, comes round to up). Out
+      // on a plate or a wall they lie flat as usual
+      const roll = viewModel && custom.def && (custom.def.hand === 'BLUE' || custom.def.hand === 'ROSE') ? (custom.def.left ? -1 : 1) * GLOVE_SIDEWAYS : 0;
+      if (roll) {
+        const c = Math.cos(roll), sn = Math.sin(roll);
+        V3.set(_g.c, r[0] * c + u[0] * sn, r[1] * c + u[1] * sn, r[2] * c + u[2] * sn);
+        V3.set(_g.d, u[0] * c - r[0] * sn, u[1] * c - r[1] * sn, u[2] * c - r[2] * sn);
+        basisMatrix(_g.m, pos, _g.c, _g.d, f, s * V[0], s * V[1], s * V[2]);
+      } else basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
       if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } }
       return;
@@ -1942,6 +1951,8 @@ const Game = {
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
 const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
+// how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
+const GLOVE_SIDEWAYS = 1.25;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
 const _g = {
