@@ -15369,7 +15369,7 @@ const Pip = {
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     // the LED face shown on PIP's device on the teal glove: just the round screen, transparent outside
     this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 256; this.faceCanvas.height = 256;
-    this.faceCtx = this.faceCanvas.getContext('2d');
+    this.faceCtx = this.faceCanvas.getContext('2d', { willReadFrequently: true });
     // the face set: smile (safe), soft (puzzle done), boot (dotted ring: saving / starting up), stars (a find),
     // sunny (flashlight on), spooked (a scare), grimace (danger), sad (a mistake), battery (carrying power,
     // green), uv (blacklight sunglasses, violet), hacked (the Epxirtype's monitors have taken it over)
@@ -30415,7 +30415,7 @@ const Ward = {
       // the blast doors: heavy, striped, their locking pins fused into the frame
       this.blast = L.door('WB', S, S, 'x', 34.25, T.blast[0], T.blast[1], DH, false);
       this.blast.locked = true; this.blast.speed = 0.22;
-      for (const y of [0.5, 1.3, 2.1]) L.geom(S, 33.6, y - 0.07, T.blast[0] - 0.35, 33.85, y + 0.07, T.blast[1] + 0.35, MAT.rustIron);
+      // (its three fused locking pins are drawn in submit: they retract one per piston stage)
       L.light(S, 30.5, 3.2, -246.8, LIGHTING.hazardColor, 2.2, 6, 0, 'cage', 0.4);
       L.light(S, 18.5, 3.35, -246.8, [0.62, 0.85, 0.78], 1.6, 6, 2, 'none', 0.35);
       L.tube(S, 24.0, 3.58, -246.8, true, 1);
@@ -30452,7 +30452,7 @@ const Ward = {
       L.shelf(S, 31.4, -233.8, 31.9, -230.0, 2.2);
       L.geom(S, 20.0, 0, -232.0, 22.4, 0.012, -229.6, MAT.screen); L.geom(S, 26.2, 0, -230.5, 29.0, 0.012, -228.6, MAT.screen);
       L.light(S, 24.1, 4.2, -227.0, [0.9, 0.95, 1.0], 3.2, 7, 0, 'none', 0.55);
-      L.light(S, 24.0, 2.6, -221.0, [0.5, 0.85, 1.0], 2.4, 7, 0, 'none', 0.4);
+      L.light(S, 24.0, 4.5, -223.5, [0.5, 0.85, 1.0], 2.2, 8, 0, 'none', 0.15);
       L.light(S, 18.0, 4.6, -232.5, [0.62, 0.85, 0.78], 1.2, 6, 3, 'none', 0.3);
     }
     // ---------------------------------------------------------------- the prep room and its containment vault
@@ -30473,6 +30473,7 @@ const Ward = {
       L.solid(S, 34.0, 0, -219.6, 36.4, 0.75, -218.6, MAT.paintMetal, SURFACE.METAL);
       L.light(S, 42.3, 3.4, -226.0, [0.66, 0.9, 1.0], 2.6, 6, 0, 'none', 0.5);
       L.light(S, 36.0, 3.6, -222.0, [0.62, 0.85, 0.78], 1.4, 7, 2, 'none', 0.3);
+      L.light(S, 36.6, 2.6, -226.0, [0.85, 0.9, 1.0], 1.6, 5, 0, 'none', 0.2);
       L.hazardLamp(S, 43.8, 2.8, -227.8);
     }
     // ---------------------------------------------------------------- the morgue
@@ -30508,7 +30509,7 @@ const Ward = {
   },
 
   reset() {
-    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1;
+    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0;
     if (this.cage) this.cage.kp.open = false;
     if (this.blast) { this.blast.target = 0; this.blast.open = 0; this.blast.locked = true; }
     const C = this.surgeon();
@@ -30572,7 +30573,7 @@ const Ward = {
     if (this.blastT >= 0) {
       const t0 = this.blastT; this.blastT += dt;
       const P = V3.set(this.tmp, 34.25, 1.2, -247.6);
-      for (const k of [0.2, 1.1, 2.0]) if (t0 < k && this.blastT >= k) { sfx('piston', P); sfx('steamBurst', P); Player.addTrauma(0.25); Particles.burst(P, 12, 'steam'); }
+      for (const k of [0.2, 1.1, 2.0]) if (t0 < k && this.blastT >= k) { sfx('piston', P); sfx('steamBurst', P); Player.addTrauma(0.25); Particles.burst(P, 12, 'steam'); this.pins = (this.pins || 0) + 1; }
       if (t0 < 2.6 && this.blastT >= 2.6) { this.blast.locked = false; Doors.setOpen('WB', true); sfx('doorStart', P); }
       if (this.blastT > 3) this.blastT = -1;
     }
@@ -30695,6 +30696,12 @@ const Ward = {
       const w = R.trs('cyl', MAT.hazard, fx + 0.038, h[1], h[2], 0, t * (this.vent >= 0 ? 8 : 0), Math.PI / 2, 0.1, 0.012, 0.1); if (w) w.emis[0] = w.emis[1] = w.emis[2] = 0;
       const it = R.trs('box', MAT.paintMetal, fx + 0.065 + Math.sin(a) * 0.24, h[1], h[2] + 0.24 - Math.cos(a) * 0.24, -a, 0, 0, 0.025, 0.48, 0.48);
       if (it) { it.tint[0] = 0.55; it.tint[1] = 0.62; it.tint[2] = 0.7; }
+    }
+    // the blast doors' three locking pins across the frame, fused in; each piston stage slams one back into the jamb
+    for (let k = 0; k < 3; k++) {
+      const out = this.flags.blast ? (k < (this.pins || 0) ? 0 : 1) : 1, len = 0.35 + (WARD.blast[1] - WARD.blast[0] + 0.35) * out;
+      const it = R.trs('box', MAT.rustIron, 33.72, 0.5 + k * 0.8, WARD.blast[1] + 0.35 - len / 2, 0, 0, 0, 0.22, 0.14, len);
+      if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.8;
     }
     // the PACK 4.0 in its cradle (your Steamhand model), until you take it
     if (!this.flags.pack && typeof Models !== 'undefined') Models.wall('grabpack', V3.set(this.tmp, WARD.pack[0], WARD.pack[1] - 0.12, WARD.pack[2]), V3.set(this.tmp2, -1, 0, 0), 0, 1);

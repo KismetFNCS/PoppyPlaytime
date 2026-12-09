@@ -1310,7 +1310,7 @@ const Pip = {
     this.ctx = this.canvas ? this.canvas.getContext('2d') : null;
     // the LED face shown on PIP's device on the teal glove: just the round screen, transparent outside
     this.faceCanvas = document.createElement('canvas'); this.faceCanvas.width = 256; this.faceCanvas.height = 256;
-    this.faceCtx = this.faceCanvas.getContext('2d');
+    this.faceCtx = this.faceCanvas.getContext('2d', { willReadFrequently: true });
     // the face set: smile (safe), soft (puzzle done), boot (dotted ring: saving / starting up), stars (a find),
     // sunny (flashlight on), spooked (a scare), grimace (danger), sad (a mistake), battery (carrying power,
     // green), uv (blacklight sunglasses, violet), hacked (the Epxirtype's monitors have taken it over)
