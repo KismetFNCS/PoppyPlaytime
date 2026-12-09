@@ -11,8 +11,9 @@ def need(cond, msg):
 text = html.strip()
 need(text.startswith('<!DOCTYPE html>'), 'file does not start with <!DOCTYPE html>')
 need(text.endswith('</html>'), 'file does not end with </html>')
+scan = re.sub(r'<script type="application/octet-stream"[^>]*>[^<]*</script>', '', html)
 for banned in ['TODO', 'FIXME', '// ...', '/* ... */', '// unchanged', '// rest of', 'coming soon', 'placeholder', '<!-- etc']:
-    need(banned not in html, 'banned string: ' + banned)
+    need(banned not in scan, 'banned string: ' + banned)
 need(not re.search(r'<script[^>]+src=', html), 'external script')
 need(not re.search(r'<link[^>]+stylesheet', html), 'external stylesheet')
 need(not re.search(r'''(src|href)=["']https?://|url\(\s*["']?https?://|@import''', html), 'external URL')

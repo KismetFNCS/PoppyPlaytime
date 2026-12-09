@@ -299,10 +299,14 @@ const HandWork = {
       if (s.kind === 'eye') {
         // the hood and the lens: dark red and half asleep, a slow pulse; green once it has seen the flash
         const E = sp.eye;
-        const hood = R.trs('cyl', MAT.copper, E[0] - n * 0.12, E[1], E[2], 0, 0, Math.PI / 2 * -n, 0.1, 0.16, 0.1, false);
-        if (hood) { hood.tint[0] = 1.3; hood.tint[1] = 0.95; hood.tint[2] = 0.45; }
-        const rim = R.trs('cyl', MAT.rubber, E[0] + n * 0.04, E[1], E[2], 0, 0, Math.PI / 2 * -n, 0.085, 0.012, 0.085, false);
-        if (rim) { rim.tint[0] = rim.tint[1] = rim.tint[2] = 0.12; }
+        // the player's triangle beacon when it has loaded (its eye is the lens); else a copper hood and a rim
+        V3.set(this.tmp, E[0] - n * 0.12, E[1], E[2]); V3.set(this.tmp2, n, 0, 0);
+        if (!Models.wall('beacon', this.tmp, this.tmp2, 0, 0.5, sp.done ? 1.15 : 0.9)) {
+          const hood = R.trs('cyl', MAT.copper, E[0] - n * 0.12, E[1], E[2], 0, 0, Math.PI / 2 * -n, 0.1, 0.16, 0.1, false);
+          if (hood) { hood.tint[0] = 1.3; hood.tint[1] = 0.95; hood.tint[2] = 0.45; }
+          const rim = R.trs('cyl', MAT.rubber, E[0] + n * 0.04, E[1], E[2], 0, 0, Math.PI / 2 * -n, 0.085, 0.012, 0.085, false);
+          if (rim) { rim.tint[0] = rim.tint[1] = rim.tint[2] = 0.12; }
+        }
         const pulse = sp.done ? 1 : 0.35 + 0.25 * Math.sin(t * 2.2);
         const lens = R.trs('sphere', MAT.screen, E[0] + n * 0.035, E[1], E[2], 0, 0, 0, 0.03, 0.068, 0.068, false);
         if (lens) { lens.tint[0] = sp.done ? 0.3 : 0.6; lens.tint[1] = sp.done ? 1 : 0.08; lens.tint[2] = sp.done ? 0.4 : 0.06; lens.emis[0] = sp.done ? 0.3 : 1.2 * pulse; lens.emis[1] = sp.done ? 2.4 : 0.1; lens.emis[2] = sp.done ? 0.5 : 0.08; }

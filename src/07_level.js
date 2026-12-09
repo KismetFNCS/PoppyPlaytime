@@ -691,6 +691,7 @@ const Level = {
     CableCar.build(this);
     Phones.build(this);
     Chum.build(this);
+    Models.build(this);
 
     this.finishBatches();
     Physics.buildBVH();

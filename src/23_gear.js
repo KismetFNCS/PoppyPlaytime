@@ -40,7 +40,12 @@ const HAND_TYPES = [
   //           and stuns lurkers
   { id: 'SPRING', mat: MAT.paintMetal, tint: [0.38, 0.1, 0.78], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.82, 0.82, 0.85], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
-  { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' }
+  { id: 'FLARE', mat: MAT.plastic, tint: [0.5, 0.11, 0.058], glow: null, stun: 2.0, cool: 0.9, desc: 'a flare gun: fires burning pellets that set what they hit on fire - scatters creatures, stuns lurkers' },
+  // NEGATION  the new hand (the player's own dark-steel gauntlet, purple veins, an iris on the back): an EMP in
+  //           a fist. Fire it into the Prototype and every wire in him dies - he locks up for 6 s, even
+  //           through stun immunity (then it needs 14 s to build again). Found on the Prototype's workbench
+  //           in the Heart
+  { id: 'NEGATION', mat: MAT.paintMetal, tint: [0.2, 0.18, 0.24], glow: null, stun: 6.0, cool: 2.0, desc: 'an EMP in a fist: fire it into the Prototype and every wire in him dies - he locks up for 6 s' },
 ];
 const HAND_COUNT = HAND_TYPES.length;
 // a hand's slot by its id ('MAGNET' -> 7)
@@ -61,6 +66,8 @@ const PICKUP_SPOTS = [
   { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
   // the ANCHOR: on a scrap crate just inside the Heart, the door from the Core Vault (see Act3.buildHeart)
   { kind: 'hand', type: 5, sector: 17, pos: [-12.5, 1.02, -333.2] },
+  // the NEGATION: on the Prototype's old workbench in the Heart, beside its workshop reel
+  { kind: 'hand', type: handIdx('NEGATION'), sector: 17, pos: [-9.95, 1.02, -330.9] },
   // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
   // charged PRESSURE hand breaks
   { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
@@ -863,6 +870,8 @@ const Gear = {
         continue;
       }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {
+        // the player's power cell, when it has loaded: turning slowly, bobbing, its window glowing
+        if (Models.fuse(V3.set(this.tmp, p.pos[0], p.pos[1] + bob - 0.02, p.pos[2]), t * 1.2, 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0))) continue;
         // a heavy industrial cartridge fuse: a ribbed ceramic body with an amber glass window running along
         // it (the filament inside glows), knurled brass end caps, flat contact blades and a red rating band
         const ky = t * 1.2, y = p.pos[1] + 0.12 + bob, ax = Math.cos(ky), az = -Math.sin(ky);

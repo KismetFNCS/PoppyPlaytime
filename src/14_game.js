@@ -160,7 +160,7 @@ const Game = {
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
     // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
-    const byStage = { MAGNET: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 11 };
+    const byStage = { MAGNET: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 11, NEGATION: 11 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -281,7 +281,7 @@ const Game = {
     this.hidTip = false;
     Steam.setAll(true);
     Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
-    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset();
+    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
     for (const L of Level.lightEntities) { L.pulse = 0; L.enabled = true; }
@@ -380,7 +380,7 @@ const Game = {
     for (const L of Level.lightEntities) L.pulse = 0;
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
-    Boss.reset(); ProtoSounds.reset();
+    Boss.reset(); ProtoSounds.reset(); Models.reset();
     if (cp.monsterMode === 1) Monster.activateStalker(2);
     if (cp.monsterMode === 2) Boss.arm(1.6);
     UI.setObjective(OBJECTIVES[Math.min(cp.stage, OBJECTIVES.length - 1)]);
@@ -596,6 +596,7 @@ const Game = {
     DeepWorks.update(dt);
     Act3.update(dt);
     ProtoSounds.update(dt);
+    Models.update(dt);
     if (!this.isGameplay()) return;   // the monster or a hazard handed control to an override state
     Streaming.update(Player.body.pos);
     Lights.update(dt, this.time, Streaming.visible);
@@ -937,6 +938,7 @@ const Game = {
     const vis = Streaming.visible;
     Doors.submit(vis);
     Assets.submitProps(vis);
+    Models.submit(vis);
     this.submitLockers(vis);
     Lights.submitFixtures(vis);
     this.submitPuzzles(vis);
@@ -1172,13 +1174,18 @@ const Game = {
     for (const s of Level.sources) {
       if (!vis[s.sector]) continue;
       const p = s.pos, n = s.n;
-      // power node: steel backplate in a hazard frame, copper coils round a glowing glass dome, a conduit up the wall
+      // power node: the player's arc box on the wall (once it has loaded) with the glowing glass dome on its lens;
+      // else the old steel backplate in a hazard frame with copper coils round the dome. A conduit up the wall
+      V3.set(_g.p2, p[0] - n[0] * 0.11, p[1], p[2] - n[2] * 0.11);
+      const arc = Models.wall('reactor_arc', _g.p2, n, -0.06, 0.6, s.dead ? 0.6 : 1);
+      if (!arc) {
       plate('box', MAT.steel, p, n, -0.05, 1.0, 1.0, 0.12);
       for (const [dx, dy, w, h] of [[0, 0.47, 1.04, 0.07], [0, -0.47, 1.04, 0.07], [0.49, 0, 0.07, 1.0], [-0.49, 0, 0.07, 1.0]]) {
         const r = frame(n); V3.set(_g.p1, p[0] + r[0] * dx + n[0] * 0.02, p[1] + dy, p[2] + r[2] * dx + n[2] * 0.02);
         const it = R.push('box', MAT.hazard); if (it) basisMatrix(it.model, _g.p1, r, _g.u, n, w, h, 0.05);
       }
       for (let k = 0; k < 3; k++) { V3.set(_g.p1, p[0] + n[0] * (0.04 + k * 0.05), p[1], p[2] + n[2] * (0.04 + k * 0.05)); const c = R.push('torus', MAT.copper); if (c) ringMatrix(c.model, _g.p1, n, 0.3 - k * 0.05); }
+      }
       const it = R.trs('sphere', MAT.screen, p[0] + n[0] * 0.14, p[1], p[2] + n[2] * 0.14, 0, 0, 0, 0.17, 0.17, 0.17, false);
       const pulse = 2.5 + Math.sin(t * 5) * 1.0;
       if (it && s.dead && !s.burnt) { it.emis[0] = 0.02; it.emis[1] = 0.03; it.emis[2] = 0.05; }
@@ -1187,7 +1194,7 @@ const Game = {
       V3.set(_g.p1, p[0] - n[0] * 0.02, p[1] + 0.5, p[2] - n[2] * 0.02); V3.set(_g.p2, _g.p1[0], p[1] + 4.0, _g.p1[2]);
       R.seg('cylLow', MAT.rustIron, _g.p1, _g.p2, 0.07);
       V3.set(_g.p1, p[0] + n[0] * 0.02, p[1] - 0.62, p[2] + n[2] * 0.02);
-      const jb = R.push('box', MAT.steel); if (jb) basisMatrix(jb.model, _g.p1, frame(n), _g.u, n, 0.3, 0.22, 0.14);
+      if (!arc) { const jb = R.push('box', MAT.steel); if (jb) basisMatrix(jb.model, _g.p1, frame(n), _g.u, n, 0.3, 0.22, 0.14); }
     }
     for (const r of Level.receptacles) {
       if (!vis[r.sector]) continue;
@@ -1201,7 +1208,10 @@ const Game = {
         const gl = R.push('box', MAT.screen, false); if (gl) { basisMatrix(gl.model, _g.p2, fr, _g.u, n, 0.24, 0.36, 0.01); const k = has ? 0.6 + 0.3 * Math.sin(t * 4) : 0.05; gl.emis[0] = (has ? 0.3 : 0.8) * k; gl.emis[1] = (has ? 0.9 : 0.1) * k; gl.emis[2] = 0.1 * k; }
         if (has) { V3.set(_g.p2, _g.p1[0] + n[0] * 0.05, _g.p1[1], _g.p1[2] + n[2] * 0.05); const fz = R.push('cyl', MAT.porcelain, false); if (fz) basisMatrix(fz.model, _g.p2, fr, _g.u, n, 0.035, 0.24, 0.035); }
       }
-      plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
+      // the backing: the player's blue power socket, or the green CONDUIT charge socket, when they have loaded
+      // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)
+      const sock = r.requiresPower ? (r.charge ? 'terminal_neon' : 'switch_electric') : null;
+      if (!(sock && V3.set(_g.p2, p[0] - n[0] * 0.1, p[1], p[2] - n[2] * 0.1) && Models.wall(sock, _g.p2, n, 0.26, 0.5, r.powered ? 1.2 : 0.9))) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
       if (r.requiresPower) {
         // power receptacle: a round socket in a copper collar with three contacts inside
         V3.set(_g.p1, p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05);
@@ -1218,6 +1228,11 @@ const Game = {
         const rr = frame(n), col = r.scanCol;
         const S = Gear.scanAssets && Gear.scanAssets[col];
         const A = !S ? null : r.scanT >= 0 && r.scanPending ? S.scan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : r.scanT >= 0 ? S.deny : r.powered ? S.ok : S.idle;
+        // the player's own scanner model when it has loaded: bright while it reads, red on a refusal, green once open
+        const scanning = r.scanT >= 0 && r.scanPending, denied = r.scanT >= 0 && !r.scanPending;
+        const sk = scanning ? 1.1 + 0.3 * Math.sin(t * 20) : r.powered ? 1.1 : 0.85 + 0.15 * Math.sin(t * 4);
+        if (Models.scanner(col, p, n, sk, denied && Math.sin(t * 18) > -0.3, r.powered && !denied)) { /* drawn */ }
+        else {
         V3.set(_g.p1, p[0] + n[0] * 0.03, p[1] + 0.02, p[2] + n[2] * 0.03);
         const box = R.push('box', MAT.steel); if (box) basisMatrix(box.model, _g.p1, rr, _g.u, n, 0.56, 0.68, 0.06);
         if (A) {
@@ -1226,6 +1241,7 @@ const Game = {
           basisMatrix(_g.m, _g.p1, _g.d, _g.u, _g.e, 0.5, 0.625, 1);
           const q = AssetQueue.push(A, _g.m, false);
           if (q) { const k = r.powered || r.scanT >= 0 ? 1 : 0.75 + 0.25 * Math.sin(t * 4); q.tint[0] = q.tint[1] = q.tint[2] = k; q.tint[3] = 0.05; }
+        }
         }
       }
       const lp = r.light.pos;
@@ -1763,6 +1779,12 @@ const Game = {
   // hand, f along the fingers)
   drawLooseHand(type, pos, u, f, s, shadow) {
     const HT = HAND_TYPES[type]; if (!HT) return;
+    // the player's own glove for this hand, if there is one (a CONDUIT pickup holds no element yet)
+    const own = HT.id !== 'CONDUIT' && Models.glove(HT.id, 0.1);
+    if (own) {
+      const r = V3.cross(_g.lr || (_g.lr = V3.create()), u, f); V3.normalize(r, r);
+      basisMatrix(_g.m, pos, r, u, f, s, s, s); AssetQueue.push(own, _g.m, shadow); return;
+    }
     const R = RenderQueue, gun = HT.id === 'FLARE' && Sculpt.ready('flare_gun'), gm = gun ? 'flare_gun' : 'glove_L_open';
     if (!Sculpt.ready(gm)) return;
     const r = V3.cross(_g.lr || (_g.lr = V3.create()), u, f); V3.normalize(r, r);
@@ -1788,7 +1810,8 @@ const Game = {
     const glow = h.tethered ? h.energized * 0.25 : 0;
     const lift = 0;
     // custom gauntlet models: one per side, or a single model shared by both
-    const custom = Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
+    // (the player's own gloves come first on the right arm: Models.glove poses the fingers to this grip)
+    const custom = (side === 1 && Models.glove(HT.id, curl)) || Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
     if (custom) {
       basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
@@ -2004,6 +2027,7 @@ const Loader = {
         if (Splash.over()) setState(STATE.MAIN_MENU);
         window.__TEST__.ready = true;
         Assets.loadStartup();
+        Models.boot();
         if (/[?&]test=1/.test(location.search)) runAll();
       }
     } catch (err) { fatal(err); }

@@ -161,7 +161,10 @@ const Puzzles = {
         at(p, n, 0, 0, 0.17); V3.copy(_pz.q, _pz.p); V3.addScaled(_pz.q, _pz.q, n, Math.cos(a) * 0.05); _pz.q[1] += Math.sin(-a) * 0.2;
         const hd = R.seg('cyl', MAT.paint, _pz.p, _pz.q, 0.025); if (hd) { hd.tint[0] = 1.3; hd.tint[1] = 0.2; hd.tint[2] = 0.15; }
       } else {
-        // a yellow housing with a big red dome button that goes down
+        // the player's rusty red button when it has loaded (it sinks into the wall as you press it); else a
+        // yellow housing with a big red dome button that goes down
+        V3.set(_pz.q, p[0] - n[0] * c.t * 0.04, p[1], p[2] - n[2] * c.t * 0.04);
+        if (Models.wall('button_rusty', _pz.q, n, 0, 0.8, 1)) continue;
         box(MAT.paint, p, n, 0, 0, 0.06, 0.32, 0.32, 0.12, [1.3, 1.05, 0.2]);
         at(p, n, 0, 0, 0.14 - c.t * 0.05);
         const b = R.push('sphere', MAT.paint, true); if (b) { basisMatrix(b.model, _pz.p, _pz.r, _pz.u, n, 0.1, 0.1, 0.06); b.tint[0] = 1.3; b.tint[1] = 0.16; b.tint[2] = 0.12; }

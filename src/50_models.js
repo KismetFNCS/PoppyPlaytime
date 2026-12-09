@@ -1,0 +1,631 @@
+// =====================================================================================
+// THE PLAYER'S OWN MODELS. Made by the player in Meshy, shrunk for the page (tools/shrink_models.mjs) and baked
+// into index.html as base64 by tools/build.mjs (from assets/models/*.glb). Decoded at boot and rigged here:
+//   GLOVES   the right-hand GrabPack hands. A two-joint finger rig (the knuckles, then the middle joints) with
+//            the thumb kept off it: the fingers curl as the hand grips. One glove per hand:
+//              PRESSURE (THUMPER)  glove_mech       grey steel, the gauge on the back
+//              NEGATION            gauntlet_arcane  dark steel, purple veins, the iris on the back (the new hand:
+//                                                   an EMP that blacks the Prototype out)
+//              LANTERN             glove_robotic    mustard yellow with the little face plate
+//              SPRING              hand_cyber       purple, the circuit board on the back
+//              CONDUIT  ICE        glove_complete   yellow, ice-blue veins, the snowflake plate
+//              CONDUIT  FIRE       gauntlet_mech    yellow, red veins, the flame plate
+//            (the plain blue left hand, the red ROSE, the FLARE gun, STITCHER, MAGNET, ANCHOR and an uncharged
+//            or ELECTRIC CONDUIT keep their sculpted models)
+//   BIPEDS   the Surgeon (the drainage catacombs) and Harlan Smithers in the flesh - a coat on a steel frame
+//            with his television for a head, his face on the screen (the sorting hub): an auto-rig read off each
+//            body's own proportions (pelvis, chest, head, thighs, shins, upper arms, forearms), skinned on the
+//            CPU and animated procedurally.
+//   GLIMMER  the little star toy that hides round the station yard, glowing; get close and it zips off.
+//   PUZZLES  the hand scanners (blue / red), the power sockets (blue), the CONDUIT charge sockets (green),
+//            the power nodes (the arc boxes), the photo-eyes (the triangle beacons), the smoke shut-off
+//            buttons and the fuses (the power cells) - each in place of the old blocky version.
+//   PROPS    the yard lamps, crates and camera cart and Harlan's computer. The PACK 4.0 (the pack you find in
+//            the hospital ward after you lose your hands) is loaded and waits for that level.
+// Every model is optional: until it has loaded (or if it fails) the game draws what it always drew.
+// =====================================================================================
+
+// how each model is turned and sized. rot: 'glove' (fingers along +z, the back of the hand up, the thumb on
+// +x), 'flip' (turned to face -z, the way the cast faces), 'none'. anchor: 'ground' (feet at y 0), 'center',
+// 'back' (its back face at z 0, to hang on a wall facing +z), 'wrist' (a glove: its wrist end at z -0.13).
+// size: its height ('h') or longest side ('ext')
+const MODEL_DEFS = {
+  // the gloves: the wrist end where the sculpted glove's cuff is (z -0.13), so they plug into the launcher pipe
+  glove_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'THUMPER' },
+  gauntlet_arcane: { rot: 'glove', ext: 0.29, anchor: 'wrist', rig: 'glove', hand: 'NEGATION' },
+  glove_robotic: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'LANTERN' },
+  hand_cyber: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'SPRING' },
+  glove_complete: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'ICE' },
+  gauntlet_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'FIRE' },
+  // the cast: the Surgeon, Harlan Smithers in the flesh (the screen-headed wanderer), and Glimmer the star
+  surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped' },
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped' },
+  hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
+  // the puzzle pieces (each replaces the old blocky version where it is drawn)
+  scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
+  scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },
+  terminal_neon: { rot: 'none', h: 1.25, anchor: 'back' },
+  switch_electric: { rot: 'none', h: 1.25, anchor: 'back' },
+  reactor_arc: { rot: 'none', h: 1.4, anchor: 'back' },
+  button_rusty: { rot: 'none', h: 0.36, anchor: 'back' },
+  beacon: { rot: 'none', h: 0.5, anchor: 'back' },
+  powercell: { rot: 'none', h: 0.3, anchor: 'ground' },
+  // the furniture: yard lamps, crates and the camera cart; Harlan's own computer; the PACK 4.0 (the hospital
+  // ward's pack, found once your hands are gone)
+  camera_cart: { rot: 'none', h: 1.7, anchor: 'ground' },
+  lamppost: { rot: 'none', h: 3.3, anchor: 'ground' },
+  crate_neon: { rot: 'none', h: 1.0, anchor: 'ground' },
+  gaze: { rot: 'none', h: 0.85, anchor: 'ground' },
+  grabpack: { rot: 'none', h: 0.42, anchor: 'ground' }
+};
+// where the furniture stands: [model, sector, x, y, z, yaw, box]. yaw turns the model's front (+z) to
+// (sin yaw, 0, cos yaw); box: collider half-width / height / half-depth
+const MODEL_PLACES = [
+  // the station yard: lamps along the tracks, crates and the camera cart against the walls
+  ['lamppost', 6, -12.6, 0, -150, 0, [0.25, 3.3, 0.25]],
+  ['lamppost', 6, 12.6, 0, -166, 0, [0.25, 3.3, 0.25]],
+  ['crate_neon', 6, -12.8, 0, -170.5, 0.3, [0.55, 1.0, 0.55]],
+  ['crate_neon', 6, -12.7, 0, -168.9, -0.2, [0.55, 1.0, 0.55]],
+  ['camera_cart', 6, 12.7, 0, -172.5, -Math.PI / 2, [0.5, 1.7, 0.5]]
+  // (the Gaze is Harlan's own computer: it is drawn by Cast on the main-office desk where you wake up, see
+  // Models.computer)
+  // (the PACK 4.0 is not placed: it is the pack you find in the hospital ward once your hands are gone - it
+  // waits, loaded, for the ward level in docs/PLAN.md)
+];
+
+// the Surgeon's rounds in the catacombs, Harlan's in the sorting hub, and Glimmer's perches in the yard
+const SURGEON_ROUTE = [[-9, -222], [9, -224], [10, -240], [-2, -246], [-10, -252], [-9, -236]];
+const WANDERER_ROUTE = [[-10, -262], [10, -264], [11, -286], [-6, -288], [-11, -276]];
+const GLIMMER_PERCHES = [[0, 1.9, -160], [-3, 2.0, -154], [4, 2.2, -163], [-4, 2.0, -168]];
+// Harlan, when you catch his body looking at you (USHER: his own voice, out of the screen on its shoulders)
+const HARLAN_BODY_LINES = [
+  '(out of the screen on its shoulders, the picture rolling) Don\'t stare, Rich. It\'s rude. They took the rest of me for parts.',
+  '(the speaker crackling) You keep looking at me like I\'m the monster down here.',
+  '(a dry laugh through the static) Head of Security, they called me. Now look. Just a screen on a coat hanger.',
+  '(whispering, the picture tearing) Every time you blink, I get a little closer. Keep your eyes open, Rich.'
+];
+const GLIMMER_LINES = [
+  '(a tinkling giggle) Hee! You found me!',
+  '(a sing-song chime) Can\'t catch a star!',
+  '(a bright little voice) Shine, shine, shine!'
+];
+
+const Models = {
+  ready: Object.create(null), loading: false, booted: false, errors: [],
+  places: [], creatures: [], tmp: V3.create(), tmp2: V3.create(), m: M4.create(), frame: [0, 0, 0, 0, 0],
+
+  get(name) { const a = this.ready[name]; return a && a.ready ? a : null; },
+
+  // ---------------------------------------------------------------- boot: decode, fit, rig, upload
+  async boot() {
+    if (this.loading || this.booted || typeof document === 'undefined') return;
+    this.loading = true;
+    const els = Array.from(document.querySelectorAll('script.glb-model'));
+    for (const el of els) {
+      const name = el.dataset.name, def = MODEL_DEFS[name];
+      if (!def) continue;
+      try {
+        const bin = atob(el.textContent.trim()), n = bin.length, buf = new Uint8Array(n);
+        for (let i = 0; i < n; i++) buf[i] = bin.charCodeAt(i);
+        const asset = await GLB.build(buf.buffer, name + '.glb');
+        this.bake(asset, def);
+        if (def.rig === 'glove') this.rigGlove(asset);
+        else if (def.rig === 'biped') this.rigBiped(asset);
+        if (Renderer.ok) Assets.upload(asset);
+        asset.ready = true; asset.def = def;
+        this.ready[name] = asset;
+      } catch (err) {
+        this.errors.push(name + ': ' + (err && err.message ? err.message : err));
+        console.warn('[models] ' + name + ': ' + (err && err.message ? err.message : err));
+      }
+      // give the frame back between models so the menu keeps running
+      await new Promise(r => setTimeout(r, 0));
+    }
+    this.loading = false; this.booted = true;
+  },
+  // turn, size and anchor the model once, straight into its vertices (its fit is left as identity), so the
+  // rigs and the placements all work in plain metres
+  bake(asset, def) {
+    const X = def.rot === 'glove' ? [-1, 0, 0] : def.rot === 'flip' ? [-1, 0, 0] : [1, 0, 0];
+    const Y = def.rot === 'glove' ? [0, 0, 1] : [0, 1, 0];
+    const Z = def.rot === 'glove' ? [0, 1, 0] : def.rot === 'flip' ? [0, 0, -1] : [0, 0, 1];
+    const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity], p = this.tmp;
+    const tr = (out, v, i, node) => {
+      V3.set(p, v[i], v[i + 1], v[i + 2]); M4.transformPoint(p, node, p);
+      out[0] = X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2]; out[1] = X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2]; out[2] = X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2];
+      return out;
+    };
+    const q = [0, 0, 0];
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8) { tr(q, pr.vertices, i, pr.node); for (let k = 0; k < 3; k++) { if (q[k] < mn[k]) mn[k] = q[k]; if (q[k] > mx[k]) mx[k] = q[k]; } }
+    const ext = [mx[0] - mn[0], mx[1] - mn[1], mx[2] - mn[2]];
+    const s = def.h ? def.h / (ext[1] || 1) : (def.ext || 1) / (Math.max(ext[0], ext[1], ext[2]) || 1);
+    const c = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
+    const off = def.anchor === 'ground' ? [c[0], mn[1], c[2]] : def.anchor === 'back' || def.anchor === 'wrist' ? [c[0], c[1], mn[2]] : c;
+    const sh = def.anchor === 'wrist' ? [0, 0.004, -0.13] : [0, 0, 0];
+    for (const pr of asset.prims) {
+      const v = pr.vertices, nm = pr.node;
+      for (let i = 0; i < v.length; i += 8) {
+        tr(q, v, i, nm);
+        const nx = v[i + 3], ny = v[i + 4], nz = v[i + 5];
+        // the node's rotation for the normal (its translation does not matter; Meshy exports scale 1)
+        const ax = nm[0] * nx + nm[4] * ny + nm[8] * nz, ay = nm[1] * nx + nm[5] * ny + nm[9] * nz, az = nm[2] * nx + nm[6] * ny + nm[10] * nz;
+        v[i] = (q[0] - off[0]) * s + sh[0]; v[i + 1] = (q[1] - off[1]) * s + sh[1]; v[i + 2] = (q[2] - off[2]) * s + sh[2];
+        let ox = X[0] * ax + Y[0] * ay + Z[0] * az, oy = X[1] * ax + Y[1] * ay + Z[1] * az, oz = X[2] * ax + Y[2] * ay + Z[2] * az;
+        const l = Math.hypot(ox, oy, oz) || 1; v[i + 3] = ox / l; v[i + 4] = oy / l; v[i + 5] = oz / l;
+      }
+      pr.node = M4.create();
+    }
+    for (let k = 0; k < 3; k++) { asset.min[k] = (mn[k] - off[k]) * s + sh[k]; asset.max[k] = (mx[k] - off[k]) * s + sh[k]; }
+    asset.fit = M4.create();
+    asset.size = [ext[0] * s, ext[1] * s, ext[2] * s];
+    // Meshy's colour maps carry the lighting; keep them a touch rough so the game's own lights read on them
+    for (const m of asset.materials) { m.rough = Math.max(m.rough, 0.62); m.metal = Math.min(m.metal, 0.35); }
+  },
+
+  // ---------------------------------------------------------------- rigs
+  // every rigged vertex follows two bones, b0 and b1, with weight w on b1 (linear blend skinning). The bones'
+  // transforms (rotation R, 9 numbers, then the translation, 3) sit in asset.rig.mats, 12 per bone
+  newRig(asset, bones) {
+    const n = asset.prims.reduce((a, pr) => a + pr.vertices.length / 8, 0);
+    const rig = { bones, b0: new Uint8Array(n), b1: new Uint8Array(n), w: new Float32Array(n), rest: asset.prims.map(pr => Float32Array.from(pr.vertices)), mats: new Float32Array(bones * 12), key: '' };
+    for (let b = 0; b < bones; b++) { rig.mats[b * 12] = rig.mats[b * 12 + 4] = rig.mats[b * 12 + 8] = 1; }
+    asset.rig = rig;
+    return rig;
+  },
+  // the glove: bone 0 the palm, 1 the fingers past the knuckles, 2 the fingers past the middle joints.
+  // The thumb (out on +x, low on the hand) stays with the palm
+  rigGlove(asset) {
+    const rig = this.newRig(asset, 3), mn = asset.min, mx = asset.max, len = mx[2] - mn[2], wid = mx[0] - mn[0];
+    const k1 = mn[2] + len * 0.56, k2 = mn[2] + len * 0.77, band = len * 0.035, xThumb = (mn[0] + mx[0]) / 2 + wid * 0.2, zThumb = mn[2] + len * 0.7;
+    rig.k1 = k1; rig.k2 = k2; rig.py = (mn[1] + mx[1]) / 2;
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    let j = 0;
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
+      const x = pr.vertices[i], z = pr.vertices[i + 2];
+      const thumb = x > xThumb && z < zThumb ? 0 : 1;
+      // (the two joints' blend bands never overlap, so past the middle joints s1 is already 1)
+      const s1 = sm(k1 - band, k1 + band, z) * thumb, s2 = sm(k2 - band, k2 + band, z) * thumb;
+      if (s2 > 0.001) { rig.b0[j] = 1; rig.b1[j] = 2; rig.w[j] = s2; }
+      else { rig.b0[j] = 0; rig.b1[j] = 1; rig.w[j] = s1; }
+    }
+  },
+  // the biped: measured off the body. 0 pelvis, 1 chest, 2 head, 3/4 left thigh/shin, 5/6 right thigh/shin,
+  // 7/8 left upper arm/forearm, 9/10 right upper arm/forearm ('left' is the body's own left: +x after the turn)
+  rigBiped(asset) {
+    const rig = this.newRig(asset, 11), H = asset.max[1], all = [];
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8) all.push(pr.vertices[i], pr.vertices[i + 1], pr.vertices[i + 2]);
+    const n = all.length / 3;
+    // the torso's half width: the inner part of the chest band
+    const chest = [];
+    for (let i = 0; i < n; i++) { const y = all[i * 3 + 1]; if (y > H * 0.58 && y < H * 0.7) chest.push(Math.abs(all[i * 3])); }
+    chest.sort((a, b) => a - b);
+    const tw = Math.max(H * 0.06, chest.length ? chest[Math.floor(chest.length * 0.55)] : H * 0.1);
+    const hipY = H * 0.47, kneeY = H * 0.25, neckY = H * 0.81, shY = H * 0.77, armX = tw * 1.12;
+    // the legs' centre lines and the arms' lowest points (the hands), side by side
+    const legX = [0, 0], legN = [0, 0], tip = [[0, H, 0], [0, H, 0]];
+    for (let i = 0; i < n; i++) {
+      const x = all[i * 3], y = all[i * 3 + 1], z = all[i * 3 + 2], sd = x > 0 ? 0 : 1;
+      if (y < H * 0.18 && Math.abs(x) < armX * 1.3) { legX[sd] += x; legN[sd]++; }
+      if (Math.abs(x) > armX && y > H * 0.08 && y < shY && y < tip[sd][1]) tip[sd] = [x, y, z];
+    }
+    for (let sd = 0; sd < 2; sd++) legX[sd] = legN[sd] ? legX[sd] / legN[sd] : (sd ? -1 : 1) * tw * 0.5;
+    const zc = (asset.min[2] + asset.max[2]) / 2;
+    const piv = rig.piv = [];
+    piv[0] = [0, hipY, zc]; piv[1] = [0, H * 0.6, zc]; piv[2] = [0, neckY, zc];
+    piv[3] = [legX[0], hipY, zc]; piv[4] = [legX[0], kneeY, zc]; piv[5] = [legX[1], hipY, zc]; piv[6] = [legX[1], kneeY, zc];
+    for (let sd = 0; sd < 2; sd++) {
+      const sx = sd ? -1 : 1, sh = [sx * tw * 0.92, shY, zc], t = tip[sd][1] < shY - H * 0.1 ? tip[sd] : [sx * tw * 1.6, H * 0.42, zc];
+      piv[7 + sd * 2] = sh; piv[8 + sd * 2] = [(sh[0] + t[0]) / 2, (sh[1] + t[1]) / 2, (sh[2] + t[2]) / 2 + H * 0.01];
+      rig['hand' + sd] = t;
+    }
+    rig.H = H; rig.tw = tw;
+    // the face: the front of the head (the body faces -z) - Harlan's screen goes here
+    let fx0 = Infinity, fx1 = -Infinity, fy0 = Infinity, fy1 = -Infinity, fz0 = Infinity;
+    for (let i = 0; i < n; i++) { const x = all[i * 3], y = all[i * 3 + 1], z = all[i * 3 + 2]; if (y > neckY + H * 0.02 && Math.abs(x) < tw * 1.3) { fx0 = Math.min(fx0, x); fx1 = Math.max(fx1, x); fy0 = Math.min(fy0, y); fy1 = Math.max(fy1, y); fz0 = Math.min(fz0, z); } }
+    rig.face = isFinite(fz0) ? [(fx0 + fx1) / 2, (fy0 + fy1) / 2, fz0 - 0.004] : [0, H * 0.9, asset.min[2]];
+    rig.faceW = isFinite(fz0) ? (fx1 - fx0) * 0.62 : 0.3; rig.faceH = isFinite(fz0) ? (fy1 - fy0) * 0.5 : 0.22;
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const set = (j, a, b, w) => { rig.b0[j] = a; rig.b1[j] = b; rig.w[j] = w; };
+    let j = 0;
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
+      const x = pr.vertices[i], y = pr.vertices[i + 1], z = pr.vertices[i + 2], sd = x > 0 ? 0 : 1, ax = Math.abs(x);
+      if (ax > armX && y < shY + H * 0.05 && y > rig['hand' + sd][1] - H * 0.06) {
+        // an arm: along the line from the shoulder to the hand
+        const s0 = piv[7 + sd * 2], h = rig['hand' + sd], dx = h[0] - s0[0], dy = h[1] - s0[1], dz = h[2] - s0[2], L2 = dx * dx + dy * dy + dz * dz || 1;
+        const t = ((x - s0[0]) * dx + (y - s0[1]) * dy + (z - s0[2]) * dz) / L2;
+        const up = 7 + sd * 2, lo = 8 + sd * 2;
+        if (t < 0.15) set(j, 1, up, sm(-0.05, 0.15, t) * sm(armX, armX * 1.25, ax));
+        else set(j, up, lo, sm(0.42, 0.58, t));
+      } else if (y > neckY - H * 0.03 && ax < tw * 1.3) set(j, 1, 2, sm(neckY - H * 0.03, neckY + H * 0.03, y));
+      else if (y < hipY + H * 0.04) {
+        // a leg: the thigh, blending into the pelvis at the hip and into the shin at the knee
+        const th = 3 + sd * 2, sh = 4 + sd * 2;
+        if (y > kneeY + H * 0.04) set(j, 0, th, 1 - sm(hipY - H * 0.04, hipY + H * 0.04, y));
+        else set(j, th, sh, 1 - sm(kneeY - H * 0.04, kneeY + H * 0.04, y));
+      } else set(j, 0, 1, sm(H * 0.54, H * 0.64, y));
+    }
+  },
+  // the bones' transforms: R = Ry(yaw) Rx(pitch) Rz(roll) about the bone's pivot, after its parent's
+  setBone(rig, b, parent, pitch, yaw, roll, tx, ty, tz) {
+    const M = rig.mats, o = b * 12, pv = rig.piv ? rig.piv[b] : [0, rig.py, b === 1 ? rig.k1 : rig.k2];
+    const cx = Math.cos(pitch), sx = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw), cz = Math.cos(roll), sz = Math.sin(roll);
+    // Ry * Rx * Rz, column-major 3x3
+    const r00 = cy * cz + sy * sx * sz, r10 = cx * sz, r20 = -sy * cz + cy * sx * sz;
+    const r01 = -cy * sz + sy * sx * cz, r11 = cx * cz, r21 = sy * sz + cy * sx * cz;
+    const r02 = sy * cx, r12 = -sx, r22 = cy * cx;
+    // local: p' = R (p - pv) + pv + t
+    const lt0 = pv[0] - (r00 * pv[0] + r01 * pv[1] + r02 * pv[2]) + (tx || 0);
+    const lt1 = pv[1] - (r10 * pv[0] + r11 * pv[1] + r12 * pv[2]) + (ty || 0);
+    const lt2 = pv[2] - (r20 * pv[0] + r21 * pv[1] + r22 * pv[2]) + (tz || 0);
+    if (parent < 0) { M[o] = r00; M[o + 1] = r10; M[o + 2] = r20; M[o + 3] = r01; M[o + 4] = r11; M[o + 5] = r21; M[o + 6] = r02; M[o + 7] = r12; M[o + 8] = r22; M[o + 9] = lt0; M[o + 10] = lt1; M[o + 11] = lt2; return; }
+    const P = parent * 12, a = (i, j) => M[P + j * 3 + i], loc = [r00, r10, r20, r01, r11, r21, r02, r12, r22];
+    for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) M[o + c * 3 + r] = a(r, 0) * loc[c * 3] + a(r, 1) * loc[c * 3 + 1] + a(r, 2) * loc[c * 3 + 2];
+    for (let r = 0; r < 3; r++) M[o + 9 + r] = a(r, 0) * lt0 + a(r, 1) * lt1 + a(r, 2) * lt2 + M[P + 9 + r];
+  },
+  // deform the vertices into the current pose and send them to the GPU
+  skin(asset) {
+    const rig = asset.rig, M = rig.mats, gl = Renderer.gl;
+    let j = 0;
+    for (let pi = 0; pi < asset.prims.length; pi++) {
+      const pr = asset.prims[pi], v = pr.vertices, rv = rig.rest[pi];
+      for (let i = 0; i < v.length; i += 8, j++) {
+        const w = rig.w[j], a = rig.b0[j] * 12, b = rig.b1[j] * 12, w0 = 1 - w;
+        const x = rv[i], y = rv[i + 1], z = rv[i + 2], nx = rv[i + 3], ny = rv[i + 4], nz = rv[i + 5];
+        for (let r = 0; r < 3; r++) {
+          const pa = M[a + r] * x + M[a + 3 + r] * y + M[a + 6 + r] * z + M[a + 9 + r];
+          const pb = M[b + r] * x + M[b + 3 + r] * y + M[b + 6 + r] * z + M[b + 9 + r];
+          v[i + r] = pa * w0 + pb * w;
+          v[i + 3 + r] = (M[a + r] * nx + M[a + 3 + r] * ny + M[a + 6 + r] * nz) * w0 + (M[b + r] * nx + M[b + 3 + r] * ny + M[b + 6 + r] * nz) * w;
+        }
+      }
+      if (pr.gpu && gl) { gl.bindBuffer(gl.ARRAY_BUFFER, pr.gpu.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); }
+    }
+  },
+
+  // ---------------------------------------------------------------- gloves
+  // the glove for the right hand of this type (CONDUIT: by the element it holds), posed to this grip
+  glove(id, curl) {
+    if (!this.booted && !this.loading) return null;
+    let name = null;
+    if (id === 'CONDUIT') { const el = Gear.charge > 0 ? Gear.element : null; name = el === 'ICE' ? 'glove_complete' : el === 'FIRE' ? 'gauntlet_mech' : null; }
+    else for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
+    const A = name ? this.get(name) : null;
+    if (!A || !A.rig) return A;
+    const c = Math.max(0, Math.min(1, curl || 0)), key = c.toFixed(2);
+    if (A.rig.key !== key) {
+      A.rig.key = key;
+      this.setBone(A.rig, 0, -1, 0, 0, 0);
+      this.setBone(A.rig, 1, 0, c * 1.2, 0, 0);
+      this.setBone(A.rig, 2, 1, c * 1.35, 0, 0);
+      this.skin(A);
+    }
+    return A;
+  },
+
+  // ---------------------------------------------------------------- the level: colliders now, models later
+  build(L) {
+    this.places.length = 0;
+    for (const [name, sector, x, y, z, yaw, box] of MODEL_PLACES) {
+      const m = M4.create(), c = Math.cos(yaw), s = Math.sin(yaw);
+      // Ry(yaw), column-major: the model's +z goes to (sin yaw, 0, cos yaw)
+      m[0] = c; m[2] = -s; m[5] = 1; m[8] = s; m[10] = c; m[12] = x; m[13] = y; m[14] = z;
+      const P = { name, sector, m, pos: V3.create(x, y, z) };
+      if (box) Physics.addBox(x - box[0], y, z - box[2], x + box[0], y + box[1], z + box[2], LAYER.WORLD_STATIC, SURFACE.METAL, -1, false, sector);
+      this.places.push(P);
+    }
+    this.creatures = [
+      this.makeCreature('surgeon', 8, SURGEON_ROUTE),
+      this.makeCreature('wanderer', 9, WANDERER_ROUTE),
+      this.makeCreature('hand_blue', 6, GLIMMER_PERCHES.map(q => [q[0], q[2]]))
+    ];
+    this.harlanSaid = 0; this.glimmerSaid = 0;
+  },
+  makeCreature(name, sector, route) {
+    const [x, z] = route[0];
+    return { name, sector, route, wp: 1, pos: V3.create(x, 0, z), yaw: 0, mode: 'PATROL', t: 0, ph: 0, speed: 0, head: 0, headP: 0,
+      look: 0, watched: 0, gone: 0, sndT: 2, twitch: 0, lunge: 0, path: new Float32Array(400), pathLen: 0, pathIdx: 0, repath: 0, goal: V3.create(x, 0, z) };
+  },
+  reset() {
+    for (const C of this.creatures) {
+      const [x, z] = C.route[0];
+      V3.set(C.pos, x, C.name === 'hand_blue' ? GLIMMER_PERCHES[0][1] : 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = 0; C.watched = 0; C.lunge = 0; C.pathLen = 0;
+    }
+  },
+
+  // ---------------------------------------------------------------- the creatures
+  update(dt) {
+    if (!this.booted || !Game.isGameplay()) return;
+    for (const C of this.creatures) if (Streaming.visible[C.sector] && this.get(C.name)) this.updateCreature(C, dt);
+  },
+  // walk along the nav grid toward (tx, tz); returns the distance left
+  walk(C, tx, tz, sp, dt) {
+    C.repath -= dt;
+    if (C.repath <= 0 || !C.pathLen) { C.repath = 0.6; C.pathLen = NavGrid.findPath(C.pos[0], C.pos[2], tx, tz, C.path, 200); C.pathIdx = Math.min(1, C.pathLen - 1); }
+    let gx = tx, gz = tz;
+    if (C.pathLen > 1 && Math.hypot(tx - C.pos[0], tz - C.pos[2]) > 1.5) {
+      while (C.pathIdx < C.pathLen - 1 && Math.hypot(C.path[C.pathIdx * 2] - C.pos[0], C.path[C.pathIdx * 2 + 1] - C.pos[2]) < 0.6) C.pathIdx++;
+      gx = C.path[C.pathIdx * 2]; gz = C.path[C.pathIdx * 2 + 1];
+    }
+    const dx = gx - C.pos[0], dz = gz - C.pos[2], d = Math.hypot(dx, dz);
+    if (d > 0.05) {
+      const st = Math.min(d, sp * dt); C.pos[0] += dx / d * st; C.pos[2] += dz / d * st;
+      C.yaw += wrapAngle(Math.atan2(-dx, -dz) - C.yaw) * Math.min(1, dt * 4);
+      C.speed = damp(C.speed, sp, 5, dt);
+    } else C.speed = damp(C.speed, 0, 6, dt);
+    return Math.hypot(tx - C.pos[0], tz - C.pos[2]);
+  },
+  // is the player looking at it (and can see it)?
+  seen(C) {
+    const e = Player.eyePos, f = Renderer.camFwd;
+    V3.set(this.tmp, C.pos[0], C.pos[1] + 1.6, C.pos[2]);
+    const dx = this.tmp[0] - e[0], dy = this.tmp[1] - e[1], dz = this.tmp[2] - e[2], l = Math.hypot(dx, dy, dz) || 1;
+    if ((dx * f[0] + dy * f[1] + dz * f[2]) / l < 0.82 || l > 30) return false;
+    return Enemies.clearLine(e, this.tmp);
+  },
+  updateCreature(C, dt) {
+    const b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
+    if (C.name === 'hand_blue') {
+      // GLIMMER: bobs on its perch, turned to you, glowing; come within three metres and it giggles and zips
+      // off to another perch in a trail of sparkles
+      const toYaw = Math.atan2(-(b[0] - C.pos[0]), -(b[2] - C.pos[2]));
+      C.yaw += wrapAngle(toYaw - C.yaw) * Math.min(1, dt * 3);
+      const q = GLIMMER_PERCHES[C.wp % GLIMMER_PERCHES.length];
+      const dx = q[0] - C.pos[0], dy = q[1] - C.pos[1], dz = q[2] - C.pos[2], d = Math.hypot(dx, dy, dz);
+      if (d > 0.05) { const st = Math.min(d, (C.mode === 'ZIP' ? 7 : 1) * dt); C.pos[0] += dx / d * st; C.pos[1] += dy / d * st; C.pos[2] += dz / d * st; if (C.mode === 'ZIP' && gameRng() < dt * 30) Particles.burst(C.pos, 2, 'spark'); }
+      else C.mode = 'PERCH';
+      if (C.mode !== 'ZIP' && dP < 3 && Math.abs(b[1] + 1.6 - C.pos[1]) < 3) {
+        C.mode = 'ZIP'; C.wp = (C.wp + 1 + Math.floor(gameRng() * 2)) % GLIMMER_PERCHES.length; sfx('cherubGiggle', C.pos);
+        if (Game.time - this.glimmerSaid > 40) { this.glimmerSaid = Game.time; Dialogue.say('GLIMMER', GLIMMER_LINES[Math.floor(gameRng() * GLIMMER_LINES.length) % GLIMMER_LINES.length]); }
+      }
+      return;
+    }
+    C.t += dt; C.sndT -= dt; C.twitch = Math.max(0, C.twitch - dt);
+    if (C.gone > 0) { C.gone -= dt; if (C.gone <= 0) { const [x, z] = C.route[(C.wp + 2) % C.route.length]; V3.set(C.pos, x, 0, z); C.mode = 'PATROL'; } return; }
+    const seen = this.seen(C);
+    C.watched = seen ? C.watched + dt : Math.max(0, C.watched - dt * 0.5);
+    const toYaw = Math.atan2(-(b[0] - C.pos[0]), -(b[2] - C.pos[2]));
+    const headTo = (k) => { C.head = damp(C.head, Math.max(-1.1, Math.min(1.1, wrapAngle(toYaw - C.yaw))), k, dt); };
+    if (C.name === 'surgeon') {
+      // THE SURGEON: eight feet of him, stooped, the porcelain face cocked. He walks his rounds with a thud and
+      // a drag; when he sees you he stops dead and watches, his ventilator wheezing; walk at him and he scuttles
+      // off on all fours into the dark - get too close first and he lunges, scalpels out, then he is gone
+      if (C.sndT <= 0) { C.sndT = 3 + gameRng() * 3; sfx('surgeonWheeze', V3.set(this.tmp, C.pos[0], 2.1, C.pos[2])); }
+      switch (C.mode) {
+        case 'PATROL': {
+          const [tx, tz] = C.route[C.wp];
+          if (this.walk(C, tx, tz, 1.05, dt) < 0.8) C.wp = (C.wp + 1) % C.route.length;
+          C.ph += dt * C.speed * 2.4;
+          if (Math.sin(C.ph) * Math.sin(C.ph - dt * C.speed * 2.4) < 0) sfx('surgeonStep', C.pos);
+          headTo(1.5); C.head *= dP < 16 ? 1 : 0.2;
+          if (seen && dP < 18) { C.mode = 'WATCH'; C.t = 0; sfx('surgeonShing', V3.set(this.tmp, C.pos[0], 1.4, C.pos[2])); C.twitch = 0.4; }
+          break;
+        }
+        case 'WATCH':
+          C.speed = damp(C.speed, 0, 6, dt); headTo(8);
+          C.yaw += wrapAngle(toYaw - C.yaw) * Math.min(1, dt * 0.8);
+          if (gameRng() < dt * 0.8) C.twitch = 0.25;
+          if (dP < 2.2 && !Player.hidden) { C.mode = 'LUNGE'; C.t = 0; C.lunge = 0; sfx('surgeonShing', C.pos); sfx('scream', C.pos); }
+          else if (dP < 6 || C.t > 6 || (!seen && C.t > 2.5)) { C.mode = 'FLEE'; C.t = 0; C.wp = (C.wp + 3) % C.route.length; sfx('surgeonSkitter', C.pos); }
+          break;
+        case 'LUNGE':
+          C.lunge = Math.min(1, C.t / 0.25); C.speed = 0; headTo(10);
+          if (C.t > 0.25 && C.t - dt <= 0.25) {
+            Player.addTrauma(0.8); const P = Renderer.post; P.redWave = Math.max(P.redWave, 0.6); P.fear = Math.max(P.fear, 0.9);
+            if (!(typeof Admin !== 'undefined' && Admin.god) && !Game.invulnerable) DeepWorks.hurt(20, 'THE SURGEON');
+          }
+          if (C.t > 0.9) { C.mode = 'FLEE'; C.t = 0; C.lunge = 0; C.wp = (C.wp + 3) % C.route.length; sfx('surgeonSkitter', C.pos); }
+          break;
+        case 'FLEE': {
+          // down on all fours, skittering away to the far end of his round, then he is gone a while
+          const [tx, tz] = C.route[C.wp];
+          C.ph += dt * 9;
+          if (this.walk(C, tx, tz, 6.5, dt) < 1 || C.t > 5) { C.gone = 18 + gameRng() * 10; }
+          break;
+        }
+      }
+    } else {
+      // THE SCREEN WANDERER: a rag of a coat on a frame of steel, a dead television for a head. It only moves
+      // while you are not looking - and it always ends up a little nearer. Look at it and it stops, its screen
+      // fizzing; stare long enough and it backs away into the aisles
+      if (seen) {
+        C.speed = damp(C.speed, 0, 12, dt); headTo(2);
+        if (C.watched > 1.2 && dP < 16 && Game.time - this.harlanSaid > 35) { this.harlanSaid = Game.time; Dialogue.say('USHER', HARLAN_BODY_LINES[Math.floor(gameRng() * HARLAN_BODY_LINES.length) % HARLAN_BODY_LINES.length]); }
+        if (C.sndT <= 0) { C.sndT = 1.6 + gameRng(); sfx('wandererStatic', V3.set(this.tmp, C.pos[0], 1.9, C.pos[2])); }
+        if (C.watched > 4) { C.mode = 'BACK'; C.t = 0; C.wp = (C.wp + 2) % C.route.length; C.watched = 0; }
+      } else if (C.mode === 'BACK') {
+        const [tx, tz] = C.route[C.wp];
+        C.ph += dt * C.speed * 2.2;
+        if (this.walk(C, tx, tz, 2.2, dt) < 1 || C.t > 6) { C.mode = 'PATROL'; C.t = 0; }
+      } else {
+        // creep: toward a spot a few metres short of you while you are near, else along its round
+        if (dP < 20) {
+          const k = Math.max(0, dP - 5) / (dP || 1);
+          this.walk(C, C.pos[0] + (b[0] - C.pos[0]) * k, C.pos[2] + (b[2] - C.pos[2]) * k, dP > 7 ? 2.4 : 0, dt);
+        } else { const [tx, tz] = C.route[C.wp]; if (this.walk(C, tx, tz, 0.9, dt) < 0.8) C.wp = (C.wp + 1) % C.route.length; }
+        C.ph += dt * C.speed * 2.2; headTo(1);
+        if (C.sndT <= 0 && C.speed > 0.3) { C.sndT = 2.5 + gameRng() * 2; sfx('wandererShuffle', C.pos); }
+      }
+    }
+  },
+  // the creature's pose this frame, then its skin
+  pose(C, A) {
+    const rig = A.rig, t = Game.time, ph = C.ph, mv = Math.min(1, C.speed / 1.4), sur = C.name === 'surgeon';
+    const flee = sur && C.mode === 'FLEE', tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0;
+    const sw = Math.sin(ph), cw = Math.cos(ph), breathe = Math.sin(t * 1.3) * 0.02;
+    const H = rig.H;
+    // the pelvis: the stride's bob; low and pitched forward on all fours when he runs
+    const bob = Math.abs(cw) * 0.03 * H * mv;
+    this.setBone(rig, 0, -1, flee ? -0.9 : 0, sw * 0.08 * mv, 0, 0, bob - (flee ? H * 0.22 : 0), 0);
+    // the chest: his stoop, the breathing, the counter-twist against the stride
+    const stoop = sur ? -0.32 - C.lunge * 0.25 : -0.08;
+    this.setBone(rig, 1, 0, stoop + breathe + (flee ? -0.4 : 0), -sw * 0.12 * mv, 0);
+    // the head: turned to you, cocked (the surgeon), the screen tilting (the wanderer)
+    this.setBone(rig, 2, 1, (sur ? 0.25 : 0.05) + tw * 0.4, C.head, sur ? 0.35 + tw : Math.sin(t * 0.7) * 0.12);
+    // the legs
+    const legA = flee ? 0.9 : 0.42;
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1, swing = sw * s * legA * mv;
+      this.setBone(rig, 3 + sd * 2, 0, swing + (flee ? 0.9 : 0), 0, 0);
+      this.setBone(rig, 4 + sd * 2, 3 + sd * 2, -Math.max(0, -Math.sin(ph * 1 + (sd ? Math.PI : 0) + 0.6)) * 0.9 * mv - (flee ? 1.2 : 0), 0, 0);
+    }
+    // the arms: hanging, swinging against the legs; out and forward when he lunges; reaching down when he runs
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1, swing = -sw * s * 0.35 * mv;
+      const reach = C.lunge * 1.3 + (flee ? 1.4 : 0);
+      this.setBone(rig, 7 + sd * 2, 1, swing + reach + Math.sin(t * 0.9 + sd) * 0.03, 0, s * (0.04 + C.lunge * 0.3));
+      this.setBone(rig, 8 + sd * 2, 7 + sd * 2, 0.25 + mv * 0.2 + C.lunge * 0.4 + (sur ? Math.sin(t * 3.1 + sd) * 0.05 : 0), 0, 0);
+    }
+    this.skin(A);
+  },
+
+  // ---------------------------------------------------------------- drawing
+  submit(vis) {
+    if (!this.booted) return;
+    for (const P of this.places) {
+      if (!vis[P.sector]) continue;
+      const A = this.get(P.name);
+      if (A) AssetQueue.push(A, P.m, true);
+    }
+    for (const C of this.creatures) {
+      if (C.gone > 0 || !vis[C.sector]) continue;
+      const A = this.get(C.name);
+      if (!A || V3.dist(C.pos, Player.body.pos) > 45) continue;
+      if (!A.rig) {
+        // Glimmer: bobbing and rocking, and glowing (its own little light)
+        const t = Game.time, m = this.m, bob = Math.sin(t * 2.3) * 0.06, rock = Math.sin(t * 1.7) * 0.15;
+        const c = Math.cos(C.yaw), s = Math.sin(C.yaw), cr = Math.cos(rock), sr = Math.sin(rock);
+        m[0] = c * cr; m[1] = sr; m[2] = -s * cr; m[3] = 0; m[4] = -c * sr; m[5] = cr; m[6] = s * sr; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0;
+        m[12] = C.pos[0]; m[13] = C.pos[1] + bob; m[14] = C.pos[2]; m[15] = 1;
+        const it = AssetQueue.push(A, m, false);
+        if (it) { const g = 0.35 + 0.15 * Math.sin(t * 4); it.emis[0] = g; it.emis[1] = g * 0.8; it.emis[2] = g * 0.2; }
+        if (gameRng() < 0.05) Lights.pulse(C.pos, 1.0, 0.85, 0.3, 3.5, 1.2, 0.3, 0);
+        continue;
+      }
+      this.pose(C, A);
+      const m = this.m, c = Math.cos(C.yaw), s = Math.sin(C.yaw);
+      // Ry(yaw); the model already faces -z, so its forward is (-sin yaw, 0, -cos yaw) like the rest of the cast
+      m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = C.pos[0]; m[13] = C.pos[1]; m[14] = C.pos[2]; m[15] = 1;
+      const it = AssetQueue.push(A, m, true);
+      if (it && C.name === 'wanderer') this.harlanFace(C, A.rig, m);
+      if (it && C.name === 'surgeon' && C.mode !== 'PATROL') { it.emis[0] = 0.08; }
+    }
+  },
+  // Harlan's face on the television his body wears: the head bone carries the screen's centre, across, up and
+  // out; the picture is the same one his hanging screens show (Cast.screen)
+  harlanFace(C, rig, world) {
+    const S = typeof Cast !== 'undefined' ? Cast.screen : null;
+    if (!S || !S.ready || !rig.face) return;
+    const M = rig.mats, o = 2 * 12, f = rig.face, w = this.fw || (this.fw = { p: V3.create(), r: V3.create(), u: V3.create(), n: V3.create(), q: V3.create(), m: M4.create() });
+    const mp = (out, x, y, z, pt) => {
+      // through the head bone (pt: a point, else a direction), then the body's placement
+      const bx = M[o] * x + M[o + 3] * y + M[o + 6] * z + (pt ? M[o + 9] : 0), by = M[o + 1] * x + M[o + 4] * y + M[o + 7] * z + (pt ? M[o + 10] : 0), bz = M[o + 2] * x + M[o + 5] * y + M[o + 8] * z + (pt ? M[o + 11] : 0);
+      out[0] = world[0] * bx + world[4] * by + world[8] * bz + (pt ? world[12] : 0);
+      out[1] = world[1] * bx + world[5] * by + world[9] * bz + (pt ? world[13] : 0);
+      out[2] = world[2] * bx + world[6] * by + world[10] * bz + (pt ? world[14] : 0);
+      return out;
+    };
+    mp(w.p, f[0], f[1], f[2], true); mp(w.r, 1, 0, 0, false); mp(w.u, 0, 1, 0, false); mp(w.n, 0, 0, -1, false);
+    // the picture faces -z in its own space: laid on (-across, up, -out), a hair in front of the glass
+    V3.addScaled(w.p, w.p, w.n, 0.006); V3.scale(w.q, w.n, -1);
+    const rr = V3.scale(this.tmp2, w.r, -1);
+    basisMatrix(w.m, w.p, rr, w.u, w.q, rig.faceW, rig.faceH, 1);
+    const it = AssetQueue.push(S, w.m, false);
+    // the picture rolls and fizzes harder while you are looking at him
+    if (it) { const k = 0.85 + Math.abs(Math.sin(Game.time * 23)) * (C.watched > 0 ? 0.35 : 0.1); it.tint[0] = it.tint[1] = it.tint[2] = k; }
+  },
+  // a wall-mounted puzzle piece: model `name` with its back on the wall at p (facing n), lifted dy, its depth
+  // squashed to `flat` so it never stands proud of what the hand latches onto; k its brightness
+  wall(name, p, n, dy, flat, k, er, eg, eb) {
+    const A = this.get(name);
+    if (!A) return null;
+    const m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
+    V3.set(this.tmp, p[0], p[1] + (dy || 0), p[2]);
+    basisMatrix(m, this.tmp, X, Y, n, 1, 1, flat || 1);
+    const it = AssetQueue.push(A, m, true);
+    if (it) { it.tint[0] = it.tint[1] = it.tint[2] = k === undefined ? 1 : k; it.emis[0] = er || 0; it.emis[1] = eg || 0; it.emis[2] = eb || 0; }
+    return it;
+  },
+  // a fuse lying loose: the power cell, turning slowly, its window glowing
+  // Harlan's computer: your Gaze model on the main-office desk (top at y 0.86), facing you. x, z is where his
+  // face goes; the model sits off-centre so its CRT, not the keyboard, lines up there. Returns the picture's
+  // frame [cx, cy, cz, w, h] (measured off the model: glass centre 0.68 of the height up, 0.11 left of the
+  // middle, 0.52 x 0.40 of the height, its front at +0.012) for Cast to lay Harlan's face on, or null
+  computer(x, z) {
+    const A = this.get('gaze');
+    if (!A) return null;
+    const H = A.def.h, m = this.m, ox = 0.11 * H;
+    M4.identity(m); m[12] = x + ox; m[13] = 0.86; m[14] = z;
+    AssetQueue.push(A, m, true);
+    const f = this.frame; f[0] = x; f[1] = 0.86 + 0.68 * H; f[2] = z + 0.012 * H + 0.004; f[3] = 0.52 * H; f[4] = 0.4 * H;
+    return f;
+  },
+  fuse(pos, yaw, glow) {
+    const A = this.get('powercell');
+    if (!A) return false;
+    const m = this.m, c = Math.cos(yaw), s = Math.sin(yaw);
+    m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; m[15] = 1;
+    const it = AssetQueue.push(A, m, true);
+    if (it) { it.emis[0] = 0.25 * glow; it.emis[1] = 0.2 * glow; it.emis[2] = 0.02 * glow; }
+    return true;
+  },
+  // the hand scanner housing (Level receptacles that read a hand): your blue or red scanner model on the wall
+  // at p facing n; k is its brightness, deny flashes it red, ok tints it green
+  scanner(col, p, n, k, deny, ok) {
+    const A = this.get(col === 'red' ? 'scanner_device' : 'scanner_blue');
+    if (!A) return false;
+    const m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
+    basisMatrix(m, p, X, Y, n, 1, 1, 1);
+    const it = AssetQueue.push(A, m, true);
+    if (it) {
+      it.tint[0] = k * (deny ? 1.5 : ok ? 0.75 : 1); it.tint[1] = k * (deny ? 0.45 : ok ? 1.35 : 1); it.tint[2] = k * (deny ? 0.45 : ok ? 0.8 : 1);
+      if (deny) it.emis[0] = 0.35; else if (ok) it.emis[1] = 0.25;
+    }
+    return true;
+  }
+};
+
+// the Surgeon and the Screen Wanderer: wheeze, thud-and-drag, the scalpel's shing, skittering; TV static
+Object.assign(SFX, {
+  surgeonWheeze(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.9);
+    // a ventilator: a filtered breath in, a click, a longer breath out
+    Audio.noise(t, 0.9, 0.12, 900, 'bandpass', out, 3);
+    Audio.noise(t + 0.95, 0.04, 0.1, 3000, 'bandpass', out, 8);
+    Audio.noise(t + 1.0, 1.3, 0.1, 600, 'bandpass', out, 2);
+    Audio.tone(t + 1.0, 'sawtooth', 70, 55, 1.2, 0.03, out, 0.3);
+  },
+  surgeonStep(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 1.1);
+    Audio.tone(t, 'sine', 70, 38, 0.25, 0.4, out); Audio.noise(t, 0.08, 0.18, 400, 'lowpass', out);
+    // the other foot drags behind
+    Audio.noise(t + 0.12, 0.45, 0.06, 1800, 'bandpass', out, 1.5);
+  },
+  surgeonShing(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.8);
+    Audio.ring(t, [Audio.vary(3800), Audio.vary(5600), Audio.vary(7900)], 0.7, 0.05, out);
+    Audio.noise(t, 0.18, 0.09, 6500, 'highpass', out);
+  },
+  surgeonSkitter(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.9);
+    for (let k = 0; k < 14; k++) Audio.noise(t + k * 0.055 + gameRng() * 0.02, 0.03, 0.16, 2500 + gameRng() * 2000, 'bandpass', out, 4);
+    Audio.tone(t, 'sawtooth', 220, 120, 0.4, 0.04, out);
+  },
+  wandererStatic(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 1);
+    Audio.noise(t, 0.6, 0.07, 4200, 'bandpass', out, 0.6);
+    Audio.tone(t, 'sine', 15700, 15700, 0.6, 0.006, out);
+    Audio.tone(t + 0.2, 'square', 60, 60, 0.2, 0.02, out);
+  },
+  // the NEGATION's pulse: a deep thump, a falling electric whine, every relay in the room clicking off
+  negationPulse(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 5, 0.5);
+    Audio.tone(t, 'sine', 120, 30, 0.8, 0.6, out);
+    Audio.tone(t, 'sawtooth', 2400, 60, 0.9, 0.08, out);
+    Audio.noise(t, 0.5, 0.25, 900, 'lowpass', out);
+    for (let k = 0; k < 6; k++) Audio.noise(t + 0.15 + k * 0.07, 0.02, 0.12, 3500, 'bandpass', out, 6);
+  },
+  wandererShuffle(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2.5, 1.2);
+    Audio.noise(t, 0.5, 0.06, 1200, 'bandpass', out, 1.2); Audio.noise(t + 0.55, 0.4, 0.05, 1000, 'bandpass', out, 1.2);
+  }
+});

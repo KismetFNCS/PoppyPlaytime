@@ -45,7 +45,7 @@ const Monster = {
   // the head tracks you in sudden, jerky snaps (and cocks sideways now and then)
   lookYaw: 0, lookPitch: 0, lookRoll: 0, snapTimer: 0,
   // the foundry reveal: frozen while watched, jerking closer in a new twisted pose whenever you look away
-  creeping: false, unseenT: 0, creepCool: 0, bellT: 0, trophyFrom: 0, trophyTo: 0, anchorT: 0, anchorCool: 0, anchorAt: V3.create(),
+  creeping: false, unseenT: 0, creepCool: 0, bellT: 0, trophyFrom: 0, trophyTo: 0, anchorT: 0, anchorCool: 0, anchorAt: V3.create(), negateCool: 0,
   catchCooldown: 0, sector: -1, sightRange: 26,
   tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), hipW: V3.create(), kneeW: V3.create(), m: M4.create(),
 
@@ -83,7 +83,7 @@ const Monster = {
     this.state = MSTATE.DORMANT; this.stateTime = 0; this.active = false; this.scripted = false; this.visible = false;
     this.inVent = true; this.pathLen = 0; this.pathIdx = 0; this.stunTimer = 0; this.lostTimer = 0; this.speed = 0;
     this.noiseTime = -99; this.lastSeenTime = -99; this.seesPlayer = false; this.catchCooldown = 0; this.flinchAmt = 0; this.sawHide = false;
-    this.creeping = false; this.unseenT = 0; this.creepCool = 0; this.bellT = 0; this.anchorT = 0; this.anchorCool = 0;
+    this.creeping = false; this.unseenT = 0; this.creepCool = 0; this.bellT = 0; this.anchorT = 0; this.anchorCool = 0; this.negateCool = 0;
     this.kill.on = false; this.kill.grab = 0; this.kill.join = 0; this.kill.stab = 0; this.kill.wind = 0;
     this.boss = false; this.bossHold = false; this.airborne = false; this.bossSpeed = 0; this.stunImmune = 0; this.retreatAfterStun = false; this.retreatTimer = 0;
     this.jaw = 0; this.armReach = 0; this.lean = 0; this.time = 0; this.btTimer = 0; this.ventProgress = 0; this.roarCooldown = 0;
@@ -317,6 +317,20 @@ const Monster = {
       GrabPack.showHint('SHOCKED! It is stunned - move! (you can only finish it in the Loom)');
       return 'shock';
     }
+    // NEGATION: an EMP through every wire in it - it locks up for 6 s (even through stun immunity), its purple
+    // light gone dead; the gauntlet then needs 14 s to build the next pulse
+    if (h.side === 1 && HAND_TYPES[Gear.cur].id === 'NEGATION') {
+      if (this.negateCool > 0) { GrabPack.showHint('NEGATION: still building the pulse - ' + Math.ceil(this.negateCool) + ' s'); }
+      else {
+        this.negateCool = 14; this.stunTimer = Math.max(this.stunTimer, 6); this.flinchAmt = 1; this.setState(MSTATE.STUNNED);
+        sfx('negationPulse', this.hitPoint); sfx('monsterHurt', this.pos); Player.addTrauma(0.45);
+        Particles.burst(this.hitPoint, 40, 'spark');
+        Lights.pulse(this.hitPoint, 0.7, 0.3, 1.0, 9, 5, 0.7);
+        const P = Renderer.post; P.flash = 0.35; P.flashTint[0] = 0.65; P.flashTint[1] = 0.3; P.flashTint[2] = 1.0;
+        GrabPack.showHint('NEGATED! Every wire in it is dead for 6 s');
+        return 'negate';
+      }
+    }
     // ANCHOR: a harpoon spike through it, chained to the floor - it cannot move for 4.5 s (even through stun immunity)
     if (h.side === 1 && HAND_TYPES[Gear.cur].id === 'ANCHOR' && this.anchorCool <= 0) {
       this.anchorT = 4.5; this.anchorCool = 9; this.stunTimer = Math.max(this.stunTimer, 4.5); this.flinchAmt = 1;
@@ -374,7 +388,7 @@ const Monster = {
     this.catchCooldown = Math.max(0, this.catchCooldown - dt);
     this.roarCooldown = Math.max(0, this.roarCooldown - dt);
     this.stunTimer = Math.max(0, this.stunTimer - dt);
-    this.anchorCool = Math.max(0, this.anchorCool - dt);
+    this.anchorCool = Math.max(0, this.anchorCool - dt); this.negateCool = Math.max(0, this.negateCool - dt);
     if (this.anchorT > 0) { this.anchorT -= dt; this.pos[0] = this.anchorAt[0]; this.pos[2] = this.anchorAt[2]; this.stunTimer = Math.max(this.stunTimer, 0.1); }
     this.stunImmune = Math.max(0, this.stunImmune - dt);
     this.retreatTimer = Math.max(0, this.retreatTimer - dt);

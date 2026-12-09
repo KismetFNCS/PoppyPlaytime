@@ -415,6 +415,13 @@ const Cast = {
     const R = RenderQueue, MO = this.monitor;
     const x = MO.x, y = MO.y, z = MO.z, s = MO.sc;
     if (MO.computer) {
+      // your Gaze model when it has loaded: Harlan's face on its glass
+      const g = typeof Models !== 'undefined' ? Models.computer(x, z + 0.07) : null;
+      if (g) {
+        M4.compose(this.monM, g[0], g[1], g[2], Math.PI, 0, 0, g[3], g[4], 1);
+        AssetQueue.push(this.screen, this.monM, false);
+        return;
+      }
       // a chunky old office computer: deep CRT in a lavender-grey shell, a desktop case under it, keyboard
       // and mouse - the Usher lives in the screen
       const shell = (mesh, px, py, pz, sx, sy, sz, k) => { const it = R.trs(mesh, MAT.paint, px, py, pz, 0, 0, 0, sx, sy, sz); if (it) { it.tint[0] = 0.62 * k; it.tint[1] = 0.6 * k; it.tint[2] = 0.86 * k; } return it; };
@@ -888,7 +895,9 @@ const SPEAKERS = {
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
   // Scythe-Hound Samuel (experiment 1104): the tan spider-hound in the dog mask, deep and raspy
-  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
+  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
+  // Glimmer, the little star toy hiding round the station yard
+  GLIMMER: { name: 'GLIMMER', color: '#e8c35a', pitch: 700, wobble: 0.2 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
 // Spoken voices (the browser's speech synthesis), shaped per character. Stage directions in brackets are
@@ -908,7 +917,8 @@ const VOICE_PROFILES = {
   STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
   CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
   // Samuel: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
-  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' }
+  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
+  GLIMMER: { pitch: 1.7, rate: 1.1, volume: 0.75, want: 'f', age: 'young' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
