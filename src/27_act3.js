@@ -105,7 +105,7 @@ const Act3 = {
     sfx('tapeGlitch'); sfx('usherGlitch');
     Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
     Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it.');
-    Dialogue.say('USHER', '(he reaches for something just off the screen) Release.');
+    Dialogue.say('USHER', HarlanBody.ready() ? '(and down by the cradle, his own body takes hold of the release lever) Release.' : '(he reaches for something just off the screen) Release.');
   },
   // the vault screen nearest you, and where the camera sits to look Harlan in the eye
   vaultScreen() {
@@ -160,7 +160,9 @@ const Act3 = {
   updateBetrayal(dt) {
     const b0 = this.betrayal; this.betrayal += dt;
     const M = Monster, b = this.betrayal, at = t => b0 < t && b >= t;
-    // 0 - 6.2: on Harlan's face; at 5.0 the switch thunks and the cradle starts to crack
+    // 0 - 6.2: on Harlan's face; at 3.4 CUT to his body at the cradle's release lever (he pulls it himself);
+    // at 5.0 the switch thunks and the cradle starts to crack
+    if (at(3.4)) HarlanBody.leverShot();
     if (at(5.0)) { sfx('lever', Player.body.pos); sfx('power', Player.body.pos); Audio.boom(); Player.addTrauma(0.3); Cine.shake = 0.6; }
     if (b < 7.4) {
       // the cradle cracks open: sparks, shaking, the creature twitching free

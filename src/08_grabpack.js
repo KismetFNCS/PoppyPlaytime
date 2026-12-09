@@ -171,6 +171,7 @@ const GrabPack = {
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); if (!h.hold) h.state = HAND.RETRACTING; return; }
+      if (HarlanBody.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {
         V3.copy(h.pos, this.hit.point);

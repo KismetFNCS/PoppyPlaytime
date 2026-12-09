@@ -895,9 +895,7 @@ const SPEAKERS = {
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
   // Scythe-Hound Samuel (experiment 1104): the tan spider-hound in the dog mask, deep and raspy
-  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
-  // Glimmer, the little star toy hiding round the station yard
-  GLIMMER: { name: 'GLIMMER', color: '#e8c35a', pitch: 700, wobble: 0.2 }
+  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
 // Spoken voices (the browser's speech synthesis), shaped per character. Stage directions in brackets are
@@ -917,8 +915,7 @@ const VOICE_PROFILES = {
   STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
   CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
   // Samuel: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
-  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
-  GLIMMER: { pitch: 1.7, rate: 1.1, volume: 0.75, want: 'f', age: 'young' }
+  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;

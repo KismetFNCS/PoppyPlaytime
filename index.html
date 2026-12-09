@@ -4472,6 +4472,7 @@ const GrabPack = {
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); if (!h.hold) h.state = HAND.RETRACTING; return; }
+      if (HarlanBody.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {
         V3.copy(h.pos, this.hit.point);
@@ -9996,7 +9997,7 @@ const Game = {
     this.hidTip = false;
     Steam.setAll(true);
     Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
-    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset();
+    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
     for (const L of Level.lightEntities) { L.pulse = 0; L.enabled = true; }
@@ -10095,7 +10096,7 @@ const Game = {
     for (const L of Level.lightEntities) L.pulse = 0;
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
-    Boss.reset(); ProtoSounds.reset(); Models.reset();
+    Boss.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset();
     if (cp.monsterMode === 1) Monster.activateStalker(2);
     if (cp.monsterMode === 2) Boss.arm(1.6);
     UI.setObjective(OBJECTIVES[Math.min(cp.stage, OBJECTIVES.length - 1)]);
@@ -10311,7 +10312,7 @@ const Game = {
     DeepWorks.update(dt);
     Act3.update(dt);
     ProtoSounds.update(dt);
-    Models.update(dt);
+    Models.update(dt); HarlanBody.update(dt);
     if (!this.isGameplay()) return;   // the monster or a hazard handed control to an override state
     Streaming.update(Player.body.pos);
     Lights.update(dt, this.time, Streaming.visible);
@@ -10653,7 +10654,7 @@ const Game = {
     const vis = Streaming.visible;
     Doors.submit(vis);
     Assets.submitProps(vis);
-    Models.submit(vis);
+    Models.submit(vis); HarlanBody.submit(vis);
     this.submitLockers(vis);
     Lights.submitFixtures(vis);
     this.submitPuzzles(vis);
@@ -10917,11 +10918,15 @@ const Game = {
       if (r.needKey) {
         // the fuse box beside it: a grey steel box with a glass window; the fuse shows (glowing) once fitted
         const fr = frame(n), has = Gear.hasKey(r.needKey);
+        // (your dial panel when it has loaded)
+        V3.set(_g.p1, p[0] + fr[0] * 0.78, p[1] + 0.32, p[2] + fr[2] * 0.78);
+        if (!Models.fuseBox(_g.p1, n, has, t)) {
         V3.set(_g.p1, p[0] + fr[0] * 0.75 + n[0] * 0.07, p[1] - 0.05, p[2] + fr[2] * 0.75 + n[2] * 0.07);
         const bx = R.push('box', MAT.steel); if (bx) { basisMatrix(bx.model, _g.p1, fr, _g.u, n, 0.34, 0.5, 0.14); bx.tint[0] = bx.tint[1] = bx.tint[2] = 0.7; }
         V3.set(_g.p2, _g.p1[0] + n[0] * 0.075, _g.p1[1], _g.p1[2] + n[2] * 0.075);
         const gl = R.push('box', MAT.screen, false); if (gl) { basisMatrix(gl.model, _g.p2, fr, _g.u, n, 0.24, 0.36, 0.01); const k = has ? 0.6 + 0.3 * Math.sin(t * 4) : 0.05; gl.emis[0] = (has ? 0.3 : 0.8) * k; gl.emis[1] = (has ? 0.9 : 0.1) * k; gl.emis[2] = 0.1 * k; }
         if (has) { V3.set(_g.p2, _g.p1[0] + n[0] * 0.05, _g.p1[1], _g.p1[2] + n[2] * 0.05); const fz = R.push('cyl', MAT.porcelain, false); if (fz) basisMatrix(fz.model, _g.p2, fr, _g.u, n, 0.035, 0.24, 0.035); }
+        }
       }
       // the backing: the player's blue power socket, or the green CONDUIT charge socket, when they have loaded
       // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)
@@ -14607,9 +14612,7 @@ const SPEAKERS = {
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
   // Scythe-Hound Samuel (experiment 1104): the tan spider-hound in the dog mask, deep and raspy
-  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
-  // Glimmer, the little star toy hiding round the station yard
-  GLIMMER: { name: 'GLIMMER', color: '#e8c35a', pitch: 700, wobble: 0.2 }
+  SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 }
 };
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
 // Spoken voices (the browser's speech synthesis), shaped per character. Stage directions in brackets are
@@ -14629,8 +14632,7 @@ const VOICE_PROFILES = {
   STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
   CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
   // Samuel: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
-  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
-  GLIMMER: { pitch: 1.7, rate: 1.1, volume: 0.75, want: 'f', age: 'young' }
+  SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
@@ -19594,6 +19596,26 @@ const Gear = {
     const up = V3.cross(_gear.u, toCam, right);
     const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; } return it; };
     const at = (x, y, z, o) => { V3.copy(o, pos); V3.addScaled(o, o, right, x * S); V3.addScaled(o, o, up, y * S); V3.addScaled(o, o, toCam, z * S); return o; };
+    // STARBY in your own star model, once it has loaded: his sculpted face shows while he is content, and his
+    // round screen lights up over it whenever he has something to show you (a reaction, the radar, a warning)
+    const SB = typeof Models !== 'undefined' ? Models.get('hand_blue') : null;
+    if (SB) {
+      const k = 0.22 * S / SB.def.h;
+      V3.scale(_gear.d, right, -1); V3.scale(_gear.b, toCam, -1);   // the model faces -z: its -z onto you
+      basisMatrix(this.m, pos, _gear.d, up, _gear.b, k, k, k);
+      AssetQueue.push(SB, this.m, false);
+      if (this.pipAsset && Pip.mood !== 'smile') {
+        const SR = 0.042, front = SB.size[2] * 0.5 * k + 0.002;
+        V3.addScaled(_gear.c, pos, toCam, front); V3.addScaled(_gear.c, _gear.c, up, -0.004 * S);
+        const bk = R.push('cyl', MAT.rubber, false);
+        if (bk) { V3.addScaled(this.tmp, _gear.c, toCam, -0.003); basisMatrix(bk.model, this.tmp, up, toCam, right, SR * S, 0.003, SR * S); bk.tint[0] = bk.tint[1] = bk.tint[2] = 0.25; }
+        V3.scale(this.tmp, toCam, -1);
+        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, SR * 2 * S, SR * 2 * S, 1);
+        const q = AssetQueue.push(this.pipAsset, this.m, false);
+        if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
+      }
+      return;
+    }
     // STARBY's casing: a thick, soft five-pointed star turned "sideways" - one point straight down and two up
     // (his face stays level). It is built in two layers: a cream-white back shell a little bigger and set lower,
     // so its rounded side shows as a pale 3D band along his bottom edges, and the yellow front over it. Each
@@ -21763,7 +21785,7 @@ const Act3 = {
     sfx('tapeGlitch'); sfx('usherGlitch');
     Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
     Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it.');
-    Dialogue.say('USHER', '(he reaches for something just off the screen) Release.');
+    Dialogue.say('USHER', HarlanBody.ready() ? '(and down by the cradle, his own body takes hold of the release lever) Release.' : '(he reaches for something just off the screen) Release.');
   },
   // the vault screen nearest you, and where the camera sits to look Harlan in the eye
   vaultScreen() {
@@ -21818,7 +21840,9 @@ const Act3 = {
   updateBetrayal(dt) {
     const b0 = this.betrayal; this.betrayal += dt;
     const M = Monster, b = this.betrayal, at = t => b0 < t && b >= t;
-    // 0 - 6.2: on Harlan's face; at 5.0 the switch thunks and the cradle starts to crack
+    // 0 - 6.2: on Harlan's face; at 3.4 CUT to his body at the cradle's release lever (he pulls it himself);
+    // at 5.0 the switch thunks and the cradle starts to crack
+    if (at(3.4)) HarlanBody.leverShot();
     if (at(5.0)) { sfx('lever', Player.body.pos); sfx('power', Player.body.pos); Audio.boom(); Player.addTrauma(0.3); Cine.shake = 0.6; }
     if (b < 7.4) {
       // the cradle cracks open: sparks, shaking, the creature twitching free
@@ -28421,14 +28445,15 @@ Object.assign(SFX_MIN_INTERVAL, { protoKlaxon: 1.2, protoChime: 1.5, protoStartu
 //            (the plain blue left hand, the red ROSE, the FLARE gun, STITCHER, MAGNET, ANCHOR and an uncharged
 //            or ELECTRIC CONDUIT keep their sculpted models)
 //   BIPEDS   the Surgeon (the drainage catacombs) and Harlan Smithers in the flesh - a coat on a steel frame
-//            with his television for a head, his face on the screen (the sorting hub): an auto-rig read off each
+//            with his television for a head, his face on the screen (HarlanBody): an auto-rig read off each
 //            body's own proportions (pelvis, chest, head, thighs, shins, upper arms, forearms), skinned on the
 //            CPU and animated procedurally.
-//   GLIMMER  the little star toy that hides round the station yard, glowing; get close and it zips off.
+//   STARBY   the star on your left wrist (Gear.submitPip draws hand_blue as his body).
 //   PUZZLES  the hand scanners (blue / red), the power sockets (blue), the CONDUIT charge sockets (green),
 //            the power nodes (the arc boxes), the photo-eyes (the triangle beacons), the smoke shut-off
-//            buttons and the fuses (the power cells) - each in place of the old blocky version.
-//   PROPS    the yard lamps, crates and camera cart and Harlan's computer. The PACK 4.0 (the pack you find in
+//            buttons, the fuses (the power cells) and the fuse boxes (the dial panel, camera_cart) - each in
+//            place of the old blocky version.
+//   PROPS    the yard lamps and power canisters, and Harlan's computer. The PACK 4.0 (the pack you find in
 //            the hospital ward after you lose your hands) is loaded and waits for that level.
 // Every model is optional: until it has loaded (or if it fails) the game draws what it always drew.
 // =====================================================================================
@@ -28481,22 +28506,8 @@ const MODEL_PLACES = [
   // waits, loaded, for the ward level in docs/PLAN.md)
 ];
 
-// the Surgeon's rounds in the catacombs, Harlan's in the sorting hub, and Glimmer's perches in the yard
+// the Surgeon's rounds in the catacombs (Harlan's body has its own module: HarlanBody)
 const SURGEON_ROUTE = [[-9, -222], [9, -224], [10, -240], [-2, -246], [-10, -252], [-9, -236]];
-const WANDERER_ROUTE = [[-10, -262], [10, -264], [11, -286], [-6, -288], [-11, -276]];
-const GLIMMER_PERCHES = [[0, 1.9, -160], [-3, 2.0, -154], [4, 2.2, -163], [-4, 2.0, -168]];
-// Harlan, when you catch his body looking at you (USHER: his own voice, out of the screen on its shoulders)
-const HARLAN_BODY_LINES = [
-  '(out of the screen on its shoulders, the picture rolling) Don\'t stare, Rich. It\'s rude. They took the rest of me for parts.',
-  '(the speaker crackling) You keep looking at me like I\'m the monster down here.',
-  '(a dry laugh through the static) Head of Security, they called me. Now look. Just a screen on a coat hanger.',
-  '(whispering, the picture tearing) Every time you blink, I get a little closer. Keep your eyes open, Rich.'
-];
-const GLIMMER_LINES = [
-  '(a tinkling giggle) Hee! You found me!',
-  '(a sing-song chime) Can\'t catch a star!',
-  '(a bright little voice) Shine, shine, shine!'
-];
 
 const Models = {
   ready: Object.create(null), loading: false, booted: false, errors: [],
@@ -28508,7 +28519,10 @@ const Models = {
   async boot() {
     if (this.loading || this.booted || typeof document === 'undefined') return;
     this.loading = true;
-    const els = Array.from(document.querySelectorAll('script.glb-model'));
+    // Starby, your gloves and the puzzle parts first (you see them straight away), the big bodies and the
+    // ward's PACK 4.0 last
+    const LAST = { surgeon: 1, wanderer: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
+    const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];
       if (!def) continue;
@@ -28721,12 +28735,7 @@ const Models = {
       if (box) Physics.addBox(x - box[0], y, z - box[2], x + box[0], y + box[1], z + box[2], LAYER.WORLD_STATIC, SURFACE.METAL, -1, false, sector);
       this.places.push(P);
     }
-    this.creatures = [
-      this.makeCreature('surgeon', 8, SURGEON_ROUTE),
-      this.makeCreature('wanderer', 9, WANDERER_ROUTE),
-      this.makeCreature('hand_blue', 6, GLIMMER_PERCHES.map(q => [q[0], q[2]]))
-    ];
-    this.harlanSaid = 0; this.glimmerSaid = 0;
+    this.creatures = [this.makeCreature('surgeon', 8, SURGEON_ROUTE)];
   },
   makeCreature(name, sector, route) {
     const [x, z] = route[0];
@@ -28736,7 +28745,7 @@ const Models = {
   reset() {
     for (const C of this.creatures) {
       const [x, z] = C.route[0];
-      V3.set(C.pos, x, C.name === 'hand_blue' ? GLIMMER_PERCHES[0][1] : 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = 0; C.watched = 0; C.lunge = 0; C.pathLen = 0;
+      V3.set(C.pos, x, 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = 0; C.watched = 0; C.lunge = 0; C.pathLen = 0;
     }
   },
 
@@ -28772,21 +28781,6 @@ const Models = {
   },
   updateCreature(C, dt) {
     const b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
-    if (C.name === 'hand_blue') {
-      // GLIMMER: bobs on its perch, turned to you, glowing; come within three metres and it giggles and zips
-      // off to another perch in a trail of sparkles
-      const toYaw = Math.atan2(-(b[0] - C.pos[0]), -(b[2] - C.pos[2]));
-      C.yaw += wrapAngle(toYaw - C.yaw) * Math.min(1, dt * 3);
-      const q = GLIMMER_PERCHES[C.wp % GLIMMER_PERCHES.length];
-      const dx = q[0] - C.pos[0], dy = q[1] - C.pos[1], dz = q[2] - C.pos[2], d = Math.hypot(dx, dy, dz);
-      if (d > 0.05) { const st = Math.min(d, (C.mode === 'ZIP' ? 7 : 1) * dt); C.pos[0] += dx / d * st; C.pos[1] += dy / d * st; C.pos[2] += dz / d * st; if (C.mode === 'ZIP' && gameRng() < dt * 30) Particles.burst(C.pos, 2, 'spark'); }
-      else C.mode = 'PERCH';
-      if (C.mode !== 'ZIP' && dP < 3 && Math.abs(b[1] + 1.6 - C.pos[1]) < 3) {
-        C.mode = 'ZIP'; C.wp = (C.wp + 1 + Math.floor(gameRng() * 2)) % GLIMMER_PERCHES.length; sfx('cherubGiggle', C.pos);
-        if (Game.time - this.glimmerSaid > 40) { this.glimmerSaid = Game.time; Dialogue.say('GLIMMER', GLIMMER_LINES[Math.floor(gameRng() * GLIMMER_LINES.length) % GLIMMER_LINES.length]); }
-      }
-      return;
-    }
     C.t += dt; C.sndT -= dt; C.twitch = Math.max(0, C.twitch - dt);
     if (C.gone > 0) { C.gone -= dt; if (C.gone <= 0) { const [x, z] = C.route[(C.wp + 2) % C.route.length]; V3.set(C.pos, x, 0, z); C.mode = 'PATROL'; } return; }
     const seen = this.seen(C);
@@ -28830,28 +28824,6 @@ const Models = {
           if (this.walk(C, tx, tz, 6.5, dt) < 1 || C.t > 5) { C.gone = 18 + gameRng() * 10; }
           break;
         }
-      }
-    } else {
-      // THE SCREEN WANDERER: a rag of a coat on a frame of steel, a dead television for a head. It only moves
-      // while you are not looking - and it always ends up a little nearer. Look at it and it stops, its screen
-      // fizzing; stare long enough and it backs away into the aisles
-      if (seen) {
-        C.speed = damp(C.speed, 0, 12, dt); headTo(2);
-        if (C.watched > 1.2 && dP < 16 && Game.time - this.harlanSaid > 35) { this.harlanSaid = Game.time; Dialogue.say('USHER', HARLAN_BODY_LINES[Math.floor(gameRng() * HARLAN_BODY_LINES.length) % HARLAN_BODY_LINES.length]); }
-        if (C.sndT <= 0) { C.sndT = 1.6 + gameRng(); sfx('wandererStatic', V3.set(this.tmp, C.pos[0], 1.9, C.pos[2])); }
-        if (C.watched > 4) { C.mode = 'BACK'; C.t = 0; C.wp = (C.wp + 2) % C.route.length; C.watched = 0; }
-      } else if (C.mode === 'BACK') {
-        const [tx, tz] = C.route[C.wp];
-        C.ph += dt * C.speed * 2.2;
-        if (this.walk(C, tx, tz, 2.2, dt) < 1 || C.t > 6) { C.mode = 'PATROL'; C.t = 0; }
-      } else {
-        // creep: toward a spot a few metres short of you while you are near, else along its round
-        if (dP < 20) {
-          const k = Math.max(0, dP - 5) / (dP || 1);
-          this.walk(C, C.pos[0] + (b[0] - C.pos[0]) * k, C.pos[2] + (b[2] - C.pos[2]) * k, dP > 7 ? 2.4 : 0, dt);
-        } else { const [tx, tz] = C.route[C.wp]; if (this.walk(C, tx, tz, 0.9, dt) < 0.8) C.wp = (C.wp + 1) % C.route.length; }
-        C.ph += dt * C.speed * 2.2; headTo(1);
-        if (C.sndT <= 0 && C.speed > 0.3) { C.sndT = 2.5 + gameRng() * 2; sfx('wandererShuffle', C.pos); }
       }
     }
   },
@@ -28898,23 +28870,11 @@ const Models = {
       if (C.gone > 0 || !vis[C.sector]) continue;
       const A = this.get(C.name);
       if (!A || V3.dist(C.pos, Player.body.pos) > 45) continue;
-      if (!A.rig) {
-        // Glimmer: bobbing and rocking, and glowing (its own little light)
-        const t = Game.time, m = this.m, bob = Math.sin(t * 2.3) * 0.06, rock = Math.sin(t * 1.7) * 0.15;
-        const c = Math.cos(C.yaw), s = Math.sin(C.yaw), cr = Math.cos(rock), sr = Math.sin(rock);
-        m[0] = c * cr; m[1] = sr; m[2] = -s * cr; m[3] = 0; m[4] = -c * sr; m[5] = cr; m[6] = s * sr; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0;
-        m[12] = C.pos[0]; m[13] = C.pos[1] + bob; m[14] = C.pos[2]; m[15] = 1;
-        const it = AssetQueue.push(A, m, false);
-        if (it) { const g = 0.35 + 0.15 * Math.sin(t * 4); it.emis[0] = g; it.emis[1] = g * 0.8; it.emis[2] = g * 0.2; }
-        if (gameRng() < 0.05) Lights.pulse(C.pos, 1.0, 0.85, 0.3, 3.5, 1.2, 0.3, 0);
-        continue;
-      }
       this.pose(C, A);
       const m = this.m, c = Math.cos(C.yaw), s = Math.sin(C.yaw);
       // Ry(yaw); the model already faces -z, so its forward is (-sin yaw, 0, -cos yaw) like the rest of the cast
       m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = C.pos[0]; m[13] = C.pos[1]; m[14] = C.pos[2]; m[15] = 1;
       const it = AssetQueue.push(A, m, true);
-      if (it && C.name === 'wanderer') this.harlanFace(C, A.rig, m);
       if (it && C.name === 'surgeon' && C.mode !== 'PATROL') { it.emis[0] = 0.08; }
     }
   },
@@ -28922,7 +28882,7 @@ const Models = {
   // out; the picture is the same one his hanging screens show (Cast.screen)
   harlanFace(C, rig, world) {
     const S = typeof Cast !== 'undefined' ? Cast.screen : null;
-    if (!S || !S.ready || !rig.face) return;
+    if (!S || !S.ready || !rig.face) return null;
     const M = rig.mats, o = 2 * 12, f = rig.face, w = this.fw || (this.fw = { p: V3.create(), r: V3.create(), u: V3.create(), n: V3.create(), q: V3.create(), m: M4.create() });
     const mp = (out, x, y, z, pt) => {
       // through the head bone (pt: a point, else a direction), then the body's placement
@@ -28940,6 +28900,7 @@ const Models = {
     const it = AssetQueue.push(S, w.m, false);
     // the picture rolls and fizzes harder while you are looking at him
     if (it) { const k = 0.85 + Math.abs(Math.sin(Game.time * 23)) * (C.watched > 0 ? 0.35 : 0.1); it.tint[0] = it.tint[1] = it.tint[2] = k; }
+    return it;
   },
   // a wall-mounted puzzle piece: model `name` with its back on the wall at p (facing n), lifted dy, its depth
   // squashed to `flat` so it never stands proud of what the hand latches onto; k its brightness
@@ -28952,6 +28913,26 @@ const Models = {
     const it = AssetQueue.push(A, m, true);
     if (it) { it.tint[0] = it.tint[1] = it.tint[2] = k === undefined ? 1 : k; it.emis[0] = er || 0; it.emis[1] = eg || 0; it.emis[2] = eb || 0; }
     return it;
+  },
+  // the fuse box beside a fuse-locked socket: your dial panel (camera_cart) on the wall at p facing n, its
+  // back flat to the wall, 0.75 m tall; its dial lights amber once the fuse is in (has)
+  fuseBox(p, n, has, t) {
+    const A = this.get('camera_cart');
+    if (!A) return false;
+    const sc = 0.75 / A.size[1], dep = 0.35, m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
+    V3.set(this.tmp, p[0] + n[0] * A.size[2] * 0.5 * sc * dep, p[1] - 0.42, p[2] + n[2] * A.size[2] * 0.5 * sc * dep);
+    basisMatrix(m, this.tmp, X, Y, n, sc, sc, sc * dep);
+    const it = AssetQueue.push(A, m, true);
+    if (it) it.tint[0] = it.tint[1] = it.tint[2] = has ? 1.05 : 0.85;
+    // the dial's lamp
+    V3.set(this.tmp, p[0] + n[0] * (A.size[2] * sc * dep + 0.012), p[1] - 0.42 + 0.3, p[2] + n[2] * (A.size[2] * sc * dep + 0.012));
+    const d = RenderQueue.push('sphereLow', MAT.screen, false);
+    if (d) {
+      basisMatrix(d.model, this.tmp, X, Y, n, 0.045, 0.045, 0.012);
+      const k = has ? 0.8 + 0.25 * Math.sin(t * 4) : 0.04;
+      d.emis[0] = 1.6 * k; d.emis[1] = 0.7 * k; d.emis[2] = 0.12 * k;
+    }
+    return true;
   },
   // a fuse lying loose: the power cell, turning slowly, its window glowing
   // Harlan's computer: your Gaze model on the main-office desk (top at y 0.86), facing you. x, z is where his
@@ -29035,6 +29016,466 @@ Object.assign(SFX, {
   wandererShuffle(t, pos) {
     const out = Audio.dest(pos, 'sfx', 2.5, 1.2);
     Audio.noise(t, 0.5, 0.06, 1200, 'bandpass', out, 1.2); Audio.noise(t + 0.55, 0.4, 0.05, 1000, 'bandpass', out, 1.2);
+  }
+});
+
+// ===== module: 51_harlan_body.js =====
+// =====================================================================================
+// HARLAN SMITHERS, IN THE FLESH (your wanderer model: a long coat on a frame of steel, a television for a
+// head, his face on the glass). He is with you for the whole of Act II - and then he is not.
+//   ALLY     (Fabrication Line, Drainage Catacombs, Sorting Hub, Core Vault) he steps out of the dark and
+//            walks with you: he leads you to whatever you need next and points at it, waits when you fall
+//            behind, holds his glowing screen up in the dark like a lamp, chases the Surgeon back into his
+//            hole, and talks - helpful, a little too helpful.
+//   BETRAY   (the end of the Core Vault) the camera cuts from his face on the vault screens to his body at the
+//            cradle's release lever: he pulls it himself.
+//   WATCH    (the Heart) far off in the dark, his screen glowing, watching you work. Look too long, or walk
+//            at him, and he is gone in a burst of static.
+//   HUNT     (the escape) the boss of the run out. He only creeps while you are not looking at him (look and
+//            he freezes, fizzing) - but get within sight of him up close and his screen floods red and he
+//            RUNS. He hears you sprinting, firing your hands, knocking things over. Caught = dead.
+//            Fight back: the NEGATION drops him for 6 s and splits his screen; a FLARE stuns him; any hand
+//            into his screen while he is stunned splits it too; the PRESSURE hand shoves him back. Three
+//            cracks and his screen caves in for good.
+// =====================================================================================
+const HB_LEVER = [-3.4, 0, -309.4];        // where he stands at the cradle's release lever (Core Vault)
+const HB_LINES = {
+  intro: [
+    '(a figure steps out of the dark - a long coat on a frame of steel, and on its shoulders a television, his face on the glass) Surprised, Rich? They took the rest of me for parts. This is what was left over.',
+    'I cannot open these doors any more than you can. But I know where everything is down here. Walk with me.'
+  ],
+  lead: [
+    'This way. That panel has been dead since the night it all went wrong.',
+    '(his arm creaks up, pointing) There. Get that running and the floor opens up.',
+    'Fuses go missing down here. People do too. Look - over there.'
+  ],
+  chat: [
+    'I ran security on this whole floor. Every camera. Every door. Every child on every list.',
+    '(the picture rolls) Don\'t mind the static. My face slips when I think too hard.',
+    'When this is over, I am going to need a few things from the Core Vault. Nothing important.',
+    'Trust is a lovely word, Rich. So is containment.',
+    'Keep that star of yours charged. I would hate to lose sight of you.',
+    'The big one hates fire, you know. Most of the things down here do.',
+    '(a dry, crackling laugh) Look at us. A man with a pack full of hands, and a television in a coat. What a team.',
+    'You walk like a man who has been down here before. Careful. Always looking at the exits.'
+  ],
+  surgeon: ['(his screen flares white; the thing in the dark flinches back) Back in your hole, Doctor. This one is mine.'],
+  poked: ['Careful where you point that thing, Rich.', '(the picture jumps) Was that meant for me?'],
+  watch: ['(far off in the dark, a screen glows) Still running, Rich?', '(static) I can see you. I can always see you.', 'Go on. Kill it for me. You are so good at doing what you are told.'],
+  hunt: ['(every screen in the Heart flares at once - then the one on his shoulders) You are not leaving, Rich. Nobody leaves. I made sure of that a long time ago.'],
+  chase: ['(the screen floods red) THERE you are.', 'Don\'t run. It only makes it worse.', 'I held every door for you, Rich. Every single one.'],
+  crack: ['(the glass splits) You... you broke my face.', '(the picture tearing in two) Stop - STOP - I can still see you-'],
+  down: ['(the screen caves in; the coat folds at the knees) A... better... place...']
+};
+const HarlanBody = {
+  C: null, grace: 0, phase: 'NONE', met: false, betrayed: false, defeated: false, chatT: 30, sayT: 0, pokeT: 0, scareT: 0, lampT: 0,
+  leadKey: '', watchT: 20, watchOn: false, sub: 'STALK', stun: 0, cracks: 0, lostT: 0, heard: null, heardT: 99, grabT: 0,
+  chaseSaid: 0, crackFx: 0, listening: false, head: V3.create(), tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), m: M4.create(),
+  path: new Float32Array(400),
+
+  ready() { return typeof Models !== 'undefined' && Models.booted && !!Models.get('wanderer'); },
+  say(key, i) {
+    const L = HB_LINES[key];
+    if (!L || !L.length) return;
+    Dialogue.say('USHER', L[i === undefined ? Math.floor(gameRng() * L.length) % L.length : Math.min(i, L.length - 1)], key === 'intro' || key === 'hunt' || key === 'down' ? undefined : DLG_BARK);
+  },
+  reset() {
+    if (!this.listening && typeof EventBus !== 'undefined') {
+      this.listening = true;
+      EventBus.on(EV.NOISE, (x, y, z, r) => {
+        const C = this.C;
+        if (!C || this.phase !== 'HUNT') return;
+        if (Math.hypot(x - C.pos[0], z - C.pos[2]) < (r || 8) * 1.8) { this.heard = this.heard || V3.create(); V3.set(this.heard, x, 0, z); this.heardT = 0; }
+      });
+    }
+    this.C = Models.makeCreature('wanderer', 7, [[0, 0]]);
+    Object.assign(this.C, { point: 0, leverArm: 0, run: 0, down: 0 });
+    this.phase = 'NONE'; this.sub = 'STALK'; this.stun = 0; this.grabT = 0; this.watchOn = false; this.watchT = 18;
+    this.chatT = 40; this.leadKey = ''; this.heard = null; this.heardT = 99; this.lostT = 0; this.crackFx = 0;
+    if (Game.stage < 6) { this.met = false; this.betrayed = false; }
+    if (Game.stage < 11) this.defeated = false;
+    this.cracks = 0;
+  },
+  // which part of the story are we in?
+  phaseNow() {
+    if (Act3.betrayal >= 0) return 'BETRAY';
+    const st = Game.stage;
+    if (st >= 6 && st <= 9) return this.betrayed ? 'NONE' : 'ALLY';
+    if (st === 10) return 'WATCH';
+    if (st === 11 && Act3.escape) return this.defeated ? 'DOWN' : 'HUNT';
+    return 'NONE';
+  },
+  // a reachable spot about `dist` metres from the player, toward (dx, dz) if it can: the far end of a nav path.
+  // A wall in that direction? it swings round, either side in turn, and keeps the farthest end it finds
+  spot(dx, dz, dist, out) {
+    const b = Player.body.pos, a0 = Math.atan2(dx, dz);
+    let best = -1;
+    for (let k = 0; k < 9; k++) {
+      const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.7;
+      const n = NavGrid.findPath(b[0], b[2], b[0] + Math.sin(a) * dist, b[2] + Math.cos(a) * dist, this.path, 200);
+      if (n < 1) continue;
+      const ex = this.path[(n - 1) * 2], ez = this.path[(n - 1) * 2 + 1], d = Math.hypot(ex - b[0], ez - b[2]);
+      if (d > best) { best = d; V3.set(out, ex, 0, ez); }
+      if (d >= dist * 0.7) break;
+    }
+    if (best < 0) V3.set(out, b[0] + Math.sin(a0) * 3, 0, b[2] + Math.cos(a0) * 3);
+    return out;
+  },
+  place(p, sector) { const C = this.C; V3.copy(C.pos, p); C.pos[1] = 0; C.pathLen = 0; C.repath = 0; C.sector = sector; C.speed = 0; },
+  faceTo(dt, x, z, k) { const C = this.C; C.yaw += wrapAngle(Math.atan2(-(x - C.pos[0]), -(z - C.pos[2])) - C.yaw) * Math.min(1, dt * (k || 4)); },
+  headTo(dt, k) {
+    const C = this.C, b = Player.body.pos;
+    C.head = damp(C.head, clamp(wrapAngle(Math.atan2(-(b[0] - C.pos[0]), -(b[2] - C.pos[2])) - C.yaw), -1.1, 1.1), k || 3, dt);
+  },
+  // can he see you (for the hunt)? his screen's eye line, a wide cone, or right on top of you
+  seesYou() {
+    const C = this.C, e = Player.eyePos;
+    if (Player.hidden) return false;
+    const dx = e[0] - C.pos[0], dz = e[2] - C.pos[2], d = Math.hypot(dx, dz);
+    if (d > 26) return false;
+    const fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw);
+    if (d > 3.5 && (dx * fx + dz * fz) / (d || 1) < 0.25) return false;
+    V3.set(this.tmp, C.pos[0], 1.95, C.pos[2]);
+    return Enemies.clearLine(this.tmp, e);
+  },
+
+  // ---------------------------------------------------------------- update
+  update(dt) {
+    if (!this.C || !this.ready() || !Game.isGameplay()) return;
+    const ph = this.phaseNow();
+    if (ph !== this.phase) this.enter(ph);
+    const C = this.C;
+    C.t += dt; C.sndT -= dt; C.twitch = Math.max(0, C.twitch - dt); this.sayT -= dt; this.pokeT -= dt; this.scareT -= dt;
+    const seen = this.phase !== 'NONE' && Models.seen(C);
+    C.watched = seen ? C.watched + dt : Math.max(0, C.watched - dt * 0.5);
+    C.point = damp(C.point, 0, 3, dt); C.run = damp(C.run, 0, 3, dt);
+    V3.set(this.head, C.pos[0], 1.95 - C.down * 0.8, C.pos[2]);
+    switch (this.phase) {
+      case 'ALLY': this.updateAlly(dt); break;
+      case 'BETRAY': this.updateBetray(dt); break;
+      case 'WATCH': this.updateWatch(dt, seen); break;
+      case 'HUNT': this.updateHunt(dt, seen); break;
+      case 'DOWN': C.speed = 0; C.down = damp(C.down, 1, 3, dt); break;
+    }
+    // his steps: a dragging shuffle walking, a heavy clatter running
+    if (C.speed > 0.4) {
+      const k = C.speed > 3 ? 4.2 : 2.2; C.ph += dt * C.speed * k * 0.5;
+      if (C.sndT <= 0) { C.sndT = C.speed > 3 ? 0.32 : 0.9 + gameRng() * 0.6; sfx(C.speed > 3 ? 'harlanRun' : 'wandererShuffle', C.pos); }
+    }
+  },
+  enter(ph) {
+    const C = this.C, b = Player.body.pos, f0 = -Math.sin(Player.yaw), f1 = -Math.cos(Player.yaw);
+    if (this.phase === 'BETRAY' && ph !== 'BETRAY') this.betrayed = true;
+    if (this.phase === 'HUNT' && Game.chaseActive && ph !== 'HUNT') Game.chaseActive = false;
+    this.phase = ph; C.mode = ph; C.t = 0; C.down = 0; C.lunge = 0; this.stun = 0; this.grabT = 0;
+    if (ph === 'ALLY') {
+      // he steps out of the dark a few metres ahead of you
+      this.place(this.spot(f0, f1, 5, this.tmp), Streaming.current);
+      C.yaw = Math.atan2(-(b[0] - C.pos[0]), -(b[2] - C.pos[2]));
+      if (!this.met) { this.met = true; sfx('usherGlitch', C.pos); sfx('wandererStatic', C.pos); this.say('intro', 0); this.say('intro', 1); }
+    } else if (ph === 'BETRAY') {
+      V3.set(this.tmp, HB_LEVER[0], 0, HB_LEVER[2]); this.place(this.tmp, 10);
+      C.yaw = Math.atan2(-(0 - HB_LEVER[0]), -(-313 - HB_LEVER[2]));
+    } else if (ph === 'WATCH') { this.watchOn = false; this.watchT = 14 + gameRng() * 10; }
+    else if (ph === 'HUNT') this.startHunt();
+  },
+
+  // ---- ALLY: walking with you
+  updateAlly(dt) {
+    const C = this.C, b = Player.body.pos, sec = Streaming.current;
+    const calm = Buddy.calm(), dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
+    // left behind (a new floor, a lift, a long run)? he catches you up through a side door while calm
+    if (calm && (C.sector !== sec || dP > 24)) {
+      this.place(this.spot(Math.sin(Player.yaw), Math.cos(Player.yaw), 3.5, this.tmp), sec);
+      sfx('wandererStatic', C.pos);
+    }
+    // his screen is a lamp in the dark
+    this.lampT -= dt;
+    if (this.lampT <= 0) { this.lampT = 0.3; V3.set(this.tmp, C.pos[0], 2.05, C.pos[2]); Lights.pulse(this.tmp, 0.55, 0.8, 1.0, 6, 1.1, 0.42, 0); }
+    // the Surgeon: he sends him back into the dark
+    const S = Models.creatures[0];
+    if (S && this.scareT <= 0 && sec === 8 && S.gone <= 0 && (S.mode === 'PATROL' || S.mode === 'WATCH') &&
+      Math.hypot(S.pos[0] - b[0], S.pos[2] - b[2]) < 12 && Math.hypot(S.pos[0] - C.pos[0], S.pos[2] - C.pos[2]) < 16) {
+      this.scareT = 45; this.say('surgeon', 0); C.point = 1.4; C.twitch = 0.4;
+      S.mode = 'FLEE'; S.t = 0; S.wp = (S.wp + 3) % S.route.length; sfx('surgeonSkitter', S.pos);
+      V3.set(this.tmp, C.pos[0], 2.05, C.pos[2]); Lights.pulse(this.tmp, 1, 1, 1, 10, 4, 0.5, 0);
+    }
+    if (!calm) {
+      // trouble: he stays put and keeps his head down
+      C.speed = damp(C.speed, 0, 6, dt); this.headTo(dt, 2); return;
+    }
+    const goal = Buddy.goal();
+    const far = goal && Math.hypot(goal[0] - b[0], goal[2] - b[2]) > 4;
+    if (far) {
+      // LEAD: to just short of what you need, then point at it; he waits for you if you lag
+      const gx = goal[0], gz = goal[2], key = Math.round(gx) + ',' + Math.round(gz);
+      const dG = Math.hypot(gx - C.pos[0], gz - C.pos[2]);
+      if (dP > 10) { C.speed = damp(C.speed, 0, 6, dt); this.faceTo(dt, b[0], b[2], 3); C.point = Math.max(C.point, 0.8); }
+      else if (dG > 1.6) Models.walk(C, gx, gz, 1.8, dt);
+      else {
+        C.speed = damp(C.speed, 0, 6, dt); this.faceTo(dt, gx, gz, 3); C.point = 1.2;
+        if (this.leadKey !== key && this.sayT <= 0) { this.leadKey = key; this.sayT = 20; this.say('lead'); }
+      }
+    } else if (dP > 3.6) Models.walk(C, b[0], b[2], Math.min(3.6, 1 + dP * 0.35), dt);
+    else { C.speed = damp(C.speed, 0, 6, dt); this.faceTo(dt, b[0], b[2], 1.5); }
+    this.headTo(dt, 3);
+    this.chatT -= dt;
+    if (this.chatT <= 0 && this.sayT <= 0 && !Dialogue.busy()) { this.chatT = 50 + gameRng() * 35; this.sayT = 8; this.say('chat'); }
+  },
+
+  // ---- BETRAY: at the cradle's release lever
+  updateBetray(dt) {
+    const C = this.C, b = Act3.betrayal;
+    C.speed = 0; C.mode = 'BETRAY';
+    C.yaw = Math.atan2(-(0 - HB_LEVER[0]), -(-313 - HB_LEVER[2]));
+    // his arm up on the handle; at 5 s he hauls it down
+    C.leverArm = b < 5 ? Math.min(1.25, b * 0.6) : Math.max(0.35, 1.25 - (b - 5) * 6);
+    C.head = damp(C.head, b > 5.3 && b < 6.2 ? -0.7 : 0, 3, dt);
+    // his screen lights him up (and the lever) for the camera
+    this.lampT -= dt;
+    if (this.lampT <= 0) { this.lampT = 0.25; V3.set(this.tmp, C.pos[0] + 0.4, 2.2, C.pos[2] - 0.2); Lights.pulse(this.tmp, 0.65, 0.85, 1.0, 5, 2.2, 0.35, 0); }
+  },
+  // the cut to his body at the lever (Act3's betrayal calls this just before the switch thunks)
+  leverShot() {
+    if (!this.C || !this.ready()) return false;
+    const C = this.C, fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw), rx = -fz, rz = fx;
+    V3.set(this.tmp, C.pos[0] + rx * 2.1 + fx * 1.3, 1.75, C.pos[2] + rz * 2.1 + fz * 1.3);
+    V3.set(this.tmp2, C.pos[0] + fx * 0.5, 1.25, C.pos[2] + fz * 0.5);
+    Cine.cut(this.tmp, this.tmp2);
+    return true;
+  },
+
+  // ---- WATCH: far off in the Heart's dark
+  updateWatch(dt, seen) {
+    const C = this.C, b = Player.body.pos;
+    if (!this.watchOn) {
+      this.watchT -= dt;
+      if (this.watchT <= 0 && !Boss.active) {
+        const a = Player.yaw + Math.PI * (0.55 + gameRng() * 0.9);
+        this.place(this.spot(-Math.sin(a), -Math.cos(a), 17, this.tmp), Streaming.current);
+        if (Math.hypot(C.pos[0] - b[0], C.pos[2] - b[2]) < 9) { this.watchT = 6; return; }
+        this.watchOn = true; C.t = 0; C.watched = 0; sfx('wandererStatic', C.pos);
+      }
+      return;
+    }
+    C.speed = 0; this.faceTo(dt, b[0], b[2], 2); this.headTo(dt, 2);
+    if (C.sndT <= 0) { C.sndT = 1.8 + gameRng(); sfx('wandererStatic', V3.set(this.tmp, C.pos[0], 1.9, C.pos[2])); }
+    if (C.watched > 0.8 && this.sayT <= 0) { this.sayT = 40; this.say('watch'); }
+    if (C.watched > 1.8 || Math.hypot(C.pos[0] - b[0], C.pos[2] - b[2]) < 7 || C.t > 10) this.vanish(28 + gameRng() * 20);
+  },
+  vanish(after) {
+    const C = this.C;
+    V3.set(this.tmp, C.pos[0], 1.6, C.pos[2]); Particles.burst(this.tmp, 24, 'spark'); sfx('usherGlitch', C.pos);
+    Lights.pulse(this.tmp, 0.6, 0.8, 1.0, 7, 4, 0.3, 1);
+    this.watchOn = false; this.watchT = after;
+  },
+
+  // ---- HUNT: the escape
+  startHunt() {
+    const C = this.C, E = Act3.escape;
+    // behind you, out of the dark, as the alarms start
+    this.place(this.spot(Math.sin(Player.yaw), Math.cos(Player.yaw), 16, this.tmp), Streaming.current);
+    this.sub = 'STALK'; this.stun = 0; this.cracks = 0; this.lostT = 0; this.heard = null; this.chaseSaid = 0; this.grace = 4;
+    if (E && !E.harlan) { E.harlan = true; E.t += 35; }
+    sfx('usherGlitch', C.pos); sfx('harlanScreech', C.pos);
+    this.say('hunt', 0);
+    GrabPack.showHint('HARLAN IS HUNTING YOU - he only moves while you look away. NEGATION or a FLARE stuns him; hit his screen while he is down to break it.');
+  },
+  updateHunt(dt, seen) {
+    const C = this.C, b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
+    C.sector = Streaming.current;
+    this.heardT += dt; this.crackFx = Math.max(0, this.crackFx - dt);
+    if (this.grabT > 0) { this.updateGrab(dt); return; }
+    // the first few seconds: he picks himself up out of the dark, his screen warming up
+    if (this.grace > 0) { this.grace -= dt; C.speed = 0; C.down = Math.max(0, this.grace / 4) * 0.6; this.headTo(dt, 2); return; }
+    if (this.stun > 0) {
+      // stunned: slumped, his screen guttering
+      this.stun -= dt; C.speed = damp(C.speed, 0, 8, dt); C.down = damp(C.down, 0.55, 6, dt); C.twitch = 0.1;
+      if (gameRng() < dt * 6) { V3.set(this.tmp, C.pos[0], 1.9 - C.down * 0.6, C.pos[2]); Particles.burst(this.tmp, 3, 'spark'); }
+      if (this.stun <= 0) { this.sub = 'STALK'; sfx('harlanScreech', C.pos); }
+      if (Game.chaseActive) Game.chaseActive = false;
+      return;
+    }
+    C.down = damp(C.down, 0, 4, dt);
+    const sees = this.seesYou();
+    if (sees) { this.lostT = 0; V3.copy(this.tmp2, b); }
+    else this.lostT += dt;
+    // up close and in sight: he runs at you
+    if (this.sub !== 'CHASE' && sees && dP < 11) {
+      this.sub = 'CHASE'; C.t = 0; Game.chaseActive = true; sfx('harlanScreech', C.pos); Player.addTrauma(0.35);
+      if (Game.time - this.chaseSaid > 14) { this.chaseSaid = Game.time; this.say('chase'); }
+    }
+    if (this.sub === 'CHASE') {
+      if (this.lostT > 2.2 || C.t > 9) { this.sub = 'STALK'; Game.chaseActive = false; }
+      Models.walk(C, b[0], b[2], 5.1, dt); C.run = 1; this.headTo(dt, 6);
+    } else {
+      // STALK: he always knows roughly where you are; he follows a noise first. He only moves while you are
+      // not looking - look at him and he freezes, fizzing
+      if (seen && dP < 30) {
+        C.speed = damp(C.speed, 0, 14, dt); this.headTo(dt, 2);
+        if (C.sndT <= 0) { C.sndT = 1.4 + gameRng(); sfx('wandererStatic', V3.set(this.tmp, C.pos[0], 1.9, C.pos[2])); }
+      } else {
+        let tx = b[0], tz = b[2];
+        if (this.heard && this.heardT < 6) { tx = this.heard[0]; tz = this.heard[2]; }
+        Models.walk(C, tx, tz, dP > 22 ? 4.4 : 3.2, dt); C.run = dP > 22 ? 0.6 : 0.2; this.headTo(dt, 2);
+        // a long way behind? he flickers nearer through the dark (never where you are looking)
+        if (dP > 34) { this.place(this.spot(Math.sin(Player.yaw), Math.cos(Player.yaw), 18, this.tmp), C.sector); sfx('usherGlitch', C.pos); }
+      }
+    }
+    // caught
+    if (dP < 1.35 && !Player.hidden) { this.grabT = 0.001; C.lunge = 0; sfx('scream', this.head); sfx('grab', b); Game.chaseActive = false; }
+  },
+  updateGrab(dt) {
+    const C = this.C, b = Player.body.pos;
+    this.grabT += dt;
+    C.speed = 0; C.lunge = Math.min(1, this.grabT / 0.2); this.faceTo(dt, b[0], b[2], 12); this.headTo(dt, 10);
+    V3.set(Player.body.vel, 0, 0, 0);
+    Player.lockTarget = this.head; Player.lockAmt = Math.min(1, Player.lockAmt + dt * 8);
+    Player.addTrauma(dt * 2.5); Renderer.post.redWave = Math.max(Renderer.post.redWave, 0.35); Renderer.post.fear = 1;
+    if (this.grabT > 1.25) {
+      this.grabT = 0; C.lunge = 0; Player.lockAmt = 0; Player.lockTarget = null;
+      if ((typeof Admin !== 'undefined' && Admin.god) || Game.invulnerable) { this.stun = 3; this.sub = 'STALK'; return; }
+      DeepWorks.kill('HARLAN SMITHERS');
+    }
+  },
+
+  // ---------------------------------------------------------------- your hands
+  // a flying hand along o + d * [0, len]: true = it hit him (the hand comes straight back)
+  handHit(h, o, d, len) {
+    const C = this.C;
+    if (!C || !this.ready()) return false;
+    const live = this.phase === 'ALLY' || this.phase === 'HUNT' || (this.phase === 'WATCH' && this.watchOn);
+    if (!live || !Streaming.visible[C.sector]) return false;
+    const hit = (y, r) => {
+      const px = C.pos[0] - o[0], py = y - o[1], pz = C.pos[2] - o[2];
+      const t = clamp(px * d[0] + py * d[1] + pz * d[2], 0, len);
+      const qx = px - d[0] * t, qy = py - d[1] * t, qz = pz - d[2] * t;
+      return qx * qx + qy * qy + qz * qz < r * r;
+    };
+    const top = 1.95 - C.down * 0.8, onScreen = hit(top, 0.32);
+    if (!onScreen && !hit(1.45 - C.down * 0.5, 0.36) && !hit(0.85 - C.down * 0.3, 0.34)) return false;
+    const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE';
+    sfx('metalHit', h.pos); Particles.burst(h.pos, 8, 'spark'); C.twitch = 0.35;
+    if (this.phase === 'ALLY') { if (this.pokeT <= 0) { this.pokeT = 12; this.say('poked'); } return true; }
+    if (this.phase === 'WATCH') { this.vanish(30); return true; }
+    if (this.grabT > 0) return true;
+    if (type === 'NEGATION') {
+      this.stun = 6; this.crack(); sfx('negationPulse', h.pos);
+      V3.set(this.tmp, C.pos[0], 1.6, C.pos[2]); Lights.pulse(this.tmp, 0.7, 0.3, 1.0, 9, 6, 0.6, 1); Particles.burst(this.tmp, 30, 'spark');
+    } else if (type === 'FLARE') {
+      this.stun = Math.max(this.stun, 2.6); Act3.flareAt(h.pos);
+    } else if (type === 'THUMPER') {
+      // shoved back a couple of metres, winded
+      const l = Math.hypot(d[0], d[2]) || 1;
+      V3.set(this.tmp, C.pos[0] + d[0] / l * 2.4, 0, C.pos[2] + d[2] / l * 2.4);
+      if (Enemies.clearLine(V3.set(this.tmp2, C.pos[0], 0.6, C.pos[2]), V3.set(this.tmp3, this.tmp[0], 0.6, this.tmp[2]))) { C.pos[0] = this.tmp[0]; C.pos[2] = this.tmp[2]; C.pathLen = 0; }
+      this.stun = Math.max(this.stun, 1.4);
+    } else if (this.stun > 0 && onScreen) {
+      // a hand straight into his screen while he is down
+      this.crack();
+    } else this.stun = Math.max(this.stun, 0.35);
+    if (this.stun > 0) this.sub = 'STUN';
+    return true;
+  },
+  crack() {
+    const C = this.C;
+    this.cracks++; this.crackFx = 0.6;
+    V3.set(this.tmp, C.pos[0], 1.9, C.pos[2]); Particles.burst(this.tmp, 20, 'debris'); sfx('screenCrack', this.tmp); Player.addTrauma(0.3);
+    if (this.cracks >= 3) {
+      this.defeated = true; this.phase = 'DOWN'; C.mode = 'DOWN'; this.stun = 0; Game.chaseActive = false;
+      Particles.burst(this.tmp, 40, 'spark'); Lights.pulse(this.tmp, 1, 1, 1, 10, 8, 0.4, 1); sfx('bossDown', C.pos);
+      Dialogue.clear(); this.say('down', 0);
+      Dialogue.say('THIMBLE', 'He\'s down! He\'s DOWN! The lift, Bud - go, go, go!');
+      GrabPack.showHint('HARLAN IS DOWN - get to the lift!');
+    } else this.say('crack', this.cracks - 1);
+  },
+
+  // ---------------------------------------------------------------- drawing
+  visible() {
+    const p = this.phase;
+    return p === 'ALLY' || p === 'BETRAY' || p === 'HUNT' || p === 'DOWN' || (p === 'WATCH' && this.watchOn);
+  },
+  submit(vis) {
+    const C = this.C;
+    if (!C || !this.ready()) return;
+    // the release lever by the cradle (the Core Vault), whether or not he is at it
+    if (vis[10] && Game.stage === 9) this.drawLever();
+    if (!this.visible() || !vis[C.sector] || V3.dist(C.pos, Player.body.pos) > 70) return;
+    const A = Models.get('wanderer');
+    this.pose(C, A);
+    const m = this.m, c = Math.cos(C.yaw), s = Math.sin(C.yaw);
+    m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = C.pos[0]; m[13] = C.pos[1]; m[14] = C.pos[2]; m[15] = 1;
+    if (!AssetQueue.push(A, m, true)) return;
+    const f = Models.harlanFace(C, A.rig, m);
+    if (!f) return;
+    // his face: red while he runs at you, guttering while stunned, darker with every crack, dead when down
+    const t = Game.time;
+    if (this.phase === 'DOWN') { f.tint[0] = f.tint[1] = f.tint[2] = 0.04; }
+    else if (this.phase === 'HUNT') {
+      const dim = 1 - this.cracks * 0.22, flick = this.stun > 0 ? (Math.sin(t * 40) > 0 ? 0.25 : 0.9) : 1;
+      const red = this.sub === 'CHASE' || this.grabT > 0;
+      f.tint[0] = (red ? 1.7 : 1) * dim * flick; f.tint[1] = (red ? 0.25 : 1) * dim * flick; f.tint[2] = (red ? 0.22 : 1) * dim * flick;
+      if (red) { f.emis[0] = 0.5 + 0.2 * Math.sin(t * 17); f.emis[1] = 0.02; f.emis[2] = 0.02; }
+      if (this.crackFx > 0) { f.emis[0] = f.emis[1] = f.emis[2] = this.crackFx; }
+    }
+  },
+  drawLever() {
+    const R = RenderQueue, fx = Math.sin(Math.atan2(3.4, 3.6)), fz = -Math.cos(Math.atan2(3.4, 3.6));
+    const px = HB_LEVER[0] + fx * 0.62, pz = HB_LEVER[2] + fz * 0.62, yaw = Math.atan2(-fx, -fz);
+    R.trs('box', MAT.steel, px, 0.47, pz, yaw, 0, 0, 0.42, 0.94, 0.34);
+    R.trs('box', MAT.hazard, px, 0.96, pz, yaw, 0, 0, 0.46, 0.04, 0.38, false);
+    // the handle: up and leaning away toward the cradle until it is pulled, then down toward him
+    const pulled = Act3.betrayal >= 5 || (Act3.betrayal < 0 && this.betrayed);
+    const a = pulled ? 0.9 : -0.75;
+    V3.set(this.tmp, px, 0.98, pz);
+    V3.set(this.tmp2, px - fx * Math.sin(a) * 0.55, 0.98 + Math.cos(a) * 0.55, pz - fz * Math.sin(a) * 0.55);
+    R.seg('cylLow', MAT.steel, this.tmp, this.tmp2, 0.025, false);
+    const k = R.trs('sphereLow', MAT.paint, this.tmp2[0], this.tmp2[1], this.tmp2[2], 0, 0, 0, 0.06, 0.06, 0.06, false);
+    if (k) { k.tint[0] = 1.2; k.tint[1] = 0.15; k.tint[2] = 0.1; }
+  },
+  // his pose: Models' walk cycle, with his own extras - pointing the way, the lever, running, the grab, down
+  pose(C, A) {
+    const rig = A.rig, M = Models, t = Game.time, ph = C.ph, mv = Math.min(1, C.speed / 1.4), run = C.run;
+    const tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0, sw = Math.sin(ph), cw = Math.cos(ph), breathe = Math.sin(t * 1.3) * 0.02;
+    const H = rig.H, dn = C.down;
+    M.setBone(rig, 0, -1, -0.12 * run - dn * 0.35, sw * 0.08 * mv, 0, 0, Math.abs(cw) * 0.03 * H * mv - dn * H * 0.24, 0);
+    M.setBone(rig, 1, 0, -0.08 - 0.28 * run + breathe - dn * 0.55 - C.lunge * 0.2, -sw * 0.12 * mv, 0);
+    M.setBone(rig, 2, 1, 0.05 + tw * 0.4 + dn * 0.7 + (run > 0.5 ? -0.2 : 0), C.head, Math.sin(t * 0.7) * 0.12 + tw + dn * 0.3);
+    const legA = 0.42 + 0.4 * run;
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1;
+      M.setBone(rig, 3 + sd * 2, 0, sw * s * legA * mv + dn * 1.35, 0, 0);
+      M.setBone(rig, 4 + sd * 2, 3 + sd * 2, -Math.max(0, -Math.sin(ph + (sd ? Math.PI : 0) + 0.6)) * (0.9 + run * 0.5) * mv - dn * 2.0, 0, 0);
+    }
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1, swing = -sw * s * (0.35 + 0.55 * run) * mv;
+      const extra = sd === 0 ? C.point * 1.35 + C.leverArm : 0;
+      M.setBone(rig, 7 + sd * 2, 1, swing + C.lunge * 1.4 + extra + dn * 0.2 + Math.sin(t * 0.9 + sd) * 0.03, 0, s * (0.04 + C.lunge * 0.3));
+      M.setBone(rig, 8 + sd * 2, 7 + sd * 2, 0.25 + mv * 0.2 + run * 0.7 + C.lunge * 0.3 - (sd === 0 ? C.point * 0.2 : 0), 0, 0);
+    }
+    M.skin(A);
+  }
+};
+
+Object.assign(SFX, {
+  // his running steps: a heavy boot and the rattle of the steel frame under the coat
+  harlanRun(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 1.2);
+    Audio.tone(t, 'sine', 90, 40, 0.18, 0.45, out); Audio.noise(t, 0.06, 0.2, 500, 'lowpass', out);
+    Audio.noise(t + 0.03, 0.12, 0.08, 3200, 'bandpass', out, 6);
+  },
+  // the chase cue: the screen's speaker blown out - a static scream with a falling whine
+  harlanScreech(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 1.4);
+    Audio.noise(t, 0.9, 0.35, 2400, 'bandpass', out, 1.5);
+    Audio.tone(t, 'sawtooth', 1800, 300, 0.9, 0.12, out, 0.6);
+    Audio.tone(t + 0.05, 'square', 60, 45, 0.7, 0.08, out);
+  },
+  // the glass of his screen splitting
+  screenCrack(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 1.3);
+    Audio.noise(t, 0.05, 0.5, 5000, 'highpass', out); Audio.noise(t + 0.02, 0.3, 0.25, 2600, 'bandpass', out, 3);
+    Audio.tone(t, 'triangle', 3200, 900, 0.25, 0.1, out);
   }
 });
 </script>

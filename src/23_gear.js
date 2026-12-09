@@ -1035,6 +1035,26 @@ const Gear = {
     const up = V3.cross(_gear.u, toCam, right);
     const col = (it) => { if (it) { it.tint[0] = Y[0]; it.tint[1] = Y[1]; it.tint[2] = Y[2]; } return it; };
     const at = (x, y, z, o) => { V3.copy(o, pos); V3.addScaled(o, o, right, x * S); V3.addScaled(o, o, up, y * S); V3.addScaled(o, o, toCam, z * S); return o; };
+    // STARBY in your own star model, once it has loaded: his sculpted face shows while he is content, and his
+    // round screen lights up over it whenever he has something to show you (a reaction, the radar, a warning)
+    const SB = typeof Models !== 'undefined' ? Models.get('hand_blue') : null;
+    if (SB) {
+      const k = 0.22 * S / SB.def.h;
+      V3.scale(_gear.d, right, -1); V3.scale(_gear.b, toCam, -1);   // the model faces -z: its -z onto you
+      basisMatrix(this.m, pos, _gear.d, up, _gear.b, k, k, k);
+      AssetQueue.push(SB, this.m, false);
+      if (this.pipAsset && Pip.mood !== 'smile') {
+        const SR = 0.042, front = SB.size[2] * 0.5 * k + 0.002;
+        V3.addScaled(_gear.c, pos, toCam, front); V3.addScaled(_gear.c, _gear.c, up, -0.004 * S);
+        const bk = R.push('cyl', MAT.rubber, false);
+        if (bk) { V3.addScaled(this.tmp, _gear.c, toCam, -0.003); basisMatrix(bk.model, this.tmp, up, toCam, right, SR * S, 0.003, SR * S); bk.tint[0] = bk.tint[1] = bk.tint[2] = 0.25; }
+        V3.scale(this.tmp, toCam, -1);
+        basisMatrix(this.m, _gear.c, _gear.d, up, this.tmp, SR * 2 * S, SR * 2 * S, 1);
+        const q = AssetQueue.push(this.pipAsset, this.m, false);
+        if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }
+      }
+      return;
+    }
     // STARBY's casing: a thick, soft five-pointed star turned "sideways" - one point straight down and two up
     // (his face stays level). It is built in two layers: a cream-white back shell a little bigger and set lower,
     // so its rounded side shows as a pale 3D band along his bottom edges, and the yellow front over it. Each

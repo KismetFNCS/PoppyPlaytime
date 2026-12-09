@@ -281,7 +281,7 @@ const Game = {
     this.hidTip = false;
     Steam.setAll(true);
     Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
-    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset();
+    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
     for (const L of Level.lightEntities) { L.pulse = 0; L.enabled = true; }
@@ -380,7 +380,7 @@ const Game = {
     for (const L of Level.lightEntities) L.pulse = 0;
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
-    Boss.reset(); ProtoSounds.reset(); Models.reset();
+    Boss.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset();
     if (cp.monsterMode === 1) Monster.activateStalker(2);
     if (cp.monsterMode === 2) Boss.arm(1.6);
     UI.setObjective(OBJECTIVES[Math.min(cp.stage, OBJECTIVES.length - 1)]);
@@ -596,7 +596,7 @@ const Game = {
     DeepWorks.update(dt);
     Act3.update(dt);
     ProtoSounds.update(dt);
-    Models.update(dt);
+    Models.update(dt); HarlanBody.update(dt);
     if (!this.isGameplay()) return;   // the monster or a hazard handed control to an override state
     Streaming.update(Player.body.pos);
     Lights.update(dt, this.time, Streaming.visible);
@@ -938,7 +938,7 @@ const Game = {
     const vis = Streaming.visible;
     Doors.submit(vis);
     Assets.submitProps(vis);
-    Models.submit(vis);
+    Models.submit(vis); HarlanBody.submit(vis);
     this.submitLockers(vis);
     Lights.submitFixtures(vis);
     this.submitPuzzles(vis);
@@ -1202,11 +1202,15 @@ const Game = {
       if (r.needKey) {
         // the fuse box beside it: a grey steel box with a glass window; the fuse shows (glowing) once fitted
         const fr = frame(n), has = Gear.hasKey(r.needKey);
+        // (your dial panel when it has loaded)
+        V3.set(_g.p1, p[0] + fr[0] * 0.78, p[1] + 0.32, p[2] + fr[2] * 0.78);
+        if (!Models.fuseBox(_g.p1, n, has, t)) {
         V3.set(_g.p1, p[0] + fr[0] * 0.75 + n[0] * 0.07, p[1] - 0.05, p[2] + fr[2] * 0.75 + n[2] * 0.07);
         const bx = R.push('box', MAT.steel); if (bx) { basisMatrix(bx.model, _g.p1, fr, _g.u, n, 0.34, 0.5, 0.14); bx.tint[0] = bx.tint[1] = bx.tint[2] = 0.7; }
         V3.set(_g.p2, _g.p1[0] + n[0] * 0.075, _g.p1[1], _g.p1[2] + n[2] * 0.075);
         const gl = R.push('box', MAT.screen, false); if (gl) { basisMatrix(gl.model, _g.p2, fr, _g.u, n, 0.24, 0.36, 0.01); const k = has ? 0.6 + 0.3 * Math.sin(t * 4) : 0.05; gl.emis[0] = (has ? 0.3 : 0.8) * k; gl.emis[1] = (has ? 0.9 : 0.1) * k; gl.emis[2] = 0.1 * k; }
         if (has) { V3.set(_g.p2, _g.p1[0] + n[0] * 0.05, _g.p1[1], _g.p1[2] + n[2] * 0.05); const fz = R.push('cyl', MAT.porcelain, false); if (fz) basisMatrix(fz.model, _g.p2, fr, _g.u, n, 0.035, 0.24, 0.035); }
+        }
       }
       // the backing: the player's blue power socket, or the green CONDUIT charge socket, when they have loaded
       // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)

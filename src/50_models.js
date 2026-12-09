@@ -13,14 +13,15 @@
 //            (the plain blue left hand, the red ROSE, the FLARE gun, STITCHER, MAGNET, ANCHOR and an uncharged
 //            or ELECTRIC CONDUIT keep their sculpted models)
 //   BIPEDS   the Surgeon (the drainage catacombs) and Harlan Smithers in the flesh - a coat on a steel frame
-//            with his television for a head, his face on the screen (the sorting hub): an auto-rig read off each
+//            with his television for a head, his face on the screen (HarlanBody): an auto-rig read off each
 //            body's own proportions (pelvis, chest, head, thighs, shins, upper arms, forearms), skinned on the
 //            CPU and animated procedurally.
-//   GLIMMER  the little star toy that hides round the station yard, glowing; get close and it zips off.
+//   STARBY   the star on your left wrist (Gear.submitPip draws hand_blue as his body).
 //   PUZZLES  the hand scanners (blue / red), the power sockets (blue), the CONDUIT charge sockets (green),
 //            the power nodes (the arc boxes), the photo-eyes (the triangle beacons), the smoke shut-off
-//            buttons and the fuses (the power cells) - each in place of the old blocky version.
-//   PROPS    the yard lamps, crates and camera cart and Harlan's computer. The PACK 4.0 (the pack you find in
+//            buttons, the fuses (the power cells) and the fuse boxes (the dial panel, camera_cart) - each in
+//            place of the old blocky version.
+//   PROPS    the yard lamps and power canisters, and Harlan's computer. The PACK 4.0 (the pack you find in
 //            the hospital ward after you lose your hands) is loaded and waits for that level.
 // Every model is optional: until it has loaded (or if it fails) the game draws what it always drew.
 // =====================================================================================
@@ -73,22 +74,8 @@ const MODEL_PLACES = [
   // waits, loaded, for the ward level in docs/PLAN.md)
 ];
 
-// the Surgeon's rounds in the catacombs, Harlan's in the sorting hub, and Glimmer's perches in the yard
+// the Surgeon's rounds in the catacombs (Harlan's body has its own module: HarlanBody)
 const SURGEON_ROUTE = [[-9, -222], [9, -224], [10, -240], [-2, -246], [-10, -252], [-9, -236]];
-const WANDERER_ROUTE = [[-10, -262], [10, -264], [11, -286], [-6, -288], [-11, -276]];
-const GLIMMER_PERCHES = [[0, 1.9, -160], [-3, 2.0, -154], [4, 2.2, -163], [-4, 2.0, -168]];
-// Harlan, when you catch his body looking at you (USHER: his own voice, out of the screen on its shoulders)
-const HARLAN_BODY_LINES = [
-  '(out of the screen on its shoulders, the picture rolling) Don\'t stare, Rich. It\'s rude. They took the rest of me for parts.',
-  '(the speaker crackling) You keep looking at me like I\'m the monster down here.',
-  '(a dry laugh through the static) Head of Security, they called me. Now look. Just a screen on a coat hanger.',
-  '(whispering, the picture tearing) Every time you blink, I get a little closer. Keep your eyes open, Rich.'
-];
-const GLIMMER_LINES = [
-  '(a tinkling giggle) Hee! You found me!',
-  '(a sing-song chime) Can\'t catch a star!',
-  '(a bright little voice) Shine, shine, shine!'
-];
 
 const Models = {
   ready: Object.create(null), loading: false, booted: false, errors: [],
@@ -100,7 +87,10 @@ const Models = {
   async boot() {
     if (this.loading || this.booted || typeof document === 'undefined') return;
     this.loading = true;
-    const els = Array.from(document.querySelectorAll('script.glb-model'));
+    // Starby, your gloves and the puzzle parts first (you see them straight away), the big bodies and the
+    // ward's PACK 4.0 last
+    const LAST = { surgeon: 1, wanderer: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
+    const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];
       if (!def) continue;
@@ -313,12 +303,7 @@ const Models = {
       if (box) Physics.addBox(x - box[0], y, z - box[2], x + box[0], y + box[1], z + box[2], LAYER.WORLD_STATIC, SURFACE.METAL, -1, false, sector);
       this.places.push(P);
     }
-    this.creatures = [
-      this.makeCreature('surgeon', 8, SURGEON_ROUTE),
-      this.makeCreature('wanderer', 9, WANDERER_ROUTE),
-      this.makeCreature('hand_blue', 6, GLIMMER_PERCHES.map(q => [q[0], q[2]]))
-    ];
-    this.harlanSaid = 0; this.glimmerSaid = 0;
+    this.creatures = [this.makeCreature('surgeon', 8, SURGEON_ROUTE)];
   },
   makeCreature(name, sector, route) {
     const [x, z] = route[0];
@@ -328,7 +313,7 @@ const Models = {
   reset() {
     for (const C of this.creatures) {
       const [x, z] = C.route[0];
-      V3.set(C.pos, x, C.name === 'hand_blue' ? GLIMMER_PERCHES[0][1] : 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = 0; C.watched = 0; C.lunge = 0; C.pathLen = 0;
+      V3.set(C.pos, x, 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = 0; C.watched = 0; C.lunge = 0; C.pathLen = 0;
     }
   },
 
@@ -364,21 +349,6 @@ const Models = {
   },
   updateCreature(C, dt) {
     const b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
-    if (C.name === 'hand_blue') {
-      // GLIMMER: bobs on its perch, turned to you, glowing; come within three metres and it giggles and zips
-      // off to another perch in a trail of sparkles
-      const toYaw = Math.atan2(-(b[0] - C.pos[0]), -(b[2] - C.pos[2]));
-      C.yaw += wrapAngle(toYaw - C.yaw) * Math.min(1, dt * 3);
-      const q = GLIMMER_PERCHES[C.wp % GLIMMER_PERCHES.length];
-      const dx = q[0] - C.pos[0], dy = q[1] - C.pos[1], dz = q[2] - C.pos[2], d = Math.hypot(dx, dy, dz);
-      if (d > 0.05) { const st = Math.min(d, (C.mode === 'ZIP' ? 7 : 1) * dt); C.pos[0] += dx / d * st; C.pos[1] += dy / d * st; C.pos[2] += dz / d * st; if (C.mode === 'ZIP' && gameRng() < dt * 30) Particles.burst(C.pos, 2, 'spark'); }
-      else C.mode = 'PERCH';
-      if (C.mode !== 'ZIP' && dP < 3 && Math.abs(b[1] + 1.6 - C.pos[1]) < 3) {
-        C.mode = 'ZIP'; C.wp = (C.wp + 1 + Math.floor(gameRng() * 2)) % GLIMMER_PERCHES.length; sfx('cherubGiggle', C.pos);
-        if (Game.time - this.glimmerSaid > 40) { this.glimmerSaid = Game.time; Dialogue.say('GLIMMER', GLIMMER_LINES[Math.floor(gameRng() * GLIMMER_LINES.length) % GLIMMER_LINES.length]); }
-      }
-      return;
-    }
     C.t += dt; C.sndT -= dt; C.twitch = Math.max(0, C.twitch - dt);
     if (C.gone > 0) { C.gone -= dt; if (C.gone <= 0) { const [x, z] = C.route[(C.wp + 2) % C.route.length]; V3.set(C.pos, x, 0, z); C.mode = 'PATROL'; } return; }
     const seen = this.seen(C);
@@ -422,28 +392,6 @@ const Models = {
           if (this.walk(C, tx, tz, 6.5, dt) < 1 || C.t > 5) { C.gone = 18 + gameRng() * 10; }
           break;
         }
-      }
-    } else {
-      // THE SCREEN WANDERER: a rag of a coat on a frame of steel, a dead television for a head. It only moves
-      // while you are not looking - and it always ends up a little nearer. Look at it and it stops, its screen
-      // fizzing; stare long enough and it backs away into the aisles
-      if (seen) {
-        C.speed = damp(C.speed, 0, 12, dt); headTo(2);
-        if (C.watched > 1.2 && dP < 16 && Game.time - this.harlanSaid > 35) { this.harlanSaid = Game.time; Dialogue.say('USHER', HARLAN_BODY_LINES[Math.floor(gameRng() * HARLAN_BODY_LINES.length) % HARLAN_BODY_LINES.length]); }
-        if (C.sndT <= 0) { C.sndT = 1.6 + gameRng(); sfx('wandererStatic', V3.set(this.tmp, C.pos[0], 1.9, C.pos[2])); }
-        if (C.watched > 4) { C.mode = 'BACK'; C.t = 0; C.wp = (C.wp + 2) % C.route.length; C.watched = 0; }
-      } else if (C.mode === 'BACK') {
-        const [tx, tz] = C.route[C.wp];
-        C.ph += dt * C.speed * 2.2;
-        if (this.walk(C, tx, tz, 2.2, dt) < 1 || C.t > 6) { C.mode = 'PATROL'; C.t = 0; }
-      } else {
-        // creep: toward a spot a few metres short of you while you are near, else along its round
-        if (dP < 20) {
-          const k = Math.max(0, dP - 5) / (dP || 1);
-          this.walk(C, C.pos[0] + (b[0] - C.pos[0]) * k, C.pos[2] + (b[2] - C.pos[2]) * k, dP > 7 ? 2.4 : 0, dt);
-        } else { const [tx, tz] = C.route[C.wp]; if (this.walk(C, tx, tz, 0.9, dt) < 0.8) C.wp = (C.wp + 1) % C.route.length; }
-        C.ph += dt * C.speed * 2.2; headTo(1);
-        if (C.sndT <= 0 && C.speed > 0.3) { C.sndT = 2.5 + gameRng() * 2; sfx('wandererShuffle', C.pos); }
       }
     }
   },
@@ -490,23 +438,11 @@ const Models = {
       if (C.gone > 0 || !vis[C.sector]) continue;
       const A = this.get(C.name);
       if (!A || V3.dist(C.pos, Player.body.pos) > 45) continue;
-      if (!A.rig) {
-        // Glimmer: bobbing and rocking, and glowing (its own little light)
-        const t = Game.time, m = this.m, bob = Math.sin(t * 2.3) * 0.06, rock = Math.sin(t * 1.7) * 0.15;
-        const c = Math.cos(C.yaw), s = Math.sin(C.yaw), cr = Math.cos(rock), sr = Math.sin(rock);
-        m[0] = c * cr; m[1] = sr; m[2] = -s * cr; m[3] = 0; m[4] = -c * sr; m[5] = cr; m[6] = s * sr; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0;
-        m[12] = C.pos[0]; m[13] = C.pos[1] + bob; m[14] = C.pos[2]; m[15] = 1;
-        const it = AssetQueue.push(A, m, false);
-        if (it) { const g = 0.35 + 0.15 * Math.sin(t * 4); it.emis[0] = g; it.emis[1] = g * 0.8; it.emis[2] = g * 0.2; }
-        if (gameRng() < 0.05) Lights.pulse(C.pos, 1.0, 0.85, 0.3, 3.5, 1.2, 0.3, 0);
-        continue;
-      }
       this.pose(C, A);
       const m = this.m, c = Math.cos(C.yaw), s = Math.sin(C.yaw);
       // Ry(yaw); the model already faces -z, so its forward is (-sin yaw, 0, -cos yaw) like the rest of the cast
       m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = C.pos[0]; m[13] = C.pos[1]; m[14] = C.pos[2]; m[15] = 1;
       const it = AssetQueue.push(A, m, true);
-      if (it && C.name === 'wanderer') this.harlanFace(C, A.rig, m);
       if (it && C.name === 'surgeon' && C.mode !== 'PATROL') { it.emis[0] = 0.08; }
     }
   },
@@ -514,7 +450,7 @@ const Models = {
   // out; the picture is the same one his hanging screens show (Cast.screen)
   harlanFace(C, rig, world) {
     const S = typeof Cast !== 'undefined' ? Cast.screen : null;
-    if (!S || !S.ready || !rig.face) return;
+    if (!S || !S.ready || !rig.face) return null;
     const M = rig.mats, o = 2 * 12, f = rig.face, w = this.fw || (this.fw = { p: V3.create(), r: V3.create(), u: V3.create(), n: V3.create(), q: V3.create(), m: M4.create() });
     const mp = (out, x, y, z, pt) => {
       // through the head bone (pt: a point, else a direction), then the body's placement
@@ -532,6 +468,7 @@ const Models = {
     const it = AssetQueue.push(S, w.m, false);
     // the picture rolls and fizzes harder while you are looking at him
     if (it) { const k = 0.85 + Math.abs(Math.sin(Game.time * 23)) * (C.watched > 0 ? 0.35 : 0.1); it.tint[0] = it.tint[1] = it.tint[2] = k; }
+    return it;
   },
   // a wall-mounted puzzle piece: model `name` with its back on the wall at p (facing n), lifted dy, its depth
   // squashed to `flat` so it never stands proud of what the hand latches onto; k its brightness
@@ -544,6 +481,26 @@ const Models = {
     const it = AssetQueue.push(A, m, true);
     if (it) { it.tint[0] = it.tint[1] = it.tint[2] = k === undefined ? 1 : k; it.emis[0] = er || 0; it.emis[1] = eg || 0; it.emis[2] = eb || 0; }
     return it;
+  },
+  // the fuse box beside a fuse-locked socket: your dial panel (camera_cart) on the wall at p facing n, its
+  // back flat to the wall, 0.75 m tall; its dial lights amber once the fuse is in (has)
+  fuseBox(p, n, has, t) {
+    const A = this.get('camera_cart');
+    if (!A) return false;
+    const sc = 0.75 / A.size[1], dep = 0.35, m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
+    V3.set(this.tmp, p[0] + n[0] * A.size[2] * 0.5 * sc * dep, p[1] - 0.42, p[2] + n[2] * A.size[2] * 0.5 * sc * dep);
+    basisMatrix(m, this.tmp, X, Y, n, sc, sc, sc * dep);
+    const it = AssetQueue.push(A, m, true);
+    if (it) it.tint[0] = it.tint[1] = it.tint[2] = has ? 1.05 : 0.85;
+    // the dial's lamp
+    V3.set(this.tmp, p[0] + n[0] * (A.size[2] * sc * dep + 0.012), p[1] - 0.42 + 0.3, p[2] + n[2] * (A.size[2] * sc * dep + 0.012));
+    const d = RenderQueue.push('sphereLow', MAT.screen, false);
+    if (d) {
+      basisMatrix(d.model, this.tmp, X, Y, n, 0.045, 0.045, 0.012);
+      const k = has ? 0.8 + 0.25 * Math.sin(t * 4) : 0.04;
+      d.emis[0] = 1.6 * k; d.emis[1] = 0.7 * k; d.emis[2] = 0.12 * k;
+    }
+    return true;
   },
   // a fuse lying loose: the power cell, turning slowly, its window glowing
   // Harlan's computer: your Gaze model on the main-office desk (top at y 0.86), facing you. x, z is where his
