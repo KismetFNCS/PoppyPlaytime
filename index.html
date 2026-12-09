@@ -28941,7 +28941,7 @@ const MODEL_DEFS = {
   surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped' },
   // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
-  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.5 } },
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1 } },
   hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -29063,18 +29063,34 @@ const Models = {
   //   y0 y1 (x0 x1 | w): where to look, in fractions of the height (and width, about the middle)
   //   pick  'darkGlass': the glass is the paler of two dark tones (a dark screen in a black bezel);
   //         'litGlass': the glass is whatever is not the shell's plain pale plastic (a lit picture)
-  splitScreen(asset, S) {
-    const pr = asset.prims.find(q => q.material && q.material.image);
-    if (!pr) return;
-    const im = pr.material.image, W = im.width, H = im.height;
-    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
-    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
-    const T = cx.getImageData(0, 0, W, H).data;
-    const col = (u, v) => { const o = (clamp((v * H) | 0, 0, H - 1) * W + clamp((u * W) | 0, 0, W - 1)) * 4; return [T[o], T[o + 1], T[o + 2]]; };
-    const V = pr.vertices, I = pr.indices, mn = asset.min, mx = asset.max, h = mx[1] - mn[1], wd = mx[0] - mn[0], mid = (mn[0] + mx[0]) / 2;
+  // the screen glass in a model: the triangles in the search box that face the screen's way, can be seen
+  // from in front (a coarse depth buffer - so the inside of a TV box or a hood never counts) and look like
+  // glass; then the rectangle they make. Pure: vertices, indices and a texture lookup in, the glass out
+  findGlass(V, I, col, mn, mx, S) {
+    const h = mx[1] - mn[1], wd = mx[0] - mn[0], mid = (mn[0] + mx[0]) / 2, dz = (mx[2] - mn[2]) || 1;
     const rx0 = S.w ? mid - wd * S.w / 2 : mid + wd * S.x0 / 2, rx1 = S.w ? mid + wd * S.w / 2 : mid + wd * S.x1 / 2;
     const ry0 = mn[1] + h * S.y0, ry1 = mn[1] + h * S.y1;
-    // every triangle facing the screen's way in the search box: its centroid, area, depth and colour
+    // what can be seen from in front, cell by cell (nearer = smaller depth)
+    const GW = 128, GH = clamp(Math.round(GW * (ry1 - ry0) / (rx1 - rx0)), 32, 192), zb = new Float32Array(GW * GH).fill(Infinity);
+    const gx = x => (x - rx0) / (rx1 - rx0) * GW, gy = y => (ry1 - y) / (ry1 - ry0) * GH, dep = z => -S.face * z;
+    for (let k = 0; k < I.length; k += 3) {
+      const a = I[k] * 8, b = I[k + 1] * 8, c = I[k + 2] * 8;
+      const x0 = gx(V[a]), y0 = gy(V[a + 1]), x1 = gx(V[b]), y1 = gy(V[b + 1]), x2 = gx(V[c]), y2 = gy(V[c + 1]);
+      const ca = Math.max(0, Math.floor(Math.min(x0, x1, x2))), cb = Math.min(GW - 1, Math.ceil(Math.max(x0, x1, x2)));
+      const ra = Math.max(0, Math.floor(Math.min(y0, y1, y2))), rb = Math.min(GH - 1, Math.ceil(Math.max(y0, y1, y2)));
+      if (ca > cb || ra > rb) continue;
+      const den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+      if (Math.abs(den) < 1e-9) continue;
+      const d0 = dep(V[a + 2]), d1 = dep(V[b + 2]), d2 = dep(V[c + 2]);
+      for (let r = ra; r <= rb; r++) for (let q = ca; q <= cb; q++) {
+        const px = q + 0.5, py = r + 0.5, l0 = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / den, l1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / den, l2 = 1 - l0 - l1;
+        if (l0 < -1e-4 || l1 < -1e-4 || l2 < -1e-4) continue;
+        const d = l0 * d0 + l1 * d1 + l2 * d2, o = r * GW + q;
+        if (d < zb[o]) zb[o] = d;
+      }
+    }
+    const seen = (X, Y, Z) => { const q = gx(X) | 0, r = gy(Y) | 0; return q < 0 || r < 0 || q >= GW || r >= GH || dep(Z) <= zb[r * GW + q] + dz * 0.025; };
+    // every visible triangle facing the screen's way in the search box: its centroid, area, depth and colour
     const tri = [];
     for (let k = 0; k < I.length; k += 3) {
       const a = I[k] * 8, b = I[k + 1] * 8, c = I[k + 2] * 8;
@@ -29082,7 +29098,7 @@ const Models = {
       const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx, nl = Math.hypot(nx, ny, nz) || 1e-12;
       if (nz / nl * S.face < 0.55) continue;
       const X = (V[a] + V[b] + V[c]) / 3, Y = (V[a + 1] + V[b + 1] + V[c + 1]) / 3, Z = (V[a + 2] + V[b + 2] + V[c + 2]) / 3;
-      if (X < rx0 || X > rx1 || Y < ry0 || Y > ry1) continue;
+      if (X < rx0 || X > rx1 || Y < ry0 || Y > ry1 || !seen(X, Y, Z)) continue;
       const q = col((V[a + 6] + V[b + 6] + V[c + 6]) / 3, (V[a + 7] + V[b + 7] + V[c + 7]) / 3);
       const L = 0.3 * q[0] + 0.59 * q[1] + 0.11 * q[2], M = Math.max(q[0], q[1], q[2]), sat = M ? (M - Math.min(q[0], q[1], q[2])) / M : 0;
       tri.push({ k, X, Y, Z, A: nl / 2, L, sat });
@@ -29090,13 +29106,15 @@ const Models = {
     // which of them are glass
     let pick;
     if (S.pick === 'darkGlass') {
-      // the dark tones split in two (Otsu): the black bezel and the slightly paler glass
-      const dk = tri.filter(t => t.L < 90), hist = new Float64Array(90);
+      // the dark grey tones (not dark red cloth) split in two (Otsu): the glass is whichever side covers more
+      // (a black bezel round paler glass, or dark glass among paler trim)
+      const dk = tri.filter(t => t.L < 90 && t.sat < 0.4), hist = new Float64Array(90);
       for (const t of dk) hist[t.L | 0] += t.A;
       let tot = 0, sum = 0; for (let i = 0; i < 90; i++) { tot += hist[i]; sum += i * hist[i]; }
       let wB = 0, sB = 0, best = -1, thr = 40;
       for (let i = 0; i < 90; i++) { wB += hist[i]; if (!wB || wB >= tot) continue; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / (tot - wB), b = wB * (tot - wB) * (mB - mF) * (mB - mF); if (b > best) { best = b; thr = i; } }
-      pick = t => t.L > thr && t.L < 90;
+      let lo = 0; for (let i = 0; i <= thr; i++) lo += hist[i];
+      pick = lo > tot - lo ? t => t.L <= thr && t.sat < 0.4 : t => t.L > thr && t.L < 90 && t.sat < 0.4;
     } else pick = t => t.sat > 0.45 || t.L > 195 || t.L < 60;
     const g = tri.filter(pick), gA = g.reduce((s, t) => s + t.A, 0);
     // enough glass by area (a low-poly screen is a handful of big triangles)
@@ -29114,6 +29132,18 @@ const Models = {
       const inner = t.X > bx0 + ix && t.X < bx1 - ix && t.Y > by0 + iy && t.Y < by1 - iy && Math.abs(t.Z - zm) < tol;
       if (pick(t) || inner) take.add(t.k);
     }
+    return { take, bx0, bx1, by0, by1, zm };
+  },
+  splitScreen(asset, S) {
+    const pr = asset.prims.find(q => q.material && q.material.image);
+    if (!pr) return;
+    const im = pr.material.image, W = im.width, H = im.height;
+    const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    const cx = cv.getContext('2d', { willReadFrequently: true }); cx.drawImage(im, 0, 0);
+    const T = cx.getImageData(0, 0, W, H).data;
+    const col = (u, v) => { const o = (clamp((v * H) | 0, 0, H - 1) * W + clamp((u * W) | 0, 0, W - 1)) * 4; return [T[o], T[o + 1], T[o + 2]]; };
+    const V = pr.vertices, I = pr.indices, G = this.findGlass(V, I, col, asset.min, asset.max, S);
+    const { take, bx0, bx1, by0, by1, zm } = G, bw = bx1 - bx0, bh = by1 - by0;
     // the glass's own prim: its vertices copied, their UVs across the screen (the face canvas: top row v 0)
     const map = new Map(), nv = [], ni = [], keep = [];
     for (let k = 0; k < I.length; k += 3) {
