@@ -442,7 +442,9 @@ const GrabPack = {
     if (h.state !== HAND.LATCHED || (h.latchKind !== 'receptacle' && h.latchKind !== 'source')) return null;
     const P = h.latchRef;
     if (!P || !P.pos || !P.n) return null;
-    const dd = h.latchKind === 'source' ? 0.34 : 0.09;
+    // (on the player's arc box: its glass core at the front of the model, at its full depth)
+    const arc = h.latchKind === 'source' && typeof Models !== 'undefined' ? Models.depth('reactor_arc') : 0;
+    const dd = h.latchKind === 'source' ? (arc ? NODE_BACK + arc : 0.34) : 0.09;
     return V3.set(out, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd);
   },
 

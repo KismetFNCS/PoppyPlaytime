@@ -8,6 +8,9 @@
 
 // lever handle angles: 0 = straight up, positive tilts out toward the player (pulling it DOWN toward you)
 const LEVER_UP = -0.3, LEVER_DOWN = 2.3;
+// how far out from a receptacle's point the face the hand lands on sits (the player's socket models are placed so
+// their front is here, at their full depth); a power node's arc box hangs with its back this far behind its point
+const SOCKET_FACE = 0.08, NODE_BACK = -0.11;
 const SECTOR_NAMES = ['INTAKE LIFT', 'SALVAGE HALL', 'PRESSURE GALLERY', 'SPOOL FOUNDRY', 'FREIGHT LIFT', 'THE LOOM',
   'STATION YARD', 'FABRICATION LINE', 'DRAINAGE CATACOMBS', 'SORTING HUB', 'CORE VAULT'];
 

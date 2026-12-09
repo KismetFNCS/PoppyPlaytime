@@ -1154,7 +1154,8 @@ const Game = {
     }
     // charge sockets: a pulsing cyan ring round the socket
     for (const r of Level.receptacles) {
-      if (!r.charge || !vis[r.sector]) continue;
+      // (the player's green charge socket shows its own state: no ring laid over it)
+      if (!r.charge || !vis[r.sector] || Models.get('terminal_neon')) continue;
       const it = R.push('torus', MAT.rubber, false);
       if (it) { V3.set(_g.p0, r.pos[0] + r.n[0] * 0.05, r.pos[1], r.pos[2] + r.n[2] * 0.05); ringMatrix(it.model, _g.p0, r.n, 0.24); const k = r.powered ? 0.4 : 1.2 + 0.6 * Math.sin(t * 4); it.emis[0] = 0.2 * k; it.emis[1] = 1.4 * k; it.emis[2] = 2.0 * k; }
     }
@@ -1174,10 +1175,14 @@ const Game = {
     for (const s of Level.sources) {
       if (!vis[s.sector]) continue;
       const p = s.pos, n = s.n;
-      // power node: the player's arc box on the wall (once it has loaded) with the glowing glass dome on its lens;
-      // else the old steel backplate in a hazard frame with copper coils round the dome. A conduit up the wall
-      V3.set(_g.p2, p[0] - n[0] * 0.11, p[1], p[2] - n[2] * 0.11);
-      const arc = Models.wall('reactor_arc', _g.p2, n, -0.06, 0.6, s.dead ? 0.6 : 1);
+      // power node: the player's arc box on the wall at its full size and shape (once it has loaded) - its own
+      // glass core is the node, nothing laid over it: alive it glows cyan, dead it goes dark, burnt it flickers
+      // red. Else the old steel backplate in a hazard frame with copper coils round a glowing glass dome
+      V3.set(_g.p2, p[0] + n[0] * NODE_BACK, p[1], p[2] + n[2] * NODE_BACK);
+      const pulse = 2.5 + Math.sin(t * 5) * 1.0;
+      const burn = s.burnt ? 0.5 + 0.4 * Math.max(0, noise1(t * 20 + s.id)) : 0;
+      const arc = Models.wall('reactor_arc', _g.p2, n, -0.06, s.dead && !s.burnt ? 0.55 : 1,
+        s.burnt ? burn * 0.12 : s.dead ? 0 : 0.006 * pulse, s.burnt ? 0.01 : s.dead ? 0 : 0.05 * pulse, s.burnt ? 0.005 : s.dead ? 0 : 0.07 * pulse);
       if (!arc) {
       plate('box', MAT.steel, p, n, -0.05, 1.0, 1.0, 0.12);
       for (const [dx, dy, w, h] of [[0, 0.47, 1.04, 0.07], [0, -0.47, 1.04, 0.07], [0.49, 0, 0.07, 1.0], [-0.49, 0, 0.07, 1.0]]) {
@@ -1185,16 +1190,16 @@ const Game = {
         const it = R.push('box', MAT.hazard); if (it) basisMatrix(it.model, _g.p1, r, _g.u, n, w, h, 0.05);
       }
       for (let k = 0; k < 3; k++) { V3.set(_g.p1, p[0] + n[0] * (0.04 + k * 0.05), p[1], p[2] + n[2] * (0.04 + k * 0.05)); const c = R.push('torus', MAT.copper); if (c) ringMatrix(c.model, _g.p1, n, 0.3 - k * 0.05); }
-      }
       const it = R.trs('sphere', MAT.screen, p[0] + n[0] * 0.14, p[1], p[2] + n[2] * 0.14, 0, 0, 0, 0.17, 0.17, 0.17, false);
-      const pulse = 2.5 + Math.sin(t * 5) * 1.0;
       if (it && s.dead && !s.burnt) { it.emis[0] = 0.02; it.emis[1] = 0.03; it.emis[2] = 0.05; }
-      else if (it && s.burnt) { it.emis[0] = 0.5 + 0.4 * Math.max(0, noise1(t * 20 + s.id)); it.emis[1] = 0.04; it.emis[2] = 0.02; }
+      else if (it && s.burnt) { it.emis[0] = burn; it.emis[1] = 0.04; it.emis[2] = 0.02; }
       else if (it) { it.emis[0] = 0.08 * pulse; it.emis[1] = 0.75 * pulse; it.emis[2] = 1.0 * pulse; }
-      V3.set(_g.p1, p[0] - n[0] * 0.02, p[1] + 0.5, p[2] - n[2] * 0.02); V3.set(_g.p2, _g.p1[0], p[1] + 4.0, _g.p1[2]);
-      R.seg('cylLow', MAT.rustIron, _g.p1, _g.p2, 0.07);
       V3.set(_g.p1, p[0] + n[0] * 0.02, p[1] - 0.62, p[2] + n[2] * 0.02);
-      if (!arc) { const jb = R.push('box', MAT.steel); if (jb) basisMatrix(jb.model, _g.p1, frame(n), _g.u, n, 0.3, 0.22, 0.14); }
+      const jb = R.push('box', MAT.steel); if (jb) basisMatrix(jb.model, _g.p1, frame(n), _g.u, n, 0.3, 0.22, 0.14);
+      }
+      // the conduit up the wall: out of the arc box's top (or the old backplate's)
+      V3.set(_g.p1, p[0] - n[0] * 0.04, p[1] + (arc ? 0.6 : 0.5), p[2] - n[2] * 0.04); V3.set(_g.p2, _g.p1[0], p[1] + 4.0, _g.p1[2]);
+      R.seg('cylLow', MAT.rustIron, _g.p1, _g.p2, 0.07);
     }
     for (const r of Level.receptacles) {
       if (!vis[r.sector]) continue;
@@ -1214,9 +1219,16 @@ const Game = {
       }
       // the backing: the player's blue power socket, or the green CONDUIT charge socket, when they have loaded
       // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)
+      // (at full size: its hole is where the hand lands - GrabPack.platePoint - and its back goes into the wall)
       const sock = r.requiresPower ? (r.charge ? 'terminal_neon' : 'switch_electric') : null;
-      if (!(sock && V3.set(_g.p2, p[0] - n[0] * 0.1, p[1], p[2] - n[2] * 0.1) && Models.wall(sock, _g.p2, n, 0.26, 0.5, r.powered ? 1.2 : 0.9))) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
-      if (r.requiresPower) {
+      let own = null;
+      if (sock && Models.get(sock)) {
+        const back = SOCKET_FACE - Models.depth(sock), ch = r.charge && !r.powered ? 0.5 + 0.5 * Math.sin(t * 4) : 0;
+        V3.set(_g.p2, p[0] + n[0] * back, p[1], p[2] + n[2] * back);
+        own = Models.wall(sock, _g.p2, n, 0.26, r.powered ? 1.15 : 0.9, r.powered ? 0.01 : 0, r.powered ? 0.05 : 0.02 * ch, r.powered ? 0.07 : 0.03 * ch);
+      }
+      if (!own) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
+      if (r.requiresPower && !own) {
         // power receptacle: a round socket in a copper collar with three contacts inside
         V3.set(_g.p1, p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05);
         const c = R.push('torus', MAT.copper); if (c) ringMatrix(c.model, _g.p1, n, 0.26);
@@ -1235,7 +1247,7 @@ const Game = {
         // the player's own scanner model when it has loaded: bright while it reads, red on a refusal, green once open
         const scanning = r.scanT >= 0 && r.scanPending, denied = r.scanT >= 0 && !r.scanPending;
         const sk = scanning ? 1.1 + 0.3 * Math.sin(t * 20) : r.powered ? 1.1 : 0.85 + 0.15 * Math.sin(t * 4);
-        if (Models.scanner(col, p, n, sk, denied && Math.sin(t * 18) > -0.3, r.powered && !denied)) { /* drawn */ }
+        if (Models.scanner(col, p, n, sk, denied && Math.sin(t * 18) > -0.3, r.powered && !denied)) own = true;
         else {
         V3.set(_g.p1, p[0] + n[0] * 0.03, p[1] + 0.02, p[2] + n[2] * 0.03);
         const box = R.push('box', MAT.steel); if (box) basisMatrix(box.model, _g.p1, rr, _g.u, n, 0.56, 0.68, 0.06);
@@ -1248,8 +1260,9 @@ const Game = {
         }
         }
       }
+      // the status lamp's bulb (the light itself still shines over your models; the bulb only on the old ones)
       const lp = r.light.pos;
-      const it2 = R.trs('sphereLow', MAT.rubber, lp[0], lp[1], lp[2], 0, 0, 0, 0.07, 0.07, 0.07, false);
+      const it2 = own ? null : R.trs('sphereLow', MAT.rubber, lp[0], lp[1], lp[2], 0, 0, 0, 0.07, 0.07, 0.07, false);
       if (it2) { const c = r.light.color, k = r.light.current * 0.6; it2.emis[0] = c[0] * k; it2.emis[1] = c[1] * k; it2.emis[2] = c[2] * k; }
     }
     for (const p of Level.pegs) {

@@ -9,6 +9,9 @@
 //   calm   his resting face          sly    a sideways look over a dark lid (lies, flattery, "trust me")
 //   rage   the red splatter ring      shock  wide and white (stunned, cracked, caught out)
 //   many   every eye at once (watching you)   hunger  the red eye in a ring of teeth (hunting, a catch)
+//   glare  a furious eye under red strain lines (anger he holds in)
+//   slit   a black slit pupil on a screen of white snow (stalking you)
+// (glare and slit are painted here from the player's expression sheet, the rest are the player's own pictures)
 // ============================================================================================================
 const HARLAN_FACE_SRC = {
   calm: 'data:image/jpeg;base64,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',
@@ -26,11 +29,54 @@ const HARLAN_FACE_FX = {
   rage: { px: 0.5, py: 0.52, pr: 0.1, anim: 'throb', eh: 0 },
   shock: { px: 0.495, py: 0.495, pr: 0.032, anim: 'shake', eh: 0.15 },
   many: { px: 0.5, py: 0.51, pr: 0.04, anim: 'turn', eh: 0 },
-  hunger: { px: 0.5, py: 0.485, pr: 0.07, anim: 'chomp', eh: 0 }
+  hunger: { px: 0.5, py: 0.485, pr: 0.07, anim: 'chomp', eh: 0 },
+  glare: { px: 0.5, py: 0.53, pr: 0.07, anim: 'pupil', eh: 0.12 },
+  slit: { px: 0.5, py: 0.5, pr: 0.05, anim: 'slit', eh: 0 }
+};
+// the two painted faces, 192 px like the rest
+const HARLAN_FACE_PAINT = {
+  glare(x, S) {
+    x.fillStyle = 'rgb(8,6,10)'; x.fillRect(0, 0, S, S);
+    const cx = S / 2, cy = S * 0.53, ew = S * 0.36, eh = S * 0.15;
+    // the red strain lines: jagged veins fanning out from the eye, heaviest above the brow
+    x.lineCap = 'round';
+    for (let i = 0; i < 34; i++) {
+      const a = -Math.PI + (i / 33) * Math.PI * 2 + Math.sin(i * 7.3) * 0.08, up = Math.sin(a) < 0;
+      let r = ew * (up ? 0.95 : 1.05), px = cx + Math.cos(a) * r, py = cy + Math.sin(a) * r * 0.62;
+      x.strokeStyle = 'rgba(' + (190 + (i * 37) % 60) + ',' + (10 + (i * 13) % 25) + ',20,' + (up ? 0.95 : 0.7) + ')';
+      x.lineWidth = up ? 2.4 : 1.6;
+      x.beginPath(); x.moveTo(px, py);
+      const L = S * (up ? 0.2 + (i % 4) * 0.04 : 0.12 + (i % 3) * 0.03);
+      for (let k = 1; k <= 4; k++) { const j = Math.sin(i * 3.1 + k * 2.7) * 0.35; px += Math.cos(a + j) * L / 4; py += Math.sin(a + j) * L / 4 * 0.8; x.lineTo(px, py); }
+      x.stroke();
+    }
+    // the eye: a narrowed almond, bloodshot, the lid pulled down hard over it
+    x.save(); x.beginPath(); x.moveTo(cx - ew, cy); x.quadraticCurveTo(cx, cy - eh * 1.1, cx + ew, cy - eh * 0.25); x.quadraticCurveTo(cx, cy + eh * 1.35, cx - ew, cy); x.closePath();
+    const g = x.createRadialGradient(cx, cy, eh * 0.3, cx, cy, ew); g.addColorStop(0, 'rgb(236,226,214)'); g.addColorStop(0.7, 'rgb(214,170,160)'); g.addColorStop(1, 'rgb(150,40,40)');
+    x.fillStyle = g; x.fill(); x.clip();
+    x.strokeStyle = 'rgba(170,20,20,0.6)'; x.lineWidth = 1;
+    for (let i = 0; i < 12; i++) { const a = i * 0.52; x.beginPath(); x.moveTo(cx + Math.cos(a) * ew, cy + Math.sin(a) * eh); x.lineTo(cx + Math.cos(a + 0.3) * ew * 0.45, cy + Math.sin(a + 0.4) * eh * 0.5); x.stroke(); }
+    const ig = x.createRadialGradient(cx, cy, 0, cx, cy, S * 0.085); ig.addColorStop(0, 'rgb(120,10,8)'); ig.addColorStop(0.6, 'rgb(200,30,20)'); ig.addColorStop(1, 'rgb(60,4,4)');
+    x.fillStyle = ig; x.beginPath(); x.arc(cx, cy, S * 0.085, 0, Math.PI * 2); x.fill();
+    x.restore();
+    // the brow: a heavy dark wedge slanting down to the nose
+    x.fillStyle = 'rgb(10,6,8)'; x.beginPath(); x.moveTo(cx - ew * 1.2, cy - eh * 1.9); x.lineTo(cx + ew * 1.15, cy - eh * 0.9); x.lineTo(cx + ew * 1.15, cy - eh * 0.25); x.quadraticCurveTo(cx, cy - eh * 0.85, cx - ew * 1.2, cy - eh * 0.9); x.fill();
+    x.strokeStyle = 'rgb(220,30,25)'; x.lineWidth = 2; x.beginPath(); x.moveTo(cx - ew, cy); x.quadraticCurveTo(cx, cy - eh * 1.1, cx + ew, cy - eh * 0.25); x.stroke();
+  },
+  slit(x, S) {
+    // white snow, the tube blown out, and one black slit eye
+    const d = x.createImageData(S, S);
+    for (let i = 0; i < S * S; i++) { const v = 150 + ((Math.sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1) * 105; d.data[i * 4] = v; d.data[i * 4 + 1] = v; d.data[i * 4 + 2] = v * 1.02; d.data[i * 4 + 3] = 255; }
+    x.putImageData(d, 0, 0);
+    const cx = S / 2, cy = S / 2, ew = S * 0.34, eh = S * 0.2;
+    x.fillStyle = 'rgba(20,20,24,0.55)'; x.beginPath(); x.moveTo(cx - ew, cy); x.quadraticCurveTo(cx, cy - eh * 1.6, cx + ew, cy); x.quadraticCurveTo(cx, cy + eh * 1.6, cx - ew, cy); x.fill();
+    x.fillStyle = 'rgb(4,4,6)'; x.beginPath(); x.moveTo(cx, cy - eh * 1.05); x.quadraticCurveTo(cx + S * 0.035, cy, cx, cy + eh * 1.05); x.quadraticCurveTo(cx - S * 0.035, cy, cx, cy - eh * 1.05); x.fill();
+  }
 };
 const HARLAN_LINE_MOODS = [
   ['hunger', /\b(hungry|eat|eats|feed|teeth|bite|swallow|found you|come here|caught|catch you|mine now)\b/i],
   ['rage', /\b(enough|stop it|ungrateful|how dare|destroy|kill|burn|ruin|fool|you broke|never forgive)\b/i],
+  ['glare', /\b(disappoint|careful|warned|listen to me|patience|behave|rules|last time)\b/i],
   ['shock', /\?!|\b(impossible|how did you|what have you|wait|that's not|no, no)\b/i],
   ['many', /\b(watch|watching|see you|i can see|eyes|everywhere|always|cameras|every screen|there you are)\b/i],
   ['sly', /\b(trust|friend|of course|promise|deal|clever|wonderful|thank you|exactly|smile|good|walk with me|together)\b|\.\.\./i]
@@ -43,6 +89,11 @@ const HarlanTV = {
     if (this.started || typeof Image === 'undefined') return;
     this.started = true;
     const names = Object.keys(HARLAN_FACE_SRC); let n = 0;
+    for (const k in HARLAN_FACE_PAINT) {
+      const cv = document.createElement('canvas'); cv.width = cv.height = 192;
+      HARLAN_FACE_PAINT[k](cv.getContext('2d'), 192);
+      this.img[k] = cv; this.red[k] = this.tint(cv, 'rgb(255,0,0)'); this.blue[k] = this.tint(cv, 'rgb(0,80,255)');
+    }
     for (const k of names) {
       const im = new Image();
       im.onload = () => {
@@ -68,8 +119,8 @@ const HarlanTV = {
     const HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
     if (HB) {
       if (HB.phase === 'DOWN' || (HB.defeated && Game.stage >= 11)) return 'off';
-      if (HB.phase === 'HUNT') return HB.grabT > 0 || HB.sub === 'CHASE' ? 'hunger' : HB.sub === 'STUN' ? 'shock' : HB.grace > 0 ? 'rage' : 'many';
-      if (HB.phase === 'WATCH') return 'many';
+      if (HB.phase === 'HUNT') return HB.grabT > 0 || HB.sub === 'CHASE' ? 'hunger' : HB.sub === 'STUN' ? 'shock' : HB.grace > 0 ? 'rage' : (Game.time % 14 < 7 ? 'slit' : 'many');
+      if (HB.phase === 'WATCH') return Game.time % 12 < 4 ? 'slit' : 'many';
       if (HB.phase === 'BETRAY') return typeof Act3 !== 'undefined' && Act3.betrayal > 5 ? 'rage' : 'sly';
     }
     const c = typeof Dialogue !== 'undefined' ? Dialogue.current : null;
@@ -82,7 +133,8 @@ const HarlanTV = {
     this.idleT -= dt;
     if (this.idleT <= 0) {
       this.idleT = 9 + gameRng() * 9; this.glance = 2 + gameRng() * 1.6;
-      this.glanceMood = late ? (gameRng() < 0.5 ? 'rage' : 'hunger') : (gameRng() < 0.7 ? 'sly' : 'many');
+      const r = gameRng();
+      this.glanceMood = late ? (r < 0.35 ? 'rage' : r < 0.6 ? 'glare' : r < 0.8 ? 'slit' : 'hunger') : (r < 0.6 ? 'sly' : r < 0.85 ? 'many' : 'glare');
     }
     if (this.glance > 0) { this.glance -= dt; return this.glanceMood; }
     return late ? 'many' : 'calm';
@@ -165,7 +217,12 @@ const HarlanTV = {
     c.drawImage(this.red[k], -s / 2 + fr, -s / 2, s, s); c.drawImage(this.blue[k], -s / 2 - fr, -s / 2, s, s);
     c.globalAlpha = alpha;
     const px = (F.px - 0.5) * s, py = (F.py - 0.5) * s, R0 = F.pr * s;
-    if (F.anim === 'pupil' || F.anim === 'shake') {
+    if (F.anim === 'slit') {
+      // the slit pupil breathes: it narrows to a hair, then widens as it fixes on you
+      c.globalCompositeOperation = 'source-over';
+      const wv = s * (0.012 + 0.025 * Math.max(0, Math.sin(t * 0.9))), hv = s * 0.2;
+      c.fillStyle = 'rgb(4,4,6)'; c.beginPath(); c.moveTo(px, py - hv); c.quadraticCurveTo(px + wv * 2, py, px, py + hv); c.quadraticCurveTo(px - wv * 2, py, px, py - hv); c.fill();
+    } else if (F.anim === 'pupil' || F.anim === 'shake') {
       // the pupil breathes (wider when he is excited); a shocked one shrinks to a pinpoint and quivers
       c.globalCompositeOperation = 'source-over';
       const thr = typeof Game !== 'undefined' ? Game.threat || 0 : 0;

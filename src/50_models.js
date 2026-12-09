@@ -66,11 +66,12 @@ const MODEL_DEFS = {
 // (sin yaw, 0, cos yaw); box: collider half-width / height / half-depth
 const MODEL_PLACES = [
   // the station yard: lamps along the tracks, crates and the camera cart against the walls
-  ['lamppost', 6, -12.6, 0, -150, 0, [0.25, 3.3, 0.25]],
+  // (clear of the boxcar on the first line, and the cart up on the raised platform, not sunk into it)
+  ['lamppost', 6, -13.3, 0, -154.5, 0, [0.25, 3.3, 0.25]],
   ['lamppost', 6, 12.6, 0, -166, 0, [0.25, 3.3, 0.25]],
   ['crate_neon', 6, -12.8, 0, -170.5, 0.3, [0.55, 1.0, 0.55]],
   ['crate_neon', 6, -12.7, 0, -168.9, -0.2, [0.55, 1.0, 0.55]],
-  ['camera_cart', 6, 12.7, 0, -172.5, -Math.PI / 2, [0.5, 1.7, 0.5]]
+  ['camera_cart', 6, 12.9, 0.35, -172.5, -Math.PI / 2, [0.5, 1.7, 0.5]]
   // (the Gaze is Harlan's own computer: it is drawn by Cast on the main-office desk where you wake up, see
   // Models.computer)
   // (the PACK 4.0 is not placed: it is the pack you find in the hospital ward once your hands are gone - it
@@ -475,35 +476,33 @@ const Models = {
     if (it) { const k = 0.85 + Math.abs(Math.sin(Game.time * 23)) * (C.watched > 0 ? 0.35 : 0.1); it.tint[0] = it.tint[1] = it.tint[2] = k; }
     return it;
   },
-  // a wall-mounted puzzle piece: model `name` with its back on the wall at p (facing n), lifted dy, its depth
-  // squashed to `flat` so it never stands proud of what the hand latches onto; k its brightness
-  wall(name, p, n, dy, flat, k, er, eg, eb) {
+  // a wall-mounted puzzle piece: model `name` at its full size and shape (never squashed), its back on the wall
+  // at p (facing n), lifted dy; k its brightness. depth(name): how far its front stands out from its back
+  depth(name) { const A = this.get(name); return A ? A.size[2] : 0; },
+  wall(name, p, n, dy, k, er, eg, eb) {
     const A = this.get(name);
     if (!A) return null;
     const m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
     V3.set(this.tmp, p[0], p[1] + (dy || 0), p[2]);
-    basisMatrix(m, this.tmp, X, Y, n, 1, 1, flat || 1);
+    basisMatrix(m, this.tmp, X, Y, n, 1, 1, 1);
     const it = AssetQueue.push(A, m, true);
     if (it) { it.tint[0] = it.tint[1] = it.tint[2] = k === undefined ? 1 : k; it.emis[0] = er || 0; it.emis[1] = eg || 0; it.emis[2] = eb || 0; }
     return it;
   },
-  // the fuse box beside a fuse-locked socket: your dial panel (camera_cart) on the wall at p facing n, its
-  // back flat to the wall, 0.75 m tall; its dial lights amber once the fuse is in (has)
+  // the fuse box beside a fuse-locked socket: your dial panel (camera_cart) standing against the wall at p facing
+  // n, 0.75 m tall, its proportions kept (scaled evenly, never squashed); it warms amber once the fuse is in
   fuseBox(p, n, has, t) {
     const A = this.get('camera_cart');
     if (!A) return false;
-    const sc = 0.75 / A.size[1], dep = 0.35, m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
-    V3.set(this.tmp, p[0] + n[0] * A.size[2] * 0.5 * sc * dep, p[1] - 0.42, p[2] + n[2] * A.size[2] * 0.5 * sc * dep);
-    basisMatrix(m, this.tmp, X, Y, n, sc, sc, sc * dep);
+    const sc = 0.75 / A.size[1], m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
+    // (the model is anchored on the ground at its middle: half its depth out from the wall)
+    const d = A.size[2] * 0.5 * sc + 0.01;
+    V3.set(this.tmp, p[0] + n[0] * d, p[1] - 0.42, p[2] + n[2] * d);
+    basisMatrix(m, this.tmp, X, Y, n, sc, sc, sc);
     const it = AssetQueue.push(A, m, true);
-    if (it) it.tint[0] = it.tint[1] = it.tint[2] = has ? 1.05 : 0.85;
-    // the dial's lamp
-    V3.set(this.tmp, p[0] + n[0] * (A.size[2] * sc * dep + 0.012), p[1] - 0.42 + 0.3, p[2] + n[2] * (A.size[2] * sc * dep + 0.012));
-    const d = RenderQueue.push('sphereLow', MAT.screen, false);
-    if (d) {
-      basisMatrix(d.model, this.tmp, X, Y, n, 0.045, 0.045, 0.012);
-      const k = has ? 0.8 + 0.25 * Math.sin(t * 4) : 0.04;
-      d.emis[0] = 1.6 * k; d.emis[1] = 0.7 * k; d.emis[2] = 0.12 * k;
+    if (it) {
+      it.tint[0] = it.tint[1] = it.tint[2] = has ? 1.05 : 0.85;
+      if (has) { const k = 0.8 + 0.2 * Math.sin(t * 4); it.emis[0] = 0.06 * k; it.emis[1] = 0.03 * k; }
     }
     return true;
   },
