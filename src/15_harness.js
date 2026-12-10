@@ -885,6 +885,10 @@ async function runAll() {
       Admin.action('unlock'); check('admin: unlock gives every hand', Gear.ownedCount() === HAND_COUNT && Gear.hasMask, Gear.ownedCount());
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 hides the button', document.getElementById('adminBtn').style.display === 'none', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 brings it back', document.getElementById('adminBtn').style.display === 'block', '');
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' hides the button (Chromebook)", document.getElementById('adminBtn').style.display === 'none', '');
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' brings it back (Chromebook)", document.getElementById('adminBtn').style.display === 'block', '');
+      { const s = Settings.schema.find(x => x.key === 'adminBtn'); s.action(); const off = document.getElementById('adminBtn').style.display === 'none'; s.action();
+        check('admin: Settings > Interface > ADMIN BUTTON hides and shows it (phones)', off && document.getElementById('adminBtn').style.display === 'block', ''); }
       Game.invulnerable = true; }
     goA3(10);
     T.setPlayerPose(0, 0, -336, 0, 0);

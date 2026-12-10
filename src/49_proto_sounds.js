@@ -4,6 +4,10 @@
 // surges. A phase change sets off the whole factory alarm (siren, fire bell, shift whistle) and floods the room red.
 // Between attacks he mimics what he has heard: a GrabPack shot, a toy jingle, Starby's beeps. The angrier he
 // gets, the lower and slower it all plays. When he stalks and can't see you, he hums "It's Playwright" to himself.
+// everything he plays back while he talks or hunts: the factory's own alarms and bells, its phones and trains,
+// a GrabPack shot, Starby's beeps, a toy's giggle, Harlan's PA chime and his screen glitch
+const PROTO_SPAM = ['protoKlaxon', 'protoChime', 'protoStartup', 'protoWhistle', 'protoFakeShot', 'protoJingle', 'protoStarby',
+  'phoneRing', 'trainHorn', 'cableBell', 'staticBurst', 'usherGlitch', 'cherubGiggle', 'watchTick', 'doorSlam', 'klaxon'];
 const ProtoSounds = {
   last: {}, mimicT: 14, humT: 25, grabCd: 0, alarmT: 0, alarmK: 0, pulseT: 0, tmp: V3.create(),
   // the opening phrase of the theme's sax line, [beat, midi, beats], hummed two octaves down
@@ -11,7 +15,7 @@ const ProtoSounds = {
   // the hook arpeggio, an octave and a half up on a music box
   JINGLE: [73, 80, 87, 88, 92, 88, 87, 80],
 
-  reset() { this.last = {}; this.mimicT = 14; this.humT = 25; this.grabCd = 0; this.alarmT = 0; },
+  reset() { this.last = {}; this.mimicT = 14; this.humT = 25; this.grabCd = 0; this.alarmT = 0; this.talkLine = null; this.talkT = null; },
 
   // 0 calm .. 1 enraged, from whichever fight is running
   rage() {
@@ -49,6 +53,23 @@ const ProtoSounds = {
       }
       const P = Renderer.post; P.redWave = Math.max(P.redWave, 0.22 * (0.5 + 0.5 * Math.sin(this.alarmT * 9)));
     }
+    // while he TALKS, the factory leaks out of him between the stolen voices: an alarm, a phone, a train horn, the
+    // cable-car bell, a toy giggle, the PA chime... two or three of them over every line, from wherever he is
+    const dc = Dialogue.current;
+    if (dc && dc.speaker === 'SPOOLWRIGHT' && dc !== this.talkLine) {
+      this.talkLine = dc; this.talkT = []; const n = 2 + (gameRng() * 2 | 0), dur = 1.4 + dc.text.length * 0.05;
+      for (let i = 0; i < n; i++) this.talkT.push(0.25 + (i + gameRng() * 0.8) * dur / n);
+      this.talkAt = 0;
+    }
+    if (this.talkT && this.talkT.length) {
+      this.talkAt += dt;
+      if (this.talkAt >= this.talkT[0]) {
+        this.talkT.shift();
+        const pick = PROTO_SPAM[Math.floor(gameRng() * PROTO_SPAM.length) % PROTO_SPAM.length];
+        sfx(pick, M.active ? M.pos : null, pick.indexOf('proto') === 0 ? 1 - 0.25 * this.rage() : undefined);
+      }
+      if (!dc || dc.speaker !== 'SPOOLWRIGHT') this.talkT.length = 0;
+    }
     if (!M.active || !Game.isGameplay()) return;
     this.grabCd -= dt;
 
@@ -77,10 +98,14 @@ const ProtoSounds = {
     // mimicry between attacks (rarer, and quieter things, when he is only stalking)
     this.mimicT -= dt;
     if (this.mimicT <= 0) {
-      this.mimicT = fight ? 12 + gameRng() * 10 : 40 + gameRng() * 30;
-      if (d < 32 && M.state !== MSTATE.DORMANT) {
-        const pool = fight ? ['protoFakeShot', 'protoJingle', 'protoStarby', 'protoWhistle'] : ['protoStarby', 'protoFakeShot', 'protoJingle'];
-        this.play(pool[Math.floor(gameRng() * pool.length) % pool.length]);
+      // (often: he can't help it - the walls taught him every sound in the place)
+      this.mimicT = fight ? 6 + gameRng() * 6 : 16 + gameRng() * 14;
+      if (d < 34 && M.state !== MSTATE.DORMANT) {
+        const pool = fight ? PROTO_SPAM : ['protoStarby', 'protoFakeShot', 'protoJingle', 'phoneRing', 'cableBell', 'protoKlaxon', 'staticBurst', 'cherubGiggle'];
+        const pick = pool[Math.floor(gameRng() * pool.length) % pool.length];
+        if (pick.indexOf('proto') === 0) this.play(pick); else sfx(pick, M.pos);
+        // sometimes two at once, one on top of the other, like a radio between stations
+        if (gameRng() < 0.3) { const p2 = PROTO_SPAM[Math.floor(gameRng() * PROTO_SPAM.length) % PROTO_SPAM.length]; if (p2.indexOf('proto') === 0) this.play(p2); else sfx(p2, M.pos); }
       }
     }
     // the hum: only when he is wandering and has lost you

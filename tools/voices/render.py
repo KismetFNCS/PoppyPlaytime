@@ -26,11 +26,12 @@ CAST = {
     # Starby: a tiny bright toy-star device on your wrist
     'PIP': dict(v=[('af_sky', .5), ('af_heart', .5)], speed=1.08, semi=6, formant='shifted',
                 fx='acrusher=bits=11:mix=0.25:mode=log,chorus=0.6:0.8:30:0.3:0.25:2,highpass=f=220'),
-    # the Epxirtype: huge, wrong, a mouth full of stolen voices (a child-like layer whispers under him)
-    'SPOOLWRIGHT': dict(v=[('am_onyx', .6), ('am_fenrir', .4)], speed=0.86, semi=-5, formant='shifted',
-                        fx='asoftclip=type=atan:param=1.6,aecho=0.8:0.7:70|140:0.3|0.18,lowpass=f=6000',
-                        layer=dict(v=[('af_sky', .5), ('af_heart', .5)], semi=-1, formant='preserved', gain=0.28, delay=0.045,
-                                   fx='highpass=f=400,aecho=0.8:0.6:90:0.3')),
+    # the Epxirtype (the Prototype): no voice of its own. Every line is cut into pieces and each piece is said
+    # by a different stolen voice (the master doc, section 10): the smooth corporate man it claimed, a frantic
+    # researcher, a hoarse exhausted one, a flat child, now and then a clipped sample of Harlan; and its
+    # pronouncements in unison - three of them at once, 10-40 ms apart, so you can hear that they are many
+    'SPOOLWRIGHT': dict(stolen=True, speed=1.0, v=[('bm_fable', 1.0)], semi=0, formant='preserved',
+                        fx='aecho=0.8:0.5:40|85:0.22|0.12,acompressor=threshold=0.12:ratio=3'),
     # Cherubin Clara: a sweet little doll voice through a toy voice box
     'CHERUB': dict(v=[('af_bella', .5), ('af_sky', .5)], speed=1.0, semi=4, formant='shifted',
                    fx='lowpass=f=7200,chorus=0.7:0.9:25:0.25:0.3:1.6,aecho=0.85:0.4:22:0.08'),
@@ -56,7 +57,48 @@ CAST = {
     'AUGUSTUS': dict(v=[('bm_fable', .5), ('bm_george', .5)], speed=0.93, semi=-1, formant='preserved',
                      fx='highpass=f=200,lowpass=f=5000,vibrato=f=0.9:d=0.015,acompressor=threshold=0.12:ratio=3'),
     'TAPE_HOST': dict(v=[('af_bella', .8), ('af_heart', .2)], speed=1.04, semi=1, formant='preserved', fx=TAPE),
+    # Harlan in the room with you (the stretcher, the trauma ward): the same man, no speaker between you
+    'HARLAN': dict(v=[('bm_george', .75), ('am_michael', .25)], speed=0.93, semi=-1.5, formant='preserved',
+                   fx='equalizer=f=180:t=q:w=1:g=2,acompressor=threshold=0.12:ratio=3,aecho=0.85:0.3:24:0.08'),
+    # Harlan over the old valve radio in the morgue: narrow, crackling, drifting
+    'RADIO': dict(v=[('bm_george', .75), ('am_michael', .25)], speed=0.95, semi=-1.5, formant='preserved',
+                  fx='highpass=f=420,lowpass=f=2800,acrusher=bits=9:mix=0.25:mode=log,vibrato=f=0.6:d=0.02,asoftclip=type=tanh:param=1.8,acompressor=threshold=0.1:ratio=4'),
+    # Rich Loveitz: hurt, hoarse, flat - hardly ever says a word
+    'RICH': dict(v=[('am_michael', .55), ('am_eric', .45)], speed=0.88, semi=-1, formant='preserved',
+                 fx='highpass=f=90,lowpass=f=7000,acompressor=threshold=0.15:ratio=2.5'),
 }
+# the Prototype's voice bank (see SPOOLWRIGHT): who it took, and how each of them still talks
+STOLEN = {
+    'leith': dict(v=[('bm_fable', .6), ('bm_george', .4)], speed=0.97, semi=0, formant='preserved', fx='equalizer=f=200:t=q:w=1:g=1.5'),
+    'researcher_f': dict(v=[('bf_emma', .6), ('af_heart', .4)], speed=1.14, semi=0, formant='preserved', fx='highpass=f=160'),
+    'researcher_m': dict(v=[('am_onyx', .6), ('am_eric', .4)], speed=0.86, semi=-1, formant='preserved', fx='lowpass=f=6200'),
+    'child': dict(v=[('af_sky', .8), ('af_bella', .2)], speed=0.92, semi=3.5, formant='shifted', fx='highpass=f=200'),
+    'harlan': dict(v=[('bm_george', .75), ('am_michael', .25)], speed=0.95, semi=-1.5, formant='preserved',
+                   fx='highpass=f=300,lowpass=f=3600,asoftclip=type=tanh:param=1.4'),
+}
+STOLEN_CYCLE = ['leith', 'researcher_f', 'child', 'researcher_m', 'leith', 'child', 'researcher_f', 'harlan', 'researcher_m']
+
+
+def stolen_pieces(say):
+    """Cut a line where a voice could change: at its punctuation, and every few words inside long clauses."""
+    out = []
+    for part in re.split(r'(?<=[,.;:?!])\s+', say):
+        w = part.split()
+        while len(w) > 6:
+            n = 4 if len(w) > 8 else 3
+            out.append(' '.join(w[:n])); w = w[n:]
+        if w:
+            out.append(' '.join(w))
+    # never a piece of one or two words on its own: it joins the one before
+    merged = []
+    for p in out:
+        if merged and len(p.split()) < 3 and not re.search(r'[?!.]$', merged[-1]):
+            merged[-1] += ' ' + p
+        else:
+            merged.append(p)
+    return merged
+
+
 LOUD = re.compile(r'^\((roar|bellow|shout|scream)', re.I)
 WHISPER = re.compile(r'^\(whisper', re.I)
 
@@ -94,8 +136,14 @@ def spoken(text):
     return t, cut
 
 
-def cfg_hash():
-    return hashlib.sha1(json.dumps(CAST, sort_keys=True).encode()).hexdigest()[:10]
+def cfg_hash(speaker=None):
+    c = CAST.get(speaker, CAST['THIMBLE']) if speaker else CAST
+    extra = STOLEN if speaker and CAST.get(speaker, {}).get('stolen') else None
+    return hashlib.sha1(json.dumps([c, extra], sort_keys=True).encode()).hexdigest()[:10]
+
+
+# clips rendered before the cache went per speaker: still good for every speaker whose voice is unchanged since
+LEGACY = ('4eac320ec9', {'SPOOLWRIGHT', 'HARLAN', 'RADIO', 'RICH'})
 
 
 def rb(semi, formant):
@@ -113,6 +161,60 @@ def ffx(wav_in, wav_out, chain):
     subprocess.run(cmd, check=True)
 
 
+def voiced(K, say, V, speed_mul, td, tag, cut=False, trail=False, extra=()):
+    """One voice saying `say`: Kokoro, trimmed, then its own pitch / formant / effects. A float array at SR."""
+    import numpy as np, soundfile as sf
+    a = K.synth(say, V['v'], V['speed'] * speed_mul)
+    nz = np.nonzero(np.abs(a) > 0.004)[0]
+    if len(nz):
+        a = a[max(0, nz[0] - int(SR * 0.03)): nz[-1] + int(SR * (0.02 if cut else 0.12))]
+    if cut:   # an abrupt stop: a 25 ms fade so it doesn't click
+        n = int(SR * 0.025); a[-n:] *= np.linspace(1, 0, n)
+    if trail:   # trailing off: the last 35% fades down and softens
+        n = int(len(a) * 0.35); a[-n:] *= np.linspace(1, 0.35, n)
+    raw = os.path.join(td, tag + '_raw.wav'); out = os.path.join(td, tag + '.wav')
+    sf.write(raw, a, SR)
+    ffx(raw, out, rb(V['semi'], V['formant']) + [V.get('fx', '')] + list(extra))
+    m, _ = sf.read(out, dtype='float32')
+    return m
+
+
+def stolen_line(K, say, text, speed_mul, td, cut, trail):
+    """The Prototype: each piece of the line in a different stolen voice, its pronouncements in unison."""
+    import numpy as np
+    pieces = stolen_pieces(say)
+    unison = bool(re.match(r'^\((in unison|all of them|every voice)', text, re.I))
+    start = int(fnv(norm(text)), 36) % len(STOLEN_CYCLE)
+    out, last = [], None
+    for i, p in enumerate(pieces):
+        final = i == len(pieces) - 1
+        chorus = unison or (final and len(pieces) >= 3 and p.endswith('.'))
+        if chorus:
+            parts = [(voiced(K, p, STOLEN[n], speed_mul, td, 'c%d%s' % (i, n), cut and final, trail and final), d)
+                     for n, d in (('leith', 0.0), ('researcher_m', 0.012), ('child', 0.027), ('researcher_f', 0.038))]
+            n = max(len(x) + int(SR * d) for x, d in parts)
+            seg = np.zeros(n, dtype=np.float32)
+            for x, d in parts:
+                o = int(SR * d); seg[o:o + len(x)] += x * 0.42
+        else:
+            name = STOLEN_CYCLE[(start + i) % len(STOLEN_CYCLE)]
+            if name == last:
+                name = STOLEN_CYCLE[(start + i + 1) % len(STOLEN_CYCLE)]
+            last = name
+            seg = voiced(K, p, STOLEN[name], speed_mul, td, 'p%d' % i, cut and final, trail and final)
+        # a switch mid-sentence is seamless (a short crossfade); at a full stop or comma, a breath of a gap
+        if out:
+            gap = int(SR * (0.09 if re.search(r'[,.;:?!]$', pieces[i - 1]) else 0.0))
+            if gap:
+                out.append(np.zeros(gap, dtype=np.float32))
+            else:
+                x = int(SR * 0.015); prev = out[-1]
+                if len(prev) > x and len(seg) > x:
+                    prev[-x:] = prev[-x:] * np.linspace(1, 0, x) + seg[:x] * np.linspace(0, 1, x); seg = seg[x:]
+        out.append(seg)
+    return np.concatenate(out) if out else np.zeros(1, dtype=np.float32)
+
+
 def render_one(job):
     import numpy as np, soundfile as sf
     import tts_core as K
@@ -123,37 +225,19 @@ def render_one(job):
         return None
     loud, whisper = bool(LOUD.match(text)), bool(WHISPER.match(text))
     trail = bool(re.search(r'\.\.\.\s*$', say))
-    speed = C['speed'] * (1.06 if loud else 1.0) * (0.92 if whisper else 1.0)
+    sm = (1.06 if loud else 1.0) * (0.92 if whisper else 1.0)
+    extra = (['highpass=f=500', 'volume=0.7'] if whisper else []) + (['asoftclip=type=tanh:param=1.8'] if loud else [])
     with tempfile.TemporaryDirectory() as td:
-        a = K.synth(say, C['v'], speed)
-        # trim the model's leading/trailing silence
-        nz = np.nonzero(np.abs(a) > 0.004)[0]
-        if len(nz):
-            a = a[max(0, nz[0] - int(SR * 0.03)): nz[-1] + int(SR * (0.02 if cut else 0.12))]
-        if cut:   # an abrupt stop: a 25 ms fade so it doesn't click
-            n = int(SR * 0.025); a[-n:] *= np.linspace(1, 0, n)
-        if trail:   # trailing off: the last 35% fades down and softens
-            n = int(len(a) * 0.35); a[-n:] *= np.linspace(1, 0.35, n)
-        raw = os.path.join(td, 'raw.wav'); sf.write(raw, a, SR)
-        main = os.path.join(td, 'main.wav')
-        chain = rb(C['semi'], C['formant']) + [C.get('fx', '')]
-        if whisper:
-            chain += ['highpass=f=500', 'volume=0.7']
-        if loud:
-            chain += ['asoftclip=type=tanh:param=1.8']
-        ffx(raw, main, chain)
-        m, _ = sf.read(main, dtype='float32')
+        if C.get('stolen'):
+            m = stolen_line(K, say, text, sm, td, cut, trail)
+            raw = os.path.join(td, 'st.wav'); sf.write(raw, m, SR)
+            main = os.path.join(td, 'main.wav'); ffx(raw, main, [C.get('fx', '')] + extra)
+            m, _ = sf.read(main, dtype='float32')
+        else:
+            m = voiced(K, say, C, sm, td, 'main', cut, trail, extra)
         if 'layer' in C:
             L = C['layer']
-            b = K.synth(say, L['v'], speed)
-            if len(nz):
-                nzb = np.nonzero(np.abs(b) > 0.004)[0]
-                if len(nzb):
-                    b = b[max(0, nzb[0] - int(SR * 0.03)):]
-            rawb = os.path.join(td, 'rawb.wav'); sf.write(rawb, b, SR)
-            lay = os.path.join(td, 'lay.wav')
-            ffx(rawb, lay, rb(L['semi'], L['formant']) + [L.get('fx', '')])
-            l, _ = sf.read(lay, dtype='float32')
+            l = voiced(K, say, dict(L, speed=C['speed']), sm, td, 'lay')
             d = int(SR * L.get('delay', 0))
             n = max(len(m), len(l) + d)
             mix = np.zeros(n, dtype=np.float32)
@@ -183,7 +267,6 @@ def main():
     workers = int(sys.argv[sys.argv.index('--workers') + 1]) if '--workers' in sys.argv else 2
     only = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
     limit = int(sys.argv[sys.argv.index('--limit') + 1]) if '--limit' in sys.argv else None
-    cdir = os.path.join(HERE, 'cache', cfg_hash()); os.makedirs(cdir, exist_ok=True)
     seen, jobs, keys = set(), [], {}
     for L in lines:
         s, t = L['s'], L['t']
@@ -193,7 +276,11 @@ def main():
         if k in seen:
             continue
         seen.add(k)
+        cdir = os.path.join(HERE, 'cache', 'v2', s if s in CAST else 'THIMBLE', cfg_hash(s)); os.makedirs(cdir, exist_ok=True)
         out = os.path.join(cdir, k + '.ogg')
+        old = os.path.join(HERE, 'cache', LEGACY[0], k + '.ogg')
+        if not os.path.exists(out) and s not in LEGACY[1] and os.path.exists(old):
+            import shutil; shutil.copyfile(old, out)
         keys[k] = out
         if not os.path.exists(out):
             jobs.append({'s': s, 't': t, 'out': out})

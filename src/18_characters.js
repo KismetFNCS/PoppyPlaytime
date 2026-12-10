@@ -910,7 +910,9 @@ const SPEAKERS = {
   // Harlan over an old valve radio (the morgue set): the subtitles shake with the static
   RADIO: { name: 'HARLAN SMITHERS  (RADIO)', color: '#3fd4a8', pitch: 105, wobble: 0.04, jitter: 2.2 },
   // you: Rich Loveitz, who hardly ever says a word
-  RICH: { name: 'RICH LOVEITZ', color: '#e8e4de', pitch: 140, wobble: 0.03 }
+  RICH: { name: 'RICH LOVEITZ', color: '#e8e4de', pitch: 140, wobble: 0.03 },
+  // Harlan in the room with you (the stretcher, the trauma ward): no screen, no speaker
+  HARLAN: { name: 'HARLAN SMITHERS', color: '#3fd4a8', pitch: 100, wobble: 0.03 }
 };
 // subtitles for damaged toys, old tapes and distorted radio jitter and pulse (the master doc: amplitude 1-3 px,
 // scale pulse 2-8 Hz); living voices stay clean
@@ -935,7 +937,8 @@ const VOICE_PROFILES = {
   // Samuel: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
   SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
   RADIO: { pitch: 0.82, rate: 0.9, volume: 0.75, want: 'm', age: 'old' },
-  RICH: { pitch: 0.92, rate: 0.86, volume: 0.8, want: 'm', age: 'young' }
+  RICH: { pitch: 0.92, rate: 0.86, volume: 0.8, want: 'm', age: 'young' },
+  HARLAN: { pitch: 0.8, rate: 0.88, volume: 0.95, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
@@ -1069,7 +1072,12 @@ const Voices = {
     // voice just stops there); other dashes become pauses; ellipses stay as hesitations, and one at the very end
     // trails off - the last phrase slower and quieter
     const trail = /\.\.\.\s*$/.test(text);
-    const clean = text.replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\s-\s|--/g, ', ').replace(/\s+/g, ' ').trim();
+    // only the words, said the way they are punctuated - never the punctuation itself: stage directions out,
+    // dashes and dot-dot-dots become pauses, quotes and stray symbols go, and a run of ?! becomes the one
+    // mark the voice uses for its tone
+    const clean = text.replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\u2013|\s-\s|--/g, ', ')
+      .replace(/\.{2,}|\u2026/g, ', ').replace(/["\u201c\u201d*_~#\[\]{}<>|\\/]/g, ' ').replace(/([?!])[?!.]+/g, '$1')
+      .replace(/\s*,\s*([,.?!])/g, '$1').replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s+/g, ' ').trim();
     if (!clean) return;
     try {
       if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
@@ -1245,6 +1253,7 @@ const Dialogue = {
       } else if (this.chars < c.text.length) {
         this.acc += dt * 34;
         while (this.acc >= 1 && this.chars < c.text.length) {
+          if (c.text[this.chars] === '(') { const e = c.text.indexOf(')', this.chars); this.chars = e < 0 ? c.text.length : e + 1; while (c.text[this.chars] === ' ') this.chars++; continue; }
           const ch = c.text[this.chars++];
           this.acc -= ch === '.' || ch === ',' || ch === '?' || ch === '!' || ch === '—' ? 5 : 1;
           if (/[a-z]/i.test(ch) && this.chars % 2 === 0 && !Voices.active()) sfx('voiceBlip', null, sp.pitch * (1 + sp.wobble * Math.sin(this.chars * 2.3)) * ('aeiou'.indexOf(ch.toLowerCase()) >= 0 ? 1.15 : 1));
@@ -1273,7 +1282,8 @@ const Dialogue = {
   render() {
     if (!this.el) return;
     const c = this.current;
-    const txt = c ? c.text.slice(0, this.chars) : '';
+    // only what is said: stage directions like "(whispering)" stay in the script for the voice, never on screen
+    const txt = c ? c.text.slice(0, this.chars).replace(/\s*\([^)]*\)?\s*/g, ' ').trim() : '';
     const key = c ? c.speaker + txt : '';
     if (key === this.shown) return;
     this.shown = key;

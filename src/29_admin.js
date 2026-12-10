@@ -1,8 +1,9 @@
 // =====================================================================================
 // ADMIN PANEL (for the developer / owner of this copy)
 //   A small ADMIN button sits under the sound button. Click it to open the panel (the game pauses while it is
-//   open). Hide the button from the panel; press F9 (or Ctrl+Shift+A) at any time to bring it back - or to hide
-//   it again. Whether the button shows is remembered in this browser only.
+//   open). Hide the button from the panel; press ' (the apostrophe key - the easy one on a Chromebook), F9 or
+//   Ctrl+Shift+A at any time to bring it back - or to hide it again. On a phone: Settings > Interface > ADMIN
+//   BUTTON shows it again. Whether the button shows is remembered in this browser only.
 //   Toggles: god mode, noclip flying, super speed, slow motion, infinite cable, no hand cooldown, freeze every
 //   monster, hide the HUD, skip every cutscene. Buttons: skip the cutscene now, unlock every hand and item, heal,
 //   open every door, solve the puzzles in this
@@ -38,7 +39,7 @@ const Admin = {
       #adminPanel .hint { color: #8a7aa6; font-size: 11px; margin-top: 8px; line-height: 1.4; }`;
     document.head.appendChild(st);
     const b = this.btn = document.createElement('button');
-    b.id = 'adminBtn'; b.textContent = 'ADMIN'; b.title = 'Admin panel (F9 shows / hides this button)';
+    b.id = 'adminBtn'; b.textContent = 'ADMIN'; b.title = "Admin panel (' or F9 shows / hides this button)";
     b.addEventListener('click', e => { e.stopPropagation(); this.toggle(); });
     document.body.appendChild(b);
     const p = this.panel = document.createElement('div');
@@ -61,14 +62,17 @@ const Admin = {
       '<select id="adminLevel">' + ADMIN_LEVELS.map(([s, n]) => `<option value="${s}">${n}</option>`).join('') + '</select>' +
       act('go', 'Go there now') +
       '<div class="sec">PANEL</div>' +
-      act('hideBtn', 'Hide the ADMIN button (F9 brings it back)') + act('close', 'Close panel') +
-      '<div class="hint">F9 or Ctrl+Shift+A: show / hide the ADMIN button. Cheats stay on until you untick them.</div>';
+      act('hideBtn', "Hide the ADMIN button (' or F9 brings it back; on a phone: Settings > Interface)") + act('close', 'Close panel') +
+      '<div class="hint">\' (apostrophe), F9 or Ctrl+Shift+A: show / hide the ADMIN button. On a phone: Settings &gt; Interface &gt; ADMIN BUTTON. Cheats stay on until you untick them.</div>';
     p.addEventListener('click', e => e.stopPropagation());
     p.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.k; if (k) this.set(k, e.target.checked); });
     p.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (a) this.action(a); });
     document.body.appendChild(p);
     window.addEventListener('keydown', e => {
-      if (e.code === 'F9' || (e.ctrlKey && e.shiftKey && e.code === 'KeyA')) { e.preventDefault(); this.showButton(!this.buttonShown()); }
+      if (e.repeat || (typeof Settings !== 'undefined' && Settings.capturing)) return;
+      const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
+      const quote = (e.code === 'Quote' || e.key === "'") && !e.ctrlKey && !e.altKey && !e.metaKey && !typing && !e.defaultPrevented;
+      if (quote || e.code === 'F9' || (e.ctrlKey && e.shiftKey && e.code === 'KeyA')) { e.preventDefault(); this.showButton(!this.buttonShown()); }
     });
     this.showButton(this.buttonShown(), true);
   },
@@ -77,7 +81,7 @@ const Admin = {
     try { localStorage.setItem('adminBtn', on ? '1' : '0'); } catch (e) { /* private mode */ }
     if (this.btn) this.btn.style.display = on ? 'block' : 'none';
     if (!on) this.close();
-    if (!quiet && typeof toast === 'function') toast(on ? 'ADMIN button shown (F9 hides it)' : 'ADMIN button hidden - press F9 to bring it back');
+    if (!quiet && typeof toast === 'function') toast(on ? "ADMIN button shown (' or F9 hides it)" : (typeof Input !== 'undefined' && (Input.touchActive || Input.isTouchDevice()) ? 'ADMIN button hidden - Settings > Interface > ADMIN BUTTON brings it back' : "ADMIN button hidden - press ' (or F9) to bring it back"));
   },
   toggle() { if (this.open) this.close(); else this.show(); },
   show() {

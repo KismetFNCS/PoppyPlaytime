@@ -1000,6 +1000,7 @@ const Settings = {
     { tab: 'INTERFACE', key: 'filmGrain', label: 'FILM GRAIN', type: 'flag', on: 0.5, desc: 'A fine moving grain over the picture.' },
     { tab: 'INTERFACE', key: 'motionBlur', label: 'MOTION BLUR', type: 'flag', on: 0.35, desc: 'Blur when the camera turns quickly.' },
     { tab: 'INTERFACE', key: 'vignette', label: 'VIGNETTE', type: 'check', desc: 'Darkened screen corners.' },
+    { tab: 'INTERFACE', key: 'adminBtn', label: 'ADMIN BUTTON', type: 'button', text: () => typeof Admin !== 'undefined' && Admin.buttonShown() ? 'HIDE IT' : 'SHOW IT', action: () => { if (typeof Admin !== 'undefined') Admin.showButton(!Admin.buttonShown()); }, desc: "Shows or hides the ADMIN button in the top corner. On a keyboard the ' (apostrophe) key or F9 does the same at any time." },
     { tab: 'INTERFACE', key: 'cameraShake', label: 'CAMERA / UI SHAKE', type: 'check', desc: 'Camera shake, head bob and screen jolts. Turn off if motion makes you uncomfortable.' }
   ],
   tabOf(s) { return s.tabAlias || s.tab; },
@@ -1115,7 +1116,7 @@ const Settings = {
     if (s.type === 'range') this.set(s.key, clamp(Math.round((v + dir * s.step * (s.max - s.min > 5 ? 1 : 2)) / s.step) * s.step, s.min, s.max));
     else if (s.type === 'check') this.set(s.key, !v);
     else if (s.type === 'flag') this.set(s.key, v > 0 ? 0 : s.on);
-    else if (s.type === 'button') { s.action(); sfx('uiClick'); return; }
+    else if (s.type === 'button') { s.action(); sfx('uiClick'); if (typeof s.text === 'function') this.buildUI(); return; }
     else { const k = s.options.indexOf(v); this.set(s.key, s.options[(k + dir + s.options.length) % s.options.length]); }
     sfx('uiClick'); this.buildUI();
   },
@@ -1198,8 +1199,8 @@ const Settings = {
         val.textContent = input.checked ? 'ON' : 'OFF';
         input.addEventListener('change', () => { this.set(s.key, s.type === 'flag' ? (input.checked ? s.on : 0) : input.checked); val.textContent = input.checked ? 'ON' : 'OFF'; sfx('uiClick'); });
       } else if (s.type === 'button') {
-        input = document.createElement('button'); input.className = 'sbtn'; input.textContent = s.text; val.textContent = '';
-        input.addEventListener('click', () => { s.action(); sfx('uiClick'); });
+        input = document.createElement('button'); input.className = 'sbtn'; const txt = () => typeof s.text === 'function' ? s.text() : s.text; input.textContent = txt(); val.textContent = '';
+        const btn = input; input.addEventListener('click', () => { s.action(); sfx('uiClick'); btn.textContent = txt(); });
       } else {
         input = document.createElement('select');
         for (const o of s.options) { const op = document.createElement('option'); op.value = o; op.textContent = (s.names && s.names[o]) || o; input.appendChild(op); }
