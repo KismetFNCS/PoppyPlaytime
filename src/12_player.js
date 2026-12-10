@@ -174,7 +174,7 @@ const Player = {
   bobPhase: 0, bobAmp: 0, breath: 0, landDip: 0, landVel: 0, trauma: 0, chaseShake: 0, recoilPitch: 0, recoilRoll: 0,
   // where the body was before the last physics step (the camera is drawn between the two: smooth at any frame
   // rate), and the GrabPack's own bob in your view (GrabPack.updateMuzzles)
-  prevPos: V3.create(), vmBobX: 0, vmBobY: 0, vmAir: 0,
+  prevPos: V3.create(), vmBobX: 0, vmBobY: 0, vmAir: 0, breathPh: 0, winded: 0, breathV: 0,
   coyote: 0, jumpBuffer: 0, wasGrounded: true, airTime: 0, lastStepPhase: 0, health: 100, hurtTimer: 0, scaldCool: 0, traction: 1, speedMul: 1, climb: 0,
   flashDir: V3.create(0, 0, -1), flashPos: V3.create(), swayX: 0, swayY: 0, lockTarget: null, lockAmt: 0,
   acc: 0, wish: V3.create(), tmp: V3.create(), interactTarget: null,
@@ -184,7 +184,7 @@ const Player = {
     V3.copy(this.body.pos, pos); V3.set(this.body.vel, 0, 0, 0);
     this.yaw = yaw; this.pitch = 0; this.roll = 0; this.crouch = 0; this.crouching = false; this.crouchLatched = false; this.sprinting = false;
     this.bobPhase = 0; this.bobAmp = 0; this.landDip = 0; this.landVel = 0; this.trauma = 0; this.chaseShake = 0;
-    this.vmBobX = 0; this.vmBobY = 0; this.vmAir = 0;
+    this.vmBobX = 0; this.vmBobY = 0; this.vmAir = 0; this.breathPh = 0; this.winded = 0; this.breathV = 0;
     this.recoilPitch = 0; this.recoilRoll = 0; this.coyote = 0; this.jumpBuffer = 0; this.wasGrounded = true; this.airTime = 0;
     this.health = 100; this.hurtTimer = 0; this.scaldCool = 0; this.traction = 1; this.speedMul = 1; this.climb = 0; this.lockAmt = 0; this.lockTarget = null; this.acc = 0;
     if (this.hidden) this.hidden.occupied = false;
@@ -368,6 +368,10 @@ const Player = {
       EventBus.emit(EV.NOISE, this.body.pos[0], this.body.pos[1], this.body.pos[2], radius, 1);
     }
     this.breath += dt;
+    // breathing: about 15 breaths a minute at rest, faster and deeper while you are winded from sprinting (it
+    // builds over a few seconds of running and settles over ten or so once you stop)
+    this.winded = clamp(this.winded + (this.sprinting && moving ? dt * 0.22 : -dt * 0.09), 0, 1);
+    this.breathPh += dt * Math.PI * 2 * FEEL.breathHz * (1 + this.winded * 1.6);
     // landing spring
     this.landVel += (-this.landDip * 90 - this.landVel * 12) * dt;
     this.landDip += this.landVel * dt;
@@ -389,7 +393,15 @@ const Player = {
     this.vmAir = dt > 0 ? damp(this.vmAir, b.grounded ? 0 : clamp(-b.vel[1] * 0.009, -0.045, 0.05), 9, dt) : this.vmAir;
     this.vmBobY = (-Math.sin(this.bobPhase * 2) * this.bobAmp * 0.28 + this.vmAir * 0.9 + this.landDip * 0.22) * reduce;
     const bobX = Math.sin(this.bobPhase) * this.bobAmp * 0.6 * reduce;
-    const breathe = Math.sin(t * FEEL.breathHz * Math.PI * 2) * FEEL.breathAmp * (1 - clamp(this.bobAmp * 20, 0, 1));
+    // one breath: a quicker rise on the in-breath, a slower settle on the out-breath (asymmetric wave, -1..1),
+    // full while you stand still and a third of it under the stride while you walk
+    const ph = this.breathPh, bw = (Math.sin(ph) + 0.28 * Math.sin(2 * ph - 0.6)) / 1.12;
+    const bk = (1 - 0.67 * clamp(this.bobAmp * 20, 0, 1)) * reduce * (1 + this.winded * 0.9);
+    this.breathV = bw * bk;
+    const breathe = this.breathV * FEEL.breathAmp;
+    // the GrabPack rides the same breath: the hands lift a touch on the in-breath, a beat behind the head
+    const bwh = (Math.sin(ph - 0.35) + 0.28 * Math.sin(2 * ph - 0.95)) / 1.12;
+    this.vmBobY += bwh * bk * FEEL.breathAmp * 0.85; this.vmBobX += Math.sin(ph * 0.5) * bk * 0.0012;
     // trauma shake: squared trauma drives smooth noise on rotation and position
     const tr = this.trauma * this.trauma * reduce;
     const shY = noise1(t * 23.1) * 0.05 * tr, shP = noise1(t * 21.7 + 10) * 0.05 * tr, shR = noise1(t * 19.3 + 20) * 0.08 * tr;
@@ -408,7 +420,7 @@ const Player = {
     const leanTarget = (this.sprinting ? -strafe * FEEL.sprintLeanDeg * DEG * 1.6 : -strafe * FEEL.sprintLeanDeg * DEG * 0.5) * reduce;
     this.roll = dt > 0 ? damp(this.roll, leanTarget, 6, dt) : leanTarget;
     this.cam.yaw = this.yaw + shY;
-    this.cam.pitch = this.pitch + shP + this.recoilPitch + Math.cos(this.bobPhase * 2) * this.bobAmp * 0.08 * reduce + this.landDip * 0.12 * reduce;
+    this.cam.pitch = this.pitch + shP + this.recoilPitch + Math.cos(this.bobPhase * 2) * this.bobAmp * 0.08 * reduce + this.landDip * 0.12 * reduce + this.breathV * 0.0032;
     this.cam.roll = this.roll + shR + this.recoilRoll + Math.sin(this.bobPhase) * this.bobAmp * 0.15 * reduce;
     // jumpscare lock: blend view toward a target point
     if (this.lockAmt > 0 && this.lockTarget) {

@@ -10,7 +10,7 @@
 //              CONDUIT  (empty)    glove_robotic    yellow, the grey blank-stare plate (glows green on ELECTRIC)
 //              CONDUIT  ICE        glove_complete   yellow, ice-blue veins, the snowflake plate
 //              CONDUIT  FIRE       gauntlet_mech    yellow, red veins, the flame plate
-//            (the plain blue left hand, the red ROSE, the FLARE gun and the ANCHOR keep their sculpted models)
+//            (the plain blue left hand, the red ROSE and the FLARE gun keep their sculpted models)
 //   GRABPACK the GRABPACK 3.0 (the dual gauntlet pack you start with): its two forearm launchers cut out of it
 //            (splitArms) are your first-person arms - the gloves go in their muzzles and the cable pays out of
 //            them. The PACK 4.0 on the ward table, and once you wear it, its own two launchers instead
@@ -192,6 +192,8 @@ const Models = {
     const c = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
     const off = def.anchor === 'ground' ? [c[0], mn[1], c[2]] : def.anchor === 'back' || def.anchor === 'wrist' ? [c[0], c[1], mn[2]] : c;
     const sh = def.anchor === 'wrist' ? [0, 0.004, -0.13] : [0, 0, 0];
+    // (kept, so points given in the model's own space - a rigged model's joints - can be carried the same way)
+    asset.xf = { X, Y, Z, off, s, sh };
     for (const pr of asset.prims) {
       const v = pr.vertices, nm = pr.node;
       for (let i = 0; i < v.length; i += 8) {

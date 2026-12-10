@@ -184,8 +184,8 @@ const Game = {
     if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the hands you have to FIND (the ANCHOR and the NEGATION): owned by the stage after the one they are in
-    const byStage = { ANCHOR: 11, NEGATION: 11 };
+    // the hand you have to FIND (the NEGATION): owned by the stage after the one it is in
+    const byStage = { NEGATION: 11 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore || p.kind === 'lefthand') p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -1240,12 +1240,12 @@ const Game = {
         if (has) { V3.set(_g.p2, _g.p1[0] + n[0] * 0.05, _g.p1[1], _g.p1[2] + n[2] * 0.05); const fz = R.push('cyl', MAT.porcelain, false); if (fz) basisMatrix(fz.model, _g.p2, fr, _g.u, n, 0.035, 0.24, 0.035); }
         }
       }
-      // the backing: the player's blue power socket (switch_electric), or on a store's power terminal their green
-      // terminal (terminal_neon), when they have loaded. The ELECTRIC scanners by ElementKit's shutters are hand
-      // scanners (drawn below), not sockets.
+      // the backing: only the stores' POWER TERMINALS are sockets - the player's green terminal (terminal_neon) or
+      // their blue switch (switch_electric), every other one, each taking the blue POWER CELL. Every other
+      // receptacle - the power ones you bring a live cable to included - is a HAND SCANNER (drawn below).
       // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)
       // (at full size: its hole is where the hand lands - GrabPack.platePoint - and its back goes into the wall)
-      const sock = r.requiresPower && !r.charge ? (r.cellKey ? 'terminal_neon' : 'switch_electric') : null;
+      const sock = r.cellKey ? (parseInt(r.cellKey.slice(5), 10) % 2 ? 'switch_electric' : 'terminal_neon') : null;
       let own = null;
       if (sock && Models.get(sock)) {
         const back = SOCKET_FACE - Models.depth(sock), cell = !!r.cellKey;
@@ -1261,8 +1261,8 @@ const Game = {
         }
       }
       if (!own) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
-      if (r.requiresPower && !r.charge && !own) {
-        // power receptacle: a round socket in a copper collar with three contacts inside
+      if (sock && !own) {
+        // (until the model loads) a round socket in a copper collar with three contacts inside
         V3.set(_g.p1, p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05);
         const c = R.push('torus', MAT.copper); if (c) ringMatrix(c.model, _g.p1, n, 0.26);
         { const rr = frame(n); V3.scale(_g.e, _g.u, -1); const d = R.push('cyl', MAT.rubber, false); if (d) basisMatrix(d.model, p, rr, n, _g.e, 0.2, 0.06, 0.2); }   // the socket's dark recess (cylinder axis out of the wall)
@@ -1272,9 +1272,10 @@ const Game = {
           const ct = R.trs('sphereLow', MAT.copper, _g.p1[0], _g.p1[1], _g.p1[2], 0, 0, 0, 0.025, 0.025, 0.025, false);
           if (ct && r.powered) { ct.emis[0] = 0.4; ct.emis[1] = 1.2; ct.emis[2] = 1.6; }
         }
-      } else if (!r.requiresPower || r.charge) {
-        // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue
-        const rr = frame(n), col = r.scanCol;
+      } else if (!sock) {
+        // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue (a power
+        // scanner reads a live hand: blue unless it says otherwise)
+        const rr = frame(n), col = r.scanCol || 'blue';
         const S = Gear.scanAssets && Gear.scanAssets[col];
         const A = !S ? null : r.scanT >= 0 && r.scanPending ? S.scan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : r.scanT >= 0 ? S.deny : r.powered ? S.ok : S.idle;
         // the player's own scanner model when it has loaded: bright while it reads, red on a refusal, green once open
@@ -1527,7 +1528,7 @@ const Game = {
       }
       if (lost) { this.drawStub(_g.aw, _g.ad, s); continue; }
       if (docked) {
-        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
+        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.02 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
         // on a power node or a scanner the hand goes all the way onto the dome / plate face (GrabPack.platePoint
         // slides h.pos there - their grab boxes stand proud of the visible parts), and the cable runs to it
@@ -1706,7 +1707,7 @@ const Game = {
   // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
   // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
   drawStarby(P, hf, eye, right, up, fwd, rad) {
-    const A = _arm, S = 0.88, R = RenderQueue, lift = (rad || 0.05) - 0.05;
+    const A = _arm, S = 1.06, R = RenderQueue, lift = (rad || 0.05) - 0.05;
     V3.scale(A.d, hf, -1);
     // a little way back along the arm from the hand, out to the left of it so the hand stays clear
     V3.copy(A.s, P); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
@@ -2087,18 +2088,18 @@ const Game = {
   }
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
-const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
+const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
 // cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
 // where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
 // Starby on the left arm, measured off the player's reference shot: back along the arm from its cuff, across,
-// up; how far his eyes and smile sit over to the left of his screen; how far his top point tips in toward the
+// up; how far his eyes and smile sit off the middle of his screen (0: centred); how far his top point tips in toward the
 // hand; the arm's radius under him (he sits out on its surface)
-const STARBY_AT = [0.07, -0.06, 0.0, -0.16, 0.25, 0.11];
+const STARBY_AT = [0.07, -0.1, 0.0, 0.0, 0.25, 0.11];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
 // forward and across (the first layout, which the player wants kept): [left, right]
-const VM_HAND = [[-0.32, -0.17, 0.64, 0.0, 0.0], [0.32, -0.17, 0.64, 0.0, 0.0]];
+const VM_HAND = [[-0.32, -0.265, 0.64, 0.0, 0.0], [0.32, -0.265, 0.64, 0.0, 0.0]];
 // the GrabPack arms lie straight and low, pointing forward and a little in toward the middle, so each one runs
 // from its wrist out to its bottom corner of the view (f, u, out: that direction; line: 0 = not turned onto the
 // glove's own line - the hand stands up off the end of the arm, as in the player's reference)

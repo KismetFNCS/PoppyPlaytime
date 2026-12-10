@@ -34,15 +34,17 @@ something is hunting you, and **sonar** rings when a hand, key, note or tape is 
 **Your GrabPack in view:** the blue left hand and the right hand stand up off the ends of two straight
 launcher arms that run low from each wrist out to the bottom corners of the screen (the 3.0 pack you start
 with; the PACK 4.0's own arms once you put it on in the ward). Starby is strapped on top of the left arm at the
-lower left of the blue hand. The hands bob as you walk and rise and dip when you jump and land.
+lower left of the blue hand. The hands bob as you walk and rise and dip when you jump and land; standing
+still, the view and both hands rise and fall gently with your breathing (faster and deeper after a sprint).
 
-**Power terminals and electric scanners:** the green power terminals beside the store shutters on floors 1, 3,
+**Power terminals and hand scanners:** the green power terminals beside the store shutters on floors 1, 3,
 7 and 9 are empty until you find that floor's blue **POWER CELL** (Starby's arrow points to it); slot it in and
-the shutter opens. The electric sockets read a charged CONDUIT shock (or a live cable) through an electric
-scanner instead of a hand.
+the shutter opens. Every other power point on the walls is a **hand scanner**: fire a hand onto its plate.
 
 **Smoothness:** the camera is smoothed between physics steps, and GRAPHICS > DYNAMIC RESOLUTION (on by default)
-drops the render resolution a step when frames run long and brings it back when there is headroom.
+drops the render resolution a step when frames run long and brings it back when there is headroom. If frames
+stay long even at the lowest resolution step, it turns the heaviest graphics option (shadows, post-processing,
+effects, view distance) down one notch, never below MEDIUM, for that session only.
 
 **Pause screen (Esc):** RESUME, RESTART CHECKPOINT, LOAD GAME, SETTINGS, MAIN MENU, QUIT GAME on the left over a
 blurred view, the current objective in the top right, and your **inventory** under it in four tabs switched with
@@ -90,8 +92,8 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
 - **Hands.** Your left hand is blue. You start with your old hands on the wheel: **ROSE** (your red right hand:
   carries power, clamps grab plates and drags green-marked crates toward you), **PRESSURE** (steel, a gauge on
   the back: clamp a green mark, hold to build pressure, let go to blast - glass, vent covers, boards, crates and
-  frozen gel), **CONDUIT** (the grey blank-stare hand), **SPRING** and **FLARE**. The ANCHOR and the NEGATION
-  are found in the Heart.
+  frozen gel), **CONDUIT** (the grey blank-stare hand: it changes to the flame glove on FIRE and the
+  snowflake glove on ICE), **SPRING** and **FLARE**. The NEGATION is found in the Heart.
   - **GRAB PLATES**: yellow-and-black plates with a steel handle high on the walls. Fire either hand at one and
     the pack reels you up onto the ledge under it.
   - **CONDUIT BEACONS**: the beacon model on the wall with a lit face - a flame (FIRE), a green bolt (ELECTRIC) or
@@ -111,13 +113,13 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
   LED face: a smile (safe), a soft smile (a puzzle solved), a dotted ring (saving), starry eyes (a find), a sun
   (flashlight on), a spooked grid mouth (a scare), a grimace (danger), a frown (a mistake), a green battery
   (carrying power), violet sunglasses (blacklight on) and, near the Epxirtype's tracking monitors, a dark,
-  twitching hacked face with static. Its lamp is your flashlight, and **[B]** switches it to a blacklight that
+  twitching hacked face. Its lamp is your flashlight, and **[B]** switches it to a blacklight that
   reveals messages painted in invisible ink.
 - **The hands** sit out in front of you on the GrabPack's thick launcher pipes, which run up out of the bottom
   corners of the view into the cuffs. All in solid paint (no glow): the left hand is always plain blue; on the
   right, ROSE, a grey-steel THUMPER with a green gauge, a purple STITCHER with a circuit board, a yellow LANTERN
   with a little face plate, a maroon CONDUIT with a green circuit board, a green BELLOWS, a red SPRING, the
-  the ANCHOR, and the orange FLARE gun (one fat barrel, a curled fist, a green ammo screen, plugged into
+  and the orange FLARE gun (one fat barrel, a curled fist, a green ammo screen, plugged into
   its launcher pipe).
 - **The Epxirtype's eyes:** rows of monitors in the station yard, the fabrication line, the sorting hub and the
   core vault show one big eye each: shut (a blue crescent), waking (a blue iris), tracking (a red eye in red
@@ -311,7 +313,7 @@ All original designs, built to read like the genre without copying any existing 
   never speaks (Morsel and Starby talk about him). In an emergency, [E] at his belly: the flap drops, his arms
   scoop you in and it closes over you. It works like a locker the Epxirtype can never open; instead it comes
   and talks to him while you hide.
-- **STARBY**: your pocket companion on your wrist. A yellow star with an LED dot-matrix face that talks with the hints, cheers when a circuit closes, sulks when one is refused, winks at relays, panics in chases and fills with static when you're caught.
+- **STARBY**: your pocket companion on your wrist. A yellow star with an LED dot-matrix face that talks with the hints, cheers when a circuit closes, sulks when one is refused, winks at relays, panics in chases and when you're caught.
 - **The LIFELINE pack**: two big sculpted padded gloves (teal left, rose right) with stitched seams and brass cuff rings, held up in view on corrugated hoses and fired with the mouse buttons; they switch to a clenched mesh when gripping.
 
 The supporting characters and the Epxirtype's mask, hood and torso are sculpted: each is described as smoothly blended shapes with carved details (eye sockets, grins, teeth, cracks, ringlets, stitches), and turned into a single smooth, multi-material mesh while the game loads (`src/19_sculpt.js`).

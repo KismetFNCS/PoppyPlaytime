@@ -110,7 +110,7 @@ const HARLAN_WORD_TONES = { hunger: 'hungry', rage: 'angry', glare: 'menace', sh
 const HarlanTV = {
   tone: 'calm', toneRef: null, segs: null, talkT: 0, redK: 0, quick: false,
   img: {}, ready: false, started: false,
-  cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'snow', sfxDue: false, last: 0,
+  cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'collapse', sfxDue: false, last: 0, hold: 0,
   idleT: 7, glance: 0, glanceMood: 'sly', lineRef: null, lineMood: 'calm',
   init() {
     if (this.started || typeof Image === 'undefined') return;
@@ -196,8 +196,12 @@ const HarlanTV = {
     if (this.glance > 0) { this.glance -= dt; return this.glanceMood; }
     return late ? 'many' : 'calm';
   },
-  // change channel to whatever is showing (Starby's screen being taken over)
-  kick() { this.sw = 0; this.style = 'snow'; this.swDur = 0.6; this.sfxDue = true; },
+  // he switches faces (a clean cut to another of the player's pictures, held a moment - no static)
+  kick() {
+    const ks = Object.keys(HARLAN_FACE_SRC).filter(k => k !== this.cur && this.img && this.img[k]);
+    if (!ks.length || this.cur === 'off') return;
+    this.cur = this.want = ks[(gameRng() * ks.length) | 0]; this.sw = -1; this.hold = 0.9; this.sfxDue = true;
+  },
   // the screen at (X, Y, W, H) of canvas context c, in canvas pixels (identity transform)
   // THE PLAYER'S PICTURES ON EVERY OTHER SCREEN: one little live channel for each of the six face pictures
   // (calm, sly, rage, shock, many, hunger - nothing painted by us), each alive the way HarlanTV animates it, its
@@ -254,6 +258,7 @@ const HarlanTV = {
   draw(c, X, Y, W, H, U) {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
     let m = this.mood(dt);
+    if (this.hold > 0) { this.hold -= dt; if (m !== 'off') m = this.want; }
     // only the player's own pictures go up on his screens: the two we painted (glare, slit) give way to theirs
     if (m !== 'off' && !HARLAN_FACE_SRC[m]) m = m === 'glare' ? 'rage' : m === 'slit' ? 'many' : 'calm';
     if (m !== this.want) {
@@ -287,11 +292,6 @@ const HarlanTV = {
       this.picture(c, k, X, Y + o, W, H, t, U, 1, 1); this.picture(c, k, X, Y + o - P, W, H, t, U, 1, 1);
       c.fillStyle = 'rgb(2,2,3)'; c.fillRect(X, Y + o - (P - H), W, P - H);
       snow = 0.25; tear = 0.6;
-    } else if (this.style === 'snow') {
-      // the signal breaks up into snow and the next channel comes up out of it
-      if (p < 0.35) { this.picture(c, k, X, Y, W, H, t, U, 1, 1); snow = p / 0.35 * 0.8; tear = 1; }
-      else if (p < 0.7) snow = 1.6;
-      else { this.picture(c, k, X, Y, W, H, t, U, (p - 0.7) / 0.3, 1); snow = (1 - p) / 0.3 * 0.9; tear = 0.7; }
     } else {
       // the tube collapses to a bright line, a dot, and opens up again on the new picture with an overshoot
       if (p < 0.32) {
@@ -371,13 +371,7 @@ const HarlanTV = {
         try { c.drawImage(c.canvas, x, sy, w, sh, x + dx, sy, w, sh); } catch (e) { /* tainted or zero-size */ }
       }
     }
-    // channel-change snow: plain grey specks, a few white sparks (no red or blue in it)
-    const ns = snow > 0 ? Math.min(1400, snow * (w * h) / 30) : 0;
-    for (let i = 0; i < ns; i++) {
-      const v = 70 + ((gameRng() * 185) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2);
-      c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')';
-      c.fillRect(x + gameRng() * w, y + gameRng() * h, 1, 1);
-    }
+    // (no snow: the player wants his faces to just switch, with no black-and-white static)
     const step = h > 150 ? 3 : 2;
     c.fillStyle = 'rgba(0,0,0,0.3)';
     for (let yy = y; yy < y + h; yy += step) c.fillRect(x, yy, w, 1);

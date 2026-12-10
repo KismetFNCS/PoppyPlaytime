@@ -891,7 +891,7 @@ const FEEL = {
   handSpeed: 42, handGravity: 3.5, handReach: 24, handRetract: 55, handCooldown: 0.18,
   cableMax: 42, cableNodes: 28, cableIters: 14, cableSag: 1.004,
   bobWalkHz: 1.9, bobWalkAmp: 0.05, bobSprintHz: 2.7, bobSprintAmp: 0.085, sprintLeanDeg: 2.2,
-  breathHz: 0.25, breathAmp: 0.006, chaseTrauma: 0.55, jumpscareLock: 3.6, failCard: 2.4,
+  breathHz: 0.25, breathAmp: 0.011, chaseTrauma: 0.55, jumpscareLock: 3.6, failCard: 2.4,
   monsterPatrol: 2.6, monsterStalk: 3.7, monsterChase: 6.3, monsterCatch: 1.3,
   bumpFriction: 0.55, fixedStep: 1 / 120
 };
@@ -8097,7 +8097,7 @@ const Player = {
   bobPhase: 0, bobAmp: 0, breath: 0, landDip: 0, landVel: 0, trauma: 0, chaseShake: 0, recoilPitch: 0, recoilRoll: 0,
   // where the body was before the last physics step (the camera is drawn between the two: smooth at any frame
   // rate), and the GrabPack's own bob in your view (GrabPack.updateMuzzles)
-  prevPos: V3.create(), vmBobX: 0, vmBobY: 0, vmAir: 0,
+  prevPos: V3.create(), vmBobX: 0, vmBobY: 0, vmAir: 0, breathPh: 0, winded: 0, breathV: 0,
   coyote: 0, jumpBuffer: 0, wasGrounded: true, airTime: 0, lastStepPhase: 0, health: 100, hurtTimer: 0, scaldCool: 0, traction: 1, speedMul: 1, climb: 0,
   flashDir: V3.create(0, 0, -1), flashPos: V3.create(), swayX: 0, swayY: 0, lockTarget: null, lockAmt: 0,
   acc: 0, wish: V3.create(), tmp: V3.create(), interactTarget: null,
@@ -8107,7 +8107,7 @@ const Player = {
     V3.copy(this.body.pos, pos); V3.set(this.body.vel, 0, 0, 0);
     this.yaw = yaw; this.pitch = 0; this.roll = 0; this.crouch = 0; this.crouching = false; this.crouchLatched = false; this.sprinting = false;
     this.bobPhase = 0; this.bobAmp = 0; this.landDip = 0; this.landVel = 0; this.trauma = 0; this.chaseShake = 0;
-    this.vmBobX = 0; this.vmBobY = 0; this.vmAir = 0;
+    this.vmBobX = 0; this.vmBobY = 0; this.vmAir = 0; this.breathPh = 0; this.winded = 0; this.breathV = 0;
     this.recoilPitch = 0; this.recoilRoll = 0; this.coyote = 0; this.jumpBuffer = 0; this.wasGrounded = true; this.airTime = 0;
     this.health = 100; this.hurtTimer = 0; this.scaldCool = 0; this.traction = 1; this.speedMul = 1; this.climb = 0; this.lockAmt = 0; this.lockTarget = null; this.acc = 0;
     if (this.hidden) this.hidden.occupied = false;
@@ -8291,6 +8291,10 @@ const Player = {
       EventBus.emit(EV.NOISE, this.body.pos[0], this.body.pos[1], this.body.pos[2], radius, 1);
     }
     this.breath += dt;
+    // breathing: about 15 breaths a minute at rest, faster and deeper while you are winded from sprinting (it
+    // builds over a few seconds of running and settles over ten or so once you stop)
+    this.winded = clamp(this.winded + (this.sprinting && moving ? dt * 0.22 : -dt * 0.09), 0, 1);
+    this.breathPh += dt * Math.PI * 2 * FEEL.breathHz * (1 + this.winded * 1.6);
     // landing spring
     this.landVel += (-this.landDip * 90 - this.landVel * 12) * dt;
     this.landDip += this.landVel * dt;
@@ -8312,7 +8316,15 @@ const Player = {
     this.vmAir = dt > 0 ? damp(this.vmAir, b.grounded ? 0 : clamp(-b.vel[1] * 0.009, -0.045, 0.05), 9, dt) : this.vmAir;
     this.vmBobY = (-Math.sin(this.bobPhase * 2) * this.bobAmp * 0.28 + this.vmAir * 0.9 + this.landDip * 0.22) * reduce;
     const bobX = Math.sin(this.bobPhase) * this.bobAmp * 0.6 * reduce;
-    const breathe = Math.sin(t * FEEL.breathHz * Math.PI * 2) * FEEL.breathAmp * (1 - clamp(this.bobAmp * 20, 0, 1));
+    // one breath: a quicker rise on the in-breath, a slower settle on the out-breath (asymmetric wave, -1..1),
+    // full while you stand still and a third of it under the stride while you walk
+    const ph = this.breathPh, bw = (Math.sin(ph) + 0.28 * Math.sin(2 * ph - 0.6)) / 1.12;
+    const bk = (1 - 0.67 * clamp(this.bobAmp * 20, 0, 1)) * reduce * (1 + this.winded * 0.9);
+    this.breathV = bw * bk;
+    const breathe = this.breathV * FEEL.breathAmp;
+    // the GrabPack rides the same breath: the hands lift a touch on the in-breath, a beat behind the head
+    const bwh = (Math.sin(ph - 0.35) + 0.28 * Math.sin(2 * ph - 0.95)) / 1.12;
+    this.vmBobY += bwh * bk * FEEL.breathAmp * 0.85; this.vmBobX += Math.sin(ph * 0.5) * bk * 0.0012;
     // trauma shake: squared trauma drives smooth noise on rotation and position
     const tr = this.trauma * this.trauma * reduce;
     const shY = noise1(t * 23.1) * 0.05 * tr, shP = noise1(t * 21.7 + 10) * 0.05 * tr, shR = noise1(t * 19.3 + 20) * 0.08 * tr;
@@ -8331,7 +8343,7 @@ const Player = {
     const leanTarget = (this.sprinting ? -strafe * FEEL.sprintLeanDeg * DEG * 1.6 : -strafe * FEEL.sprintLeanDeg * DEG * 0.5) * reduce;
     this.roll = dt > 0 ? damp(this.roll, leanTarget, 6, dt) : leanTarget;
     this.cam.yaw = this.yaw + shY;
-    this.cam.pitch = this.pitch + shP + this.recoilPitch + Math.cos(this.bobPhase * 2) * this.bobAmp * 0.08 * reduce + this.landDip * 0.12 * reduce;
+    this.cam.pitch = this.pitch + shP + this.recoilPitch + Math.cos(this.bobPhase * 2) * this.bobAmp * 0.08 * reduce + this.landDip * 0.12 * reduce + this.breathV * 0.0032;
     this.cam.roll = this.roll + shR + this.recoilRoll + Math.sin(this.bobPhase) * this.bobAmp * 0.15 * reduce;
     // jumpscare lock: blend view toward a target point
     if (this.lockAmt > 0 && this.lockTarget) {
@@ -10046,8 +10058,8 @@ const Game = {
     if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the hands you have to FIND (the ANCHOR and the NEGATION): owned by the stage after the one they are in
-    const byStage = { ANCHOR: 11, NEGATION: 11 };
+    // the hand you have to FIND (the NEGATION): owned by the stage after the one it is in
+    const byStage = { NEGATION: 11 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore || p.kind === 'lefthand') p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -11102,12 +11114,12 @@ const Game = {
         if (has) { V3.set(_g.p2, _g.p1[0] + n[0] * 0.05, _g.p1[1], _g.p1[2] + n[2] * 0.05); const fz = R.push('cyl', MAT.porcelain, false); if (fz) basisMatrix(fz.model, _g.p2, fr, _g.u, n, 0.035, 0.24, 0.035); }
         }
       }
-      // the backing: the player's blue power socket (switch_electric), or on a store's power terminal their green
-      // terminal (terminal_neon), when they have loaded. The ELECTRIC scanners by ElementKit's shutters are hand
-      // scanners (drawn below), not sockets.
+      // the backing: only the stores' POWER TERMINALS are sockets - the player's green terminal (terminal_neon) or
+      // their blue switch (switch_electric), every other one, each taking the blue POWER CELL. Every other
+      // receptacle - the power ones you bring a live cable to included - is a HAND SCANNER (drawn below).
       // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)
       // (at full size: its hole is where the hand lands - GrabPack.platePoint - and its back goes into the wall)
-      const sock = r.requiresPower && !r.charge ? (r.cellKey ? 'terminal_neon' : 'switch_electric') : null;
+      const sock = r.cellKey ? (parseInt(r.cellKey.slice(5), 10) % 2 ? 'switch_electric' : 'terminal_neon') : null;
       let own = null;
       if (sock && Models.get(sock)) {
         const back = SOCKET_FACE - Models.depth(sock), cell = !!r.cellKey;
@@ -11123,8 +11135,8 @@ const Game = {
         }
       }
       if (!own) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
-      if (r.requiresPower && !r.charge && !own) {
-        // power receptacle: a round socket in a copper collar with three contacts inside
+      if (sock && !own) {
+        // (until the model loads) a round socket in a copper collar with three contacts inside
         V3.set(_g.p1, p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05);
         const c = R.push('torus', MAT.copper); if (c) ringMatrix(c.model, _g.p1, n, 0.26);
         { const rr = frame(n); V3.scale(_g.e, _g.u, -1); const d = R.push('cyl', MAT.rubber, false); if (d) basisMatrix(d.model, p, rr, n, _g.e, 0.2, 0.06, 0.2); }   // the socket's dark recess (cylinder axis out of the wall)
@@ -11134,9 +11146,10 @@ const Game = {
           const ct = R.trs('sphereLow', MAT.copper, _g.p1[0], _g.p1[1], _g.p1[2], 0, 0, 0, 0.025, 0.025, 0.025, false);
           if (ct && r.powered) { ct.emis[0] = 0.4; ct.emis[1] = 1.2; ct.emis[2] = 1.6; }
         }
-      } else if (!r.requiresPower || r.charge) {
-        // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue
-        const rr = frame(n), col = r.scanCol;
+      } else if (!sock) {
+        // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue (a power
+        // scanner reads a live hand: blue unless it says otherwise)
+        const rr = frame(n), col = r.scanCol || 'blue';
         const S = Gear.scanAssets && Gear.scanAssets[col];
         const A = !S ? null : r.scanT >= 0 && r.scanPending ? S.scan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : r.scanT >= 0 ? S.deny : r.powered ? S.ok : S.idle;
         // the player's own scanner model when it has loaded: bright while it reads, red on a refusal, green once open
@@ -11389,7 +11402,7 @@ const Game = {
       }
       if (lost) { this.drawStub(_g.aw, _g.ad, s); continue; }
       if (docked) {
-        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
+        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.02 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
         // on a power node or a scanner the hand goes all the way onto the dome / plate face (GrabPack.platePoint
         // slides h.pos there - their grab boxes stand proud of the visible parts), and the cable runs to it
@@ -11568,7 +11581,7 @@ const Game = {
   // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
   // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
   drawStarby(P, hf, eye, right, up, fwd, rad) {
-    const A = _arm, S = 0.88, R = RenderQueue, lift = (rad || 0.05) - 0.05;
+    const A = _arm, S = 1.06, R = RenderQueue, lift = (rad || 0.05) - 0.05;
     V3.scale(A.d, hf, -1);
     // a little way back along the arm from the hand, out to the left of it so the hand stays clear
     V3.copy(A.s, P); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
@@ -11949,18 +11962,18 @@ const Game = {
   }
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
-const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
+const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
 // cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
 // where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
 // Starby on the left arm, measured off the player's reference shot: back along the arm from its cuff, across,
-// up; how far his eyes and smile sit over to the left of his screen; how far his top point tips in toward the
+// up; how far his eyes and smile sit off the middle of his screen (0: centred); how far his top point tips in toward the
 // hand; the arm's radius under him (he sits out on its surface)
-const STARBY_AT = [0.07, -0.06, 0.0, -0.16, 0.25, 0.11];
+const STARBY_AT = [0.07, -0.1, 0.0, 0.0, 0.25, 0.11];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
 // forward and across (the first layout, which the player wants kept): [left, right]
-const VM_HAND = [[-0.32, -0.17, 0.64, 0.0, 0.0], [0.32, -0.17, 0.64, 0.0, 0.0]];
+const VM_HAND = [[-0.32, -0.265, 0.64, 0.0, 0.0], [0.32, -0.265, 0.64, 0.0, 0.0]];
 // the GrabPack arms lie straight and low, pointing forward and a little in toward the middle, so each one runs
 // from its wrist out to its bottom corner of the view (f, u, out: that direction; line: 0 = not turned onto the
 // glove's own line - the hand stands up off the end of the arm, as in the player's reference)
@@ -12970,7 +12983,7 @@ async function runAll() {
     const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
     goA3(10);
     check('act3: the Heart lies straight through the vault\'s far door', Streaming.current === 17 && Game.stage === 10, 'sector ' + Streaming.current);
-    check('act3: the ANCHOR hand waits on a crate just inside the Heart', Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('ANCHOR') && p.sector === 17), '');
+    check('act3: the ANCHOR hand is gone (retired) - no pickup for it anywhere', !Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('ANCHOR')) && WHEEL_SLOTS.indexOf(handIdx('ANCHOR')) < 0, '');
     Game.invulnerable = true;
     { GrabPack.reset(); Gear.cur = handIdx('FLARE'); Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
       check('flare: the FLARE hand fires a burning pellet and stays on your wrist', Gear.pellets.length === 1 && GrabPack.hands[1].state === HAND.DOCKED, Gear.pellets.length + ' ' + GrabPack.hands[1].state);
@@ -13244,7 +13257,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - the ANCHOR is in the Heart', Gear.cur === 0 && Gear.ownedCount() === 5 && !!Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - the ANCHOR is retired', Gear.cur === 0 && Gear.ownedCount() === 5 && !!Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
       check('gear: there is no gas mask pickup (you carry it from the start)', !Gear.pickups.some(p => p.kind === 'mask'), '');
       tap('KeyG'); T.step(DT, 10);
       check('gear: while the mask comes down only its 3D inside shows (no lens overlay yet)', Gear.maskOn && Gear.maskT < 0.93 && document.getElementById('maskOverlay').style.display === 'none', Gear.maskT.toFixed(2));
@@ -13321,11 +13334,6 @@ async function runAll() {
       GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
       T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
       check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));
-      GrabPack.reset(); Gear.owned[handIdx('ANCHOR')] = 1; Gear.cur = handIdx('ANCHOR'); T.step(DT, 60); Game.stage = 1;
-      T.setPlayerPose(0, 0, -13.5, 0, 0); T.spawnMonsterNear(5); Monster.targetSpeed = 0; Monster.stunImmune = 0; T.step(DT, 2);
-      T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(1); T.step(DT, 12);
-      const ax = Monster.pos[0]; T.step(DT, 60);
-      check('hands: the ANCHOR chains the Epxirtype in place', Monster.anchorT > 0 && Monster.pos[0] === ax, Monster.anchorT.toFixed(2));
       Monster.reset(); GrabPack.reset(); Gear.cur = 0; T.step(DT, 30);
       // the gas: without the mask it chokes you, with it you breathe
       Gear.gasDisabled = false; Game.invulnerable = false; Player.health = 100; Game.stage = 2;
@@ -13613,6 +13621,9 @@ const GLB = {
           const vc = pos.length / 3;
           const nor = pr.attributes.NORMAL !== undefined ? this.readAccessor(g, pr.attributes.NORMAL) : null;
           const uv = pr.attributes.TEXCOORD_0 !== undefined ? this.readAccessor(g, pr.attributes.TEXCOORD_0) : null;
+          // (a model baked from a rigged one carries its skeleton's two strongest bones per vertex and the weight
+          // between them - see Models.rigSkin)
+          const bones = pr.attributes._BONE !== undefined ? this.readAccessor(g, pr.attributes._BONE) : null;
           let idx = pr.indices !== undefined ? this.readAccessor(g, pr.indices, true) : null;
           if (!idx) { idx = new Uint32Array(vc); for (let i = 0; i < vc; i++) idx[i] = i; }
           const normals = nor || computeNormals(pos, idx);
@@ -13627,7 +13638,7 @@ const GLB = {
           }
           const indices = vc <= 65535 ? Uint16Array.from(idx) : idx;
           const mat = pr.material !== undefined && materials[pr.material] ? materials[pr.material] : defaultMat;
-          prims.push({ vertices: v, indices, node: world, material: mat, gpu: null, tris: idx.length / 3 });
+          prims.push({ vertices: v, indices, node: world, material: mat, gpu: null, tris: idx.length / 3, bones });
         }
       }
       for (const c of node.children || []) visit(c, world, depth + 1);
@@ -13971,6 +13982,17 @@ function countFps(now) {
 // (frames come slower than the target while the game's own work per frame is quick), the 3D image is drawn a
 // step smaller - down to 60 % - and it steps back up once there is room again. The HUD stays sharp.
 let dynEma = 16.7, dynCpu = 2, dynAt = 0, dynGood = 0;
+let dynSlow = 0;
+const AUTO_Q_KEYS = ['shadowQuality', 'postProcessing', 'vfxQuality', 'viewDistance'], AUTO_Q_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'EPIC'];
+function autoQualityStep() {
+  const V = Settings.values;
+  let best = null, bi = 1;
+  for (const k of AUTO_Q_KEYS) { const i = AUTO_Q_LEVELS.indexOf(V[k]); if (i > bi) { bi = i; best = k; } }
+  if (!best) return false;
+  V[best] = AUTO_Q_LEVELS[bi - 1]; Settings.apply();
+  console.log('[perf] auto quality: ' + best + ' -> ' + V[best]);
+  return true;
+}
 function dynRes(now, dtMs, cpuMs) {
   dynEma += (Math.min(100, dtMs) - dynEma) * 0.06; dynCpu += (cpuMs - dynCpu) * 0.06;
   if (now - dynAt < 1000) return;
@@ -13979,7 +14001,13 @@ function dynRes(now, dtMs, cpuMs) {
   const cur = Renderer.dynScale || 1;
   if (!on) { if (cur !== 1) { Renderer.dynScale = 1; Renderer.allocTargets(); } dynGood = 0; return; }
   const target = Math.max(1000 / 58, Settings.frameBudget());
-  if (dynEma > target * 1.18 && dynCpu < dynEma * 0.7 && cur > 0.6) { Renderer.dynScale = Math.max(0.6, +(cur - 0.1).toFixed(2)); Renderer.allocTargets(); dynGood = 0; }
+  // still slow with the resolution already down (or held up by the CPU, where fewer pixels do not help): one
+  // notch off the heaviest of shadows, post-processing, effects and view distance, never below MEDIUM (not
+  // written to the saved settings unless the player saves a change of their own)
+  const floor = 0.5;
+  if (dynEma > target * 1.25 && (cur <= floor + 1e-3 || dynCpu >= dynEma * 0.7)) { if (++dynSlow >= 3) { dynSlow = 0; autoQualityStep(); } }
+  else dynSlow = 0;
+  if (dynEma > target * 1.18 && dynCpu < dynEma * 0.7 && cur > floor) { Renderer.dynScale = Math.max(floor, +(cur - 0.1).toFixed(2)); Renderer.allocTargets(); dynGood = 0; }
   else if (dynEma < target * 1.04 && cur < 1) { if (++dynGood >= 4) { Renderer.dynScale = Math.min(1, +(cur + 0.05).toFixed(2)); Renderer.allocTargets(); dynGood = 0; } }
   else dynGood = 0;
 }
@@ -14183,7 +14211,7 @@ const HARLAN_WORD_TONES = { hunger: 'hungry', rage: 'angry', glare: 'menace', sh
 const HarlanTV = {
   tone: 'calm', toneRef: null, segs: null, talkT: 0, redK: 0, quick: false,
   img: {}, ready: false, started: false,
-  cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'snow', sfxDue: false, last: 0,
+  cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'collapse', sfxDue: false, last: 0, hold: 0,
   idleT: 7, glance: 0, glanceMood: 'sly', lineRef: null, lineMood: 'calm',
   init() {
     if (this.started || typeof Image === 'undefined') return;
@@ -14269,8 +14297,12 @@ const HarlanTV = {
     if (this.glance > 0) { this.glance -= dt; return this.glanceMood; }
     return late ? 'many' : 'calm';
   },
-  // change channel to whatever is showing (Starby's screen being taken over)
-  kick() { this.sw = 0; this.style = 'snow'; this.swDur = 0.6; this.sfxDue = true; },
+  // he switches faces (a clean cut to another of the player's pictures, held a moment - no static)
+  kick() {
+    const ks = Object.keys(HARLAN_FACE_SRC).filter(k => k !== this.cur && this.img && this.img[k]);
+    if (!ks.length || this.cur === 'off') return;
+    this.cur = this.want = ks[(gameRng() * ks.length) | 0]; this.sw = -1; this.hold = 0.9; this.sfxDue = true;
+  },
   // the screen at (X, Y, W, H) of canvas context c, in canvas pixels (identity transform)
   // THE PLAYER'S PICTURES ON EVERY OTHER SCREEN: one little live channel for each of the six face pictures
   // (calm, sly, rage, shock, many, hunger - nothing painted by us), each alive the way HarlanTV animates it, its
@@ -14327,6 +14359,7 @@ const HarlanTV = {
   draw(c, X, Y, W, H, U) {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
     let m = this.mood(dt);
+    if (this.hold > 0) { this.hold -= dt; if (m !== 'off') m = this.want; }
     // only the player's own pictures go up on his screens: the two we painted (glare, slit) give way to theirs
     if (m !== 'off' && !HARLAN_FACE_SRC[m]) m = m === 'glare' ? 'rage' : m === 'slit' ? 'many' : 'calm';
     if (m !== this.want) {
@@ -14360,11 +14393,6 @@ const HarlanTV = {
       this.picture(c, k, X, Y + o, W, H, t, U, 1, 1); this.picture(c, k, X, Y + o - P, W, H, t, U, 1, 1);
       c.fillStyle = 'rgb(2,2,3)'; c.fillRect(X, Y + o - (P - H), W, P - H);
       snow = 0.25; tear = 0.6;
-    } else if (this.style === 'snow') {
-      // the signal breaks up into snow and the next channel comes up out of it
-      if (p < 0.35) { this.picture(c, k, X, Y, W, H, t, U, 1, 1); snow = p / 0.35 * 0.8; tear = 1; }
-      else if (p < 0.7) snow = 1.6;
-      else { this.picture(c, k, X, Y, W, H, t, U, (p - 0.7) / 0.3, 1); snow = (1 - p) / 0.3 * 0.9; tear = 0.7; }
     } else {
       // the tube collapses to a bright line, a dot, and opens up again on the new picture with an overshoot
       if (p < 0.32) {
@@ -14444,13 +14472,7 @@ const HarlanTV = {
         try { c.drawImage(c.canvas, x, sy, w, sh, x + dx, sy, w, sh); } catch (e) { /* tainted or zero-size */ }
       }
     }
-    // channel-change snow: plain grey specks, a few white sparks (no red or blue in it)
-    const ns = snow > 0 ? Math.min(1400, snow * (w * h) / 30) : 0;
-    for (let i = 0; i < ns; i++) {
-      const v = 70 + ((gameRng() * 185) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2);
-      c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')';
-      c.fillRect(x + gameRng() * w, y + gameRng() * h, 1, 1);
-    }
+    // (no snow: the player wants his faces to just switch, with no black-and-white static)
     const step = h > 150 ? 3 : 2;
     c.fillStyle = 'rgba(0,0,0,0.3)';
     for (let yy = y; yy < y + h; yy += step) c.fillRect(x, yy, w, 1);
@@ -14872,7 +14894,8 @@ const Cast = {
       U.eyeX = damp(U.eyeX, clamp((e[0] - M.x) / 3, -1, 1), 5, dt);
       U.eyeY = damp(U.eyeY, clamp((e[1] - M.y + 0.42) / 3, -1, 1), 5, dt);
       M.flick -= dt;
-      if (M.flick <= 0) { M.flick = 1.5 + gameRng() * 3; U.glitch = 0.25; }
+      // now and then he switches faces (a clean cut, no static)
+      if (M.flick <= 0) { M.flick = 2.5 + gameRng() * 3.5; if (typeof HarlanTV !== 'undefined' && HarlanTV.ready) HarlanTV.kick(); }
       U.glitch = Math.max(0, U.glitch - dt);
       U.blink = Math.max(0, U.blink - dt * 5); if (gameRng() < dt * 0.25) U.blink = 1;
     }
@@ -15021,15 +15044,9 @@ const Cast = {
       c.fillStyle = 'rgb(4,5,6)'; c.fillRect(0, 0, W, H);
       const k = MO.onT / 0.55, h = Math.max(1, k * k * H);
       c.fillStyle = 'rgb(230,235,240)'; c.fillRect(0, (H - h) / 2, W, Math.min(h, 2 + k * 6));
-      for (let i = 0; i < 160 * k; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgb(200,205,210)' : 'rgb(40,42,46)'; c.fillRect(gameRng() * W, (H - h) / 2 + gameRng() * h, 2 + gameRng() * 5, 1); }
       return;
     }
     c.fillStyle = C.screenBg; c.fillRect(0, 0, W, H);
-    if (U.glitch > 0.05) {
-      // (fine snow, one pixel a speck)
-      for (let i = 0; i < 900; i++) { c.fillStyle = gameRng() < 0.5 ? C.static : C.pupil; c.fillRect(gameRng() * W, gameRng() * H, 1, 1); }
-      return;
-    }
     // his own faces (the player's eye pictures), alive and changing channel; the drawn eye below until they load
     if (typeof HarlanTV !== 'undefined' && HarlanTV.ready) {
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -15061,9 +15078,6 @@ const Cast = {
     c.fillStyle = C.pupil; c.beginPath(); c.arc(ix, iy, 7 + Math.sin(t * 3) * 1.5, 0, Math.PI * 2); c.fill();
     c.fillStyle = C.sclera; c.fillRect(ix - 9, iy - 9, 4, 4);
     c.restore();
-    // a little grey snow and now and then a torn bar (no red or blue static)
-    for (let i = 0; i < 40; i++) { const v = 120 + ((gameRng() * 120) | 0); c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)'; c.fillRect(gameRng() * W, gameRng() * H, 1 + gameRng() * 2, 1); }
-    if (gameRng() < 0.2) { c.fillStyle = 'rgba(220,220,220,0.18)'; c.fillRect(0, gameRng() * H, W, 2); }
     // scanlines + rolling band
     c.fillStyle = 'rgba(0,0,0,0.35)';
     for (let y = 0; y < H; y += 2) c.fillRect(0, y, W, 1);
@@ -15846,7 +15860,7 @@ const Pip = {
     const carrying = GrabPack.hands.some(h => h.tethered && h.energized > 0.05) || (typeof Gear !== 'undefined' && Gear.charge > 0);
     const harlanOn = this.harlanLine && (Dialogue.current === this.harlanLine || (this.harlanTail -= dt) > 0);
     if (this.harlanLine && !harlanOn) { this.harlanLine = null; this.mood = 'angry'; this.moodTimer = 1.8; sfx('staticBurst'); }
-    if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'static';
+    if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'panic';
     else if (harlanOn) mood = 'harlan';
     else if (typeof Watchers !== 'undefined' && Watchers.hack > 0.5) mood = 'hacked';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
@@ -15925,14 +15939,10 @@ const Pip = {
     // tally-mark eyes: two vertical lines of dots
     const eyes = (h, y0, w) => { for (const ex of [11, 20]) for (let y = 0; y < h; y++) for (let k = 0; k < (w || 1); k++) this.setDot(ex + k - (w > 1 ? 0.5 : 0), y0 + y); };
     const smile = (x0, x1, y0, depth) => { for (let x = x0; x <= x1; x++) { const u = (x - (x0 + x1) / 2) / ((x1 - x0) / 2); this.setDot(x, y0 + depth * (1 - u * u)); } };
-    if (mood === 'static') { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.35 ? 1 : 0; return; }
     if (mood === 'hacked') {
-      // taken over: almost black, the ghost of its eyes twitching about, corrupted lines and noise
-      if (gameRng() < 0.08) { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.25 ? 1 : 0; return; }
+      // taken over: almost black, the ghost of its eyes twitching about (no static noise)
       const jx = Math.round((gameRng() - 0.5) * 4), jy = Math.round((gameRng() - 0.5) * 2);
-      if (gameRng() < 0.7) { for (const ex of [11 + jx, 20 + jx]) for (let y = 6; y < 11; y += 2) this.setDot(ex, y + jy); }
-      for (let k = 0; k < 14; k++) this.setDot(Math.floor(gameRng() * PIP_W), Math.floor(gameRng() * PIP_H));
-      if (gameRng() < 0.3) { const y = Math.floor(gameRng() * PIP_H); for (let x = 0; x < PIP_W; x += 2) this.setDot(x, y); }
+      for (const ex of [11 + jx, 20 + jx]) for (let y = 6; y < 11; y += 2) this.setDot(ex, y + jy);
       return;
     }
     if (mood === 'loading' || mood === 'boot') {
@@ -16127,7 +16137,7 @@ const Pip = {
       if (!(this.glanceUntil > tNow - 6)) { this.glanceUntil = tNow + 4 + gameRng() * 5; this.glanceTo = 0; }
       if (tNow > this.glanceUntil - 1.3 && tNow < this.glanceUntil) this.glanceTo = this.glanceTo || (gameRng() < 0.5 ? -0.07 : 0.07);
       else if (tNow >= this.glanceUntil) { this.glanceTo = 0; this.glanceUntil = tNow + 4 + gameRng() * 5; }
-      // (his eyes and smile rest over to the middle-left of his screen - STARBY_AT[3] - and glance from there)
+      // (his eyes and smile rest centred on his screen - STARBY_AT[3] - and glance from there)
       this.glanceX = (this.glanceX || 0) + ((this.glanceTo || 0) + (typeof STARBY_AT !== 'undefined' ? STARBY_AT[3] : 0) - (this.glanceX || 0)) * 0.25;
       const bg = StarbyFace.bg;
       c.clearRect(0, 0, 256, 256);
@@ -19485,8 +19495,7 @@ const HAND_TYPES = [
   // Act II hands (harder to find):
   //   CONDUIT   the grey blank-stare hand: fire it into a BEACON (flame, green bolt or snowflake - see
   //             ElementKit) or a live node and it holds that element for 20 s
-  //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
-  //             (caged by the Core Vault entrance; the cage opens from a charge socket)
+  //   ANCHOR    (retired - see RETIRED_HANDS) the old harpoon hand
   { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes Poppy gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
@@ -19507,20 +19516,20 @@ const HAND_COUNT = HAND_TYPES.length;
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
 // the hands you still have from the chapters before: the red hand, the PRESSURE hand (glass, vent covers, heavy
 // crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE.
-// The ANCHOR lies on a crate just inside the Heart, the NEGATION on the Prototype's workbench there
+// The NEGATION lies on the Prototype's workbench in the Heart
 const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
 // (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
 // BLUE hand's pressure upgrade does)
 // (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET']);
+// (the ANCHOR too: the NEGATION is the Heart's boss-fight hand now)
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
-  { kind: 'hand', type: 5, sector: 17, pos: [-12.5, 1.02, -333.2] },
   // the NEGATION: on the Prototype's old workbench in the Heart, beside its workshop reel
   { kind: 'hand', type: handIdx('NEGATION'), sector: 17, pos: [-9.95, 1.02, -330.9] },
   // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
@@ -29283,7 +29292,7 @@ Object.assign(SFX_MIN_INTERVAL, { protoKlaxon: 1.2, protoChime: 1.5, protoStartu
 //              CONDUIT  (empty)    glove_robotic    yellow, the grey blank-stare plate (glows green on ELECTRIC)
 //              CONDUIT  ICE        glove_complete   yellow, ice-blue veins, the snowflake plate
 //              CONDUIT  FIRE       gauntlet_mech    yellow, red veins, the flame plate
-//            (the plain blue left hand, the red ROSE, the FLARE gun and the ANCHOR keep their sculpted models)
+//            (the plain blue left hand, the red ROSE and the FLARE gun keep their sculpted models)
 //   GRABPACK the GRABPACK 3.0 (the dual gauntlet pack you start with): its two forearm launchers cut out of it
 //            (splitArms) are your first-person arms - the gloves go in their muzzles and the cable pays out of
 //            them. The PACK 4.0 on the ward table, and once you wear it, its own two launchers instead
@@ -29465,6 +29474,8 @@ const Models = {
     const c = [(mn[0] + mx[0]) / 2, (mn[1] + mx[1]) / 2, (mn[2] + mx[2]) / 2];
     const off = def.anchor === 'ground' ? [c[0], mn[1], c[2]] : def.anchor === 'back' || def.anchor === 'wrist' ? [c[0], c[1], mn[2]] : c;
     const sh = def.anchor === 'wrist' ? [0, 0.004, -0.13] : [0, 0, 0];
+    // (kept, so points given in the model's own space - a rigged model's joints - can be carried the same way)
+    asset.xf = { X, Y, Z, off, s, sh };
     for (const pr of asset.prims) {
       const v = pr.vertices, nm = pr.node;
       for (let i = 0; i < v.length; i += 8) {
@@ -32107,51 +32118,114 @@ const Prologue = {
       at(k * 0.13, P0); const bl = R.trs('box', MAT.copper, P0[0], P0[1], P0[2], ky, 0, 0, 0.04 * s, 0.032 * s, 0.007 * s, false); if (bl) { bl.tint[0] = 1.5; bl.tint[1] = 1.1; bl.tint[2] = 0.5; }
     }
   },
-  // a breaker panel on the wall at p (its back on the wall), facing n: a grey steel box, a hinged door with a
-  // wired-glass window (open: 0 shut .. 1 wide), the fuse clips inside (the fuse in them when fit > 0, glowing
-  // with live), a throw handle on its side (thrown 0..1) and a lamp (red dead, green live)
+  // a breaker panel on the wall at p (its back on the wall), facing n - built like a real one: a hollow enamelled
+  // steel cabinet (back and four walls) with a galvanised mounting plate inside; on it a DIN rail of four miniature
+  // breakers under a copper busbar, the main cartridge fuse in brass clips on a ceramic base, and colour-coded
+  // wiring looping down from the gland where the steel conduit comes in at the top. The door hangs on two barrel
+  // hinges (open: 0 shut .. 1 wide) and closes over the cabinet's front, so the fuse always sits inside it - you see
+  // it through a wired-glass window. A quarter-turn latch, a yellow lightning-bolt warning label and a rating plate
+  // on the door; a throw handle with a rubber grip on the left side (thrown 0..1); a pilot lamp in a chrome bezel on
+  // top (red dead, green live)
   drawPanel(R, p, n, open, fuseIn, live, thrown, t) {
     const Y = this._Y || (this._Y = V3.create(0, 1, 0)), X = V3.cross(this._X || (this._X = V3.create()), Y, n); V3.normalize(X, X);
     const at = (x, y, z, o) => V3.set(o, p[0] + X[0] * x + n[0] * z, p[1] + y, p[2] + X[2] * x + n[2] * z);
-    const q = this._q || (this._q = V3.create());
-    const put = (mesh, mat, x, y, z, sx, sy, sz, cast) => { const it = R.push(mesh, mat, !!cast); if (it) basisMatrix(it.model, at(x, y, z, q), X, Y, n, sx, sy, sz); return it; };
-    // the box and its back plate (the inside, dark)
-    const bx = put('box', MAT.steel, 0, 0, 0.1, 0.62, 0.82, 0.2, true); if (bx) { bx.tint[0] = bx.tint[1] = 0.62; bx.tint[2] = 0.66; }
-    const ins = put('box', MAT.rubber, 0, 0, 0.201, 0.54, 0.74, 0.004); if (ins) ins.tint[0] = ins.tint[1] = ins.tint[2] = 0.35;
-    // the clips: two brass jaws on ceramic stand-offs
-    for (const sx of [-1, 1]) {
-      put('box', MAT.porcelain, sx * 0.13, 0.04, 0.16, 0.05, 0.07, 0.07);
-      const j = put('box', MAT.copper, sx * 0.13, 0.04, 0.2, 0.035, 0.08, 0.03); if (j) { j.tint[0] = 1.4; j.tint[1] = 1.05; j.tint[2] = 0.5; }
+    const q = this._q || (this._q = V3.create()), q2 = this._q2 || (this._q2 = V3.create());
+    const tint = (it, c) => { if (it && c) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; } return it; };
+    const put = (mesh, mat, x, y, z, sx, sy, sz, c, cast) => { const it = R.push(mesh, mat, !!cast); if (it) basisMatrix(it.model, at(x, y, z, q), X, Y, n, sx, sy, sz); return tint(it, c); };
+    const rod = (x0, y0, z0, x1, y1, z1, mat, r, c, cast) => { at(x0, y0, z0, q); at(x1, y1, z1, q2); return tint(R.seg('cyl', mat, q, q2, r, !!cast), c); };
+    const wire = (pts, c, r) => { for (let i = 0; i + 5 < pts.length; i += 3) rod(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], MAT.cable, r || 0.006, c); };
+    const ENAMEL = [0.5, 0.53, 0.5], GALV = [0.8, 0.8, 0.77], BRASS = [1.4, 1.05, 0.5], RED = [0.55, 0.08, 0.06], BLK = [0.06, 0.06, 0.06];
+    const W = 0.62, H = 0.82, D = 0.2, T = 0.02;
+    // the cabinet: its back and four walls (hollow - the door closes over the front)
+    put('box', MAT.paintMetal, 0, 0, T / 2, W, H, T, ENAMEL, true);
+    for (const sx of [-1, 1]) put('box', MAT.paintMetal, sx * (W - T) / 2, 0, D / 2, T, H, D, ENAMEL, true);
+    for (const sy of [-1, 1]) put('box', MAT.paintMetal, 0, sy * (H - T) / 2, D / 2, W, T, D, ENAMEL, true);
+    // inside: the galvanised mounting plate, the copper busbar, the DIN rail and its four breakers (their toggles
+    // up when the grid is live), each with a coloured rating flag
+    put('box', MAT.steel, 0, 0, T + 0.004, W - 0.08, H - 0.08, 0.008, GALV);
+    put('box', MAT.copper, 0, 0.3, 0.035, 0.44, 0.016, 0.008, BRASS);
+    put('box', MAT.steel, 0, 0.19, 0.034, 0.48, 0.035, 0.01, [0.85, 0.86, 0.86]);
+    for (let i = 0; i < 4; i++) {
+      const bx = -0.135 + i * 0.09;
+      put('box', MAT.plastic, bx, 0.19, 0.066, 0.07, 0.1, 0.056, [0.86, 0.85, 0.8]);
+      put('box', MAT.plastic, bx, 0.19 + (live ? 0.014 : -0.014), 0.099, 0.018, 0.026, 0.016, BLK);
+      put('box', MAT.plastic, bx, 0.228, 0.095, 0.05, 0.012, 0.002, i === 0 ? [0.85, 0.15, 0.1] : [0.15, 0.3, 0.75]);
     }
+    // the fuse base: a ceramic block, the two brass clips on their stand-offs, a terminal screw under each
+    put('box', MAT.porcelain, 0, -0.06, 0.038, 0.36, 0.11, 0.022, [0.9, 0.88, 0.82]);
+    for (const sx of [-1, 1]) {
+      put('box', MAT.porcelain, sx * 0.13, -0.06, 0.058, 0.05, 0.07, 0.03, [0.92, 0.9, 0.85]);
+      put('box', MAT.copper, sx * 0.13, -0.06, 0.082, 0.035, 0.075, 0.026, BRASS);
+      rod(sx * 0.13, -0.108, 0.05, sx * 0.13, -0.108, 0.066, MAT.steel, 0.009, [0.7, 0.7, 0.7]);
+    }
+    // the wiring: in through the gland at the top, round to the breakers, down to the fuse clips; the earth
+    wire([0.2, 0.39, 0.06, 0.2, 0.33, 0.06, 0.135, 0.28, 0.06, 0.135, 0.245, 0.07], RED);
+    wire([0.18, 0.39, 0.05, 0.18, 0.34, 0.05, 0.045, 0.28, 0.055, 0.045, 0.245, 0.07], BLK);
+    wire([0.16, 0.39, 0.045, 0.16, 0.35, 0.045, -0.045, 0.29, 0.05, -0.045, 0.245, 0.07], [0.12, 0.25, 0.65]);
+    wire([-0.135, 0.135, 0.07, -0.205, 0.07, 0.05, -0.205, -0.06, 0.05, -0.15, -0.06, 0.075], RED);
+    wire([0.135, 0.135, 0.07, 0.205, 0.07, 0.05, 0.205, -0.06, 0.05, 0.15, -0.06, 0.075], BLK);
+    wire([0.22, 0.39, 0.04, 0.24, 0.1, 0.035, 0.24, -0.3, 0.035, 0.2, -0.33, 0.035], [0.55, 0.62, 0.15], 0.005);
+    // the conduit down the wall into the top, through a gland, with a coupling part-way up
+    rod(0.18, H / 2 - 0.01, 0.07, 0.18, H / 2 + 1.2, 0.07, MAT.steel, 0.022, [0.6, 0.6, 0.62], true);
+    rod(0.18, H / 2, 0.07, 0.18, H / 2 + 0.035, 0.07, MAT.steel, 0.03, [0.45, 0.45, 0.47]);
+    rod(0.18, H / 2 + 0.45, 0.07, 0.18, H / 2 + 0.5, 0.07, MAT.steel, 0.028, [0.5, 0.5, 0.52]);
     // the fuse in its clips: it comes in from in front of the panel as fuseIn goes 0..1
     if (fuseIn > 0) {
       const k = Math.min(1, fuseIn), e = k * k * (3 - 2 * k);
-      at(0, 0.04 + (1 - e) * 0.06, 0.205 + (1 - e) * 0.55, q);
-      this.drawFuse(R, q, Math.atan2(-X[2], X[0]), live ? 0.75 + 0.25 * Math.sin(t * 7) : 0.08, 1.05);
+      at(0, -0.06 + (1 - e) * 0.06, 0.09 + (1 - e) * 0.55, q);
+      this.drawFuse(R, q, Math.atan2(-X[2], X[0]), live ? 0.75 + 0.25 * Math.sin(t * 7) : 0.08, 1.0);
     }
     // the door: hinged on its right edge (seen from the front), swinging out toward you
-    const th = open * 1.95, hx = 0.31, ca = Math.cos(th), sa = Math.sin(th);
-    const dx = hx - ca * 0.31, dz = 0.21 + sa * 0.31;
+    const th = open * 1.95, hx = W / 2, ca = Math.cos(th), sa = Math.sin(th), z0 = D + 0.012;
     const DX = this._DX || (this._DX = V3.create()), DZ = this._DZ || (this._DZ = V3.create());
     V3.set(DX, X[0] * ca + n[0] * -sa, 0, X[2] * ca + n[2] * -sa);
     V3.set(DZ, n[0] * ca + X[0] * sa, 0, n[2] * ca + X[2] * sa);
-    const dd = R.push('box', MAT.steel, true); if (dd) { basisMatrix(dd.model, at(dx, 0, dz, q), DX, Y, DZ, 0.62, 0.82, 0.022); dd.tint[0] = dd.tint[1] = 0.66; dd.tint[2] = 0.7; }
-    const wq = R.push('box', MAT.screen, false);
-    if (wq) {
-      V3.set(q, p[0] + X[0] * dx + n[0] * dz + DZ[0] * 0.013, p[1] + 0.12, p[2] + X[2] * dx + n[2] * dz + DZ[2] * 0.013);
-      basisMatrix(wq.model, q, DX, Y, DZ, 0.3, 0.26, 0.004);
-      const k = live ? 0.35 + 0.1 * Math.sin(t * 4) : 0.04; wq.emis[0] = 0.6 * k; wq.emis[1] = 0.45 * k; wq.emis[2] = 0.15 * k;
+    // a point on the door: u across from the hinge (0 .. -W), v up, w out of its face
+    const onDoor = (u, v, w, o) => V3.set(o, p[0] + X[0] * hx + n[0] * z0 + DX[0] * u + DZ[0] * w, p[1] + v, p[2] + X[2] * hx + n[2] * z0 + DX[2] * u + DZ[2] * w);
+    const A = this._DA || (this._DA = V3.create()), B = this._DB || (this._DB = V3.create());
+    const dput = (mesh, mat, u, v, w, sx, sy, sz, c, cast, ang) => {
+      const it = R.push(mesh, mat, !!cast); if (!it) return null;
+      if (ang) { const c0 = Math.cos(ang), s0 = Math.sin(ang); V3.set(A, DX[0] * c0, s0, DX[2] * c0); V3.set(B, -DX[0] * s0, c0, -DX[2] * s0); basisMatrix(it.model, onDoor(u, v, w, q), A, B, DZ, sx, sy, sz); }
+      else basisMatrix(it.model, onDoor(u, v, w, q), DX, Y, DZ, sx, sy, sz);
+      return tint(it, c);
+    };
+    // the leaf round its window (0.34 x 0.28, 0.12 up)
+    const WW = 0.34, WH = 0.28, WY = 0.12, DT = 0.022, dc = [0.55, 0.58, 0.55], top = WY + WH / 2, bot = WY - WH / 2;
+    dput('box', MAT.paintMetal, -W / 2, (top + H / 2) / 2, 0, W, H / 2 - top, DT, dc, true);
+    dput('box', MAT.paintMetal, -W / 2, (bot - H / 2) / 2, 0, W, bot + H / 2, DT, dc, true);
+    for (const s of [-1, 1]) dput('box', MAT.paintMetal, -W / 2 + s * (WW + W) / 4, WY, 0, (W - WW) / 2, WH, DT, dc, true);
+    // the glass: a black rubber gasket round it and the square wire mesh set in it
+    for (const s of [-1, 1]) {
+      dput('box', MAT.rubber, -W / 2, WY + s * WH / 2, 0.003, WW + 0.016, 0.012, DT + 0.006, [0.08, 0.08, 0.08]);
+      dput('box', MAT.rubber, -W / 2 + s * WW / 2, WY, 0.003, 0.012, WH, DT + 0.006, [0.08, 0.08, 0.08]);
     }
-    // the throw handle on the side: up (dead) to down (live)
+    for (let v = bot + 0.035; v < top - 0.01; v += 0.035) dput('box', MAT.steel, -W / 2, v, 0, WW, 0.0018, 0.0018, [0.35, 0.35, 0.35]);
+    for (let u = -W / 2 - WW / 2 + 0.034; u < -W / 2 + WW / 2 - 0.01; u += 0.034) dput('box', MAT.steel, u, WY, 0, 0.0018, WH, 0.0018, [0.35, 0.35, 0.35]);
+    // the barrel hinges, the quarter-turn latch on the far edge
+    for (const v of [-0.28, 0.28]) { onDoor(0.008, v - 0.05, 0.004, q); onDoor(0.008, v + 0.05, 0.004, q2); tint(R.seg('cyl', MAT.steel, q, q2, 0.011, false), [0.55, 0.55, 0.55]); }
+    onDoor(-W + 0.05, -0.02, DT / 2, q); onDoor(-W + 0.05, -0.02, DT / 2 + 0.022, q2); tint(R.seg('cyl', MAT.steel, q, q2, 0.02, false), [0.75, 0.75, 0.77]);
+    dput('box', MAT.steel, -W + 0.05, -0.02, DT / 2 + 0.03, 0.016, 0.07, 0.014, [0.75, 0.75, 0.77], false, 0.12);
+    // the warning label: a yellow triangle with a black border and a black lightning bolt, and a rating plate
+    const LV = -0.17, LU = -W / 2;
+    dput('box', MAT.paint, LU, LV, DT / 2 + 0.001, 0.13, 0.115, 0.002, BLK);
+    dput('box', MAT.paint, LU, LV - 0.002, DT / 2 + 0.002, 0.115, 0.1, 0.002, [1.25, 0.95, 0.12]);
+    dput('box', MAT.paint, LU + 0.008, LV + 0.014, DT / 2 + 0.004, 0.012, 0.045, 0.002, BLK, false, -0.45);
+    dput('box', MAT.paint, LU - 0.006, LV - 0.016, DT / 2 + 0.004, 0.012, 0.045, 0.002, BLK, false, -0.45);
+    dput('box', MAT.paint, LU + 0.001, LV - 0.001, DT / 2 + 0.004, 0.03, 0.008, 0.002, BLK);
+    dput('box', MAT.steel, LU, -0.31, DT / 2 + 0.001, 0.16, 0.05, 0.002, [0.9, 0.9, 0.88]);
+    for (let i = 0; i < 3; i++) dput('box', MAT.paint, LU - 0.01 + (i === 2 ? -0.02 : 0), -0.297 - i * 0.013, DT / 2 + 0.003, i === 2 ? 0.08 : 0.12, 0.004, 0.001, BLK);
+    // the throw handle on the left side, on its pivot plate: up (dead) to down (live), a black rubber grip
     const ha = (1 - thrown) * 0.9 - 0.45, hy = 0.12;
-    at(-0.36, hy, 0.12, q); const piv = R.push('cyl', MAT.rubber, false); if (piv) basisMatrix(piv.model, q, n, Y, X, 0.05, 0.05, 0.05);
-    const HY = this._HY || (this._HY = V3.create()); V3.set(HY, 0, Math.cos(ha), 0); const hz = Math.sin(ha);
+    put('box', MAT.steel, -W / 2 - 0.004, hy, 0.12, 0.008, 0.16, 0.1, [0.4, 0.4, 0.42]);
+    rod(-W / 2 - 0.004, hy, 0.12, -W / 2 - 0.05, hy, 0.12, MAT.steel, 0.022, [0.55, 0.55, 0.57]);
+    const HY = this._HY || (this._HY = V3.create()); const hz = Math.sin(ha);
     V3.set(HY, n[0] * hz, Math.cos(ha), n[2] * hz); V3.normalize(HY, HY);
-    const HZ = V3.cross(this._HZ || (this._HZ = V3.create()), X, HY);
-    const hd = R.push('box', MAT.paint, true);
-    if (hd) { V3.set(q, q[0] + HY[0] * 0.12, q[1] + HY[1] * 0.12, q[2] + HY[2] * 0.12); basisMatrix(hd.model, q, X, HY, HZ, 0.03, 0.24, 0.03); hd.tint[0] = 1.2; hd.tint[1] = 0.25; hd.tint[2] = 0.2; }
-    // the lamp over the door
-    const lp = put('sphereLow', MAT.screen, 0, 0.47, 0.12, 0.05, 0.05, 0.05);
+    at(-W / 2 - 0.05, hy, 0.12, q);
+    V3.set(q2, q[0] + HY[0] * 0.2, q[1] + HY[1] * 0.2, q[2] + HY[2] * 0.2); tint(R.seg('cyl', MAT.paintMetal, q, q2, 0.012, true), [1.1, 0.2, 0.15]);
+    V3.set(q, q2[0], q2[1], q2[2]); V3.set(q2, q[0] + HY[0] * 0.08, q[1] + HY[1] * 0.08, q[2] + HY[2] * 0.08); tint(R.seg('cyl', MAT.rubber, q, q2, 0.019, false), [0.07, 0.07, 0.07]);
+    // the pilot lamp on top: a chrome bezel and a coloured dome
+    rod(-0.17, H / 2, 0.12, -0.17, H / 2 + 0.025, 0.12, MAT.steel, 0.032, [0.85, 0.85, 0.88]);
+    const lp = put('sphereLow', MAT.screen, -0.17, H / 2 + 0.03, 0.12, 0.05, 0.04, 0.05);
     if (lp) { if (live) { lp.emis[1] = 2.0; lp.emis[0] = 0.2; } else { const b = Math.sin(t * 5) > 0 ? 2.2 : 0.4; lp.emis[0] = b; lp.emis[1] = 0.08; } }
   },
   submit(vis) {

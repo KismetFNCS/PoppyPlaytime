@@ -50,6 +50,17 @@ function countFps(now) {
 // (frames come slower than the target while the game's own work per frame is quick), the 3D image is drawn a
 // step smaller - down to 60 % - and it steps back up once there is room again. The HUD stays sharp.
 let dynEma = 16.7, dynCpu = 2, dynAt = 0, dynGood = 0;
+let dynSlow = 0;
+const AUTO_Q_KEYS = ['shadowQuality', 'postProcessing', 'vfxQuality', 'viewDistance'], AUTO_Q_LEVELS = ['LOW', 'MEDIUM', 'HIGH', 'EPIC'];
+function autoQualityStep() {
+  const V = Settings.values;
+  let best = null, bi = 1;
+  for (const k of AUTO_Q_KEYS) { const i = AUTO_Q_LEVELS.indexOf(V[k]); if (i > bi) { bi = i; best = k; } }
+  if (!best) return false;
+  V[best] = AUTO_Q_LEVELS[bi - 1]; Settings.apply();
+  console.log('[perf] auto quality: ' + best + ' -> ' + V[best]);
+  return true;
+}
 function dynRes(now, dtMs, cpuMs) {
   dynEma += (Math.min(100, dtMs) - dynEma) * 0.06; dynCpu += (cpuMs - dynCpu) * 0.06;
   if (now - dynAt < 1000) return;
@@ -58,7 +69,13 @@ function dynRes(now, dtMs, cpuMs) {
   const cur = Renderer.dynScale || 1;
   if (!on) { if (cur !== 1) { Renderer.dynScale = 1; Renderer.allocTargets(); } dynGood = 0; return; }
   const target = Math.max(1000 / 58, Settings.frameBudget());
-  if (dynEma > target * 1.18 && dynCpu < dynEma * 0.7 && cur > 0.6) { Renderer.dynScale = Math.max(0.6, +(cur - 0.1).toFixed(2)); Renderer.allocTargets(); dynGood = 0; }
+  // still slow with the resolution already down (or held up by the CPU, where fewer pixels do not help): one
+  // notch off the heaviest of shadows, post-processing, effects and view distance, never below MEDIUM (not
+  // written to the saved settings unless the player saves a change of their own)
+  const floor = 0.5;
+  if (dynEma > target * 1.25 && (cur <= floor + 1e-3 || dynCpu >= dynEma * 0.7)) { if (++dynSlow >= 3) { dynSlow = 0; autoQualityStep(); } }
+  else dynSlow = 0;
+  if (dynEma > target * 1.18 && dynCpu < dynEma * 0.7 && cur > floor) { Renderer.dynScale = Math.max(floor, +(cur - 0.1).toFixed(2)); Renderer.allocTargets(); dynGood = 0; }
   else if (dynEma < target * 1.04 && cur < 1) { if (++dynGood >= 4) { Renderer.dynScale = Math.min(1, +(cur + 0.05).toFixed(2)); Renderer.allocTargets(); dynGood = 0; } }
   else dynGood = 0;
 }

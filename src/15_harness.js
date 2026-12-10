@@ -890,7 +890,7 @@ async function runAll() {
     const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
     goA3(10);
     check('act3: the Heart lies straight through the vault\'s far door', Streaming.current === 17 && Game.stage === 10, 'sector ' + Streaming.current);
-    check('act3: the ANCHOR hand waits on a crate just inside the Heart', Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('ANCHOR') && p.sector === 17), '');
+    check('act3: the ANCHOR hand is gone (retired) - no pickup for it anywhere', !Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('ANCHOR')) && WHEEL_SLOTS.indexOf(handIdx('ANCHOR')) < 0, '');
     Game.invulnerable = true;
     { GrabPack.reset(); Gear.cur = handIdx('FLARE'); Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
       check('flare: the FLARE hand fires a burning pellet and stays on your wrist', Gear.pellets.length === 1 && GrabPack.hands[1].state === HAND.DOCKED, Gear.pellets.length + ' ' + GrabPack.hands[1].state);
@@ -1164,7 +1164,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - the ANCHOR is in the Heart', Gear.cur === 0 && Gear.ownedCount() === 5 && !!Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - the ANCHOR is retired', Gear.cur === 0 && Gear.ownedCount() === 5 && !!Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
       check('gear: there is no gas mask pickup (you carry it from the start)', !Gear.pickups.some(p => p.kind === 'mask'), '');
       tap('KeyG'); T.step(DT, 10);
       check('gear: while the mask comes down only its 3D inside shows (no lens overlay yet)', Gear.maskOn && Gear.maskT < 0.93 && document.getElementById('maskOverlay').style.display === 'none', Gear.maskT.toFixed(2));
@@ -1241,11 +1241,6 @@ async function runAll() {
       GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
       T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
       check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));
-      GrabPack.reset(); Gear.owned[handIdx('ANCHOR')] = 1; Gear.cur = handIdx('ANCHOR'); T.step(DT, 60); Game.stage = 1;
-      T.setPlayerPose(0, 0, -13.5, 0, 0); T.spawnMonsterNear(5); Monster.targetSpeed = 0; Monster.stunImmune = 0; T.step(DT, 2);
-      T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(1); T.step(DT, 12);
-      const ax = Monster.pos[0]; T.step(DT, 60);
-      check('hands: the ANCHOR chains the Epxirtype in place', Monster.anchorT > 0 && Monster.pos[0] === ax, Monster.anchorT.toFixed(2));
       Monster.reset(); GrabPack.reset(); Gear.cur = 0; T.step(DT, 30);
       // the gas: without the mask it chokes you, with it you breathe
       Gear.gasDisabled = false; Game.invulnerable = false; Player.health = 100; Game.stage = 2;

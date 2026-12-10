@@ -161,6 +161,9 @@ const GLB = {
           const vc = pos.length / 3;
           const nor = pr.attributes.NORMAL !== undefined ? this.readAccessor(g, pr.attributes.NORMAL) : null;
           const uv = pr.attributes.TEXCOORD_0 !== undefined ? this.readAccessor(g, pr.attributes.TEXCOORD_0) : null;
+          // (a model baked from a rigged one carries its skeleton's two strongest bones per vertex and the weight
+          // between them - see Models.rigSkin)
+          const bones = pr.attributes._BONE !== undefined ? this.readAccessor(g, pr.attributes._BONE) : null;
           let idx = pr.indices !== undefined ? this.readAccessor(g, pr.indices, true) : null;
           if (!idx) { idx = new Uint32Array(vc); for (let i = 0; i < vc; i++) idx[i] = i; }
           const normals = nor || computeNormals(pos, idx);
@@ -175,7 +178,7 @@ const GLB = {
           }
           const indices = vc <= 65535 ? Uint16Array.from(idx) : idx;
           const mat = pr.material !== undefined && materials[pr.material] ? materials[pr.material] : defaultMat;
-          prims.push({ vertices: v, indices, node: world, material: mat, gpu: null, tris: idx.length / 3 });
+          prims.push({ vertices: v, indices, node: world, material: mat, gpu: null, tris: idx.length / 3, bones });
         }
       }
       for (const c of node.children || []) visit(c, world, depth + 1);

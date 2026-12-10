@@ -256,51 +256,114 @@ const Prologue = {
       at(k * 0.13, P0); const bl = R.trs('box', MAT.copper, P0[0], P0[1], P0[2], ky, 0, 0, 0.04 * s, 0.032 * s, 0.007 * s, false); if (bl) { bl.tint[0] = 1.5; bl.tint[1] = 1.1; bl.tint[2] = 0.5; }
     }
   },
-  // a breaker panel on the wall at p (its back on the wall), facing n: a grey steel box, a hinged door with a
-  // wired-glass window (open: 0 shut .. 1 wide), the fuse clips inside (the fuse in them when fit > 0, glowing
-  // with live), a throw handle on its side (thrown 0..1) and a lamp (red dead, green live)
+  // a breaker panel on the wall at p (its back on the wall), facing n - built like a real one: a hollow enamelled
+  // steel cabinet (back and four walls) with a galvanised mounting plate inside; on it a DIN rail of four miniature
+  // breakers under a copper busbar, the main cartridge fuse in brass clips on a ceramic base, and colour-coded
+  // wiring looping down from the gland where the steel conduit comes in at the top. The door hangs on two barrel
+  // hinges (open: 0 shut .. 1 wide) and closes over the cabinet's front, so the fuse always sits inside it - you see
+  // it through a wired-glass window. A quarter-turn latch, a yellow lightning-bolt warning label and a rating plate
+  // on the door; a throw handle with a rubber grip on the left side (thrown 0..1); a pilot lamp in a chrome bezel on
+  // top (red dead, green live)
   drawPanel(R, p, n, open, fuseIn, live, thrown, t) {
     const Y = this._Y || (this._Y = V3.create(0, 1, 0)), X = V3.cross(this._X || (this._X = V3.create()), Y, n); V3.normalize(X, X);
     const at = (x, y, z, o) => V3.set(o, p[0] + X[0] * x + n[0] * z, p[1] + y, p[2] + X[2] * x + n[2] * z);
-    const q = this._q || (this._q = V3.create());
-    const put = (mesh, mat, x, y, z, sx, sy, sz, cast) => { const it = R.push(mesh, mat, !!cast); if (it) basisMatrix(it.model, at(x, y, z, q), X, Y, n, sx, sy, sz); return it; };
-    // the box and its back plate (the inside, dark)
-    const bx = put('box', MAT.steel, 0, 0, 0.1, 0.62, 0.82, 0.2, true); if (bx) { bx.tint[0] = bx.tint[1] = 0.62; bx.tint[2] = 0.66; }
-    const ins = put('box', MAT.rubber, 0, 0, 0.201, 0.54, 0.74, 0.004); if (ins) ins.tint[0] = ins.tint[1] = ins.tint[2] = 0.35;
-    // the clips: two brass jaws on ceramic stand-offs
-    for (const sx of [-1, 1]) {
-      put('box', MAT.porcelain, sx * 0.13, 0.04, 0.16, 0.05, 0.07, 0.07);
-      const j = put('box', MAT.copper, sx * 0.13, 0.04, 0.2, 0.035, 0.08, 0.03); if (j) { j.tint[0] = 1.4; j.tint[1] = 1.05; j.tint[2] = 0.5; }
+    const q = this._q || (this._q = V3.create()), q2 = this._q2 || (this._q2 = V3.create());
+    const tint = (it, c) => { if (it && c) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; } return it; };
+    const put = (mesh, mat, x, y, z, sx, sy, sz, c, cast) => { const it = R.push(mesh, mat, !!cast); if (it) basisMatrix(it.model, at(x, y, z, q), X, Y, n, sx, sy, sz); return tint(it, c); };
+    const rod = (x0, y0, z0, x1, y1, z1, mat, r, c, cast) => { at(x0, y0, z0, q); at(x1, y1, z1, q2); return tint(R.seg('cyl', mat, q, q2, r, !!cast), c); };
+    const wire = (pts, c, r) => { for (let i = 0; i + 5 < pts.length; i += 3) rod(pts[i], pts[i + 1], pts[i + 2], pts[i + 3], pts[i + 4], pts[i + 5], MAT.cable, r || 0.006, c); };
+    const ENAMEL = [0.5, 0.53, 0.5], GALV = [0.8, 0.8, 0.77], BRASS = [1.4, 1.05, 0.5], RED = [0.55, 0.08, 0.06], BLK = [0.06, 0.06, 0.06];
+    const W = 0.62, H = 0.82, D = 0.2, T = 0.02;
+    // the cabinet: its back and four walls (hollow - the door closes over the front)
+    put('box', MAT.paintMetal, 0, 0, T / 2, W, H, T, ENAMEL, true);
+    for (const sx of [-1, 1]) put('box', MAT.paintMetal, sx * (W - T) / 2, 0, D / 2, T, H, D, ENAMEL, true);
+    for (const sy of [-1, 1]) put('box', MAT.paintMetal, 0, sy * (H - T) / 2, D / 2, W, T, D, ENAMEL, true);
+    // inside: the galvanised mounting plate, the copper busbar, the DIN rail and its four breakers (their toggles
+    // up when the grid is live), each with a coloured rating flag
+    put('box', MAT.steel, 0, 0, T + 0.004, W - 0.08, H - 0.08, 0.008, GALV);
+    put('box', MAT.copper, 0, 0.3, 0.035, 0.44, 0.016, 0.008, BRASS);
+    put('box', MAT.steel, 0, 0.19, 0.034, 0.48, 0.035, 0.01, [0.85, 0.86, 0.86]);
+    for (let i = 0; i < 4; i++) {
+      const bx = -0.135 + i * 0.09;
+      put('box', MAT.plastic, bx, 0.19, 0.066, 0.07, 0.1, 0.056, [0.86, 0.85, 0.8]);
+      put('box', MAT.plastic, bx, 0.19 + (live ? 0.014 : -0.014), 0.099, 0.018, 0.026, 0.016, BLK);
+      put('box', MAT.plastic, bx, 0.228, 0.095, 0.05, 0.012, 0.002, i === 0 ? [0.85, 0.15, 0.1] : [0.15, 0.3, 0.75]);
     }
+    // the fuse base: a ceramic block, the two brass clips on their stand-offs, a terminal screw under each
+    put('box', MAT.porcelain, 0, -0.06, 0.038, 0.36, 0.11, 0.022, [0.9, 0.88, 0.82]);
+    for (const sx of [-1, 1]) {
+      put('box', MAT.porcelain, sx * 0.13, -0.06, 0.058, 0.05, 0.07, 0.03, [0.92, 0.9, 0.85]);
+      put('box', MAT.copper, sx * 0.13, -0.06, 0.082, 0.035, 0.075, 0.026, BRASS);
+      rod(sx * 0.13, -0.108, 0.05, sx * 0.13, -0.108, 0.066, MAT.steel, 0.009, [0.7, 0.7, 0.7]);
+    }
+    // the wiring: in through the gland at the top, round to the breakers, down to the fuse clips; the earth
+    wire([0.2, 0.39, 0.06, 0.2, 0.33, 0.06, 0.135, 0.28, 0.06, 0.135, 0.245, 0.07], RED);
+    wire([0.18, 0.39, 0.05, 0.18, 0.34, 0.05, 0.045, 0.28, 0.055, 0.045, 0.245, 0.07], BLK);
+    wire([0.16, 0.39, 0.045, 0.16, 0.35, 0.045, -0.045, 0.29, 0.05, -0.045, 0.245, 0.07], [0.12, 0.25, 0.65]);
+    wire([-0.135, 0.135, 0.07, -0.205, 0.07, 0.05, -0.205, -0.06, 0.05, -0.15, -0.06, 0.075], RED);
+    wire([0.135, 0.135, 0.07, 0.205, 0.07, 0.05, 0.205, -0.06, 0.05, 0.15, -0.06, 0.075], BLK);
+    wire([0.22, 0.39, 0.04, 0.24, 0.1, 0.035, 0.24, -0.3, 0.035, 0.2, -0.33, 0.035], [0.55, 0.62, 0.15], 0.005);
+    // the conduit down the wall into the top, through a gland, with a coupling part-way up
+    rod(0.18, H / 2 - 0.01, 0.07, 0.18, H / 2 + 1.2, 0.07, MAT.steel, 0.022, [0.6, 0.6, 0.62], true);
+    rod(0.18, H / 2, 0.07, 0.18, H / 2 + 0.035, 0.07, MAT.steel, 0.03, [0.45, 0.45, 0.47]);
+    rod(0.18, H / 2 + 0.45, 0.07, 0.18, H / 2 + 0.5, 0.07, MAT.steel, 0.028, [0.5, 0.5, 0.52]);
     // the fuse in its clips: it comes in from in front of the panel as fuseIn goes 0..1
     if (fuseIn > 0) {
       const k = Math.min(1, fuseIn), e = k * k * (3 - 2 * k);
-      at(0, 0.04 + (1 - e) * 0.06, 0.205 + (1 - e) * 0.55, q);
-      this.drawFuse(R, q, Math.atan2(-X[2], X[0]), live ? 0.75 + 0.25 * Math.sin(t * 7) : 0.08, 1.05);
+      at(0, -0.06 + (1 - e) * 0.06, 0.09 + (1 - e) * 0.55, q);
+      this.drawFuse(R, q, Math.atan2(-X[2], X[0]), live ? 0.75 + 0.25 * Math.sin(t * 7) : 0.08, 1.0);
     }
     // the door: hinged on its right edge (seen from the front), swinging out toward you
-    const th = open * 1.95, hx = 0.31, ca = Math.cos(th), sa = Math.sin(th);
-    const dx = hx - ca * 0.31, dz = 0.21 + sa * 0.31;
+    const th = open * 1.95, hx = W / 2, ca = Math.cos(th), sa = Math.sin(th), z0 = D + 0.012;
     const DX = this._DX || (this._DX = V3.create()), DZ = this._DZ || (this._DZ = V3.create());
     V3.set(DX, X[0] * ca + n[0] * -sa, 0, X[2] * ca + n[2] * -sa);
     V3.set(DZ, n[0] * ca + X[0] * sa, 0, n[2] * ca + X[2] * sa);
-    const dd = R.push('box', MAT.steel, true); if (dd) { basisMatrix(dd.model, at(dx, 0, dz, q), DX, Y, DZ, 0.62, 0.82, 0.022); dd.tint[0] = dd.tint[1] = 0.66; dd.tint[2] = 0.7; }
-    const wq = R.push('box', MAT.screen, false);
-    if (wq) {
-      V3.set(q, p[0] + X[0] * dx + n[0] * dz + DZ[0] * 0.013, p[1] + 0.12, p[2] + X[2] * dx + n[2] * dz + DZ[2] * 0.013);
-      basisMatrix(wq.model, q, DX, Y, DZ, 0.3, 0.26, 0.004);
-      const k = live ? 0.35 + 0.1 * Math.sin(t * 4) : 0.04; wq.emis[0] = 0.6 * k; wq.emis[1] = 0.45 * k; wq.emis[2] = 0.15 * k;
+    // a point on the door: u across from the hinge (0 .. -W), v up, w out of its face
+    const onDoor = (u, v, w, o) => V3.set(o, p[0] + X[0] * hx + n[0] * z0 + DX[0] * u + DZ[0] * w, p[1] + v, p[2] + X[2] * hx + n[2] * z0 + DX[2] * u + DZ[2] * w);
+    const A = this._DA || (this._DA = V3.create()), B = this._DB || (this._DB = V3.create());
+    const dput = (mesh, mat, u, v, w, sx, sy, sz, c, cast, ang) => {
+      const it = R.push(mesh, mat, !!cast); if (!it) return null;
+      if (ang) { const c0 = Math.cos(ang), s0 = Math.sin(ang); V3.set(A, DX[0] * c0, s0, DX[2] * c0); V3.set(B, -DX[0] * s0, c0, -DX[2] * s0); basisMatrix(it.model, onDoor(u, v, w, q), A, B, DZ, sx, sy, sz); }
+      else basisMatrix(it.model, onDoor(u, v, w, q), DX, Y, DZ, sx, sy, sz);
+      return tint(it, c);
+    };
+    // the leaf round its window (0.34 x 0.28, 0.12 up)
+    const WW = 0.34, WH = 0.28, WY = 0.12, DT = 0.022, dc = [0.55, 0.58, 0.55], top = WY + WH / 2, bot = WY - WH / 2;
+    dput('box', MAT.paintMetal, -W / 2, (top + H / 2) / 2, 0, W, H / 2 - top, DT, dc, true);
+    dput('box', MAT.paintMetal, -W / 2, (bot - H / 2) / 2, 0, W, bot + H / 2, DT, dc, true);
+    for (const s of [-1, 1]) dput('box', MAT.paintMetal, -W / 2 + s * (WW + W) / 4, WY, 0, (W - WW) / 2, WH, DT, dc, true);
+    // the glass: a black rubber gasket round it and the square wire mesh set in it
+    for (const s of [-1, 1]) {
+      dput('box', MAT.rubber, -W / 2, WY + s * WH / 2, 0.003, WW + 0.016, 0.012, DT + 0.006, [0.08, 0.08, 0.08]);
+      dput('box', MAT.rubber, -W / 2 + s * WW / 2, WY, 0.003, 0.012, WH, DT + 0.006, [0.08, 0.08, 0.08]);
     }
-    // the throw handle on the side: up (dead) to down (live)
+    for (let v = bot + 0.035; v < top - 0.01; v += 0.035) dput('box', MAT.steel, -W / 2, v, 0, WW, 0.0018, 0.0018, [0.35, 0.35, 0.35]);
+    for (let u = -W / 2 - WW / 2 + 0.034; u < -W / 2 + WW / 2 - 0.01; u += 0.034) dput('box', MAT.steel, u, WY, 0, 0.0018, WH, 0.0018, [0.35, 0.35, 0.35]);
+    // the barrel hinges, the quarter-turn latch on the far edge
+    for (const v of [-0.28, 0.28]) { onDoor(0.008, v - 0.05, 0.004, q); onDoor(0.008, v + 0.05, 0.004, q2); tint(R.seg('cyl', MAT.steel, q, q2, 0.011, false), [0.55, 0.55, 0.55]); }
+    onDoor(-W + 0.05, -0.02, DT / 2, q); onDoor(-W + 0.05, -0.02, DT / 2 + 0.022, q2); tint(R.seg('cyl', MAT.steel, q, q2, 0.02, false), [0.75, 0.75, 0.77]);
+    dput('box', MAT.steel, -W + 0.05, -0.02, DT / 2 + 0.03, 0.016, 0.07, 0.014, [0.75, 0.75, 0.77], false, 0.12);
+    // the warning label: a yellow triangle with a black border and a black lightning bolt, and a rating plate
+    const LV = -0.17, LU = -W / 2;
+    dput('box', MAT.paint, LU, LV, DT / 2 + 0.001, 0.13, 0.115, 0.002, BLK);
+    dput('box', MAT.paint, LU, LV - 0.002, DT / 2 + 0.002, 0.115, 0.1, 0.002, [1.25, 0.95, 0.12]);
+    dput('box', MAT.paint, LU + 0.008, LV + 0.014, DT / 2 + 0.004, 0.012, 0.045, 0.002, BLK, false, -0.45);
+    dput('box', MAT.paint, LU - 0.006, LV - 0.016, DT / 2 + 0.004, 0.012, 0.045, 0.002, BLK, false, -0.45);
+    dput('box', MAT.paint, LU + 0.001, LV - 0.001, DT / 2 + 0.004, 0.03, 0.008, 0.002, BLK);
+    dput('box', MAT.steel, LU, -0.31, DT / 2 + 0.001, 0.16, 0.05, 0.002, [0.9, 0.9, 0.88]);
+    for (let i = 0; i < 3; i++) dput('box', MAT.paint, LU - 0.01 + (i === 2 ? -0.02 : 0), -0.297 - i * 0.013, DT / 2 + 0.003, i === 2 ? 0.08 : 0.12, 0.004, 0.001, BLK);
+    // the throw handle on the left side, on its pivot plate: up (dead) to down (live), a black rubber grip
     const ha = (1 - thrown) * 0.9 - 0.45, hy = 0.12;
-    at(-0.36, hy, 0.12, q); const piv = R.push('cyl', MAT.rubber, false); if (piv) basisMatrix(piv.model, q, n, Y, X, 0.05, 0.05, 0.05);
-    const HY = this._HY || (this._HY = V3.create()); V3.set(HY, 0, Math.cos(ha), 0); const hz = Math.sin(ha);
+    put('box', MAT.steel, -W / 2 - 0.004, hy, 0.12, 0.008, 0.16, 0.1, [0.4, 0.4, 0.42]);
+    rod(-W / 2 - 0.004, hy, 0.12, -W / 2 - 0.05, hy, 0.12, MAT.steel, 0.022, [0.55, 0.55, 0.57]);
+    const HY = this._HY || (this._HY = V3.create()); const hz = Math.sin(ha);
     V3.set(HY, n[0] * hz, Math.cos(ha), n[2] * hz); V3.normalize(HY, HY);
-    const HZ = V3.cross(this._HZ || (this._HZ = V3.create()), X, HY);
-    const hd = R.push('box', MAT.paint, true);
-    if (hd) { V3.set(q, q[0] + HY[0] * 0.12, q[1] + HY[1] * 0.12, q[2] + HY[2] * 0.12); basisMatrix(hd.model, q, X, HY, HZ, 0.03, 0.24, 0.03); hd.tint[0] = 1.2; hd.tint[1] = 0.25; hd.tint[2] = 0.2; }
-    // the lamp over the door
-    const lp = put('sphereLow', MAT.screen, 0, 0.47, 0.12, 0.05, 0.05, 0.05);
+    at(-W / 2 - 0.05, hy, 0.12, q);
+    V3.set(q2, q[0] + HY[0] * 0.2, q[1] + HY[1] * 0.2, q[2] + HY[2] * 0.2); tint(R.seg('cyl', MAT.paintMetal, q, q2, 0.012, true), [1.1, 0.2, 0.15]);
+    V3.set(q, q2[0], q2[1], q2[2]); V3.set(q2, q[0] + HY[0] * 0.08, q[1] + HY[1] * 0.08, q[2] + HY[2] * 0.08); tint(R.seg('cyl', MAT.rubber, q, q2, 0.019, false), [0.07, 0.07, 0.07]);
+    // the pilot lamp on top: a chrome bezel and a coloured dome
+    rod(-0.17, H / 2, 0.12, -0.17, H / 2 + 0.025, 0.12, MAT.steel, 0.032, [0.85, 0.85, 0.88]);
+    const lp = put('sphereLow', MAT.screen, -0.17, H / 2 + 0.03, 0.12, 0.05, 0.04, 0.05);
     if (lp) { if (live) { lp.emis[1] = 2.0; lp.emis[0] = 0.2; } else { const b = Math.sin(t * 5) > 0 ? 2.2 : 0.4; lp.emis[0] = b; lp.emis[1] = 0.08; } }
   },
   submit(vis) {

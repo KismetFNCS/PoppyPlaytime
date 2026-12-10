@@ -407,7 +407,8 @@ const Cast = {
       U.eyeX = damp(U.eyeX, clamp((e[0] - M.x) / 3, -1, 1), 5, dt);
       U.eyeY = damp(U.eyeY, clamp((e[1] - M.y + 0.42) / 3, -1, 1), 5, dt);
       M.flick -= dt;
-      if (M.flick <= 0) { M.flick = 1.5 + gameRng() * 3; U.glitch = 0.25; }
+      // now and then he switches faces (a clean cut, no static)
+      if (M.flick <= 0) { M.flick = 2.5 + gameRng() * 3.5; if (typeof HarlanTV !== 'undefined' && HarlanTV.ready) HarlanTV.kick(); }
       U.glitch = Math.max(0, U.glitch - dt);
       U.blink = Math.max(0, U.blink - dt * 5); if (gameRng() < dt * 0.25) U.blink = 1;
     }
@@ -556,15 +557,9 @@ const Cast = {
       c.fillStyle = 'rgb(4,5,6)'; c.fillRect(0, 0, W, H);
       const k = MO.onT / 0.55, h = Math.max(1, k * k * H);
       c.fillStyle = 'rgb(230,235,240)'; c.fillRect(0, (H - h) / 2, W, Math.min(h, 2 + k * 6));
-      for (let i = 0; i < 160 * k; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgb(200,205,210)' : 'rgb(40,42,46)'; c.fillRect(gameRng() * W, (H - h) / 2 + gameRng() * h, 2 + gameRng() * 5, 1); }
       return;
     }
     c.fillStyle = C.screenBg; c.fillRect(0, 0, W, H);
-    if (U.glitch > 0.05) {
-      // (fine snow, one pixel a speck)
-      for (let i = 0; i < 900; i++) { c.fillStyle = gameRng() < 0.5 ? C.static : C.pupil; c.fillRect(gameRng() * W, gameRng() * H, 1, 1); }
-      return;
-    }
     // his own faces (the player's eye pictures), alive and changing channel; the drawn eye below until they load
     if (typeof HarlanTV !== 'undefined' && HarlanTV.ready) {
       c.setTransform(1, 0, 0, 1, 0, 0);
@@ -596,9 +591,6 @@ const Cast = {
     c.fillStyle = C.pupil; c.beginPath(); c.arc(ix, iy, 7 + Math.sin(t * 3) * 1.5, 0, Math.PI * 2); c.fill();
     c.fillStyle = C.sclera; c.fillRect(ix - 9, iy - 9, 4, 4);
     c.restore();
-    // a little grey snow and now and then a torn bar (no red or blue static)
-    for (let i = 0; i < 40; i++) { const v = 120 + ((gameRng() * 120) | 0); c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)'; c.fillRect(gameRng() * W, gameRng() * H, 1 + gameRng() * 2, 1); }
-    if (gameRng() < 0.2) { c.fillStyle = 'rgba(220,220,220,0.18)'; c.fillRect(0, gameRng() * H, W, 2); }
     // scanlines + rolling band
     c.fillStyle = 'rgba(0,0,0,0.35)';
     for (let y = 0; y < H; y += 2) c.fillRect(0, y, W, 1);
@@ -1381,7 +1373,7 @@ const Pip = {
     const carrying = GrabPack.hands.some(h => h.tethered && h.energized > 0.05) || (typeof Gear !== 'undefined' && Gear.charge > 0);
     const harlanOn = this.harlanLine && (Dialogue.current === this.harlanLine || (this.harlanTail -= dt) > 0);
     if (this.harlanLine && !harlanOn) { this.harlanLine = null; this.mood = 'angry'; this.moodTimer = 1.8; sfx('staticBurst'); }
-    if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'static';
+    if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'panic';
     else if (harlanOn) mood = 'harlan';
     else if (typeof Watchers !== 'undefined' && Watchers.hack > 0.5) mood = 'hacked';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
@@ -1460,14 +1452,10 @@ const Pip = {
     // tally-mark eyes: two vertical lines of dots
     const eyes = (h, y0, w) => { for (const ex of [11, 20]) for (let y = 0; y < h; y++) for (let k = 0; k < (w || 1); k++) this.setDot(ex + k - (w > 1 ? 0.5 : 0), y0 + y); };
     const smile = (x0, x1, y0, depth) => { for (let x = x0; x <= x1; x++) { const u = (x - (x0 + x1) / 2) / ((x1 - x0) / 2); this.setDot(x, y0 + depth * (1 - u * u)); } };
-    if (mood === 'static') { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.35 ? 1 : 0; return; }
     if (mood === 'hacked') {
-      // taken over: almost black, the ghost of its eyes twitching about, corrupted lines and noise
-      if (gameRng() < 0.08) { for (let i = 0; i < g.length; i++) g[i] = gameRng() < 0.25 ? 1 : 0; return; }
+      // taken over: almost black, the ghost of its eyes twitching about (no static noise)
       const jx = Math.round((gameRng() - 0.5) * 4), jy = Math.round((gameRng() - 0.5) * 2);
-      if (gameRng() < 0.7) { for (const ex of [11 + jx, 20 + jx]) for (let y = 6; y < 11; y += 2) this.setDot(ex, y + jy); }
-      for (let k = 0; k < 14; k++) this.setDot(Math.floor(gameRng() * PIP_W), Math.floor(gameRng() * PIP_H));
-      if (gameRng() < 0.3) { const y = Math.floor(gameRng() * PIP_H); for (let x = 0; x < PIP_W; x += 2) this.setDot(x, y); }
+      for (const ex of [11 + jx, 20 + jx]) for (let y = 6; y < 11; y += 2) this.setDot(ex, y + jy);
       return;
     }
     if (mood === 'loading' || mood === 'boot') {
@@ -1662,7 +1650,7 @@ const Pip = {
       if (!(this.glanceUntil > tNow - 6)) { this.glanceUntil = tNow + 4 + gameRng() * 5; this.glanceTo = 0; }
       if (tNow > this.glanceUntil - 1.3 && tNow < this.glanceUntil) this.glanceTo = this.glanceTo || (gameRng() < 0.5 ? -0.07 : 0.07);
       else if (tNow >= this.glanceUntil) { this.glanceTo = 0; this.glanceUntil = tNow + 4 + gameRng() * 5; }
-      // (his eyes and smile rest over to the middle-left of his screen - STARBY_AT[3] - and glance from there)
+      // (his eyes and smile rest centred on his screen - STARBY_AT[3] - and glance from there)
       this.glanceX = (this.glanceX || 0) + ((this.glanceTo || 0) + (typeof STARBY_AT !== 'undefined' ? STARBY_AT[3] : 0) - (this.glanceX || 0)) * 0.25;
       const bg = StarbyFace.bg;
       c.clearRect(0, 0, 256, 256);
