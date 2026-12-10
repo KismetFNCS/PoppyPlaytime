@@ -6,11 +6,11 @@
 //   wound round the wrist. Its teeth bite seized valve wheels and winches (the hospital's GEAR puzzles), and it
 //   hits harder (a longer stun, more kick).
 //   In the station yard Mr. Morsel gives you back the BLUE hand he dug out of the control-room rubble - with an
-//   upgrade: three grey pressure tubes run up out of the 4.0's rig into the back of it. It replaces the GEAR hand
+//   upgrade: three short, fat grey pressure cylinders stand up off the back of its knuckles. It replaces the GEAR hand
 //   for good (no swapping back):
 //     BLUE   the only hand the blue scanners read, and the pressure hand: clamp it onto a green mark, hold fire
 //            to build pressure, let go to blast (glass, vent covers, cracked boards, heavy crates)
-//   Colours: the grey tubes are painted steel at 0.42-0.45 grey, the gears brass (copper tinted 1.35 / 1.05 /
+//   Colours: the cylinders are painted steel, olive-grey (0.5 / 0.49 / 0.41) with lighter cut ends, the gears brass (copper tinted 1.35 / 1.05 /
 //   0.5), the tape the worn royal-blue rubber.
 // =====================================================================================
 const LSWAP_TIME = 0.75;
@@ -54,7 +54,7 @@ const LeftHand = {
     GrabPack.showHint('YOUR OLD BLUE HAND - with the PRESSURE upgrade. Fire it at a green mark, HOLD to build pressure, let go to blast. It reads the blue scanners too');
     if (!quiet) {
       Dialogue.say('RICH', '(quietly) ...Hey. You.');
-      Dialogue.say('THIMBLE', 'Look at that, it still fits! And those three tubes? Pressure lines. Clamp it on something green and squeeze.');
+      Dialogue.say('THIMBLE', 'Look at that, it still fits! And those three cylinders on the knuckles? Pressure. Clamp it on something green and squeeze.');
     }
   },
   // [Z]: the other left hand (if you have both)
@@ -188,42 +188,29 @@ const LeftHand = {
       if (t) { t.tint[0] = BR[0]; t.tint[1] = BR[1]; t.tint[2] = BR[2]; }
     }
   },
-  // the PRESSURE upgrade: three fat grey pressure cylinders strapped along the thumb side of the hand, fanned one
-  // above the next, each with a steel end cap, a brass valve and a neck into a collar by the knuckles; three grey
-  // hoses come up out of the 4.0's rig into their back ends. They flush warmer as you build pressure.
+  // the PRESSURE upgrade: three short, fat grey cylinders standing up off the back of the knuckles - one at the
+  // root of each of the index, middle and ring fingers - leaning back toward the wrist (toward you), each on a
+  // steel mount collar, a dark band low down, a bright rim and a flat cut end with its bore. They flush warmer as
+  // you build pressure.
   tubes(M, shadow) {
-    const P = (o, x, y, z) => { V3.set(this.tmp, x, y, z); return M4.transformPoint(o, M, this.tmp); };
-    const S = Math.hypot(M[0], M[1], M[2]);
     const pr = typeof Gear !== 'undefined' ? clamp(Gear.pressure || 0, 0, 1) : 0;
-    const CX = [-0.057, -0.068, -0.056], CY = [-0.003, 0.015, 0.033], z0 = -0.104, z1 = -0.034, R = 0.0105;
+    // (the thumb is on -x: the index knuckle is the -x one)
+    const L = 0.054, R = 0.0125, PIT = -0.85, sp = Math.sin(PIT), cp = Math.cos(PIT);
+    const BX = [-0.058, -0.033, -0.008], BZ = [0.026, 0.032, 0.028], SPL = [0.1, 0, -0.1];
+    const body = [0.5 + 0.28 * pr, 0.49 - 0.04 * pr, 0.41 - 0.1 * pr];
     for (let i = 0; i < 3; i++) {
-      const x = CX[i], y = CY[i], zc = (z0 + z1) / 2;
-      // the cylinder body (painted grey steel), its two dark bands and its end caps
-      const body = this.part(M, 'cyl', MAT.paintMetal, x, y, zc, 0, Math.PI / 2, 0, R, z1 - z0, R, shadow);
-      if (body) { body.tint[0] = 0.46 + 0.3 * pr; body.tint[1] = 0.47 - 0.05 * pr; body.tint[2] = 0.5 - 0.12 * pr; }
-      for (const zb of [z0 + 0.016, z1 - 0.016]) { const bd = this.part(M, 'cyl', MAT.rubber, x, y, zb, 0, Math.PI / 2, 0, R * 1.08, 0.004, R * 1.08, shadow); if (bd) { bd.tint[0] = bd.tint[1] = bd.tint[2] = 0.6; } }
-      const cap = this.part(M, 'cyl', MAT.steel, x, y, z0 - 0.003, 0, Math.PI / 2, 0, R * 1.1, 0.007, R * 1.1, shadow);
-      if (cap) { cap.tint[0] = cap.tint[1] = cap.tint[2] = 1.2; }
-      this.part(M, 'sphereLow', MAT.steel, x, y, z1, 0, 0, 0, R, R, R * 0.7, shadow);
-      // the brass valve on the front dome, and the steel neck on into its collar by the knuckles
-      const v = this.part(M, 'cyl', MAT.copper, x, y, z1 + 0.008, 0, Math.PI / 2, 0, 0.004, 0.01, 0.004, shadow);
-      if (v) { v.tint[0] = 1.35; v.tint[1] = 1.05; v.tint[2] = 0.5; }
-      P(this.a, x, y, z1 + 0.012); P(this.b, x + 0.008, y, -0.012); RenderQueue.seg('cyl', MAT.steel, this.a, this.b, 0.0032 * S, shadow);
-      const c = this.part(M, 'cyl', MAT.steel, x + 0.008, y, -0.012, 0, Math.PI / 2, 0, 0.0065, 0.012, 0.0065, shadow);
-      if (c) { c.tint[0] = c.tint[1] = c.tint[2] = 1.25; }
-      // its hose, up out of the pipe and bowing away from the arm into the cylinder's back end
-      let px = 0, py = 0, pz = 0;
-      for (let k = 0; k <= 5; k++) {
-        const u = k / 5, z = -0.3 + u * (z0 - 0.006 + 0.3);
-        P(this.b, x + 0.004 - Math.sin(u * Math.PI) * 0.02, y + 0.004 - (1 - u) * 0.01, z);
-        if (k) { V3.set(this.a, px, py, pz); const sg = RenderQueue.seg('cyl', MAT.paintMetal, this.a, this.b, 0.0055 * S, shadow); if (sg) { sg.tint[0] = 0.38; sg.tint[1] = 0.39; sg.tint[2] = 0.41; } }
-        px = this.b[0]; py = this.b[1]; pz = this.b[2];
-      }
-    }
-    // the steel strap round all three, bolted to the side of the hand
-    for (const zs of [-0.088, -0.05]) {
-      const band = this.part(M, 'box', MAT.steel, -0.06, 0.015, zs, 0, 0, 0, 0.034, 0.062, 0.005, shadow);
-      if (band) { band.tint[0] = band.tint[1] = band.tint[2] = 0.9; }
+      const yw = SPL[i], ax = sp * Math.sin(yw), ay = cp, az = sp * Math.cos(yw), bx = BX[i], by = 0.02, bz = BZ[i];
+      const at = (s, mat, r, h, k) => {
+        const it = this.part(M, 'cyl', mat, bx + ax * s, by + ay * s, bz + az * s, yw, PIT, 0, r, h, r, shadow);
+        if (it && k) { it.tint[0] = k[0]; it.tint[1] = k[1]; it.tint[2] = k[2]; }
+        return it;
+      };
+      at(0.002, MAT.steel, R * 1.3, 0.007, [0.55, 0.55, 0.56]);              // the mount collar on the knuckle
+      at(L / 2, MAT.paintMetal, R, L, body);                                  // the cylinder
+      at(0.013, MAT.rubber, R * 1.05, 0.005, [0.55, 0.55, 0.5]);              // its dark band
+      at(L - 0.007, MAT.steel, R * 1.04, 0.003, [0.8, 0.78, 0.7]);            // the rim
+      at(L + 0.0015, MAT.paintMetal, R * 0.96, 0.003, [0.78, 0.75, 0.62]);    // the flat cut end
+      at(L + 0.0028, MAT.rubber, R * 0.45, 0.002, [0.7, 0.7, 0.68]);          // and its bore
     }
   },
   // (standing on its wrist, fingers up, turning slowly like every hand pickup, a soft blue glint on it)

@@ -5,7 +5,7 @@
 //     Harlan, over the radio: your old pack can't carry that load. This is the cable tutorial: latch a hand on
 //     the power node, walk the line round both relays (it turns neon blue and pulses while it is looped), then
 //     fire the other hand into the BLAST DOOR GRID. A snap, both hands let go, the doors grind open in three stages.
-//   TRAUMA WARD (up the short hall): twenty CRT monitors stacked on the far wall. Nineteen show static, one his
+//   TRAUMA WARD (up the short hall): twenty CRT monitors stacked on the far wall. Half show static, half his eye pictures in the snow, one his live
 //     eye. Walk in and he talks over the intercom; the screens all snap to his eye; and Rich speaks for the first
 //     time ("You talk too much."). Harlan laughs.
 //   PREP ROOM (east of the ward): a glass containment vault holds the PACK 4.0 in its cradle, locked from the
@@ -133,14 +133,45 @@ const Ward = {
       L.light(S, 36.6, 2.6, -226.0, [0.85, 0.9, 1.0], 1.6, 5, 0, 'none', 0.2);
       L.hazardLamp(S, 43.8, 2.8, -227.8);
       // two big sets on stands either side of the vault, watching over the PACK 4.0
-      for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6); }
-      // a heap of old sets against the west wall, every screen an eye (HE IS EVERY SCREEN) - they follow you
+      this.bigTVs = [];
+      for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6); this.bigTVs.push({ x: 43.45, y: 0.8, z, yaw: Math.PI / 2, sc: 1.6, ch: z < -225 ? 1 : 4 }); }
+      // THE EYES (built to the player's reference): a tilted heap of big beige monitors against the west wall -
+      // some on a white cart with a cream drive box, one on a steel cabinet, the rest held up on arms off a dark
+      // rack - every screen his eye in heavy navy snow, each zoomed and cropped its own way, each looking its own
+      // way (and following you); a surgical lamp hangs to the right of them
+      L.solid(S, 33.0, 0, -223.0, 33.95, 0.62, -221.55, MAT.paintMetal, SURFACE.METAL);              // the cart
+      for (const y of [0.2, 0.41]) L.geom(S, 33.95, y, -222.95, 33.962, y + 0.012, -221.6, MAT.rubber);   // its drawer seams
+      L.solid(S, 33.05, 0, -221.5, 33.95, 0.47, -220.9, MAT.steel, SURFACE.METAL);                  // a steel cabinet
+      for (const z of [-224.1, -221.95, -219.75]) L.geom(S, 32.55, 0, z - 0.04, 32.63, 3.3, z + 0.04, MAT.steel);   // the rack's posts
+      for (const y of [1.1, 2.1, 3.1]) L.geom(S, 32.55, y, -224.14, 32.65, y + 0.05, -219.71, MAT.steel);         // and its rails
       this.eyes = [];
-      for (const [z, y, sc, dy] of [[-223.0, 0, 0.92, 0.06], [-221.9, 0, 0.92, -0.04], [-220.8, 0, 0.92, 0.1], [-222.45, 0.76, 0.85, -0.12], [-221.35, 0.76, 0.85, 0.08], [-221.9, 1.46, 0.75, 0.02]]) {
-        const e = { x: 32.95, y, z, yaw: -Math.PI / 2 + dy, sc, ph: z * 7.3 + y * 3 };
-        L.screen(S, e.x, e.y, e.z, e.yaw, e.sc); this.eyes.push(e);
+      // [x, y, z (screen centre), screen width, turn, pitch, roll, eye zoom, eye pan x, pan y, look bias x, y, arm]
+      const heap = [
+        [33.35, 1.87, -220.43, 0.62, 0.38, -0.05, 0.04, 1.45, -0.12, 0.02, 0.5, 0.0, 1],
+        [33.25, 2.40, -221.64, 0.62, 0.05, -0.30, -0.07, 2.3, -0.06, 0.12, 0.4, 0.5, 1],
+        [33.08, 2.30, -222.30, 0.46, -0.05, -0.18, 0.0, 0.95, 0.0, 0.0, -0.2, 0.1, 1],
+        [33.45, 1.71, -221.55, 0.50, 0.42, -0.08, -0.05, 2.1, 0.12, 0.0, 0.6, 0.0, 1],
+        [33.15, 1.64, -222.07, 0.46, 0.05, -0.05, 0.02, 1.9, -0.22, 0.04, -0.6, 0.1, 1],
+        [33.30, 1.73, -222.83, 0.54, -0.18, -0.28, 0.13, 1.7, 0.04, 0.34, 0.1, 0.6, 1],
+        [33.60, 0.80, -221.40, 0.66, 0.32, 0.06, 0.06, 1.25, -0.04, 0.02, 0.3, -0.1, 0],
+        [33.55, 0.97, -222.18, 0.60, 0.02, 0.10, -0.02, 2.9, 0.02, 0.0, 0.0, 0.0, 0],
+        [33.20, 1.16, -222.67, 0.38, -0.30, 0.0, 0.04, 2.2, -0.2, -0.18, 0.5, 0.4, 1],
+        [33.50, 1.21, -223.36, 0.38, -0.30, -0.05, -0.05, 0.95, 0.0, 0.0, -0.4, -0.1, 1],
+        [33.00, 2.48, -220.62, 0.50, 0.25, -0.20, 0.05, 1.6, 0.1, -0.05, 0.3, 0.3, 1],
+        [32.98, 1.20, -220.36, 0.50, 0.20, 0.02, -0.04, -1, 0, 0, 0, 0, 1],
+        [32.95, 1.45, -222.40, 0.40, 2.6, 0.0, 0.03, -1, 0, 0, 0, 0, 1]];
+      let n = 0;
+      for (const [x0, y0, z0, W0, turn, pitch, roll, Z, px, py, bx, by, arm] of heap) {
+        // (laid out at 1:1 from the reference, then everything 30% bigger)
+        const W = W0 * 1.3, x = x0 + 0.25, z = -221.9 + (z0 + 221.9) * 1.25, y = arm ? y0 * 1.12 + 0.05 : y0 + 0.05;
+        const e = { x, y, z, W, yaw: -Math.PI / 2 + turn, pitch, roll, Z, px, py, bx, by, arm, ch: Z > 0 ? n++ : -1, E: M4.create() };
+        M4.compose(e.E, x, y, z, e.yaw, pitch, roll, 1, 1, 1);
+        this.eyes.push(e);
       }
-      Physics.addBox(32.5, 0, -223.6, 33.35, 2.1, -220.2, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
+      this.eyeCount = n;
+      L.geom(S, 32.52, 0, -224.2, 32.55, 3.3, -219.6, MAT.rubber);                                   // the dark board behind the rack
+      Physics.addBox(32.5, 0, -224.2, 34.15, 3.2, -219.6, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
+      L.light(S, 34.1, 1.65, -224.55, [0.85, 0.9, 1.0], 0.7, 4, 0, 'none', 0.15);                    // the surgical lamp
     }
     // ---------------------------------------------------------------- the morgue
     {
@@ -347,26 +378,168 @@ const Ward = {
     return AssetQueue.push(asset, m, false);
   },
 
-  // the eye on each screen of the heap: a glowing white, a red iris that turns to follow you, a slow blink
+  // HIS EYES: one little live channel per lit set in the heap. Each is the player's calm eye picture
+  // (HarlanTV's) blown up and cropped the way that set's screen crops it, its iris painted over as a big teal
+  // ring round a huge dark pupil with a white glint, swimming in heavy navy snow with a colour fringe and scan
+  // lines. Each eye looks its own way and drifts after you (and glances off, and blinks); while he talks the
+  // pupils pulse with his voice. The big sets by the vault and half the ward wall show them too.
+  eyeChannels() {
+    if (this.chans) return this.chans;
+    if (typeof HarlanTV === 'undefined' || !HarlanTV.ready || typeof Gear === 'undefined' || !Gear.canvasQuad || !Renderer.gl || !this.eyes) return null;
+    this.chans = [];
+    for (const e of this.eyes) {
+      if (e.ch < 0) continue;
+      const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96;
+      const ch = { e, cv, c: cv.getContext('2d'), gx: e.bx, gy: e.by, glanceT: 2 + e.ch * 0.8, glanceUntil: -1, tx: 0, ty: 0, blinkT: 2 + e.ch * 0.9, blinkP: -1, blink: 0, ph: e.ch * 1.7 };
+      this.paintChan(ch, 0);
+      ch.asset = Gear.canvasQuad(cv, 'eyetv-' + e.ch, 1.4, false); ch.asset.materials[0].rough = 0.2;
+      this.chans.push(ch);
+    }
+    this.chanI = 0; this.chanLast = Game.time;
+    return this.chans;
+  },
+  // the snow: one tile of grey-blue specks made once, laid over each picture at a random offset
+  noiseTile() {
+    if (this.noiseCv) return this.noiseCv;
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192;
+    const x = cv.getContext('2d'), d = x.createImageData(256, 192);
+    for (let i = 0; i < 256 * 192; i++) {
+      if (gameRng() > 0.42) continue;
+      const v = 70 + ((gameRng() * 175) | 0);
+      d.data[i * 4] = (v * 0.8) | 0; d.data[i * 4 + 1] = (v * 0.86) | 0; d.data[i * 4 + 2] = v; d.data[i * 4 + 3] = 110 + ((gameRng() * 60) | 0);
+    }
+    x.putImageData(d, 0, 0);
+    return (this.noiseCv = cv);
+  },
+  paintChan(ch, t) {
+    const NZ = this.noiseTile(), c = ch.c, W = 128, H = 96, e = ch.e, im = HarlanTV.img.calm, F = HARLAN_FACE_FX.calm;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.fillStyle = 'rgb(16,22,58)'; c.fillRect(0, 0, W, H);
+    const ex = W * (0.5 + e.px), ey = H * (0.5 + e.py), ew = W * 0.46 * e.Z, eh = ew * 0.46 * (1 - 0.94 * ch.blink);
+    // his picture under it all, scaled so its eye sits on this screen's eye
+    if (im) { const sz = ew / 0.31; c.globalAlpha = 0.85; c.drawImage(im, ex - F.px * sz, ey - F.py * sz, sz, sz); c.globalAlpha = 1; }
+    c.save();
+    c.beginPath(); c.moveTo(ex - ew, ey); c.quadraticCurveTo(ex, ey - eh * 2, ex + ew, ey); c.quadraticCurveTo(ex, ey + eh * 2, ex - ew, ey); c.closePath(); c.clip();
+    // the white, faintly cyan, darker into the corners
+    const sg = c.createRadialGradient(ex, ey, eh * 0.3, ex, ey, ew);
+    sg.addColorStop(0, 'rgba(226,246,240,0.85)'); sg.addColorStop(0.7, 'rgba(176,222,224,0.8)'); sg.addColorStop(1, 'rgba(70,110,140,0.9)');
+    c.fillStyle = sg; c.fillRect(0, 0, W, H);
+    // the iris: a big teal ring cut off by the lids, a green fringe on its rim; the pupil huge and dark and grainy
+    const talk = HarlanTV.talking ? 1 + 0.1 * Math.sin(t * 13 + ch.ph) : 1;
+    const ix = ex + ch.gx * ew * 0.42, iy = ey + ch.gy * eh * 0.55, Ri = eh * 1.08, Rp = Ri * 0.66 * talk;
+    const ig = c.createRadialGradient(ix, iy, Rp * 0.9, ix, iy, Ri);
+    ig.addColorStop(0, 'rgb(14,40,58)'); ig.addColorStop(0.25, 'rgb(36,170,184)'); ig.addColorStop(0.62, 'rgb(64,226,212)');
+    ig.addColorStop(0.86, 'rgb(150,240,150)'); ig.addColorStop(1, 'rgba(210,236,120,0)');
+    c.fillStyle = ig; c.beginPath(); c.arc(ix, iy, Ri, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(24,28,38)'; c.beginPath(); c.arc(ix, iy, Rp, 0, Math.PI * 2); c.fill();
+    c.save(); c.beginPath(); c.arc(ix, iy, Rp, 0, Math.PI * 2); c.clip(); c.globalAlpha = 0.55;
+    c.drawImage(NZ, -gameRng() * 128, -gameRng() * 96); c.globalAlpha = 1; c.restore();
+    // the glint, with a rainbow edge
+    const gr = Math.max(1.2, Rp * 0.11), gx = ix + Rp * 0.12, gy = iy - Rp * 0.18;
+    c.fillStyle = 'rgba(255,60,60,0.7)'; c.beginPath(); c.arc(gx - gr * 0.5, gy, gr, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgba(60,255,140,0.7)'; c.beginPath(); c.arc(gx + gr * 0.5, gy + gr * 0.3, gr, 0, Math.PI * 2); c.fill();
+    c.fillStyle = 'rgb(250,252,255)'; c.beginPath(); c.arc(gx, gy, gr * 0.85, 0, Math.PI * 2); c.fill();
+    c.restore();
+    // the lids' dark line
+    c.strokeStyle = 'rgba(10,16,44,0.8)'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(ex - ew, ey); c.quadraticCurveTo(ex, ey - eh * 2, ex + ew, ey); c.quadraticCurveTo(ex, ey + eh * 2, ex - ew, ey); c.stroke();
+    // colour fringe: the whole picture again, a hair to the side, added
+    c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.16;
+    try { c.drawImage(c.canvas, 2, 0); c.drawImage(c.canvas, -1, 1); } catch (err) { /* zero-size */ }
+    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    // and the heavy snow over everything
+    c.drawImage(NZ, -gameRng() * 128, -gameRng() * 96);
+    HarlanTV.crt(c, 0, 0, W, H, t + ch.ph, 0.08, gameRng() < 0.05 ? 0.4 : 0);
+  },
+  // where each eye looks: its own lean, then toward you from its own set, now and then a glance off somewhere
+  // else, and a blink; then three channels a frame are repainted and sent up
+  updateChans(t) {
+    const C = this.eyeChannels(); if (!C) return;
+    const dt = clamp(t - this.chanLast, 0, 0.1); this.chanLast = t;
+    const P = Player.eyePos, inPrep = P[0] > 32.4;
+    for (const ch of C) {
+      const e = ch.e, X = e.E, dx = P[0] - e.x, dy = P[1] - e.y, dz = P[2] - e.z, d = Math.hypot(dx, dy, dz) || 1;
+      const lat = -(dx * X[0] + dy * X[1] + dz * X[2]) / d, up = (dx * X[4] + dy * X[5] + dz * X[6]) / d;
+      let wx = inPrep ? e.bx * 0.45 + clamp(lat * 1.8, -1, 1) * 0.7 : e.bx, wy = inPrep ? e.by * 0.45 + clamp(-up * 1.8, -1, 1) * 0.7 : e.by;
+      ch.glanceT -= dt;
+      if (ch.glanceT <= 0) { ch.glanceT = 4 + gameRng() * 6; ch.glanceUntil = t + 0.7 + gameRng() * 0.9; ch.tx = (gameRng() - 0.5) * 2; ch.ty = (gameRng() - 0.5) * 1.4; }
+      if (t < ch.glanceUntil) { wx = ch.tx; wy = ch.ty; }
+      const k = Math.min(1, dt * (t < ch.glanceUntil ? 14 : 5));
+      ch.gx += (clamp(wx, -1, 1) - ch.gx) * k; ch.gy += (clamp(wy, -1, 1) - ch.gy) * k;
+      ch.blinkT -= dt;
+      if (ch.blinkT <= 0 && ch.blinkP < 0) { ch.blinkP = 0; ch.blinkT = 3 + gameRng() * 5; }
+      if (ch.blinkP >= 0) { ch.blinkP += dt / 0.28; ch.blink = Math.sin(Math.min(1, ch.blinkP) * Math.PI); if (ch.blinkP >= 1) { ch.blinkP = -1; ch.blink = 0; } }
+    }
+    const gl = Renderer.gl;
+    for (let n = 0; n < 3; n++) {
+      const ch = C[this.chanI]; this.chanI = (this.chanI + 1) % C.length;
+      this.paintChan(ch, t);
+      gl.bindTexture(gl.TEXTURE_2D, ch.asset.materials[0].tex);
+      gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, ch.cv);
+    }
+  },
+  // one picture on the glass of a drawCRT set at (S.x, S.y, S.z) facing yaw, scale sc
+  setQuad(S, asset, lift) {
+    const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), fx = -sy, fz = -cy, sc = S.sc;
+    const px = S.x - cy * 0.07 * sc + fx * (0.3 * sc + 0.012), pz = S.z + sy * 0.07 * sc + fz * (0.3 * sc + 0.012);
+    M4.compose(this.m, px, S.y + 0.41 * sc, pz, S.yaw, 0, 0, 0.5 * sc, 0.44 * sc, 1);
+    const q = AssetQueue.push(asset, this.m, false); if (q) q.tint[3] = lift;
+    return q;
+  },
+  // a part of a heap monitor, in the monitor's own frame (screen centre at the origin, glass facing -z)
+  mpart(e, mesh, mat, x, y, z, sx, sy, sz, k) {
+    const it = RenderQueue.push(mesh, mat, false);
+    if (!it) return null;
+    M4.compose(this.m2, x, y, z, 0, 0, 0, sx, sy, sz); M4.multiply(it.model, e.E, this.m2);
+    if (k) { it.tint[0] = k[0]; it.tint[1] = k[1]; it.tint[2] = k[2]; }
+    return it;
+  },
   submitEyes(R, t) {
-    const P = Player.eyePos;
+    const C = this.chans, live = typeof Cast !== 'undefined' && Cast.screen, talk = live && typeof HarlanTV !== 'undefined' && HarlanTV.talking;
+    const SHELL = [0.62, 0.6, 0.52], BODY = [0.52, 0.5, 0.44], TAIL = [0.42, 0.4, 0.36];
     for (const e of this.eyes || []) {
-      const cy = Math.cos(e.yaw), sy = Math.sin(e.yaw), fx = -sy, fz = -cy, sc = e.sc;
-      const cx = e.x - cy * 0.07 * sc + fx * (0.3 * sc + 0.012), cz = e.z + sy * 0.07 * sc + fz * (0.3 * sc + 0.012), cyy = e.y + 0.41 * sc;
-      const dx = P[0] - cx, dyy = P[1] - cyy, dz = P[2] - cz, d = Math.hypot(dx, dyy, dz) || 1;
-      const ox = clamp((dx * cy - dz * sy) / d * 1.6, -1, 1), oy = clamp(dyy / d * 1.6, -1, 1);
-      const bl = Math.sin(t * 0.7 + e.ph) > 0.985 ? 0.12 : 1, fl = 0.85 + 0.15 * noise1(t * 23 + e.ph);
-      const w = R.trs('cyl', MAT.screen, cx, cyy, cz, e.yaw, Math.PI / 2, 0, 0.19 * sc, 0.004, 0.13 * sc * bl, false);
-      if (w) { w.emis[0] = 0.62 * fl; w.emis[1] = 0.58 * fl; w.emis[2] = 0.52 * fl; }
-      if (bl < 1) continue;
-      const ix = cx + cy * ox * 0.07 * sc + fx * 0.005, iz = cz - sy * ox * 0.07 * sc + fz * 0.005, iy = cyy + oy * 0.045 * sc;
-      const ir = R.trs('cyl', MAT.screen, ix, iy, iz, e.yaw, Math.PI / 2, 0, 0.065 * sc, 0.004, 0.065 * sc, false);
-      if (ir) { ir.emis[0] = 0.85 * fl; ir.emis[1] = 0.1 * fl; ir.emis[2] = 0.06 * fl; }
-      R.trs('cyl', MAT.rubber, ix + fx * 0.005, iy, iz + fz * 0.005, e.yaw, Math.PI / 2, 0, 0.03 * sc, 0.004, 0.03 * sc, false);
+      const W = e.W, H = W * 0.75, k = W / 0.56;
+      // the beige case: a thin front bezel, the deep tube housing and its tapered tail
+      this.mpart(e, 'box', MAT.paintMetal, 0, 0, 0.06 * k, W + 0.07 * k, H + 0.07 * k, 0.12 * k, SHELL);
+      this.mpart(e, 'box', MAT.paintMetal, 0, -0.01 * k, 0.29 * k, W * 0.88, H * 0.86, 0.34 * k, BODY);
+      this.mpart(e, 'box', MAT.paintMetal, 0, -0.02 * k, 0.53 * k, W * 0.56, H * 0.56, 0.14 * k, TAIL);
+      this.mpart(e, 'box', MAT.rubber, -(W / 2 - 0.02 * k), -(H / 2 + 0.018 * k), -0.002, 0.03 * k, 0.01 * k, 0.006, null);
+      const led = this.mpart(e, 'box', MAT.screen, -(W / 2 - 0.06 * k), -(H / 2 + 0.018 * k), -0.002, 0.008 * k, 0.008 * k, 0.006, null);
+      if (led) { led.emis[1] = e.ch >= 0 ? 1.4 : 0.1; led.emis[0] = 0.2; }
+      // the glass's dark rim, then the picture (or a dead grey tube)
+      const rim = this.mpart(e, 'box', MAT.screen, 0, 0, -0.002, W + 0.012, H + 0.012, 0.004, null);
+      if (e.ch < 0) { if (rim) { const n = 0.05 + 0.03 * noise1(t * 20 + e.z); rim.emis[0] = n; rim.emis[1] = n; rim.emis[2] = n * 1.2; } }
+      else if (C && C[e.ch]) {
+        M4.compose(this.m2, 0, 0, -0.006, 0, 0, 0, W, H, 1); M4.multiply(this.m, e.E, this.m2);
+        const q = AssetQueue.push(C[e.ch].asset, this.m, false); if (q) q.tint[3] = 0.12;
+      }
+      // the arm it hangs on, back to the rack
+      if (e.arm) {
+        V3.set(this.tmp, 0, 0, 0.45 * k); M4.transformPoint(this.tmp, e.E, this.tmp);
+        V3.set(this.tmp2, 32.62, this.tmp[1] + 0.06, this.tmp[2]);
+        R.segBox(MAT.steel, this.tmp, this.tmp2, 0.045);
+      }
+    }
+    for (const e of this.bigTVs || []) { const a = talk ? Cast.screen : C && C.length ? C[e.ch % C.length].asset : null; if (a) this.setQuad(e, a, 0.12); }
+    // the cream drive box on the cart beside the big set, its slot and its lamp
+    { const b = R.trs('box', MAT.paintMetal, 33.62, 0.74, -222.72, -Math.PI / 2 - 0.04, 0, 0, 0.36, 0.24, 0.5); if (b) { b.tint[0] = 0.74; b.tint[1] = 0.71; b.tint[2] = 0.6; } }
+    R.trs('box', MAT.rubber, 33.875, 0.78, -222.72, -Math.PI / 2 - 0.04, 0, 0, 0.22, 0.02, 0.01, false);
+    { const l = R.trs('box', MAT.screen, 33.875, 0.68, -222.6, -Math.PI / 2, 0, 0, 0.02, 0.012, 0.006, false); if (l) { l.emis[1] = 1.2; l.emis[0] = 0.25; } }
+    // the surgical lamp: a round head in its housing on a jointed arm down from the ceiling, a cross brace over the glass
+    {
+      const lx = 34.1, ly = 1.65, lz = -224.55, yw = -Math.PI / 2 + 0.5;
+      const h = R.trs('cyl', MAT.paintMetal, lx, ly, lz, yw, Math.PI / 2, 0, 0.27, 0.12, 0.27); if (h) { h.tint[0] = h.tint[1] = h.tint[2] = 0.42; }
+      const fx = -Math.sin(yw), fz = -Math.cos(yw);
+      const g = R.trs('cyl', MAT.screen, lx + fx * 0.062, ly, lz + fz * 0.062, yw, Math.PI / 2, 0, 0.21, 0.004, 0.21, false);
+      if (g) { const f = 0.85 + 0.15 * noise1(t * 3); g.emis[0] = 0.75 * f; g.emis[1] = 0.8 * f; g.emis[2] = 0.85 * f; }
+      for (const r of [0.78, -0.78]) R.trs('box', MAT.rubber, lx + fx * 0.07, ly, lz + fz * 0.07, yw, 0, r, 0.5, 0.02, 0.012, false);
+      V3.set(this.tmp, lx - fx * 0.08, ly + 0.05, lz - fz * 0.08); V3.set(this.tmp2, lx - fx * 0.5, ly + 0.9, lz - fz * 0.5);
+      R.segBox(MAT.steel, this.tmp, this.tmp2, 0.04);
+      V3.set(this.tmp, this.tmp2[0], 4.2, this.tmp2[2]); R.seg('cyl', MAT.steel, this.tmp2, this.tmp, 0.03);
     }
   },
   submit(vis) {
-    if (vis[8]) this.submitEyes(RenderQueue, Game.time);
+    if (vis[8]) { if (Player.body.pos[0] > 10) this.updateChans(Game.time); this.submitEyes(RenderQueue, Game.time); }
     if (!vis[8]) return;
     const R = RenderQueue, t = Game.time, b = Player.body.pos, near = b[0] > 10;
     // the twenty sets: snow, his eye, one dead; all twenty of him while he talks to you
@@ -382,7 +555,7 @@ const Ward = {
         // the dead set: dark from the start, unless the collapse is playing - then it's alive until the tray goes through it
         const collapsing = typeof Collapse !== 'undefined' && Collapse.phase !== '';
         if (i === M.dead && (collapsing ? this.broken : !this.sync)) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
-        const asset = (this.sync || i === M.live) && live ? Cast.screen : this.snow;
+        const asset = (this.sync || i === M.live) && live ? Cast.screen : (i % 2 && this.chans) ? this.chans[(i * 3) % this.chans.length].asset : this.snow;
         if (asset) this.quad(asset, x, y, z, 0.84, 0.62);
       }
     }
