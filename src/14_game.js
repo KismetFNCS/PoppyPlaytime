@@ -1522,7 +1522,8 @@ const Game = {
       // measured off the player's reference: about as wide as the palm, centred a little left of it at the wrist)
       if (s === 0) {
         V3.copy(_g.e, _g.hf); V3.addScaled(_g.e, _g.e, right, STARBY_AT[4]); V3.normalize(_g.e, _g.e);
-        this.drawStarby(_g.aw, _g.e, cam.eye, right, up, fwd, 0.05);
+        V3.addScaled(_g.v, _g.aw, _g.ad, -STARBY_AT[0]);   // (back along the arm toward you, on top of it)
+        this.drawStarby(_g.v, _g.e, cam.eye, right, up, fwd, STARBY_AT[5]);
       }
       if (lost) { this.drawStub(_g.aw, _g.ad, s); continue; }
       if (docked) {
@@ -1708,7 +1709,7 @@ const Game = {
     const A = _arm, S = 0.88, R = RenderQueue, lift = (rad || 0.05) - 0.05;
     V3.scale(A.d, hf, -1);
     // a little way back along the arm from the hand, out to the left of it so the hand stays clear
-    V3.addScaled(A.s, P, A.d, STARBY_AT[0]); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
+    V3.copy(A.s, P); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
     // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
     V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
@@ -2091,7 +2092,7 @@ const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
 // cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
 // where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
-const STARBY_AT = [0.0, -0.07, 0.0, -0.16, 0.25];   // (the last: how far his eyes and smile sit over to the left of his screen)
+const STARBY_AT = [0.07, -0.06, 0.0, -0.16, 0.25, 0.11];   // (the last: how far his eyes and smile sit over to the left of his screen)
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
 // forward and across (the left stands straight up, the right leans in a little): [left, right]
 const VM_HAND = [[-0.32, -0.17, 0.64, 0.3, -0.06], [0.32, -0.17, 0.64, 0.3, -0.06]];
