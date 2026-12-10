@@ -7,10 +7,10 @@
 //              NEGATION            gauntlet_arcane  dark steel, purple veins, the iris on the back (the new hand:
 //                                                   an EMP that blacks the Prototype out)
 //              SPRING              hand_cyber       purple, the circuit board on the back
+//              CONDUIT  (empty)    glove_robotic    yellow, the grey blank-stare plate (glows green on ELECTRIC)
 //              CONDUIT  ICE        glove_complete   yellow, ice-blue veins, the snowflake plate
 //              CONDUIT  FIRE       gauntlet_mech    yellow, red veins, the flame plate
-//            (the plain blue left hand, the red ROSE, the FLARE gun, MAGNET, ANCHOR and an uncharged
-//            or ELECTRIC CONDUIT keep their sculpted models)
+//            (the plain blue left hand, the red ROSE, the FLARE gun and the ANCHOR keep their sculpted models)
 //   GRABPACK the PACK 4.0 on the ward table, and its two forearm launchers cut out of it (splitArms) for your
 //            first-person arms: the gloves go on their wrist cuffs and the cable pays out of them
 //   BIPEDS   the Surgeon (the drainage catacombs) and Harlan Smithers in the flesh - a coat on a steel frame
@@ -35,7 +35,7 @@ const MODEL_DEFS = {
   // the gloves: the wrist end where the sculpted glove's cuff is (z -0.13), so they plug into the launcher pipe
   glove_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'THUMPER' },
   gauntlet_arcane: { rot: 'glove', ext: 0.29, anchor: 'wrist', rig: 'glove', hand: 'NEGATION' },
-  glove_robotic: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'LANTERN' },
+  glove_robotic: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'NONE' },
   hand_cyber: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'SPRING' },
   glove_complete: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'ICE' },
   // the old GrabPack's own two hands (before the PACK 4.0): the worn blue left hand and the red right hand
@@ -461,7 +461,7 @@ const Models = {
   glove(id, curl) {
     if (!this.booted && !this.loading) return null;
     let name = null;
-    if (id === 'CONDUIT') { const el = Gear.charge > 0 ? Gear.element : null; name = el === 'FIRE' ? 'gauntlet_mech' : 'glove_complete'; }
+    if (id === 'CONDUIT') { const el = Gear.charge > 0 ? Gear.element : null; name = el === 'FIRE' ? 'gauntlet_mech' : el === 'ICE' ? 'glove_complete' : 'glove_robotic'; }
     else for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
     const A = name ? this.get(name) : null;
     if (!A || !A.rig) return A;

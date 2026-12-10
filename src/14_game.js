@@ -184,8 +184,8 @@ const Game = {
     if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
-    const byStage = { MAGNET: 2, ANCHOR: 11, NEGATION: 11 };
+    // the hands you have to FIND (the ANCHOR and the NEGATION): owned by the stage after the one they are in
+    const byStage = { ANCHOR: 11, NEGATION: 11 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore || p.kind === 'lefthand') p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -305,7 +305,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); if (typeof Collapse !== 'undefined') Collapse.reset(); if (typeof Prologue !== 'undefined') Prologue.reset(); if (typeof SideQuests !== 'undefined') SideQuests.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); ElementKit.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); if (typeof Collapse !== 'undefined') Collapse.reset(); if (typeof Prologue !== 'undefined') Prologue.reset(); if (typeof SideQuests !== 'undefined') SideQuests.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset(); Redemption.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -402,7 +402,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync(); if (typeof SideQuests !== 'undefined') SideQuests.sync();
+    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync(); ElementKit.sync(); if (typeof SideQuests !== 'undefined') SideQuests.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -427,6 +427,7 @@ const Game = {
 
   // ---------- level actions (from receptacles, levers, triggers) ----------
   action(id) {
+    if (typeof id === 'string' && id.indexOf('EKIT:') === 0) { ElementKit.action(id.slice(5)); return; }
     switch (id) {
       case 'D0': case 'D0B': {
         // the intake gate takes BOTH scanners: blue hand on the blue one, red hand on the red one
@@ -455,7 +456,6 @@ const Game = {
         GrabPack.showHint('STEAM VALVES SHUT');
         EventBus.emit(EV.STEAM, 0, 0, 0, 0, 0);
         break;
-      case 'HOIST': HandVaults.leverThrown(); break;
       case 'LOOM_BREAKER': Boss.breaker(); break;
       case 'R2':
         Dialogue.say('MARIGOLD', 'The foundry is where he was stitched together. Once you are in, do not stop running.');
@@ -615,7 +615,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); LeftHand.update(dt); Squeeze.update(dt); Belfry.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); ElementKit.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); LeftHand.update(dt); Squeeze.update(dt); Belfry.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -1090,33 +1090,8 @@ const Game = {
   // the CONDUIT's element sources, mounted on the wall beside a power node: a burner (a squat iron firebox with a
   // glowing grate and a flue) gives it FIRE, a coolant tank (a frosted blue cylinder in steel bands, breathing
   // cold vapour) gives it ICE
-  drawElementSource(o) {
-    const R = RenderQueue, n = o.n, t = this.time;
-    V3.set(_g.u, 0, 1, 0); V3.cross(_g.r, _g.u, n); V3.normalize(_g.r, _g.r);
-    const at = (x, y, z) => V3.set(_g.p0, o.pos[0] + _g.r[0] * x + n[0] * z, o.pos[1] + y, o.pos[2] + _g.r[2] * x + n[2] * z);
-    const box = (mat, x, y, z, sx, sy, sz, col, emis) => { at(x, y, z); const q = R.push('box', mat, true); if (q) { basisMatrix(q.model, _g.p0, _g.r, _g.u, n, sx, sy, sz); if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } if (emis) { q.emis[0] = emis[0]; q.emis[1] = emis[1]; q.emis[2] = emis[2]; } } return q; };
-    if (o.el === 'FIRE') {
-      const fl = 0.75 + 0.25 * Math.sin(t * 13 + o.pos[0]) * Math.sin(t * 7.3);
-      box(MAT.rustIron, 0, 0, 0.17, 0.62, 0.72, 0.32, [0.55, 0.45, 0.4]);
-      box(MAT.steel, 0, 0.38, 0.17, 0.66, 0.05, 0.36, [0.5, 0.5, 0.52]);
-      box(MAT.steel, 0, -0.38, 0.17, 0.66, 0.05, 0.36, [0.5, 0.5, 0.52]);
-      box(MAT.screen, 0, -0.02, 0.33, 0.4, 0.3, 0.01, [1, 0.5, 0.2], [2.4 * fl, 0.8 * fl, 0.15 * fl]);
-      for (let k = 0; k < 5; k++) box(MAT.rustIron, -0.16 + k * 0.08, -0.02, 0.34, 0.025, 0.32, 0.02, [0.3, 0.26, 0.24]);
-      for (let k = 0; k < 3; k++) box(MAT.rustIron, 0, -0.12 + k * 0.1, 0.341, 0.4, 0.02, 0.02, [0.3, 0.26, 0.24]);
-      at(0.18, 0.4, 0.12); V3.copy(_g.p1, _g.p0); _g.p1[1] += 1.3; R.seg('cyl', MAT.rustIron, _g.p0, _g.p1, 0.07);
-      if (gameRng() < 0.15) { at((gameRng() - 0.5) * 0.3, 0.05, 0.4); Particles.burst(_g.p0, 1, 'spark'); }
-      Lights.pulse(at(0, 0, 0.6), 1.0, 0.45, 0.12, 2.2 * fl, 2.5, 0.05, 0);
-    } else {
-      at(0, 0, 0.2); V3.copy(_g.p1, _g.p0); _g.p0[1] -= 0.42; _g.p1[1] += 0.42;
-      let q = R.seg('cyl', MAT.porcelain, _g.p0, _g.p1, 0.18);
-      if (q) { q.tint[0] = 0.72; q.tint[1] = 0.88; q.tint[2] = 1.05; q.emis[0] = 0.02; q.emis[1] = 0.06; q.emis[2] = 0.1; }
-      for (const y of [-0.36, 0, 0.36]) { at(0, y, 0.2); const b = R.push('torus', MAT.steel, true); if (b) { ringMatrix(b.model, _g.p0, _g.u, 0.185); b.model[4] *= 0.6; b.model[5] *= 0.6; b.model[6] *= 0.6; b.tint[0] = b.tint[1] = b.tint[2] = 0.6; } }
-      box(MAT.steel, 0, 0, 0.02, 0.3, 0.9, 0.04, [0.45, 0.45, 0.48]);
-      at(0, 0.48, 0.2); V3.copy(_g.p1, _g.p0); _g.p1[1] += 0.08; R.seg('cyl', MAT.steel, _g.p0, _g.p1, 0.05);
-      box(MAT.screen, 0, 0.12, 0.385, 0.12, 0.12, 0.01, [0.5, 0.9, 1], [0.2, 0.8, 1.2]);
-      if (gameRng() < 0.08) { at((gameRng() - 0.5) * 0.25, -0.3, 0.38); Particles.burst(_g.p0, 1, 'steam'); }
-    }
-  },
+  // a CONDUIT beacon: the player's beacon model with its element's face (ElementKit)
+  drawElementSource(o) { ElementKit.drawBeacon(o); },
   // a heavy wooden crate with steel corners and the green hand-scanner mark on its sides
   drawCrate(p) {
     const R = RenderQueue, H = p.hgt;
@@ -1159,7 +1134,7 @@ const Game = {
     const R = RenderQueue, t = this.time;
     // things the PRESSURE hand breaks: cracked boards, closed vent covers and clear glass
     for (const b of Level.breakables) {
-      if (b.broken || !vis[b.sector]) continue;
+      if (b.broken || !vis[b.sector] || b.kind === 'gel') continue;   // (ElementKit draws the gel plugs)
       this.breakableMark(b);
       if (b.kind === 'glass') { this.drawGlass(b); continue; }
       if (b.kind === 'vent') { this.drawVentCover(b); continue; }
@@ -1175,6 +1150,7 @@ const Game = {
     }
     for (const p of Level.pushables) if (vis[p.sector]) this.drawCrate(p);
     for (const o of Level.elements) if (vis[o.sector]) this.drawElementSource(o);
+    ElementKit.submit(vis);
     Puzzles.submit(vis);
     Dread.submit(vis);
     // barred cages over caged pickups: the bars slide up into the ceiling once the lock is powered
@@ -1525,9 +1501,12 @@ const Game = {
         if (gunHeld) { V3.copy(_g.ad, _g.pd); V3.addScaled(_g.aw, _g.port, _g.ad, GP_ARM.sink * 0.5); }
         else {
           V3.scale(_g.ad, fwd, GP_ARM.f); V3.addScaled(_g.ad, _g.ad, up, GP_ARM.u); V3.addScaled(_g.ad, _g.ad, right, -side * GP_ARM.out); V3.normalize(_g.ad, _g.ad);
+          // (turned most of the way onto the glove's own line, so the cuff runs straight on into its wrist)
+          V3.scale(_g.ad, _g.ad, 1 - GP_ARM.line); V3.addScaled(_g.ad, _g.ad, _g.hf, GP_ARM.line); V3.normalize(_g.ad, _g.ad);
           V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink);
         }
         this.drawGlbArm(ARM, _g.aw, _g.ad, s, h);
+        if (!gunHeld && !lost) this.drawGaiter(_g.aw, _g.ad, _g.wrist, _g.hf);
       } else { V3.copy(_g.aw, _g.port); V3.copy(_g.ad, _g.pd); this.drawArm(_g.port, _g.pd, s, gunHeld); }
       V3.copy(this.armPort[s], _g.aw); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
@@ -1638,6 +1617,19 @@ const Game = {
   // the player's GrabPack arm model with its wrist cuff at W, running up toward the hand along a; its top (+y)
   // turned as near the view's up as the arm's line allows (right-handed: across = top x along). A fired hand
   // kicks the whole arm back a touch.
+  // the rubber boot that seals the glove into the arm: a dark ribbed sleeve from inside the cuff up over the
+  // glove's wrist, so hand and arm read as one piece
+  drawGaiter(W, a, wrist, hf) {
+    const R = RenderQueue, A = _arm, r0 = GP_ARM_R * GP_ARM.sc * 0.92;
+    V3.addScaled(A.a, W, a, -0.03); V3.addScaled(A.b, wrist, hf, 0.03);
+    const q = R.seg('cyl', MAT.rubber, A.a, A.b, r0 * 0.86, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.16; }
+    V3.sub(A.d, A.b, A.a); const L = V3.len(A.d); if (L < 1e-4) return; V3.scale(A.d, A.d, 1 / L);
+    for (let k = 1; k <= 3; k++) {
+      V3.addScaled(A.e, A.a, A.d, L * k / 4);
+      const t = R.push('torus', MAT.rubber, false);
+      if (t) { ringMatrix(t.model, A.e, A.d, r0 * (0.9 - k * 0.04)); t.model[4] *= 0.5; t.model[5] *= 0.5; t.model[6] *= 0.5; t.tint[0] = t.tint[1] = t.tint[2] = 0.22; }
+    }
+  },
   drawGlbArm(asset, W, a, s, h) {
     const up = Renderer.camUp, A = _arm;
     V3.addScaled(A.u, up, a, -V3.dot(up, a)); if (V3.len(A.u) < 1e-3) V3.copy(A.u, Renderer.camFwd); V3.normalize(A.u, A.u);
@@ -1923,7 +1915,7 @@ const Game = {
   drawLooseHand(type, pos, u, f, s, shadow) {
     const HT = HAND_TYPES[type]; if (!HT) return;
     // the player's own glove for this hand, if there is one (a CONDUIT pickup holds no element yet)
-    const own = HT.id !== 'CONDUIT' && Models.glove(HT.id, 0.1);
+    const own = HT.id === 'CONDUIT' ? Models.get('glove_robotic') : Models.glove(HT.id, 0.1);
     if (own) {
       const r = V3.cross(_g.lr || (_g.lr = V3.create()), u, f); V3.normalize(r, r);
       basisMatrix(_g.m, pos, r, u, f, s, s, s); AssetQueue.push(own, _g.m, shadow); return;
@@ -1949,8 +1941,9 @@ const Game = {
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
     const r = _g.r, u = _g.u, s = scale;
-    // solid painted colours: the hands keep their own colour even carrying power (the cord turns blue instead)
-    const glow = 0;
+    // solid painted colours: the hands keep their own colour even carrying power (the cord turns blue instead);
+    // only an ELECTRIC CONDUIT glows - green, through its grey plate
+    const zap = side === 1 && HT.id === 'CONDUIT' && Gear.charge > 0 && Gear.element === 'SHOCK', glow = 0;
     const lift = 0;
     // custom gauntlet models: one per side, or a single model shared by both
     // (the player's own gloves come first on the right arm: Models.glove poses the fingers to this grip)
@@ -1967,7 +1960,7 @@ const Game = {
         basisMatrix(_g.m, pos, _g.c, _g.d, f, s * V[0], s * V[1], s * V[2]);
       } else basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
-      if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } }
+      if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } if (zap) { const fl = 0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 5.3); it.emis[0] = 0.03 * fl; it.emis[1] = 0.32 * fl; it.emis[2] = 0.06 * fl; } }
       // the left: the GEAR hand's open back and brass gears, and the 4.0's three grey tubes
       if (side === 0) LeftHand.fittings(_g.m, it, shadow);
       return;
@@ -2082,9 +2075,9 @@ const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
 // the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
 // cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
-// where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up
-const STARBY_AT = [0.12, -0.06, 0.012];
-const GP_ARM = { sc: 1.85, sink: 0.04, lift: 0.03, f: 0.72, u: 0.6, out: 0.3 }, GP_ARM_R = 0.041;
+// where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
+const STARBY_AT = [0.13, 0.0, -0.05, -0.16];   // (the last: how far his eyes and smile sit over to the left of his screen)
+const GP_ARM = { sc: 1.85, sink: 0.075, lift: 0.03, f: 0.72, u: 0.6, out: 0.3, line: 0.6 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand

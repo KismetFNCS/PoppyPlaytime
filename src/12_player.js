@@ -246,7 +246,7 @@ const Player = {
   },
 
   update(dt) {
-    // riding a MAGNET zip line: carried along a curve under the plate to the landing point
+    // reeled up by a GRAB PLATE: carried along a curve under the plate to the landing point
     if (this.zip) {
       const Z = this.zip, b = this.body; Z.t += dt;
       const k = Z.ease ? Z.ease(Math.min(1, Z.t / Z.dur)) : smoothstep(0, 1, Math.min(1, Z.t / Z.dur)), u = 1 - k;

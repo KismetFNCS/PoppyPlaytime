@@ -1662,7 +1662,8 @@ const Pip = {
       if (!(this.glanceUntil > tNow - 6)) { this.glanceUntil = tNow + 4 + gameRng() * 5; this.glanceTo = 0; }
       if (tNow > this.glanceUntil - 1.3 && tNow < this.glanceUntil) this.glanceTo = this.glanceTo || (gameRng() < 0.5 ? -0.07 : 0.07);
       else if (tNow >= this.glanceUntil) { this.glanceTo = 0; this.glanceUntil = tNow + 4 + gameRng() * 5; }
-      this.glanceX = (this.glanceX || 0) + ((this.glanceTo || 0) - (this.glanceX || 0)) * 0.25;
+      // (his eyes and smile rest over to the middle-left of his screen - STARBY_AT[3] - and glance from there)
+      this.glanceX = (this.glanceX || 0) + ((this.glanceTo || 0) + (typeof STARBY_AT !== 'undefined' ? STARBY_AT[3] : 0) - (this.glanceX || 0)) * 0.25;
       const bg = StarbyFace.bg;
       c.clearRect(0, 0, 256, 256);
       c.save(); c.beginPath(); c.arc(128, 128, 127, 0, Math.PI * 2); c.clip();

@@ -1164,7 +1164,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - the MAGNET is found, the ANCHOR is in the Heart', Gear.cur === 0 && Gear.ownedCount() === 5 && !!Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - the ANCHOR is in the Heart', Gear.cur === 0 && Gear.ownedCount() === 5 && !!Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
       check('gear: there is no gas mask pickup (you carry it from the start)', !Gear.pickups.some(p => p.kind === 'mask'), '');
       tap('KeyG'); T.step(DT, 10);
       check('gear: while the mask comes down only its 3D inside shows (no lens overlay yet)', Gear.maskOn && Gear.maskT < 0.93 && document.getElementById('maskOverlay').style.display === 'none', Gear.maskT.toFixed(2));
@@ -1173,33 +1173,32 @@ async function runAll() {
       tap('KeyG'); T.step(DT, 30);
       check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
       check('gear: the STITCHER and LANTERN are out of the chapter (no pickups)', ![2, 3].some(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
-      { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET');
-        const waitDock = side => { for (let i = 0; i < 90 && GrabPack.hands[side].state !== HAND.DOCKED; i++) T.step(DT, 1); };
-        Monster.reset(); Game.invulnerable = true;
-        // MAGNET: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
-        Game.stage = 1;
-        check('vault: the MAGNET hangs out of reach in the hoist basket', Gear.locked(th) && th.pos[1] > 4, th.pos[1].toFixed(2));
-        const [la, lb] = HandVaults.levers;
-        T.setPlayerPose(-3.5, 0, -15.4, Math.PI, 0); T.step(DT, 2);
-        T.aimAt(la.pos[0], la.pos[1] + 0.05, la.pos[2] - 0.3); T.step(DT, 1);
-        T.simulateMouse(0, true);
-        for (let i = 0; i < 70; i++) { T.step(DT, 1); if (la.grab) Player.pitch -= 0.02; }
-        check('vault: one hoist lever on its own stops a third of the way (spring brake)', la.grab && !la.pulled && la.wrench <= 0.35 && /BOTH hoist levers/.test(GrabPack.hint), la.wrench.toFixed(2) + ' ' + GrabPack.hint);
-        T.simulateMouse(0, false); waitDock(0);
-        la.pulled = true; la.wrench = 1; T.step(DT, 100);
-        check('vault: a lone hoist lever springs back up', !la.pulled && !HandVaults.hoistDown, '');
-        T.aimAt(la.pos[0], la.pos[1] + 0.05, la.pos[2] - 0.3); T.step(DT, 1);
-        T.simulateMouse(0, true); for (let i = 0; i < 20 && !la.grab; i++) T.step(DT, 1);
-        T.aimAt(lb.pos[0], lb.pos[1] + 0.05, lb.pos[2] - 0.3); T.step(DT, 1);
-        T.simulateMouse(1, true); for (let i = 0; i < 20 && !lb.grab; i++) T.step(DT, 1);
-        for (let i = 0; i < 120 && !(la.pulled && lb.pulled); i++) { T.step(DT, 1); Player.pitch -= 0.015; }
-        T.simulateMouse(0, false); T.simulateMouse(1, false); T.step(DT, 4);
-        check('vault: both hoist levers wrenched together release the brake', la.pulled && lb.pulled && HandVaults.hoistDown, la.wrench.toFixed(2) + ' / ' + lb.wrench.toFixed(2));
-        T.step(DT, 260);
-        check('vault: the basket comes down and the MAGNET can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
-        waitDock(0); waitDock(1);
-        Game.invulnerable = false;
-        for (const k of [handIdx('MAGNET')]) { const pk = Gear.pickups.find(p => p.kind === 'hand' && p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
+      check('gear: the MAGNET is out of the chapter too (no pickup, not on the wheel)', !Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('MAGNET')) && !WHEEL_SLOTS.includes(handIdx('MAGNET')), '');
+      // the CONDUIT's beacons and their closets (ElementKit): six floors, two elements each
+      { const fl = {}; for (const o of Level.elements) if (o.kit) (fl[o.sector] = fl[o.sector] || new Set()).add(o.el);
+        const fk = Object.keys(fl);
+        check('beacons: six floors each have exactly two kinds of CONDUIT beacon (flame / bolt / snowflake)', fk.length === 6 && fk.every(k => fl[k].size === 2), fk.map(k => k + ':' + [...fl[k]].join('+')).join(' '));
+        check('beacons: every floor has its two closets, the first holding its second beacon, the second a note', ElementKit.closets.length === 12 && ElementKit.closets.every(c => c.beacon || c.note >= 0), ElementKit.closets.length);
+        const gc = ElementKit.closets.find(c => c.el === 'ICE'), g = gc && gc.gel;
+        if (g) {
+          Level.hitBreakable(g, 1, g.c);
+          check('gel: soft Poppy gel swallows even a full PRESSURE blast', !g.broken, '');
+          Gear.element = 'ICE'; Gear.charge = 20; Gear.elementBurst(ElementKit.local(gc.sp, 0, EK.D + 0.1, 1.1));
+          check('gel: the CONDUIT\'s ICE freezes it (for a while)', g.frozenT > 10, g.frozenT.toFixed(1));
+          T.step(DT, 30);
+          Level.hitBreakable(g, 1, g.c);
+          check('gel: frozen, a PRESSURE blast shatters it and the closet is open', g.broken && ElementKit.isOpen(gc.id), '');
+        }
+        const fc = ElementKit.closets.find(c => c.el === 'FIRE');
+        if (fc) {
+          Gear.element = 'FIRE'; Gear.charge = 20; Gear.elementBurst(ElementKit.local(fc.sp, 0, EK.D + 0.1, 1.1));
+          check('rope: CONDUIT FIRE sets the rope bow on the door handles alight', fc.burnT >= 0 && fc.blocker.enabled, '');
+          T.step(DT, 220);
+          check('rope: it burns away and the doors swing open', fc.open >= 1 && !fc.blocker.enabled, fc.open.toFixed(2));
+        }
+        const sc = ElementKit.closets.find(c => c.el === 'SHOCK');
+        if (sc) { Game.action('EKIT:' + sc.id); T.step(DT, 120); check('shutter: powering its charge socket rolls the shutter up', sc.open >= 1 && !sc.blocker.enabled, sc.open.toFixed(2)); }
+        ElementKit.reset(); Level.resetBreakables(); Gear.element = null; Gear.charge = 0; }
       Gear.cur = handIdx('FLARE');
       tap('KeyX'); T.step(DT, 30);
       check('gear: [X] cycles back round to ROSE (the left hand never swaps)', Gear.cur === 0, Gear.cur);

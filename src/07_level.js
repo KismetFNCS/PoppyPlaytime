@@ -50,12 +50,20 @@ const Level = {
     b.broken = true; b.collider.enabled = false; b.t = 0;
     V3.set(_lv.p, b.c[0], b.c[1], b.c[2]);
     if (b.kind === 'glass') { sfx('glassShatter', _lv.p); Particles.burst(_lv.p, 46, 'spark'); Particles.burst(_lv.p, 14, 'debris'); }
+    else if (b.kind === 'gel') { sfx('glassShatter', _lv.p); sfx('gelSquelch', _lv.p); Particles.burst(_lv.p, 40, 'steam'); Particles.burst(_lv.p, 30, 'spark'); Particles.burst(_lv.p, 20, 'debris'); GrabPack.showHint('THE FROZEN GEL SHATTERS'); }
     else { sfx(b.kind === 'vent' ? 'ventBurst' : 'shatter', _lv.p); Particles.burst(_lv.p, 40, 'debris'); Particles.burst(_lv.p, 16, 'spark'); }
     EventBus.emit(EV.NOISE, b.c[0], b.c[1], b.c[2], 14, 0);
   },
   // one hit from the PRESSURE hand with this much charge (0..1), landing at 'at'
   hitBreakable(b, charge, at) {
     if (b.broken) return;
+    // Poppy gel: soft, it swallows any blast; frozen solid (the CONDUIT's ICE) a PRESSURE blast shatters it
+    if (b.kind === 'gel') {
+      if (b.frozenT > 0 && charge >= 0.3) this.breakPanel(b);
+      else if (b.frozenT > 0) { sfx('glassCrack', at || b.c); GrabPack.showHint('IT CRACKS - hold longer, more pressure'); }
+      else ElementKit.gelHit(b, at || V3.set(_lv.p, b.c[0], b.c[1], b.c[2]));
+      return;
+    }
     if (b.kind === 'glass') {
       if (!b.cracks) V3.copy(b.hp, at || V3.set(_lv.p, b.c[0], b.c[1], b.c[2]));
       b.cracks += charge >= 0.85 ? 3 : charge >= 0.45 ? 2 : 1;
@@ -68,10 +76,10 @@ const Level = {
     GrabPack.showHint(b.kind === 'vent' ? 'THE COVER HOLDS - hold fire longer to build up pressure' : 'NOT ENOUGH PRESSURE - hold fire longer');
   },
   resetBreakables() {
-    for (const b of this.breakables) { b.broken = false; b.cracks = 0; b.collider.enabled = true; }
+    for (const b of this.breakables) { b.broken = false; b.cracks = 0; b.collider.enabled = true; if (b.kind === 'gel') b.frozenT = 0; }
     for (const p of this.pushables) this.placePushable(p, p.home[0], p.home[1]);
   },
-  // a CONDUIT element source on the wall (its face points along n): 'FIRE' (a burner) or 'ICE' (a coolant tank)
+  // a CONDUIT beacon on the wall (its face points along n): 'FIRE', 'SHOCK' or 'ICE' - see ElementKit
   elements: [],
   elementSource(sector, x, y, z, nx, nz, el) {
     const o = { sector, el, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz) };
@@ -80,31 +88,8 @@ const Level = {
     this.elements.push(o);
     return o;
   },
-  // put a burner or a coolant tank on the wall a little way along from power nodes in the CONDUIT's levels
-  // (alternating), wherever the wall carries on and the floor in front of it is open
-  placeElementSources() {
-    const hit = _lv.hit; let flip = 0;
-    for (const S of [9, 10, 17]) {
-      let placed = 0;
-      for (const q of this.sources) {
-        if (q.sector !== S || placed >= 2 || !q.n) continue;
-        const n = q.n, tx = n[2], tz = -n[0];
-        for (const sg of [1.8, -1.8, 2.6, -2.6]) {
-          const x = q.pos[0] + tx * sg, z = q.pos[2] + tz * sg, y = Math.max(1.0, Math.min(1.5, q.pos[1]));
-          if (this.sectorAt(x + n[0] * 0.8, z + n[2] * 0.8) !== S) continue;
-          // clear path along the wall to it, and a wall right behind it
-          V3.set(_lv.p, q.pos[0] + n[0] * 0.55, y, q.pos[2] + n[2] * 0.55); V3.set(_lv.d, tx * Math.sign(sg), 0, tz * Math.sign(sg));
-          if (Physics.raycast(_lv.p, _lv.d, Math.abs(sg) + 0.45, LAYER.SOLID | LAYER.GRAB_RECEPTACLE, hit)) continue;
-          V3.set(_lv.p, x + n[0] * 0.55, y, z + n[2] * 0.55); V3.set(_lv.d, -n[0], 0, -n[2]);
-          if (!Physics.raycast(_lv.p, _lv.d, 0.8, LAYER.SOLID, hit)) continue;
-          const wx = hit.point[0], wz = hit.point[2];
-          if (this.receptacles.some(r => Math.hypot(r.pos[0] - wx, r.pos[2] - wz) < 1.1) || this.elements.some(e => Math.hypot(e.pos[0] - wx, e.pos[2] - wz) < 1.5)) continue;
-          this.elementSource(S, wx, y, wz, n[0], n[2], flip++ % 2 ? 'ICE' : 'FIRE');
-          placed++; break;
-        }
-      }
-    }
-  },
+  // the CONDUIT's beacons and the closets they open, on six floors (ElementKit)
+  placeElementSources() { ElementKit.place(this); },
   // a heavy crate stamped with the green hand-scanner mark: too heavy to move by hand, but a charged PRESSURE
   // hit shoves it a few metres along whichever way you hit it (straight along a wall, it never twists)
   pushables: [], namedPush: {},

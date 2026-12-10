@@ -172,8 +172,6 @@ const GrabPack = {
         h.state = HAND.RETRACTING; h.retractT = 0;
         return;
       }
-      // the MAGNET snatches a loose pickup it passes right by
-      if (HandWork.magnetFetch(h, h.prev)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
       if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); if (!h.hold) h.state = HAND.RETRACTING; return; }
@@ -210,13 +208,10 @@ const GrabPack = {
       this.showHint(h.latchRef.burnt ? 'NODE BURNT OUT - find another live node' : 'NODE DEAD - no current in it right now');
       return;
     }
-    // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
-    // a magnet plate, a photo-eye or a severed cable (HandWork): the MAGNET, LANTERN and STITCHER at work
+    // a SPRING pad; a GRAB PLATE (HandWork): either hand clamps its handle and the pack reels you up
     if (kind === 'pad') { JumpPads.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
-    // the MAGNET landing near something loose (behind a crate, down a gap) pulls it out to you
-    if (HandWork.magnetFetch(h, h.pos, 2.3)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
-    // a CONDUIT element source: a burner (FIRE) or a coolant tank (ICE); only the CONDUIT can draw from it
+    // a CONDUIT beacon (its face says which: FIRE, ELECTRIC or ICE); only the CONDUIT can draw from it
     if (kind === 'element') {
       if (h.side === 1 && Gear.cur === 4 && h.latchRef) Gear.absorb(h.latchRef.el, h.pos);
       else { sfx('thump', h.pos); this.showHint('ONLY THE CONDUIT HAND CAN DRAW FROM THIS'); }
@@ -228,8 +223,17 @@ const GrabPack = {
     // glass, vent covers and cracked boards; the heavy green-marked crates
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
     const pressureHit = Gear.pressOn(h.side);
+    // a plug of Poppy gel in a doorway: soft, it swallows the hit; frozen by the CONDUIT's ICE it is brittle,
+    // and the PRESSURE hand can clamp on and blast it apart (below) before it thaws
+    if (brk && brk.kind === 'gel' && !(brk.frozenT > 0 && pressureHit)) {
+      ElementKit.gelHit(brk, h.pos);
+      h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
+      return;
+    }
+    // a rope-tied door or a roller shutter on an element closet
+    if (kind === 'ekit') { ElementKit.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     if (brk || crate) {
-      if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'MAGNET') HandWork.pullCrate(crate, h.dir);
+      if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'ROSE') HandWork.pullCrate(crate, h.dir);
       else if (pressureHit) {
         // the BLUE hand's pressure upgrade (left, on the PACK 4.0): it clamps flat onto the green mark and stays. Only now does
         // holding fire build the pressure (the meter over the reticle comes up); letting go blasts it (pressLatched)
@@ -239,12 +243,12 @@ const GrabPack = {
         return;
       } else {
         sfx('thump', h.pos);
-        this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
+        this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the red hand' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
       }
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
     }
-    // SPRING pads, MAGNET plates and the FLARE hand (Act III)
+    // SPRING pads and the FLARE hand (Act III)
     if (Act3.handImpact(h, kind)) return;
     // CONDUIT: touching a live node stores its charge in the hand instead of running a cable
     if (kind === 'source' && h.side === 1 && Gear.cur === 4) {
@@ -396,7 +400,7 @@ const GrabPack = {
       lv.wrench = Math.max(0, lv.wrench - dt * 0.8);
       if (h.wrenchIdle > 0.9) { this.release(h, true); this.showHint('GRIP LOST - hold the button while you pull'); return; }
     }
-    // a paired lever (the MAGNET hoist brake) stops a third of the way down unless its twin is being pulled too
+    // a paired lever (a spring-loaded brake) stops a third of the way down unless its twin is being pulled too
     if (lv.pair) { const mate = lv.mate || HandVaults.mate(lv); if (mate && !mate.pulled && !mate.grab && lv.wrench > 0.34) { lv.wrench = 0.34; if (lv.capHint) lv.capHint(); else HandVaults.capHint(); } }
     if (Math.floor(before * 4) !== Math.floor(lv.wrench * 4)) sfx('wrap', lv.pos);
     lv.angle = LEVER_UP + (LEVER_DOWN - LEVER_UP) * lv.wrench;

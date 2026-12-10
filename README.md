@@ -74,22 +74,20 @@ Overstretching the cable (42 m) snaps it, and arcs crawl along it as it nears th
 drag your view **down** (or back away) to wrench the handle over; let go too early and it springs back.
 
 **Gear:**
-- **Hands.** Your left hand is blue and never changes. You start with your old hands on the wheel: **ROSE**
-  (your red right hand), **CONDUIT** (glossy green), **BELLOWS** (silver, with a pressure gauge), **SPRING**,
-  **MAGNET** and **FLARE** (a finger-gun flare launcher: it fires burning pellets instead of grabbing).
-  Four hands have to be found, each locked away by a puzzle of its own:
-  - **THUMPER** (gold-orange, with a little face screen) hangs in a wire basket on the Salvage Hall's crane
-    hoist. The brake is spring-loaded: two levers on the back of the fence, and they only stay down if you wrench
-    **both at once** - clamp one with each hand and drag down. Pull one alone and it springs back.
-  - **LANTERN** sits in a wax-sealed display case in the Pressure Gallery. The wax only melts while **all three
-    of the gallery's gas lamps burn together**: light them with FLARE pellets (one over the steam line, one in
-    the smog, one high over the steam lever). Each burns out after 30 seconds; bulbs on the plinth show which
-    are lit.
-  - **STITCHER** (purple, with a rose circuit board) is in the foundry safe: four dials, the **blue hand clicks
-    a dial up, the red hand clicks it down**. The combination is written in blacklight ink on the gallery wall
-    (Starby's blacklight, [B]). The safe faces the dark where the Epxirtype creeps: keep your eyes front.
-  - **ANCHOR**, the ninth hand counting the blue one, lies on a scrap crate just inside the Heart.
-  Tap **[X]** / pad Y for the next hand; the scroll wheel no longer swaps.
+- **Hands.** Your left hand is blue. You start with your old hands on the wheel: **ROSE** (your red right hand:
+  carries power, clamps grab plates and drags green-marked crates toward you), **PRESSURE** (steel, a gauge on
+  the back: clamp a green mark, hold to build pressure, let go to blast - glass, vent covers, boards, crates and
+  frozen gel), **CONDUIT** (the grey blank-stare hand), **SPRING** and **FLARE**. The ANCHOR and the NEGATION
+  are found in the Heart.
+  - **GRAB PLATES**: yellow-and-black plates with a steel handle high on the walls. Fire either hand at one and
+    the pack reels you up onto the ledge under it.
+  - **CONDUIT BEACONS**: the beacon model on the wall with a lit face - a flame (FIRE), a green bolt (ELECTRIC) or
+    a snowflake (ICE). Fire the CONDUIT into one and it holds that element for 20 s (the glove changes to match:
+    snowflake plate for ICE, flame plate for FIRE, a green glow for ELECTRIC). Six floors (Salvage Hall, Pressure
+    Gallery, Station Yard, Fabrication Line, Core Vault, A Better Place) have two kinds each, never all three,
+    and two steel closets: FIRE burns the rope bow tying a closet's door handles; ICE freezes the Poppy gel
+    plugging a doorway for 14 s, and in that time you swap to PRESSURE and blast it apart; ELECTRIC wakes the
+    charge socket by a roller shutter. The first closet on each floor holds its second beacon, the second a note.
 - **Scanners** only read the hand of their colour: blue scanner = blue (left) hand, red scanner = red (right)
   hand. **Charge sockets** take a charged CONDUIT hand or a live cable.
 - **Hand wheel.** Hold **[Tab]** (or hold [X] / pad Y) to open a wheel of your hands; the camera holds still
@@ -106,7 +104,7 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
   corners of the view into the cuffs. All in solid paint (no glow): the left hand is always plain blue; on the
   right, ROSE, a grey-steel THUMPER with a green gauge, a purple STITCHER with a circuit board, a yellow LANTERN
   with a little face plate, a maroon CONDUIT with a green circuit board, a green BELLOWS, a red SPRING, the
-  MAGNET, the ANCHOR, and the orange FLARE gun (one fat barrel, a curled fist, a green ammo screen, plugged into
+  the ANCHOR, and the orange FLARE gun (one fat barrel, a curled fist, a green ammo screen, plugged into
   its launcher pipe).
 - **The Epxirtype's eyes:** rows of monitors in the station yard, the fabrication line, the sorting hub and the
   core vault show one big eye each: shut (a blue crescent), waking (a blue iris), tracking (a red eye in red
@@ -256,7 +254,7 @@ At the Core Vault the containment works - until **Harlan Smithers** cracks the c
 2. **Self-destruct**: the reactor goes critical and the factory starts coming apart around you - 40 seconds to reach the freight lift.
 3. **The end**: Posie's betrayal at the lift, the escape with Morsel, and the snow (see *The ending* above).
 
-Hands: your **old hands** (ROSE, THUMPER, STITCHER, LANTERN) are on the wheel from the start; the new ones are hard to get. New hands (our own designs): **SPRING** (violet) (fire it at a spring pad to launch yourself up and across), **MAGNET** (locks onto magnet plates and zips you over gaps) and **FLARE** (every impact bursts into a burning flare that scatters small creatures and stuns lurkers).
+Hands: ROSE, PRESSURE, CONDUIT, SPRING and FLARE are on the wheel from the start (our own designs): **SPRING** (violet) launches you off spring pads, **FLARE** bursts into burning flares that scatter small creatures and stun lurkers, and the **CONDUIT** draws FIRE, ELECTRIC or ICE from the beacons (see Hands above).
 
 Every level is dressed with ceiling pipe runs, wall conduits and junction boxes, hanging cables, grime and rust streaks, crates, barrels and spilled toy parts, faded factory posters and pools of dark rose-purple **Posie Gel** that pulse and bubble. The Epxirtype's legs hiss, clack and whine at every joint.
 

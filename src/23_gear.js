@@ -18,24 +18,23 @@ const WHEEL_R = 0.37, WHEEL_VH = 62;
 // the FLARE: shots per load, how long the empty gauge takes to go dark, and how long it takes to grow back
 const FLARE_SHOTS = 5, FLARE_DRAIN = 0.8, FLARE_REFILL = 3.4;
 const HAND_TYPES = [
-  { id: 'ROSE', mat: MAT.paintMetal, tint: [0.78, 0.09, 0.08], glow: null, stun: 1.3, cool: 0.18, desc: 'your old hand - a solid slap that staggers' },
+  { id: 'ROSE', mat: MAT.paintMetal, tint: [0.78, 0.09, 0.08], glow: null, stun: 1.3, cool: 0.18, desc: 'your old red hand - a solid slap that staggers; it carries power, clamps grab plates, and drags green-marked crates toward you' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; SPRING purple
-  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.27, 0.28, 0.31], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto anything with the green hand mark, then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass and cracked panels, shoves crates away (hold back to yank them toward you) and staggers anything close' },
+  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.27, 0.28, 0.31], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto anything with the green hand mark, then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass, cracked panels and FROZEN gel, shoves crates away (hold back to yank them toward you) and staggers anything close' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
-  //   CONDUIT   copper coil hand: touch a live power node and it holds the charge for 20 s - fire it into a
-  //             CHARGE SOCKET to power it without a cable (found behind a cracked panel in the sorting hub)
+  //   CONDUIT   the grey blank-stare hand: fire it into a BEACON (flame, green bolt or snowflake - see
+  //             ElementKit) or a live node and it holds that element for 20 s
   //   ANCHOR    harpoon hand: spikes the Epxirtype and chains it to the floor for 4.5 s - the boss-fight hand
   //             (caged by the Core Vault entrance; the cage opens from a charge socket)
-  { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'drinks in an element for 20 s: a live node gives ELECTRIC (fire it into a charge socket), a burner gives FIRE (burns gel and wooden boards), a coolant tank gives ICE (freezes steam vents and gel); fire or ice also stun monsters' },
+  { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes Poppy gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across
-  //   MAGNET  electromagnet hand: locks onto magnet plates and zips you across gaps
   //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
   //           and stuns lurkers
   { id: 'SPRING', mat: MAT.paintMetal, tint: [0.38, 0.1, 0.78], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
@@ -48,25 +47,23 @@ const HAND_TYPES = [
   { id: 'NEGATION', mat: MAT.paintMetal, tint: [0.2, 0.18, 0.24], glow: null, stun: 6.0, cool: 2.0, desc: 'an EMP in a fist: fire it into the Prototype and every wire in him dies - he locks up for 6 s' },
 ];
 const HAND_COUNT = HAND_TYPES.length;
-// a hand's slot by its id ('MAGNET' -> 7)
+// a hand's slot by its id ('SPRING' -> 6)
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
 // the hands you still have from the chapters before: the red hand, the PRESSURE hand (glass, vent covers, heavy
-// crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE. The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
-// floors, and they do far more than the rest: see HandWork. The ANCHOR lies on a crate just inside the Heart
+// crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE.
+// The ANCHOR lies on a crate just inside the Heart, the NEGATION on the Prototype's workbench there
 const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
 // (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
 // BLUE hand's pressure upgrade does)
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN']);
+// (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
-  // the MAGNET, locked in the hoist basket over the salvage hall - both brake levers down at once, one per hand
-  // (see HandVaults)
-  { kind: 'hand', type: 7, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
   { kind: 'hand', type: 5, sector: 17, pos: [-12.5, 1.02, -333.2] },
   // the NEGATION: on the Prototype's old workbench in the Heart, beside its workshop reel
   { kind: 'hand', type: handIdx('NEGATION'), sector: 17, pos: [-9.95, 1.02, -330.9] },
@@ -540,7 +537,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf && p.lockIf.indexOf('quest:') === 0) return !SideQuests.isDone(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6));
+  locked(p) { if (p.lockIf && p.lockIf.indexOf('quest:') === 0) return !SideQuests.isDone(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('ekit:') === 0) return !ElementKit.isOpen(p.lockIf.slice(5));
     if (p.lockIf && p.lockIf.indexOf('belfry:') === 0) return !(typeof Belfry !== 'undefined' && Belfry.isOpen(p.lockIf.slice(7))); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
@@ -858,15 +855,15 @@ const Gear = {
     sfx(el === 'SHOCK' ? 'tether' : el === 'FIRE' ? 'flameBurst' : 'iceBurst', pos);
     Particles.burst(pos, 16, el === 'ICE' ? 'steam' : 'spark');
     GrabPack.showHint(el === 'SHOCK' ? 'CONDUIT: ELECTRIC (20 s) - fire it into a CHARGE SOCKET'
-      : el === 'FIRE' ? 'CONDUIT: FIRE (20 s) - fire it at gel or wooden boards to burn them away, or at a monster'
-      : 'CONDUIT: ICE (20 s) - fire it at a steam vent or gel to freeze it solid, or at a monster to freeze it');
+      : el === 'FIRE' ? 'CONDUIT: FIRE (20 s) - fire it at a rope bow to burn it away (or at boards, a monster)'
+      : 'CONDUIT: ICE (20 s) - fire it at Poppy gel to freeze it, then break it with the PRESSURE hand (or freeze a steam vent)');
   },
   // a FIRE or ICE CONDUIT hand landing: it lets the whole charge go at once
   elementBurst(pos) {
     const el = this.element; if (!el || el === 'SHOCK' || !(this.charge > 0)) return false;
     this.charge = 0; this.element = null;
     const near = (x, z, r) => Math.hypot(x - pos[0], z - pos[2]) < r;
-    let hit = 0;
+    const kit = ElementKit.burst(el, pos); let hit = kit;
     if (el === 'FIRE') {
       sfx('flameBurst', pos); Particles.burst(pos, 34, 'spark'); Particles.burst(pos, 12, 'steam'); Lights.pulse(pos, 1.0, 0.45, 0.1, 7, 5, 0.7, 0);
       for (const g of Dressing.gels) if (!g.burnt && near(g.x, g.z, 2.4 + g.r * 0.5)) { g.burnt = true; hit++; }
@@ -875,12 +872,12 @@ const Gear = {
         const dx = Math.max(0, Math.abs(pos[0] - b.c[0]) - b.h[0]), dy = Math.max(0, Math.abs(pos[1] - b.c[1]) - b.h[1]), dz = Math.max(0, Math.abs(pos[2] - b.c[2]) - b.h[2]);
         if (Math.hypot(dx, dy, dz) < 1.4) { Level.breakPanel(b); hit++; }
       }
-      if (hit) GrabPack.showHint('IT GOES UP IN FLAMES');
+      if (hit && !kit) GrabPack.showHint('IT GOES UP IN FLAMES');
     } else {
       sfx('iceBurst', pos); Particles.burst(pos, 26, 'steam'); Particles.burst(pos, 14, 'spark'); Lights.pulse(pos, 0.45, 0.85, 1.0, 6, 5, 0.7, 0);
       for (const v of Level.steam) if (near(v.pos[0], v.pos[2], 3.2)) { v.frozenT = 15; hit++; }
       for (const g of Dressing.gels) if (!g.burnt && near(g.x, g.z, 2.4 + g.r * 0.5)) { g.frozenT = 30; hit++; }
-      if (hit) GrabPack.showHint('FROZEN SOLID - for now');
+      if (hit && !kit) GrabPack.showHint('FROZEN SOLID - for now');
     }
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 3.6) { Monster.stunTimer = Math.max(Monster.stunTimer, el === 'ICE' ? 3.2 : 2.2); Monster.flinchAmt = 1; }
     Enemies.burst(pos);

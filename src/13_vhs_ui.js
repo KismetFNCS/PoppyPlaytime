@@ -81,17 +81,17 @@ TAPES.push({
   ]
 });
 
-// the GrabPack catalogue: Varga's R&D reel on the MAGNET hand, the one hand you have to FIND (found in the
-// salvage hall), and on the wrist socket every hand clicks into. Hand reels are bench footage of the hands
-// alone - no faces - each one demonstrating how it works
+// the GrabPack catalogue: Varga's R&D reel on the CONDUIT and the beacons it drinks from, and on the wrist
+// socket every hand clicks into. Hand reels are bench footage of the hands alone - no faces - each one
+// demonstrating how it works
 TAPES.push({
   title: 'GRABPACK CATALOGUE', label: 'R&D - PROTOTYPE HANDS', presenter: 'portrait', voice: 'VARGA',
-  people: ['hand:RACK', 'hand:MAGNET', 'hand:MAGNET', 'hand:SOCKET'], pitch: 200,
+  people: ['hand:RACK2', 'hand:CONDUIT', 'hand:CONDUIT', 'hand:SOCKET'], pitch: 200,
   lines: [
-    'Doctor Varga, R and D. One hand came off the bench this month that does far more than the line models. Staff are to keep it locked away.',
-    'The MAGNET: an electromagnet in the palm. Lock it onto a magnet plate and it hauls you up after it. Fire it past something loose and it snatches it back to you.',
-    'It hangs in the hoist basket over the hall. The brakes take two hands at once.',
-    'It clicks onto the same wrist socket as every other hand. Keep it away from the tape library.'
+    'Doctor Varga, R and D. The CONDUIT is the hand the floors are built around now. Grey plate, blank stare, until you feed it.',
+    'Every floor has beacons: a flame, a green bolt, a snowflake. Never all three on one floor. Fire the CONDUIT into a beacon and it holds that element for twenty seconds.',
+    'Fire burns the rope off a tied door. The bolt wakes a charge socket. Ice freezes the gel solid - and then the PRESSURE hand has to break it before it softens.',
+    'It clicks onto the same wrist socket as every other hand. Use them in the right order.'
   ]
 });
 
@@ -393,7 +393,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     step = a < 0.12 ? 0 : a < 0.7 ? 1 : a < 0.88 ? 2 : 3;
   } else if (id === 'SOCKET') {
     // the wrist socket close up: each hand in turn slides on, twists, clicks home, and pops off for the next
-    const order = ['ROSE', 'CONDUIT', 'SPRING', 'FLARE', 'MAGNET'], Q = 2.2;
+    const order = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'], Q = 2.2;
     const hid = order[Math.floor(t / Q) % order.length], b = (t % Q) / Q, S = s * 1.35, sx = x + 74, sy = y + h * 0.48;
     c.fillStyle = 'rgb(70,72,78)'; c.fillRect(x, sy - 16, sx - x - 6, 32); c.fillStyle = 'rgb(20,20,22)'; for (let k = 0; k < 3; k++) c.fillRect(x + 10 + k * 18, sy - 16, 5, 32);
     c.fillStyle = 'rgb(176,120,60)'; c.beginPath(); c.ellipse(sx, sy, 10, 24, 0, 0, Math.PI * 2); c.fill();
@@ -407,7 +407,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     label = 'WRIST SOCKET: ' + (hid === 'THUMPER' ? 'PRESSURE' : hid); step = b < 0.3 ? 0 : b < 0.42 ? 1 : b < 0.82 ? 2 : 3;
   } else if (id === 'RACK' || id === 'RACK2') {
     // the R&D pegboard: the hands side by side in their colours (the vault hands each under a padlock)
-    const list = id === 'RACK' ? ['MAGNET'] : ['ROSE', 'CONDUIT', 'SPRING', 'FLARE'];
+    const list = id === 'RACK' ? ['CONDUIT'] : ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
     c.fillStyle = 'rgb(104,80,58)'; c.fillRect(x + 8, y + 30, w - 16, fy - y - 34);
     c.fillStyle = 'rgb(60,44,30)'; for (let gx = x + 16; gx < x + w - 10; gx += 12) for (let gy = y + 38; gy < fy - 6; gy += 12) c.fillRect(gx, gy, 2, 2);
     const S = s * (list.length > 3 ? 0.78 : 1);
