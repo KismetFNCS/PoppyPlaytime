@@ -364,13 +364,11 @@ const Ward = {
   },
   drawSnow() {
     const d = this.snowImg.data;
-    // red and blue snow: each speck leans red or blue (a few white), rolling bands of each colour
+    // plain grey snow with one brighter rolling band (no red or blue)
     const roll = (Game.time * 30) | 0;
     for (let i = 0; i < d.length; i += 4) {
-      const v = (Math.random() * 210) | 0, row = ((i >> 2) / 64) | 0, c = Math.random(), rb = (row + roll) % 48 < 3, bb = (row + roll + 21) % 48 < 3;
-      let r = c < 0.46 ? v : c < 0.92 ? v * 0.22 : v, g = c < 0.92 ? v * 0.2 : v, b = c < 0.46 ? v * 0.28 : v;
-      if (rb) r += 60; if (bb) b += 60;
-      d[i] = Math.min(255, r); d[i + 1] = Math.min(255, g); d[i + 2] = Math.min(255, b); d[i + 3] = 255;
+      const row = ((i >> 2) / 64) | 0, v = Math.min(255, ((Math.random() * 200) | 0) + ((row + roll) % 48 < 3 ? 40 : 0));
+      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
     }
     this.snowCtx.putImageData(this.snowImg, 0, 0);
   },

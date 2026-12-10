@@ -596,12 +596,9 @@ const Cast = {
     c.fillStyle = C.pupil; c.beginPath(); c.arc(ix, iy, 7 + Math.sin(t * 3) * 1.5, 0, Math.PI * 2); c.fill();
     c.fillStyle = C.sclera; c.fillRect(ix - 9, iy - 9, 4, 4);
     c.restore();
-    // red and blue static: colour-split snow, torn horizontal bars and a chromatic fringe
-    for (let i = 0; i < 70; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(255,40,50,0.55)' : 'rgba(40,110,255,0.55)'; c.fillRect(gameRng() * W, gameRng() * H, 1 + gameRng() * 3, 1); }
-    if (gameRng() < 0.35) { const y = gameRng() * H; c.fillStyle = 'rgba(255,50,60,0.3)'; c.fillRect(0, y, W, 2 + gameRng() * 3); c.fillStyle = 'rgba(50,120,255,0.3)'; c.fillRect(2, y + 3, W, 2); }
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(120,0,0,0.12)'; c.fillRect(0, 0, 2, H); c.fillStyle = 'rgba(0,30,140,0.12)'; c.fillRect(W - 2, 0, 2, H);
-    c.globalCompositeOperation = 'source-over';
+    // a little grey snow and now and then a torn bar (no red or blue static)
+    for (let i = 0; i < 40; i++) { const v = 120 + ((gameRng() * 120) | 0); c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)'; c.fillRect(gameRng() * W, gameRng() * H, 1 + gameRng() * 2, 1); }
+    if (gameRng() < 0.2) { c.fillStyle = 'rgba(220,220,220,0.18)'; c.fillRect(0, gameRng() * H, W, 2); }
     // scanlines + rolling band
     c.fillStyle = 'rgba(0,0,0,0.35)';
     for (let y = 0; y < H; y += 2) c.fillRect(0, y, W, 1);

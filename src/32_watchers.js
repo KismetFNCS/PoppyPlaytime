@@ -72,10 +72,6 @@ const Watchers = {
     const k = ['sly', 'calm', 'hunger', 'many'][st], im = HarlanTV.img[k];
     if (im) {
       c.drawImage(im, (W - H) / 2, 0, H, H);
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.2;
-      if (HarlanTV.red[k]) c.drawImage(HarlanTV.red[k], (W - H) / 2 + 1.5, 0, H, H);
-      if (HarlanTV.blue[k]) c.drawImage(HarlanTV.blue[k], (W - H) / 2 - 1.5, 0, H, H);
-      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     // scanlines
     c.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);

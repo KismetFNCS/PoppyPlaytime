@@ -901,7 +901,7 @@ async function runAll() {
       Admin.set('god', true); Game.invulnerable = false; T.step(DT, 1); DeepWorks.kill('TEST'); T.step(DT, 1);
       check('admin: god mode - nothing can kill you', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
       Admin.set('god', false);
-      Admin.action('unlock'); check('admin: unlock gives every hand still in the chapter (none of the retired ones)', Gear.ownedCount() === WHEEL_SLOTS.length && !Gear.owned[handIdx('THUMPER')] && Gear.hasMask, Gear.ownedCount());
+      Admin.action('unlock'); check('admin: unlock gives every hand still in the chapter (none of the retired ones)', Gear.ownedCount() === WHEEL_SLOTS.length && !Gear.owned[handIdx('LANTERN')] && !Gear.owned[handIdx('STITCHER')] && Gear.hasMask, Gear.ownedCount());
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 hides the button', document.getElementById('adminBtn').style.display === 'none', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 brings it back', document.getElementById('adminBtn').style.display === 'block', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' hides the button (Chromebook)", document.getElementById('adminBtn').style.display === 'none', '');
@@ -1172,14 +1172,13 @@ async function runAll() {
       check('gear: [G] puts the mask on (lens overlay)', Gear.maskOn && Gear.maskT > 0.93 && document.getElementById('maskOverlay').style.display === 'block', Gear.maskT.toFixed(2));
       tap('KeyG'); T.step(DT, 30);
       check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
-      // the hands from before (THUMPER, STITCHER, LANTERN) are already on the wheel
       check('gear: the STITCHER and LANTERN are out of the chapter (no pickups)', ![2, 3].some(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
-      { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET'), st = hp('STITCHER'), ln = hp('LANTERN');
+      { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET');
         const waitDock = side => { for (let i = 0; i < 90 && GrabPack.hands[side].state !== HAND.DOCKED; i++) T.step(DT, 1); };
         Monster.reset(); Game.invulnerable = true;
-        // THUMPER: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
+        // MAGNET: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
         Game.stage = 1;
-        check('vault: the THUMPER hangs out of reach in the hoist basket', Gear.locked(th) && th.pos[1] > 4, th.pos[1].toFixed(2));
+        check('vault: the MAGNET hangs out of reach in the hoist basket', Gear.locked(th) && th.pos[1] > 4, th.pos[1].toFixed(2));
         const [la, lb] = HandVaults.levers;
         T.setPlayerPose(-3.5, 0, -15.4, Math.PI, 0); T.step(DT, 2);
         T.aimAt(la.pos[0], la.pos[1] + 0.05, la.pos[2] - 0.3); T.step(DT, 1);
@@ -1199,36 +1198,8 @@ async function runAll() {
         T.step(DT, 260);
         check('vault: the basket comes down and the MAGNET can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
         waitDock(0); waitDock(1);
-        // LANTERN: three gas lamps lit with FLARE pellets, all burning together, melt the case's wax seal
-        Game.stage = 2; Gear.cur = handIdx('FLARE'); Gear.swapT = 0;
-        check('vault: the LANTERN case is wax-sealed', Gear.locked(ln), '');
-        const spots = [[-4.8, -35.6], [-2.5, -44.0], [4.8, -40.4]];
-        HandVaults.lamps.forEach((L, i) => {
-          const d = L.d; T.setPlayerPose(spots[i][0], 0, spots[i][1], 0, 0); T.step(DT, 2);
-          T.aimAt(d.x + d.nx * 0.3, d.y + 0.1, d.z + d.nz * 0.3); T.step(DT, 1); click(1); T.step(DT, 50);
-          if (i === 0) check('vault: a FLARE pellet lights a gas lamp', L.lit > 0 && L.light.enabled, L.lit.toFixed(1));
-        });
-        check('vault: all three lamps burning melt the seal', HandVaults.vitrineOpen, HandVaults.lamps.map(q => q.lit > 0 ? 1 : 0).join(''));
-        T.step(DT, 120);
-        check('vault: the case lifts and the LANTERN can be taken', !Gear.locked(ln), HandVaults.vitrineLift.toFixed(2));
-        // STITCHER: the foundry safe - blue hand clicks a dial up, red hand clicks it down, code 1-0-0-6
-        Game.stage = 3; Gear.cur = 0; Gear.swapT = 0;
-        check('vault: the STITCHER safe is locked', Gear.locked(st), '');
-        T.setPlayerPose(0.8, 0, SAFE.z + 1.4, 0, 0); T.step(DT, 2);
-        const d0 = HandVaults.dials[0], v0 = d0.v;
-        T.aimAt(d0.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(0); waitDock(0);
-        const up = d0.v === (v0 + 1) % 10;
-        T.aimAt(d0.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(1); waitDock(1);
-        check('vault: the blue hand clicks a dial up, the red hand clicks it down', up && d0.v === v0, v0 + ' -> ' + d0.v);
-        for (const d of HandVaults.dials) for (let n = 0; n < 12 && d.v !== SAFE.code[d.i]; n++) {
-          const side = (SAFE.code[d.i] - d.v + 10) % 10 <= 5 ? 0 : 1;
-          T.aimAt(d.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(side); waitDock(side);
-        }
-        check('vault: dialling 1-0-0-6 opens the safe', HandVaults.safeOpen, HandVaults.dials.map(q => q.v).join(''));
-        T.step(DT, 90);
-        check('vault: the safe door swings open and the STITCHER can be taken', !Gear.locked(st) && HandVaults.safeDoor > 0.9, HandVaults.safeDoor.toFixed(2));
         Game.invulnerable = false;
-        for (const k of [handIdx('MAGNET'), handIdx('STITCHER'), handIdx('LANTERN')]) { const pk = Gear.pickups.find(p => p.kind === 'hand' && p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
+        for (const k of [handIdx('MAGNET')]) { const pk = Gear.pickups.find(p => p.kind === 'hand' && p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
       Gear.cur = handIdx('FLARE');
       tap('KeyX'); T.step(DT, 30);
       check('gear: [X] cycles back round to ROSE (the left hand never swaps)', Gear.cur === 0, Gear.cur);

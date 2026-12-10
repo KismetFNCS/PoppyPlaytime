@@ -175,7 +175,7 @@ const TapeFaces = {
 // showcase footage on a tape: an item or a creature on the R&D bench; a hand reel is bench footage of the hand
 // ALONE (no faces, no people), looping a demonstration of how it works
 const SHOW_HANDS = {
-  ROSE: [200, 40, 36], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
+  ROSE: [200, 40, 36], THUMPER: [150, 152, 158], CONDUIT: [150, 40, 44],
   ANCHOR: [140, 80, 60], SPRING: [104, 40, 196], MAGNET: [214, 214, 220], FLARE: [214, 84, 40]
 };
 const showRgb = (a, k) => 'rgb(' + (Math.min(255, a[0] * k) | 0) + ',' + (Math.min(255, a[1] * k) | 0) + ',' + (Math.min(255, a[2] * k) | 0) + ')';
@@ -200,7 +200,6 @@ function drawHandArt(c, id, s, t, grip) {
   c.fillStyle = rgb(col, 1); c.beginPath(); c.roundRect(-s * 0.5, -s * 0.15, s * 1.0, s * 0.78, s * 0.2); c.fill();
   for (let i = 0; i < 4; i++) {
     const fx = -s * 0.36 + i * s * 0.24, len = s * (i === 1 || i === 2 ? 0.8 : 0.66) * (1 - 0.5 * g);
-    if (id === 'STITCHER') { c.strokeStyle = 'rgb(220,224,232)'; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(fx, -s * 0.1); c.lineTo(fx, -s * 1.15); c.stroke(); continue; }
     c.fillStyle = rgb(col, 0.95); c.beginPath(); c.roundRect(fx - s * 0.1, -s * 0.1 - len, s * 0.2, len, s * 0.09); c.fill();
     c.fillStyle = 'rgb(18,18,20)'; c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.45, s * 0.2, s * 0.05); c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.8, s * 0.2, s * 0.05);
     c.beginPath(); c.arc(fx, -s * 0.1 - len + s * 0.06, s * 0.085, Math.PI, 0); c.fill();
@@ -209,7 +208,6 @@ function drawHandArt(c, id, s, t, grip) {
   // what makes each one different
   if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
   if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
-  if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
   if (id === 'NEGATION') { c.fillStyle = 'rgb(40,36,48)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.3, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(150,70,230)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.16, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(20,18,24)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.06, 0, Math.PI * 2); c.fill(); }
   if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
   if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
@@ -219,8 +217,6 @@ function drawHandArt(c, id, s, t, grip) {
 const HAND_DEMO_STEPS = {
   ROSE: ['FIRE', 'GRIP THE POWER NODE', 'CARRY THE POWER BACK', 'REEL IN'],
   THUMPER: ['FIRE AT THE GREEN PAD', 'HOLD: BUILD THE PRESSURE', 'LET GO: BLAST', 'REEL IN'],
-  STITCHER: ['FIRE AT THE CUT CABLE', 'SEW THE ENDS TOGETHER', 'THE POWER FLOWS AGAIN', 'REEL IN'],
-  LANTERN: ['FIRE', 'FLASH', 'PHOTO-EYE WAKES, HIDDEN INK SHOWS', 'REEL IN'],
   CONDUIT: ['TOUCH A SOURCE', 'DRINK IT IN  (20 S)', 'FIRE IT INTO A TARGET', 'REEL IN'],
   MAGNET: ['FIRE PAST IT', 'MAGNETISE', 'SNATCH IT BACK', 'LOCK ON A MAGNET PLATE', 'IT HAULS YOU UP'],
   SPRING: ['FIRE AT THE SPRING PAD', 'THE PAD COMPRESSES', 'IT THROWS YOU UP AND ACROSS', 'REEL IN'],
@@ -304,40 +300,6 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     if (a > 0.55 && a < 0.72) for (let k = 0; k < 5; k++) { const u = (t * 1.6 + k / 5) % 1; c.fillStyle = 'rgba(235,235,240,' + (0.5 * (1 - u)) + ')'; c.beginPath(); c.arc(hx - 6 + k * 3, hy - s * 0.6 - u * 26, 3 + u * 6, 0, Math.PI * 2); c.fill(); }
     if (a > 0.68 && a < 0.8) { const u = seg(a, 0.68, 0.8); c.strokeStyle = 'rgba(220,240,255,' + (1 - u) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(x + w * 0.58, my, 6 + u * 60, -1.2, 1.2); c.stroke(); }
     step = a < 0.12 ? 0 : a < 0.68 ? 1 : a < 0.85 ? 2 : 3;
-  } else if (id === 'STITCHER') {
-    const my = y + h * 0.45, cx2 = x + w - 60, gt = y + h * 0.3, gb = y + h * 0.56, sewn = seg(a, 0.14, 0.5), powered = a > 0.5;
-    c.strokeStyle = 'rgb(24,24,26)'; c.lineWidth = 6; c.beginPath(); c.moveTo(cx2, y); c.lineTo(cx2, gt); c.moveTo(cx2, gb); c.lineTo(cx2, fy - 40); c.stroke();
-    c.fillStyle = 'rgb(176,120,60)'; c.fillRect(cx2 - 4, gt - 3, 8, 4); c.fillRect(cx2 - 4, gb - 1, 8, 4);
-    // the cache it feeds: a steel box with a lamp, red until the power comes back
-    c.fillStyle = 'rgb(90,92,98)'; c.fillRect(cx2 - 20, fy - 40, 40, 34);
-    c.fillStyle = powered ? 'rgb(90,240,120)' : 'rgb(200,40,40)'; c.beginPath(); c.arc(cx2, fy - 30, 4, 0, Math.PI * 2); c.fill();
-    if (powered) { glowAt(cx2, fy - 30, 16, 'rgba(90,255,140,0.4)'); c.fillStyle = 'rgba(255,220,90,0.9)'; for (let k = 0; k < 3; k++) { const u = (t * 1.2 + k / 3) % 1; c.beginPath(); c.arc(cx2, y + u * (fy - 40 - y), 2.4, 0, Math.PI * 2); c.fill(); } }
-    if (sewn < 1) for (const ey of [gt, gb]) { c.strokeStyle = 'rgb(255,230,120)'; c.lineWidth = 1.2; for (let k = 0; k < 3; k++) { const an = Math.random() * Math.PI * 2, r = 4 + Math.random() * 7; c.beginPath(); c.moveTo(cx2, ey); c.lineTo(cx2 + Math.cos(an) * r, ey + Math.sin(an) * r); c.stroke(); } }
-    // the wire stitched across the gap, zig-zag, as the needles work down it
-    if (sewn > 0) { c.strokeStyle = 'rgb(230,230,240)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(cx2, gt); const N = Math.ceil(sewn * 8); for (let k = 1; k <= N; k++) c.lineTo(cx2 + (k % 2 ? 5 : -5), gt + (gb - gt) * Math.min(sewn, k / 8)); c.stroke(); }
-    const out = seg(a, 0, 0.14) - seg(a, 0.85, 0.96), jig = sewn > 0 && sewn < 1 ? Math.sin(t * 40) * 2 : 0;
-    const [hx, hy, ang] = fly(mx, my, cx2 - s * 1.25, gt + (gb - gt) * Math.max(0.2, sewn) + jig, out);
-    rig(mx, my); hand('STITCHER', mx, my, hx, hy, ang, 0);
-    step = a < 0.14 ? 0 : a < 0.5 ? 1 : a < 0.85 ? 2 : 3;
-  } else if (id === 'LANTERN') {
-    const my = y + h * 0.5, ex = x + w - 26, ey = y + h * 0.32, awake = a > 0.2 && a < 0.94;
-    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x, y, w, h);
-    // the photo-eye: a brass sensor with a lid that opens for a big bright flash, over a cache that rolls open
-    c.fillStyle = 'rgb(176,140,60)'; c.beginPath(); c.arc(ex, ey, 12, 0, Math.PI * 2); c.fill();
-    if (awake) { c.fillStyle = 'rgb(236,232,220)'; c.beginPath(); c.ellipse(ex, ey, 9, Math.max(0.5, 6 * seg(a, 0.2, 0.3)), 0, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(150,90,240)'; c.beginPath(); c.arc(ex, ey, 3, 0, Math.PI * 2); c.fill(); glowAt(ex, ey, 20, 'rgba(170,120,255,0.35)'); }
-    else { c.strokeStyle = 'rgb(60,46,20)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ex - 9, ey); c.lineTo(ex + 9, ey); c.stroke(); }
-    c.fillStyle = 'rgb(90,92,98)'; c.fillRect(ex - 20, ey + 24, 36, 30);
-    const roll = awake ? seg(a, 0.3, 0.5) : 0; c.fillStyle = 'rgb(130,132,138)'; c.fillRect(ex - 18, ey + 26, 32, 26 * (1 - roll));
-    if (roll > 0.5) { c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(ex - 2, ey + 46, 5, 0, Math.PI * 2); c.fill(); }
-    // hidden ink on the wall, only while the flash lights it
-    const ink = seg(a, 0.2, 0.28) * (1 - seg(a, 0.6, 0.8));
-    if (ink > 0) { c.globalAlpha = ink; c.fillStyle = 'rgb(190,140,255)'; c.font = 'bold 18px monospace'; c.textBaseline = 'middle'; c.fillText('4 - 1 - 7', x + w * 0.36, y + h * 0.22); c.globalAlpha = 1; }
-    const out = seg(a, 0, 0.14) - seg(a, 0.82, 0.94);
-    const [hx, hy, ang] = fly(mx, my, x + w * 0.58, fy - s * 0.9, out);
-    rig(mx, my); hand('LANTERN', mx, my, hx, hy, ang, 0);
-    const f = seg(a, 0.14, 0.16) * (1 - seg(a, 0.18, 0.42));
-    if (f > 0) { glowAt(hx, hy, 40 + 160 * seg(a, 0.14, 0.32), 'rgba(235,215,255,' + (0.95 * f) + ')'); c.fillStyle = 'rgba(255,255,255,' + (0.45 * f) + ')'; c.fillRect(x, y, w, h); }
-    step = a < 0.14 ? 0 : a < 0.22 ? 1 : a < 0.82 ? 2 : 3;
   } else if (id === 'CONDUIT') {
     // ELECTRIC from a live node into a charge socket, FIRE from a burner into a wooden board, ICE from a coolant
     // tank into a steam vent - one per loop

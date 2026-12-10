@@ -3,7 +3,7 @@
 // his monitors, the television his body wears and Starby's glass when he hacks it. They never sit still: each
 // face has its own life (a pupil that dilates and blinks, a shaking stare, a throbbing core, a slow turn of the
 // many eyes, a chomping ring of teeth) and everything goes through a CRT pass - colour fringe, scan lines, a
-// rolling band, sync tears and snow. And he never just cuts between them: the set changes channel. The picture
+// rolling band, sync tears and (grey) snow. And he never just cuts between them: the set changes channel. The picture
 // loses vertical hold and rolls away, or collapses to a bright line, or dissolves into snow, and the next one
 // comes up out of it.
 //   calm   his resting face          sly    a sideways look over a dark lid (lies, flattery, "trust me")
@@ -109,7 +109,7 @@ const HARLAN_WORD_TONES = { hunger: 'hungry', rage: 'angry', glare: 'menace', sh
 
 const HarlanTV = {
   tone: 'calm', toneRef: null, segs: null, talkT: 0, redK: 0, quick: false,
-  img: {}, red: {}, blue: {}, ready: false, started: false,
+  img: {}, ready: false, started: false,
   cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'snow', sfxDue: false, last: 0,
   idleT: 7, glance: 0, glanceMood: 'sly', lineRef: null, lineMood: 'calm',
   init() {
@@ -119,22 +119,16 @@ const HarlanTV = {
     for (const k in HARLAN_FACE_PAINT) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 192;
       HARLAN_FACE_PAINT[k](cv.getContext('2d'), 192);
-      this.img[k] = cv; this.red[k] = this.tint(cv, 'rgb(255,0,0)'); this.blue[k] = this.tint(cv, 'rgb(0,80,255)');
+      this.img[k] = cv;
     }
     for (const k of names) {
       const im = new Image();
       im.onload = () => {
-        this.img[k] = im; this.red[k] = this.tint(im, 'rgb(255,0,0)'); this.blue[k] = this.tint(im, 'rgb(0,80,255)');
+        this.img[k] = im;
         if (++n === names.length) this.ready = true;
       };
       im.src = HARLAN_FACE_SRC[k];
     }
-  },
-  // one colour gun of a picture, for the fringe
-  tint(im, col) {
-    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
-    return c;
   },
   moodOf(text) {
     if (LOUD_LINE.test(text) || (Game.stage >= 9 && /!/.test(text.replace(/\([^)]*\)/g, '')) && gameRng() < 0.6)) return 'rage';
@@ -255,7 +249,7 @@ const HarlanTV = {
     c.setTransform(Z, 0, 0, Z, W / 2 * (1 - Z) + px * W, H / 2 * (1 - Z) + py * H);
     this.picture(c, ch.k, 0, 0, W, H, t + ch.ph, ch.U, 1, 1);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    this.crt(c, 0, 0, W, H, t + ch.ph, 0.12, gameRng() < 0.04 ? 0.4 : 0);
+    this.crt(c, 0, 0, W, H, t + ch.ph, 0, gameRng() < 0.04 ? 0.4 : 0);
   },
   draw(c, X, Y, W, H, U) {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
@@ -282,8 +276,8 @@ const HarlanTV = {
     c.fillStyle = 'rgb(3,4,9)'; c.fillRect(X, Y, W, H);
     const p = this.sw >= 0 ? this.sw / this.swDur : -1, k = this.cur;
     let snow = 0, tear = 0;
-    // the static only runs while he talks: a fine hiss of navy and dark-red snow over the picture, in bursts
-    if (this.talking && k !== 'off') { const b = 0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 3.7); snow = 0.18 + 0.3 * b; tear = 0.15 * b; }
+    // while he talks the picture only jitters now and then (no coloured static over it)
+    if (this.talking && k !== 'off') { const b = 0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 3.7); tear = 0.1 * b * b; }
     if (p < 0) this.picture(c, k, X, Y, W, H, t, U, 1, 1);
     else if (this.style === 'roll') {
       // vertical hold slips: the picture rolls away under a black blanking bar, the next rolls in and settles
@@ -341,11 +335,6 @@ const HarlanTV = {
     const s = Math.max(w, h) * z, cx = x + w / 2 + jx - gx * w * 0.035, cy = y + h / 2 + jy + gy * h * 0.035;
     c.save(); c.globalAlpha = alpha; c.translate(cx, cy); if (rot) c.rotate(rot); c.scale(1, sy);
     c.drawImage(im, -s / 2, -s / 2, s, s);
-    // colour fringe: the red gun a hair right, the blue a hair left
-    const fr = Math.max(1, w / 120);
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha * 0.2;
-    c.drawImage(this.red[k], -s / 2 + fr, -s / 2, s, s); c.drawImage(this.blue[k], -s / 2 - fr, -s / 2, s, s);
-    c.globalAlpha = alpha;
     const px = (F.px - 0.5) * s, py = (F.py - 0.5) * s, R0 = F.pr * s;
     if (F.anim === 'slit') {
       // the slit pupil breathes: it narrows to a hair, then widens as it fixes on you
@@ -382,20 +371,13 @@ const HarlanTV = {
         try { c.drawImage(c.canvas, x, sy, w, sh, x + dx, sy, w, sh); } catch (e) { /* tainted or zero-size */ }
       }
     }
-    // his static is navy blue and a very dark red: fine colour-split snow, one pixel a speck (all red when he is
-    // angry), a few white sparks in it - and none at all when the picture is clean
-    const ns = snow > 0 ? Math.min(1400, snow * (w * h) / 30) : 0, rk = this.redK || 0;
+    // channel-change snow: plain grey specks, a few white sparks (no red or blue in it)
+    const ns = snow > 0 ? Math.min(1400, snow * (w * h) / 30) : 0;
     for (let i = 0; i < ns; i++) {
-      const v = 90 + ((gameRng() * 165) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2), q = gameRng();
-      c.fillStyle = q < 0.08 ? 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')' : q < 0.54 + rk * 0.4 ? 'rgba(' + (v * 0.5 | 0) + ',' + (v * 0.04 | 0) + ',' + (v * 0.05 | 0) + ',' + a + ')' : 'rgba(' + (v * 0.07 | 0) + ',' + (v * 0.11 | 0) + ',' + (v * 0.58 | 0) + ',' + a + ')';
+      const v = 70 + ((gameRng() * 185) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2);
+      c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')';
       c.fillRect(x + gameRng() * w, y + gameRng() * h, 1, 1);
     }
-    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(120,8,10,0.16)' : 'rgba(14,26,120,0.16)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
-    // and a faint red/blue roll in the black even when the picture is clean
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(70,0,6,0.07)'; c.fillRect(x, y + ((t * h * 0.21) % h), w, h * 0.12);
-    c.fillStyle = 'rgba(0,12,70,0.08)'; c.fillRect(x, y + ((t * h * 0.13 + h * 0.5) % h), w, h * 0.1);
-    c.globalCompositeOperation = 'source-over';
     const step = h > 150 ? 3 : 2;
     c.fillStyle = 'rgba(0,0,0,0.3)';
     for (let yy = y; yy < y + h; yy += step) c.fillRect(x, yy, w, 1);

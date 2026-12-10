@@ -4017,7 +4017,7 @@ const Level = {
     const P2 = this.peg(1, 1.5, -17.0, true, 'RELAY B');
     this.receptacle(1, -6.5, 1.6, -23.85, 0, 1, true, [P1.id, P2.id], 'R1', 'DOOR CIRCUIT');
     this.tape(1, 9.2, 1.0, -3.1, 1);
-    // the GrabPack catalogue reel on a desk behind the fence, under the THUMPER hoist
+    // the GrabPack catalogue reel on a desk behind the fence, under the MAGNET hoist
     this.desk(1, -7.2, -17.2, true); this.tape(1, -7.2, 1.0, -17.2, 6);
     this.locker(1, 11.55, -10.6, Math.PI / 2);
     this.desk(1, 9.2, -3.1, true);
@@ -4086,7 +4086,7 @@ const Level = {
     this.desk(2, -4.5, -25.4, true);
     this.tape(2, -4.5, 1.0, -25.4, 3);
     this.locker(3, 5.6, -78.2, Math.PI / 2); this.locker(3, -5.6, -60.4, -Math.PI / 2);
-    // the three hand vaults: the THUMPER hoist, the LANTERN case and its gas lamps, the STITCHER safe
+    // the hand vault: the MAGNET hoist
     HandVaults.build();
 
     // ---------- S5: THE LOOM (boss arena, reached by the freight lift) ----------
@@ -4548,7 +4548,6 @@ const GrabPack = {
       return;
     }
     // a safe dial (the STITCHER vault): the blue hand clicks it up, the red hand clicks it down
-    if (kind === 'dial') { HandVaults.turnDial(h.latchRef, h.side); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a magnet plate, a photo-eye or a severed cable (HandWork): the MAGNET, LANTERN and STITCHER at work
     if (kind === 'pad') { JumpPads.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
@@ -4734,7 +4733,7 @@ const GrabPack = {
       lv.wrench = Math.max(0, lv.wrench - dt * 0.8);
       if (h.wrenchIdle > 0.9) { this.release(h, true); this.showHint('GRIP LOST - hold the button while you pull'); return; }
     }
-    // a paired lever (the THUMPER hoist brake) stops a third of the way down unless its twin is being pulled too
+    // a paired lever (the MAGNET hoist brake) stops a third of the way down unless its twin is being pulled too
     if (lv.pair) { const mate = lv.mate || HandVaults.mate(lv); if (mate && !mate.pulled && !mate.grab && lv.wrench > 0.34) { lv.wrench = 0.34; if (lv.capHint) lv.capHint(); else HandVaults.capHint(); } }
     if (Math.floor(before * 4) !== Math.floor(lv.wrench * 4)) sfx('wrap', lv.pos);
     lv.angle = LEVER_UP + (LEVER_DOWN - LEVER_UP) * lv.wrench;
@@ -8540,7 +8539,7 @@ const TapeFaces = {
 // showcase footage on a tape: an item or a creature on the R&D bench; a hand reel is bench footage of the hand
 // ALONE (no faces, no people), looping a demonstration of how it works
 const SHOW_HANDS = {
-  ROSE: [200, 40, 36], THUMPER: [150, 152, 158], STITCHER: [130, 80, 180], LANTERN: [226, 170, 50], CONDUIT: [150, 40, 44],
+  ROSE: [200, 40, 36], THUMPER: [150, 152, 158], CONDUIT: [150, 40, 44],
   ANCHOR: [140, 80, 60], SPRING: [104, 40, 196], MAGNET: [214, 214, 220], FLARE: [214, 84, 40]
 };
 const showRgb = (a, k) => 'rgb(' + (Math.min(255, a[0] * k) | 0) + ',' + (Math.min(255, a[1] * k) | 0) + ',' + (Math.min(255, a[2] * k) | 0) + ')';
@@ -8565,7 +8564,6 @@ function drawHandArt(c, id, s, t, grip) {
   c.fillStyle = rgb(col, 1); c.beginPath(); c.roundRect(-s * 0.5, -s * 0.15, s * 1.0, s * 0.78, s * 0.2); c.fill();
   for (let i = 0; i < 4; i++) {
     const fx = -s * 0.36 + i * s * 0.24, len = s * (i === 1 || i === 2 ? 0.8 : 0.66) * (1 - 0.5 * g);
-    if (id === 'STITCHER') { c.strokeStyle = 'rgb(220,224,232)'; c.lineWidth = s * 0.05; c.beginPath(); c.moveTo(fx, -s * 0.1); c.lineTo(fx, -s * 1.15); c.stroke(); continue; }
     c.fillStyle = rgb(col, 0.95); c.beginPath(); c.roundRect(fx - s * 0.1, -s * 0.1 - len, s * 0.2, len, s * 0.09); c.fill();
     c.fillStyle = 'rgb(18,18,20)'; c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.45, s * 0.2, s * 0.05); c.fillRect(fx - s * 0.1, -s * 0.1 - len * 0.8, s * 0.2, s * 0.05);
     c.beginPath(); c.arc(fx, -s * 0.1 - len + s * 0.06, s * 0.085, Math.PI, 0); c.fill();
@@ -8574,7 +8572,6 @@ function drawHandArt(c, id, s, t, grip) {
   // what makes each one different
   if (id === 'THUMPER') { c.fillStyle = 'rgb(90,92,98)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.26, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(90,180,80)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.19, 0, Math.PI * 2); c.fill(); c.strokeStyle = 'rgb(20,20,20)'; c.lineWidth = s * 0.03; c.beginPath(); c.moveTo(0, s * 0.22); c.lineTo(s * 0.12 * Math.sin(t * 2), s * 0.22 - s * 0.14); c.stroke(); c.fillStyle = 'rgb(200,200,206)'; for (let i = 0; i < 4; i++) { c.beginPath(); c.arc(-s * 0.36 + i * s * 0.24, -s * 0.2, s * 0.045, 0, Math.PI * 2); c.fill(); } }
   if (id === 'CONDUIT') { c.fillStyle = 'rgb(50,150,70)'; c.fillRect(-s * 0.38, -s * 0.05, s * 0.76, s * 0.5); c.strokeStyle = 'rgb(220,160,90)'; c.lineWidth = s * 0.025; for (const [a, b, cc, d] of [[-0.3, 0.05, 0.3, 0.05], [-0.3, 0.3, 0.1, 0.3], [0.1, 0.3, 0.1, 0.05], [-0.15, 0.05, -0.15, 0.4]]) { c.beginPath(); c.moveTo(a * s, b * s); c.lineTo(cc * s, d * s); c.stroke(); } c.fillStyle = 'rgb(30,30,30)'; c.fillRect(s * 0.12, s * 0.12, s * 0.14, s * 0.12); c.strokeStyle = 'rgb(210,150,80)'; c.lineWidth = s * 0.06; c.beginPath(); c.arc(0, s * 0.85, s * 0.18, 0, Math.PI * 2); c.stroke(); }
-  if (id === 'LANTERN') { c.fillStyle = 'rgb(90,90,96)'; c.beginPath(); c.roundRect(-s * 0.26, -s * 0.02, s * 0.52, s * 0.46, s * 0.06); c.fill(); c.fillStyle = 'rgb(236,234,226)'; c.beginPath(); c.roundRect(-s * 0.21, s * 0.02, s * 0.42, s * 0.38, s * 0.05); c.fill(); c.fillStyle = 'rgb(30,30,30)'; for (const sx of [-1, 1]) { c.beginPath(); c.arc(sx * s * 0.08, s * 0.14, s * 0.03, 0, Math.PI * 2); c.fill(); } c.fillRect(-s * 0.08, s * 0.26, s * 0.16, s * 0.03); }
   if (id === 'NEGATION') { c.fillStyle = 'rgb(40,36,48)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.3, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(150,70,230)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.16, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(20,18,24)'; c.beginPath(); c.arc(0, s * 0.22, s * 0.06, 0, Math.PI * 2); c.fill(); }
   if (id === 'ANCHOR') { c.fillStyle = 'rgb(200,200,206)'; c.beginPath(); c.moveTo(-s * 0.12, -s * 0.2); c.lineTo(0, -s * 1.45); c.lineTo(s * 0.12, -s * 0.2); c.fill(); }
   if (id === 'SPRING') { c.strokeStyle = 'rgb(210,210,220)'; c.lineWidth = s * 0.05; c.beginPath(); for (let i = 0; i <= 20; i++) { const yy = s * 0.6 + i * s * 0.03, xx = Math.sin(i * 1.6) * s * 0.3; i ? c.lineTo(xx, yy) : c.moveTo(xx, yy); } c.stroke(); }
@@ -8584,8 +8581,6 @@ function drawHandArt(c, id, s, t, grip) {
 const HAND_DEMO_STEPS = {
   ROSE: ['FIRE', 'GRIP THE POWER NODE', 'CARRY THE POWER BACK', 'REEL IN'],
   THUMPER: ['FIRE AT THE GREEN PAD', 'HOLD: BUILD THE PRESSURE', 'LET GO: BLAST', 'REEL IN'],
-  STITCHER: ['FIRE AT THE CUT CABLE', 'SEW THE ENDS TOGETHER', 'THE POWER FLOWS AGAIN', 'REEL IN'],
-  LANTERN: ['FIRE', 'FLASH', 'PHOTO-EYE WAKES, HIDDEN INK SHOWS', 'REEL IN'],
   CONDUIT: ['TOUCH A SOURCE', 'DRINK IT IN  (20 S)', 'FIRE IT INTO A TARGET', 'REEL IN'],
   MAGNET: ['FIRE PAST IT', 'MAGNETISE', 'SNATCH IT BACK', 'LOCK ON A MAGNET PLATE', 'IT HAULS YOU UP'],
   SPRING: ['FIRE AT THE SPRING PAD', 'THE PAD COMPRESSES', 'IT THROWS YOU UP AND ACROSS', 'REEL IN'],
@@ -8669,40 +8664,6 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     if (a > 0.55 && a < 0.72) for (let k = 0; k < 5; k++) { const u = (t * 1.6 + k / 5) % 1; c.fillStyle = 'rgba(235,235,240,' + (0.5 * (1 - u)) + ')'; c.beginPath(); c.arc(hx - 6 + k * 3, hy - s * 0.6 - u * 26, 3 + u * 6, 0, Math.PI * 2); c.fill(); }
     if (a > 0.68 && a < 0.8) { const u = seg(a, 0.68, 0.8); c.strokeStyle = 'rgba(220,240,255,' + (1 - u) + ')'; c.lineWidth = 3; c.beginPath(); c.arc(x + w * 0.58, my, 6 + u * 60, -1.2, 1.2); c.stroke(); }
     step = a < 0.12 ? 0 : a < 0.68 ? 1 : a < 0.85 ? 2 : 3;
-  } else if (id === 'STITCHER') {
-    const my = y + h * 0.45, cx2 = x + w - 60, gt = y + h * 0.3, gb = y + h * 0.56, sewn = seg(a, 0.14, 0.5), powered = a > 0.5;
-    c.strokeStyle = 'rgb(24,24,26)'; c.lineWidth = 6; c.beginPath(); c.moveTo(cx2, y); c.lineTo(cx2, gt); c.moveTo(cx2, gb); c.lineTo(cx2, fy - 40); c.stroke();
-    c.fillStyle = 'rgb(176,120,60)'; c.fillRect(cx2 - 4, gt - 3, 8, 4); c.fillRect(cx2 - 4, gb - 1, 8, 4);
-    // the cache it feeds: a steel box with a lamp, red until the power comes back
-    c.fillStyle = 'rgb(90,92,98)'; c.fillRect(cx2 - 20, fy - 40, 40, 34);
-    c.fillStyle = powered ? 'rgb(90,240,120)' : 'rgb(200,40,40)'; c.beginPath(); c.arc(cx2, fy - 30, 4, 0, Math.PI * 2); c.fill();
-    if (powered) { glowAt(cx2, fy - 30, 16, 'rgba(90,255,140,0.4)'); c.fillStyle = 'rgba(255,220,90,0.9)'; for (let k = 0; k < 3; k++) { const u = (t * 1.2 + k / 3) % 1; c.beginPath(); c.arc(cx2, y + u * (fy - 40 - y), 2.4, 0, Math.PI * 2); c.fill(); } }
-    if (sewn < 1) for (const ey of [gt, gb]) { c.strokeStyle = 'rgb(255,230,120)'; c.lineWidth = 1.2; for (let k = 0; k < 3; k++) { const an = Math.random() * Math.PI * 2, r = 4 + Math.random() * 7; c.beginPath(); c.moveTo(cx2, ey); c.lineTo(cx2 + Math.cos(an) * r, ey + Math.sin(an) * r); c.stroke(); } }
-    // the wire stitched across the gap, zig-zag, as the needles work down it
-    if (sewn > 0) { c.strokeStyle = 'rgb(230,230,240)'; c.lineWidth = 1.4; c.beginPath(); c.moveTo(cx2, gt); const N = Math.ceil(sewn * 8); for (let k = 1; k <= N; k++) c.lineTo(cx2 + (k % 2 ? 5 : -5), gt + (gb - gt) * Math.min(sewn, k / 8)); c.stroke(); }
-    const out = seg(a, 0, 0.14) - seg(a, 0.85, 0.96), jig = sewn > 0 && sewn < 1 ? Math.sin(t * 40) * 2 : 0;
-    const [hx, hy, ang] = fly(mx, my, cx2 - s * 1.25, gt + (gb - gt) * Math.max(0.2, sewn) + jig, out);
-    rig(mx, my); hand('STITCHER', mx, my, hx, hy, ang, 0);
-    step = a < 0.14 ? 0 : a < 0.5 ? 1 : a < 0.85 ? 2 : 3;
-  } else if (id === 'LANTERN') {
-    const my = y + h * 0.5, ex = x + w - 26, ey = y + h * 0.32, awake = a > 0.2 && a < 0.94;
-    c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(x, y, w, h);
-    // the photo-eye: a brass sensor with a lid that opens for a big bright flash, over a cache that rolls open
-    c.fillStyle = 'rgb(176,140,60)'; c.beginPath(); c.arc(ex, ey, 12, 0, Math.PI * 2); c.fill();
-    if (awake) { c.fillStyle = 'rgb(236,232,220)'; c.beginPath(); c.ellipse(ex, ey, 9, Math.max(0.5, 6 * seg(a, 0.2, 0.3)), 0, 0, Math.PI * 2); c.fill(); c.fillStyle = 'rgb(150,90,240)'; c.beginPath(); c.arc(ex, ey, 3, 0, Math.PI * 2); c.fill(); glowAt(ex, ey, 20, 'rgba(170,120,255,0.35)'); }
-    else { c.strokeStyle = 'rgb(60,46,20)'; c.lineWidth = 2; c.beginPath(); c.moveTo(ex - 9, ey); c.lineTo(ex + 9, ey); c.stroke(); }
-    c.fillStyle = 'rgb(90,92,98)'; c.fillRect(ex - 20, ey + 24, 36, 30);
-    const roll = awake ? seg(a, 0.3, 0.5) : 0; c.fillStyle = 'rgb(130,132,138)'; c.fillRect(ex - 18, ey + 26, 32, 26 * (1 - roll));
-    if (roll > 0.5) { c.fillStyle = 'rgb(220,180,80)'; c.beginPath(); c.arc(ex - 2, ey + 46, 5, 0, Math.PI * 2); c.fill(); }
-    // hidden ink on the wall, only while the flash lights it
-    const ink = seg(a, 0.2, 0.28) * (1 - seg(a, 0.6, 0.8));
-    if (ink > 0) { c.globalAlpha = ink; c.fillStyle = 'rgb(190,140,255)'; c.font = 'bold 18px monospace'; c.textBaseline = 'middle'; c.fillText('4 - 1 - 7', x + w * 0.36, y + h * 0.22); c.globalAlpha = 1; }
-    const out = seg(a, 0, 0.14) - seg(a, 0.82, 0.94);
-    const [hx, hy, ang] = fly(mx, my, x + w * 0.58, fy - s * 0.9, out);
-    rig(mx, my); hand('LANTERN', mx, my, hx, hy, ang, 0);
-    const f = seg(a, 0.14, 0.16) * (1 - seg(a, 0.18, 0.42));
-    if (f > 0) { glowAt(hx, hy, 40 + 160 * seg(a, 0.14, 0.32), 'rgba(235,215,255,' + (0.95 * f) + ')'); c.fillStyle = 'rgba(255,255,255,' + (0.45 * f) + ')'; c.fillRect(x, y, w, h); }
-    step = a < 0.14 ? 0 : a < 0.22 ? 1 : a < 0.82 ? 2 : 3;
   } else if (id === 'CONDUIT') {
     // ELECTRIC from a live node into a charge socket, FIRE from a burner into a wooden board, ICE from a coolant
     // tank into a steam vent - one per loop
@@ -11354,6 +11315,8 @@ const Game = {
         V3.copy(_g.hu, up);
         V3.addScaled(_g.hp, _g.hp, up, -0.045); V3.addScaled(_g.hp, _g.hp, fwd, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.02);
       }
+      // with the GrabPack arm model on, the hands ride a little higher so the arm shows below each one
+      if (!gunHeld && Models.get('gp_arm' + s)) { V3.addScaled(_g.hp, _g.hp, up, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.012); }
       // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
       // the new hand is fitted at the bottom and spins round as it comes back up, then stops
       const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : s === 0 ? LeftHand.swapK() : -1;
@@ -11389,11 +11352,24 @@ const Game = {
         // (like a real launcher along your forearm): back toward you from the port, a little down and out
         V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.32); V3.addScaled(_g.pd, _g.pd, right, -side * 0.2); V3.normalize(_g.pd, _g.pd);
       }
-      this.drawArm(_g.port, _g.pd, s, gunHeld);
-      V3.copy(this.armPort[s], _g.port); this.armPortSet[s] = true;
+      // the arm itself: the player's own GrabPack arm, cut out of their grabpack.glb (Models.splitArms) - its
+      // wrist cuff on the glove's wrist (on the FLARE, on the round port at the back of the gun), running back
+      // and down out of the bottom of the view nearly in line with the hand. It rides the same pose as the hand
+      // (sway, recoil, the swap dip), and while a hand is out its cable pays out of the cuff. Until the model has
+      // loaded, the drawn launcher pipe stands in.
+      const ARM = Models.get('gp_arm' + s);
+      if (ARM) {
+        if (gunHeld) { V3.copy(_g.aw, _g.port); V3.copy(_g.ad, _g.pd); }
+        else {
+          V3.copy(_g.aw, _g.wrist);
+          V3.scale(_g.ad, fwd, 0.72); V3.addScaled(_g.ad, _g.ad, up, 0.6); V3.addScaled(_g.ad, _g.ad, right, -side * 0.3); V3.normalize(_g.ad, _g.ad);
+        }
+        this.drawGlbArm(ARM, _g.aw, _g.ad, s, h);
+      } else { V3.copy(_g.aw, _g.port); V3.copy(_g.ad, _g.pd); this.drawArm(_g.port, _g.pd, s, gunHeld); }
+      V3.copy(this.armPort[s], _g.aw); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
-      if (s === 0) this.drawStarby(_g.port, _g.pd, cam.eye, right, up, fwd);
-      if (lost) { this.drawStub(_g.port, _g.hf, s); continue; }
+      if (s === 0) this.drawStarby(_g.aw, _g.ad, cam.eye, right, up, fwd);
+      if (lost) { this.drawStub(_g.aw, _g.ad, s); continue; }
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
@@ -11495,6 +11471,17 @@ const Game = {
       if (q) { q.tint[0] = 0.95; q.tint[1] = 0.48; q.tint[2] = 0.2; if (arc && k === 1) { q.emis[0] = 2.5; q.emis[1] = 1.6; q.emis[2] = 0.8; } }
       if (arc && k === 1) { Particles.burst(A.b, 3, 'spark'); if (Math.random() < 0.35) sfx('shock', A.b); }
     }
+  },
+  // the player's GrabPack arm model with its wrist cuff at W, running up toward the hand along a; its top (+y)
+  // turned as near the view's up as the arm's line allows (right-handed: across = top x along). A fired hand
+  // kicks the whole arm back a touch.
+  drawGlbArm(asset, W, a, s, h) {
+    const up = Renderer.camUp, A = _arm;
+    V3.addScaled(A.u, up, a, -V3.dot(up, a)); if (V3.len(A.u) < 1e-3) V3.copy(A.u, Renderer.camFwd); V3.normalize(A.u, A.u);
+    V3.cross(A.c, A.u, a); V3.normalize(A.c, A.c);
+    V3.addScaled(A.e, W, a, -(h && h.recoil ? h.recoil * 0.02 : 0));
+    basisMatrix(_g.m, A.e, A.c, A.u, a, GP_ARM_SC, GP_ARM_SC, GP_ARM_SC);
+    AssetQueue.push(asset, _g.m, false);
   },
   drawArm(P, hf, s, gun) {
     const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp, side = s === 0 ? -1 : 1;
@@ -11928,11 +11915,13 @@ const Game = {
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
 const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
+// the GrabPack arm model's size in view (its tube is about 0.047 m across at 1)
+const GP_ARM_SC = 1.2;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
-const _g = {
+const _g = { aw: V3.create(), ad: V3.create(),
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
@@ -12944,7 +12933,7 @@ async function runAll() {
       Admin.set('god', true); Game.invulnerable = false; T.step(DT, 1); DeepWorks.kill('TEST'); T.step(DT, 1);
       check('admin: god mode - nothing can kill you', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
       Admin.set('god', false);
-      Admin.action('unlock'); check('admin: unlock gives every hand still in the chapter (none of the retired ones)', Gear.ownedCount() === WHEEL_SLOTS.length && !Gear.owned[handIdx('THUMPER')] && Gear.hasMask, Gear.ownedCount());
+      Admin.action('unlock'); check('admin: unlock gives every hand still in the chapter (none of the retired ones)', Gear.ownedCount() === WHEEL_SLOTS.length && !Gear.owned[handIdx('LANTERN')] && !Gear.owned[handIdx('STITCHER')] && Gear.hasMask, Gear.ownedCount());
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 hides the button', document.getElementById('adminBtn').style.display === 'none', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 brings it back', document.getElementById('adminBtn').style.display === 'block', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' hides the button (Chromebook)", document.getElementById('adminBtn').style.display === 'none', '');
@@ -13215,14 +13204,13 @@ async function runAll() {
       check('gear: [G] puts the mask on (lens overlay)', Gear.maskOn && Gear.maskT > 0.93 && document.getElementById('maskOverlay').style.display === 'block', Gear.maskT.toFixed(2));
       tap('KeyG'); T.step(DT, 30);
       check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
-      // the hands from before (THUMPER, STITCHER, LANTERN) are already on the wheel
       check('gear: the STITCHER and LANTERN are out of the chapter (no pickups)', ![2, 3].some(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
-      { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET'), st = hp('STITCHER'), ln = hp('LANTERN');
+      { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET');
         const waitDock = side => { for (let i = 0; i < 90 && GrabPack.hands[side].state !== HAND.DOCKED; i++) T.step(DT, 1); };
         Monster.reset(); Game.invulnerable = true;
-        // THUMPER: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
+        // MAGNET: the hoist basket hangs out of reach until both spring-loaded brake levers go down together
         Game.stage = 1;
-        check('vault: the THUMPER hangs out of reach in the hoist basket', Gear.locked(th) && th.pos[1] > 4, th.pos[1].toFixed(2));
+        check('vault: the MAGNET hangs out of reach in the hoist basket', Gear.locked(th) && th.pos[1] > 4, th.pos[1].toFixed(2));
         const [la, lb] = HandVaults.levers;
         T.setPlayerPose(-3.5, 0, -15.4, Math.PI, 0); T.step(DT, 2);
         T.aimAt(la.pos[0], la.pos[1] + 0.05, la.pos[2] - 0.3); T.step(DT, 1);
@@ -13242,36 +13230,8 @@ async function runAll() {
         T.step(DT, 260);
         check('vault: the basket comes down and the MAGNET can be taken', !Gear.locked(th) && th.pos[1] < 1, th.pos[1].toFixed(2));
         waitDock(0); waitDock(1);
-        // LANTERN: three gas lamps lit with FLARE pellets, all burning together, melt the case's wax seal
-        Game.stage = 2; Gear.cur = handIdx('FLARE'); Gear.swapT = 0;
-        check('vault: the LANTERN case is wax-sealed', Gear.locked(ln), '');
-        const spots = [[-4.8, -35.6], [-2.5, -44.0], [4.8, -40.4]];
-        HandVaults.lamps.forEach((L, i) => {
-          const d = L.d; T.setPlayerPose(spots[i][0], 0, spots[i][1], 0, 0); T.step(DT, 2);
-          T.aimAt(d.x + d.nx * 0.3, d.y + 0.1, d.z + d.nz * 0.3); T.step(DT, 1); click(1); T.step(DT, 50);
-          if (i === 0) check('vault: a FLARE pellet lights a gas lamp', L.lit > 0 && L.light.enabled, L.lit.toFixed(1));
-        });
-        check('vault: all three lamps burning melt the seal', HandVaults.vitrineOpen, HandVaults.lamps.map(q => q.lit > 0 ? 1 : 0).join(''));
-        T.step(DT, 120);
-        check('vault: the case lifts and the LANTERN can be taken', !Gear.locked(ln), HandVaults.vitrineLift.toFixed(2));
-        // STITCHER: the foundry safe - blue hand clicks a dial up, red hand clicks it down, code 1-0-0-6
-        Game.stage = 3; Gear.cur = 0; Gear.swapT = 0;
-        check('vault: the STITCHER safe is locked', Gear.locked(st), '');
-        T.setPlayerPose(0.8, 0, SAFE.z + 1.4, 0, 0); T.step(DT, 2);
-        const d0 = HandVaults.dials[0], v0 = d0.v;
-        T.aimAt(d0.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(0); waitDock(0);
-        const up = d0.v === (v0 + 1) % 10;
-        T.aimAt(d0.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(1); waitDock(1);
-        check('vault: the blue hand clicks a dial up, the red hand clicks it down', up && d0.v === v0, v0 + ' -> ' + d0.v);
-        for (const d of HandVaults.dials) for (let n = 0; n < 12 && d.v !== SAFE.code[d.i]; n++) {
-          const side = (SAFE.code[d.i] - d.v + 10) % 10 <= 5 ? 0 : 1;
-          T.aimAt(d.x, SAFE.dialY, SAFE.z + 0.15); T.step(DT, 1); click(side); waitDock(side);
-        }
-        check('vault: dialling 1-0-0-6 opens the safe', HandVaults.safeOpen, HandVaults.dials.map(q => q.v).join(''));
-        T.step(DT, 90);
-        check('vault: the safe door swings open and the STITCHER can be taken', !Gear.locked(st) && HandVaults.safeDoor > 0.9, HandVaults.safeDoor.toFixed(2));
         Game.invulnerable = false;
-        for (const k of [handIdx('MAGNET'), handIdx('STITCHER'), handIdx('LANTERN')]) { const pk = Gear.pickups.find(p => p.kind === 'hand' && p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
+        for (const k of [handIdx('MAGNET')]) { const pk = Gear.pickups.find(p => p.kind === 'hand' && p.type === k); pk.taken = true; Gear.owned[k] = 1; } }
       Gear.cur = handIdx('FLARE');
       tap('KeyX'); T.step(DT, 30);
       check('gear: [X] cycles back round to ROSE (the left hand never swaps)', Gear.cur === 0, Gear.cur);
@@ -14050,7 +14010,7 @@ else boot();
 // his monitors, the television his body wears and Starby's glass when he hacks it. They never sit still: each
 // face has its own life (a pupil that dilates and blinks, a shaking stare, a throbbing core, a slow turn of the
 // many eyes, a chomping ring of teeth) and everything goes through a CRT pass - colour fringe, scan lines, a
-// rolling band, sync tears and snow. And he never just cuts between them: the set changes channel. The picture
+// rolling band, sync tears and (grey) snow. And he never just cuts between them: the set changes channel. The picture
 // loses vertical hold and rolls away, or collapses to a bright line, or dissolves into snow, and the next one
 // comes up out of it.
 //   calm   his resting face          sly    a sideways look over a dark lid (lies, flattery, "trust me")
@@ -14156,7 +14116,7 @@ const HARLAN_WORD_TONES = { hunger: 'hungry', rage: 'angry', glare: 'menace', sh
 
 const HarlanTV = {
   tone: 'calm', toneRef: null, segs: null, talkT: 0, redK: 0, quick: false,
-  img: {}, red: {}, blue: {}, ready: false, started: false,
+  img: {}, ready: false, started: false,
   cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'snow', sfxDue: false, last: 0,
   idleT: 7, glance: 0, glanceMood: 'sly', lineRef: null, lineMood: 'calm',
   init() {
@@ -14166,22 +14126,16 @@ const HarlanTV = {
     for (const k in HARLAN_FACE_PAINT) {
       const cv = document.createElement('canvas'); cv.width = cv.height = 192;
       HARLAN_FACE_PAINT[k](cv.getContext('2d'), 192);
-      this.img[k] = cv; this.red[k] = this.tint(cv, 'rgb(255,0,0)'); this.blue[k] = this.tint(cv, 'rgb(0,80,255)');
+      this.img[k] = cv;
     }
     for (const k of names) {
       const im = new Image();
       im.onload = () => {
-        this.img[k] = im; this.red[k] = this.tint(im, 'rgb(255,0,0)'); this.blue[k] = this.tint(im, 'rgb(0,80,255)');
+        this.img[k] = im;
         if (++n === names.length) this.ready = true;
       };
       im.src = HARLAN_FACE_SRC[k];
     }
-  },
-  // one colour gun of a picture, for the fringe
-  tint(im, col) {
-    const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
-    const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'multiply'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
-    return c;
   },
   moodOf(text) {
     if (LOUD_LINE.test(text) || (Game.stage >= 9 && /!/.test(text.replace(/\([^)]*\)/g, '')) && gameRng() < 0.6)) return 'rage';
@@ -14302,7 +14256,7 @@ const HarlanTV = {
     c.setTransform(Z, 0, 0, Z, W / 2 * (1 - Z) + px * W, H / 2 * (1 - Z) + py * H);
     this.picture(c, ch.k, 0, 0, W, H, t + ch.ph, ch.U, 1, 1);
     c.setTransform(1, 0, 0, 1, 0, 0);
-    this.crt(c, 0, 0, W, H, t + ch.ph, 0.12, gameRng() < 0.04 ? 0.4 : 0);
+    this.crt(c, 0, 0, W, H, t + ch.ph, 0, gameRng() < 0.04 ? 0.4 : 0);
   },
   draw(c, X, Y, W, H, U) {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
@@ -14329,8 +14283,8 @@ const HarlanTV = {
     c.fillStyle = 'rgb(3,4,9)'; c.fillRect(X, Y, W, H);
     const p = this.sw >= 0 ? this.sw / this.swDur : -1, k = this.cur;
     let snow = 0, tear = 0;
-    // the static only runs while he talks: a fine hiss of navy and dark-red snow over the picture, in bursts
-    if (this.talking && k !== 'off') { const b = 0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 3.7); snow = 0.18 + 0.3 * b; tear = 0.15 * b; }
+    // while he talks the picture only jitters now and then (no coloured static over it)
+    if (this.talking && k !== 'off') { const b = 0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 3.7); tear = 0.1 * b * b; }
     if (p < 0) this.picture(c, k, X, Y, W, H, t, U, 1, 1);
     else if (this.style === 'roll') {
       // vertical hold slips: the picture rolls away under a black blanking bar, the next rolls in and settles
@@ -14388,11 +14342,6 @@ const HarlanTV = {
     const s = Math.max(w, h) * z, cx = x + w / 2 + jx - gx * w * 0.035, cy = y + h / 2 + jy + gy * h * 0.035;
     c.save(); c.globalAlpha = alpha; c.translate(cx, cy); if (rot) c.rotate(rot); c.scale(1, sy);
     c.drawImage(im, -s / 2, -s / 2, s, s);
-    // colour fringe: the red gun a hair right, the blue a hair left
-    const fr = Math.max(1, w / 120);
-    c.globalCompositeOperation = 'lighter'; c.globalAlpha = alpha * 0.2;
-    c.drawImage(this.red[k], -s / 2 + fr, -s / 2, s, s); c.drawImage(this.blue[k], -s / 2 - fr, -s / 2, s, s);
-    c.globalAlpha = alpha;
     const px = (F.px - 0.5) * s, py = (F.py - 0.5) * s, R0 = F.pr * s;
     if (F.anim === 'slit') {
       // the slit pupil breathes: it narrows to a hair, then widens as it fixes on you
@@ -14429,20 +14378,13 @@ const HarlanTV = {
         try { c.drawImage(c.canvas, x, sy, w, sh, x + dx, sy, w, sh); } catch (e) { /* tainted or zero-size */ }
       }
     }
-    // his static is navy blue and a very dark red: fine colour-split snow, one pixel a speck (all red when he is
-    // angry), a few white sparks in it - and none at all when the picture is clean
-    const ns = snow > 0 ? Math.min(1400, snow * (w * h) / 30) : 0, rk = this.redK || 0;
+    // channel-change snow: plain grey specks, a few white sparks (no red or blue in it)
+    const ns = snow > 0 ? Math.min(1400, snow * (w * h) / 30) : 0;
     for (let i = 0; i < ns; i++) {
-      const v = 90 + ((gameRng() * 165) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2), q = gameRng();
-      c.fillStyle = q < 0.08 ? 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')' : q < 0.54 + rk * 0.4 ? 'rgba(' + (v * 0.5 | 0) + ',' + (v * 0.04 | 0) + ',' + (v * 0.05 | 0) + ',' + a + ')' : 'rgba(' + (v * 0.07 | 0) + ',' + (v * 0.11 | 0) + ',' + (v * 0.58 | 0) + ',' + a + ')';
+      const v = 70 + ((gameRng() * 185) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2);
+      c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')';
       c.fillRect(x + gameRng() * w, y + gameRng() * h, 1, 1);
     }
-    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(120,8,10,0.16)' : 'rgba(14,26,120,0.16)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
-    // and a faint red/blue roll in the black even when the picture is clean
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(70,0,6,0.07)'; c.fillRect(x, y + ((t * h * 0.21) % h), w, h * 0.12);
-    c.fillStyle = 'rgba(0,12,70,0.08)'; c.fillRect(x, y + ((t * h * 0.13 + h * 0.5) % h), w, h * 0.1);
-    c.globalCompositeOperation = 'source-over';
     const step = h > 150 ? 3 : 2;
     c.fillStyle = 'rgba(0,0,0,0.3)';
     for (let yy = y; yy < y + h; yy += step) c.fillRect(x, yy, w, 1);
@@ -15053,12 +14995,9 @@ const Cast = {
     c.fillStyle = C.pupil; c.beginPath(); c.arc(ix, iy, 7 + Math.sin(t * 3) * 1.5, 0, Math.PI * 2); c.fill();
     c.fillStyle = C.sclera; c.fillRect(ix - 9, iy - 9, 4, 4);
     c.restore();
-    // red and blue static: colour-split snow, torn horizontal bars and a chromatic fringe
-    for (let i = 0; i < 70; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(255,40,50,0.55)' : 'rgba(40,110,255,0.55)'; c.fillRect(gameRng() * W, gameRng() * H, 1 + gameRng() * 3, 1); }
-    if (gameRng() < 0.35) { const y = gameRng() * H; c.fillStyle = 'rgba(255,50,60,0.3)'; c.fillRect(0, y, W, 2 + gameRng() * 3); c.fillStyle = 'rgba(50,120,255,0.3)'; c.fillRect(2, y + 3, W, 2); }
-    c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(120,0,0,0.12)'; c.fillRect(0, 0, 2, H); c.fillStyle = 'rgba(0,30,140,0.12)'; c.fillRect(W - 2, 0, 2, H);
-    c.globalCompositeOperation = 'source-over';
+    // a little grey snow and now and then a torn bar (no red or blue static)
+    for (let i = 0; i < 40; i++) { const v = 120 + ((gameRng() * 120) | 0); c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',0.35)'; c.fillRect(gameRng() * W, gameRng() * H, 1 + gameRng() * 2, 1); }
+    if (gameRng() < 0.2) { c.fillStyle = 'rgba(220,220,220,0.18)'; c.fillRect(0, gameRng() * H, W, 2); }
     // scanlines + rolling band
     c.fillStyle = 'rgba(0,0,0,0.35)';
     for (let y = 0; y < H; y += 2) c.fillRect(0, y, W, 1);
@@ -19514,14 +19453,9 @@ const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length *
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
-  // the three hands you have to find, each locked in a vault of its own (see HandVaults):
-  //   MAGNET   in the hoist basket over the salvage hall - both brake levers down at once, one per hand
-  //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
-  //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
+  // the MAGNET, locked in the hoist basket over the salvage hall - both brake levers down at once, one per hand
+  // (see HandVaults)
   { kind: 'hand', type: 7, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
-  { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
-  { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
-  // the ANCHOR: on a scrap crate just inside the Heart, the door from the Core Vault (see Act3.buildHeart)
   { kind: 'hand', type: 5, sector: 17, pos: [-12.5, 1.02, -333.2] },
   // the NEGATION: on the Prototype's old workbench in the Heart, beside its workshop reel
   { kind: 'hand', type: handIdx('NEGATION'), sector: 17, pos: [-9.95, 1.02, -330.9] },
@@ -19560,8 +19494,7 @@ const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
   { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THE HOUND HEARS EVERYTHING.', 'WALK. DON\'T RUN.'] },
   { sector: 2, pos: [9.82, 2.1, -28.4], yaw: Math.PI / 2, lines: ['IT IS BLIND WHILE IT', 'HIDES ITS FACE. MOVE THEN.'] },
-  // the foundry safe's combination, where the foreman left it (the STITCHER vault)
-  { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['FOUNDRY SAFE:', '1   0   0   6'] },
+  { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['DON\'T TRUST THE', 'SMILING SCREENS.'] },
   { sector: 3, pos: [5.82, 2.2, -60.5], yaw: Math.PI / 2, lines: ['6-06 KEEPS EVERYTHING', 'IT TAKES. EVEN ARMS.'] },
   // further down: one hidden message on every floor for the people who keep their blacklight on
   { sector: 6, pos: [13.82, 2.0, -160], yaw: Math.PI / 2, lines: ['THE OFFICE KEY IS', 'WHERE NOBODY CRAWLS.'] },
@@ -20174,7 +20107,6 @@ const Gear = {
       }
       if (!hit && Enemies.handHit(fake, o, d, step + 0.05)) hit = true;
       if (!hit && Act3.handHit(fake, o, d, step + 0.05)) hit = true;
-      if (!hit && HandVaults.pelletHit(o, d, step + 0.05, fake.pos)) hit = true;
       if (!hit && Physics.raycast(o, d, step + 0.05, LAYER.HAND, GrabPack.hit)) { V3.copy(fake.pos, GrabPack.hit.point); hit = true; }
       if (hit || P.t > 3) {
         const at = hit ? fake.pos : P.pos;
@@ -20389,7 +20321,6 @@ const Gear = {
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 7 && !Boss.active) { Monster.stunTimer = Math.max(Monster.stunTimer, 2.6); Monster.setState(MSTATE.STUNNED); }
     else if (Boss.active && V3.dist(Monster.pos, pos) < 7) Monster.stunTimer = Math.max(Monster.stunTimer, 1.2);
     Enemies.burst(pos);
-    HandWork.flash(pos);
   },
 
   // ---------- rendering ----------
@@ -24372,34 +24303,17 @@ const Admin = {
 
 // ===== module: 30_handvaults.js =====
 // =====================================================================================
-// HAND VAULTS: the three hands you came down here for are each locked away by a puzzle of its own.
-//   MAGNET    hangs in a wire basket on the salvage hall's crane hoist. The hoist brake is spring-loaded:
-//             two levers on the back of the fence, and they only stay down if you wrench BOTH at once - clamp
-//             one with each hand and haul. Pull just one and it springs back up.
-//   LANTERN   sealed in a wax-latched display case in the pressure gallery. The wax only melts while all three
-//             of the gallery's old gas lamps burn at the same time. Light them with FLARE pellets: each burns out
-//             after LAMP_BURN seconds, and one is in the smog and one is high over the steam lever.
-//   STITCHER  locked in the foundry safe behind four dials. The BLUE hand clicks a dial up, the RED hand clicks
-//             it down. The combination is written in blacklight ink on the gallery wall. The Epxirtype creeps
-//             in the foundry while you work, and the safe faces the dark: keep your eyes front.
-// After the hands: the stab site on the fabrication line, and the blood trail that leads to where Lovey hides.
+// HAND VAULT: the MAGNET hangs in a wire basket on the salvage hall's crane hoist. The hoist brake is
+// spring-loaded: two levers on the back of the fence, and they only stay down if you wrench BOTH at once -
+// clamp one with each hand and haul. Pull just one and it springs back up.
+// After that: the stab site on the fabrication line, and the blood trail that leads to where Lovey hides.
 // =====================================================================================
 const HOIST = { x: -3.5, z: -14.5, top: 4.4, floor: 0.06, beamY: 6.4 };
-const VAULT_LAMPS = [
-  { x: -9.78, y: 3.4, z: -35.6, nx: 1, nz: 0 },     // west wall, over the steam line
-  { x: -7.0, y: 3.0, z: -47.78, nx: 0, nz: 1 },     // back wall, inside the lint smog
-  { x: 9.78, y: 4.7, z: -40.4, nx: -1, nz: 0 }      // east wall, high over the steam lever
-];
-const LAMP_BURN = 30;
-const VITRINE = { x: -6.0, z: -29.8 };
-const SAFE = { x0: 0.1, x1: 1.5, z: -52.85, depth: 0.7, h: 1.5, dialY: 1.12, code: [1, 0, 0, 6], start: [7, 3, 5, 2] };
 // the fabrication line: where Lovey was stabbed, and where she crawled off to (LOVEY_HIDE)
 const STAB_SITE = [-6.0, -178.6];
 
 const HandVaults = {
   hoistY: HOIST.top, hoistDown: false, springT: 0, levers: [], hintT: 0,
-  lamps: [], vitrineOpen: false, vitrineLift: 0,
-  dials: [], safeOpen: false, safeDoor: 0, safeCol: null,
   trail: [], said: {}, tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(),
 
   // ---------- build (called from Level.build) ----------
@@ -24416,31 +24330,6 @@ const HandVaults = {
     L.geom(1, -4.0, 2.05, -12.36, -3.0, 2.15, -12.34, MAT.hazard);
     L.geom(1, -3.52, 2.25, -12.3, -3.48, HOIST.beamY - 0.4, -12.26, MAT.cable);   // brake cable up to the rail
     L.hazardLamp(1, -3.5, 2.6, -12.3);
-    // LANTERN: three wall gas lamps (each with its own light, dark until lit) and the display case on its plinth
-    this.lamps = VAULT_LAMPS.map(d => {
-      const ex = d.nx ? 0.05 : 0.12, ez = d.nz ? 0.05 : 0.12, cx = d.x - d.nx * 0.04, cz = d.z - d.nz * 0.04;
-      L.geom(2, cx - ex, d.y - 0.3, cz - ez, cx + ex, d.y + 0.3, cz + ez, MAT.rustIron);   // the wall plate
-      const light = L.light(2, d.x + d.nx * 0.45, d.y + 0.35, d.z + d.nz * 0.45, LIGHTING.hazardColor, 4.5, 9, 0, 'none', 0.8);
-      light.enabled = false;
-      return { d, lit: 0, light, flick: gameRng() * 10 };
-    });
-    L.solid(2, VITRINE.x - 0.48, 0, VITRINE.z - 0.48, VITRINE.x + 0.48, 0.95, VITRINE.z + 0.48, MAT.wood, SURFACE.WOOD);
-    L.geom(2, VITRINE.x - 0.52, 0.95, VITRINE.z - 0.52, VITRINE.x + 0.52, 1.0, VITRINE.z + 0.52, MAT.steel);
-    L.light(2, VITRINE.x + 0.4, 2.6, VITRINE.z, LIGHTING.hazardColor, 2.4, 4.5, 0, 'cage', 0.5);   // the exhibit lamp over the case
-    // STITCHER: a free-standing safe, open box (back, sides, top, base) with a door slab collider in front
-    const z0 = SAFE.z - SAFE.depth, S = SAFE;
-    L.solid(3, S.x0, 0, z0, S.x1, S.h, z0 + 0.1, MAT.steel, SURFACE.METAL);
-    L.solid(3, S.x0, 0, z0, S.x0 + 0.1, S.h, S.z, MAT.steel, SURFACE.METAL);
-    L.solid(3, S.x1 - 0.1, 0, z0, S.x1, S.h, S.z, MAT.steel, SURFACE.METAL);
-    L.solid(3, S.x0, S.h - 0.1, z0, S.x1, S.h, S.z, MAT.steel, SURFACE.METAL);
-    L.solid(3, S.x0, 0, z0, S.x1, 0.32, S.z, MAT.steel, SURFACE.METAL);
-    this.safeCol = Physics.addBox(S.x0, 0, S.z, S.x1, S.h, S.z + 0.12, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, 3);
-    this.dials = [0, 1, 2, 3].map(i => {
-      const x = S.x0 + 0.24 + i * 0.307, dl = { i, x, v: S.start[i], ang: 0 };
-      const c = Physics.addBox(x - 0.13, S.dialY - 0.13, S.z + 0.08, x + 0.13, S.dialY + 0.13, S.z + 0.3, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, true, 3);
-      c.kind = 'dial'; c.ref = dl; dl.col = c;
-      return dl;
-    });
     L.light(7, STAB_SITE[0] + 0.5, 2.4, STAB_SITE[1], LIGHTING.emergencyColor, 1.8, 5.5, 3, 'cage', 0.4);   // a failing red lamp over the stab site
     // the blood trail on the fabrication line: from the stab site, west along the entrance strip, then south to
     // where she hides (never on the belts - they carried that part away)
@@ -24459,32 +24348,17 @@ const HandVaults = {
   // ---------- state ----------
   reset() {
     this.hoistY = HOIST.top; this.hoistDown = false; this.springT = 0; this.hintT = 0;
-    for (const L of this.lamps) { L.lit = 0; L.light.enabled = false; }
-    this.vitrineOpen = false; this.vitrineLift = 0;
-    for (const d of this.dials) { d.v = SAFE.start[d.i]; d.ang = d.v; d.col.enabled = true; }
-    this.safeOpen = false; this.safeDoor = 0; if (this.safeCol) this.safeCol.enabled = true;
     this.said = {};
-    this.retire();
   },
-  // the LANTERN and STITCHER are out of the chapter: their case and safe stand open and empty, nobody mentions them
-  retire() {
-    this.vitrineOpen = true; this.vitrineLift = 1; for (const L of this.lamps) L.lit = 1e9;
-    this.safeOpen = true; this.safeDoor = 1; if (this.safeCol) this.safeCol.enabled = false;
-    for (const d of this.dials) { d.v = d.ang = SAFE.code[d.i]; if (d.col) d.col.enabled = false; }
-    for (const id of ['LANTERN', 'STITCHER']) this.said[id] = this.said[id + 'Open'] = this.said[id + 'code'] = true;
-    this.said.code = true;
-  },
-  // after a checkpoint load: a vault whose hand is gone (or whose levers are both down) stays open
+  // after a checkpoint load: once the MAGNET is gone (or both levers are down) the basket stays down
   sync() {
     this.reset();
     const taken = id => Gear.pickups.some(p => p.kind === 'hand' && !p.restore && HAND_TYPES[p.type].id === id && p.taken);
     if (taken('MAGNET') || this.levers.every(l => l.pulled)) { this.hoistDown = true; this.hoistY = HOIST.floor; for (const l of this.levers) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; } }
-    if (taken('LANTERN')) { this.vitrineOpen = true; this.vitrineLift = 1; for (const L of this.lamps) L.lit = 1e9; }
-    if (taken('STITCHER')) { this.safeOpen = true; this.safeDoor = 1; this.safeCol.enabled = false; for (const d of this.dials) { d.v = d.ang = SAFE.code[d.i]; d.col.enabled = false; } }
-    for (const id of ['MAGNET', 'LANTERN', 'STITCHER']) if (taken(id)) this.said[id] = this.said[id + 'Open'] = true;
+    if (taken('MAGNET')) this.said.MAGNET = this.said.MAGNETOpen = true;
     this.placePickups();
   },
-  isOpen(id) { return id === 'hoist' ? this.hoistDown && this.hoistY < 0.3 : id === 'lamps' ? this.vitrineLift > 0.8 : id === 'safe' ? this.safeDoor > 0.7 : false; },
+  isOpen(id) { return id === 'hoist' ? this.hoistDown && this.hoistY < 0.3 : false; },
   placePickups() {
     for (const p of Gear.pickups) if (p.lockIf === 'vault:hoist') p.pos[1] = this.hoistY + 0.42;
   },
@@ -24507,49 +24381,6 @@ const HandVaults = {
     Dialogue.say('PIP', 'Clank-clank! That hand weighs more than I do!');
   },
 
-  // a hand hit one of the safe dials: blue (left) clicks it up, red (right) clicks it down
-  turnDial(d, side) {
-    if (this.safeOpen) return;
-    d.v = (d.v + (side === 0 ? 1 : 9)) % 10;
-    V3.set(this.tmp, d.x, SAFE.dialY, SAFE.z + 0.1);
-    sfx('click', this.tmp); sfx('relay', this.tmp);
-    Particles.burst(this.tmp, 4, 'spark');
-    GrabPack.showHint('SAFE DIALS:  ' + this.dials.map(q => q.v).join('  ') + '     (BLUE hand = up, RED hand = down)');
-    if (this.dials.every(q => q.v === SAFE.code[q.i])) {
-      this.safeOpen = true;
-      for (const q of this.dials) q.col.enabled = false;
-      sfx('override', this.tmp); sfx('doorStart', this.tmp);
-      GrabPack.showHint('SAFE OPEN - the STITCHER hand');
-      Dialogue.say('THIMBLE', '(whispering) One, oh, oh, six... it\'s open. There\'s a STITCHER hand in there - needle fingers. Grab it and don\'t you dare turn round slow.');
-    }
-  },
-
-  // a FLARE pellet's path this frame: lamps catch fire, dials take a knock (counts as the red hand)
-  pelletHit(o, d, len, out) {
-    const near = (x, y, z, r) => { const px = x - o[0], py = y - o[1], pz = z - o[2], t = clamp(px * d[0] + py * d[1] + pz * d[2], 0, len); const qx = px - d[0] * t, qy = py - d[1] * t, qz = pz - d[2] * t; if (qx * qx + qy * qy + qz * qz > r * r) return false; V3.set(out, o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t); return true; };
-    const st = Streaming.current;
-    if (st === 2) for (const L of this.lamps) { const p = L.d; if (near(p.x + p.nx * 0.3, p.y + 0.1, p.z + p.nz * 0.3, 0.5)) { this.lightLamp(L); return true; } }
-    if (st === 3 && !this.safeOpen) for (const q of this.dials) if (near(q.x, SAFE.dialY, SAFE.z + 0.12, 0.15)) { this.turnDial(q, 1); return true; }
-    return false;
-  },
-  lightLamp(L) {
-    if (this.vitrineOpen) return;
-    const was = L.lit > 0;
-    L.lit = LAMP_BURN;
-    const p = L.d; V3.set(this.tmp, p.x + p.nx * 0.3, p.y + 0.2, p.z + p.nz * 0.3);
-    sfx('lanternBurst', this.tmp); Particles.burst(this.tmp, 20, 'ember');
-    const n = this.lamps.filter(q => q.lit > 0).length;
-    if (!was) GrabPack.showHint('GAS LAMP LIT  (' + n + ' of 3) - each one burns for ' + LAMP_BURN + ' seconds');
-    if (n === 3) {
-      this.vitrineOpen = true;
-      V3.set(this.tmp, VITRINE.x, 1.2, VITRINE.z);
-      sfx('steamBurst', this.tmp); sfx('override', this.tmp);
-      GrabPack.showHint('THE WAX SEAL MELTS - the LANTERN hand');
-      Dialogue.say('THIMBLE', 'All three burning... look, the wax is running! The case is open, Bud - take the LANTERN!');
-      for (const q of this.lamps) q.lit = 1e9;   // once the seal is gone the lamps are left burning
-    }
-  },
-
   // ---------- per frame ----------
   update(dt) {
     this.hintT = Math.max(0, this.hintT - dt);
@@ -24570,51 +24401,21 @@ const HandVaults = {
       if (this.hoistY === HOIST.floor) { V3.set(this.tmp, HOIST.x, 0.3, HOIST.z); sfx('thump', this.tmp); Particles.burst(this.tmp, 20, 'debris'); Player.addTrauma(0.15); }
     }
     this.placePickups();
-    // the lamps burn down; the case lid lifts once the seal has melted
-    for (const L of this.lamps) {
-      if (L.lit > 0 && L.lit < 1e8) {
-        L.lit -= dt;
-        if (L.lit <= 0) { L.lit = 0; V3.set(this.tmp, L.d.x, L.d.y, L.d.z); sfx('steamBurst', this.tmp); if (st === 2) GrabPack.showHint('A GAS LAMP WENT OUT - all three have to burn together'); }
-      }
-      L.flick += dt;
-      L.light.enabled = L.lit > 0;
-      L.light.base = 4.5 * (0.85 + 0.15 * Math.sin(L.flick * 13) * Math.sin(L.flick * 7.3));
-      if (L.lit > 0 && st === 2 && gameRng() < dt * 6) { V3.set(this.tmp, L.d.x + L.d.nx * 0.3, L.d.y + 0.35, L.d.z + L.d.nz * 0.3); Particles.burst(this.tmp, 1, 'ember'); }
-    }
-    if (this.vitrineOpen) this.vitrineLift = Math.min(1, this.vitrineLift + dt * 0.6);
-    // the safe door swings open; the dials spin to their numbers
-    if (this.safeOpen) { this.safeDoor = Math.min(1, this.safeDoor + dt * 0.8); if (this.safeDoor > 0.3) this.safeCol.enabled = false; }
-    for (const d of this.dials) { let diff = d.v - d.ang; if (diff > 5) diff -= 10; if (diff < -5) diff += 10; d.ang += diff * Math.min(1, dt * 12); d.ang = (d.ang + 10) % 10; }
     if (!gp) return;
-    // what the others say about each vault (once each), and the Lovey memory on the fabrication line
+    // what the others say about the hoist (once), and the Lovey memory on the fabrication line
     const say = (k, lines) => { if (this.said[k]) return; this.said[k] = true; for (const [w, t] of lines) Dialogue.say(w, t); };
     if (st === 1 && !owned('MAGNET') && (b[2] < -12.4 || Math.hypot(b[0] - HOIST.x, b[2] - HOIST.z) < 9)) say('MAGNET', [
       ['THIMBLE', 'Look up, Bud. That basket on the hoist - there\'s a MAGNET hand in it! Zips you across gaps, yanks steel crates, fetches things you can\'t reach.'],
       ['THIMBLE', 'Two brake levers on the back of that fence. Blue hand on one, red on the other - both down at once, and haul.']]);
-    if (st === 2 && !owned('LANTERN') && b[2] < -26) say('LANTERN', [
-      ['THIMBLE', 'That case on the plinth - there\'s a LANTERN hand in it. Wax-sealed. The curators only ever opened it when all three gallery lamps were burning.'],
-      ['THIMBLE', 'Three old gas lamps: one by the steam, one in the smog, one way up high. Light \'em fast, Bud - they don\'t burn for long.']]);
-    if (st === 3 && !owned('STITCHER') && Math.hypot(b[0] - 0.8, b[2] - SAFE.z) < 4.2) {
-      say('STITCHER', [
-        ['THIMBLE', '(whispering) That safe... the STITCHER\'s in there. Blue hand turns a dial up, red hand turns it down. Four numbers.'],
-        ['THIMBLE', '(whispering) And keep your eyes front, Bud. The safe faces the dark. It only moves when you look away.']]);
-      if (!this.codeKnown()) say('STITCHERcode', [['THIMBLE', 'The fella who ran this floor wrote his numbers in glow-ink. Turn Starby\'s blacklight on [B] - try the gallery walls!']]);
-    }
-    if (st === 2 && this.codeKnown()) say('code', [
-      ['THIMBLE', 'Glow-ink! FOUNDRY SAFE... one, zero, zero, six!']]);
     if (st === 7 && !Lovey.found && Math.hypot(b[0] - STAB_SITE[0], b[2] - STAB_SITE[1]) < 3.2) say('stab', [
       ['MARIGOLD', 'Right here. A few hours ago. We all stood and watched him put his blade through Lovey... and through Hugsley, when Hugsley tried to pull him off her.'],
       ['THIMBLE', '...The stuffing on the floor is still fresh. And it goes that way, into the dark.'],
       ['MARIGOLD', 'She could still be alive. Follow it - quietly. If she is hiding, she is frightened.']]);
   },
-  codeKnown() { const i = UV_SECRETS.findIndex(s => s.lines[0] === 'FOUNDRY SAFE:'); return i >= 0 && !!Gear.secretsFound[i]; },
-
   // ---------- drawing ----------
   submit(vis) {
-    const R = RenderQueue, t = performance.now() / 1000;
+    const R = RenderQueue;
     if (vis[1]) this.drawHoist(R);
-    if (vis[2]) this.drawLamps(R, t);
-    if (vis[3]) this.drawSafe(R);
     if (vis[7] && !Lovey.found) this.drawStab(R);
   },
   drawHoist(R) {
@@ -24632,56 +24433,6 @@ const HandVaults = {
       for (let k = -3; k <= 3; k++) { R.trs('box', MAT.steel, x + s * 0.43, y + 0.38, z + k * 0.12, 0, 0, 0, 0.015, 0.68, 0.015, false); R.trs('box', MAT.steel, x + k * 0.12, y + 0.38, z + s * 0.43, 0, 0, 0, 0.015, 0.68, 0.015, false); }
     }
     const tag = R.trs('box', MAT.hazard, x, y + 0.5, z + 0.44, 0, 0, 0, 0.3, 0.12, 0.01, false); if (tag) { tag.tint[0] = 1.3; tag.tint[1] = 1.2; tag.tint[2] = 1.0; }
-  },
-  drawLamps(R, t) {
-    for (const L of this.lamps) {
-      const d = L.d, yaw = Math.atan2(d.nx, d.nz), ox = d.x + d.nx * 0.3, oz = d.z + d.nz * 0.3;
-      R.trs('box', MAT.steel, d.x + d.nx * 0.15, d.y - 0.05, d.z + d.nz * 0.15, yaw, 0, 0, 0.05, 0.05, 0.3);   // the arm
-      const bowl = R.trs('cyl', MAT.copper, ox, d.y, oz, 0, 0, 0, 0.13, 0.08, 0.13); if (bowl) { bowl.tint[0] = 1.4; bowl.tint[1] = 1.05; bowl.tint[2] = 0.45; }
-      const glass = R.trs('cyl', MAT.lens, ox, d.y + 0.22, oz, 0, 0, 0, 0.085, 0.18, 0.085); if (glass) { glass.tint[0] = 0.9; glass.tint[1] = 0.85; glass.tint[2] = 0.7; }
-      R.trs('cyl', MAT.steel, ox, d.y + 0.42, oz, 0, 0, 0, 0.12, 0.025, 0.12);
-      if (L.lit > 0) {
-        const f = 0.8 + 0.2 * Math.sin(t * 17 + L.flick) * Math.sin(t * 9.1);
-        const fl = R.trs('sphereLow', MAT.screen, ox, d.y + 0.18, oz, 0, 0, 0, 0.05 * f, 0.1 * f, 0.05 * f, false); if (fl) { fl.emis[0] = 7; fl.emis[1] = 3.6; fl.emis[2] = 0.8; }
-        const co = R.trs('sphereLow', MAT.screen, ox, d.y + 0.14, oz, 0, 0, 0, 0.025, 0.05, 0.025, false); if (co) { co.emis[0] = 5; co.emis[1] = 5; co.emis[2] = 3; }
-      }
-    }
-    // the display case: a brass-framed wire cage over a velvet cushion, lifting away once the wax has run
-    const x = VITRINE.x, z = VITRINE.z, lift = this.vitrineLift * 1.05, y0 = 1.0 + lift;
-    R.trs('box', MAT.clothWine, x, 1.04, z, 0, 0, 0, 0.6, 0.08, 0.6);
-    for (const [sx, sz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const p = R.trs('box', MAT.copper, x + sx * 0.42, y0 + 0.4, z + sz * 0.42, 0, 0, 0, 0.04, 0.8, 0.04); if (p) { p.tint[0] = 1.4; p.tint[1] = 1.05; p.tint[2] = 0.45; } }
-    const lid = R.trs('box', MAT.copper, x, y0 + 0.82, z, 0, 0, 0, 0.9, 0.05, 0.9); if (lid) { lid.tint[0] = 1.4; lid.tint[1] = 1.05; lid.tint[2] = 0.45; }
-    for (const s of [-1, 1]) for (let k = -3; k <= 3; k++) { R.trs('box', MAT.steel, x + s * 0.42, y0 + 0.4, z + k * 0.12, 0, 0, 0, 0.012, 0.78, 0.012, false); R.trs('box', MAT.steel, x + k * 0.12, y0 + 0.4, z + s * 0.42, 0, 0, 0, 0.012, 0.78, 0.012, false); }
-    if (lift > 0.02) for (const s of [-1, 1]) R.trs('cyl', MAT.steel, x + s * 0.42, 1.0 + lift * 0.5, z, 0, 0, 0, 0.02, lift * 0.5, 0.02);
-    // the wax seal on the latch, running as it melts, and three status bulbs on the plinth (one per lamp)
-    const melt = this.vitrineLift, wax = R.trs('sphereLow', MAT.paint, x + 0.45, y0 + 0.05 - melt * 0.4, z, 0, 0, 0, 0.07, 0.06 * (1 - melt * 0.7) + 0.01, 0.07);
-    if (wax) { wax.tint[0] = 1.5; wax.tint[1] = 0.12; wax.tint[2] = 0.1; }
-    this.lamps.forEach((L, i) => {
-      const warn = L.lit > 0 && L.lit < 8 && L.lit < 1e8 && Math.sin(t * 14) < 0;
-      const bl = R.trs('sphereLow', MAT.screen, x + 0.49, 0.72, z - 0.25 + i * 0.25, 0, 0, 0, 0.04, 0.04, 0.04, false);
-      if (bl) { if (L.lit > 0 && !warn) { bl.emis[0] = 3; bl.emis[1] = 1.6; bl.emis[2] = 0.3; } else { bl.emis[0] = 0.15; bl.emis[1] = 0.05; bl.emis[2] = 0.02; } }
-    });
-  },
-  drawSafe(R) {
-    const S = SAFE, hx = S.x0, hz = S.z + 0.06, a = -this.safeDoor * 1.85, ca = Math.cos(a), sa = Math.sin(a);
-    // a door-local point (x along the door from the hinge, y up, z out of its face) -> world
-    const P = (lx, ly, lz, out) => V3.set(out, hx + lx * ca + lz * sa, ly, hz - lx * sa + lz * ca);
-    const W = S.x1 - S.x0, A = this.tmp, tint = (it, c) => { if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; } return it; };
-    const green = [0.55, 0.85, 0.6], brass = [1.4, 1.05, 0.45];
-    P(W / 2, S.h / 2, 0, A); tint(R.trs('box', MAT.steel, A[0], A[1], A[2], a, 0, 0, W, S.h, 0.12), green);
-    P(W / 2, S.h - 0.18, 0.065, A); tint(R.trs('box', MAT.copper, A[0], A[1], A[2], a, 0, 0, 0.5, 0.08, 0.01, false), brass);
-    for (const ly of [0.3, S.h - 0.3]) { P(-0.02, ly, 0.02, A); R.trs('cyl', MAT.steel, A[0], A[1], A[2], 0, 0, 0, 0.035, 0.12, 0.035); }
-    // the handle wheel
-    P(W / 2, 0.55, 0.09, A); tint(R.trs('torus', MAT.copper, A[0], A[1], A[2], a, Math.PI / 2, 0, 0.12, 0.25, 0.12), brass);
-    for (let k = 0; k < 3; k++) { const r = k * Math.PI / 3 + this.safeDoor * 3; P(W / 2, 0.55, 0.09, A); R.trs('box', MAT.copper, A[0], A[1], A[2], a, 0, r, 0.22, 0.02, 0.02, false); }
-    // four dials: a knob with a white pointer and ten ticks round it (the brass tick is zero, at the top)
-    for (const d of this.dials) {
-      const lx = d.x - S.x0;
-      P(lx, S.dialY, 0.1, A); R.trs('cyl', MAT.rubber, A[0], A[1], A[2], a, Math.PI / 2, 0, 0.09, 0.05, 0.09);
-      const th = Math.PI / 2 - d.ang * Math.PI / 5;
-      P(lx + Math.cos(th) * 0.05, S.dialY + Math.sin(th) * 0.05, 0.13, A); tint(R.trs('box', MAT.porcelain, A[0], A[1], A[2], a, 0, th, 0.07, 0.016, 0.01, false), [1.3, 1.3, 1.3]);
-      for (let k = 0; k < 10; k++) { const tk = Math.PI / 2 - k * Math.PI / 5; P(lx + Math.cos(tk) * 0.12, S.dialY + Math.sin(tk) * 0.12, 0.07, A); tint(R.trs('box', k ? MAT.steel : MAT.copper, A[0], A[1], A[2], a, 0, tk, k ? 0.025 : 0.04, 0.01, 0.008, false), k ? [1.2, 1.2, 1.2] : brass); }
-    }
   },
   drawStab(R) {
     // the stab site: a dark stain, a torn tuft of Hugsley's blue fur and a snapped needle tip, then the drops
@@ -24894,10 +24645,6 @@ const Watchers = {
     const k = ['sly', 'calm', 'hunger', 'many'][st], im = HarlanTV.img[k];
     if (im) {
       c.drawImage(im, (W - H) / 2, 0, H, H);
-      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.2;
-      if (HarlanTV.red[k]) c.drawImage(HarlanTV.red[k], (W - H) / 2 + 1.5, 0, H, H);
-      if (HarlanTV.blue[k]) c.drawImage(HarlanTV.blue[k], (W - H) / 2 - 1.5, 0, H, H);
-      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     // scanlines
     c.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
@@ -26242,20 +25989,12 @@ const Cine = {
 
 // ===== module: 41_handwork.js =====
 // =====================================================================================
-// HAND WORK: what the three hands you have to FIND are for, all over the factory - far more than the hands you
-// start with. Each spot below holds a lost toy, and Mister Thimble points every one out the first time you
-// come near it.
+// HAND WORK: what the MAGNET you have to FIND is for, all over the factory. Each spot below holds a lost toy,
+// and Mister Thimble points every one out the first time you come near it.
 //   MAGNET    - MAGNET PLATES high on the walls: lock on and it hauls you up onto a catwalk ledge
 //             - fire it past a loose key, fuse, note or toy and it snatches it back to you (out of a gap,
 //               off a ledge, from across the room)
 //             - fire it at a green-marked crate and it drags the crate toward you
-//   LANTERN   - PHOTO-EYES: brass sensors that wake only for a big bright flash. Burst the LANTERN near one
-//               and the cache it watches rolls open
-//             - its violet flash shows any hidden ink close by for a few seconds - no blacklight needed
-//             - (and it blinds everything near it, as before)
-//   STITCHER  - SEVERED CABLES hanging out of the walls, spitting sparks: sew the two ends back together and
-//               the cache they feed powers up and opens
-//             - (and it pins whatever it hits, as before)
 // A cache is a steel box on the wall with a rolling shutter; a ledge is a short grating catwalk with a rail.
 // Every spot sits on a stretch of bare wall checked clear of other props.
 // =====================================================================================
@@ -26264,15 +26003,7 @@ const HW_SPOTS = [
   { id: 'mFoundry', kind: 'ledge', sector: 3, x: 6, side: 1, z: -84, y: 3.6, c: 14, label: 'CLOCKWORK BIRD' },
   { id: 'mFab', kind: 'ledge', sector: 7, x: -14, side: -1, z: -188, y: 4.2, c: 15, label: 'TIN SOLDIER' },
   { id: 'mCore', kind: 'ledge', sector: 10, x: 16, side: 1, z: -318, y: 4.6, c: 16, label: 'TOY COMPASS' },
-  // LANTERN: a photo-eye beside a cache
-  { id: 'lFoundry', kind: 'eye', sector: 3, x: -6, side: -1, z: -53, c: 18, label: 'KALEIDOSCOPE' },
-  { id: 'lCata', kind: 'eye', sector: 8, x: 14, side: 1, z: -243, c: 19, label: 'GLASS EYE MARBLE' },
-  { id: 'lHub', kind: 'eye', sector: 9, x: -14, side: -1, z: -267, c: 20, label: 'PAPER PINWHEEL' },
-  // STITCHER: a severed cable feeding a cache
-  { id: 'sLoom', kind: 'seam', sector: 5, x: 12, side: 1, z: -128.2, c: 22, label: 'HARMONICA' },
-  { id: 'sFab', kind: 'seam', sector: 7, x: 14, side: 1, z: -190, c: 23, label: 'JACK-IN-THE-BOX CRANK' },
-  { id: 'sHub', kind: 'seam', sector: 9, x: 14, side: 1, z: -275, c: 24, label: 'RAG DOLL BUTTON' }
-].filter(s => s.kind === 'ledge');   // (the LANTERN's photo-eyes and the STITCHER's seams are gone with those hands)
+];
 // the cache: a box on the wall, its shelf at CACHE_Y, CACHE_D deep, CACHE_W wide
 const CACHE_Y = 0.86, CACHE_H = 0.62, CACHE_D = 0.4, CACHE_W = 0.74;
 // where each spot's toy sits (n = the way out of the wall)
@@ -26383,43 +26114,12 @@ const HandWork = {
       GrabPack.showHint('MAGNET LOCK - it hauls you up');
       return true;
     }
-    if (sp.done) { sfx('handHit', h.pos, SURFACE.METAL); return true; }
-    if (k === 'seam') {
-      if (id !== 'STITCHER') { this.wrongHand(sp, h.pos); return true; }
-      sp.done = true; sp.sew = 0.001;
-      sfx('clamp', h.pos); sfx('power', h.pos); Particles.burst(h.pos, 22, 'spark'); Lights.pulse(h.pos, 0.7, 0.5, 1.0, 3, 4, 0.4, 0);
-      GrabPack.showHint('STITCHED - the cable is whole again and the cache below powers up');
-      this.cheer(sp);
-      return true;
-    }
-    // a photo-eye hit by anything but the LANTERN (the LANTERN's own burst is handled in flash())
-    if (id !== 'LANTERN') this.wrongHand(sp, h.pos);
+    sfx('handHit', h.pos, SURFACE.METAL);
     return true;
   },
   wrongHand(sp, pos) {
     sfx('deny', pos);
-    const k = sp.s.kind;
-    GrabPack.showHint(k === 'ledge' ? 'MAGNET PLATE - only the MAGNET hand locks onto it' : k === 'seam' ? 'A SEVERED CABLE - only the STITCHER can sew the ends back together' : 'A PHOTO-EYE - it only wakes for a big bright flash. Burst the LANTERN hand near it');
-  },
-  // the LANTERN burst: wakes photo-eyes that can see it, and lights up hidden ink close by for a while
-  flash(pos) {
-    for (const sp of this.spots) {
-      if (sp.s.kind !== 'eye' || sp.done || !Streaming.visible[sp.s.sector]) continue;
-      if (V3.dist(sp.eye, pos) > 6.5 || !Physics.lineOfSight(pos, sp.eye, LAYER.WORLD_STATIC | LAYER.DOOR)) continue;
-      sp.done = true; sp.glow = 1;
-      sfx('relay', sp.eye); sfx('pipChirp', sp.eye); Lights.pulse(sp.eye, 0.4, 1.0, 0.5, 4, 3, 0.5, 0);
-      GrabPack.showHint('THE PHOTO-EYE SAW THE FLASH - its cache is rolling open');
-      this.cheer(sp);
-    }
-    for (const S of Gear.secrets) {
-      const p = S.s.pos;
-      if (Math.hypot(p[0] - pos[0], p[1] - pos[1], p[2] - pos[2]) < 7) S.flashT = 6;
-    }
-  },
-  cheer(sp) {
-    if (this.said['done' + sp.s.kind]) return;
-    this.said['done' + sp.s.kind] = true;
-    Dialogue.say('THIMBLE', sp.s.kind === 'seam' ? 'Ha! Sewn up neat as a hem. That\'s what a STITCHER\'s for, bud!' : 'Pow! Lit it right up. Those old photo-eyes never could resist a good flash.', DLG_BARK);
+    GrabPack.showHint('MAGNET PLATE - only the MAGNET hand locks onto it');
   },
   // MAGNET: a flying hand passing right by a loose pickup snatches it back to you
   // (radius: how close the hand's path - or, once it lands, the hand itself - has to come; it pulls through
@@ -26492,13 +26192,8 @@ const HandWork = {
       const fx = sp.s.x - sp.s.side * 2, d = Math.hypot(b[0] - fx, b[2] - sp.s.z);
       if (d > 7) continue;
       this.said[sp.s.id] = true;
-      const k = sp.s.kind, need = k === 'ledge' ? 'MAGNET' : k === 'eye' ? 'LANTERN' : 'STITCHER', have = this.owned(need);
-      const lines = {
-        ledge: have ? 'See that magnet plate up the wall, bud? Lock the MAGNET hand on it and it\'ll haul you right up onto that ledge.' : 'A magnet plate, way up there. Somebody kept something on that ledge... we\'d need a MAGNET hand.',
-        eye: have ? 'That brass box with the glass eye - a photo-eye. Pop the LANTERN near it and the cache it watches should open.' : 'A photo-eye on the wall, and a locked cache. It only wakes up for a really bright flash. A LANTERN hand would do it.',
-        seam: have ? 'Somebody cut that cable clean through! Sew it back with the STITCHER and that cache\'ll get its power back.' : 'A cut cable, still spitting. If we had a STITCHER we could sew the ends back together.'
-      };
-      Dialogue.say('THIMBLE', lines[k]);
+      const have = this.owned('MAGNET');
+      Dialogue.say('THIMBLE', have ? 'See that magnet plate up the wall, bud? Lock the MAGNET hand on it and it\'ll haul you right up onto that ledge.' : 'A magnet plate, way up there. Somebody kept something on that ledge... we\'d need a MAGNET hand.');
     }
     // MAGNET fetches: the snatched pickup flies to you and goes straight into your pockets
     for (let i = this.fetching.length - 1; i >= 0; i--) {
@@ -29714,15 +29409,16 @@ Object.assign(SFX_MIN_INTERVAL, { protoKlaxon: 1.2, protoChime: 1.5, protoStartu
 // into index.html as base64 by tools/build.mjs (from assets/models/*.glb). Decoded at boot and rigged here:
 //   GLOVES   the right-hand GrabPack hands. A two-joint finger rig (the knuckles, then the middle joints) with
 //            the thumb kept off it: the fingers curl as the hand grips. One glove per hand:
-//              PRESSURE (THUMPER)  glove_mech       grey steel, the gauge on the back
+//              PRESSURE            glove_mech       grey steel, the gauge on the back
 //              NEGATION            gauntlet_arcane  dark steel, purple veins, the iris on the back (the new hand:
 //                                                   an EMP that blacks the Prototype out)
-//              LANTERN             glove_robotic    mustard yellow with the little face plate
 //              SPRING              hand_cyber       purple, the circuit board on the back
 //              CONDUIT  ICE        glove_complete   yellow, ice-blue veins, the snowflake plate
 //              CONDUIT  FIRE       gauntlet_mech    yellow, red veins, the flame plate
-//            (the plain blue left hand, the red ROSE, the FLARE gun, STITCHER, MAGNET, ANCHOR and an uncharged
+//            (the plain blue left hand, the red ROSE, the FLARE gun, MAGNET, ANCHOR and an uncharged
 //            or ELECTRIC CONDUIT keep their sculpted models)
+//   GRABPACK the PACK 4.0 on the ward table, and its two forearm launchers cut out of it (splitArms) for your
+//            first-person arms: the gloves go on their wrist cuffs and the cable pays out of them
 //   BIPEDS   the Surgeon (the drainage catacombs) and Harlan Smithers in the flesh - a coat on a steel frame
 //            with his television for a head, his face on the screen (HarlanBody): an auto-rig read off each
 //            body's own proportions (pelvis, chest, head, thighs, shins, upper arms, forearms), skinned on the
@@ -29824,6 +29520,7 @@ const Models = {
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def;
         this.ready[name] = asset;
+        if (name === 'grabpack') { try { this.splitArms(asset); } catch (e) { console.warn('[models] grabpack arms: ' + e.message); } }
       } catch (err) {
         this.errors.push(name + ': ' + (err && err.message ? err.message : err));
         console.warn('[models] ' + name + ': ' + (err && err.message ? err.message : err));
@@ -29832,6 +29529,43 @@ const Models = {
       await new Promise(r => setTimeout(r, 0));
     }
     this.loading = false; this.booted = true;
+  },
+  // the first-person GrabPack arms, cut out of the player's own grabpack.glb: each forearm launcher from just
+  // past the shoulder strap to the wrist cuff, without the model's own hands (the gloves go on the end), moved
+  // so the middle of its wrist cuff is the origin. +z runs up the arm toward the hand, +y is the arm's top.
+  // The GLB's +x arm is the one on your left (gp_arm0), its -x arm the right (gp_arm1).
+  splitArms(asset) {
+    // back to the GLB's own units (its bounds as measured: x -0.951..0.950, y -0.457..0.442, z -0.930..0.925)
+    const RMIN = [-0.951352, -0.456732, -0.930272], mn = asset.min, k = asset.size[0] / 1.90105;
+    for (const sd of [0, 1]) {
+      const sg = sd === 0 ? 1 : -1;
+      // the middle of the wrist cuff (x +-0.779, y -0.097, z 0.70 in the GLB)
+      const W = [mn[0] + (0.779 * sg - RMIN[0]) * k, mn[1] + (-0.097 - RMIN[1]) * k, mn[2] + (0.70 - RMIN[2]) * k];
+      const prims = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (const pr of asset.prims) {
+        const v = pr.vertices, ix = pr.indices, raw = (i, a) => (v[i * 8 + a] - mn[a]) / k + RMIN[a];
+        const map = new Map(), verts = [], idx = [];
+        for (let t = 0; t + 2 < ix.length; t += 3) {
+          const a = ix[t], b = ix[t + 1], c = ix[t + 2];
+          const cx = (raw(a, 0) + raw(b, 0) + raw(c, 0)) / 3 * sg, cz = (raw(a, 2) + raw(b, 2) + raw(c, 2)) / 3;
+          // the arm: out past the pack's shoulder connectors, from behind the elbow to the cuff (z > 0.70 is the hand)
+          if (cx < 0.6 || cz < -0.5 || cz > 0.7) continue;
+          for (const q of [a, b, c]) {
+            let n = map.get(q);
+            if (n === undefined) {
+              n = verts.length / 8; map.set(q, n);
+              for (let j = 0; j < 8; j++) { const x = v[q * 8 + j] - (j < 3 ? W[j] : 0); verts.push(x); if (j < 3) { if (x < lo[j]) lo[j] = x; if (x > hi[j]) hi[j] = x; } }
+            }
+            idx.push(n);
+          }
+        }
+        if (idx.length) prims.push({ vertices: new Float32Array(verts), indices: verts.length / 8 < 65536 ? new Uint16Array(idx) : new Uint32Array(idx), node: M4.create(), material: pr.material, gpu: null, tris: idx.length / 3 });
+      }
+      if (!prims.length) continue;
+      const A = { name: 'gp_arm' + sd, prims, materials: asset.materials, min: V3.create(lo[0], lo[1], lo[2]), max: V3.create(hi[0], hi[1], hi[2]), size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], fit: M4.create(), ready: true };
+      if (Renderer.ok) Assets.upload(A);
+      this.ready[A.name] = A;
+    }
   },
   // turn, size and anchor the model once, straight into its vertices (its fit is left as identity), so the
   // rigs and the placements all work in plain metres
@@ -31640,13 +31374,11 @@ const Ward = {
   },
   drawSnow() {
     const d = this.snowImg.data;
-    // red and blue snow: each speck leans red or blue (a few white), rolling bands of each colour
+    // plain grey snow with one brighter rolling band (no red or blue)
     const roll = (Game.time * 30) | 0;
     for (let i = 0; i < d.length; i += 4) {
-      const v = (Math.random() * 210) | 0, row = ((i >> 2) / 64) | 0, c = Math.random(), rb = (row + roll) % 48 < 3, bb = (row + roll + 21) % 48 < 3;
-      let r = c < 0.46 ? v : c < 0.92 ? v * 0.22 : v, g = c < 0.92 ? v * 0.2 : v, b = c < 0.46 ? v * 0.28 : v;
-      if (rb) r += 60; if (bb) b += 60;
-      d[i] = Math.min(255, r); d[i + 1] = Math.min(255, g); d[i + 2] = Math.min(255, b); d[i + 3] = 255;
+      const row = ((i >> 2) / 64) | 0, v = Math.min(255, ((Math.random() * 200) | 0) + ((row + roll) % 48 < 3 ? 40 : 0));
+      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
     }
     this.snowCtx.putImageData(this.snowImg, 0, 0);
   },

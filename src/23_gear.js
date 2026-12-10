@@ -64,14 +64,9 @@ const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length *
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
-  // the three hands you have to find, each locked in a vault of its own (see HandVaults):
-  //   MAGNET   in the hoist basket over the salvage hall - both brake levers down at once, one per hand
-  //   LANTERN  in the wax-sealed case in the gallery - light all three gas lamps with FLARE pellets together
-  //   STITCHER in the foundry safe - four dials, blue hand up / red hand down, code in blacklight ink
+  // the MAGNET, locked in the hoist basket over the salvage hall - both brake levers down at once, one per hand
+  // (see HandVaults)
   { kind: 'hand', type: 7, sector: 1, pos: [-3.5, 4.82, -14.5], lockIf: 'vault:hoist' },
-  { kind: 'hand', type: 3, sector: 2, pos: [-6.0, 1.16, -29.8], lockIf: 'vault:lamps' },
-  { kind: 'hand', type: 2, sector: 3, pos: [0.8, 0.5, -53.2], lockIf: 'vault:safe' },
-  // the ANCHOR: on a scrap crate just inside the Heart, the door from the Core Vault (see Act3.buildHeart)
   { kind: 'hand', type: 5, sector: 17, pos: [-12.5, 1.02, -333.2] },
   // the NEGATION: on the Prototype's old workbench in the Heart, beside its workshop reel
   { kind: 'hand', type: handIdx('NEGATION'), sector: 17, pos: [-9.95, 1.02, -330.9] },
@@ -110,8 +105,7 @@ const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
 const UV_SECRETS = [
   { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THE HOUND HEARS EVERYTHING.', 'WALK. DON\'T RUN.'] },
   { sector: 2, pos: [9.82, 2.1, -28.4], yaw: Math.PI / 2, lines: ['IT IS BLIND WHILE IT', 'HIDES ITS FACE. MOVE THEN.'] },
-  // the foundry safe's combination, where the foreman left it (the STITCHER vault)
-  { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['FOUNDRY SAFE:', '1   0   0   6'] },
+  { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['DON\'T TRUST THE', 'SMILING SCREENS.'] },
   { sector: 3, pos: [5.82, 2.2, -60.5], yaw: Math.PI / 2, lines: ['6-06 KEEPS EVERYTHING', 'IT TAKES. EVEN ARMS.'] },
   // further down: one hidden message on every floor for the people who keep their blacklight on
   { sector: 6, pos: [13.82, 2.0, -160], yaw: Math.PI / 2, lines: ['THE OFFICE KEY IS', 'WHERE NOBODY CRAWLS.'] },
@@ -724,7 +718,6 @@ const Gear = {
       }
       if (!hit && Enemies.handHit(fake, o, d, step + 0.05)) hit = true;
       if (!hit && Act3.handHit(fake, o, d, step + 0.05)) hit = true;
-      if (!hit && HandVaults.pelletHit(o, d, step + 0.05, fake.pos)) hit = true;
       if (!hit && Physics.raycast(o, d, step + 0.05, LAYER.HAND, GrabPack.hit)) { V3.copy(fake.pos, GrabPack.hit.point); hit = true; }
       if (hit || P.t > 3) {
         const at = hit ? fake.pos : P.pos;
@@ -939,7 +932,6 @@ const Gear = {
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 7 && !Boss.active) { Monster.stunTimer = Math.max(Monster.stunTimer, 2.6); Monster.setState(MSTATE.STUNNED); }
     else if (Boss.active && V3.dist(Monster.pos, pos) < 7) Monster.stunTimer = Math.max(Monster.stunTimer, 1.2);
     Enemies.burst(pos);
-    HandWork.flash(pos);
   },
 
   // ---------- rendering ----------

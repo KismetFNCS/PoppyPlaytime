@@ -3,15 +3,16 @@
 // into index.html as base64 by tools/build.mjs (from assets/models/*.glb). Decoded at boot and rigged here:
 //   GLOVES   the right-hand GrabPack hands. A two-joint finger rig (the knuckles, then the middle joints) with
 //            the thumb kept off it: the fingers curl as the hand grips. One glove per hand:
-//              PRESSURE (THUMPER)  glove_mech       grey steel, the gauge on the back
+//              PRESSURE            glove_mech       grey steel, the gauge on the back
 //              NEGATION            gauntlet_arcane  dark steel, purple veins, the iris on the back (the new hand:
 //                                                   an EMP that blacks the Prototype out)
-//              LANTERN             glove_robotic    mustard yellow with the little face plate
 //              SPRING              hand_cyber       purple, the circuit board on the back
 //              CONDUIT  ICE        glove_complete   yellow, ice-blue veins, the snowflake plate
 //              CONDUIT  FIRE       gauntlet_mech    yellow, red veins, the flame plate
-//            (the plain blue left hand, the red ROSE, the FLARE gun, STITCHER, MAGNET, ANCHOR and an uncharged
+//            (the plain blue left hand, the red ROSE, the FLARE gun, MAGNET, ANCHOR and an uncharged
 //            or ELECTRIC CONDUIT keep their sculpted models)
+//   GRABPACK the PACK 4.0 on the ward table, and its two forearm launchers cut out of it (splitArms) for your
+//            first-person arms: the gloves go on their wrist cuffs and the cable pays out of them
 //   BIPEDS   the Surgeon (the drainage catacombs) and Harlan Smithers in the flesh - a coat on a steel frame
 //            with his television for a head, his face on the screen (HarlanBody): an auto-rig read off each
 //            body's own proportions (pelvis, chest, head, thighs, shins, upper arms, forearms), skinned on the
@@ -113,6 +114,7 @@ const Models = {
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def;
         this.ready[name] = asset;
+        if (name === 'grabpack') { try { this.splitArms(asset); } catch (e) { console.warn('[models] grabpack arms: ' + e.message); } }
       } catch (err) {
         this.errors.push(name + ': ' + (err && err.message ? err.message : err));
         console.warn('[models] ' + name + ': ' + (err && err.message ? err.message : err));
@@ -121,6 +123,43 @@ const Models = {
       await new Promise(r => setTimeout(r, 0));
     }
     this.loading = false; this.booted = true;
+  },
+  // the first-person GrabPack arms, cut out of the player's own grabpack.glb: each forearm launcher from just
+  // past the shoulder strap to the wrist cuff, without the model's own hands (the gloves go on the end), moved
+  // so the middle of its wrist cuff is the origin. +z runs up the arm toward the hand, +y is the arm's top.
+  // The GLB's +x arm is the one on your left (gp_arm0), its -x arm the right (gp_arm1).
+  splitArms(asset) {
+    // back to the GLB's own units (its bounds as measured: x -0.951..0.950, y -0.457..0.442, z -0.930..0.925)
+    const RMIN = [-0.951352, -0.456732, -0.930272], mn = asset.min, k = asset.size[0] / 1.90105;
+    for (const sd of [0, 1]) {
+      const sg = sd === 0 ? 1 : -1;
+      // the middle of the wrist cuff (x +-0.779, y -0.097, z 0.70 in the GLB)
+      const W = [mn[0] + (0.779 * sg - RMIN[0]) * k, mn[1] + (-0.097 - RMIN[1]) * k, mn[2] + (0.70 - RMIN[2]) * k];
+      const prims = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
+      for (const pr of asset.prims) {
+        const v = pr.vertices, ix = pr.indices, raw = (i, a) => (v[i * 8 + a] - mn[a]) / k + RMIN[a];
+        const map = new Map(), verts = [], idx = [];
+        for (let t = 0; t + 2 < ix.length; t += 3) {
+          const a = ix[t], b = ix[t + 1], c = ix[t + 2];
+          const cx = (raw(a, 0) + raw(b, 0) + raw(c, 0)) / 3 * sg, cz = (raw(a, 2) + raw(b, 2) + raw(c, 2)) / 3;
+          // the arm: out past the pack's shoulder connectors, from behind the elbow to the cuff (z > 0.70 is the hand)
+          if (cx < 0.6 || cz < -0.5 || cz > 0.7) continue;
+          for (const q of [a, b, c]) {
+            let n = map.get(q);
+            if (n === undefined) {
+              n = verts.length / 8; map.set(q, n);
+              for (let j = 0; j < 8; j++) { const x = v[q * 8 + j] - (j < 3 ? W[j] : 0); verts.push(x); if (j < 3) { if (x < lo[j]) lo[j] = x; if (x > hi[j]) hi[j] = x; } }
+            }
+            idx.push(n);
+          }
+        }
+        if (idx.length) prims.push({ vertices: new Float32Array(verts), indices: verts.length / 8 < 65536 ? new Uint16Array(idx) : new Uint32Array(idx), node: M4.create(), material: pr.material, gpu: null, tris: idx.length / 3 });
+      }
+      if (!prims.length) continue;
+      const A = { name: 'gp_arm' + sd, prims, materials: asset.materials, min: V3.create(lo[0], lo[1], lo[2]), max: V3.create(hi[0], hi[1], hi[2]), size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], fit: M4.create(), ready: true };
+      if (Renderer.ok) Assets.upload(A);
+      this.ready[A.name] = A;
+    }
   },
   // turn, size and anchor the model once, straight into its vertices (its fit is left as identity), so the
   // rigs and the placements all work in plain metres

@@ -560,7 +560,7 @@ const Level = {
     const P2 = this.peg(1, 1.5, -17.0, true, 'RELAY B');
     this.receptacle(1, -6.5, 1.6, -23.85, 0, 1, true, [P1.id, P2.id], 'R1', 'DOOR CIRCUIT');
     this.tape(1, 9.2, 1.0, -3.1, 1);
-    // the GrabPack catalogue reel on a desk behind the fence, under the THUMPER hoist
+    // the GrabPack catalogue reel on a desk behind the fence, under the MAGNET hoist
     this.desk(1, -7.2, -17.2, true); this.tape(1, -7.2, 1.0, -17.2, 6);
     this.locker(1, 11.55, -10.6, Math.PI / 2);
     this.desk(1, 9.2, -3.1, true);
@@ -629,7 +629,7 @@ const Level = {
     this.desk(2, -4.5, -25.4, true);
     this.tape(2, -4.5, 1.0, -25.4, 3);
     this.locker(3, 5.6, -78.2, Math.PI / 2); this.locker(3, -5.6, -60.4, -Math.PI / 2);
-    // the three hand vaults: the THUMPER hoist, the LANTERN case and its gas lamps, the STITCHER safe
+    // the hand vault: the MAGNET hoist
     HandVaults.build();
 
     // ---------- S5: THE LOOM (boss arena, reached by the freight lift) ----------

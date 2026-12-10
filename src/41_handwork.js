@@ -1,18 +1,10 @@
 // =====================================================================================
-// HAND WORK: what the three hands you have to FIND are for, all over the factory - far more than the hands you
-// start with. Each spot below holds a lost toy, and Mister Thimble points every one out the first time you
-// come near it.
+// HAND WORK: what the MAGNET you have to FIND is for, all over the factory. Each spot below holds a lost toy,
+// and Mister Thimble points every one out the first time you come near it.
 //   MAGNET    - MAGNET PLATES high on the walls: lock on and it hauls you up onto a catwalk ledge
 //             - fire it past a loose key, fuse, note or toy and it snatches it back to you (out of a gap,
 //               off a ledge, from across the room)
 //             - fire it at a green-marked crate and it drags the crate toward you
-//   LANTERN   - PHOTO-EYES: brass sensors that wake only for a big bright flash. Burst the LANTERN near one
-//               and the cache it watches rolls open
-//             - its violet flash shows any hidden ink close by for a few seconds - no blacklight needed
-//             - (and it blinds everything near it, as before)
-//   STITCHER  - SEVERED CABLES hanging out of the walls, spitting sparks: sew the two ends back together and
-//               the cache they feed powers up and opens
-//             - (and it pins whatever it hits, as before)
 // A cache is a steel box on the wall with a rolling shutter; a ledge is a short grating catwalk with a rail.
 // Every spot sits on a stretch of bare wall checked clear of other props.
 // =====================================================================================
@@ -21,15 +13,7 @@ const HW_SPOTS = [
   { id: 'mFoundry', kind: 'ledge', sector: 3, x: 6, side: 1, z: -84, y: 3.6, c: 14, label: 'CLOCKWORK BIRD' },
   { id: 'mFab', kind: 'ledge', sector: 7, x: -14, side: -1, z: -188, y: 4.2, c: 15, label: 'TIN SOLDIER' },
   { id: 'mCore', kind: 'ledge', sector: 10, x: 16, side: 1, z: -318, y: 4.6, c: 16, label: 'TOY COMPASS' },
-  // LANTERN: a photo-eye beside a cache
-  { id: 'lFoundry', kind: 'eye', sector: 3, x: -6, side: -1, z: -53, c: 18, label: 'KALEIDOSCOPE' },
-  { id: 'lCata', kind: 'eye', sector: 8, x: 14, side: 1, z: -243, c: 19, label: 'GLASS EYE MARBLE' },
-  { id: 'lHub', kind: 'eye', sector: 9, x: -14, side: -1, z: -267, c: 20, label: 'PAPER PINWHEEL' },
-  // STITCHER: a severed cable feeding a cache
-  { id: 'sLoom', kind: 'seam', sector: 5, x: 12, side: 1, z: -128.2, c: 22, label: 'HARMONICA' },
-  { id: 'sFab', kind: 'seam', sector: 7, x: 14, side: 1, z: -190, c: 23, label: 'JACK-IN-THE-BOX CRANK' },
-  { id: 'sHub', kind: 'seam', sector: 9, x: 14, side: 1, z: -275, c: 24, label: 'RAG DOLL BUTTON' }
-].filter(s => s.kind === 'ledge');   // (the LANTERN's photo-eyes and the STITCHER's seams are gone with those hands)
+];
 // the cache: a box on the wall, its shelf at CACHE_Y, CACHE_D deep, CACHE_W wide
 const CACHE_Y = 0.86, CACHE_H = 0.62, CACHE_D = 0.4, CACHE_W = 0.74;
 // where each spot's toy sits (n = the way out of the wall)
@@ -140,43 +124,12 @@ const HandWork = {
       GrabPack.showHint('MAGNET LOCK - it hauls you up');
       return true;
     }
-    if (sp.done) { sfx('handHit', h.pos, SURFACE.METAL); return true; }
-    if (k === 'seam') {
-      if (id !== 'STITCHER') { this.wrongHand(sp, h.pos); return true; }
-      sp.done = true; sp.sew = 0.001;
-      sfx('clamp', h.pos); sfx('power', h.pos); Particles.burst(h.pos, 22, 'spark'); Lights.pulse(h.pos, 0.7, 0.5, 1.0, 3, 4, 0.4, 0);
-      GrabPack.showHint('STITCHED - the cable is whole again and the cache below powers up');
-      this.cheer(sp);
-      return true;
-    }
-    // a photo-eye hit by anything but the LANTERN (the LANTERN's own burst is handled in flash())
-    if (id !== 'LANTERN') this.wrongHand(sp, h.pos);
+    sfx('handHit', h.pos, SURFACE.METAL);
     return true;
   },
   wrongHand(sp, pos) {
     sfx('deny', pos);
-    const k = sp.s.kind;
-    GrabPack.showHint(k === 'ledge' ? 'MAGNET PLATE - only the MAGNET hand locks onto it' : k === 'seam' ? 'A SEVERED CABLE - only the STITCHER can sew the ends back together' : 'A PHOTO-EYE - it only wakes for a big bright flash. Burst the LANTERN hand near it');
-  },
-  // the LANTERN burst: wakes photo-eyes that can see it, and lights up hidden ink close by for a while
-  flash(pos) {
-    for (const sp of this.spots) {
-      if (sp.s.kind !== 'eye' || sp.done || !Streaming.visible[sp.s.sector]) continue;
-      if (V3.dist(sp.eye, pos) > 6.5 || !Physics.lineOfSight(pos, sp.eye, LAYER.WORLD_STATIC | LAYER.DOOR)) continue;
-      sp.done = true; sp.glow = 1;
-      sfx('relay', sp.eye); sfx('pipChirp', sp.eye); Lights.pulse(sp.eye, 0.4, 1.0, 0.5, 4, 3, 0.5, 0);
-      GrabPack.showHint('THE PHOTO-EYE SAW THE FLASH - its cache is rolling open');
-      this.cheer(sp);
-    }
-    for (const S of Gear.secrets) {
-      const p = S.s.pos;
-      if (Math.hypot(p[0] - pos[0], p[1] - pos[1], p[2] - pos[2]) < 7) S.flashT = 6;
-    }
-  },
-  cheer(sp) {
-    if (this.said['done' + sp.s.kind]) return;
-    this.said['done' + sp.s.kind] = true;
-    Dialogue.say('THIMBLE', sp.s.kind === 'seam' ? 'Ha! Sewn up neat as a hem. That\'s what a STITCHER\'s for, bud!' : 'Pow! Lit it right up. Those old photo-eyes never could resist a good flash.', DLG_BARK);
+    GrabPack.showHint('MAGNET PLATE - only the MAGNET hand locks onto it');
   },
   // MAGNET: a flying hand passing right by a loose pickup snatches it back to you
   // (radius: how close the hand's path - or, once it lands, the hand itself - has to come; it pulls through
@@ -249,13 +202,8 @@ const HandWork = {
       const fx = sp.s.x - sp.s.side * 2, d = Math.hypot(b[0] - fx, b[2] - sp.s.z);
       if (d > 7) continue;
       this.said[sp.s.id] = true;
-      const k = sp.s.kind, need = k === 'ledge' ? 'MAGNET' : k === 'eye' ? 'LANTERN' : 'STITCHER', have = this.owned(need);
-      const lines = {
-        ledge: have ? 'See that magnet plate up the wall, bud? Lock the MAGNET hand on it and it\'ll haul you right up onto that ledge.' : 'A magnet plate, way up there. Somebody kept something on that ledge... we\'d need a MAGNET hand.',
-        eye: have ? 'That brass box with the glass eye - a photo-eye. Pop the LANTERN near it and the cache it watches should open.' : 'A photo-eye on the wall, and a locked cache. It only wakes up for a really bright flash. A LANTERN hand would do it.',
-        seam: have ? 'Somebody cut that cable clean through! Sew it back with the STITCHER and that cache\'ll get its power back.' : 'A cut cable, still spitting. If we had a STITCHER we could sew the ends back together.'
-      };
-      Dialogue.say('THIMBLE', lines[k]);
+      const have = this.owned('MAGNET');
+      Dialogue.say('THIMBLE', have ? 'See that magnet plate up the wall, bud? Lock the MAGNET hand on it and it\'ll haul you right up onto that ledge.' : 'A magnet plate, way up there. Somebody kept something on that ledge... we\'d need a MAGNET hand.');
     }
     // MAGNET fetches: the snatched pickup flies to you and goes straight into your pockets
     for (let i = this.fetching.length - 1; i >= 0; i--) {

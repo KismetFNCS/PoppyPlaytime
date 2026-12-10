@@ -1477,6 +1477,8 @@ const Game = {
         V3.copy(_g.hu, up);
         V3.addScaled(_g.hp, _g.hp, up, -0.045); V3.addScaled(_g.hp, _g.hp, fwd, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.02);
       }
+      // with the GrabPack arm model on, the hands ride a little higher so the arm shows below each one
+      if (!gunHeld && Models.get('gp_arm' + s)) { V3.addScaled(_g.hp, _g.hp, up, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.012); }
       // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
       // the new hand is fitted at the bottom and spins round as it comes back up, then stops
       const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : s === 0 ? LeftHand.swapK() : -1;
@@ -1512,11 +1514,24 @@ const Game = {
         // (like a real launcher along your forearm): back toward you from the port, a little down and out
         V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.32); V3.addScaled(_g.pd, _g.pd, right, -side * 0.2); V3.normalize(_g.pd, _g.pd);
       }
-      this.drawArm(_g.port, _g.pd, s, gunHeld);
-      V3.copy(this.armPort[s], _g.port); this.armPortSet[s] = true;
+      // the arm itself: the player's own GrabPack arm, cut out of their grabpack.glb (Models.splitArms) - its
+      // wrist cuff on the glove's wrist (on the FLARE, on the round port at the back of the gun), running back
+      // and down out of the bottom of the view nearly in line with the hand. It rides the same pose as the hand
+      // (sway, recoil, the swap dip), and while a hand is out its cable pays out of the cuff. Until the model has
+      // loaded, the drawn launcher pipe stands in.
+      const ARM = Models.get('gp_arm' + s);
+      if (ARM) {
+        if (gunHeld) { V3.copy(_g.aw, _g.port); V3.copy(_g.ad, _g.pd); }
+        else {
+          V3.copy(_g.aw, _g.wrist);
+          V3.scale(_g.ad, fwd, 0.72); V3.addScaled(_g.ad, _g.ad, up, 0.6); V3.addScaled(_g.ad, _g.ad, right, -side * 0.3); V3.normalize(_g.ad, _g.ad);
+        }
+        this.drawGlbArm(ARM, _g.aw, _g.ad, s, h);
+      } else { V3.copy(_g.aw, _g.port); V3.copy(_g.ad, _g.pd); this.drawArm(_g.port, _g.pd, s, gunHeld); }
+      V3.copy(this.armPort[s], _g.aw); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
-      if (s === 0) this.drawStarby(_g.port, _g.pd, cam.eye, right, up, fwd);
-      if (lost) { this.drawStub(_g.port, _g.hf, s); continue; }
+      if (s === 0) this.drawStarby(_g.aw, _g.ad, cam.eye, right, up, fwd);
+      if (lost) { this.drawStub(_g.aw, _g.ad, s); continue; }
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
@@ -1618,6 +1633,17 @@ const Game = {
       if (q) { q.tint[0] = 0.95; q.tint[1] = 0.48; q.tint[2] = 0.2; if (arc && k === 1) { q.emis[0] = 2.5; q.emis[1] = 1.6; q.emis[2] = 0.8; } }
       if (arc && k === 1) { Particles.burst(A.b, 3, 'spark'); if (Math.random() < 0.35) sfx('shock', A.b); }
     }
+  },
+  // the player's GrabPack arm model with its wrist cuff at W, running up toward the hand along a; its top (+y)
+  // turned as near the view's up as the arm's line allows (right-handed: across = top x along). A fired hand
+  // kicks the whole arm back a touch.
+  drawGlbArm(asset, W, a, s, h) {
+    const up = Renderer.camUp, A = _arm;
+    V3.addScaled(A.u, up, a, -V3.dot(up, a)); if (V3.len(A.u) < 1e-3) V3.copy(A.u, Renderer.camFwd); V3.normalize(A.u, A.u);
+    V3.cross(A.c, A.u, a); V3.normalize(A.c, A.c);
+    V3.addScaled(A.e, W, a, -(h && h.recoil ? h.recoil * 0.02 : 0));
+    basisMatrix(_g.m, A.e, A.c, A.u, a, GP_ARM_SC, GP_ARM_SC, GP_ARM_SC);
+    AssetQueue.push(asset, _g.m, false);
   },
   drawArm(P, hf, s, gun) {
     const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp, side = s === 0 ? -1 : 1;
@@ -2051,11 +2077,13 @@ const Game = {
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
 const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
+// the GrabPack arm model's size in view (its tube is about 0.047 m across at 1)
+const GP_ARM_SC = 1.2;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
-const _g = {
+const _g = { aw: V3.create(), ad: V3.create(),
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
