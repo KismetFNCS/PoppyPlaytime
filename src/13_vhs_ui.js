@@ -1415,7 +1415,7 @@ const UI = {
       // hand starts to steam). Let go and it is gone
       // (it only comes up once the hand is clamped onto a green-marked target and you are holding fire:
       // Gear.pressureHeld is set by GrabPack.pressLatched, never by just holding the button)
-      const on = LeftHand.pressing() && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
+      const on = (Gear.pressOn(0) || Gear.pressOn(1)) && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
       if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
       if (H.pk !== k) {
         H.pk = k;

@@ -139,9 +139,10 @@ const GrabPack = {
       if (h.cableActive) this.simulateCable(h, dt);
       h.energized = damp(h.energized, h.tethered || h.latchKind === 'staff' ? 1 : 0, 6, dt);
     }
-    // the pressure (and its meter) only lives while the BLUE hand (left, pressure upgrade) is clamped onto something
-    const ph = this.hands[0];
-    if ((Gear.pressureHeld || Gear.pressure > 0) && !(ph.state === HAND.LATCHED && ph.latchKind === 'press')) { Gear.pressureHeld = false; Gear.pressure = 0; }
+    // the pressure (and its meter) only lives while a pressure hand (the right PRESSURE hand, or the BLUE hand's
+    // upgrade on the left) is clamped onto something
+    const pressed = this.hands.some(q => q.state === HAND.LATCHED && q.latchKind === 'press');
+    if ((Gear.pressureHeld || Gear.pressure > 0) && !pressed) { Gear.pressureHeld = false; Gear.pressure = 0; }
     if (this.hintTimer > 0) this.hintTimer -= dt;
   },
 
@@ -227,7 +228,7 @@ const GrabPack = {
     if (h.side === 1 && Gear.cur === 4 && kind !== 'source' && Gear.elementBurst(h.pos)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // glass, vent covers and cracked boards; the heavy green-marked crates
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
-    const pressureHit = h.side === 0 && LeftHand.pressing();
+    const pressureHit = Gear.pressOn(h.side);
     if (brk || crate) {
       if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'MAGNET') HandWork.pullCrate(crate, h.dir);
       else if (pressureHit) {
@@ -239,7 +240,7 @@ const GrabPack = {
         return;
       } else {
         sfx('thump', h.pos);
-        this.showHint(crate ? 'TOO HEAVY - shove it with your BLUE hand\'s pressure, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - your BLUE hand\'s pressure could crack it' : 'IT WON\'T BUDGE - your BLUE hand\'s pressure could burst it');
+        this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
       }
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
@@ -469,7 +470,7 @@ const GrabPack = {
   // steams. Let go: the blast goes into it at that strength. Nobody holding the trigger: it lets go after a moment.
   pressLatched(h, dt) {
     const T = h.latchRef;
-    const ok = T && !T.broken && !Gear.handsLost && LeftHand.pressing() && V3.dist(Player.body.pos, h.pos) < FEEL.handReach + 1.5 && !(h.pressCrate && T.t < 1);
+    const ok = T && !T.broken && !Gear.handsLost && Gear.pressOn(h.side) && V3.dist(Player.body.pos, h.pos) < FEEL.handReach + 1.5 && !(h.pressCrate && T.t < 1);
     if (!ok) { Gear.pressureHeld = false; Gear.pressure = 0; this.release(h, true); return; }
     if (this.held(h.side)) {
       if (!Gear.pressureHeld) { Gear.pressureHeld = true; Gear.pressure = 0; Gear.hissT = 0; sfx('steamBurst', h.pos); }

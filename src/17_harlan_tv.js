@@ -205,9 +205,63 @@ const HarlanTV = {
   // change channel to whatever is showing (Starby's screen being taken over)
   kick() { this.sw = 0; this.style = 'snow'; this.swDur = 0.6; this.sfxDue = true; },
   // the screen at (X, Y, W, H) of canvas context c, in canvas pixels (identity transform)
+  // THE PLAYER'S PICTURES ON EVERY OTHER SCREEN: one little live channel for each of the six face pictures
+  // (calm, sly, rage, shock, many, hunger - nothing painted by us), each alive the way HarlanTV animates it, its
+  // eye drifting and blinking on its own, a light snow and scan lines over it. Every idle monitor and TV in the
+  // factory shows one of them (chanAsset); they are repainted two a frame while any of them is on screen.
+  CH_KEYS: ['calm', 'sly', 'rage', 'shock', 'many', 'hunger'],
+  chanAsset(i) {
+    if (!this.ready || typeof Gear === 'undefined' || !Gear.canvasQuad || !Renderer.gl) return null;
+    if (!this.chs) {
+      this.chs = this.CH_KEYS.map((k, j) => {
+        const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96;
+        const ch = { k, cv, c: cv.getContext('2d'), U: { eyeX: 0, eyeY: 0, blink: 0 }, ph: j * 2.1, tx: 0, ty: 0, moveT: 1 + j * 0.7, blinkT: 2 + j * 1.1, blinkP: -1 };
+        this.paintChan(ch, 0, 1, 0, 0);
+        ch.asset = Gear.canvasQuad(cv, 'harlan-ch-' + k, 1.4, false); ch.asset.materials[0].rough = 0.2;
+        return ch;
+      });
+      this.chI = 0; this.chLast = Game.time;
+    }
+    const t = Game.time;
+    if (this.chFrame !== t) {
+      this.chFrame = t;
+      const dt = clamp(t - this.chLast, 0, 0.1); this.chLast = t;
+      for (const ch of this.chs) this.chanLife(ch, t, dt);
+      const gl = Renderer.gl;
+      for (let n = 0; n < 2; n++) {
+        const ch = this.chs[this.chI]; this.chI = (this.chI + 1) % this.chs.length;
+        this.paintChan(ch, t, 1, 0, 0);
+        gl.bindTexture(gl.TEXTURE_2D, ch.asset.materials[0].tex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, ch.cv);
+      }
+    }
+    return this.chs[((i % this.chs.length) + this.chs.length) % this.chs.length].asset;
+  },
+  // a channel's eye: it settles on a new spot every few seconds and blinks now and then
+  chanLife(ch, t, dt) {
+    ch.moveT -= dt;
+    if (ch.moveT <= 0) { ch.moveT = 1.5 + gameRng() * 3.5; ch.tx = (gameRng() - 0.5) * 3.2; ch.ty = (gameRng() - 0.5) * 2; }
+    const k = Math.min(1, dt * 6);
+    ch.U.eyeX += (ch.tx - ch.U.eyeX) * k; ch.U.eyeY += (ch.ty - ch.U.eyeY) * k;
+    ch.blinkT -= dt;
+    if (ch.blinkT <= 0 && ch.blinkP < 0) { ch.blinkP = 0; ch.blinkT = 3 + gameRng() * 5; }
+    if (ch.blinkP >= 0) { ch.blinkP += dt / 0.28; ch.U.blink = Math.sin(Math.min(1, ch.blinkP) * Math.PI); if (ch.blinkP >= 1) { ch.blinkP = -1; ch.U.blink = 0; } }
+  },
+  // one picture into a channel canvas: zoomed by Z about the middle and panned by (px, py) screen fractions
+  paintChan(ch, t, Z, px, py) {
+    const c = ch.c, W = ch.cv.width, H = ch.cv.height;
+    c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
+    c.fillStyle = 'rgb(3,4,9)'; c.fillRect(0, 0, W, H);
+    c.setTransform(Z, 0, 0, Z, W / 2 * (1 - Z) + px * W, H / 2 * (1 - Z) + py * H);
+    this.picture(c, ch.k, 0, 0, W, H, t + ch.ph, ch.U, 1, 1);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    this.crt(c, 0, 0, W, H, t + ch.ph, 0.12, gameRng() < 0.04 ? 0.4 : 0);
+  },
   draw(c, X, Y, W, H, U) {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
-    const m = this.mood(dt);
+    let m = this.mood(dt);
+    // only the player's own pictures go up on his screens: the two we painted (glare, slit) give way to theirs
+    if (m !== 'off' && !HARLAN_FACE_SRC[m]) m = m === 'glare' ? 'rage' : m === 'slit' ? 'many' : 'calm';
     if (m !== this.want) {
       // a new face: a clean cut, no static (switching on or off still collapses the tube)
       this.want = m;

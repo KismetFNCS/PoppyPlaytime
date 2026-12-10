@@ -804,7 +804,7 @@ const Game = {
       const col = this.aimHit.collider, k = col.kind;
       // the green hand lock only shows on what the BLUE hand's pressure can shove or smash (crates, glass, vent covers,
       // cracked panels), and only while that hand is on your left arm - that is also where a charge can start
-      this.aimHot = LeftHand.pressing() && !Gear.handsLost && (!!Level.breakableFor(col) || !!Level.pushableFor(col));
+      this.aimHot = (Gear.pressOn(0) || Gear.pressOn(1)) && !Gear.handsLost && (!!Level.breakableFor(col) || !!Level.pushableFor(col));
       if (this.aimHot) {
         const R = col.ref;
         if (R && R.pos) V3.copy(this.aimPoint, R.pos);
@@ -1354,7 +1354,7 @@ const Game = {
     }
     const customTape = Assets.slot('tape');
     // every tape sits on a VCR next to a big wood-cased CRT (Harlan Smithers is wired into all of them).
-    // A tape you play runs on that set's screen; the others hiss with static.
+    // A tape you play runs on that set's screen; the others show his faces (the player's own pictures).
     if (!this.tvAsset && VHS.canvas && Gear.canvasQuad) { this.tvAsset = Gear.canvasQuad(VHS.canvas, 'tv-screen', 1.5, false); this.tvAsset.materials[0].rough = 0.2; }
     for (const tp of Level.tapes) {
       if (!vis[tp.sector]) continue;
@@ -1382,8 +1382,13 @@ const Game = {
         M4.compose(_g.m, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 1);
         const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
       } else {
-        const sc2 = R.trs('box', MAT.screen, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 0.01, false);
-        if (sc2) { const n = 0.12 + 0.08 * noise1(t * 40 + x); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
+        // idle, the set shows one of Harlan's faces (the player's pictures); static until they have loaded
+        const fa = HarlanTV.chanAsset(Math.round(x * 3 + z * 7));
+        if (fa) { M4.compose(_g.m, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 1); const q = AssetQueue.push(fa, _g.m, false); if (q) q.tint[3] = 0.12; }
+        else {
+          const sc2 = R.trs('box', MAT.screen, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 0.01, false);
+          if (sc2) { const n = 0.12 + 0.08 * noise1(t * 40 + x); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
+        }
       }
       const vx = M.vcr[0], vz = M.vcr[2], tsy = M.vcr[1];
       if (Sculpt.ready('vcr')) { const v = R.trs('vcr', MAT.rubber, vx, tsy, vz, ty, 0, 0, 1.15, 1.15, 1.15); if (v) { v.tint[0] = v.tint[1] = v.tint[2] = 1.6; } }
@@ -1397,7 +1402,7 @@ const Game = {
       V3.set(_g.p0, x - rx * 0.4 * SC - nx * 0.3 * SC, tsy + 0.3, z - rz * 0.4 * SC - nz * 0.3 * SC); R.seg('cylLow', MAT.cable, _g.p1, _g.p0, 0.012, false);
       tp.vcr = tp.vcr || V3.create(); V3.set(tp.vcr, vx, tsy + 0.015, vz); tp.tvYaw = ty;
     }
-    // the extra monitors (the records office rack): static, or the same tape when one plays in their room
+    // the extra monitors (the records office rack): Harlan's faces, or the same tape when one plays in their room
     for (const S of Level.screens) {
       if (!vis[S.sector]) continue;
       const cy = Math.cos(S.yaw), syw = Math.sin(S.yaw), fx = -syw, fz = -cy;
@@ -1407,8 +1412,12 @@ const Game = {
         M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1);
         const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
       } else {
-        const sc2 = R.trs('box', MAT.screen, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 0.01, false);
-        if (sc2) { const n = 0.12 + 0.1 * noise1(t * 37 + S.z * 3); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
+        const fa = HarlanTV.chanAsset(Math.round(S.x * 3 + S.z * 7));
+        if (fa) { M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1); const q = AssetQueue.push(fa, _g.m, false); if (q) q.tint[3] = 0.12; }
+        else {
+          const sc2 = R.trs('box', MAT.screen, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 0.01, false);
+          if (sc2) { const n = 0.12 + 0.1 * noise1(t * 37 + S.z * 3); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
+        }
       }
     }
     for (const tp of Level.tapes) {

@@ -1,5 +1,6 @@
 // =====================================================================================
-// THE EPXIRTYPE'S EYES: rows of monitors it watches you through. Every screen shows one big eye:
+// THE EPXIRTYPE'S EYES: rows of monitors it watches you through. Every screen shows one of the player's face
+// pictures (sly, calm, hunger, many - see eyeCanvas):
 //   SHUT     a thin blue crescent, the eye closed (nobody is looking)
 //   WAKING   it opens: a dilating blue iris in a field of static (you have been noticed)
 //   TRACKING a crimson eye ringed with red static (it is watching you right now)
@@ -61,36 +62,20 @@ const Watchers = {
     this.hack = reach ? Math.min(1, this.hack + dt * 1.6) : Math.max(0, this.hack - dt * 0.8);
     if (this.hack > 0.5) { this.seenT -= dt; if (this.seenT <= 0) { this.seenT = 0.7 + gameRng() * 0.8; sfx('usherGlitch'); } }
   },
-  // the four eye pictures, drawn once each (portrait monitor screens)
+  // the four states' pictures, one each (portrait monitor screens) - the player's own face pictures:
+  // shut = sly (the lid down over it), waking = calm, tracking = hunger (the red eye in its ring of teeth),
+  // synced = many (every eye at once)
   eyeCanvas(st) {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 160;
-    const c = cv.getContext('2d'), W = 128, H = 160, cx = 64, cy = 80;
-    const bg = st === 3 ? 'rgb(226,228,236)' : st === 2 ? 'rgb(18,6,8)' : 'rgb(16,16,70)';
-    c.fillStyle = bg; c.fillRect(0, 0, W, H);
-    // static
-    if (st !== 3) for (let i = 0; i < 1400; i++) { const v = Math.random(); c.fillStyle = st === 2 ? 'rgba(255,40,40,' + (v * 0.22).toFixed(3) + ')' : 'rgba(120,130,255,' + (v * 0.25).toFixed(3) + ')'; c.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5); }
-    if (st === 0) {
-      // shut: a glowing blue crescent
-      c.strokeStyle = 'rgb(150,170,255)'; c.lineWidth = 7; c.lineCap = 'round';
-      c.beginPath(); c.arc(cx, cy - 18, 30, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
-      c.strokeStyle = 'rgba(150,170,255,0.25)'; c.lineWidth = 16; c.beginPath(); c.arc(cx, cy - 18, 30, Math.PI * 0.2, Math.PI * 0.8); c.stroke();
-    } else if (st === 1) {
-      // waking: an almond eye with a big blue iris and a pupil, swirls of static round it
-      c.strokeStyle = 'rgba(140,150,255,0.5)'; c.lineWidth = 2; for (let r = 40; r < 70; r += 8) { c.beginPath(); c.arc(cx, cy, r, 0, Math.PI * 2); c.stroke(); }
-      c.fillStyle = 'rgb(236,238,250)'; c.beginPath(); c.moveTo(cx - 46, cy); c.quadraticCurveTo(cx, cy - 36, cx + 46, cy); c.quadraticCurveTo(cx, cy + 36, cx - 46, cy); c.fill();
-      c.fillStyle = 'rgb(60,80,230)'; c.beginPath(); c.arc(cx, cy, 19, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgb(12,12,30)'; c.beginPath(); c.arc(cx, cy, 8, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgb(255,255,255)'; c.beginPath(); c.arc(cx - 6, cy - 6, 3, 0, Math.PI * 2); c.fill();
-    } else if (st === 2) {
-      // tracking: a crimson eye in jagged red rings of static
-      for (let r = 26; r < 74; r += 7) { c.strokeStyle = 'rgba(255,40,40,' + (0.9 - r / 90).toFixed(2) + ')'; c.lineWidth = 3; c.beginPath(); for (let a = 0; a <= 64; a++) { const q = a / 64 * Math.PI * 2, rr = r + (Math.random() - 0.5) * 6; c.lineTo(cx + Math.cos(q) * rr, cy + Math.sin(q) * rr); } c.stroke(); }
-      c.fillStyle = 'rgb(240,40,40)'; c.beginPath(); c.arc(cx, cy, 20, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgb(20,0,0)'; c.beginPath(); c.arc(cx, cy, 9, 0, Math.PI * 2); c.fill();
-    } else {
-      // synced: a clean solid white ring on pale glass, no static at all
-      c.strokeStyle = 'rgb(255,255,255)'; c.lineWidth = 14; c.beginPath(); c.arc(cx, cy, 30, 0, Math.PI * 2); c.stroke();
-      c.strokeStyle = 'rgb(150,155,190)'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, 40, 0, Math.PI * 2); c.stroke();
-      c.fillStyle = 'rgb(70,72,110)'; c.beginPath(); c.arc(cx, cy, 10, 0, Math.PI * 2); c.fill();
+    const c = cv.getContext('2d'), W = 128, H = 160;
+    c.fillStyle = 'rgb(3,4,9)'; c.fillRect(0, 0, W, H);
+    const k = ['sly', 'calm', 'hunger', 'many'][st], im = HarlanTV.img[k];
+    if (im) {
+      c.drawImage(im, (W - H) / 2, 0, H, H);
+      c.globalCompositeOperation = 'lighter'; c.globalAlpha = 0.2;
+      if (HarlanTV.red[k]) c.drawImage(HarlanTV.red[k], (W - H) / 2 + 1.5, 0, H, H);
+      if (HarlanTV.blue[k]) c.drawImage(HarlanTV.blue[k], (W - H) / 2 - 1.5, 0, H, H);
+      c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
     }
     // scanlines
     c.fillStyle = 'rgba(0,0,0,0.18)'; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
@@ -98,7 +83,7 @@ const Watchers = {
   },
   submit(vis) {
     const R = RenderQueue, t = Game.time;
-    if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl) this.assets = [0, 1, 2, 3].map(k => Gear.canvasQuad(this.eyeCanvas(k), 'watch-eye-' + k, 1.6, false));
+    if (!this.assets && typeof Gear !== 'undefined' && Gear.canvasQuad && Renderer.gl && typeof HarlanTV !== 'undefined' && HarlanTV.ready) this.assets = [0, 1, 2, 3].map(k => Gear.canvasQuad(this.eyeCanvas(k), 'watch-eye-' + k, 1.6, false));
     for (const b of this.banks) {
       if (!vis[b.sector]) continue;
       const sc = b.sc, rx = Math.cos(b.yaw), rz = -Math.sin(b.yaw);

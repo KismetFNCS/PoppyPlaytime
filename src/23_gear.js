@@ -50,12 +50,14 @@ const HAND_TYPES = [
 const HAND_COUNT = HAND_TYPES.length;
 // a hand's slot by its id ('MAGNET' -> 7)
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
-// the hands you still have from the chapters before: the red hand, the CONDUIT, the SPRING and the FLARE (the
-// PRESSURE hand's job - glass, vent covers, heavy crates - is the pressure upgrade on your BLUE left hand). The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
+// the hands you still have from the chapters before: the red hand, the PRESSURE hand (glass, vent covers, heavy
+// crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE. The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
 // floors, and they do far more than the rest: see HandWork. The ANCHOR lies on a crate just inside the Heart
-const STARTER_HANDS = ['ROSE', 'CONDUIT', 'SPRING', 'FLARE'];
+const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'THUMPER']);
+// (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
+// BLUE hand's pressure upgrade does)
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
@@ -191,6 +193,9 @@ const Gear = {
     this.pellets.length = 0;
     this.flareAmmo = FLARE_SHOTS; this.flareReloadT = -1;
   },
+  // can this hand clamp onto a green mark and build pressure? the left BLUE hand once it has its pressure
+  // upgrade, the right PRESSURE hand always
+  pressOn(side) { return side === 0 ? LeftHand.pressing() : (!this.handsLost && HAND_TYPES[this.cur].id === 'THUMPER' && !(this.swapT > 0)); },
   starters() { this.owned.fill(0); for (let i = 0; i < HAND_COUNT; i++) if (STARTER_HANDS.includes(HAND_TYPES[i].id)) this.owned[i] = 1; },
   // after a checkpoint restore: what you own follows from which pickups are gone
   syncFromPickups() {
