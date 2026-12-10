@@ -110,7 +110,7 @@ function init() {
   window.addEventListener('blur', () => { Input.releaseAll(); if (Game.isGameplay() && autoRun) Game.uiAction('pause'); });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) { Input.releaseAll(); if (Game.isGameplay() && autoRun) Game.uiAction('pause'); if (Audio.ctx) Audio.ctx.suspend(); }
-    else if (Audio.ctx) Audio.ctx.resume();
+    else if (Audio.ctx && Audio.ctx.state !== 'closed') Audio.ctx.resume().catch(() => {});
   });
   window.addEventListener('resize', resize);
   window.addEventListener('orientationchange', resize);

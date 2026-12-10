@@ -1,7 +1,8 @@
 // "It's Playwright" - main title theme of Posie Playwright, Chapter 6: "A Better Place".
 // 83 bpm, 4/4, C# minor. A detuned upright piano arpeggio (the hook), a distant alto sax counter-melody,
 // low analog synth plucks, a faint choir pad, all played back off a worn 78 through a gramophone horn:
-// tape saturation, wow and flutter, vinyl crackle, dropouts. Instrumental, built entirely in WebAudio.
+// tape saturation, wow and flutter, vinyl crackle. Instrumental, built entirely in WebAudio. (No tape dropouts:
+// on a phone or a Chromebook they sounded like the game's audio cutting out.)
 // schedulePlaywright(ctx) schedules the whole piece into an OfflineAudioContext and returns its length in seconds.
 // LENGTH_PLAYWRIGHT is the buffer length to allocate; tapeStopPlaywright(buffer, t) adds the turntable stop.
 const PW = { BPM: 83, BARS: 40, START: 1.8 };
@@ -44,8 +45,8 @@ function schedulePlaywright(ctx) {
   gram(T(20), 110, 4200, 3);         // the bridge closes in
   gram(T(28) - 0.4, 70, 6600, 1.5);
   gram(T(36), 420, 2300, 2.5);       // and the record shrinks back into the horn
-  // tape dropouts: brief gain dips
-  for (let k = 0; k < 9; k++) { const t = T(2 + rnd() * 36); out.gain.setValueAtTime(1, t); out.gain.linearRampToValueAtTime(0.35 + rnd() * 0.3, t + 0.03); out.gain.linearRampToValueAtTime(1, t + 0.09 + rnd() * 0.08); }
+  // (the random draws the old tape dropouts took, kept so the rest of the seeded score stays the same)
+  for (let k = 0; k < 9; k++) { rnd(); rnd(); rnd(); }
 
   // ---------- room: a long dark hall, plus a dotted-eighth tape echo ----------
   const verb = ctx.createConvolver(); {
@@ -305,7 +306,9 @@ const MenuTheme = {
     const A = typeof Audio !== 'undefined' ? Audio : null;
     if (!A || !A.ctx || A.ctx.state !== 'running' || typeof OfflineAudioContext === 'undefined' || A.ctx instanceof OfflineAudioContext) return;
     this.prepare();
-    this.wantUntil = A.ctx.currentTime + 0.3;
+    // (a long frame on a slow machine - a shader compiling, a level streaming in - must not read as "left the menu":
+    // the record would fade out and start again from the top)
+    this.wantUntil = A.ctx.currentTime + 1.5;
     if (!this.timer) this.timer = setInterval(() => this.watch(), 200);
     const t = A.ctx.currentTime;
     if (this.src && this.fromIntro && t - this.t0 > this.INTRO) { this.src = null; if (this.gain) this.gain.disconnect(); this.gain = null; }

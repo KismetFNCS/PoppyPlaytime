@@ -22,11 +22,24 @@ const Audio = {
     return true;
   },
 
+  // phones, tablets and Chromebooks: a bigger output buffer (no underruns when a frame runs long), plain
+  // stereo panning instead of HRTF, a shorter reverb and a tighter cap on overlapping one-shots - the audio thread
+  // on those machines has far less headroom, and running out of it is what makes everything stutter and cut out
+  detectLowPower() {
+    const ua = navigator.userAgent || '', touch = typeof Input !== 'undefined' && Input.isTouchDevice && Input.isTouchDevice();
+    return touch || /CrOS|Android|iPhone|iPad|iPod|Mobile|Silk|Kindle/i.test(ua) || (navigator.maxTouchPoints > 1 && /Macintosh/.test(ua)) ||
+      (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  },
   init() {
-    if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return; }
+    if (this.ctx) { if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
-    const ctx = this.ctx = new AC();
+    this.lowPower = this.detectLowPower();
+    this.lookahead = this.lowPower ? 0.5 : 0.25;          // how far ahead the score is scheduled: covers a long frame
+    this.budget = this.lowPower ? 9 : 18;                 // one-shots allowed to start in any 50 ms
+    let ctx;
+    try { ctx = new AC({ latencyHint: this.lowPower ? 'playback' : 'interactive' }); } catch (e) { ctx = new AC(); }
+    this.ctx = ctx;
     this.master = ctx.createGain();
     this.comp = ctx.createDynamicsCompressor();
     this.comp.threshold.value = -16; this.comp.knee.value = 12; this.comp.ratio.value = 5; this.comp.attack.value = 0.004; this.comp.release.value = 0.2;
@@ -45,8 +58,10 @@ const Audio = {
     dl.delayTime.value = 0.31; fb.gain.value = 0.42; dlp.type = 'lowpass'; dlp.frequency.value = 2400;
     this.verbIn.connect(dl); dl.connect(dlp); dlp.connect(fb); fb.connect(dl); dlp.connect(this.buses.music);
     // a long, dark concrete-hall reverb (a generated impulse) under the whole score and the effects
-    const len = Math.floor(ctx.sampleRate * 2.2), ir = ctx.createBuffer(2, len, ctx.sampleRate);   // (kept short: a long impulse is heavy on low-power laptops and makes the audio stutter)
-    for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) { const k = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.6) * (i < 400 ? i / 400 : 1); } }
+    // (kept short: a long impulse is heavy on low-power laptops and makes the audio stutter; mono and shorter still
+    // on phones and Chromebooks)
+    const irCh = this.lowPower ? 1 : 2, len = Math.floor(ctx.sampleRate * (this.lowPower ? 1.1 : 2.2)), ir = ctx.createBuffer(irCh, len, ctx.sampleRate);
+    for (let ch = 0; ch < irCh; ch++) { const d = ir.getChannelData(ch); for (let i = 0; i < len; i++) { const k = i / len; d[i] = (Math.random() * 2 - 1) * Math.pow(1 - k, 2.6) * (i < 400 ? i / 400 : 1); } }
     this.hall = ctx.createConvolver(); this.hall.buffer = ir;
     const hallOut = ctx.createGain(); hallOut.gain.value = 0.32;
     const hallLP = ctx.createBiquadFilter(); hallLP.type = 'lowpass'; hallLP.frequency.value = 3200;
@@ -59,13 +74,16 @@ const Audio = {
     this.buildDrone();
     if (Loader.phase >= 2) this.buildEmitters();
     this.ready = true;
-    ctx.resume();
-    // the browser can suspend or interrupt the context (tab switch, focus loss, headphones unplugged):
-    // pick it straight back up on the next input or when the page is visible again
-    const wake = () => { if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().catch(() => {}); };
-    for (const ev of ['pointerdown', 'keydown', 'mousedown', 'touchstart']) window.addEventListener(ev, wake, { passive: true });
+    ctx.resume().catch(() => {});
+    // the browser can suspend or interrupt the context (tab switch, focus loss, headphones unplugged, a phone
+    // call, the screen dimming): pick it straight back up on the next input or when the page is visible again.
+    // (touchend / pointerup / click are the touch events a phone counts as a real tap: touchstart is not)
+    const wake = () => { if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed' && !document.hidden) this.ctx.resume().catch(() => {}); };
+    this.wake = wake;
+    for (const ev of ['pointerdown', 'pointerup', 'keydown', 'mousedown', 'touchstart', 'touchend', 'click']) window.addEventListener(ev, wake, { passive: true, capture: true });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
-    ctx.onstatechange = () => { if (ctx.state === 'suspended' && !document.hidden) setTimeout(wake, 200); };
+    window.addEventListener('focus', wake); window.addEventListener('pageshow', wake);
+    ctx.onstatechange = () => { if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) { setTimeout(wake, 150); setTimeout(wake, 800); } };
   },
 
   applyVolumes() {
@@ -142,9 +160,10 @@ const Audio = {
     this.updateDuck(); this.updateWalk(k);
     const any = Math.max(this.chaseOn, S.calm, S.puzzle, S.boss, S.end);
     if (any < 0.02 || ctx.state !== 'running') { this.nextBeat = ctx.currentTime + 0.05; return; }
-    if (this.nextBeat < ctx.currentTime - 0.2) this.nextBeat = ctx.currentTime + 0.02;
+    // a frame that ran long: pick the beat up where it should be instead of piling the missed ones up at once
+    if (this.nextBeat < ctx.currentTime - 0.05) { const st = 60 / 168 / 2, miss = Math.ceil((ctx.currentTime - this.nextBeat) / st); this.nextBeat += miss * st; this.beatIdx += miss; }
     const step = 60 / 168 / 2;
-    while (this.nextBeat < ctx.currentTime + 0.12) {
+    while (this.nextBeat < ctx.currentTime + (this.lookahead || 0.25)) {
       const t = this.nextBeat, i = this.beatIdx % 16, bar = (this.beatIdx / 16) | 0, v = this.chaseOn;
       if (v > 0.02) {
         if (i % 4 === 0) this.kick(t, 0.9 * v);
@@ -373,7 +392,7 @@ const Audio = {
   // ---------- spatial looping emitters ----------
   makePanner(x, y, z, refDist, rolloff, hrtf) {
     const p = this.ctx.createPanner();
-    p.panningModel = hrtf ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse';
+    p.panningModel = hrtf && !this.lowPower ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse';
     p.refDistance = refDist || 1.5; p.rolloffFactor = rolloff || 1.2; p.maxDistance = 60;
     if (p.positionX) { p.positionX.value = x; p.positionY.value = y; p.positionZ.value = z; } else p.setPosition(x, y, z);
     return p;
@@ -1122,7 +1141,7 @@ function sfx(name, pos, extra) {
   const t = A.ctx.currentTime;
   // voice budget per audio render quantum window keeps the graph bounded under bursts
   if (t - A.windowT > 0.05) { A.windowT = t; A.windowCount = 0; }
-  if (++A.windowCount > 18 && name !== 'scream') return;
+  if (++A.windowCount > (A.budget || 18) && name !== 'scream') return;
   const minI = SFX_MIN_INTERVAL[name] || 0.02;
   if (A.lastPlay[name] !== undefined && t - A.lastPlay[name] < minI) return;
   A.lastPlay[name] = t;
