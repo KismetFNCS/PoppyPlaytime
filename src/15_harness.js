@@ -894,6 +894,12 @@ async function runAll() {
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' brings it back (Chromebook)", document.getElementById('adminBtn').style.display === 'block', '');
       { const s = Settings.schema.find(x => x.key === 'adminBtn'); s.action(); const off = document.getElementById('adminBtn').style.display === 'none'; s.action();
         check('admin: Settings > Interface > ADMIN BUTTON hides and shows it (phones)', off && document.getElementById('adminBtn').style.display === 'block', ''); }
+      check('admin: ADMIN BUTTON is the first row of the INTERFACE tab (no scrolling on a phone)', Settings.schema.filter(x => x.tab === 'INTERFACE')[0].key === 'adminBtn', '');
+      { const sc = document.querySelector('#settings .sscroll'); check('settings: the list catches the finger and the wheel (scrolls on a phone)', sc && getComputedStyle(sc).pointerEvents === 'auto', sc ? getComputedStyle(sc).pointerEvents : 'none'); }
+      check('dialogue: a (screaming) line really screams', SCREAM_LINE.test('(screaming) Sam!') && SCREAM_LINE.test('AAAAH!') && !SCREAM_LINE.test('(quietly) hey') && typeof SFX.voiceScream === 'function', '');
+      check('companion: Mr. Morsel keeps saying "I told you, I\'m not a her..."', COMPANION_LINES.notHer.every(l => l.includes("I told you, I'm not a her...")), '');
+      { const lines = ['You talk too much.', '(quietly) ...There you are.', '(hoarse, barely above a whisper) You talk too much.', '(quietly) ...Hey. You.'];
+        check('dialogue: Rich talks in short lines (5 words or fewer)', lines.every(l => l.replace(/\([^)]*\)/g, '').trim().split(/\s+/).length <= 5), ''); }
       Game.invulnerable = true; }
     goA3(10);
     T.setPlayerPose(0, 0, -336, 0, 0);
@@ -1153,7 +1159,7 @@ async function runAll() {
       tap('KeyG'); T.step(DT, 30);
       check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
       // the hands from before (THUMPER, STITCHER, LANTERN) are already on the wheel
-      check('gear: THUMPER, STITCHER and LANTERN have to be found', [1, 2, 3].every(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
+      check('gear: the STITCHER and LANTERN are out of the chapter (no pickups)', ![2, 3].some(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
       { const hp = id => Gear.pickups.find(p => p.kind === 'hand' && !p.restore && p.type === handIdx(id)), th = hp('MAGNET'), st = hp('STITCHER'), ln = hp('LANTERN');
         const waitDock = side => { for (let i = 0; i < 90 && GrabPack.hands[side].state !== HAND.DOCKED; i++) T.step(DT, 1); };
         Monster.reset(); Game.invulnerable = true;

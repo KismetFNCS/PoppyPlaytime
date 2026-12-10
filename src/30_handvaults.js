@@ -91,6 +91,15 @@ const HandVaults = {
     for (const d of this.dials) { d.v = SAFE.start[d.i]; d.ang = d.v; d.col.enabled = true; }
     this.safeOpen = false; this.safeDoor = 0; if (this.safeCol) this.safeCol.enabled = true;
     this.said = {};
+    this.retire();
+  },
+  // the LANTERN and STITCHER are out of the chapter: their case and safe stand open and empty, nobody mentions them
+  retire() {
+    this.vitrineOpen = true; this.vitrineLift = 1; for (const L of this.lamps) L.lit = 1e9;
+    this.safeOpen = true; this.safeDoor = 1; if (this.safeCol) this.safeCol.enabled = false;
+    for (const d of this.dials) { d.v = d.ang = SAFE.code[d.i]; if (d.col) d.col.enabled = false; }
+    for (const id of ['LANTERN', 'STITCHER']) this.said[id] = this.said[id + 'Open'] = this.said[id + 'code'] = true;
+    this.said.code = true;
   },
   // after a checkpoint load: a vault whose hand is gone (or whose levers are both down) stays open
   sync() {

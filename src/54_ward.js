@@ -275,7 +275,8 @@ const Ward = {
         this.flags.pack = true; sfx('clamp', Player.body.pos); sfx('power', Player.body.pos); Player.addTrauma(0.3);
         // your hands back: the 4.0 knows them (the collapse tore the old ones off the rails)
         if (Gear.handsLost) { Gear.handsLost = false; Gear.packShowT = 1.2; for (const h of GrabPack.hands) GrabPack.dock(h); sfx('dock', Player.body.pos); }
-        GrabPack.showHint('GRABPACK REINITIALIZED: PACK 4.0 - COLORED HANDS RE-EQUIPPED (it can carry the emergency grid)');
+        LeftHand.onPack(); sfx('gearRatchet', Player.body.pos);
+        GrabPack.showHint('GRABPACK REINITIALIZED: PACK 4.0 - RED HAND RE-EQUIPPED, SCRAP GEAR HAND ON THE LEFT RAIL (it can carry the emergency grid)');
         Dialogue.clear();
         Dialogue.say('RADIO', 'There. I call it the 4.0. Honestly? It\'s whatever scrap and hose I could tear out of the maintenance closets before the lower floors flooded.');
         Dialogue.say('RADIO', 'Half a roll of electrical tape is holding the frame together, so don\'t look too closely. It still knows your hands. And it pushes more pressure than that old rig ever did.');

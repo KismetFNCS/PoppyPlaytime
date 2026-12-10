@@ -54,6 +54,8 @@ const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
 // the FLARE. The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
 // floors, and they do far more than the rest: see HandWork. The ANCHOR lies on a crate just inside the Heart
 const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+// hands the design leaves out of the chapter altogether: never placed, never owned, never shown
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN']);
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
@@ -125,7 +127,7 @@ const Gear = {
 
   init() {
     // (only the four side-quest figurines are collectibles now: the old little lost toys are left out)
-    this.pickups = PICKUP_SPOTS.filter(p => p.kind !== 'collect' || (p.lockIf && p.lockIf.indexOf('quest:') === 0)).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    this.pickups = PICKUP_SPOTS.filter(p => (p.kind !== 'collect' || (p.lockIf && p.lockIf.indexOf('quest:') === 0)) && !(p.kind === 'hand' && !p.restore && RETIRED_HANDS.has(HAND_TYPES[p.type || 0].id))).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
     if (this.secretsFound.length !== UV_SECRETS.length) this.secretsFound = new Uint8Array(UV_SECRETS.length);
@@ -163,6 +165,15 @@ const Gear = {
     this.scanAssets = {};
     const face = (col, mode, k) => { const a = this.canvasQuad(this.scannerCanvas(col, mode, k), 'scan-' + col + '-' + mode + (k || 0), 1.6, false); a.materials[0].rough = 0.95; return a; };
     for (const col of ['red', 'blue']) this.scanAssets[col] = { idle: face(col, 'idle'), scan: [0, 1, 2, 3, 4, 5].map(k => face(col, 'scan', k)), deny: face(col, 'deny'), ok: face(col, 'ok') };
+    // the sign plate over the scanner: dark until a hand is on it, then SCANNING flashes with a light running
+    // through it (eight frames), DENIED in red on a refusal
+    const sign = (col, mode, k) => { const a = this.canvasQuad(this.scanSignCanvas(col, mode, k), 'scansign-' + col + '-' + mode + (k || 0), mode === 'off' ? 0 : 2.4, false); a.materials[0].rough = 0.9; return a; };
+    // and for your scanner models: only the symbols, see-through, laid in the model's own hand bay (the model
+    // shows as it is the rest of the time): the scan sweep (six frames), the red X, the green smiley
+    // (the X and the smiley are whole screens that cover the bay; the sweep is see-through over the model's hand)
+    const glb = (col, mode, k) => { const full = mode !== 'scan', a = this.canvasQuad(this.scanSymbolCanvas(col, mode, k), 'scanglb-' + col + '-' + mode + (k || 0), full ? 1.7 : 2.2, !full); a.materials[0].rough = 0.9; a.full = full; return a; };
+    for (const col of ['red', 'blue']) Object.assign(this.scanAssets[col], { glbScan: [0, 1, 2, 3, 4, 5].map(k => glb(col, 'scan', k)), glbDeny: glb(col, 'deny'), glbOk: glb(col, 'ok') });
+    for (const col of ['red', 'blue']) Object.assign(this.scanAssets[col], { signOff: sign(col, 'off'), signScan: [0, 1, 2, 3, 4, 5, 6, 7].map(k => sign(col, 'scan', k)), signDeny: sign(col, 'deny') });
     this.overlay = document.getElementById('maskOverlay');
     this.gasOverlay = document.getElementById('gasOverlay');
     this.reset();
@@ -239,6 +250,81 @@ const Gear = {
     Assets.upload(asset);
     mat.tex = tex;
     return asset;
+  },
+  scanSymbolCanvas(col, mode, k) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256;
+    const c = cv.getContext('2d');
+    c.clearRect(0, 0, 256, 256);
+    const C = mode === 'deny' ? 'rgb(255,40,32)' : mode === 'ok' ? 'rgb(70,230,95)' : col === 'red' ? 'rgb(255,60,46)' : 'rgb(60,165,255)';
+    c.strokeStyle = C; c.fillStyle = C; c.lineCap = 'round'; c.lineJoin = 'round';
+    if (mode === 'ok' || mode === 'deny') {
+      // a whole screen over the bay: dark glass, faint scan lines, lit from inside
+      c.fillStyle = 'rgb(7,9,11)'; c.fillRect(0, 0, 256, 256);
+      const g = c.createRadialGradient(128, 118, 10, 128, 118, 150);
+      g.addColorStop(0, mode === 'ok' ? 'rgba(70,230,95,0.22)' : 'rgba(255,40,32,0.26)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g; c.fillRect(0, 0, 256, 256);
+      c.fillStyle = 'rgba(255,255,255,0.035)'; for (let y = 0; y < 256; y += 6) c.fillRect(0, y, 256, 2);
+      c.strokeStyle = 'rgb(40,42,46)'; c.lineWidth = 6; c.strokeRect(3, 3, 250, 250);
+      c.strokeStyle = C; c.fillStyle = C;
+    }
+    if (mode === 'ok') {
+      // the big flat green smiley
+      c.lineWidth = 15; c.beginPath(); c.arc(128, 122, 86, 0, Math.PI * 2); c.stroke();
+      c.beginPath(); c.ellipse(99, 98, 12, 19, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.ellipse(157, 98, 12, 19, 0, 0, Math.PI * 2); c.fill();
+      c.beginPath(); c.arc(128, 126, 52, 0.18 * Math.PI, 0.82 * Math.PI); c.stroke();
+      c.font = 'bold 22px monospace'; c.textAlign = 'center'; c.fillText('ACCEPTED', 128, 238);
+      return cv;
+    }
+    if (mode === 'deny') {
+      // the error: a fat red X and the word under it
+      c.shadowColor = C; c.shadowBlur = 16;
+      c.lineWidth = 26; c.beginPath(); c.moveTo(64, 44); c.lineTo(192, 172); c.moveTo(192, 44); c.lineTo(64, 172); c.stroke();
+      c.font = 'bold 30px monospace'; c.textAlign = 'center'; c.fillText('ERROR', 128, 226);
+      return cv;
+    }
+    // reading: the outline of a hand, a bright bar sweeping down it, short ticks marching at the sides
+    const rr = (x, y, w, h, r) => { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
+    c.lineWidth = 7; c.beginPath();
+    rr(82, 128, 92, 100, 26);
+    const fx = [84, 106, 128, 150], fh = [70, 84, 80, 62];
+    for (let i = 0; i < 4; i++) rr(fx[i], 128 - fh[i] + 8, 20, fh[i] + 10, 10);
+    c.stroke();
+    c.save(); c.translate(176, 176); c.rotate(0.6); c.beginPath(); rr(-6, -34, 20, 62, 10); c.stroke(); c.restore();
+    const y = 34 + (k / 5) * 196;
+    c.fillStyle = 'rgb(255,255,255)'; c.fillRect(34, y - 3, 188, 6);
+    c.fillStyle = C; c.fillRect(34, y - 9, 188, 4); c.fillRect(34, y + 5, 188, 4);
+    for (let i = 0; i < 6; i++) { const ty = 30 + ((i * 40 + k * 14) % 200); c.fillRect(14, ty, 12, 5); c.fillRect(230, ty, 12, 5); }
+    return cv;
+  },
+  scanSignCanvas(col, mode, k) {
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 76;
+    const c = cv.getContext('2d');
+    const rgb = mode === 'deny' ? [255, 38, 30] : col === 'red' ? [255, 52, 40] : [40, 150, 255];
+    const C = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
+    // a scuffed black plate with a thin bezel; unlit it shows nothing at all
+    c.fillStyle = 'rgb(12,12,14)'; c.fillRect(0, 0, 256, 76);
+    c.strokeStyle = 'rgb(46,47,52)'; c.lineWidth = 4; c.strokeRect(2, 2, 252, 72);
+    let sd = 31 + (k || 0); const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(255,255,255,' + (r() * 0.04) + ')'; c.fillRect(r() * 256, r() * 76, 1 + r() * 8, 1); }
+    if (mode === 'off') return cv;
+    c.font = 'bold 38px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (mode === 'deny') {
+      c.fillStyle = C(0.25); c.fillRect(6, 6, 244, 64);
+      c.shadowColor = C(1); c.shadowBlur = 14; c.fillStyle = C(1); c.fillText('DENIED', 128, 39);
+      return cv;
+    }
+    // SCANNING: the letters dim, a bright band sweeping across them, the dots counting, LEDs chasing below
+    const x = 10 + (k / 7) * 236;
+    const g = c.createLinearGradient(x - 50, 0, x + 50, 0);
+    g.addColorStop(0, C(0)); g.addColorStop(0.5, C(0.55)); g.addColorStop(1, C(0));
+    c.fillStyle = g; c.fillRect(6, 6, 244, 64);
+    c.shadowColor = C(1); c.shadowBlur = 10; c.fillStyle = C(0.8);
+    c.fillText('SCANNING' + '.'.repeat(k % 4), 128, 34);
+    c.shadowBlur = 16; c.fillStyle = 'rgba(255,255,255,0.9)'; c.fillRect(x - 2, 8, 4, 58);
+    c.shadowBlur = 6;
+    for (let i = 0; i < 12; i++) { c.fillStyle = (i + k) % 4 === 0 ? C(1) : C(0.18); c.fillRect(20 + i * 19, 63, 12, 4); }
+    return cv;
   },
   scannerCanvas(col, mode, k) {
     const cv = document.createElement('canvas'); cv.width = 256; cv.height = 320;
@@ -345,7 +431,7 @@ const Gear = {
     if (this.swapT > 0) {
       this.swapT -= dt;
       // the old hand spins as it drops out of view; at the bottom the new one is fitted and rises
-      if (this.swapT < SWAP_TIME / 2 && this.cur !== this.swapTo) { this.cur = this.swapTo; sfx('dock', Player.body.pos); }
+      if (this.swapT < SWAP_TIME / 2 && this.cur !== this.swapTo) { this.cur = this.swapTo; sfx('dock', Player.body.pos); Particles.burst(GrabPack.muzzle[1], 8, 'steam'); Player.addTrauma(0.04); }
     }
     this.updateFuses(dt);
     if (J.has('KeyG') && this.hasMask) this.toggleMask();
@@ -466,9 +552,10 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
+  promptFor(p) { return p.kind === 'lefthand' ? '[E] TAKE YOUR OLD BLUE HAND' : p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
   take(p) {
     p.taken = true;
+    if (p.kind === 'lefthand') { sfx('pickup'); LeftHand.takeBlue(); return; }
     if (p.kind === 'note') { Inventory.readNote(p.note); if (p.note === 7) Game.revealName('file'); return; }
     if (p.kind === 'collect') {
       sfx('pickup'); Pip.react('stars', 2);
@@ -715,7 +802,7 @@ const Gear = {
   },
 
   // ---------- hand stats ----------
-  stunFor(side) { return side === 1 ? HAND_TYPES[this.cur].stun : 1.3; },
+  stunFor(side) { return side === 1 ? HAND_TYPES[this.cur].stun : LeftHand.stun(); },
   effectFor(side) { return side === 1 ? HAND_TYPES[this.cur].id : 'ROSE'; },
   // the PRESSURE hand's charged hit: shatters cracked panels, closed vents and glass, throws enemies back
   pressure: 0, pressureHeld: false, pressureShot: 0,
@@ -905,7 +992,8 @@ const Gear = {
         const tc = COLLECT_TINT[p.c % COLLECT_TINT.length], ky = t * 1.1, y = p.pos[1] + 0.08 + bob;
         const a = R.trs(p.c % 3 === 0 ? 'box' : 'sphere', MAT.plastic, p.pos[0], y, p.pos[2], ky, 0, 0, 0.07, p.c % 3 === 0 ? 0.09 : 0.06, 0.07); if (a) { a.tint[0] = tc[0]; a.tint[1] = tc[1]; a.tint[2] = tc[2]; }
         const b = R.trs(p.c % 2 ? 'cone' : 'sphereLow', MAT.plastic, p.pos[0], y + 0.07, p.pos[2], ky, 0, 0, 0.035, 0.04, 0.035); if (b) { b.tint[0] = tc[0] * 0.7; b.tint[1] = tc[1] * 0.7; b.tint[2] = tc[2] * 0.7; }
-      } else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
+      } else if (p.kind === 'lefthand') { LeftHand.drawPickup(R, p, bob, t); }
+      else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
       else if (p.kind === 'hand') {
         // the same model you wear when it is on your arm (glove, steel linkage, its own fittings), standing on
         // its wrist with the fingers up and turning slowly so you see the back of it

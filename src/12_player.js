@@ -119,6 +119,7 @@ const Input = {
     else if (id === 'touchP' && down) this.justPressed.add('Escape');   // the on-screen pause button
     else if (id === 'touchC' && down) this.justPressed.add('KeyC');     // crouch (toggles, like [C])
     else if (id === 'touchX') this.keys.KeyX = down;                    // tap: next hand; hold: the hand wheel
+    else if (id === 'touchZ' && down) this.justPressed.add('KeyZ');     // the other left hand (BLUE / GEAR)
     else if (id === 'touchF' && down) this.justPressed.add('KeyF');     // flashlight
     else if (id === 'touchB' && down) this.justPressed.add('KeyB');     // Starby's blacklight
     else if (id === 'touchG' && down) this.justPressed.add('KeyG');     // gas mask
@@ -130,11 +131,11 @@ const Input = {
   // keep the toggle buttons lit to match (run, crouch) and show MASK only once you have it
   touchStates() {
     if (!this.touchActive) return;
-    const k = (this.touchRun ? 1 : 0) + (Player.crouchLatched ? 2 : 0) + (typeof Gear !== 'undefined' && Gear.hasMask ? 4 : 0) + (typeof Gear !== 'undefined' && Gear.wheelOpen ? 8 : 0) + (Player.flashOn ? 16 : 0);
+    const k = (this.touchRun ? 1 : 0) + (Player.crouchLatched ? 2 : 0) + (typeof Gear !== 'undefined' && Gear.hasMask ? 4 : 0) + (typeof Gear !== 'undefined' && Gear.wheelOpen ? 8 : 0) + (Player.flashOn ? 16 : 0) + (typeof LeftHand !== 'undefined' && LeftHand.blue && LeftHand.gear ? 32 : 0);
     if (k === this.touchKey) return;
     this.touchKey = k;
     const set = (id, c, on) => { const e = document.getElementById(id); if (e) e.classList.toggle(c, on); };
-    set('touchS', 'on', !!(k & 1)); set('touchC', 'on', !!(k & 2)); set('touchG', 'have', !!(k & 4)); set('touchW', 'on', !!(k & 8)); set('touchF', 'on', !!(k & 16));
+    set('touchS', 'on', !!(k & 1)); set('touchC', 'on', !!(k & 2)); set('touchG', 'have', !!(k & 4)); set('touchW', 'on', !!(k & 8)); set('touchF', 'on', !!(k & 16)); set('touchZ', 'have', !!(k & 32));
   },
 
   pollGamepad() {
@@ -248,7 +249,7 @@ const Player = {
     // riding a MAGNET zip line: carried along a curve under the plate to the landing point
     if (this.zip) {
       const Z = this.zip, b = this.body; Z.t += dt;
-      const k = smoothstep(0, 1, Math.min(1, Z.t / Z.dur)), u = 1 - k;
+      const k = Z.ease ? Z.ease(Math.min(1, Z.t / Z.dur)) : smoothstep(0, 1, Math.min(1, Z.t / Z.dur)), u = 1 - k;
       for (let i = 0; i < 3; i++) b.pos[i] = u * u * Z.from[i] + 2 * u * k * Z.mid[i] + k * k * Z.to[i];
       V3.set(b.vel, 0, 0, 0); b.grounded = true;
       if (Z.t >= Z.dur) { this.zip = null; sfx('land', b.pos, b.groundSurface); }

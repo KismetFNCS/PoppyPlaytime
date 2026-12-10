@@ -499,6 +499,7 @@ const DeepWorks = {
     GrabPack.reset();
     Cast.reset();
     this.placeThimble();
+    LeftHand.sync();   // the PACK 4.0: the GEAR hand on the left until Mr. Morsel gives you the blue one back
     Game.saveCheckpoint(5);
   },
   // the yard gate opens onto the freight lift: down into the factory (the Intake, stage 0)

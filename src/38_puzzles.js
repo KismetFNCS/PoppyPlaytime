@@ -78,14 +78,14 @@ const Puzzles = {
     if (this.active) return 'KEYPAD  [ ' + (this.entry + '____').slice(0, 4).split('').join(' ') + ' ]   type the code   [E] step away';
     const T = this.target; if (!T) return '';
     if (T.kp) return '[E] USE THE KEYPAD';
-    return T.kind === 'valve' ? '[E] TURN THE VALVE' : T.kind === 'switch' ? '[E] THROW THE SWITCH' : '[E] PRESS THE BUTTON';
+    return T.kind === 'valve' ? (LeftHand.gear ? '[E] TURN THE SEIZED VALVE - GEAR HAND' : '[E] TURN THE VALVE') : T.kind === 'switch' ? '[E] THROW THE SWITCH' : '[E] PRESS THE BUTTON';
   },
   update(dt, use) {
     const e = Player.eyePos, f = Renderer.camFwd, sec = Streaming.current;
     this.flashT = Math.max(0, this.flashT - dt);
     // the shut-offs turning
     for (const c of this.shutoffs) if (c.busy) {
-      c.t = Math.min(1, c.t + dt / (c.kind === 'button' ? 0.35 : 1.3));
+      c.t = Math.min(1, c.t + dt / (c.kind === 'button' ? 0.35 : c.gear ? 0.9 : 1.3));
       if (c.kind === 'valve' && gameRng() < dt * 6) sfx('creak', c.pos);
       if (c.t >= 1) {
         c.busy = false; c.zone.off = true;
@@ -123,7 +123,16 @@ const Puzzles = {
     }
     if (use && this.target) {
       if (this.target.kp) { this.active = this.target.kp; this.entry = ''; sfx('uiClick'); }
-      else { this.target.busy = true; sfx(this.target.kind === 'button' ? 'click' : 'lever', this.target.pos); }
+      else if (this.target.kind === 'valve' && !LeftHand.canCrank()) {
+        // rusted solid: only the GEAR hand's teeth bite into the wheel
+        sfx('deny', this.target.pos); sfx('creak', this.target.pos);
+        GrabPack.showHint('SEIZED SOLID - the wheel won\'t budge by hand. [' + Settings.keyName(Settings.bindOf('swapL')) + '] SWAP TO THE GEAR HAND and its teeth will bite into it');
+        if (!this.said.valve) { this.said.valve = true; Dialogue.say('THIMBLE', 'That wheel\'s rusted solid, bud. Put the gear hand on it - those brass teeth\'ll chew right through the rust.'); }
+      }
+      else {
+        this.target.busy = true; sfx(this.target.kind === 'button' ? 'click' : 'lever', this.target.pos);
+        if (this.target.kind === 'valve' && LeftHand.gear) { this.target.gear = true; LeftHand.crank(1.0); }
+      }
       this.target = null;
     }
   },

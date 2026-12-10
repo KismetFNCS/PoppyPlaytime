@@ -66,7 +66,7 @@ const GrabPack = {
     const h = this.hands[side];
     // torn off in the collapse: nothing on the rails to fire
     if (Gear.handsLost) { if (!this.lostT || Game.time - this.lostT > 1.2) { this.lostT = Game.time; sfx('deny'); this.showHint('GRABPACK: SEVERED - no hands on the rails'); } return false; }
-    if (h.cooldown > 0 || (side === 1 && Gear.swapT > 0)) return false;
+    if (h.cooldown > 0 || (side === 1 && Gear.swapT > 0) || (side === 0 && LeftHand.swapT > 0) || Squeeze.active) return false;
     if (h.state === HAND.LATCHED && h.tethered) { this.release(h, true); return true; }
     if (h.state !== HAND.DOCKED) return false;
     this.updateMuzzles(cam);
@@ -91,6 +91,7 @@ const GrabPack = {
     // add a share of the player's momentum (inertial launch)
     h.vel[0] += Player.body.vel[0] * 0.5; h.vel[2] += Player.body.vel[2] * 0.5;
     h.state = HAND.FLYING; h.travelled = 0; h.cooldown = side === 1 ? Math.max(FEEL.handCooldown, HAND_TYPES[Gear.cur].cool) : FEEL.handCooldown; h.recoil = 1; h.spin = 0;
+    if (side === 0) LeftHand.onFire();
     this.seedCable(h);
     h.cableActive = true;
     sfx('handFire', h.pos);
@@ -314,10 +315,11 @@ const GrabPack = {
       // your red (right) hand
       const need = r.scanCol === 'red' ? 1 : 0;
       if (r.powered || r.scanT >= 0) return;                    // already accepted, or mid-scan
-      r.scanT = 0; r.scanOk = h.side === need; r.scanPending = true;
+      r.scanT = 0; r.scanOk = h.side === need && !(need === 0 && LeftHand.needBlue()); r.scanPending = true;
       sfx('scanSweep', r.pos);
       if (!r.scanOk) {
-        this.showHint(r.scanCol === 'red' ? 'RED SCANNER - it only reads your RED hand (right)' : 'BLUE SCANNER - it only reads your BLUE hand (left)');
+        if (h.side === need) this.showHint('BLUE SCANNER - the GEAR hand has no palm plate, no print to read. [' + Settings.keyName(Settings.bindOf('swapL')) + '] SWAP TO YOUR BLUE HAND');
+        else this.showHint(r.scanCol === 'red' ? 'RED SCANNER - it only reads your RED hand (right)' : 'BLUE SCANNER - it only reads your BLUE hand (left)');
         EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
       }
       return;

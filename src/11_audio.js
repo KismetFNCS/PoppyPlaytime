@@ -591,6 +591,26 @@ const SFX = {
     Audio.noise(t + 0.55, 0.03, 0.45, 2200, 'bandpass', out, 2); Audio.tone(t + 0.55, 'square', 220, 90, 0.07, 0.12, out);
     Audio.ring(t + 0.56, [Audio.vary(1180), Audio.vary(2650), Audio.vary(4400)], 0.22, 0.09, out);
   },
+  // swapping the LEFT hand (0.75 s, heavier than the right): the rig's clamp lets go with a long pneumatic
+  // hiss, the hand clatters off down the rail, a ratchet feeds the other one up, a deep clunk as it seats,
+  // then the grey lines pressurise with a rising hiss and a clack
+  leftSwap(t) {
+    const out = Audio.buses.sfx;
+    Audio.noise(t, 0.22, 0.32, 5200, 'highpass', out); Audio.ring(t, [Audio.vary(980), Audio.vary(2300)], 0.08, 0.1, out);
+    Audio.tone(t + 0.05, 'sawtooth', 380, 760, 0.2, 0.03, out, 0.02);
+    Audio.tone(t + 0.24, 'sine', 120, 48, 0.18, 0.38, out); Audio.noise(t + 0.24, 0.08, 0.28, 600, 'lowpass', out);
+    for (let k = 0; k < 7; k++) Audio.noise(t + 0.3 + k * 0.026, 0.012, 0.24, Audio.vary(2200), 'bandpass', out, 8);
+    Audio.tone(t + 0.38, 'square', 160, 70, 0.1, 0.18, out);
+    Audio.noise(t + 0.46, 0.26, 0.18, 2600, 'bandpass', out, 1.5);
+    Audio.noise(t + 0.68, 0.03, 0.42, 1900, 'bandpass', out, 2); Audio.ring(t + 0.69, [Audio.vary(1050), Audio.vary(2480), Audio.vary(3900)], 0.2, 0.08, out);
+  },
+  // the GEAR hand's brass gears: a fast ratchet of clicks over a grinding mesh
+  gearRatchet(t) {
+    const out = Audio.buses.sfx;
+    for (let k = 0; k < 9; k++) Audio.noise(t + k * 0.034, 0.01, 0.2 - k * 0.012, Audio.vary(3100), 'bandpass', out, 9);
+    Audio.noise(t, 0.32, 0.07, 700, 'bandpass', out, 3);
+    Audio.tone(t, 'sawtooth', 95, 70, 0.3, 0.025, out, 0.02);
+  },
   maskOn(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.35, 0.25, 600, 'lowpass', out); Audio.ring(t + 0.3, [700, 1500], 0.1, 0.1, out); },
   maskOff(t) { const out = Audio.buses.sfx; Audio.noise(t, 0.25, 0.2, 900, 'lowpass', out); },
   // breathing through filter canisters: a muffled rasping inhale and a valve-flutter exhale
@@ -1068,6 +1088,48 @@ const SFX = {
     Audio.noise(t, 1.4, 0.6, 2500, 'bandpass', shaper, 1.2);
     Audio.tone(t, 'sine', 60, 28, 1.2, 0.9, out, 0.01);
   },
+  // a real scream for a line whose direction says screaming / shrieking: a voice (a buzzing source through the
+  // mouth shapes of an open "AAH") that leaps up, wavers and cracks, with breath and rasp through it. Pitched to
+  // who is screaming: a little doll shrills, the hound howls low with a growl under it
+  voiceScream(t, pos, spk) {
+    const ctx = Audio.ctx, out = Audio.buses.voice, sp = spk && typeof SPEAKERS !== 'undefined' ? SPEAKERS[spk.who] : null;
+    const base = sp && sp.pitch ? sp.pitch : 300, f0 = Math.max(190, Math.min(980, base * 1.7)) * (0.94 + Math.random() * 0.12);
+    const shrill = f0 > 600, low = f0 < 260, dur = Math.min(2.2, Math.max(1.0, (spk && spk.dur) || 1.4)) * (shrill ? 0.85 : 1);
+    // the grit: soft-clipped so it rasps without turning to hiss
+    const shaper = ctx.createWaveShaper(), curve = new Float32Array(1024);
+    for (let i = 0; i < 1024; i++) { const x = i / 512 - 1; curve[i] = Math.tanh(x * (low ? 5 : 2.6)); }
+    shaper.curve = curve;
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t); env.gain.exponentialRampToValueAtTime(0.75, t + 0.07);
+    env.gain.setValueAtTime(0.75, t + dur * 0.6); env.gain.linearRampToValueAtTime(0.5, t + dur * 0.85); env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    shaper.connect(env); env.connect(out);
+    // the mouth: an open AAH (three formants, lifted for a small voice)
+    const k = shrill ? 1.25 : low ? 0.85 : 1;
+    const mouth = [[820 * k, 7, 1], [1250 * k, 9, 0.55], [2700 * k, 11, 0.3], [3500 * k, 12, 0.14]].map(([f, q, g]) => {
+      const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.setValueAtTime(f * 0.8, t); bp.frequency.linearRampToValueAtTime(f, t + 0.12); bp.Q.value = q;
+      const gg = ctx.createGain(); gg.gain.value = g * 2.2; bp.connect(gg); gg.connect(shaper); return bp;
+    });
+    // the voice: two slightly mistuned buzzes, leaping up, a shaking vibrato, a crack near the top, falling away
+    for (const det of [1, 1.012]) {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0 * 0.62 * det, t);
+      o.frequency.exponentialRampToValueAtTime(f0 * det, t + 0.14);
+      o.frequency.exponentialRampToValueAtTime(f0 * 1.14 * det, t + dur * 0.45);
+      o.frequency.setValueAtTime(f0 * 1.32 * det, t + dur * 0.47);
+      o.frequency.exponentialRampToValueAtTime(f0 * 1.08 * det, t + dur * 0.6);
+      o.frequency.exponentialRampToValueAtTime(f0 * 0.66 * det, t + dur);
+      const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = 6.5 + Math.random() * 2.5; vg.gain.value = f0 * 0.035;
+      vib.connect(vg); vg.connect(o.frequency);
+      const og = ctx.createGain(); og.gain.value = 0.16;
+      o.connect(og); for (const m of mouth) og.connect(m);
+      o.start(t); o.stop(t + dur + 0.05); vib.start(t); vib.stop(t + dur + 0.05);
+    }
+    // a big creature: a growl an octave and a half under the scream
+    if (low) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f0 * 0.34, t); o.frequency.exponentialRampToValueAtTime(f0 * 0.26, t + dur); og.gain.value = 0.14; o.connect(og); og.connect(mouth[0]); o.start(t); o.stop(t + dur); }
+    // breath through the same open mouth, and the gasp at the end
+    Audio.noise(t, dur, 0.09, 1500 * k, 'bandpass', out, 0.9);
+    Audio.noise(t + dur * 0.95, 0.35, 0.05, 900 * k, 'bandpass', out, 1.2);
+  },
   gameover(t) { Audio.tone(t, 'sawtooth', 110, 30, 2.4, 0.3, Audio.buses.sfx, 0.05); Audio.noise(t, 2.0, 0.2, 400, 'lowpass', Audio.buses.sfx); },
   checkpoint(t) { Audio.tone(t, 'sine', 523, 523, 0.18, 0.12, Audio.buses.ui); Audio.tone(t + 0.12, 'sine', 784, 784, 0.3, 0.1, Audio.buses.ui); },
   tapeInsert(t) { Audio.noise(t, 0.12, 0.3, 1500, 'bandpass', Audio.buses.ui, 2); Audio.ring(t + 0.1, [320, 760], 0.2, 0.15, Audio.buses.ui); Audio.tone(t + 0.3, 'sawtooth', 50, 60, 0.8, 0.08, Audio.buses.ui, 0.2); },
@@ -1141,7 +1203,7 @@ function sfx(name, pos, extra) {
   const t = A.ctx.currentTime;
   // voice budget per audio render quantum window keeps the graph bounded under bursts
   if (t - A.windowT > 0.05) { A.windowT = t; A.windowCount = 0; }
-  if (++A.windowCount > (A.budget || 18) && name !== 'scream') return;
+  if (++A.windowCount > (A.budget || 18) && name !== 'scream' && name !== 'voiceScream') return;
   const minI = SFX_MIN_INTERVAL[name] || 0.02;
   if (A.lastPlay[name] !== undefined && t - A.lastPlay[name] < minI) return;
   A.lastPlay[name] = t;

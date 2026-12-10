@@ -64,6 +64,9 @@
   .prompts { position: absolute; right: 3vw; bottom: 3vh; padding: 8px 16px; font-size: clamp(12px, 1.8vh, 18px); letter-spacing: 0.14em; white-space: pre; color: rgb(236,236,236); background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.3); }
   #settings #btnSettingsBack { display: none; }
   .sscroll { max-height: 66vh; overflow-y: auto; padding-right: 6px; }
+  /* the UI layer lets clicks fall through to the game; the lists that scroll have to catch the finger and the
+     wheel themselves (a phone swipe or a mouse wheel over SETTINGS, the level list or a note) */
+  #ui .sscroll, #ui #levelPanel, #ui .panel, #ui #settingsDesc { pointer-events: auto; touch-action: pan-y; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .brow { display: grid; grid-template-columns: 1fr 10em; align-items: center; min-height: 38px; font-size: clamp(13px, 1.9vh, 20px); }
   .bkey { min-height: 32px; font: inherit; background: var(--btnFill); color: var(--btnText); border: 1px solid var(--btnBorder); cursor: pointer; }
   .bkey.wait { color: var(--accent); border-color: var(--accent); }
@@ -144,6 +147,8 @@
   #touch .tc { right: 38vmin; bottom: 6vmin; color: var(--hudText); }
   #touch .tw { right: 22vmin; bottom: 38vmin; color: var(--handR); }
   #touch .tx { right: 6vmin; bottom: 46vmin; color: var(--handR); }
+  #touch .tz { right: 38vmin; bottom: 22vmin; color: var(--handL); display: none; }
+  #touch .tz.have { display: block; }
   #touch .tsm { top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; font-size: clamp(10px, 1.6vmin, 14px); color: var(--hudText); }
   #touch .tf { left: 14vmin; } #touch .tu { left: 26vmin; } #touch .tg { left: 38vmin; display: none; }
   #touch .tb.on { box-shadow: inset 0 0 0 4px currentColor; }
@@ -493,7 +498,7 @@
     <div class="sub" id="hudSub"></div>
     <div class="dialog" id="hudDialog"><b id="hudDialogName"></b><span id="hudDialogText"></span></div>
     <div id="handWheel"><div class="ring"></div>
-      <div class="slot s0"><i></i><span>ROSE</span></div><div class="slot s1"><i></i><span>THUMPER</span></div>
+      <div class="slot s0"><i></i><span>ROSE</span></div><div class="slot s1"><i></i><span>PRESSURE</span></div>
       <div class="slot s2"><i></i><span>STITCHER</span></div><div class="slot s3"><i></i><span>LANTERN</span></div>
       <div class="desc"></div></div>
     <div class="hand l" id="hudHandL">L &middot; BLUE</div>
@@ -513,6 +518,7 @@
       <button class="tb tc" id="touchC">CROUCH</button>
       <button class="tb tw" id="touchW">HANDS</button>
       <button class="tb tx" id="touchX">SWAP</button>
+      <button class="tb tz" id="touchZ">L SWAP</button>
       <button class="tb tsm tf" id="touchF">LIGHT</button>
       <button class="tb tsm tu" id="touchB">UV</button>
       <button class="tb tsm tg" id="touchG">MASK</button>

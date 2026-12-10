@@ -81,17 +81,17 @@ TAPES.push({
   ]
 });
 
-// the GrabPack catalogue: Varga's R&D reel on the three hands you have to FIND (found in the salvage hall).
-// Hand reels are bench footage of the hands alone - no faces - each one demonstrating how it works
+// the GrabPack catalogue: Varga's R&D reel on the MAGNET hand, the one hand you have to FIND (found in the
+// salvage hall), and on the wrist socket every hand clicks into. Hand reels are bench footage of the hands
+// alone - no faces - each one demonstrating how it works
 TAPES.push({
   title: 'GRABPACK CATALOGUE', label: 'R&D - PROTOTYPE HANDS', presenter: 'portrait', voice: 'VARGA',
-  people: ['hand:RACK', 'hand:STITCHER', 'hand:LANTERN', 'hand:MAGNET', 'hand:SOCKET'], pitch: 200,
+  people: ['hand:RACK', 'hand:MAGNET', 'hand:MAGNET', 'hand:SOCKET'], pitch: 200,
   lines: [
-    'Doctor Varga, R and D. Three hands came off the bench this month that do far more than the line models. Staff are to keep them locked away.',
-    'The STITCHER: needle fingers on a spool of wire. Fire it at a severed cable and it sews the two ends back together. Fire it at anything else and it pins it where it stands. It is in the foundry safe. The code is in blacklight ink.',
-    'The LANTERN: a lamp in the palm. It bursts like a flashbulb where it lands, bright enough to wake a photo-eye and show hidden ink. Its case in the gallery opens only while all three gas lamps are burning.',
-    'The MAGNET: an electromagnet in the palm. Lock it onto a magnet plate and it hauls you up after it. Fire it past something loose and it snatches it back to you. It hangs in the hoist basket over the hall. The brakes take two hands at once.',
-    'They click onto the same wrist socket as every other hand. And do not point the LANTERN at your own eyes.'
+    'Doctor Varga, R and D. One hand came off the bench this month that does far more than the line models. Staff are to keep it locked away.',
+    'The MAGNET: an electromagnet in the palm. Lock it onto a magnet plate and it hauls you up after it. Fire it past something loose and it snatches it back to you.',
+    'It hangs in the hoist basket over the hall. The brakes take two hands at once.',
+    'It clicks onto the same wrist socket as every other hand. Keep it away from the tape library.'
   ]
 });
 
@@ -432,7 +432,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     step = a < 0.12 ? 0 : a < 0.7 ? 1 : a < 0.88 ? 2 : 3;
   } else if (id === 'SOCKET') {
     // the wrist socket close up: each hand in turn slides on, twists, clicks home, and pops off for the next
-    const order = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE', 'STITCHER', 'LANTERN', 'MAGNET'], Q = 2.2;
+    const order = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE', 'MAGNET'], Q = 2.2;
     const hid = order[Math.floor(t / Q) % order.length], b = (t % Q) / Q, S = s * 1.35, sx = x + 74, sy = y + h * 0.48;
     c.fillStyle = 'rgb(70,72,78)'; c.fillRect(x, sy - 16, sx - x - 6, 32); c.fillStyle = 'rgb(20,20,22)'; for (let k = 0; k < 3; k++) c.fillRect(x + 10 + k * 18, sy - 16, 5, 32);
     c.fillStyle = 'rgb(176,120,60)'; c.beginPath(); c.ellipse(sx, sy, 10, 24, 0, 0, Math.PI * 2); c.fill();
@@ -446,7 +446,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     label = 'WRIST SOCKET: ' + (hid === 'THUMPER' ? 'PRESSURE' : hid); step = b < 0.3 ? 0 : b < 0.42 ? 1 : b < 0.82 ? 2 : 3;
   } else if (id === 'RACK' || id === 'RACK2') {
     // the R&D pegboard: the hands side by side in their colours (the vault hands each under a padlock)
-    const list = id === 'RACK' ? ['STITCHER', 'LANTERN', 'MAGNET'] : ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+    const list = id === 'RACK' ? ['MAGNET'] : ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
     c.fillStyle = 'rgb(104,80,58)'; c.fillRect(x + 8, y + 30, w - 16, fy - y - 34);
     c.fillStyle = 'rgb(60,44,30)'; for (let gx = x + 16; gx < x + w - 10; gx += 12) for (let gy = y + 38; gy < fy - 6; gy += 12) c.fillRect(gx, gy, 2, 2);
     const S = s * (list.length > 3 ? 0.78 : 1);
@@ -457,7 +457,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
       if (id === 'RACK') { c.strokeStyle = 'rgb(200,200,206)'; c.lineWidth = 2.5; c.beginPath(); c.arc(hx + S * 0.6, hy + S * 0.9, 4, Math.PI, 0); c.stroke(); c.fillStyle = 'rgb(200,160,60)'; c.fillRect(hx + S * 0.6 - 6, hy + S * 0.9, 12, 9); }
     });
     glowAt(x + w * (((t * 0.35) % 1.4) - 0.2), y + h * 0.45, 60, 'rgba(255,240,210,0.18)');
-    label = id === 'RACK' ? 'THE VAULT HANDS' : 'THE LINE HANDS';
+    label = id === 'RACK' ? 'THE VAULT HAND' : 'THE LINE HANDS';
   } else {
     // ROSE (and any other hand): fire, grip a live power node, carry the power back down the cable, reel in
     const my = y + h * 0.5, nx = x + w - 30, ny = y + h * 0.38, held = a > 0.12 && a < 0.85;
@@ -740,6 +740,7 @@ const VHS = {
     const busy = !!tv && typeof Dialogue !== 'undefined' && !!Dialogue.current && !Dialogue.current.cutAt;
     if (!busy && Voices.enabled()) { Voices.speak(who, text, { owner: 'vhs', vol }); this.voiced = Voices.owner === 'vhs' && Voices.startedAt > 0; }
     sfx('voiceBed', null, { who, dur: 1.2 + text.length * 0.065, tape: true, loud: LOUD_LINE.test(text) });
+    if (SCREAM_LINE.test(text)) sfx('voiceScream', null, { who, dur: 1.3 });
   },
   stopVoice() { if (typeof Voices !== 'undefined') Voices.stopOwn('vhs'); this.voiced = false; },
   // pull the tape without its ending (a checkpoint load, a new game): silence it too
@@ -993,6 +994,7 @@ const Settings = {
     { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Machines, footsteps, the GrabPack and everything that moves in the dark.' },
     { tab: 'AUDIO', key: 'dialogue', label: 'DIALOGUE VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Characters, tapes and Harlan Smithers on the screens.' },
     { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check', desc: 'Spoken lines through your system voices. Off: the characters chirp and murmur instead.' },
+    { tab: 'INTERFACE', key: 'adminBtn', label: 'ADMIN BUTTON', type: 'button', text: () => typeof Admin !== 'undefined' && Admin.buttonShown() ? 'HIDE IT' : 'SHOW IT', action: () => { if (typeof Admin !== 'undefined') Admin.showButton(!Admin.buttonShown()); }, desc: "Shows or hides the ADMIN button in the top corner. On a keyboard the ' (apostrophe) key or F9 does the same at any time." },
     { tab: 'INTERFACE', key: 'language', label: 'LANGUAGE', type: 'select', options: ['ENGLISH'], desc: 'Text and subtitle language.' },
     { tab: 'INTERFACE', key: 'subtitles', label: 'SUBTITLES', type: 'check', desc: 'Show what everyone says, and hints, at the bottom of the screen.' },
     { tab: 'INTERFACE', key: 'subtitleSize', label: 'SUBTITLE SIZE', type: 'select', options: ['SMALL', 'MEDIUM', 'LARGE'], desc: 'How big subtitles are.' },
@@ -1000,7 +1002,6 @@ const Settings = {
     { tab: 'INTERFACE', key: 'filmGrain', label: 'FILM GRAIN', type: 'flag', on: 0.5, desc: 'A fine moving grain over the picture.' },
     { tab: 'INTERFACE', key: 'motionBlur', label: 'MOTION BLUR', type: 'flag', on: 0.35, desc: 'Blur when the camera turns quickly.' },
     { tab: 'INTERFACE', key: 'vignette', label: 'VIGNETTE', type: 'check', desc: 'Darkened screen corners.' },
-    { tab: 'INTERFACE', key: 'adminBtn', label: 'ADMIN BUTTON', type: 'button', text: () => typeof Admin !== 'undefined' && Admin.buttonShown() ? 'HIDE IT' : 'SHOW IT', action: () => { if (typeof Admin !== 'undefined') Admin.showButton(!Admin.buttonShown()); }, desc: "Shows or hides the ADMIN button in the top corner. On a keyboard the ' (apostrophe) key or F9 does the same at any time." },
     { tab: 'INTERFACE', key: 'cameraShake', label: 'CAMERA / UI SHAKE', type: 'check', desc: 'Camera shake, head bob and screen jolts. Turn off if motion makes you uncomfortable.' }
   ],
   tabOf(s) { return s.tabAlias || s.tab; },
@@ -1255,7 +1256,7 @@ const UI = {
     });
     for (const b of document.querySelectorAll('#menu .mbtn')) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(b.parentNode.children, b)); });
     for (const sel of ['#titlePage .mbtn', '#chapterPage .mbtn']) for (const b of document.querySelectorAll(sel)) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(this.menuButtons(), b)); });
-    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP', 'touchC', 'touchW', 'touchX', 'touchF', 'touchB', 'touchG']) {
+    for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP', 'touchC', 'touchW', 'touchX', 'touchZ', 'touchF', 'touchB', 'touchG']) {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', e => { e.preventDefault(); Input.touchButton(id, true); });
       el.addEventListener('pointerup', e => { e.preventDefault(); Input.touchButton(id, false); });
@@ -1380,7 +1381,7 @@ const UI = {
     }
     const tape = Player.interactTarget;
     const pzp = Puzzles.prompt();
-    const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Ward !== 'undefined' && Ward.prompt) ? Ward.prompt : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
+    const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Ward !== 'undefined' && Ward.prompt) ? Ward.prompt : (typeof Squeeze !== 'undefined' && Squeeze.prompt) ? Squeeze.prompt : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
     if (H.prompt !== prompt || H.touch !== Input.touchActive) { H.prompt = prompt; E.hudPrompt.textContent = this.devText(prompt); E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub || H.touch !== Input.touchActive) { H.sub = sub; E.hudSub.textContent = this.devText(sub); }

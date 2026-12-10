@@ -230,6 +230,8 @@ const Prologue = {
       case 'lift':
         this.ride = 0; Dialogue.clear();
         sfx('doorSlam', Player.body.pos); sfx('lever', Player.body.pos);
+        // the gate winch's handle is long gone: the GEAR hand's teeth bite onto the bare spindle and wind it
+        LeftHand.crank(1.6); GrabPack.showHint('THE GEAR HAND BITES ONTO THE WINCH - its brass teeth wind the gate shut');
         Dialogue.say('THIMBLE', 'Hold on to something. These old lifts drop a foot before they go up.');
         break;
     }

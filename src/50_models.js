@@ -55,7 +55,9 @@ const MODEL_DEFS = {
   reactor_arc: { rot: 'none', h: 1.4, anchor: 'back' },
   button_rusty: { rot: 'none', h: 0.36, anchor: 'back' },
   beacon: { rot: 'none', h: 0.5, anchor: 'back' },
-  powercell: { rot: 'none', h: 0.3, anchor: 'ground' },
+  // the BATTERY (the yellow-and-black box with the bolt) goes into the green socket; the POWER CELL is the blue one
+  battery: { rot: 'none', h: 0.3, anchor: 'ground' },
+  powercell: { rot: 'none', h: 0.32, anchor: 'ground' },
   // the furniture: yard lamps, crates and the camera cart; Harlan's own computer; the PACK 4.0 (the hospital
   // ward's pack, found once your hands are gone)
   camera_cart: { rot: 'none', h: 1.7, anchor: 'ground' },
@@ -406,7 +408,7 @@ const Models = {
   glove(id, curl) {
     if (!this.booted && !this.loading) return null;
     let name = null;
-    if (id === 'CONDUIT') { const el = Gear.charge > 0 ? Gear.element : null; name = el === 'ICE' ? 'glove_complete' : el === 'FIRE' ? 'gauntlet_mech' : null; }
+    if (id === 'CONDUIT') { const el = Gear.charge > 0 ? Gear.element : null; name = el === 'FIRE' ? 'gauntlet_mech' : 'glove_complete'; }
     else for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
     const A = name ? this.get(name) : null;
     if (!A || !A.rig) return A;
@@ -644,7 +646,7 @@ const Models = {
     return f;
   },
   fuse(pos, yaw, glow) {
-    const A = this.get('powercell');
+    const A = this.get('battery');
     if (!A) return false;
     const m = this.m, c = Math.cos(yaw), s = Math.sin(yaw);
     m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; m[15] = 1;
@@ -654,15 +656,44 @@ const Models = {
   },
   // the hand scanner housing (Level receptacles that read a hand): your blue or red scanner model on the wall
   // at p facing n; k is its brightness, deny flashes it red, ok tints it green
-  scanner(col, p, n, k, deny, ok) {
+  // F: a see-through symbol in the model's own hand bay (the scan sweep, the red X, the green smiley), or null to
+  // leave the model just as it is; G: the sign plate over the display window up top
+  scanner(col, p, n, k, deny, ok, F, G) {
     const A = this.get(col === 'red' ? 'scanner_device' : 'scanner_blue');
     if (!A) return false;
     const m = this.m, Y = [0, 1, 0], X = V3.cross(this.tmp2, Y, n); V3.normalize(X, X);
     basisMatrix(m, p, X, Y, n, 1, 1, 1);
     const it = AssetQueue.push(A, m, true);
     if (it) {
-      it.tint[0] = k * (deny ? 1.5 : ok ? 0.75 : 1); it.tint[1] = k * (deny ? 0.45 : ok ? 1.35 : 1); it.tint[2] = k * (deny ? 0.45 : ok ? 0.8 : 1);
-      if (deny) it.emis[0] = 0.35; else if (ok) it.emis[1] = 0.25;
+      // the housing keeps its own colours now: the face does the talking (only a faint flush of red or green)
+      it.tint[0] = k * (deny ? 1.15 : ok ? 0.92 : 1); it.tint[1] = k * (deny ? 0.8 : ok ? 1.08 : 1); it.tint[2] = k * (deny ? 0.8 : ok ? 0.92 : 1);
+      if (deny) it.emis[0] = 0.12; else if (ok) it.emis[1] = 0.08;
+    }
+    if (F) {
+      // inside the hand bay (measured off the models: 72% of the width, 42% of the height, centred 4% below the
+      // middle)
+      // (the X and the smiley fill the bay edge to edge like a lit screen; the sweep sits over the model's hand)
+      // (52% of the depth: in front of the raised hand relief in the bay, which tops out near 49%, and well behind
+      // the bay's rim at 90%, so the screen covers the relief and the rim frames it)
+      const w = F.full ? A.size[0] * 0.73 : A.size[0] * 0.56, h = F.full ? A.size[1] * 0.43 : w, d = A.size[2] * 0.52;
+      V3.set(this.tmp, p[0] + n[0] * d, p[1] - A.size[1] * 0.041, p[2] + n[2] * d);
+      const NX = V3.scale(this.tmp3 || (this.tmp3 = V3.create()), X, -1), NZ = V3.scale(this.tmp4 || (this.tmp4 = V3.create()), n, -1);
+      basisMatrix(m, this.tmp, NX, Y, NZ, w, h, 1);
+      const q = AssetQueue.push(F, m, false);
+      if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 1.1; q.tint[3] = 0.05; }
+    }
+    if (G) {
+      // the sign plate up top: on the red housing it sits right over the painted SCANNING, so that only shows
+      // (and moves) while a hand is being read
+      // (both housings have the word painted into the recessed display window up top: measured off the models,
+      // the window is 77% of the width and 14% of the height, centred 39% up; the red one paints it on the panel
+      // sunk to 82% of the depth, the blue one on the glass in front, at 94%)
+      const sw = A.size[0] * 0.77, sh = A.size[1] * 0.138, d = A.size[2] * (col === 'red' ? 0.836 : 0.955);
+      V3.set(this.tmp, p[0] + n[0] * d, p[1] + A.size[1] * 0.388, p[2] + n[2] * d);
+      const NX = V3.scale(this.tmp3 || (this.tmp3 = V3.create()), X, -1), NZ = V3.scale(this.tmp4 || (this.tmp4 = V3.create()), n, -1);
+      basisMatrix(m, this.tmp, NX, Y, NZ, sw, sh, 1);
+      const q = AssetQueue.push(G, m, false);
+      if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 1; q.tint[3] = 0.05; }
     }
     return true;
   }

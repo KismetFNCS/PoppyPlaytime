@@ -340,7 +340,7 @@ const KEY_ACTIONS = [
   ['forward', 'MOVE FORWARD', 'KeyW'], ['back', 'MOVE BACK', 'KeyS'], ['left', 'STRAFE LEFT', 'KeyA'], ['right', 'STRAFE RIGHT', 'KeyD'],
   ['jump', 'JUMP', 'Space'], ['sprint', 'SPRINT', 'ShiftLeft'], ['crouch', 'CROUCH', 'KeyC'], ['use', 'INTERACT', 'KeyE'],
   ['fireL', 'FIRE LEFT HAND', 'KeyQ'], ['fireR', 'FIRE RIGHT HAND', 'KeyR'], ['flash', 'FLASHLIGHT', 'KeyF'],
-  ['wheel', 'HAND WHEEL', 'Tab'], ['mask', 'GAS MASK', 'KeyG']
+  ['wheel', 'HAND WHEEL', 'Tab'], ['swapR', 'SWAP RIGHT HAND', 'KeyX'], ['swapL', 'SWAP LEFT HAND', 'KeyZ'], ['mask', 'GAS MASK', 'KeyG']
 ];
 
 // ANCHORS: measure functions resolve lazily against engine objects defined later in the file.

@@ -29,7 +29,7 @@ const HW_SPOTS = [
   { id: 'sLoom', kind: 'seam', sector: 5, x: 12, side: 1, z: -128.2, c: 22, label: 'HARMONICA' },
   { id: 'sFab', kind: 'seam', sector: 7, x: 14, side: 1, z: -190, c: 23, label: 'JACK-IN-THE-BOX CRANK' },
   { id: 'sHub', kind: 'seam', sector: 9, x: 14, side: 1, z: -275, c: 24, label: 'RAG DOLL BUTTON' }
-];
+].filter(s => s.kind === 'ledge');   // (the LANTERN's photo-eyes and the STITCHER's seams are gone with those hands)
 // the cache: a box on the wall, its shelf at CACHE_Y, CACHE_D deep, CACHE_W wide
 const CACHE_Y = 0.86, CACHE_H = 0.62, CACHE_D = 0.4, CACHE_W = 0.74;
 // where each spot's toy sits (n = the way out of the wall)

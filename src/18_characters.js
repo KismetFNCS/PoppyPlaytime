@@ -944,6 +944,9 @@ const VOICE_PROFILES = {
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;
+// a line whose direction says they scream or shriek (anywhere in the brackets), or that is one long AAAH: they
+// really scream (SFX.voiceScream), not just say the words louder
+const SCREAM_LINE = /\([^)]*\b(scream|shriek)|\bA{3,}H/i;
 // the voices on the VHS tapes: Dr. Varga's logs and R&D files (calm, precise, a little tired), the founder's
 // family film (warm and proud), and the orientation reel's host (bright and sing-song, as training films are)
 Object.assign(SPEAKERS, {
@@ -1245,6 +1248,7 @@ const Dialogue = {
       // a line about Starby: a kind one cheers him up, a rude one makes him droop (as it is said, not before)
       if (typeof Pip !== 'undefined' && STARBY_ADDRESSED.test(this.current.text)) { if (STARBY_KIND.test(this.current.text)) Pip.react('soft', 2.5); else if (STARBY_INSULT.test(this.current.text)) Pip.insulted(); }
       sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055, loud: LOUD_LINE.test(this.current.text) });
+      if (SCREAM_LINE.test(this.current.text)) sfx('voiceScream', null, { who: this.current.speaker, dur: 1.5 });
     }
     const c = this.current;
     if (c) {

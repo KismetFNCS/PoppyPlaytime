@@ -3,7 +3,8 @@
 //   - breadcrumb trail he walks along
 //   - he only speaks when it matters: a danger warning (then he hides in the vents while the Spoolwright
 //     prowls), a hint once you have been stuck on a puzzle for a long while, and the Spoolwright's one PA taunt
-//     per floor. No reactions to how you move, no replies, no chatter.
+//     per floor, and his one running gag ("I told you, I'm not a her...") every minute or so. No reactions to
+//     how you move, no replies.
 //   - AMBUSH: the scripted scene at the start of the foundry chase
 //   - Posie's few words about her brother in the Loom once the Spoolwright is down
 // =====================================================================================
@@ -27,6 +28,15 @@ const COMPANION_LINES = {
     ['SPOOLWRIGHT', 'You CLOCKED IN. You wore the badge. You tightened the straps on every toy he ruined. On ME.'],
     ['THIMBLE', '(whispering) When my staff hits the floor, run. Don\'t look back for me.']
   ],
+  // the running gag: everybody keeps calling him "she", and he is SO tired of it (said every minute or so
+  // while he trails after you and nothing is trying to eat you)
+  notHer: [
+    'I told you, I\'m not a her...',
+    '(muttering) I told you, I\'m not a her...',
+    'I told you, I\'m not a her... It\'s the ears. It\'s always the ears.',
+    'I told you, I\'m not a her...',
+    '(sighing) I told you, I\'m not a her... Nobody listens to the bear.'
+  ],
   banter: [
     ['MARIGOLD', '(staring into the pit) He was my brother. Oliver. He was frightened of the dark... he slept with my nightlight.'],
     ['MARIGOLD', 'Then Smithers took him down to the workshop... and sent THAT back up.'],
@@ -38,7 +48,7 @@ const Companion = {
   trail: new Float32Array(TRAIL_N * 3), head: 0, count: 0,
   cool: 0, lineCool: { threat: 0, hint: 0, seraph: 0, hound: 0 },
   ambientIdx: 0, calm: 0, tauntIdx: 0, tauntTimer: 60, stageTime: 0, lastStage: -1, taunted: {},
-  hideTimer: 0, banterDone: false, loomGreeted: false,
+  hideTimer: 0, banterDone: false, loomGreeted: false, herT: 45, herIdx: 0,
   tmp: V3.create(),
 
   reset() {
@@ -46,7 +56,7 @@ const Companion = {
     this.cool = 4; for (const k in this.lineCool) this.lineCool[k] = 0;
     this.calm = 0; this.tauntTimer = 60; this.stageTime = 0; this.lastStage = Game.stage;
     this.hideTimer = 0;
-    this.banterDone = false; this.loomGreeted = false; this.taunted = {};
+    this.banterDone = false; this.loomGreeted = false; this.taunted = {}; this.herT = 45;
     this.record(true);
     Ambush.reset();
   },
@@ -132,8 +142,14 @@ const Companion = {
     }
     this.calm = threat || Enemies.danger() ? 0 : this.calm + dt;
     this.tauntTimer -= dt;
+    this.herT -= dt;
     if (!this.ready()) return;
     const C = COMPANION_LINES, LC = this.lineCool;
+    // "I told you, I'm not a her..." (close by, things calm, nobody else talking)
+    if (this.herT <= 0 && this.calm > 12 && !P.hidden && Math.hypot(P.pos[0] - b[0], P.pos[2] - b[2]) < 10) {
+      if (Dialogue.chat([['THIMBLE', C.notHer[this.herIdx % C.notHer.length]]])) { this.herIdx++; this.herT = 55 + gameRng() * 45; this.cool = 8; } else this.herT = 6;
+      return;
+    }
     // stuck on the gallery puzzle for a long while: point at the next step (once a minute and a half at most)
     if (Game.stage === 2 && this.stageTime > 120 && LC.hint <= 0) {
       const lever = Level.levers.find(l => l.action === 'L1');

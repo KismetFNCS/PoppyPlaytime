@@ -161,10 +161,10 @@ const Game = {
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
     // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
-    const byStage = { MAGNET: 2, LANTERN: 3, STITCHER: 4, ANCHOR: 11, NEGATION: 11 };
+    const byStage = { MAGNET: 2, ANCHOR: 11, NEGATION: 11 };
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
-    for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore) p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
+    for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore || p.kind === 'lefthand') p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
     Gear.hasMask = true;
     // keys and fuses you would have picked up by then (in story order: yard 5, then 0-4, then 6 on)
     const keys = { FUSE_Y: 0, FUSE_G: 3, OFFICE: 6, FUSE_F: 7 };
@@ -281,7 +281,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); if (typeof Collapse !== 'undefined') Collapse.reset(); if (typeof Prologue !== 'undefined') Prologue.reset(); if (typeof SideQuests !== 'undefined') SideQuests.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); if (typeof Collapse !== 'undefined') Collapse.reset(); if (typeof Prologue !== 'undefined') Prologue.reset(); if (typeof SideQuests !== 'undefined') SideQuests.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset(); Redemption.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -395,6 +395,7 @@ const Game = {
     Level.resetBreakables();
     DeepWorks.restore(); Act3.restore();
     if (typeof Prologue !== 'undefined') Prologue.restore(cp.pro || 0);
+    LeftHand.sync(); Squeeze.reset();
     // the Belfry again, now the checkpoint's stage and doors are back (Cast.reset ran before they were)
     if (typeof Belfry !== 'undefined') Belfry.reset();
     sfxLog.push('restore');
@@ -559,6 +560,7 @@ const Game = {
     Puzzles.update(dt, usePressed && !Player.interactTarget && !CableCar.target);
     Dread.update(dt);
     if (typeof Ward !== 'undefined') Ward.use(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active, dt);
+    Squeeze.use(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active && !(typeof Ward !== 'undefined' && Ward.target));
     Phones.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active && !(typeof Ward !== 'undefined' && Ward.target), dt);
     Chum.update(dt);
     Level.updatePushables(dt);
@@ -589,7 +591,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); Belfry.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); LeftHand.update(dt); Squeeze.update(dt); Belfry.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -717,7 +719,7 @@ const Game = {
   // scripted scenes that hold the player: the opening broadcast, the ambush, the drop into the Deep Works
   // and the ride down the freight lift
   cutsceneActive() {
-    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38) || !!(typeof Collapse !== 'undefined' && Collapse.holding()) || !!(typeof Prologue !== 'undefined' && Prologue.holding());
+    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38) || !!(typeof Collapse !== 'undefined' && Collapse.holding()) || !!(typeof Prologue !== 'undefined' && Prologue.holding()) || Squeeze.holding();
   },
   skipCutscene() {
     sfx('uiClick');
@@ -954,7 +956,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); if (typeof Collapse !== 'undefined') Collapse.submit(vis); if (typeof Prologue !== 'undefined') Prologue.submit(vis); if (typeof SideQuests !== 'undefined') SideQuests.submit(vis); Belfry.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); if (typeof Collapse !== 'undefined') Collapse.submit(vis); if (typeof Prologue !== 'undefined') Prologue.submit(vis); if (typeof SideQuests !== 'undefined') SideQuests.submit(vis); Squeeze.submit(vis); Belfry.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);
@@ -1265,7 +1267,11 @@ const Game = {
         // the player's own scanner model when it has loaded: bright while it reads, red on a refusal, green once open
         const scanning = r.scanT >= 0 && r.scanPending, denied = r.scanT >= 0 && !r.scanPending;
         const sk = scanning ? 1.1 + 0.3 * Math.sin(t * 20) : r.powered ? 1.1 : 0.85 + 0.15 * Math.sin(t * 4);
-        if (Models.scanner(col, p, n, sk, denied && Math.sin(t * 18) > -0.3, r.powered && !denied)) own = true;
+        const G = !S ? null : scanning ? S.signScan[Math.floor(t * 12) % 8] : denied ? (Math.sin(t * 14) > -0.2 ? S.signDeny : S.signOff) : S.signOff;
+        // on your model: nothing over it at rest, the sweep while it reads, an ERROR screen with a red X on a
+        // refusal, the green smiley screen once it lets you through
+        const FG = !S ? null : scanning ? S.glbScan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : denied ? S.glbDeny : r.powered ? S.glbOk : null;
+        if (Models.scanner(col, p, n, sk, denied && Math.sin(t * 18) > -0.3, r.powered && !denied, FG, G)) own = true;
         else {
         V3.set(_g.p1, p[0] + n[0] * 0.03, p[1] + 0.02, p[2] + n[2] * 0.03);
         const box = R.push('box', MAT.steel); if (box) basisMatrix(box.model, _g.p1, rr, _g.u, n, 0.56, 0.68, 0.06);
@@ -1430,16 +1436,18 @@ const Game = {
       }
       // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
       // the new hand is fitted at the bottom and spins round as it comes back up, then stops
-      const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : -1;
+      const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : s === 0 ? LeftHand.swapK() : -1;
       let dip = 0, spin = 0;
       if (swapK >= 0) {
         dip = swapK < 0.3 ? 0 : swapK < 0.45 ? smoothstep(0, 1, (swapK - 0.3) / 0.15) : swapK < 0.6 ? 1 : 1 - smoothstep(0, 1, (swapK - 0.6) / 0.35);
         spin = swapK < 0.3 ? smoothstep(0, 1, swapK / 0.3) * Math.PI * 2 : swapK < 0.6 ? 0 : (1 - smoothstep(0, 1, (swapK - 0.6) / 0.4)) * Math.PI * 2;
       }
-      if (dip > 0) { V3.addScaled(_g.hp, _g.hp, up, -dip * 0.5); V3.addScaled(_g.hp, _g.hp, right, dip * 0.05); }
+      if (dip > 0) { V3.addScaled(_g.hp, _g.hp, up, -dip * 0.5); V3.addScaled(_g.hp, _g.hp, right, side * dip * 0.05); }
+      // the GEAR hand kicks back harder when it fires
+      if (s === 0 && LeftHand.kick > 0) { V3.addScaled(_g.hp, _g.hp, fwd, -LeftHand.kick * 0.035); V3.addScaled(_g.hp, _g.hp, up, LeftHand.kick * 0.02); }
       if (spin > 0) {
         // rotate the hand's frame about the view direction (Rodrigues), so it turns like a wheel in front of you
-        const c = Math.cos(spin), sn = Math.sin(spin), e = fwd;
+        const c = Math.cos(spin * side), sn = Math.sin(spin * side), e = fwd;
         for (const v of [_g.hf, _g.hu]) {
           const kd = e[0] * v[0] + e[1] * v[1] + e[2] * v[2];
           V3.set(_g.e, v[0] * c + (e[1] * v[2] - e[2] * v[1]) * sn + e[0] * kd * (1 - c), v[1] * c + (e[2] * v[0] - e[0] * v[2]) * sn + e[1] * kd * (1 - c), v[2] * c + (e[0] * v[1] - e[1] * v[0]) * sn + e[2] * kd * (1 - c));
@@ -1889,6 +1897,8 @@ const Game = {
       } else basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
       if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } }
+      // the left: the GEAR hand's open back and brass gears, and the 4.0's three grey tubes
+      if (side === 0) LeftHand.fittings(_g.m, it, shadow);
       return;
     }
     // sculpted glove meshes (open / gripping), coloured per hand by the draw material
