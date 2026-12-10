@@ -2092,10 +2092,16 @@ const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
 // cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
 // where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
-const STARBY_AT = [0.07, -0.06, 0.0, -0.16, 0.25, 0.11];   // (the last: how far his eyes and smile sit over to the left of his screen)
+// Starby on the left arm, measured off the player's reference shot: back along the arm from its cuff, across,
+// up; how far his eyes and smile sit over to the left of his screen; how far his top point tips in toward the
+// hand; the arm's radius under him (he sits out on its surface)
+const STARBY_AT = [0.07, -0.06, 0.0, -0.16, 0.25, 0.11];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
-// forward and across (the left stands straight up, the right leans in a little): [left, right]
+// forward and across (the first layout, which the player wants kept): [left, right]
 const VM_HAND = [[-0.32, -0.17, 0.64, 0.3, -0.06], [0.32, -0.17, 0.64, 0.3, -0.06]];
+// the GrabPack arms lie straight and low, pointing forward and a little in toward the middle, so each one runs
+// from its wrist out to its bottom corner of the view (f, u, out: that direction; line: 0 = not turned onto the
+// glove's own line - the hand stands up off the end of the arm, as in the player's reference)
 const GP_ARM = { sc: 1.85, sink: 0.075, lift: 0.03, f: 1.0, u: 0.2, out: 0.35, line: 0.0 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;

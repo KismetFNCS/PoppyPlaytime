@@ -31,6 +31,19 @@ voice before it to finish, so nobody talks over anyone else.
 what's going on instead: a smiley, a **loading** ring while the game saves, a flashing **threat** triangle when
 something is hunting you, and **sonar** rings when a hand, key, note or tape is close by.
 
+**Your GrabPack in view:** the blue left hand and the right hand stand up off the ends of two straight
+launcher arms that run low from each wrist out to the bottom corners of the screen (the 3.0 pack you start
+with; the PACK 4.0's own arms once you put it on in the ward). Starby is strapped on top of the left arm at the
+lower left of the blue hand. The hands bob as you walk and rise and dip when you jump and land.
+
+**Power terminals and electric scanners:** the green power terminals beside the store shutters on floors 1, 3,
+7 and 9 are empty until you find that floor's blue **POWER CELL** (Starby's arrow points to it); slot it in and
+the shutter opens. The electric sockets read a charged CONDUIT shock (or a live cable) through an electric
+scanner instead of a hand.
+
+**Smoothness:** the camera is smoothed between physics steps, and GRAPHICS > DYNAMIC RESOLUTION (on by default)
+drops the render resolution a step when frames run long and brings it back when there is headroom.
+
 **Pause screen (Esc):** RESUME, RESTART CHECKPOINT, LOAD GAME, SETTINGS, MAIN MENU, QUIT GAME on the left over a
 blurred view, the current objective in the top right, and your **inventory** under it in four tabs switched with
 **Q / E**: KEYS (keys, fuses, the gas mask), VHS TAPES, NOTES (every note you've read, in full) and HANDS.
