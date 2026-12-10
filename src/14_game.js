@@ -1518,7 +1518,12 @@ const Game = {
       } else { V3.copy(_g.aw, _g.port); V3.copy(_g.ad, _g.pd); this.drawArm(_g.port, _g.pd, s, gunHeld); }
       V3.copy(this.armPort[s], _g.aw); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
-      if (s === 0) this.drawStarby(_g.aw, _g.ad, cam.eye, right, up, fwd, ARM ? GP_ARM_R * GP_ARM.sc : 0.05);
+      // (on the end of the arm at the lower left of the glove, facing you, his top point tipped toward the hand -
+      // measured off the player's reference: about as wide as the palm, centred a little left of it at the wrist)
+      if (s === 0) {
+        V3.copy(_g.e, _g.hf); V3.addScaled(_g.e, _g.e, right, STARBY_AT[4]); V3.normalize(_g.e, _g.e);
+        this.drawStarby(_g.aw, _g.e, cam.eye, right, up, fwd, 0.05);
+      }
       if (lost) { this.drawStub(_g.aw, _g.ad, s); continue; }
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
@@ -1700,7 +1705,7 @@ const Game = {
   // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
   // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
   drawStarby(P, hf, eye, right, up, fwd, rad) {
-    const A = _arm, S = 0.74, R = RenderQueue, lift = (rad || 0.05) - 0.05;
+    const A = _arm, S = 0.88, R = RenderQueue, lift = (rad || 0.05) - 0.05;
     V3.scale(A.d, hf, -1);
     // a little way back along the arm from the hand, out to the left of it so the hand stays clear
     V3.addScaled(A.s, P, A.d, STARBY_AT[0]); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
@@ -2086,11 +2091,11 @@ const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
 // cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
 // where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
-const STARBY_AT = [0.13, 0.0, -0.05, -0.16];   // (the last: how far his eyes and smile sit over to the left of his screen)
+const STARBY_AT = [0.0, -0.07, 0.0, -0.16, 0.25];   // (the last: how far his eyes and smile sit over to the left of his screen)
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
 // forward and across (the left stands straight up, the right leans in a little): [left, right]
 const VM_HAND = [[-0.32, -0.17, 0.64, 0.3, -0.06], [0.32, -0.17, 0.64, 0.3, -0.06]];
-const GP_ARM = { sc: 1.85, sink: 0.075, lift: 0.03, f: 0.72, u: 0.6, out: 0.48, line: 0.5 }, GP_ARM_R = 0.041;
+const GP_ARM = { sc: 1.85, sink: 0.075, lift: 0.03, f: 1.0, u: 0.2, out: 0.35, line: 0.0 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
