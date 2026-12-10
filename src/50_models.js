@@ -45,7 +45,7 @@ const MODEL_DEFS = {
   surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped' },
   // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
-  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1 } },
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18] } },
   hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -249,7 +249,21 @@ const Models = {
     const T = cx.getImageData(0, 0, W, H).data;
     const col = (u, v) => { const o = (clamp((v * H) | 0, 0, H - 1) * W + clamp((u * W) | 0, 0, W - 1)) * 4; return [T[o], T[o + 1], T[o + 2]]; };
     const V = pr.vertices, I = pr.indices, G = this.findGlass(V, I, col, asset.min, asset.max, S);
-    const { take, bx0, bx1, by0, by1, zm } = G, bw = bx1 - bx0, bh = by1 - by0;
+    let { take, bx0, bx1, by0, by1, zm } = G;
+    // inset: only the middle of the dark front is the picture tube - the rim of it stays the set's own dark glass
+    // and bezel, so the face sits IN the screen instead of covering the whole front of the TV
+    if (S.inset) {
+      const ix = (bx1 - bx0) * S.inset[0], iy = (by1 - by0) * S.inset[1], x0 = bx0 + ix, x1 = bx1 - ix, y0 = by0 + iy, y1 = by1 - iy, kept = new Set();
+      let nx0 = 1e9, nx1 = -1e9, ny0 = 1e9, ny1 = -1e9;
+      for (const k of take) {
+        let cx = 0, cy = 0; for (let j = 0; j < 3; j++) { cx += V[I[k + j] * 8] / 3; cy += V[I[k + j] * 8 + 1] / 3; }
+        if (cx < x0 || cx > x1 || cy < y0 || cy > y1) continue;
+        kept.add(k);
+        for (let j = 0; j < 3; j++) { const X = V[I[k + j] * 8], Y = V[I[k + j] * 8 + 1]; nx0 = Math.min(nx0, X); nx1 = Math.max(nx1, X); ny0 = Math.min(ny0, Y); ny1 = Math.max(ny1, Y); }
+      }
+      if (kept.size > 8) { take = kept; bx0 = Math.max(nx0, x0); bx1 = Math.min(nx1, x1); by0 = Math.max(ny0, y0); by1 = Math.min(ny1, y1); }
+    }
+    const bw = bx1 - bx0, bh = by1 - by0;
     // the glass's own prim: its vertices copied, their UVs across the screen (the face canvas: top row v 0)
     const map = new Map(), nv = [], ni = [], keep = [];
     for (let k = 0; k < I.length; k += 3) {
@@ -658,6 +672,22 @@ const Models = {
     const it = AssetQueue.push(A, m, true);
     if (it) { const g = glow || 0; it.emis[0] = name === 'battery' ? 0.2 * g : 0.02 * g; it.emis[1] = name === 'battery' ? 0.17 * g : 0.16 * g; it.emis[2] = name === 'battery' ? 0.02 * g : 0.22 * g; }
     return true;
+  },
+  // a power pole (a relay post the blue cable wraps round): your lamp post, standing on the floor at (x, z), POLE_H
+  // tall, its pole thickened by POLE_W. Its globe is the light: g is its glow (0 dark .. 1 full), col its colour
+  pole(x, z, yaw, g, col, out) {
+    const A = this.get('lamppost');
+    if (!A) return null;
+    const k = POLE_H / A.def.h, w = k * POLE_W, m = this.m, c = Math.cos(yaw) * w, s = Math.sin(yaw) * w;
+    m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = k; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = x; m[13] = 0; m[14] = z; m[15] = 1;
+    const it = AssetQueue.push(A, m, true);
+    // (one material: the glow lifts the whole post a touch, the globe gets the rest below)
+    if (it) { it.emis[0] = col[0] * g * 0.04; it.emis[1] = col[1] * g * 0.04; it.emis[2] = col[2] * g * 0.04; }
+    // the globe lit from inside: a glowing ball just inside the model's glass
+    const gy = POLE_H * 0.915, gr = POLE_H * 0.052 * POLE_W;
+    const b = RenderQueue.trs('sphere', MAT.screen, x, gy, z, 0, 0, 0, gr, gr, gr, false);
+    if (b) { b.emis[0] = col[0] * g * 2.4; b.emis[1] = col[1] * g * 2.4; b.emis[2] = col[2] * g * 2.4; b.tint[0] = b.tint[1] = b.tint[2] = 0.12 + g * 0.88; }   // unlit: a dead dark globe
+    return out ? V3.set(out, x, gy, z) : true;
   },
   fuse(pos, yaw, glow) {
     const A = this.get('battery');

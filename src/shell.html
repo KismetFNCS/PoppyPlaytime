@@ -233,6 +233,11 @@
   .assets .hint { color: var(--dimText); line-height: 1.35; }
   #toast { position: fixed; left: 50%; bottom: 7vh; transform: translateX(-50%); max-width: 86vw; padding: 1vh 1.4vw; background: var(--panelFill); border: 1px solid var(--accent); color: var(--hudText); font: 14px/1.4 ui-monospace, Consolas, monospace; opacity: 0; transition: opacity 300ms; pointer-events: none; z-index: 60; }
   #toast.on { opacity: 1; }
+  /* an upgrade landing on your GrabPack: two lines, centred high, fading in and out */
+  #upgradeBanner { position: fixed; left: 50%; top: 22vh; transform: translateX(-50%); text-align: center; pointer-events: none; opacity: 0; transition: opacity 600ms; z-index: 40; font-family: ui-monospace, Consolas, monospace; text-shadow: 0 0 12px rgba(40,90,255,0.8), 0 2px 3px rgba(0,0,0,0.9); }
+  #upgradeBanner.on { opacity: 1; }
+  #upgradeBanner .k { color: rgb(150,190,255); font-size: clamp(12px, 2vh, 20px); letter-spacing: 0.4em; }
+  #upgradeBanner .n { color: rgb(240,244,255); font-weight: bold; font-size: clamp(20px, 4.4vh, 48px); letter-spacing: 0.08em; margin-top: 0.6vh; }
   #dropHint { position: fixed; inset: 2vmin; display: none; align-items: center; justify-content: center; border: 3px dashed var(--accent); background: var(--panelFill); color: var(--accent); font: bold clamp(16px, 3vh, 32px) ui-monospace, Consolas, monospace; letter-spacing: 0.1em; z-index: 70; pointer-events: none; }
   #dropHint.on { display: flex; }
   #fatal, #report { position: fixed; inset: 0; display: none; margin: 0; padding: 4vmin; overflow: auto; font: 14px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; z-index: 99; background: var(--reportBg); color: var(--reportText); }
@@ -540,6 +545,7 @@
 <div id="debug"></div>
 <div id="fid"><div class="grid"></div><div class="anch" id="fidAnchors"></div><div class="ctrl"><label>Load reference <input type="file" id="fidFile" accept="image/*"></label><br><label>Opacity <input type="range" id="fidOpacity" min="0" max="100" value="50"></label><label><input type="checkbox" id="fidSplit"> split</label></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="upgradeBanner" role="status" aria-live="polite"><div class="k"></div><div class="n"></div></div>
 <pre id="fatal"></pre>
 <pre id="report"></pre>
 <script>

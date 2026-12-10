@@ -199,7 +199,7 @@ function hexToLinear(h, scale) {
 }
 
 const LIGHTING = {
-  flashColor: '#ffe2b8', flashIntensity: 24.0, flashRange: 26.0, flashOuterDeg: 27.0, flashInnerDeg: 18.0,
+  flashColor: '#ffe2b8', flashIntensity: 26.0, flashRange: 26.0, flashOuterDeg: 27.0, flashInnerDeg: 8.0,
   flashOffset: [-0.24, -0.3, 0.3],
   fillColor: '#8fcfc8',
   emergencyColor: '#ff3468',

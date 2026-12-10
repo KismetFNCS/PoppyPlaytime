@@ -238,6 +238,8 @@ const Collapse = {
     else if (this.phase === 'stretcher' || this.phase === 'room' || this.phase === 'wake' || this.phase === 'awake') this.fadeK = Math.max(0, this.fadeK - dt * 0.55);
     if (this.phase !== 'overload') Renderer.post.fade = Game.fadeIn = Math.max(Game.fadeIn, this.fadeK);
     if (this.phase === 'wake' || this.phase === 'awake') Renderer.post.hurt = Math.max(Renderer.post.hurt || 0, 0.35 * this.fadeK + 0.25);
+    // Harlan over you on the stretcher and in the trauma ward: his navy-and-dark-red tape grade
+    if (this.phase === 'stretcher' || this.phase === 'room') Renderer.post.navyWant = 1;
     // the pounding on the far side of the link door, fading as you go
     if (this.pound > 0) {
       const p0 = this.pound; this.pound -= dt;

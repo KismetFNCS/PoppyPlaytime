@@ -561,7 +561,8 @@ const Cast = {
     }
     c.fillStyle = C.screenBg; c.fillRect(0, 0, W, H);
     if (U.glitch > 0.05) {
-      for (let i = 0; i < 260; i++) { c.fillStyle = gameRng() < 0.5 ? C.static : C.pupil; c.fillRect(gameRng() * W, gameRng() * H, 2 + gameRng() * 6, 1 + gameRng() * 2); }
+      // (fine snow, one pixel a speck)
+      for (let i = 0; i < 900; i++) { c.fillStyle = gameRng() < 0.5 ? C.static : C.pupil; c.fillRect(gameRng() * W, gameRng() * H, 1, 1); }
       return;
     }
     // his own faces (the player's eye pictures), alive and changing channel; the drawn eye below until they load

@@ -592,6 +592,8 @@ const Game = {
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
     Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); LeftHand.update(dt); Squeeze.update(dt); Belfry.update(dt);
+    // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
+    { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -808,12 +810,13 @@ const Game = {
   updatePuzzleVisuals(dt) {
     for (const p of Level.pegs) {
       if (!p.light) continue;
+      // a relay post is DARK until live power runs through it: wrapped by the powered cord (or locked into a
+      // finished circuit) its lamp burns blue; pull the cord off it (or reel the hand in) and it cuts to black
+      // that same frame - no fade
       const linked = p.linked || p.locked;
-      const target = linked ? _g.linked : _g.idle;
-      p.light.color[0] = damp(p.light.color[0], target[0], 8, dt);
-      p.light.color[1] = damp(p.light.color[1], target[1], 8, dt);
-      p.light.color[2] = damp(p.light.color[2], target[2], 8, dt);
-      p.light.base = linked ? 2.2 : 1.0 + 0.6 * Math.sin(this.time * 4 + p.id);
+      const C = _g.relayOn;
+      p.light.color[0] = C[0]; p.light.color[1] = C[1]; p.light.color[2] = C[2];
+      p.light.base = linked ? (p.locked ? 2.2 : 2.0 + 0.35 * Math.sin(this.time * 5 + p.id)) : 0;
     }
     for (const r of Level.receptacles) {
       r.denyFlash = Math.max(0, r.denyFlash - dt * 2);
@@ -1293,7 +1296,13 @@ const Game = {
     }
     for (const p of Level.pegs) {
       if (!vis[p.sector]) continue;
-      // relay post: a steel pole with stacked porcelain insulators and a copper cap
+      // a relay post (a power pole the blue cable wraps round): your lamp post, its globe the relay's lamp -
+      // dark until the powered cord is round it, then blue (see updatePuzzleVisuals)
+      if (p.relay && p.light) {
+        const c = p.light.color, g = clamp(p.light.current !== undefined ? p.light.current / 2.2 : 0, 0, 1);
+        if (Models.pole(p.x, p.z, p.id * 1.7, g, c)) continue;
+      }
+      // (the old relay post: a steel pole with stacked porcelain insulators and a copper cap)
       R.trs('cyl', p.relay ? MAT.steel : MAT.hazard, p.x, 0, p.z, 0, 0, 0, p.radius * 0.7, p.height, p.radius * 0.7);
       R.trs('cyl', MAT.steel, p.x, 0, p.z, 0, 0, 0, p.radius + 0.12, 0.08, p.radius + 0.12);
       if (p.relay) {
@@ -2018,7 +2027,8 @@ const _g = {
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
-  idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle), scanBlue: hexToLinear(PALETTE.scannerBlue)
+  idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle), scanBlue: hexToLinear(PALETTE.scannerBlue),
+  relayOn: hexToLinear(PALETTE.sourceGlow)
 };
 // hand scanners: how long the sweep reads a hand before it accepts / refuses, and how long the red X stays up
 const SCAN_OK_TIME = 0.8, SCAN_DENY_TIME = 0.45, SCAN_DENY_HOLD = 1.5;

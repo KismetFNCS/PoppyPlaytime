@@ -288,7 +288,8 @@ float spotFactor(vec3 P, out vec3 L, out float atten) {
   L = Lv / max(d, 1e-4);
   float cone = smoothstep(uFlashCone.x, uFlashCone.y, dot(-L, uFlashDir));
   float win = clamp(1.0 - pow(d / uFlashCone.z, 4.0), 0.0, 1.0);
-  atten = win * win / (d * d + 1.0);
+  // (a softer near field: a wall a step away no longer burns out into a flat white disc)
+  atten = win * win / (d * d + 4.0);
   return cone;
 }
 float fogTransmit(vec3 P, float dist) {
@@ -482,6 +483,7 @@ uniform float uCA;
 uniform float uFear;
 uniform float uRedWave;
 uniform float uHurt;
+uniform float uNavy;
 uniform float uVignette;
 uniform float uFade;
 uniform float uGrain;
@@ -504,7 +506,7 @@ void main() {
   vec2 uv = vUv;
   // VHS tracking, kept gentle so edges never tear into zigzags during play: a faint per-line shimmer, a soft
   // rolling band that only brightens (no sideways sawtooth), and head-switching noise in the bottom 1.5%
-  float line = floor(uv.y * 240.0);
+  float line = floor(uv.y * uRes.y);
   float jitter = (hash(line + floor(uTime * 12.0) * 13.0) - 0.5) * 0.0006 * uVhs;
   float bandY = fract(uTime * 0.07);
   float band = exp(-pow((uv.y - bandY) * 38.0, 2.0)) * uVhs;
@@ -554,8 +556,9 @@ void main() {
   // scanlines and tape noise
   float scan = 1.0 - uVhs * 0.16 * (0.5 + 0.5 * cos(vUv.y * uRes.y * 3.14159265));
   col *= scan;
-  float tapeNoise = hash2(vec2(floor(vUv.x * 320.0), line) + floor(uTime * 24.0)) - 0.5;
-  col += tapeNoise * (0.01 * uVhs + band * 0.08) * (1.0 - 0.7 * uClean);
+  // (fine, per screen pixel - like the snow on a set - never chunky blocks)
+  float tapeNoise = hash2(floor(vUv * uRes) + floor(uTime * 24.0) * 7.31) - 0.5;
+  col += tapeNoise * (0.012 * uVhs + band * 0.035) * (1.0 - 0.7 * uClean);
   col += (hash2(vUv * uRes + fract(uTime) * 91.0) - 0.5) * uGrain * (1.0 - 0.75 * uClean);
   col += headSwitch * 0.25 * (hash(line * 3.1 + uTime) - 0.3);
   // vignette
@@ -563,7 +566,10 @@ void main() {
   col *= clamp(vig, 0.0, 1.0);
   // hurt: a crimson vignette that closes in from the edges and pulses with the heartbeat
   float hurtEdge = smoothstep(0.18, 0.9, r * 1.35);
-  col = mix(col, col * vec3(0.5, 0.06, 0.12) + vec3(0.16, 0.0, 0.035), clamp(uHurt * hurtEdge, 0.0, 0.92));
+  col = mix(col, col * vec3(0.42, 0.04, 0.05) + vec3(0.1, 0.0, 0.008), clamp(uHurt * hurtEdge, 0.0, 0.92));
+  // Harlan's tape look (the ward, his scenes): a navy-blue grade with the corners going a very dark red
+  col = mix(col, col * vec3(0.34, 0.42, 0.78) + vec3(0.0, 0.006, 0.03), uNavy * 0.6 * (1.0 - hurtEdge));
+  col = mix(col, col * vec3(0.36, 0.03, 0.04) + vec3(0.05, 0.0, 0.004), uNavy * 0.7 * hurtEdge);
   // locker view: looking out through the door slats
   if (uSlats > 0.0) {
     float bar = smoothstep(0.42, 0.5, fract(vUv.y * 9.0 + 0.25)) * smoothstep(0.98, 0.9, fract(vUv.y * 9.0 + 0.25));
@@ -588,7 +594,7 @@ const Renderer = {
   fovDeg: 95, frustum: new Float32Array(24),
   normalMat: new Float32Array(9), identity: M4.create(), identity3: new Float32Array([1, 0, 0, 0, 1, 0, 0, 0, 1]),
   stats: { draws: 0, lights: 0, tris: 0, assetDraws: 0 },
-  post: { clean: 0, hurt: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
+  post: { clean: 0, hurt: 0, navy: 0, slats: 0, fear: 0, redWave: 0, fade: 0, flash: 0, flashTint: new Float32Array([1, 0.1, 0.05]), calibrate: false, vhsBoost: 0 },
   fogUpload: new Float32Array(3), ambSkyUpload: new Float32Array(3), ambGroundUpload: new Float32Array(3),
   flashColorUpload: new Float32Array(3), flashOn: true,
   particleData: null, particleCount: 0, particleVbo: null, particleVao: null,
@@ -1250,6 +1256,7 @@ const Renderer = {
     gl.uniform1f(this.u('composite', 'uFear'), cal ? 0 : P.fear);
     gl.uniform1f(this.u('composite', 'uRedWave'), cal ? 0 : P.redWave);
     gl.uniform1f(this.u('composite', 'uHurt'), cal ? 0 : P.hurt);
+    gl.uniform1f(this.u('composite', 'uNavy'), cal ? 0 : P.navy || 0);
     gl.uniform1f(this.u('composite', 'uVignette'), cal || Settings.values.vignette === false ? 0 : LIGHTING.vignette);
     gl.uniform1f(this.u('composite', 'uFade'), cal ? 0 : P.fade);
     const SV = Settings.values;

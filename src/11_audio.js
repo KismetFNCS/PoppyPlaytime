@@ -1148,6 +1148,8 @@ const SFX = {
     Audio.noise(t + 0.4, 1.2, 0.6, 700, 'lowpass', out);
     Audio.ring(t + 0.9, [90, 220, 470, 980], 2.0, 0.4, out);
   },
+  // an upgrade clamping on: a hiss from the pressure lines, then a rising three-note chime
+  upgrade(t) { Audio.noise(t, 0.5, 0.18, 2400, 'bandpass', Audio.buses.sfx); [523, 659, 988].forEach((f, i) => Audio.tone(t + 0.25 + i * 0.13, 'triangle', f, f * 1.01, 0.5, 0.14, Audio.buses.ui)); },
   pickup(t) { Audio.tone(t, 'triangle', 660, 990, 0.12, 0.15, Audio.buses.ui); Audio.tone(t + 0.08, 'triangle', 990, 1320, 0.15, 0.12, Audio.buses.ui); },
   victory(t) { for (let i = 0; i < 4; i++) Audio.tone(t + i * 0.25, 'triangle', [262, 330, 392, 523][i], [262, 330, 392, 523][i], 0.6, 0.15, Audio.buses.music); },
   flashlight(t) { Audio.tone(t, 'square', 2600, 2400, 0.02, 0.08, Audio.buses.sfx); Audio.noise(t, 0.02, 0.1, 5000, 'highpass', Audio.buses.sfx); },

@@ -11,6 +11,9 @@ const LEVER_UP = -0.3, LEVER_DOWN = 2.3;
 // how far out from a receptacle's point the face the hand lands on sits (the player's socket models are placed so
 // their front is here, at their full depth); a power node's arc box hangs with its back this far behind its point
 const SOCKET_FACE = 0.08, NODE_BACK = -0.11;
+// the power poles - the relay posts you wrap the blue cable round - are your lamp post: this tall, its pole
+// thickened by POLE_W so the cable sits on it
+const POLE_H = 2.1, POLE_W = 1.35;
 const SECTOR_NAMES = ['INTAKE LIFT', 'SALVAGE HALL', 'PRESSURE GALLERY', 'SPOOL FOUNDRY', 'FREIGHT LIFT', 'THE LOOM',
   'STATION YARD', 'FABRICATION LINE', 'DRAINAGE CATACOMBS', 'SORTING HUB', 'CORE VAULT'];
 
@@ -329,11 +332,12 @@ const Level = {
 
   peg(sector, x, z, relay, label) {
     const e = World.create();
-    const p = { id: this.pegs.length, entity: e, sector, x, z, pos: V3.create(x, 0, z), radius: relay ? 0.16 : 0.22, height: relay ? 1.7 : 3.4, relay, linked: false, label: label || '' };
+    const p = { id: this.pegs.length, entity: e, sector, x, z, pos: V3.create(x, 0, z), radius: relay ? 0.085 : 0.22, height: relay ? POLE_H * 0.86 : 3.4, relay, linked: false, label: label || '' };
     World.add(e, 'peg', p);
     this.pegs.push(p);
     this.solid(sector, x - p.radius, 0, z - p.radius, x + p.radius, p.height, z + p.radius, MAT.copper, SURFACE.METAL, LAYER.INTERACTIVE_PUZZLE, true);
-    if (relay) p.light = this.light(sector, x, 1.95, z, PALETTE.relayIdle, 1.6, 3.5, 0, 'none', 0.25);
+    // (the light is the lamp post's globe)
+    if (relay) p.light = this.light(sector, x, POLE_H * 0.915, z, PALETTE.sourceGlow, 0, 3.5, 0, 'none', 0.25);   // dark until powered
     return p;
   },
   // nx/nz: outward wall normal the node faces

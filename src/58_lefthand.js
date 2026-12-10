@@ -14,17 +14,19 @@
 //   0.5), the tape the worn royal-blue rubber.
 // =====================================================================================
 const LSWAP_TIME = 0.75;
+// the name of the BLUE hand's pressure upgrade (the banner when it goes on: BLUE HAND UPGRADE: "PISTON PRESS" ACQUIRED)
+const BLUE_UPGRADE_NAME = 'PISTON PRESS';
 // where Mr. Morsel's gift lies until he hands it over (out of the world)
 PICKUP_SPOTS.push({ kind: 'lefthand', label: 'YOUR OLD BLUE HAND', sector: 6, pos: [0, -40, 0] });
 
 const LeftHand = {
-  blue: true, gear: false, cur: 'BLUE', swapT: 0, swapTo: 'BLUE', pack40: false,
+  blue: true, gear: false, cur: 'BLUE', swapT: 0, swapTo: 'BLUE', pack40: false, swapDur: LSWAP_TIME, bannerDue: false, bannerT: 0,
   spin: 0, spinV: 0, crankT: 0, kick: 0, giveT: 0, given: false, tickT: 0,
   L: M4.create(), W: M4.create(), a: V3.create(), b: V3.create(), c: V3.create(), p: V3.create(), tmp: V3.create(),
 
   // a new game: the old GrabPack, your blue hand on it
   reset() {
-    this.blue = true; this.gear = false; this.cur = this.swapTo = 'BLUE'; this.swapT = 0; this.pack40 = false;
+    this.blue = true; this.gear = false; this.cur = this.swapTo = 'BLUE'; this.swapT = 0; this.pack40 = false; this.swapDur = LSWAP_TIME; this.bannerDue = false; this.banner(false);
     this.spin = 0; this.spinV = 0; this.crankT = 0; this.kick = 0; this.giveT = 0; this.given = false;
     const p = this.pickup(); if (p) V3.set(p.pos, 0, -40, 0);
   },
@@ -35,7 +37,7 @@ const LeftHand = {
   sync() {
     const pre = Game.stage === 5 && typeof Prologue !== 'undefined' && Prologue.on() && Prologue.part < 3;
     const p = this.pickup();
-    this.swapT = 0; this.crankT = 0; this.given = false; this.giveT = 0;
+    this.swapT = 0; this.crankT = 0; this.given = false; this.giveT = 0; this.swapDur = LSWAP_TIME; this.bannerDue = false; this.banner(false);
     if (pre) { this.blue = true; this.gear = false; this.pack40 = false; this.cur = this.swapTo = 'BLUE'; return; }
     this.blue = !!(p && p.taken); this.pack40 = true; this.gear = !this.blue;
     this.cur = this.swapTo = this.blue ? 'BLUE' : 'GEAR';
@@ -45,7 +47,10 @@ const LeftHand = {
   takeBlue(quiet) {
     const p = this.pickup(); if (p) { p.taken = true; V3.set(p.pos, 0, -40, 0); }
     this.blue = true; this.gear = false;   // the GEAR hand comes off for good
+    // a slow swap: the GEAR hand dips down out of sight, the blue one rises and clamps onto the grey lines, and
+    // then the upgrade banner (quiet: a checkpoint or the lift fitting it - no ceremony)
     this.swap('BLUE', true);
+    if (!quiet) { this.swapDur = this.swapT = 1.7; this.bannerDue = true; }
     GrabPack.showHint('YOUR OLD BLUE HAND - with the PRESSURE upgrade. Fire it at a green mark, HOLD to build pressure, let go to blast. It reads the blue scanners too');
     if (!quiet) {
       Dialogue.say('RICH', '(quietly) ...Hey. You.');
@@ -63,12 +68,18 @@ const LeftHand = {
     if (target === this.swapTo && this.swapT <= 0 && this.cur === target) return;
     const h = GrabPack.hands[0];
     if (h.state !== HAND.DOCKED) GrabPack.release(h, false);
-    this.swapTo = target; this.swapT = LSWAP_TIME;
+    this.swapTo = target; this.swapT = this.swapDur = LSWAP_TIME;
     sfx('leftSwap', Player.body.pos);
     if (!force) GrabPack.showHint('L HAND: ' + (target === 'BLUE' ? 'BLUE - the blue scanners read it' : 'GEAR - bites seized valves and winches, hits harder'));
   },
   // 0..1 through the swap (for the viewmodel), -1 when not swapping
-  swapK() { return this.swapT > 0 ? clamp(1 - this.swapT / LSWAP_TIME, 0, 1) : -1; },
+  swapK() { return this.swapT > 0 ? clamp(1 - this.swapT / this.swapDur, 0, 1) : -1; },
+  // BLUE HAND UPGRADE: "PISTON PRESS" ACQUIRED - over the middle of the screen for a few seconds
+  banner(on) {
+    const b = typeof document !== 'undefined' ? document.getElementById('upgradeBanner') : null; if (!b) return;
+    if (on) { b.querySelector('.k').textContent = 'BLUE HAND UPGRADE'; b.querySelector('.n').textContent = '"' + BLUE_UPGRADE_NAME + '" ACQUIRED'; }
+    b.classList.toggle('on', !!on);
+  },
   // the blue scanners only read the blue hand - once you have it back
   needBlue() { return this.gear && this.blue && this.cur === 'GEAR'; },
   // a seized valve or winch: the GEAR hand's teeth (or anything, before you ever had the GEAR hand)
@@ -91,12 +102,15 @@ const LeftHand = {
     if (this.swapT > 0) {
       const was = this.swapT; this.swapT -= dt;
       // halfway: the old hand is off at the bottom, the new one clamps on with a burst of steam from the rig
-      if (was > LSWAP_TIME / 2 && this.swapT <= LSWAP_TIME / 2) {
+      if (was > this.swapDur / 2 && this.swapT <= this.swapDur / 2) {
         this.cur = this.swapTo; sfx('dock', Player.body.pos);
         Particles.burst(GrabPack.muzzle[0], 8, 'steam');
         if (this.cur === 'GEAR') this.spinV = 16;
       }
     }
+    // the upgrade has clamped on: the banner, a hiss from the three lines and the blue hand flexing
+    if (this.bannerDue && this.swapT <= 0) { this.bannerDue = false; this.bannerT = 4.2; this.banner(true); sfx('upgrade', null); this.kick = 0.6; Particles.burst(GrabPack.muzzle[0], 14, 'steam'); }
+    if (this.bannerT > 0) { this.bannerT -= dt; if (this.bannerT <= 0) this.banner(false); }
     this.kick = Math.max(0, this.kick - dt * 4);
     this.crankT = Math.max(0, this.crankT - dt);
     // the gears: idle tick, spun up by a shot, a swap or a crank

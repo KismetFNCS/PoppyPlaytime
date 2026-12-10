@@ -694,11 +694,11 @@ const CableMesh = {
       // a live cable glows, but stays a cable; looped round a relay (a circuit being closed) the whole line goes
       // neon blue and pulses (0.8 Hz)
       const loop = h.tethered && h.wrapCount > 0 ? 1 : 0;
-      h.loopGlow = damp(h.loopGlow || 0, loop, 6.7, 1 / 60);
+      h.loopGlow = loop ? damp(h.loopGlow || 0, 1, 6.7, 1 / 60) : 0;   // (cut off: black at once)
       // the other hand's cord, shot out while this one is on a live node, runs blue too until it links (when the
       // circuit closes both let go and the line goes back to black)
-      const o = GrabPack.hands[1 - c], carry = !h.tethered && o.tethered && h.cableActive && h.state !== HAND.DOCKED ? 1 : 0;
-      h.carryGlow = damp(h.carryGlow || 0, carry, 9, 1 / 60);
+      const o = GrabPack.hands[1 - c], carry = !h.tethered && o.tethered && h.cableActive ? 1 : 0;
+      h.carryGlow = carry ? damp(h.carryGlow || 0, 1, 9, 1 / 60) : 0;
       const e = Math.max(h.energized, h.carryGlow) * (1 + Math.max(h.loopGlow, h.carryGlow * 0.6) * (1.4 + 0.8 * Math.sin((typeof Game !== 'undefined' ? Game.time : 0) * Math.PI * 1.6)));
       rg.emis[0] = 0.31 * e * 1.7; rg.emis[1] = 0.77 * e * 1.7; rg.emis[2] = 1.0 * e * 1.7;   // (unlit: plain black)
       if (!h.cableActive) continue;

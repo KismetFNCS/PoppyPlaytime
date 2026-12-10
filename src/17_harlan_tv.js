@@ -172,7 +172,7 @@ const HarlanTV = {
   },
   // which face he wants right now: his body's state first, then the line he is saying, then his resting face
   mood(dt) {
-    this.quick = false;
+    this.quick = false; this.talking = false;
     const HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
     if (HB) {
       if (HB.phase === 'DOWN' || (HB.defeated && Game.stage >= 11)) return 'off';
@@ -187,7 +187,7 @@ const HarlanTV = {
       const at = Dialogue.chars || 0, seg = this.segs.find(s => s.end > at) || this.segs[this.segs.length - 1];
       if (seg.tone !== this.tone) { this.tone = seg.tone; this.talkT = 0; }
       const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm;
-      this.talkT += dt; this.quick = true;
+      this.talkT += dt; this.quick = true; this.talking = true;
       return T.faces[Math.floor(this.talkT / T.every) % T.faces.length];
     }
     this.tone = 'calm';
@@ -209,10 +209,10 @@ const HarlanTV = {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
     const m = this.mood(dt);
     if (m !== this.want) {
-      this.want = m; this.sw = 0; this.sfxDue = !this.quick || gameRng() < 0.35;
-      this.style = m === 'off' || this.cur === 'off' ? 'collapse' : this.quick ? (gameRng() < 0.6 ? 'snow' : 'roll') : ['roll', 'snow', 'collapse', 'snow'][(gameRng() * 4) | 0];
-      // flicking faces mid-sentence: a quick jump through the static, not a full channel change
-      this.swDur = this.quick ? 0.2 + gameRng() * 0.08 : this.style === 'collapse' ? 0.6 : this.style === 'roll' ? 0.5 : 0.42;
+      // a new face: a clean cut, no static (switching on or off still collapses the tube)
+      this.want = m;
+      if (m === 'off' || this.cur === 'off') { this.sw = 0; this.sfxDue = true; this.style = 'collapse'; this.swDur = 0.6; }
+      else { this.cur = m; this.sw = -1; }
     }
     // angry: the whole set bleeds red
     const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm, HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
@@ -228,6 +228,8 @@ const HarlanTV = {
     c.fillStyle = 'rgb(3,4,9)'; c.fillRect(X, Y, W, H);
     const p = this.sw >= 0 ? this.sw / this.swDur : -1, k = this.cur;
     let snow = 0, tear = 0;
+    // the static only runs while he talks: a fine hiss of navy and dark-red snow over the picture, in bursts
+    if (this.talking && k !== 'off') { const b = 0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 3.7); snow = 0.18 + 0.3 * b; tear = 0.15 * b; }
     if (p < 0) this.picture(c, k, X, Y, W, H, t, U, 1, 1);
     else if (this.style === 'roll') {
       // vertical hold slips: the picture rolls away under a black blanking bar, the next rolls in and settles
@@ -297,14 +299,8 @@ const HarlanTV = {
       const wv = s * (0.012 + 0.025 * Math.max(0, Math.sin(t * 0.9))), hv = s * 0.2;
       c.fillStyle = 'rgb(4,4,6)'; c.beginPath(); c.moveTo(px, py - hv); c.quadraticCurveTo(px + wv * 2, py, px, py + hv); c.quadraticCurveTo(px - wv * 2, py, px, py - hv); c.fill();
     } else if (F.anim === 'pupil' || F.anim === 'shake') {
-      // the pupil breathes (wider when he is excited); a shocked one shrinks to a pinpoint and quivers
-      c.globalCompositeOperation = 'source-over';
-      const thr = typeof Game !== 'undefined' ? Game.threat || 0 : 0;
-      const r = F.anim === 'shake' ? R0 * (0.8 + gameRng() * 0.3) : R0 * (1.05 + 0.28 * Math.sin(t * 1.3) + thr * 0.25);
-      const g = c.createRadialGradient(px, py, r * 0.55, px, py, r);
-      g.addColorStop(0, 'rgba(2,2,5,0.95)'); g.addColorStop(1, 'rgba(2,2,5,0)');
-      c.fillStyle = g; c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
-      c.fillStyle = 'rgba(255,255,255,0.85)'; c.beginPath(); c.arc(px - r * 0.32, py - r * 0.36, Math.max(0.8, r * 0.16), 0, Math.PI * 2); c.fill();
+      // (the eye in the picture is the eye: no second drawn pupil roaming over it - the picture itself drifts,
+      // shakes and blinks)
     } else {
       // a glowing core: the rage ring's heart beats, the many eyes' pupil flares, the teeth's eye smoulders
       const a = F.anim === 'throb' ? 0.25 + beat * 0.6 : F.anim === 'turn' ? 0.3 + 0.25 * Math.sin(t * 2.1) : 0.3 + 0.3 * Math.max(0, Math.sin(t * 5.5));
@@ -325,25 +321,26 @@ const HarlanTV = {
   },
   // the tube itself: snow, sync tears, scan lines, a rolling band, flicker and the dark corners
   crt(c, x, y, w, h, t, snow, tear) {
-    if (tear > 0 || gameRng() < 0.1) {
+    if (tear > 0) {
       const n = 1 + ((tear * 4) | 0);
       for (let i = 0; i < n; i++) {
         const sy = y + gameRng() * h, sh = Math.max(2, gameRng() * h * 0.07), dx = (gameRng() - 0.5) * w * (0.06 + tear * 0.25);
         try { c.drawImage(c.canvas, x, sy, w, sh, x + dx, sy, w, sh); } catch (e) { /* tainted or zero-size */ }
       }
     }
-    // his static is red and blue: colour-split snow (all red when he is angry), a few white sparks in it
-    const ns = Math.min(900, 30 + snow * (w * h) / 60), rk = this.redK || 0;
+    // his static is navy blue and a very dark red: fine colour-split snow, one pixel a speck (all red when he is
+    // angry), a few white sparks in it - and none at all when the picture is clean
+    const ns = snow > 0 ? Math.min(1400, snow * (w * h) / 30) : 0, rk = this.redK || 0;
     for (let i = 0; i < ns; i++) {
       const v = 90 + ((gameRng() * 165) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2), q = gameRng();
-      c.fillStyle = q < 0.08 ? 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')' : q < 0.54 + rk * 0.4 ? 'rgba(' + v + ',' + (v * 0.12 | 0) + ',' + (v * 0.1 | 0) + ',' + a + ')' : 'rgba(' + (v * 0.12 | 0) + ',' + (v * 0.35 | 0) + ',' + v + ',' + a + ')';
-      c.fillRect(x + gameRng() * w, y + gameRng() * h, 1 + gameRng() * 3, 1 + (snow > 1 ? gameRng() * 2 : 0));
+      c.fillStyle = q < 0.08 ? 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')' : q < 0.54 + rk * 0.4 ? 'rgba(' + (v * 0.5 | 0) + ',' + (v * 0.04 | 0) + ',' + (v * 0.05 | 0) + ',' + a + ')' : 'rgba(' + (v * 0.07 | 0) + ',' + (v * 0.11 | 0) + ',' + (v * 0.58 | 0) + ',' + a + ')';
+      c.fillRect(x + gameRng() * w, y + gameRng() * h, 1, 1);
     }
-    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(255,40,40,0.16)' : 'rgba(40,90,255,0.16)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
+    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(120,8,10,0.16)' : 'rgba(14,26,120,0.16)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
     // and a faint red/blue roll in the black even when the picture is clean
     c.globalCompositeOperation = 'lighter';
-    c.fillStyle = 'rgba(120,0,10,0.07)'; c.fillRect(x, y + ((t * h * 0.21) % h), w, h * 0.12);
-    c.fillStyle = 'rgba(0,30,140,0.07)'; c.fillRect(x, y + ((t * h * 0.13 + h * 0.5) % h), w, h * 0.1);
+    c.fillStyle = 'rgba(70,0,6,0.07)'; c.fillRect(x, y + ((t * h * 0.21) % h), w, h * 0.12);
+    c.fillStyle = 'rgba(0,12,70,0.08)'; c.fillRect(x, y + ((t * h * 0.13 + h * 0.5) % h), w, h * 0.1);
     c.globalCompositeOperation = 'source-over';
     const step = h > 150 ? 3 : 2;
     c.fillStyle = 'rgba(0,0,0,0.3)';
