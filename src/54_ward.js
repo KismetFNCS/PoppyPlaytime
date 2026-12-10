@@ -132,6 +132,15 @@ const Ward = {
       L.light(S, 36.0, 3.6, -222.0, [0.62, 0.85, 0.78], 1.4, 7, 2, 'none', 0.3);
       L.light(S, 36.6, 2.6, -226.0, [0.85, 0.9, 1.0], 1.6, 5, 0, 'none', 0.2);
       L.hazardLamp(S, 43.8, 2.8, -227.8);
+      // two big sets on stands either side of the vault, watching over the PACK 4.0
+      for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6); }
+      // a heap of old sets against the west wall, every screen an eye (HE IS EVERY SCREEN) - they follow you
+      this.eyes = [];
+      for (const [z, y, sc, dy] of [[-223.0, 0, 0.92, 0.06], [-221.9, 0, 0.92, -0.04], [-220.8, 0, 0.92, 0.1], [-222.45, 0.76, 0.85, -0.12], [-221.35, 0.76, 0.85, 0.08], [-221.9, 1.46, 0.75, 0.02]]) {
+        const e = { x: 32.95, y, z, yaw: -Math.PI / 2 + dy, sc, ph: z * 7.3 + y * 3 };
+        L.screen(S, e.x, e.y, e.z, e.yaw, e.sc); this.eyes.push(e);
+      }
+      Physics.addBox(32.5, 0, -223.6, 33.35, 2.1, -220.2, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
     }
     // ---------------------------------------------------------------- the morgue
     {
@@ -338,7 +347,26 @@ const Ward = {
     return AssetQueue.push(asset, m, false);
   },
 
+  // the eye on each screen of the heap: a glowing white, a red iris that turns to follow you, a slow blink
+  submitEyes(R, t) {
+    const P = Player.eyePos;
+    for (const e of this.eyes || []) {
+      const cy = Math.cos(e.yaw), sy = Math.sin(e.yaw), fx = -sy, fz = -cy, sc = e.sc;
+      const cx = e.x - cy * 0.07 * sc + fx * (0.3 * sc + 0.012), cz = e.z + sy * 0.07 * sc + fz * (0.3 * sc + 0.012), cyy = e.y + 0.41 * sc;
+      const dx = P[0] - cx, dyy = P[1] - cyy, dz = P[2] - cz, d = Math.hypot(dx, dyy, dz) || 1;
+      const ox = clamp((dx * cy - dz * sy) / d * 1.6, -1, 1), oy = clamp(dyy / d * 1.6, -1, 1);
+      const bl = Math.sin(t * 0.7 + e.ph) > 0.985 ? 0.12 : 1, fl = 0.85 + 0.15 * noise1(t * 23 + e.ph);
+      const w = R.trs('cyl', MAT.screen, cx, cyy, cz, e.yaw, Math.PI / 2, 0, 0.19 * sc, 0.004, 0.13 * sc * bl, false);
+      if (w) { w.emis[0] = 0.62 * fl; w.emis[1] = 0.58 * fl; w.emis[2] = 0.52 * fl; }
+      if (bl < 1) continue;
+      const ix = cx + cy * ox * 0.07 * sc + fx * 0.005, iz = cz - sy * ox * 0.07 * sc + fz * 0.005, iy = cyy + oy * 0.045 * sc;
+      const ir = R.trs('cyl', MAT.screen, ix, iy, iz, e.yaw, Math.PI / 2, 0, 0.065 * sc, 0.004, 0.065 * sc, false);
+      if (ir) { ir.emis[0] = 0.85 * fl; ir.emis[1] = 0.1 * fl; ir.emis[2] = 0.06 * fl; }
+      R.trs('cyl', MAT.rubber, ix + fx * 0.005, iy, iz + fz * 0.005, e.yaw, Math.PI / 2, 0, 0.03 * sc, 0.004, 0.03 * sc, false);
+    }
+  },
   submit(vis) {
+    if (vis[8]) this.submitEyes(RenderQueue, Game.time);
     if (!vis[8]) return;
     const R = RenderQueue, t = Game.time, b = Player.body.pos, near = b[0] > 10;
     // the twenty sets: snow, his eye, one dead; all twenty of him while he talks to you

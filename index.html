@@ -9993,6 +9993,30 @@ function setState(next) {
 
 const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE, STATE.CHASE_SEQUENCE]);
 
+// an old CRT set, built from parts (its screen is drawn separately, 0.3 in front of the centre and 0.07 left of
+// it, 0.5 x 0.44, centred 0.41 up): a deep cabinet, a dark bezel, the tube's hump at the back, two knobs and a
+// speaker grille on the right of the screen, and a pair of rabbit-ear aerials. Local axes: x right, z back.
+const _CRT_WOOD = [0.8, 0.68, 0.55], _CRT_GREY = [0.62, 0.6, 0.58], _CRT_DARK = [0.35, 0.33, 0.32];
+function drawCRT(R, x, y, z, yaw, sc, tn) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const at = (mesh, mat, lx, ly, lz, sx, sy, sz, pitch, roll, tint) => {
+    const it = R.trs(mesh, mat, x + (lx * c + lz * s) * sc, y + ly * sc, z + (-lx * s + lz * c) * sc, yaw, pitch, roll, sx * sc, sy * sc, sz * sc);
+    if (it && tint) { it.tint[0] = tint[0]; it.tint[1] = tint[1]; it.tint[2] = tint[2]; }
+    return it;
+  };
+  at('box', MAT.wood, 0, 0.415, 0, 0.74, 0.81, 0.56, 0, 0, tn);
+  at('box', MAT.wood, 0, 0.45, 0.4, 0.5, 0.52, 0.26, 0, 0, _CRT_DARK);
+  at('box', MAT.rubber, -0.07, 0.41, -0.288, 0.58, 0.52, 0.016, 0, 0, null);
+  at('box', MAT.rubber, 0.25, 0.41, -0.284, 0.17, 0.66, 0.01, 0, 0, _CRT_DARK);
+  for (const ky of [0.6, 0.48]) at('cyl', MAT.steel, 0.25, ky, -0.3, 0.032, 0.035, 0.032, Math.PI / 2, 0, null);
+  at('box', MAT.grating, 0.25, 0.24, -0.292, 0.11, 0.17, 0.008, 0, 0, null);
+  for (const k of [-1, 1]) {
+    at('box', MAT.rubber, k * 0.3, 0.012, -0.2, 0.06, 0.024, 0.06, 0, 0, null);
+    at('box', MAT.rubber, k * 0.3, 0.012, 0.2, 0.06, 0.024, 0.06, 0, 0, null);
+    at('cyl', MAT.steel, -0.05 + k * 0.1, 0.96, 0.12, 0.005, 0.32, 0.005, 0, -k * 0.5, null);
+  }
+  at('sphereLow', MAT.rubber, -0.05, 0.83, 0.12, 0.04, 0.025, 0.04, 0, 0, null);
+}
 const Game = {
   nameKnown: false,
   lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false], handPort: [V3.create(), V3.create()], handPortSet: [false, false],
@@ -11227,8 +11251,7 @@ const Game = {
         else { V3.set(_g.p0, cx + ox, 0, cz + oz); V3.set(_g.p1, cx + ox, y - 0.06, cz + oz); R.seg('cyl', MAT.steel, _g.p0, _g.p1, 0.05); }
       }
       const x = M.tv[0], z = M.tv[2];
-      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, x, y, z, ty, 0, 0, SC, SC, SC); if (tv) { tv.tint[0] = 0.8; tv.tint[1] = 0.68; tv.tint[2] = 0.55; } }
-      else R.trs('box', MAT.wood, x, y + 0.4 * SC, z, ty, 0, 0, 0.84 * SC, 0.68 * SC, 0.6 * SC);
+      drawCRT(R, x, y, z, ty, SC, _CRT_WOOD);
       const playing = this.tv && this.tv.tp === tp;
       _g.p2[0] = x - rx * 0.07 * SC + nx * 0.3 * SC; _g.p2[2] = z - rz * 0.07 * SC + nz * 0.3 * SC;
       if (playing && this.tvAsset) {
@@ -11254,7 +11277,7 @@ const Game = {
     for (const S of Level.screens) {
       if (!vis[S.sector]) continue;
       const cy = Math.cos(S.yaw), syw = Math.sin(S.yaw), fx = -syw, fz = -cy;
-      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, S.x, S.y, S.z, S.yaw, 0, 0, S.sc, S.sc, S.sc); if (tv) { tv.tint[0] = 0.62; tv.tint[1] = 0.6; tv.tint[2] = 0.58; } }
+      drawCRT(R, S.x, S.y, S.z, S.yaw, S.sc, _CRT_GREY);
       const px = S.x - cy * 0.07 * S.sc + fx * 0.3 * S.sc, pz = S.z + syw * 0.07 * S.sc + fz * 0.3 * S.sc;
       if (this.tv && this.tv.tp.sector === S.sector && this.tvAsset) {
         M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1);
@@ -25832,11 +25855,14 @@ const Puzzles = {
       const w = this.wall(cx, 1.4, zk, 1, 0) || this.wall(cx, 1.4, zk, -1, 0);
       if (!w || Level.sectorAt(w.x + w.nx * 0.6, zk) !== S) continue;
       const kp = { sector: S, type, code, open: false, pos: V3.create(w.x + w.nx * 0.05, 1.4, zk), n: V3.create(w.nx, 0, w.nz), wrong: 0 };
-      // the cage: against the same wall, a little further along
-      const cz = zk - 1.4, inX = w.x + w.nx * 0.55;
-      const C = L.cage(S, Math.min(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz - 0.45, Math.max(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz + 0.45, 1.6, null, null, true);
-      C.kp = kp; kp.cage = C;
-      PICKUP_SPOTS.push({ kind: 'collect', c, label, sector: S, pos: [inX, 0.05, cz], lockIf: 'keypad:' + this.keypads.length });
+      // the reward: a steel wall safe a little further along the same wall (not another cage) - an open-fronted
+      // steel box bolted to the wall, its heavy door swinging out on the right code
+      const cz = zk - 1.4, xa = w.x, xb = w.x + w.nx * 0.42, lo = Math.min(xa, xb), hi = Math.max(xa, xb);
+      L.solid(S, lo, 0.85, cz - 0.38, hi, 0.9, cz + 0.38, MAT.steel, SURFACE.METAL);
+      L.solid(S, lo, 1.5, cz - 0.38, hi, 1.55, cz + 0.38, MAT.steel, SURFACE.METAL);
+      for (const zz of [cz - 0.38, cz + 0.34]) L.solid(S, lo, 0.9, zz, hi, 1.5, zz + 0.04, MAT.steel, SURFACE.METAL);
+      kp.safe = { pos: V3.create(w.x + w.nx * 0.43, 1.2, cz), n: V3.create(w.nx, 0, w.nz), ang: 0 };
+      PICKUP_SPOTS.push({ kind: 'collect', c, label, sector: S, pos: [w.x + w.nx * 0.22, 0.95, cz], lockIf: 'keypad:' + this.keypads.length });
       // the clue, in glow-ink on the opposite wall
       const o = this.wall(cx, 1.6, zk + 3, -w.nx, 0);
       if (o && type === 'cipher') UV_SECRETS.push({ sector: S, pos: [o.x + o.nx * 0.03, 1.9, zk + 3], yaw: Math.atan2(-o.nx, o.nz), lines: ['A1  B2  C3  D4  E5', 'F6  G7  H8  I9', 'WHAT YOU SHOULD DO:', 'H   I   D   E'] });
@@ -25859,6 +25885,7 @@ const Puzzles = {
   update(dt, use) {
     const e = Player.eyePos, f = Renderer.camFwd, sec = Streaming.current;
     this.flashT = Math.max(0, this.flashT - dt);
+    for (const k of this.keypads) if (k.safe) { const was = k.safe.ang; k.safe.ang = damp(k.safe.ang, k.open ? 1.9 : 0, 2.6, dt); if (was < 0.02 && k.safe.ang >= 0.02) sfx('doorStart', k.safe.pos); }
     // the shut-offs turning
     for (const c of this.shutoffs) if (c.busy) {
       c.t = Math.min(1, c.t + dt / (c.kind === 'button' ? 0.35 : c.gear ? 0.9 : 1.3));
@@ -25963,10 +25990,26 @@ const Puzzles = {
       const lamp = k.open ? [0.2, 1.4, 0.3] : flash ? (this.flashOk ? [0.2, 1.4, 0.3] : [1.6, 0.2, 0.15]) : this.active === k ? [0.5, 0.8, 0.5] : [0.08, 0.12, 0.08];
       box(MAT.screen, p, n, 0, 0.11, 0.065, 0.16, 0.05, 0.01, [0.3, 0.6, 0.3], lamp);
       for (let r = 0; r < 4; r++) for (let q = 0; q < 3; q++) box(MAT.paint, p, n, -0.05 + q * 0.05, 0.05 - r * 0.05, 0.065, 0.038, 0.035, 0.012, [0.85, 0.85, 0.82]);
+      // the safe's door, hinged on its left edge, with a dial and a handle
+      if (k.safe) {
+        const S2 = k.safe, sn = S2.n; frame(sn);
+        const a = S2.ang, ca = Math.cos(a), sa = Math.sin(a), r = _pz.r;
+        V3.set(_pz.a, ca * r[0] + sa * sn[0], 0, ca * r[2] + sa * sn[2]); V3.set(_pz.b, -sa * r[0] + ca * sn[0], 0, -sa * r[2] + ca * sn[2]);
+        const hx = S2.pos[0] - r[0] * 0.38, hz = S2.pos[2] - r[2] * 0.38;
+        const part = (mat, u, v, w, sx, sy, sz, col) => {
+          V3.set(_pz.p, hx + _pz.a[0] * u + _pz.b[0] * w, S2.pos[1] + v, hz + _pz.a[2] * u + _pz.b[2] * w);
+          const q = R.push('box', mat, true); if (q) { basisMatrix(q.model, _pz.p, _pz.a, _pz.u, _pz.b, sx, sy, sz); if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } }
+        };
+        part(MAT.steel, 0.38, 0, 0.02, 0.76, 0.7, 0.05, [0.62, 0.64, 0.7]);
+        part(MAT.rubber, 0.42, 0.05, 0.05, 0.14, 0.14, 0.02, null);
+        part(MAT.steel, 0.42, 0.05, 0.065, 0.03, 0.12, 0.015, [1.1, 1.1, 1.1]);
+        part(MAT.steel, 0.64, -0.12, 0.06, 0.04, 0.2, 0.03, [1.1, 1.1, 1.1]);
+        part(MAT.hazard, 0.38, 0.3, 0.046, 0.7, 0.04, 0.01, null);
+      }
     }
   }
 };
-const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create(), m: M4.create() };
+const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create(), m: M4.create(), a: V3.create(), b: V3.create() };
 
 // ===== module: 39_dread.js =====
 // =====================================================================================
@@ -28419,7 +28462,7 @@ const Rescue = {
     const S = BP_S;
     L.sector(S, 'A BETTER PLACE', 14, -212, 144, -128, 30);
     // you can see straight through the hole in the yard wall into the cavern (and back)
-    Level.portals.push({ open: 1, sectorA: 6, sectorB: S });
+    this.portal = { open: 1, sectorA: 6, sectorB: S }; Level.portals.push(this.portal);
     const rock = (x0, y0, z0, x1, y1, z1) => L.solid(S, x0, y0, z0, x1, y1, z1, MAT.rock, SURFACE.CONCRETE);
     const deco = (x0, y0, z0, x1, y1, z1, m) => L.geom(S, x0, y0, z0, x1, y1, z1, m);
     // a rock spire: stacked, shrinking, jittered blocks from the abyss floor to its top
@@ -28695,6 +28738,9 @@ const Rescue = {
   // ---------------------------------------------------------------- update (from DeepWorks.update, stage 5)
   update(dt) {
     const b = Player.body.pos;
+    // the village only streams in from the east half of the yard (you can only see it through the hole in the
+    // east wall), on the cable car, or once you are over there
+    if (this.portal) this.portal.open = (Streaming.current === BP_S || b[0] > -4 || CableCar.riding()) ? 1 : 0;
     // falling into the chasm or the crevice: you wake on the nearest ledge, shaken
     if (b[0] > 14 && b[1] < -6 && Level.sectorAt(b[0], b[2]) === BP_S) {
       const x = b[0] < 50 ? 16.2 : b[0] < 96.5 ? 88 : 95, z = b[0] < 50 ? -167 : b[0] < 96.5 ? -167.5 : -160;
@@ -28776,7 +28822,7 @@ const Rescue = {
     if (P.mode === 'HIDE') { P.mode = 'FOLLOW'; P.hidden = false; Companion.trailPoint(2.4, this.tmp); V3.copy(P.pos, this.tmp); P.vy = 0; }
     P.wave = 1; Pip.react('happy', 2);
     Dialogue.say('MARIGOLD', 'You came for me. ...Back over on the cable car - the yard gate needs current. The node is in the signal box by the west wall.');
-    UI.setObjective(OBJECTIVE_YARD_GATE);
+    UI.setObjective('A BETTER PLACE. Take Posie back over the chasm on the cable car. Then, in the yard: ' + OBJECTIVE_YARD_GATE.replace('STATION YARD. ', ''));
     if (typeof Companion !== 'undefined') Companion.record(true);
   },
   // the skip button: jump to the end of the freeing
@@ -31308,6 +31354,15 @@ const Ward = {
       L.light(S, 36.0, 3.6, -222.0, [0.62, 0.85, 0.78], 1.4, 7, 2, 'none', 0.3);
       L.light(S, 36.6, 2.6, -226.0, [0.85, 0.9, 1.0], 1.6, 5, 0, 'none', 0.2);
       L.hazardLamp(S, 43.8, 2.8, -227.8);
+      // two big sets on stands either side of the vault, watching over the PACK 4.0
+      for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6); }
+      // a heap of old sets against the west wall, every screen an eye (HE IS EVERY SCREEN) - they follow you
+      this.eyes = [];
+      for (const [z, y, sc, dy] of [[-223.0, 0, 0.92, 0.06], [-221.9, 0, 0.92, -0.04], [-220.8, 0, 0.92, 0.1], [-222.45, 0.76, 0.85, -0.12], [-221.35, 0.76, 0.85, 0.08], [-221.9, 1.46, 0.75, 0.02]]) {
+        const e = { x: 32.95, y, z, yaw: -Math.PI / 2 + dy, sc, ph: z * 7.3 + y * 3 };
+        L.screen(S, e.x, e.y, e.z, e.yaw, e.sc); this.eyes.push(e);
+      }
+      Physics.addBox(32.5, 0, -223.6, 33.35, 2.1, -220.2, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
     }
     // ---------------------------------------------------------------- the morgue
     {
@@ -31514,7 +31569,26 @@ const Ward = {
     return AssetQueue.push(asset, m, false);
   },
 
+  // the eye on each screen of the heap: a glowing white, a red iris that turns to follow you, a slow blink
+  submitEyes(R, t) {
+    const P = Player.eyePos;
+    for (const e of this.eyes || []) {
+      const cy = Math.cos(e.yaw), sy = Math.sin(e.yaw), fx = -sy, fz = -cy, sc = e.sc;
+      const cx = e.x - cy * 0.07 * sc + fx * (0.3 * sc + 0.012), cz = e.z + sy * 0.07 * sc + fz * (0.3 * sc + 0.012), cyy = e.y + 0.41 * sc;
+      const dx = P[0] - cx, dyy = P[1] - cyy, dz = P[2] - cz, d = Math.hypot(dx, dyy, dz) || 1;
+      const ox = clamp((dx * cy - dz * sy) / d * 1.6, -1, 1), oy = clamp(dyy / d * 1.6, -1, 1);
+      const bl = Math.sin(t * 0.7 + e.ph) > 0.985 ? 0.12 : 1, fl = 0.85 + 0.15 * noise1(t * 23 + e.ph);
+      const w = R.trs('cyl', MAT.screen, cx, cyy, cz, e.yaw, Math.PI / 2, 0, 0.19 * sc, 0.004, 0.13 * sc * bl, false);
+      if (w) { w.emis[0] = 0.62 * fl; w.emis[1] = 0.58 * fl; w.emis[2] = 0.52 * fl; }
+      if (bl < 1) continue;
+      const ix = cx + cy * ox * 0.07 * sc + fx * 0.005, iz = cz - sy * ox * 0.07 * sc + fz * 0.005, iy = cyy + oy * 0.045 * sc;
+      const ir = R.trs('cyl', MAT.screen, ix, iy, iz, e.yaw, Math.PI / 2, 0, 0.065 * sc, 0.004, 0.065 * sc, false);
+      if (ir) { ir.emis[0] = 0.85 * fl; ir.emis[1] = 0.1 * fl; ir.emis[2] = 0.06 * fl; }
+      R.trs('cyl', MAT.rubber, ix + fx * 0.005, iy, iz + fz * 0.005, e.yaw, Math.PI / 2, 0, 0.03 * sc, 0.004, 0.03 * sc, false);
+    }
+  },
   submit(vis) {
+    if (vis[8]) this.submitEyes(RenderQueue, Game.time);
     if (!vis[8]) return;
     const R = RenderQueue, t = Game.time, b = Player.body.pos, near = b[0] > 10;
     // the twenty sets: snow, his eye, one dead; all twenty of him while he talks to you

@@ -85,7 +85,7 @@ const Rescue = {
     const S = BP_S;
     L.sector(S, 'A BETTER PLACE', 14, -212, 144, -128, 30);
     // you can see straight through the hole in the yard wall into the cavern (and back)
-    Level.portals.push({ open: 1, sectorA: 6, sectorB: S });
+    this.portal = { open: 1, sectorA: 6, sectorB: S }; Level.portals.push(this.portal);
     const rock = (x0, y0, z0, x1, y1, z1) => L.solid(S, x0, y0, z0, x1, y1, z1, MAT.rock, SURFACE.CONCRETE);
     const deco = (x0, y0, z0, x1, y1, z1, m) => L.geom(S, x0, y0, z0, x1, y1, z1, m);
     // a rock spire: stacked, shrinking, jittered blocks from the abyss floor to its top
@@ -361,6 +361,9 @@ const Rescue = {
   // ---------------------------------------------------------------- update (from DeepWorks.update, stage 5)
   update(dt) {
     const b = Player.body.pos;
+    // the village only streams in from the east half of the yard (you can only see it through the hole in the
+    // east wall), on the cable car, or once you are over there
+    if (this.portal) this.portal.open = (Streaming.current === BP_S || b[0] > -4 || CableCar.riding()) ? 1 : 0;
     // falling into the chasm or the crevice: you wake on the nearest ledge, shaken
     if (b[0] > 14 && b[1] < -6 && Level.sectorAt(b[0], b[2]) === BP_S) {
       const x = b[0] < 50 ? 16.2 : b[0] < 96.5 ? 88 : 95, z = b[0] < 50 ? -167 : b[0] < 96.5 ? -167.5 : -160;
@@ -442,7 +445,7 @@ const Rescue = {
     if (P.mode === 'HIDE') { P.mode = 'FOLLOW'; P.hidden = false; Companion.trailPoint(2.4, this.tmp); V3.copy(P.pos, this.tmp); P.vy = 0; }
     P.wave = 1; Pip.react('happy', 2);
     Dialogue.say('MARIGOLD', 'You came for me. ...Back over on the cable car - the yard gate needs current. The node is in the signal box by the west wall.');
-    UI.setObjective(OBJECTIVE_YARD_GATE);
+    UI.setObjective('A BETTER PLACE. Take Posie back over the chasm on the cable car. Then, in the yard: ' + OBJECTIVE_YARD_GATE.replace('STATION YARD. ', ''));
     if (typeof Companion !== 'undefined') Companion.record(true);
   },
   // the skip button: jump to the end of the freeing

@@ -117,6 +117,30 @@ function setState(next) {
 
 const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE, STATE.CHASE_SEQUENCE]);
 
+// an old CRT set, built from parts (its screen is drawn separately, 0.3 in front of the centre and 0.07 left of
+// it, 0.5 x 0.44, centred 0.41 up): a deep cabinet, a dark bezel, the tube's hump at the back, two knobs and a
+// speaker grille on the right of the screen, and a pair of rabbit-ear aerials. Local axes: x right, z back.
+const _CRT_WOOD = [0.8, 0.68, 0.55], _CRT_GREY = [0.62, 0.6, 0.58], _CRT_DARK = [0.35, 0.33, 0.32];
+function drawCRT(R, x, y, z, yaw, sc, tn) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  const at = (mesh, mat, lx, ly, lz, sx, sy, sz, pitch, roll, tint) => {
+    const it = R.trs(mesh, mat, x + (lx * c + lz * s) * sc, y + ly * sc, z + (-lx * s + lz * c) * sc, yaw, pitch, roll, sx * sc, sy * sc, sz * sc);
+    if (it && tint) { it.tint[0] = tint[0]; it.tint[1] = tint[1]; it.tint[2] = tint[2]; }
+    return it;
+  };
+  at('box', MAT.wood, 0, 0.415, 0, 0.74, 0.81, 0.56, 0, 0, tn);
+  at('box', MAT.wood, 0, 0.45, 0.4, 0.5, 0.52, 0.26, 0, 0, _CRT_DARK);
+  at('box', MAT.rubber, -0.07, 0.41, -0.288, 0.58, 0.52, 0.016, 0, 0, null);
+  at('box', MAT.rubber, 0.25, 0.41, -0.284, 0.17, 0.66, 0.01, 0, 0, _CRT_DARK);
+  for (const ky of [0.6, 0.48]) at('cyl', MAT.steel, 0.25, ky, -0.3, 0.032, 0.035, 0.032, Math.PI / 2, 0, null);
+  at('box', MAT.grating, 0.25, 0.24, -0.292, 0.11, 0.17, 0.008, 0, 0, null);
+  for (const k of [-1, 1]) {
+    at('box', MAT.rubber, k * 0.3, 0.012, -0.2, 0.06, 0.024, 0.06, 0, 0, null);
+    at('box', MAT.rubber, k * 0.3, 0.012, 0.2, 0.06, 0.024, 0.06, 0, 0, null);
+    at('cyl', MAT.steel, -0.05 + k * 0.1, 0.96, 0.12, 0.005, 0.32, 0.005, 0, -k * 0.5, null);
+  }
+  at('sphereLow', MAT.rubber, -0.05, 0.83, 0.12, 0.04, 0.025, 0.04, 0, 0, null);
+}
 const Game = {
   nameKnown: false,
   lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false], handPort: [V3.create(), V3.create()], handPortSet: [false, false],
@@ -1351,8 +1375,7 @@ const Game = {
         else { V3.set(_g.p0, cx + ox, 0, cz + oz); V3.set(_g.p1, cx + ox, y - 0.06, cz + oz); R.seg('cyl', MAT.steel, _g.p0, _g.p1, 0.05); }
       }
       const x = M.tv[0], z = M.tv[2];
-      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, x, y, z, ty, 0, 0, SC, SC, SC); if (tv) { tv.tint[0] = 0.8; tv.tint[1] = 0.68; tv.tint[2] = 0.55; } }
-      else R.trs('box', MAT.wood, x, y + 0.4 * SC, z, ty, 0, 0, 0.84 * SC, 0.68 * SC, 0.6 * SC);
+      drawCRT(R, x, y, z, ty, SC, _CRT_WOOD);
       const playing = this.tv && this.tv.tp === tp;
       _g.p2[0] = x - rx * 0.07 * SC + nx * 0.3 * SC; _g.p2[2] = z - rz * 0.07 * SC + nz * 0.3 * SC;
       if (playing && this.tvAsset) {
@@ -1378,7 +1401,7 @@ const Game = {
     for (const S of Level.screens) {
       if (!vis[S.sector]) continue;
       const cy = Math.cos(S.yaw), syw = Math.sin(S.yaw), fx = -syw, fz = -cy;
-      if (Sculpt.ready('crt_tv')) { const tv = R.trs('crt_tv', MAT.wood, S.x, S.y, S.z, S.yaw, 0, 0, S.sc, S.sc, S.sc); if (tv) { tv.tint[0] = 0.62; tv.tint[1] = 0.6; tv.tint[2] = 0.58; } }
+      drawCRT(R, S.x, S.y, S.z, S.yaw, S.sc, _CRT_GREY);
       const px = S.x - cy * 0.07 * S.sc + fx * 0.3 * S.sc, pz = S.z + syw * 0.07 * S.sc + fz * 0.3 * S.sc;
       if (this.tv && this.tv.tp.sector === S.sector && this.tvAsset) {
         M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1);

@@ -56,11 +56,14 @@ const Puzzles = {
       const w = this.wall(cx, 1.4, zk, 1, 0) || this.wall(cx, 1.4, zk, -1, 0);
       if (!w || Level.sectorAt(w.x + w.nx * 0.6, zk) !== S) continue;
       const kp = { sector: S, type, code, open: false, pos: V3.create(w.x + w.nx * 0.05, 1.4, zk), n: V3.create(w.nx, 0, w.nz), wrong: 0 };
-      // the cage: against the same wall, a little further along
-      const cz = zk - 1.4, inX = w.x + w.nx * 0.55;
-      const C = L.cage(S, Math.min(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz - 0.45, Math.max(w.x + w.nx * 0.1, w.x + w.nx * 1.0), cz + 0.45, 1.6, null, null, true);
-      C.kp = kp; kp.cage = C;
-      PICKUP_SPOTS.push({ kind: 'collect', c, label, sector: S, pos: [inX, 0.05, cz], lockIf: 'keypad:' + this.keypads.length });
+      // the reward: a steel wall safe a little further along the same wall (not another cage) - an open-fronted
+      // steel box bolted to the wall, its heavy door swinging out on the right code
+      const cz = zk - 1.4, xa = w.x, xb = w.x + w.nx * 0.42, lo = Math.min(xa, xb), hi = Math.max(xa, xb);
+      L.solid(S, lo, 0.85, cz - 0.38, hi, 0.9, cz + 0.38, MAT.steel, SURFACE.METAL);
+      L.solid(S, lo, 1.5, cz - 0.38, hi, 1.55, cz + 0.38, MAT.steel, SURFACE.METAL);
+      for (const zz of [cz - 0.38, cz + 0.34]) L.solid(S, lo, 0.9, zz, hi, 1.5, zz + 0.04, MAT.steel, SURFACE.METAL);
+      kp.safe = { pos: V3.create(w.x + w.nx * 0.43, 1.2, cz), n: V3.create(w.nx, 0, w.nz), ang: 0 };
+      PICKUP_SPOTS.push({ kind: 'collect', c, label, sector: S, pos: [w.x + w.nx * 0.22, 0.95, cz], lockIf: 'keypad:' + this.keypads.length });
       // the clue, in glow-ink on the opposite wall
       const o = this.wall(cx, 1.6, zk + 3, -w.nx, 0);
       if (o && type === 'cipher') UV_SECRETS.push({ sector: S, pos: [o.x + o.nx * 0.03, 1.9, zk + 3], yaw: Math.atan2(-o.nx, o.nz), lines: ['A1  B2  C3  D4  E5', 'F6  G7  H8  I9', 'WHAT YOU SHOULD DO:', 'H   I   D   E'] });
@@ -83,6 +86,7 @@ const Puzzles = {
   update(dt, use) {
     const e = Player.eyePos, f = Renderer.camFwd, sec = Streaming.current;
     this.flashT = Math.max(0, this.flashT - dt);
+    for (const k of this.keypads) if (k.safe) { const was = k.safe.ang; k.safe.ang = damp(k.safe.ang, k.open ? 1.9 : 0, 2.6, dt); if (was < 0.02 && k.safe.ang >= 0.02) sfx('doorStart', k.safe.pos); }
     // the shut-offs turning
     for (const c of this.shutoffs) if (c.busy) {
       c.t = Math.min(1, c.t + dt / (c.kind === 'button' ? 0.35 : c.gear ? 0.9 : 1.3));
@@ -187,7 +191,23 @@ const Puzzles = {
       const lamp = k.open ? [0.2, 1.4, 0.3] : flash ? (this.flashOk ? [0.2, 1.4, 0.3] : [1.6, 0.2, 0.15]) : this.active === k ? [0.5, 0.8, 0.5] : [0.08, 0.12, 0.08];
       box(MAT.screen, p, n, 0, 0.11, 0.065, 0.16, 0.05, 0.01, [0.3, 0.6, 0.3], lamp);
       for (let r = 0; r < 4; r++) for (let q = 0; q < 3; q++) box(MAT.paint, p, n, -0.05 + q * 0.05, 0.05 - r * 0.05, 0.065, 0.038, 0.035, 0.012, [0.85, 0.85, 0.82]);
+      // the safe's door, hinged on its left edge, with a dial and a handle
+      if (k.safe) {
+        const S2 = k.safe, sn = S2.n; frame(sn);
+        const a = S2.ang, ca = Math.cos(a), sa = Math.sin(a), r = _pz.r;
+        V3.set(_pz.a, ca * r[0] + sa * sn[0], 0, ca * r[2] + sa * sn[2]); V3.set(_pz.b, -sa * r[0] + ca * sn[0], 0, -sa * r[2] + ca * sn[2]);
+        const hx = S2.pos[0] - r[0] * 0.38, hz = S2.pos[2] - r[2] * 0.38;
+        const part = (mat, u, v, w, sx, sy, sz, col) => {
+          V3.set(_pz.p, hx + _pz.a[0] * u + _pz.b[0] * w, S2.pos[1] + v, hz + _pz.a[2] * u + _pz.b[2] * w);
+          const q = R.push('box', mat, true); if (q) { basisMatrix(q.model, _pz.p, _pz.a, _pz.u, _pz.b, sx, sy, sz); if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } }
+        };
+        part(MAT.steel, 0.38, 0, 0.02, 0.76, 0.7, 0.05, [0.62, 0.64, 0.7]);
+        part(MAT.rubber, 0.42, 0.05, 0.05, 0.14, 0.14, 0.02, null);
+        part(MAT.steel, 0.42, 0.05, 0.065, 0.03, 0.12, 0.015, [1.1, 1.1, 1.1]);
+        part(MAT.steel, 0.64, -0.12, 0.06, 0.04, 0.2, 0.03, [1.1, 1.1, 1.1]);
+        part(MAT.hazard, 0.38, 0.3, 0.046, 0.7, 0.04, 0.01, null);
+      }
     }
   }
 };
-const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create(), m: M4.create() };
+const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create(), m: M4.create(), a: V3.create(), b: V3.create() };
