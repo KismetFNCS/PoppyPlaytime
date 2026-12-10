@@ -11538,8 +11538,8 @@ const Game = {
   drawStarby(P, hf, eye, right, up, fwd, rad) {
     const A = _arm, S = 0.74, R = RenderQueue, lift = (rad || 0.05) - 0.05;
     V3.scale(A.d, hf, -1);
-    // a little way back along the pipe from the hand, nudged up and in so his whole star stays in view
-    V3.addScaled(A.s, P, A.d, 0.08); V3.addScaled(A.s, A.s, right, 0.038); V3.addScaled(A.s, A.s, up, 0.012);
+    // a little way back along the arm from the hand, out to the left of it so the hand stays clear
+    V3.addScaled(A.s, P, A.d, STARBY_AT[0]); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
     // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
     V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
@@ -11920,7 +11920,9 @@ const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
 // the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
 // cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
-const GP_ARM = { sc: 1.85, sink: 0.04, lift: 0.07, f: 0.72, u: 0.6, out: 0.3 }, GP_ARM_R = 0.041;
+// where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up
+const STARBY_AT = [0.12, -0.06, 0.012];
+const GP_ARM = { sc: 1.85, sink: 0.04, lift: 0.03, f: 0.72, u: 0.6, out: 0.3 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
@@ -32604,7 +32606,7 @@ PICKUP_SPOTS.push({ kind: 'lefthand', label: 'YOUR OLD BLUE HAND', sector: 6, po
 // the three PRESSURE cylinders on the blue hand's knuckles, in glove space (x across, the thumb on -x; y out of
 // the back of the hand; z toward the fingertips): length, radius, how far they lift off the back, their knuckle
 // ends (x, y, z) and how much each fans out
-const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.086, -0.055, -0.024], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
+const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.04, -0.009, 0.022], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
 const LeftHand = {
   blue: true, gear: false, cur: 'BLUE', swapT: 0, swapTo: 'BLUE', pack40: false, swapDur: LSWAP_TIME, bannerDue: false, bannerT: 0,
   spin: 0, spinV: 0, crankT: 0, kick: 0, giveT: 0, given: false, tickT: 0,

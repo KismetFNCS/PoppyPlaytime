@@ -22,7 +22,7 @@ PICKUP_SPOTS.push({ kind: 'lefthand', label: 'YOUR OLD BLUE HAND', sector: 6, po
 // the three PRESSURE cylinders on the blue hand's knuckles, in glove space (x across, the thumb on -x; y out of
 // the back of the hand; z toward the fingertips): length, radius, how far they lift off the back, their knuckle
 // ends (x, y, z) and how much each fans out
-const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.086, -0.055, -0.024], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
+const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.04, -0.009, 0.022], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
 const LeftHand = {
   blue: true, gear: false, cur: 'BLUE', swapT: 0, swapTo: 'BLUE', pack40: false, swapDur: LSWAP_TIME, bannerDue: false, bannerT: 0,
   spin: 0, spinV: 0, crankT: 0, kick: 0, giveT: 0, given: false, tickT: 0,
