@@ -86,7 +86,11 @@ const Inventory = {
     if (T === 'KEYS') {
       if (Gear.hasMask) item('GAS MASK', '[G] to put it on or take it off');
       let fuses = 0;
-      for (const p of Gear.pickups) if (p.kind === 'key' && p.taken) { if (p.key.indexOf('FUSE') === 0) fuses++; else item(p.label, 'opens a locked door'); }
+      for (const p of Gear.pickups) if (p.kind === 'key' && p.taken) {
+        if (p.key.indexOf('FUSE') === 0) fuses++;
+        else if (p.key.indexOf('CELL') === 0) { const C = ElementKit.cellStore(p.key); if (!C || !C.socket.powered) item('POWER CELL', 'fits the green power terminal on its floor'); }
+        else item(p.label, 'opens a locked door');
+      }
       if (fuses) item('FUSES x ' + fuses, 'each one fits a gate fuse box');
       if (!list.children.length) item('NOTHING YET');
     } else if (T === 'VHS TAPES') {

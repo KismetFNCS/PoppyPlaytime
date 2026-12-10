@@ -46,10 +46,28 @@ function countFps(now) {
   const txt = Settings.values.fpsCounter ? 'FPS ' + fps : '';
   if (txt !== fpsShown) { fpsShown = txt; fpsEl.textContent = txt; fpsEl.classList.toggle('on', !!txt); }
 }
+// DYNAMIC RESOLUTION (GRAPHICS > DYNAMIC RESOLUTION, on by default): when the graphics card can't keep up
+// (frames come slower than the target while the game's own work per frame is quick), the 3D image is drawn a
+// step smaller - down to 60 % - and it steps back up once there is room again. The HUD stays sharp.
+let dynEma = 16.7, dynCpu = 2, dynAt = 0, dynGood = 0;
+function dynRes(now, dtMs, cpuMs) {
+  dynEma += (Math.min(100, dtMs) - dynEma) * 0.06; dynCpu += (cpuMs - dynCpu) * 0.06;
+  if (now - dynAt < 1000) return;
+  dynAt = now;
+  const on = Settings.values.dynRes !== false && typeof Game !== 'undefined' && Game.isGameplay && Game.isGameplay();
+  const cur = Renderer.dynScale || 1;
+  if (!on) { if (cur !== 1) { Renderer.dynScale = 1; Renderer.allocTargets(); } dynGood = 0; return; }
+  const target = Math.max(1000 / 58, Settings.frameBudget());
+  if (dynEma > target * 1.18 && dynCpu < dynEma * 0.7 && cur > 0.6) { Renderer.dynScale = Math.max(0.6, +(cur - 0.1).toFixed(2)); Renderer.allocTargets(); dynGood = 0; }
+  else if (dynEma < target * 1.04 && cur < 1) { if (++dynGood >= 4) { Renderer.dynScale = Math.min(1, +(cur + 0.05).toFixed(2)); Renderer.allocTargets(); dynGood = 0; } }
+  else dynGood = 0;
+}
 function frame(now) {
   scheduleFrame();
   const budget = Settings.frameBudget();
-  if (budget > 0 && now - lastFrameAt < budget - 1) return;
+  // (the limit allows a frame that comes a little early: a display whose frames wobble by a millisecond around
+  // the limit would otherwise drop every other one)
+  if (budget > 0 && now - lastFrameAt < budget * 0.8) return;
   lastFrameAt = now;
   countFps(now);
   let dt = (now - lastT) / 1000;
@@ -65,6 +83,7 @@ function frame(now) {
   }
   frameMs[frameCount % frameMs.length] = performance.now() - t0;
   frameCount++;
+  dynRes(now, dt * 1000, frameMs[(frameCount - 1) % frameMs.length]);
 }
 
 function resize() {

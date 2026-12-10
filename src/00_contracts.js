@@ -301,7 +301,7 @@ const FEEL = {
   airControl: 0.35,
   handSpeed: 42, handGravity: 3.5, handReach: 24, handRetract: 55, handCooldown: 0.18,
   cableMax: 42, cableNodes: 28, cableIters: 14, cableSag: 1.004,
-  bobWalkHz: 1.9, bobWalkAmp: 0.035, bobSprintHz: 2.7, bobSprintAmp: 0.065, sprintLeanDeg: 2.2,
+  bobWalkHz: 1.9, bobWalkAmp: 0.05, bobSprintHz: 2.7, bobSprintAmp: 0.085, sprintLeanDeg: 2.2,
   breathHz: 0.25, breathAmp: 0.006, chaseTrauma: 0.55, jumpscareLock: 3.6, failCard: 2.4,
   monsterPatrol: 2.6, monsterStalk: 3.7, monsterChase: 6.3, monsterCatch: 1.3,
   bumpFriction: 0.55, fixedStep: 1 / 120
@@ -330,7 +330,7 @@ const SETTINGS_DEFAULT = {
   windowMode: 'FULLSCREEN', resolution: 'NATIVE', fpsLimit: '60', vsync: true, fov: 90, brightness: 1.0,
   // GRAPHICS
   quality: 'EPIC', resScale: 100, antiAliasing: 'FXAA', textureQuality: 'EPIC', shadowQuality: 'EPIC', vfxQuality: 'EPIC',
-  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true, preset: 'CUSTOM',
+  postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true, preset: 'CUSTOM', dynRes: true,
   // AUDIO
   master: 1.0, music: 1.0, sfx: 1.0, dialogue: 1.0, voices: true,
   // INTERFACE

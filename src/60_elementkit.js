@@ -8,9 +8,14 @@
 //           flames, burns away, and the doors swing open
 //   ICE   - a doorway plugged with Poppy gel: freeze it with ICE and for GEL_FREEZE seconds it is brittle -
 //           swap to the PRESSURE hand, clamp on and blast it apart before it thaws soft again
-//   ELECTRIC - a steel roller shutter with a CHARGE SOCKET beside it: power the socket and the shutter rolls up
+//   ELECTRIC - a steel roller shutter with an ELECTRIC SCANNER beside it (the player's hand scanner model): fire
+//           the charged CONDUIT into it, it reads the jolt, smiles, and the shutter rolls up
 // The two closets chain: the first element's closet holds the floor's second beacon, and the second element's
-// closet holds a note. Placement is automatic: stretches of bare outer wall on that floor, checked clear of
+// closet holds a note.
+// POWER TERMINALS (four more floors): the same steel store with its roller shutter, worked by the player's
+// green terminal (terminal_neon) on the wall beside it. Its slot is empty: the floor's POWER CELL (the blue
+// battery pack, powercell.glb) is lying somewhere else on that floor. Find it, fire a hand into the terminal, the
+// cell slides into the slot, the terminal lights up and the shutter rolls up on another note. Placement is automatic: stretches of bare outer wall on that floor, checked clear of
 // props, doors and other wall fixtures, kept close together so the puzzle reads as one corner of the room.
 // =====================================================================================
 const ELEMENT_FLOORS = [
@@ -21,6 +26,8 @@ const ELEMENT_FLOORS = [
   { sector: 10, els: ['SHOCK', 'FIRE'] },
   { sector: 20, els: ['ICE', 'SHOCK'] },
 ];
+// the power-terminal floors (a store, its green terminal, and the power cell somewhere else on the floor)
+const CELL_FLOORS = [1, 3, 7, 9];
 // how long frozen gel stays brittle before it goes soft again (seconds)
 const GEL_FREEZE = 14;
 // the closet: half its width, its depth out from the wall, height, the doorway's half-width and height
@@ -34,6 +41,13 @@ NOTES.push(
   { title: 'FABRICATION LINE - GEL LOG', stamp: 'HAZARD', text: 'Gel has started to grow over the store doors on Line 7. It is warm and it moves when nobody looks at it.\n\nFreeze it. Break it. Do not touch it with bare skin.\n\nDo not let it hear you say the name of the plush it came from.' },
   { title: 'CORE VAULT - BEACON WIRING', stamp: 'ENGINEERING', text: 'Three faces on the beacons: flame, bolt, snowflake. We were told there would only ever be two on a floor, "so the workers learn to think".\n\nThe director chose which two. He would not say why. He drew a little smile on every plan.' },
   { title: 'A BETTER PLACE - LAST SUPPLY RUN', stamp: 'UNSENT', text: 'The village stores are sealed. Gel on one door, the shutter on the other.\n\nIf you are reading this you got the ice and the bolt in the right order. Good.\n\nThere is nothing better here. There never was. Keep going anyway.' }
+);
+const EK_CELL_NOTE0 = NOTES.length;
+NOTES.push(
+  { title: 'SALVAGE HALL - STORES', stamp: 'MEMO', text: 'The store terminals take one power cell each. ONE. Not two stacked, not a cell and a prayer.\n\nThe cells walk off. We find them under benches, behind crates, once inside the crane drum.\n\nIf you find one, put it back where it belongs. The terminal is the yellow box with the green bolt.' },
+  { title: 'SPOOL FOUNDRY - CELL COUNT', stamp: 'INVENTORY', text: 'Power cells issued to the foundry: 9.\nPower cells returned: 8.\n\nThe ninth was signed out at 3:14 a.m. by "a friend". The handwriting was very round and very small.' },
+  { title: 'FABRICATION LINE - NIGHT SHIFT', stamp: 'COMPLAINT', text: 'Somebody keeps taking the cell out of the store terminal and leaving it in the middle of the floor, standing up, like it is waiting for someone.\n\nI put it back. It was out again by morning.\n\nThe terminal hums when it is empty. I think it misses it.' },
+  { title: 'SORTING HUB - LAST ENTRY', stamp: 'UNSIGNED', text: 'Cell is in. Shutter is up. The supplies are gone - every shelf cleared, neat as you like.\n\nThere is a drawing on the back wall of the store in crayon. A long arm reaching down a corridor. A little figure running.\n\nThe little figure is smiling.' }
 );
 
 const ElementKit = {
@@ -65,7 +79,30 @@ const ElementKit = {
       const P = this.local(pick[2], 0, 0.32, 1.02);
       PICKUP_SPOTS.push({ kind: 'note', note: c2.note, sector: S, pos: [P[0], P[1], P[2]], lockIf: 'ekit:' + c2.id });
     });
+    // the power terminals: the store (and its green terminal) near where you work, the cell 6+ m away on the
+    // same floor, as near to 12 m off as the walls allow
+    CELL_FLOORS.forEach((S, i) => {
+      if (!L.sectors[S]) return;
+      const away = sp => this.closets.every(C => Math.hypot(C.sp.w[0] - sp.w[0], C.sp.w[2] - sp.w[2]) > 4.2);
+      const wide = this.findSpots(L, S, 2.1).filter(away), all = this.findSpots(L, S).filter(away);
+      const q = L.sources.find(s => s.sector === S), sec = L.sectors[S];
+      const sx = q ? q.pos[0] : (sec.min[0] + sec.max[0]) / 2, sz = q ? q.pos[2] : (sec.min[2] + sec.max[2]) / 2;
+      wide.sort((a, b) => Math.hypot(a.w[0] - sx, a.w[2] - sz) - Math.hypot(b.w[0] - sx, b.w[2] - sz));
+      const st = wide[0];
+      const far = st && all.filter(sp => Math.hypot(sp.w[0] - st.w[0], sp.w[2] - st.w[2]) > 6).sort((a, b) => Math.abs(Math.hypot(a.w[0] - st.w[0], a.w[2] - st.w[2]) - 12) - Math.abs(Math.hypot(b.w[0] - st.w[0], b.w[2] - st.w[2]) - 12))[0];
+      if (!st || !far) { console.warn('[elementkit] sector ' + S + ': no room for a power terminal'); return; }
+      const C = this.addCloset(L, S, st, 'CELL', 100 + i);
+      C.note = EK_CELL_NOTE0 + i;
+      const P = this.local(st, 0, 0.32, 1.02);
+      PICKUP_SPOTS.push({ kind: 'note', note: C.note, sector: S, pos: [P[0], P[1], P[2]], lockIf: 'ekit:' + C.id });
+      // the cell stands on the floor a little out from its wall
+      const Q = this.local(far, 0, 0.5, 0);
+      PICKUP_SPOTS.push({ kind: 'key', key: C.socket.cellKey, label: 'POWER CELL', sector: S, pos: [Q[0], Q[1], Q[2]] });
+      C.cellAt = far;
+    });
   },
+  // the store a power cell opens, from its key
+  cellStore(key) { return this.closets.find(C => C.socket && C.socket.cellKey === key) || null; },
   // a point in a spot's own frame: u along the wall, v out of it, y up from its floor
   local(sp, u, v, y, o) {
     o = o || V3.create();
@@ -78,7 +115,9 @@ const ElementKit = {
   },
   // stretches of bare wall round the floor's outer walls: a straight wall at least 2.9 m wide behind, the floor
   // flat, 2.6 m of headroom, and nothing in the 2.9 x 2.3 m in front of it (props, rails, doors, fixtures)
-  findSpots(L, S) {
+  // (reach: how far along the wall to its right it must also be clear and straight - a power terminal needs more)
+  findSpots(L, S, reach) {
+    const R2 = Math.max(1.45, reach || 0);
     const sec = L.sectors[S], out = [], hit = this.hit, P = this.tmp, D = this.tmp2;
     const ray = (x, y, z, dx, dy, dz, len, mask) => { V3.set(P, x, y, z); V3.set(D, dx, dy, dz); return Physics.raycast(P, D, len, mask || LAYER.SOLID, hit) ? hit.t : -1; };
     const fixtures = [L.receptacles, L.sources, L.levers, L.elements, L.lockers, L.tapes, L.steam, L.vents];
@@ -95,7 +134,7 @@ const ElementKit = {
         // the wall: straight back from here, the same distance at both ends of the closet and at three heights
         const wd = ray(sx, y0 + 1.2, sz, -nx, 0, -nz, 3.2); if (wd < 0 || !(hit.normal[0] * nx + hit.normal[2] * nz > 0.9)) continue;
         let ok = true;
-        for (const u of [-1.45, 0, 1.45]) for (const hy of [0.4, 1.4, 2.45]) {
+        for (const u of [-1.45, 0, 1.45, R2]) for (const hy of [0.4, 1.4, 2.45]) {
           const d = ray(sx + tx * u, y0 + hy, sz + tz * u, -nx, 0, -nz, 3.2);
           if (d < 0 || Math.abs(d - wd) > 0.06) { ok = false; break; }
         }
@@ -105,13 +144,13 @@ const ElementKit = {
         if (ray(wx + nx * 0.6, y0 + 0.3, wz + nz * 0.6, 0, 1, 0, 2.4) >= 0) continue;
         // clear in front: rays along the wall at several depths and heights, and out from the wall
         for (const v of [0.12, 0.6, 1.1, 1.7, 2.3]) for (const hy of [0.25, 1.1, 2.0]) {
-          if (ray(wx + nx * v - tx * 1.5, y0 + hy, wz + nz * v - tz * 1.5, tx, 0, tz, 3.0, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
+          if (ray(wx + nx * v - tx * 1.5, y0 + hy, wz + nz * v - tz * 1.5, tx, 0, tz, 1.55 + R2, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
         }
         if (!ok) continue;
-        for (const u of [-1.4, 0, 1.4]) if (ray(wx + tx * u + nx * 0.05, y0 + 1.0, wz + tz * u + nz * 0.05, nx, 0, nz, 2.3, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
+        for (const u of [-1.4, 0, 1.4, R2 - 0.05]) if (ray(wx + tx * u + nx * 0.05, y0 + 1.0, wz + tz * u + nz * 0.05, nx, 0, nz, 2.3, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
         if (!ok) continue;
         // away from doors (their whole span) and from every other wall fixture
-        if (L.doors.some(d => { const cx = d.axis === 'z' ? clamp(wx, Math.min(d.a, d.b), Math.max(d.a, d.b)) : d.line, cz = d.axis === 'z' ? d.line : clamp(wz, Math.min(d.a, d.b), Math.max(d.a, d.b)); return Math.hypot(wx - cx, wz - cz) < 2.8; })) continue;
+        if (L.doors.some(d => { const cx = d.axis === 'z' ? clamp(wx, Math.min(d.a, d.b), Math.max(d.a, d.b)) : d.line, cz = d.axis === 'z' ? d.line : clamp(wz, Math.min(d.a, d.b), Math.max(d.a, d.b)); return Math.hypot(wx - cx, wz - cz) < 2.8 || Math.hypot(wx + tx * R2 - cx, wz + tz * R2 - cz) < 1.6; })) continue;
         if (fixtures.some(arr => arr && arr.some(o => o.pos && Math.hypot(o.pos[0] - wx, o.pos[2] - wz) < 2.4))) continue;
         out.push({ w: V3.create(wx, y0, wz), n: V3.create(nx, 0, nz), t: V3.create(tx, 0, tz), y0 });
       }
@@ -141,11 +180,13 @@ const ElementKit = {
       const b = this.box(sp, -K.DW, K.DW, K.D - K.th - 0.02, K.D + 0.03, 0, K.DH);
       C.blocker = Physics.addBox(b[0], b[1], b[2], b[3], b[4], b[5], LAYER.WORLD_STATIC, el === 'FIRE' ? SURFACE.WOOD : SURFACE.METAL, -1, true, S);
       C.blocker.kind = 'ekit'; C.blocker.ref = C;
-      if (el === 'SHOCK') {
-        // the charge socket on the wall beside the shutter
-        const p = this.local(sp, K.W + 0.5, 0, 1.3);
-        const r = L.receptacle(S, p[0], p[1], p[2], sp.n[0], sp.n[2], true, [], 'EKIT:' + id, 'SHUTTER');
-        r.charge = true;
+      if (el === 'SHOCK' || el === 'CELL') {
+        // SHOCK: the electric scanner on the wall beside the shutter (it reads a charged CONDUIT);
+        // CELL: the green power terminal, its slot waiting for the floor's power cell
+        const p = this.local(sp, K.W + (el === 'CELL' ? 0.62 : 0.5), 0, 1.3);
+        const r = L.receptacle(S, p[0], p[1], p[2], sp.n[0], sp.n[2], true, [], 'EKIT:' + id, el === 'CELL' ? 'POWER TERMINAL' : 'SHUTTER');
+        if (el === 'SHOCK') { r.charge = true; r.scanCol = 'blue'; }
+        else { r.cellKey = 'CELL_' + id; r.cellT = -1; }
         if (!r.collider.dynamic) { r.collider.dynamic = true; Physics.dynamicIds.push(r.collider.id); }
         C.socket = r;
       }
@@ -161,7 +202,7 @@ const ElementKit = {
       C.open = 0; C.opening = false; C.burnT = -1; C.rollT = 0;
       if (C.blocker && C.el !== 'ICE') C.blocker.enabled = true;
       if (C.gel) C.gel.frozenT = 0;
-      if (C.socket) C.socket.powered = false;
+      if (C.socket) { C.socket.powered = false; if (C.socket.cellKey) C.socket.cellT = -1; }
     }
   },
   sync() {
@@ -169,7 +210,7 @@ const ElementKit = {
     for (const C of this.closets) {
       const opened = C.gel ? C.gel.broken : C.socket ? C.socket.powered : false;
       const noteTaken = C.note >= 0 && Gear.pickups.some(p => p.kind === 'note' && p.note === C.note && p.taken);
-      if (opened || noteTaken) this.openNow(C);
+      if (opened || noteTaken) { this.openNow(C); if (C.socket && C.socket.cellKey && C.socket.powered) C.socket.cellT = 9; }
     }
   },
   openNow(C) { C.open = 1; C.opening = false; C.burnT = 2; C.rollT = 1; if (C.blocker && C.el !== 'ICE') C.blocker.enabled = false; if (C.gel && !C.gel.broken) { C.gel.broken = true; C.gel.collider.enabled = false; } },
@@ -187,7 +228,8 @@ const ElementKit = {
     if (!C) return;
     sfx('thump', h.pos);
     if (C.el === 'FIRE') GrabPack.showHint(C.burnT >= 0 ? 'IT\'S BURNING - stand back' : 'TIED SHUT WITH A ROPE BOW - burn it: charge the CONDUIT at a FIRE beacon (the flame face)');
-    else GrabPack.showHint('STEEL SHUTTER - power the CHARGE SOCKET beside it (ELECTRIC beacon, the green bolt)');
+    else if (C.el === 'CELL') GrabPack.showHint('STEEL SHUTTER - its green POWER TERMINAL is empty: find the POWER CELL on this floor and fire a hand into the terminal');
+    else GrabPack.showHint('STEEL SHUTTER - the ELECTRIC SCANNER beside it reads a charged CONDUIT (ELECTRIC beacon, the green bolt)');
     this.tell(C);
   },
   // a gel plug hit by a hand that is not a PRESSURE blast on frozen gel
@@ -222,7 +264,8 @@ const ElementKit = {
     const k = 'k' + C.el; if (this.said[k]) return; this.said[k] = true;
     const line = C.el === 'FIRE' ? 'Somebody tied those doors shut with a great big bow. Rope burns, bud - find the beacon with the flame on it.'
       : C.el === 'ICE' ? 'That\'s Poppy gel, plugging the whole doorway. Freeze it with the snowflake beacon, then smash it with the PRESSURE hand before it goes soft.'
-        : 'A shutter on a charge socket. The beacon with the green lightning bolt - charge up and give that socket a jolt.';
+        : C.el === 'CELL' ? 'A shutter on a power terminal, and the terminal\'s slot is empty. There\'s a power cell lying about on this floor somewhere, bud - Starby can sniff it out.'
+          : 'A shutter with a scanner on it. The beacon with the green lightning bolt - charge up and let the scanner read the jolt.';
     Dialogue.say('THIMBLE', line, DLG_BARK);
   },
 
@@ -237,8 +280,15 @@ const ElementKit = {
         if (C.burnT < 1.8) { const P = this.local(C.sp, 0, EK.D + 0.3, 1.15, this.tmp); Lights.pulse(P, 1.0, 0.5, 0.12, 1.6 + gameRng(), 3, 0.05, 0); }
         if (C.burnT >= 1.8 && !C.opening && C.open === 0) { C.opening = true; sfx('creak', this.local(C.sp, 0, EK.D, 1.0, this.tmp)); GrabPack.showHint('THE ROPE BURNS AWAY - the doors swing open'); }
       }
+      // a power cell sliding into its terminal: when it has seated, the terminal wakes and the shutter goes
+      const r = C.socket;
+      if (r && r.cellKey && r.powered && r.cellT >= 0 && r.cellT < 9) {
+        const was = r.cellT; r.cellT += dt;
+        if (was < 1.1 && r.cellT >= 1.1) { sfx('clamp', r.pos); sfx('click', r.pos); Particles.burst(r.pos, 6, 'spark'); }
+        if (was < 1.6 && r.cellT >= 1.6) { sfx('power', r.pos); sfx('fuseHum', r.pos); Lights.pulse(r.pos, 0.5, 1.0, 0.3, 2.5, 3, 0.4, 0); Game.action(r.action); }
+      }
       if (C.opening) {
-        C.open = Math.min(1, C.open + dt / (C.el === 'SHOCK' ? 1.4 : 0.9));
+        C.open = Math.min(1, C.open + dt / (C.el === 'SHOCK' || C.el === 'CELL' ? 1.4 : 0.9));
         if (C.open > 0.5 && C.blocker && C.blocker.enabled) C.blocker.enabled = false;
         if (C.open >= 1) C.opening = false;
       }
@@ -334,12 +384,12 @@ const ElementKit = {
       bx(MAT.hazard, -K.W, K.W, K.D - 0.01, K.D + 0.01, K.H - 0.2, K.H - 0.1);
       bx(MAT.steel, -K.W + K.th, K.W - K.th, 0.02, 0.06, 0, K.H - 0.1, dark);                  // its back panel
       bx(MAT.steel, -K.W + K.th, K.W - K.th, 0, K.D - K.th, 0, 0.04, dark);                    // its floor plate
-      const lc = { SHOCK: [0.36, 0.81, 0.33], FIRE: [0.89, 0.33, 0.16], ICE: [0.36, 0.78, 0.89] }[C.el], on = C.open > 0 ? 0.3 : 1.2 + 0.4 * Math.sin(t * 3);
+      const lc = { SHOCK: [0.36, 0.81, 0.33], FIRE: [0.89, 0.33, 0.16], ICE: [0.36, 0.78, 0.89], CELL: [0.85, 0.8, 0.2] }[C.el], on = C.open > 0 ? 0.3 : 1.2 + 0.4 * Math.sin(t * 3);
       bx(MAT.screen, -0.08, 0.08, K.D, K.D + 0.04, K.DH + 0.12, K.DH + 0.26, lc, [lc[0] * on, lc[1] * on, lc[2] * on]);
       // the note's little shelf
       if (C.note >= 0) bx(MAT.wood, -0.3, 0.3, 0.06, 0.45, 0.94, 0.98, [0.7, 0.55, 0.4]);
       if (C.el === 'FIRE') this.drawRopeDoors(C, bx);
-      else if (C.el === 'SHOCK') {
+      else if (C.el === 'SHOCK' || C.el === 'CELL') {
         // the roller shutter: slats that roll up into a drum under the header
         const up = C.open * K.DH, h = K.DH - up;
         if (h > 0.02) for (let y = up; y < K.DH - 0.01; y += 0.12) bx(MAT.steel, -K.DW, K.DW, K.D - 0.05, K.D - 0.01, y, Math.min(K.DH, y + 0.11), y + 0.12 > K.DH ? dark : [0.55, 0.56, 0.58]);

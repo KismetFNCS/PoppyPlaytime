@@ -756,7 +756,8 @@ const Renderer = {
     const q = this.quality;
     // a chosen output resolution caps the internal render size (the image is scaled up to the window)
     const cap = q.targetH ? Math.min(1, q.targetH / this.height) : 1;
-    const rw = Math.max(16, Math.floor(this.width * q.scale * cap)), rh = Math.max(16, Math.floor(this.height * q.scale * cap));
+    const dyn = this.dynScale || 1;   // (dynamic resolution: see dynRes in the boot loop)
+    const rw = Math.max(16, Math.floor(this.width * q.scale * cap * dyn)), rh = Math.max(16, Math.floor(this.height * q.scale * cap * dyn));
     if (this.targets && this.rw === rw && this.rh === rh && this.shadowSize === q.shadow) return;
     if (this.targets) for (const k in this.targets.tex) gl.deleteTexture(this.targets.tex[k]);
     if (this.targets) for (const k in this.targets.fbo) gl.deleteFramebuffer(this.targets.fbo[k]);

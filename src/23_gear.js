@@ -566,7 +566,9 @@ const Gear = {
     }
     sfx('pickup');
     if (p.kind === 'key') {
-      GrabPack.showHint(p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate' : 'FOUND: ' + p.label + ' - it opens a locked door somewhere');
+      GrabPack.showHint(p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate'
+        : p.key.indexOf('CELL') === 0 ? 'FOUND: A POWER CELL - it fits the green power terminal by this floor\'s store shutter'
+          : 'FOUND: ' + p.label + ' - it opens a locked door somewhere');
       Pip.react('stars', 2.5);
       return;
     }
@@ -805,27 +807,34 @@ const Gear = {
   effectFor(side) { return side === 1 ? HAND_TYPES[this.cur].id : 'ROSE'; },
   // the PRESSURE hand's charged hit: shatters cracked panels, closed vents and glass, throws enemies back
   pressure: 0, pressureHeld: false, pressureShot: 0,
-  // the PRESSURE hand clamped on and building: it shudders, and past 85 % (the red) the hand can't hold it -
-  // white steam jets out of its knuckle bellows and the wrist plate, with a hiss and a rattle you can feel
+  // the PRESSURE hand clamped on and building: it holds dead still on the mark, and from half pressure white
+  // steam jets out of the vents on BOTH SIDES of the hand (left and right of the knuckles, sideways along the
+  // surface it is clamped to) - a thin wisp at first, hard jets in the red (past 85 %), with a hiss
   pressureSteam(h, dt) {
     const p = this.pressure, n = h.latchNormal;
     if (p < 0.5) { this.hissT = 0; return; }
     const red = p >= 0.85;
-    this.steamAcc = (this.steamAcc || 0) + dt * (red ? 60 : 9);
-    const U = Renderer.camUp;
+    // the hand's own frame on the surface (as Game.submitHands lays it): fingers along e, its sides along lat
+    const e = this._pe || (this._pe = V3.create()), lat = this._pl || (this._pl = V3.create());
+    if (Math.abs(n[1]) < 0.7) V3.set(e, 0, 1, 0); else V3.copy(e, Math.abs(h.dir[1]) < 0.95 ? h.dir : Renderer.camFwd);
+    V3.addScaled(e, e, n, -V3.dot(e, n)); if (V3.len(e) < 0.1) V3.copy(e, Renderer.camRight); V3.normalize(e, e);
+    V3.cross(lat, e, n); V3.normalize(lat, lat);
+    this.steamAcc = (this.steamAcc || 0) + dt * (red ? 70 : 14);
     while (this.steamAcc > 1) {
       this.steamAcc -= 1;
-      const sx = (gameRng() - 0.5) * 0.14, sy = (gameRng() - 0.5) * 0.14, sz = (gameRng() - 0.5) * 0.14;
-      const sp = Particles.spawn(PKIND.STEAM, h.pos[0] + n[0] * 0.06 + sx, h.pos[1] + n[1] * 0.06 + sy + 0.04, h.pos[2] + n[2] * 0.06 + sz);
+      const sd = gameRng() < 0.5 ? -1 : 1, j = (gameRng() - 0.5) * 0.03;
+      // the vent: 9 cm out to that side of the middle of the hand, a little up the back of it
+      const ox = h.pos[0] + lat[0] * sd * 0.09 + n[0] * 0.05 + e[0] * (0.01 + j), oy = h.pos[1] + lat[1] * sd * 0.09 + n[1] * 0.05 + e[1] * (0.01 + j), oz = h.pos[2] + lat[2] * sd * 0.09 + n[2] * 0.05 + e[2] * (0.01 + j);
+      const sp = Particles.spawn(PKIND.STEAM, ox, oy, oz);
       if (!sp) break;
-      sp.size = red ? 0.04 : 0.03; sp.grow = red ? 0.45 : 0.25; sp.max = 0.5 + gameRng() * 0.4; sp.alpha = red ? 0.5 : 0.3; V3.set(sp.color, 0.88, 0.9, 0.92);
-      const out = 0.5 + gameRng() * 0.7, side = (gameRng() - 0.5) * 0.6;
-      V3.set(sp.vel, n[0] * out + (gameRng() - 0.5) * side, n[1] * out + 0.45 + U[1] * 0.1, n[2] * out + (gameRng() - 0.5) * side);
+      sp.size = red ? 0.03 : 0.02; sp.grow = red ? 0.4 : 0.22; sp.max = 0.45 + gameRng() * 0.3; sp.alpha = red ? 0.55 : 0.32; V3.set(sp.color, 0.88, 0.9, 0.92);
+      // jetting straight out sideways, a little off the surface, rising as it slows
+      const v = (red ? 1.6 : 0.8) + gameRng() * 0.5, spread = (gameRng() - 0.5) * 0.25;
+      V3.set(sp.vel, lat[0] * sd * v + n[0] * 0.25 + e[0] * spread, lat[1] * sd * v + n[1] * 0.25 + e[1] * spread + 0.15, lat[2] * sd * v + n[2] * 0.25 + e[2] * spread);
     }
     if (!red) { this.hissT = 0; return; }
     this.hissT = (this.hissT || 0) - dt;
     if (this.hissT <= 0) { this.hissT = 0.42; sfx('steamBurst', h.pos); }
-    Player.addTrauma(dt * 0.25);
   },
   bellowsBlast(pos, charge, skip) {
     const ch = charge === undefined ? 0.6 : charge;
@@ -954,6 +963,13 @@ const Gear = {
           if (ln) { ln.tint[0] = 0.5; ln.tint[1] = 0.45; ln.tint[2] = 0.4; }
         }
         if (w) R.trs('sphereLow', MAT.paint, P[0] + w[0] * 0.01, P[1] + 0.12, P[2] + w[1] * 0.01, 0, 0, 0, 0.012, 0.012, 0.012, false);
+        continue;
+      }
+      if (p.kind === 'key' && p.key.indexOf('CELL') === 0) {
+        // the blue POWER CELL standing on the floor, turning slowly, its glow brighter while you hunt it
+        if (Models.standing('powercell', p.pos, t * 0.5, 0.6 + 0.3 * Math.sin(t * 3) + (Gear.fuseHunt === p.key ? 0.5 : 0))) continue;
+        const it = R.trs('box', MAT.paintMetal, p.pos[0], p.pos[1] + 0.16, p.pos[2], t * 0.5, 0, 0, 0.15, 0.32, 0.14);
+        if (it) { it.tint[0] = 0.2; it.tint[1] = 0.6; it.tint[2] = 0.75; }
         continue;
       }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {

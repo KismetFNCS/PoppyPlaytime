@@ -844,7 +844,7 @@ const Game = {
     }
     for (const r of Level.receptacles) {
       r.denyFlash = Math.max(0, r.denyFlash - dt * 2);
-      if (!r.requiresPower && r.scanT >= 0) {
+      if ((!r.requiresPower || r.charge) && r.scanT >= 0) {
         // a hand scanner reading a hand: the sweep runs, then it accepts (green smiley) or refuses (red X)
         r.scanT += dt;
         if (r.scanPending && r.scanT >= (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME)) {
@@ -853,7 +853,7 @@ const Game = {
           else { r.scanT = 0; r.denyFlash = 1; sfx('deny', r.pos); }
         } else if (!r.scanPending && r.scanT > SCAN_DENY_HOLD) r.scanT = -1;      // the red X clears and it waits again
       }
-      const scanning = !r.requiresPower && r.scanT >= 0 && r.scanPending, refused = !r.requiresPower && r.scanT >= 0 && !r.scanPending;
+      const reads = !r.requiresPower || r.charge, scanning = reads && r.scanT >= 0 && r.scanPending, refused = reads && r.scanT >= 0 && !r.scanPending;
       // the lamp: dim red while waiting, the scanner's own colour pulsing while it reads, bright red on a refusal,
       // solid steady green once accepted
       if (scanning) { V3.copy(r.light.color, r.scanCol === 'blue' ? _g.scanBlue : _g.red); r.light.base = 1.6 + 0.8 * Math.sin(this.time * 30); }
@@ -1168,7 +1168,7 @@ const Game = {
     // charge sockets: a pulsing cyan ring round the socket
     for (const r of Level.receptacles) {
       // (the player's green charge socket shows its own state: no ring laid over it)
-      if (!r.charge || !vis[r.sector] || Models.get('terminal_neon')) continue;
+      if (!r.charge || !vis[r.sector] || Models.get('scanner_blue')) continue;
       const it = R.push('torus', MAT.rubber, false);
       if (it) { V3.set(_g.p0, r.pos[0] + r.n[0] * 0.05, r.pos[1], r.pos[2] + r.n[2] * 0.05); ringMatrix(it.model, _g.p0, r.n, 0.24); const k = r.powered ? 0.4 : 1.2 + 0.6 * Math.sin(t * 4); it.emis[0] = 0.2 * k; it.emis[1] = 1.4 * k; it.emis[2] = 2.0 * k; }
     }
@@ -1240,20 +1240,28 @@ const Game = {
         if (has) { V3.set(_g.p2, _g.p1[0] + n[0] * 0.05, _g.p1[1], _g.p1[2] + n[2] * 0.05); const fz = R.push('cyl', MAT.porcelain, false); if (fz) basisMatrix(fz.model, _g.p2, fr, _g.u, n, 0.035, 0.24, 0.035); }
         }
       }
-      // the backing: the player's blue power socket, or the green CONDUIT charge socket, when they have loaded
+      // the backing: the player's blue power socket (switch_electric), or on a store's power terminal their green
+      // terminal (terminal_neon), when they have loaded. The ELECTRIC scanners by ElementKit's shutters are hand
+      // scanners (drawn below), not sockets.
       // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)
       // (at full size: its hole is where the hand lands - GrabPack.platePoint - and its back goes into the wall)
-      const sock = r.requiresPower ? (r.charge ? 'terminal_neon' : 'switch_electric') : null;
+      const sock = r.requiresPower && !r.charge ? (r.cellKey ? 'terminal_neon' : 'switch_electric') : null;
       let own = null;
       if (sock && Models.get(sock)) {
-        const back = SOCKET_FACE - Models.depth(sock), ch = r.charge && !r.powered ? 0.5 + 0.5 * Math.sin(t * 4) : 0;
+        const back = SOCKET_FACE - Models.depth(sock), cell = !!r.cellKey;
+        // a terminal wakes green once its cell has seated; the blue socket glows blue while powered
+        const lit = r.powered && (!cell || r.cellT >= 1.6);
         V3.set(_g.p2, p[0] + n[0] * back, p[1], p[2] + n[2] * back);
-        own = Models.wall(sock, _g.p2, n, 0.26, r.powered ? 1.15 : 0.9, r.powered ? 0.01 : 0, r.powered ? 0.05 : 0.02 * ch, r.powered ? 0.07 : 0.03 * ch);
-        // powered: the cell is seated in it - the battery in the green socket, the blue power cell in the blue one
-        if (own && r.powered) Models.seated(r.charge ? 'battery' : 'powercell', p, n, 0.6 + 0.4 * Math.sin(t * 2.2 + p[0]));
+        own = Models.wall(sock, _g.p2, n, 0.26, lit ? 1.15 : 0.9, lit ? (cell ? 0.02 : 0.01) : 0, lit ? (cell ? 0.1 : 0.05) : 0, lit ? (cell ? 0.02 : 0.07) : 0);
+        // the blue POWER CELL seated in it: in the blue socket once it is powered, in a terminal as it slides in
+        // (out 0.45 m to home over 1.1 s)
+        if (own && r.powered) {
+          const k = cell ? Math.min(1, Math.max(0, r.cellT) / 1.1) : 1, e = k * k * (3 - 2 * k);
+          Models.seated('powercell', p, n, lit ? 0.6 + 0.4 * Math.sin(t * 2.2 + p[0]) : 0.15, (1 - e) * 0.45);
+        }
       }
       if (!own) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
-      if (r.requiresPower && !own) {
+      if (r.requiresPower && !r.charge && !own) {
         // power receptacle: a round socket in a copper collar with three contacts inside
         V3.set(_g.p1, p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05);
         const c = R.push('torus', MAT.copper); if (c) ringMatrix(c.model, _g.p1, n, 0.26);
@@ -1264,7 +1272,7 @@ const Game = {
           const ct = R.trs('sphereLow', MAT.copper, _g.p1[0], _g.p1[1], _g.p1[2], 0, 0, 0, 0.025, 0.025, 0.025, false);
           if (ct && r.powered) { ct.emis[0] = 0.4; ct.emis[1] = 1.2; ct.emis[2] = 1.6; }
         }
-      } else {
+      } else if (!r.requiresPower || r.charge) {
         // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue
         const rr = frame(n), col = r.scanCol;
         const S = Gear.scanAssets && Gear.scanAssets[col];
@@ -1440,7 +1448,7 @@ const Game = {
       V3.addScaled(_g.hp, _g.hp, up, -Player.swayY * 0.5 - h.recoil * 0.03 + 0.05);
       V3.addScaled(_g.hp, _g.hp, fwd, h.recoil * 0.05 + 0.07);
       // docked: raised, fingers up and leaning in a little, backs of the gloves toward the camera
-      V3.scale(_g.hf, fwd, 0.3); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, -side * 0.06); V3.normalize(_g.hf, _g.hf);
+      V3.scale(_g.hf, fwd, VM_HAND[s][3]); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, side * VM_HAND[s][4]); V3.normalize(_g.hf, _g.hf);
       V3.scale(_g.hu, fwd, -1);
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
@@ -1454,7 +1462,7 @@ const Game = {
         V3.addScaled(_g.hp, _g.hp, up, -0.045); V3.addScaled(_g.hp, _g.hp, fwd, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.02);
       }
       // with the GrabPack arm model on, the hands ride a little higher so the arm shows below each one
-      if (!gunHeld && Models.get('gp_arm' + s)) { V3.addScaled(_g.hp, _g.hp, up, GP_ARM.lift); V3.addScaled(_g.hp, _g.hp, right, -side * 0.012); }
+      if (!gunHeld && this.armModel(s)) { V3.addScaled(_g.hp, _g.hp, up, GP_ARM.lift); V3.addScaled(_g.hp, _g.hp, right, -side * 0.012); }
       // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
       // the new hand is fitted at the bottom and spins round as it comes back up, then stops
       const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : s === 0 ? LeftHand.swapK() : -1;
@@ -1495,7 +1503,7 @@ const Game = {
       // and down out of the bottom of the view nearly in line with the hand. It rides the same pose as the hand
       // (sway, recoil, the swap dip), and while a hand is out its cable pays out of the cuff. Until the model has
       // loaded, the drawn launcher pipe stands in.
-      const ARM = Models.get('gp_arm' + s);
+      const ARM = this.armModel(s);
       if (ARM) {
         // (its cuff pushed GP_ARM.sink up over the glove's wrist, so the glove sits down inside it)
         if (gunHeld) { V3.copy(_g.ad, _g.pd); V3.addScaled(_g.aw, _g.port, _g.ad, GP_ARM.sink * 0.5); }
@@ -1532,11 +1540,7 @@ const Game = {
           // plate; anywhere else it clamps
           const press = h.latchKind === 'press', flat = h.latchKind === 'receptacle' || h.latchKind === 'source' || press;
           if (flat) V3.addScaled(_g.hp, _g.hp, nrm, -0.012);
-          // building pressure, it shudders on the plate - harder the higher the needle climbs
-          if (press && Gear.pressureHeld) {
-            const k = Gear.pressure, a = 0.0015 + k * k * 0.006, t = this.time * 61;
-            V3.addScaled(_g.hp, _g.hp, nrm, Math.sin(t) * a); V3.addScaled(_g.hp, _g.hp, _g.e, Math.sin(t * 1.37 + 1) * a); V3.addScaled(_g.hp, _g.hp, right, Math.sin(t * 0.83 + 2) * a);
-          }
+          // (building pressure, it holds still on the mark: the steam jets out of its sides - Gear.pressureSteam)
           const sc = 1.15 * (1 + 0.08 * Math.max(0, 1 - h.latchTime * 8));
           this.setHandPort(s, _g.hp, _g.e, nrm, sc);   // (before drawing: drawHand reuses the scratch vectors)
           this.drawHand(_g.hp, _g.e, nrm, s, flat ? 0.03 : h.grip, sc, true, h, false);
@@ -1629,6 +1633,12 @@ const Game = {
       const t = R.push('torus', MAT.rubber, false);
       if (t) { ringMatrix(t.model, A.e, A.d, r0 * (0.9 - k * 0.04)); t.model[4] *= 0.5; t.model[5] *= 0.5; t.model[6] *= 0.5; t.tint[0] = t.tint[1] = t.tint[2] = 0.22; }
     }
+  },
+  // the GrabPack arm you are wearing: the 3.0's launchers, until you put the PACK 4.0 on in the ward (then its
+  // own); either one until the other has loaded
+  armModel(s) {
+    const a3 = Models.get('gp3_arm' + s), a4 = Models.get('gp_arm' + s);
+    return (typeof LeftHand !== 'undefined' && LeftHand.pack40) ? a4 || a3 : a3 || a4;
   },
   drawGlbArm(asset, W, a, s, h) {
     const up = Renderer.camUp, A = _arm;
@@ -2077,7 +2087,10 @@ const VM_SCALE = [1.28, 1.15, 1.2], VM_ONE = [1, 1, 1];
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
 // where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
 const STARBY_AT = [0.13, 0.0, -0.05, -0.16];   // (the last: how far his eyes and smile sit over to the left of his screen)
-const GP_ARM = { sc: 1.85, sink: 0.075, lift: 0.03, f: 0.72, u: 0.6, out: 0.3, line: 0.6 }, GP_ARM_R = 0.041;
+// where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
+// forward and across (the left stands straight up, the right leans in a little): [left, right]
+const VM_HAND = [[-0.32, -0.17, 0.64, 0.3, -0.06], [0.32, -0.17, 0.64, 0.3, -0.06]];
+const GP_ARM = { sc: 1.85, sink: 0.075, lift: 0.03, f: 0.72, u: 0.6, out: 0.48, line: 0.5 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand

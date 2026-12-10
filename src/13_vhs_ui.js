@@ -950,6 +950,7 @@ const Settings = {
     { tab: 'GRAPHICS', key: 'postProcessing', label: 'POST-PROCESSING', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'Ambient occlusion, bloom and light shafts in the haze.' },
     { tab: 'GRAPHICS', key: 'viewDistance', label: 'VIEW DISTANCE', type: 'select', options: ['LOW', 'MEDIUM', 'HIGH', 'EPIC'], desc: 'How far you can see through the factory haze before it swallows everything.' },
     { tab: 'GRAPHICS', key: 'fpsCounter', label: 'TOGGLE FPS COUNTER', type: 'check', desc: 'Shows the real frame rate in the top right corner.' },
+    { tab: 'GRAPHICS', key: 'dynRes', label: 'DYNAMIC RESOLUTION', type: 'check', desc: 'Keeps the game smooth: when the frame rate drops, the 3D image is drawn a little smaller until it recovers.' },
     { tab: 'AUDIO', key: 'master', label: 'MASTER VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Everything at once.' },
     { tab: 'AUDIO', key: 'music', label: 'MUSIC VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'The score and the chase music.' },
     { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Machines, footsteps, the GrabPack and everything that moves in the dark.' },

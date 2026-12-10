@@ -172,6 +172,9 @@ const Player = {
   yaw: 0, pitch: 0, roll: 0, crouch: 0, crouching: false, sprinting: false, flashOn: true,
   eyePos: V3.create(), cam: { eye: V3.create(), yaw: 0, pitch: 0, roll: 0 },
   bobPhase: 0, bobAmp: 0, breath: 0, landDip: 0, landVel: 0, trauma: 0, chaseShake: 0, recoilPitch: 0, recoilRoll: 0,
+  // where the body was before the last physics step (the camera is drawn between the two: smooth at any frame
+  // rate), and the GrabPack's own bob in your view (GrabPack.updateMuzzles)
+  prevPos: V3.create(), vmBobX: 0, vmBobY: 0, vmAir: 0,
   coyote: 0, jumpBuffer: 0, wasGrounded: true, airTime: 0, lastStepPhase: 0, health: 100, hurtTimer: 0, scaldCool: 0, traction: 1, speedMul: 1, climb: 0,
   flashDir: V3.create(0, 0, -1), flashPos: V3.create(), swayX: 0, swayY: 0, lockTarget: null, lockAmt: 0,
   acc: 0, wish: V3.create(), tmp: V3.create(), interactTarget: null,
@@ -181,6 +184,7 @@ const Player = {
     V3.copy(this.body.pos, pos); V3.set(this.body.vel, 0, 0, 0);
     this.yaw = yaw; this.pitch = 0; this.roll = 0; this.crouch = 0; this.crouching = false; this.crouchLatched = false; this.sprinting = false;
     this.bobPhase = 0; this.bobAmp = 0; this.landDip = 0; this.landVel = 0; this.trauma = 0; this.chaseShake = 0;
+    this.vmBobX = 0; this.vmBobY = 0; this.vmAir = 0;
     this.recoilPitch = 0; this.recoilRoll = 0; this.coyote = 0; this.jumpBuffer = 0; this.wasGrounded = true; this.airTime = 0;
     this.health = 100; this.hurtTimer = 0; this.scaldCool = 0; this.traction = 1; this.speedMul = 1; this.climb = 0; this.lockAmt = 0; this.lockTarget = null; this.acc = 0;
     if (this.hidden) this.hidden.occupied = false;
@@ -291,6 +295,7 @@ const Player = {
     this.acc += dt;
     let steps = 0;
     while (this.acc >= FEEL.fixedStep && steps < 16) {
+      V3.copy(this.prevPos, this.body.pos);
       this.fixedStep(FEEL.fixedStep, tx, tz);
       this.acc -= FEEL.fixedStep; steps++;
     }
@@ -326,6 +331,7 @@ const Player = {
     if (this.jumpBuffer > 0) this.jumpBuffer -= h;
     if (this.jumpBuffer > 0 && this.coyote > 0 && !this.crouching) {
       b.vel[1] = FEEL.jumpVelocity; this.jumpBuffer = 0; this.coyote = 0; b.grounded = false;
+      this.landVel -= 0.55;   // the push-off: a quick dip of the knees as you go up
       EventBus.emit(EV.NOISE, b.pos[0], b.pos[1], b.pos[2], 4, 0);
     }
     const g = FEEL.gravity * (b.vel[1] < 0 ? FEEL.fallMult : 1);
@@ -377,23 +383,32 @@ const Player = {
     const b = this.body, t = this.breath;
     const eyeH = lerp(SCALE.eyeHeight, SCALE.crouchEye, this.crouch);
     const bobY = Math.sin(this.bobPhase * 2) * this.bobAmp * 0.5 * reduce;
+    // the GrabPack in your view: it swings a little across with each stride and lags the head's rise and fall;
+    // in the air it trails your jump (down as you rise, floating up as you fall) and it dips with you on landing
+    this.vmBobX = Math.sin(this.bobPhase) * this.bobAmp * 0.35 * reduce;
+    this.vmAir = dt > 0 ? damp(this.vmAir, b.grounded ? 0 : clamp(-b.vel[1] * 0.009, -0.045, 0.05), 9, dt) : this.vmAir;
+    this.vmBobY = (-Math.sin(this.bobPhase * 2) * this.bobAmp * 0.28 + this.vmAir * 0.9 + this.landDip * 0.22) * reduce;
     const bobX = Math.sin(this.bobPhase) * this.bobAmp * 0.6 * reduce;
     const breathe = Math.sin(t * FEEL.breathHz * Math.PI * 2) * FEEL.breathAmp * (1 - clamp(this.bobAmp * 20, 0, 1));
     // trauma shake: squared trauma drives smooth noise on rotation and position
     const tr = this.trauma * this.trauma * reduce;
     const shY = noise1(t * 23.1) * 0.05 * tr, shP = noise1(t * 21.7 + 10) * 0.05 * tr, shR = noise1(t * 19.3 + 20) * 0.08 * tr;
     const s = Math.sin(this.yaw), c = Math.cos(this.yaw);
-    V3.set(this.eyePos, b.pos[0], b.pos[1] + eyeH, b.pos[2]);
+    // drawn between the last two physics steps (they run at 120 a second, the screen at its own rate): without
+    // this the view judders a little every frame. A jump of more than half a metre (a teleport) is not smoothed.
+    const P = b.pos, Q = this.prevPos, k = 1 - clamp(this.acc / FEEL.fixedStep, 0, 1);
+    const dx = P[0] - Q[0], dy = P[1] - Q[1], dz = P[2] - Q[2], sm = dx * dx + dy * dy + dz * dz < 0.25 ? k : 0;
+    V3.set(this.eyePos, P[0] - dx * sm, P[1] - dy * sm + eyeH, P[2] - dz * sm);
     const E = this.cam.eye;
     E[0] = this.eyePos[0] + c * bobX + noise1(t * 17) * 0.04 * tr;
-    E[1] = this.eyePos[1] + bobY + breathe + this.landDip * 0.12 + noise1(t * 15 + 5) * 0.04 * tr;
+    E[1] = this.eyePos[1] + bobY + breathe + this.landDip * 0.35 * reduce + noise1(t * 15 + 5) * 0.04 * tr;
     E[2] = this.eyePos[2] - s * bobX;
     // sprint lean into strafe + bob roll
     const strafe = (Input.keys.KeyD ? 1 : 0) - (Input.keys.KeyA ? 1 : 0) + Input.pad.lx + Input.stick.x;
     const leanTarget = (this.sprinting ? -strafe * FEEL.sprintLeanDeg * DEG * 1.6 : -strafe * FEEL.sprintLeanDeg * DEG * 0.5) * reduce;
     this.roll = dt > 0 ? damp(this.roll, leanTarget, 6, dt) : leanTarget;
     this.cam.yaw = this.yaw + shY;
-    this.cam.pitch = this.pitch + shP + this.recoilPitch + Math.cos(this.bobPhase * 2) * this.bobAmp * 0.08 * reduce;
+    this.cam.pitch = this.pitch + shP + this.recoilPitch + Math.cos(this.bobPhase * 2) * this.bobAmp * 0.08 * reduce + this.landDip * 0.12 * reduce;
     this.cam.roll = this.roll + shR + this.recoilRoll + Math.sin(this.bobPhase) * this.bobAmp * 0.15 * reduce;
     // jumpscare lock: blend view toward a target point
     if (this.lockAmt > 0 && this.lockTarget) {

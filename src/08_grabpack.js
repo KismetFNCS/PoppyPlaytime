@@ -52,15 +52,18 @@ const GrabPack = {
   // Muzzle positions follow the camera (view-model space -> world)
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
-      // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view
-      const x = s === 0 ? -0.32 : 0.32;
+      // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view (VM_HAND: across,
+      // up, forward - the first layout, which the player wants kept)
+      const x = VM_HAND[s][0], y = VM_HAND[s][1];
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
       // crawling: both hands drop toward the floor and pull back, reaching forward in turn with each shuffle
       const cr = Player.crawl || 0, reach = cr * Math.sin(Player.bobPhase + s * Math.PI) * Math.min(1, Player.bobAmp * 20);
       V3.addScaled(m, m, Renderer.camRight, x * (1 + 0.12 * cr));
-      V3.addScaled(m, m, Renderer.camUp, -0.17 - 0.2 * cr + Math.max(0, reach) * 0.04);
-      V3.addScaled(m, m, Renderer.camFwd, 0.64 - 0.12 * cr + reach * 0.06);
+      V3.addScaled(m, m, Renderer.camUp, y - 0.2 * cr + Math.max(0, reach) * 0.04);
+      V3.addScaled(m, m, Renderer.camFwd, VM_HAND[s][2] - 0.12 * cr + reach * 0.06);
+      // the walk and jump bob of the GrabPack itself (Player.updateCamera)
+      V3.addScaled(m, m, Renderer.camRight, Player.vmBobX || 0); V3.addScaled(m, m, Renderer.camUp, Player.vmBobY || 0);
     }
   },
 
@@ -301,18 +304,32 @@ const GrabPack = {
       EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
       return;
     }
-    // charge sockets take only a charged CONDUIT hand
+    // a green power terminal (ElementKit's stores): it wants the floor's power cell in its slot
+    if (r.cellKey) {
+      if (!Gear.hasKey(r.cellKey)) {
+        r.denyFlash = 1; sfx('deny', r.pos);
+        if (Gear.fuseHunt !== r.cellKey) { Gear.fuseHunt = r.cellKey; Gear.fuseHuntT = 0; }
+        this.showHint('POWER TERMINAL - THE SLOT IS EMPTY. Find the POWER CELL on this floor: follow the arrow on Starby\'s screen');
+        EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
+        return;
+      }
+      r.powered = true; r.cellT = 0; sfx('lockerOpen', r.pos);
+      this.showHint('THE POWER CELL SLIDES INTO THE TERMINAL');
+      return;
+    }
+    // the electric scanners (by ElementKit's shutters) read only a charged CONDUIT hand
     if (r.charge) {
-      // a charged CONDUIT hand powers it on its own; so does running a live cable to it (latch a node with one
-      // hand, then fire the other hand into the socket)
+      // a charged CONDUIT hand sets it reading on its own; so does running a live cable to it (latch a node with
+      // one hand, then fire the other hand into the scanner). The sweep runs, then it smiles and opens up
       const tt = this.tetheredHand(), cable = tt && tt !== h;
+      if (r.scanT >= 0) return;                                  // already reading
       if ((h.side === 1 && Gear.cur === 4 && Gear.charge > 0 && Gear.element === 'SHOCK') || cable) {
-        r.powered = true; if (!cable) Gear.charge = 0; else this.release(tt, false);
-        sfx('power', r.pos); Particles.burst(r.pos, 20, 'spark');
-        Game.action(r.action);
+        if (!cable) Gear.charge = 0; else this.release(tt, false);
+        r.scanT = 0; r.scanOk = true; r.scanPending = true;
+        sfx('scanSweep', r.pos); sfx('cableArc', r.pos); Particles.burst(r.pos, 20, 'spark');
       } else {
         r.denyFlash = 1; sfx('deny', r.pos);
-        this.showHint('CHARGE SOCKET - run a live cable to it (latch a node, then fire your other hand in), or use a charged CONDUIT hand');
+        this.showHint('ELECTRIC SCANNER - it reads a charged CONDUIT: charge it at the ELECTRIC beacon (the green bolt) and fire it in, or run a live cable to it');
       }
       return;
     }
@@ -469,8 +486,8 @@ const GrabPack = {
   },
 
   // the BLUE hand's pressure upgrade clamped onto a green-marked target (glass, a vent cover, a cracked board, a heavy crate).
-  // Hold fire: the pressure builds from empty - green, yellow, then a little red, where the hand shudders and
-  // steams. Let go: the blast goes into it at that strength. Nobody holding the trigger: it lets go after a moment.
+  // Hold fire: the pressure builds from empty - green, yellow, then a little red - the hand holding still while steam
+  // jets out of both its sides. Let go: the blast goes into it at that strength. Nobody holding the trigger: it lets go after a moment.
   pressLatched(h, dt) {
     const T = h.latchRef;
     const ok = T && !T.broken && !Gear.handsLost && Gear.pressOn(h.side) && V3.dist(Player.body.pos, h.pos) < FEEL.handReach + 1.5 && !(h.pressCrate && T.t < 1);

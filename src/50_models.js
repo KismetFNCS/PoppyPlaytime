@@ -11,8 +11,9 @@
 //              CONDUIT  ICE        glove_complete   yellow, ice-blue veins, the snowflake plate
 //              CONDUIT  FIRE       gauntlet_mech    yellow, red veins, the flame plate
 //            (the plain blue left hand, the red ROSE, the FLARE gun and the ANCHOR keep their sculpted models)
-//   GRABPACK the PACK 4.0 on the ward table, and its two forearm launchers cut out of it (splitArms) for your
-//            first-person arms: the gloves go on their wrist cuffs and the cable pays out of them
+//   GRABPACK the GRABPACK 3.0 (the dual gauntlet pack you start with): its two forearm launchers cut out of it
+//            (splitArms) are your first-person arms - the gloves go in their muzzles and the cable pays out of
+//            them. The PACK 4.0 on the ward table, and once you wear it, its own two launchers instead
 //   BIPEDS   the Surgeon (the drainage catacombs) and Harlan Smithers in the flesh - a coat on a steel frame
 //            with his television for a head, his face on the screen (HarlanBody): an auto-rig read off each
 //            body's own proportions (pelvis, chest, head, thighs, shins, upper arms, forearms), skinned on the
@@ -56,7 +57,8 @@ const MODEL_DEFS = {
   reactor_arc: { rot: 'none', h: 1.4, anchor: 'back' },
   button_rusty: { rot: 'none', h: 0.36, anchor: 'back' },
   beacon: { rot: 'none', h: 0.5, anchor: 'back' },
-  // the BATTERY (the yellow-and-black box with the bolt) goes into the green socket; the POWER CELL is the blue one
+  // the POWER CELL (the blue battery pack) goes into the blue sockets and the green power terminals; the BATTERY
+  // (the yellow-and-black box with the bolt) is kept for props
   battery: { rot: 'none', h: 0.3, anchor: 'ground' },
   powercell: { rot: 'none', h: 0.32, anchor: 'ground' },
   // the furniture: yard lamps, crates and the camera cart; Harlan's own computer; the PACK 4.0 (the hospital
@@ -65,7 +67,19 @@ const MODEL_DEFS = {
   lamppost: { rot: 'none', h: 3.3, anchor: 'ground' },
   crate_neon: { rot: 'none', h: 1.0, anchor: 'ground' },
   gaze: { rot: 'none', h: 0.85, anchor: 'ground', screen: { face: 1, y0: 0.4, y1: 0.98, x0: -0.62, x1: 0.4, pick: 'litGlass', glow: 0.55 } },
-  grabpack: { rot: 'none', h: 0.42, anchor: 'ground' }
+  grabpack: { rot: 'none', h: 0.42, anchor: 'ground' },
+  // the GRABPACK 3.0 (sized so its launcher muzzles match the 4.0's wrist cuffs: the same gloves fit both)
+  grabpack3: { rot: 'none', h: 0.34, anchor: 'ground' }
+};
+// where each pack's forearm launchers are, in the GLB's own units: its bounds (min corner, width), the middle of
+// each launcher's wrist end (the +x one; the -x one mirrors it), and which triangles are the arm (by their middle)
+const ARM_CUTS = {
+  // the PACK 4.0 (bounds as measured: x -0.951..0.950, y -0.457..0.442, z -0.930..0.925): from just past the
+  // shoulder strap to the wrist cuff (z > 0.70 is the model's own hand, left off)
+  grabpack: { pre: 'gp_arm', min: [-0.951352, -0.456732, -0.930272], w: 1.90105, cuff: [0.779, -0.097, 0.70], keep: (x, y, z) => x >= 0.6 && z >= -0.5 && z <= 0.7 },
+  // the GRABPACK 3.0 (x -0.801..0.800, y -0.372..0.372, z -0.951..0.951): each launcher from a little way down
+  // its hose to the round muzzle at its front (z 0.951), without the stand legs under it
+  grabpack3: { pre: 'gp3_arm', min: [-0.800687, -0.37207, -0.951241], w: 1.601095, cuff: [0.654, -0.029, 0.951], keep: (x, y, z) => x >= 0.5 && z >= -0.3 && y > -0.15 }
 };
 // where the furniture stands: [model, sector, x, y, z, yaw, box]. yaw turns the model's front (+z) to
 // (sin yaw, 0, cos yaw); box: collider half-width / height / half-depth
@@ -114,7 +128,7 @@ const Models = {
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def;
         this.ready[name] = asset;
-        if (name === 'grabpack') { try { this.splitArms(asset); } catch (e) { console.warn('[models] grabpack arms: ' + e.message); } }
+        if (ARM_CUTS[name]) { try { this.splitArms(asset, ARM_CUTS[name]); } catch (e) { console.warn('[models] ' + name + ' arms: ' + e.message); } }
       } catch (err) {
         this.errors.push(name + ': ' + (err && err.message ? err.message : err));
         console.warn('[models] ' + name + ': ' + (err && err.message ? err.message : err));
@@ -124,26 +138,24 @@ const Models = {
     }
     this.loading = false; this.booted = true;
   },
-  // the first-person GrabPack arms, cut out of the player's own grabpack.glb: each forearm launcher from just
-  // past the shoulder strap to the wrist cuff, without the model's own hands (the gloves go on the end), moved
-  // so the middle of its wrist cuff is the origin. +z runs up the arm toward the hand, +y is the arm's top.
-  // The GLB's +x arm is the one on your left (gp_arm0), its -x arm the right (gp_arm1).
-  splitArms(asset) {
-    // back to the GLB's own units (its bounds as measured: x -0.951..0.950, y -0.457..0.442, z -0.930..0.925)
-    const RMIN = [-0.951352, -0.456732, -0.930272], mn = asset.min, k = asset.size[0] / 1.90105;
+  // the first-person GrabPack arms, cut out of the player's own pack models (ARM_CUTS: the 3.0 and the 4.0):
+  // each forearm launcher without the model's own hands (the gloves go on the end), moved so the middle of its
+  // wrist end is the origin. +z runs up the arm toward the hand, +y is the arm's top.
+  // The GLB's +x arm is the one on your left (<pre>0), its -x arm the right (<pre>1).
+  splitArms(asset, cut) {
+    // back to the GLB's own units
+    const RMIN = cut.min, mn = asset.min, k = asset.size[0] / cut.w, C = cut.cuff;
     for (const sd of [0, 1]) {
       const sg = sd === 0 ? 1 : -1;
-      // the middle of the wrist cuff (x +-0.779, y -0.097, z 0.70 in the GLB)
-      const W = [mn[0] + (0.779 * sg - RMIN[0]) * k, mn[1] + (-0.097 - RMIN[1]) * k, mn[2] + (0.70 - RMIN[2]) * k];
+      const W = [mn[0] + (C[0] * sg - RMIN[0]) * k, mn[1] + (C[1] - RMIN[1]) * k, mn[2] + (C[2] - RMIN[2]) * k];
       const prims = [], lo = [Infinity, Infinity, Infinity], hi = [-Infinity, -Infinity, -Infinity];
       for (const pr of asset.prims) {
         const v = pr.vertices, ix = pr.indices, raw = (i, a) => (v[i * 8 + a] - mn[a]) / k + RMIN[a];
         const map = new Map(), verts = [], idx = [];
         for (let t = 0; t + 2 < ix.length; t += 3) {
           const a = ix[t], b = ix[t + 1], c = ix[t + 2];
-          const cx = (raw(a, 0) + raw(b, 0) + raw(c, 0)) / 3 * sg, cz = (raw(a, 2) + raw(b, 2) + raw(c, 2)) / 3;
-          // the arm: out past the pack's shoulder connectors, from behind the elbow to the cuff (z > 0.70 is the hand)
-          if (cx < 0.6 || cz < -0.5 || cz > 0.7) continue;
+          const cx = (raw(a, 0) + raw(b, 0) + raw(c, 0)) / 3 * sg, cy = (raw(a, 1) + raw(b, 1) + raw(c, 1)) / 3, cz = (raw(a, 2) + raw(b, 2) + raw(c, 2)) / 3;
+          if (!cut.keep(cx, cy, cz)) continue;
           for (const q of [a, b, c]) {
             let n = map.get(q);
             if (n === undefined) {
@@ -156,7 +168,7 @@ const Models = {
         if (idx.length) prims.push({ vertices: new Float32Array(verts), indices: verts.length / 8 < 65536 ? new Uint16Array(idx) : new Uint32Array(idx), node: M4.create(), material: pr.material, gpu: null, tris: idx.length / 3 });
       }
       if (!prims.length) continue;
-      const A = { name: 'gp_arm' + sd, prims, materials: asset.materials, min: V3.create(lo[0], lo[1], lo[2]), max: V3.create(hi[0], hi[1], hi[2]), size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], fit: M4.create(), ready: true };
+      const A = { name: cut.pre + sd, prims, materials: asset.materials, min: V3.create(lo[0], lo[1], lo[2]), max: V3.create(hi[0], hi[1], hi[2]), size: [hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]], fit: M4.create(), ready: true };
       if (Renderer.ok) Assets.upload(A);
       this.ready[A.name] = A;
     }
@@ -701,11 +713,11 @@ const Models = {
   // a cell seated in a powered socket at p (facing n): the BATTERY (yellow and black) in the green socket, the
   // blue POWER CELL in the blue one. Its base sunk 40 % into the hole, the rest standing out of the wall, its
   // label facing up; it hums with a slow glow
-  seated(name, p, n, glow) {
+  seated(name, p, n, glow, out) {
     const A = this.get(name);
     if (!A) return false;
     const m = this.m, U = [0, 1, 0], X = V3.cross(this.tmp2, U, n); V3.normalize(X, X); V3.scale(X, X, -1);
-    const H = A.def.h, sink = H * 0.4;
+    const H = A.def.h, sink = H * 0.4 - (out || 0);
     V3.set(this.tmp, p[0] - n[0] * sink, p[1] - H * 0.0, p[2] - n[2] * sink);
     basisMatrix(m, this.tmp, X, n, U, 1, 1, 1);
     const it = AssetQueue.push(A, m, true);
@@ -728,13 +740,14 @@ const Models = {
     if (b) { b.emis[0] = col[0] * g * 2.4; b.emis[1] = col[1] * g * 2.4; b.emis[2] = col[2] * g * 2.4; b.tint[0] = b.tint[1] = b.tint[2] = 0.12 + g * 0.88; }   // unlit: a dead dark globe
     return out ? V3.set(out, x, gy, z) : true;
   },
-  fuse(pos, yaw, glow) {
-    const A = this.get('battery');
+  // a model standing on the floor at pos, turned to yaw (the POWER CELL waiting to be picked up)
+  standing(name, pos, yaw, glow) {
+    const A = this.get(name);
     if (!A) return false;
     const m = this.m, c = Math.cos(yaw), s = Math.sin(yaw);
     m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = pos[0]; m[13] = pos[1]; m[14] = pos[2]; m[15] = 1;
     const it = AssetQueue.push(A, m, true);
-    if (it) { it.emis[0] = 0.25 * glow; it.emis[1] = 0.2 * glow; it.emis[2] = 0.02 * glow; }
+    if (it) { it.emis[0] = 0.02 * glow; it.emis[1] = 0.16 * glow; it.emis[2] = 0.22 * glow; }
     return true;
   },
   // the hand scanner housing (Level receptacles that read a hand): your blue or red scanner model on the wall
