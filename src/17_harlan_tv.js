@@ -81,7 +81,34 @@ const HARLAN_LINE_MOODS = [
   ['many', /\b(watch|watching|see you|i can see|eyes|everywhere|always|cameras|every screen|there you are)\b/i],
   ['sly', /\b(trust|friend|of course|promise|deal|clever|wonderful|thank you|exactly|smile|good|walk with me|together)\b|\.\.\./i]
 ];
+// HOW he says it -> which faces he flicks between while he says it (they keep changing channel as he talks, a
+// new one every second or so: faster when he is angry), and how red the whole set goes
+const HARLAN_TONES = {
+  angry: { faces: ['rage', 'glare', 'hunger', 'rage', 'glare'], red: 1, every: 0.75 },
+  hungry: { faces: ['hunger', 'rage', 'hunger', 'slit'], red: 0.65, every: 0.9 },
+  menace: { faces: ['slit', 'many', 'glare', 'slit'], red: 0.3, every: 1.3 },
+  sarcastic: { faces: ['sly', 'glare', 'sly', 'calm'], red: 0, every: 1.2 },
+  amused: { faces: ['sly', 'calm', 'sly', 'many'], red: 0, every: 1.4 },
+  shocked: { faces: ['shock', 'glare', 'shock', 'many'], red: 0.15, every: 0.8 },
+  watching: { faces: ['many', 'slit', 'many', 'calm'], red: 0, every: 1.4 },
+  soft: { faces: ['calm', 'sly', 'calm'], red: 0, every: 1.8 },
+  calm: { faces: ['calm', 'many', 'sly', 'calm'], red: 0, every: 1.5 }
+};
+// his stage directions say how a phrase is meant; they win over the words
+const HARLAN_TONE_CUES = [
+  ['angry', /shout|roar|scream|furious|snarl|bellow|rage|yell|spitting|cracking|slam|angr|barking|seething/i],
+  ['shocked', /stunned|shock|gasp|startled|caught|disbelief|stammer/i],
+  ['amused', /chuckl|laugh|amused|grin|smil|delight|cheer|warm|fond|pleased/i],
+  ['sarcastic', /dry|sarcas|mock|wry|drawl|sneer|feign|bored|sigh|patroniz|condescend/i],
+  ['menace', /whisper|menac|low|dark|cold|hiss|lean|threat|slow/i],
+  ['soft', /soft|gentle|kind|embarrass|tired|sad|almost|quiet/i],
+  ['calm', /calm|clinical|precise|flat|even|static|intercom|crackle|radio/i]
+];
+// and failing that, the words themselves
+const HARLAN_WORD_TONES = { hunger: 'hungry', rage: 'angry', glare: 'menace', shock: 'shocked', many: 'watching', sly: 'sarcastic' };
+
 const HarlanTV = {
+  tone: 'calm', toneRef: null, segs: null, talkT: 0, redK: 0, quick: false,
   img: {}, red: {}, blue: {}, ready: false, started: false,
   cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'snow', sfxDue: false, last: 0,
   idleT: 7, glance: 0, glanceMood: 'sly', lineRef: null, lineMood: 'calm',
@@ -114,8 +141,38 @@ const HarlanTV = {
     for (const [m, re] of HARLAN_LINE_MOODS) if (re.test(text.replace(/\([^)]*\)/g, ''))) return m;
     return 'calm';
   },
+  // a line cut into phrases, each with its tone: a stage direction sets the tone for what follows it (until the
+  // next one); otherwise the words decide, and a phrase he ends with "!" is shouted
+  toneSegs(text) {
+    const segs = []; let cue = null, i = 0, start = 0;
+    const toneOf = (words, bang) => {
+      if (cue) return cue;
+      for (const [m, re] of HARLAN_LINE_MOODS) if (re.test(words)) return HARLAN_WORD_TONES[m] || 'calm';
+      if (bang || /\b[A-Z]{3,}\b/.test(words)) return 'angry';
+      return segs.length ? segs[segs.length - 1].tone : 'calm';
+    };
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === '(') {
+        const e = text.indexOf(')', i), dir = text.slice(i + 1, e < 0 ? text.length : e);
+        cue = null; for (const [tn, re] of HARLAN_TONE_CUES) if (re.test(dir)) { cue = tn; break; }
+        i = e < 0 ? text.length : e + 1; start = i; continue;
+      }
+      if (/[.!?\u2026]/.test(ch) || i === text.length - 1) {
+        let j = i + 1; while (j < text.length && /[.!?\u2026"']/.test(text[j])) j++;
+        const words = text.slice(start, j);
+        if (words.trim()) segs.push({ end: j, tone: toneOf(words, /!/.test(words)) });
+        i = j; start = j; continue;
+      }
+      i++;
+    }
+    if (!segs.length) segs.push({ end: text.length, tone: cue || 'calm' });
+    if (LOUD_LINE.test(text)) for (const s of segs) if (s.tone === 'calm' || s.tone === 'soft') s.tone = 'angry';
+    return segs;
+  },
   // which face he wants right now: his body's state first, then the line he is saying, then his resting face
   mood(dt) {
+    this.quick = false;
     const HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
     if (HB) {
       if (HB.phase === 'DOWN' || (HB.defeated && Game.stage >= 11)) return 'off';
@@ -124,10 +181,16 @@ const HarlanTV = {
       if (HB.phase === 'BETRAY') return typeof Act3 !== 'undefined' && Act3.betrayal > 5 ? 'rage' : 'sly';
     }
     const c = typeof Dialogue !== 'undefined' ? Dialogue.current : null;
-    if (c && c.speaker === 'USHER') {
-      if (this.lineRef !== c) { this.lineRef = c; this.lineMood = this.moodOf(c.text); }
-      return this.lineMood;
+    if (c && (c.speaker === 'USHER' || c.speaker === 'HARLAN')) {
+      // talking: the phrase he is on decides the tone, and the faces keep flicking through that tone's set
+      if (this.toneRef !== c) { this.toneRef = c; this.segs = this.toneSegs(c.text); this.talkT = 0; }
+      const at = Dialogue.chars || 0, seg = this.segs.find(s => s.end > at) || this.segs[this.segs.length - 1];
+      if (seg.tone !== this.tone) { this.tone = seg.tone; this.talkT = 0; }
+      const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm;
+      this.talkT += dt; this.quick = true;
+      return T.faces[Math.floor(this.talkT / T.every) % T.faces.length];
     }
+    this.tone = 'calm';
     // between lines: his resting face, with a look now and then (after the betrayal he stops pretending)
     const late = Game.stage >= 10 || (HB && HB.betrayed);
     this.idleT -= dt;
@@ -146,10 +209,15 @@ const HarlanTV = {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
     const m = this.mood(dt);
     if (m !== this.want) {
-      this.want = m; this.sw = 0; this.sfxDue = true;
-      this.style = m === 'off' || this.cur === 'off' ? 'collapse' : ['roll', 'snow', 'collapse', 'snow'][(gameRng() * 4) | 0];
-      this.swDur = this.style === 'collapse' ? 0.6 : this.style === 'roll' ? 0.5 : 0.42;
+      this.want = m; this.sw = 0; this.sfxDue = !this.quick || gameRng() < 0.35;
+      this.style = m === 'off' || this.cur === 'off' ? 'collapse' : this.quick ? (gameRng() < 0.6 ? 'snow' : 'roll') : ['roll', 'snow', 'collapse', 'snow'][(gameRng() * 4) | 0];
+      // flicking faces mid-sentence: a quick jump through the static, not a full channel change
+      this.swDur = this.quick ? 0.2 + gameRng() * 0.08 : this.style === 'collapse' ? 0.6 : this.style === 'roll' ? 0.5 : 0.42;
     }
+    // angry: the whole set bleeds red
+    const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm, HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
+    const redWant = Math.max(T.red, this.cur === 'rage' || this.cur === 'hunger' ? 0.6 : 0, HB && HB.phase === 'HUNT' && (HB.sub === 'CHASE' || HB.grabT > 0) ? 1 : 0);
+    this.redK += (redWant - this.redK) * Math.min(1, dt * 5);
     if (this.sw >= 0) {
       this.sw += dt;
       if (this.sw >= this.swDur * 0.5) this.cur = this.want;
@@ -193,6 +261,12 @@ const HarlanTV = {
       // dead: black glass and the last of the phosphor
       const a = 0.15 + 0.1 * Math.sin(t * 2);
       c.fillStyle = 'rgba(200,210,230,' + a.toFixed(2) + ')'; c.beginPath(); c.arc(X + W / 2, Y + H / 2, W * 0.008 + 1, 0, Math.PI * 2); c.fill();
+    }
+    if (this.redK > 0.02 && !(k === 'off' && p < 0)) {
+      const r = this.redK * (0.85 + 0.15 * Math.sin(t * 9));
+      c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,' + Math.round(255 - 205 * r) + ',' + Math.round(255 - 215 * r) + ',1)'; c.fillRect(X, Y, W, H);
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(150,0,0,' + (0.18 * r).toFixed(3) + ')'; c.fillRect(X, Y, W, H);
+      c.globalCompositeOperation = 'source-over';
     }
     this.crt(c, X, Y, W, H, t, snow, k === 'off' && p < 0 ? 0 : tear);
     c.restore();
@@ -258,13 +332,19 @@ const HarlanTV = {
         try { c.drawImage(c.canvas, x, sy, w, sh, x + dx, sy, w, sh); } catch (e) { /* tainted or zero-size */ }
       }
     }
-    const ns = Math.min(900, 30 + snow * (w * h) / 60);
+    // his static is red and blue: colour-split snow (all red when he is angry), a few white sparks in it
+    const ns = Math.min(900, 30 + snow * (w * h) / 60), rk = this.redK || 0;
     for (let i = 0; i < ns; i++) {
-      const v = (gameRng() * 255) | 0;
-      c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2) + ')';
+      const v = 90 + ((gameRng() * 165) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2), q = gameRng();
+      c.fillStyle = q < 0.08 ? 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')' : q < 0.54 + rk * 0.4 ? 'rgba(' + v + ',' + (v * 0.12 | 0) + ',' + (v * 0.1 | 0) + ',' + a + ')' : 'rgba(' + (v * 0.12 | 0) + ',' + (v * 0.35 | 0) + ',' + v + ',' + a + ')';
       c.fillRect(x + gameRng() * w, y + gameRng() * h, 1 + gameRng() * 3, 1 + (snow > 1 ? gameRng() * 2 : 0));
     }
-    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
+    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(255,40,40,0.16)' : 'rgba(40,90,255,0.16)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
+    // and a faint red/blue roll in the black even when the picture is clean
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(120,0,10,0.07)'; c.fillRect(x, y + ((t * h * 0.21) % h), w, h * 0.12);
+    c.fillStyle = 'rgba(0,30,140,0.07)'; c.fillRect(x, y + ((t * h * 0.13 + h * 0.5) % h), w, h * 0.1);
+    c.globalCompositeOperation = 'source-over';
     const step = h > 150 ? 3 : 2;
     c.fillStyle = 'rgba(0,0,0,0.3)';
     for (let yy = y; yy < y + h; yy += step) c.fillRect(x, yy, w, 1);

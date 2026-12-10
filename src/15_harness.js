@@ -326,6 +326,11 @@ async function runAll() {
     check('vhs: cutscene tapes cannot be skipped', T.getState() === 'CINEMATIC_VHS', T.getState());
     VHS.finish(); T.step(DT, 2);
     check('vhs: when the tape ends you are in the game', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
+    // ---------------- the prologue: the mainframe control room ----------------
+    check('prologue: a new game opens in the mainframe control room, not the yard', Game.stage === 5 && Streaming.current === 8 && Prologue.part === 1 && !Cast.monitor.active, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' part ' + Prologue.part);
+    check('prologue: the catacombs door is locked while it runs', Level.doorById('WW').locked, '');
+    // (the collapse and the hospital come next; the freight lift then takes you up to the yard)
+    Prologue.part = 0; DeepWorks.startOpening(); T.step(DT, 2);
     // ---------------- the opening: station yard under the main office ----------------
     const DWo = DeepWorks;
     check('opening: a new game starts in the station yard, facing Harlan Smithers\'s computer (stage 5)', Game.stage === 5 && Streaming.current === 6 && Cast.monitor.computer && Cast.monitor.stage === 5, 'stage ' + Game.stage + ' sector ' + Streaming.current);

@@ -120,6 +120,14 @@ const HarlanBody = {
   // ---------------------------------------------------------------- update
   update(dt) {
     if (!this.C || !this.ready() || !Game.isGameplay()) return;
+    // a scene moving him by hand (Collapse: pushing your stretcher), or a scene that wants him gone
+    if (this.puppet) {
+      const C = this.C; this.puppet(C, dt); C.t += dt; C.sndT -= dt;
+      V3.set(this.head, C.pos[0], 1.95, C.pos[2]);
+      if (C.speed > 0.4 && C.sndT <= 0) { C.sndT = 0.9 + gameRng() * 0.6; sfx('wandererShuffle', C.pos); }
+      return;
+    }
+    if (this.away) return;
     const ph = this.phaseNow();
     if (ph !== this.phase) this.enter(ph);
     const C = this.C;
@@ -370,6 +378,8 @@ const HarlanBody = {
 
   // ---------------------------------------------------------------- drawing
   visible() {
+    if (this.puppet) return true;
+    if (this.away) return false;
     const p = this.phase;
     return p === 'ALLY' || p === 'BETRAY' || p === 'HUNT' || p === 'DOWN' || (p === 'WATCH' && this.watchOn);
   },
@@ -391,6 +401,7 @@ const HarlanBody = {
     // his face: red while he runs at you, guttering while stunned, darker with every crack, dead when down
     const t = Game.time;
     if (this.phase === 'DOWN') { f.tint[0] = f.tint[1] = f.tint[2] = 0.04; }
+    else if (this.flick > 0) { const k = Math.sin(t * 47) * Math.sin(t * 13) > 0 ? 0.15 : 1.25; f.tint[0] = f.tint[1] = f.tint[2] = k; f.emis[0] = f.emis[1] = f.emis[2] = k > 1 ? 0.35 : 0; }
     else if (this.phase === 'HUNT') {
       const dim = 1 - this.cracks * 0.22, flick = this.stun > 0 ? (Math.sin(t * 40) > 0 ? 0.25 : 0.9) : 1;
       const red = this.sub === 'CHASE' || this.grabT > 0;

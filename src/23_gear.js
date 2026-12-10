@@ -124,7 +124,8 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
-    this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    // (only the four side-quest figurines are collectibles now: the old little lost toys are left out)
+    this.pickups = PICKUP_SPOTS.filter(p => p.kind !== 'collect' || (p.lockIf && p.lockIf.indexOf('quest:') === 0)).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
     if (this.secretsFound.length !== UV_SECRETS.length) this.secretsFound = new Uint8Array(UV_SECRETS.length);
@@ -450,7 +451,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6));
+  locked(p) { if (p.lockIf && p.lockIf.indexOf('quest:') === 0) return !SideQuests.isDone(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6));
     if (p.lockIf && p.lockIf.indexOf('belfry:') === 0) return !(typeof Belfry !== 'undefined' && Belfry.isOpen(p.lockIf.slice(7))); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
@@ -472,7 +473,7 @@ const Gear = {
     if (p.kind === 'collect') {
       sfx('pickup'); Pip.react('stars', 2);
       const all = this.pickups.filter(q => q.kind === 'collect'), got = all.filter(q => q.taken).length;
-      GrabPack.showHint('COLLECTIBLE: ' + p.label + '  (' + got + ' of ' + all.length + ')');
+      GrabPack.showHint('COLLECTIBLE: ' + p.label + (p.gold ? ' (GOLD)' : '') + '  (' + got + ' of ' + all.length + ')');
       if (p.c === 12) { Dialogue.say('MARIGOLD', '(very quietly) My music box. Oliver used to wind it for me every night, before... before all of it.'); Dialogue.say('MARIGOLD', 'He kept it. All this time, up here, he kept it wound.'); }
       return;
     }
@@ -871,8 +872,9 @@ const Gear = {
         continue;
       }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {
-        // the player's power cell, when it has loaded: turning slowly, bobbing, its window glowing
-        if (Models.fuse(V3.set(this.tmp, p.pos[0], p.pos[1] + bob - 0.02, p.pos[2]), t * 1.2, 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0))) continue;
+        // a real cartridge fuse (not the power cell), turning slowly and bobbing, half as big again so you can
+        // see it from across the room; its filament glows brighter while you are hunting it
+        if (typeof Prologue !== 'undefined') { Prologue.drawFuse(R, V3.set(this.tmp, p.pos[0], p.pos[1] + 0.14 + bob, p.pos[2]), t * 1.2, 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0), 1.5); continue; }
         // a heavy industrial cartridge fuse: a ribbed ceramic body with an amber glass window running along
         // it (the filament inside glows), knurled brass end caps, flat contact blades and a red rating band
         const ky = t * 1.2, y = p.pos[1] + 0.12 + bob, ax = Math.cos(ky), az = -Math.sin(ky);
@@ -895,6 +897,9 @@ const Gear = {
         if (it) { it.tint[0] = 1.45; it.tint[1] = 1.12; it.tint[2] = 0.5; }
         Cast.pt(this.tmp, p.pos, ky, -0.06, 0.1 + bob, 0);
         const tg = R.trs('box', MAT.porcelain, this.tmp[0], this.tmp[1] - 0.04, this.tmp[2], ky, 0, 0.3, 0.07, 0.045, 0.004); if (tg) { tg.tint[0] = 1.1; tg.tint[1] = 1.0; tg.tint[2] = 0.8; }
+      } else if (p.kind === 'collect' && p.fig) {
+        // a side-quest figurine: half a metre tall on its plinth, gold or painted, turning slowly
+        SideQuests.drawFigurine(R, p.fig, p.gold, p.pos[0], p.pos[1], p.pos[2], t * 0.9, t);
       } else if (p.kind === 'collect') {
         // a small lost toy turning slowly on the floor, its colour its own
         const tc = COLLECT_TINT[p.c % COLLECT_TINT.length], ky = t * 1.1, y = p.pos[1] + 0.08 + bob;

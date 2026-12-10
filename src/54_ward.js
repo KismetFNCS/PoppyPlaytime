@@ -81,6 +81,8 @@ const Ward = {
       const [x0, z0, x1, z1, h] = T.link;
       L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { n: [[x0, x1, DH]], s: [[x0, x1, DH]] }, SURFACE.CONCRETE);
       L.geom(S, 22.5, 0, -243.6, 23.9, 0.012, -236.0, MAT.screen);
+      // the heavy door at the hall end of the link: open, until Harlan slams it on Mr. Morsel (Collapse)
+      this.link = L.door('WL', S, S, 'z', -244.35, x0, x1, DH, true);
       L.light(S, 23.2, 3.0, -239.5, [0.62, 0.85, 0.78], 1.2, 5, 3, 'none', 0.3);
     }
     // ---------------------------------------------------------------- the trauma ward
@@ -164,7 +166,8 @@ const Ward = {
   },
 
   reset() {
-    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0;
+    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.broken = false;
+    if (this.link) { this.link.target = this.link.open = 1; this.link.locked = false; this.link.slam = false; }
     if (this.cage) this.cage.kp.open = false;
     if (this.blast) { this.blast.target = 0; this.blast.open = 0; this.blast.locked = true; }
     const C = this.surgeon();
@@ -188,15 +191,16 @@ const Ward = {
     if (cur !== 8 || !Game.isGameplay()) { this.prompt = ''; this.target = null; }
     const inWing = cur === 8 && this.inWing(b);
     // the corridor: Harlan on the radio about the doors
-    if (inWing && b[0] > 15) this.say('enter', 'RADIO', '(radio static bursts) Don\'t bother with the security panel. Those blast doors are on the emergency grid, and the release levers rusted out years ago.');
-    if (inWing && b[0] > 15 && this.said.enter) this.say('enter2', 'RADIO', 'Your old pack can\'t carry that kind of load. Lucky for you, I left you something in the prep room. Past the ward. Go on.');
+    // (back in the corridor with the new pack: before the collapse he never gets the chance)
+    if (inWing && this.flags.pack && this.inRoom(b, WARD.hall) && b[0] > 15) this.say('enter', 'RADIO', '(radio static bursts) Don\'t bother with the security panel. Those blast doors are on the emergency grid, and the release levers rusted out years ago.');
     if (inWing && b[0] > 27 && this.inRoom(b, WARD.hall) && !this.flags.pack && !this.said.doorTry) { this.said.doorTry = true; GrabPack.showHint('BLAST DOORS: fused shut on the emergency grid - find a high-pressure pack'); }
     if (inWing && this.flags.pack && this.inRoom(b, WARD.hall) && b[0] > 24 && !this.said.tut) {
       this.said.tut = true;
       GrabPack.showHint('LATCH a hand on the POWER NODE, walk the line round BOTH RELAYS (it glows), then fire the other hand at the BLAST DOOR GRID');
     }
     // the trauma ward: the intercom, the twenty screens, and the first thing you say
-    if (inWing && this.scene < 0 && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
+    // (only if you somehow walked in without the collapse: normally Collapse plays the ward and its wake-up instead)
+    if (inWing && this.scene < 0 && (typeof Collapse === 'undefined' || Collapse.phase === '') && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
       this.scene = 0;
       Dialogue.clear();
       Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
@@ -220,7 +224,8 @@ const Ward = {
         this.flags.vault = true; this.cage.kp.open = true;
         sfx('shock', V3.set(this.tmp, 38.9, 1.2, -225.8)); Particles.burst(this.tmp, 30, 'spark'); sfx('doorStart', V3.set(this.tmp2, 42.3, 1.2, -226));
         GrabPack.showHint('THE LOCK FROZE AND FAILED - the vault is open');
-        Dialogue.say('THIMBLE', 'It FROZE! Bud, the glass is going up - that\'s a pack in there. A really... ugly pack.');
+        if (Cast.plush && Cast.plush.mode === 'REUNION') Dialogue.say('USHER', '(over the intercom) Frozen solid. Listen to that glass go up. Go on, Mr. Loveitz. It is yours.');
+        else Dialogue.say('THIMBLE', 'It FROZE! Bud, the glass is going up - that\'s a pack in there. A really... ugly pack.');
       }
       if (this.vent > 3.2) this.vent = -1;
     }
@@ -247,6 +252,7 @@ const Ward = {
   use(use, dt) {
     this.hatchOpen = damp(this.hatchOpen, this.flags.hatch ? 1 : 0, 4, dt);
     this.prompt = ''; this.target = null;
+    if (typeof Prologue !== 'undefined' && Prologue.use(use, this)) return;
     if (Streaming.current !== 8 || !Game.isGameplay() || Player.body.pos[0] < 14.3) return;
     const eye = Player.eyePos, f = Renderer.camFwd;
     const near = (p, r) => { V3.set(this.tmp, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); const d = V3.len(this.tmp); return d < r && (this.tmp[0] * f[0] + this.tmp[1] * f[1] + this.tmp[2] * f[2]) / (d || 1) > 0.6; };
@@ -267,12 +273,23 @@ const Ward = {
         break;
       case 'pack':
         this.flags.pack = true; sfx('clamp', Player.body.pos); sfx('power', Player.body.pos); Player.addTrauma(0.3);
-        GrabPack.showHint('PACK 4.0 FITTED - HIGH-PRESSURE LINE ONLINE (it can carry the emergency grid)');
+        // your hands back: the 4.0 knows them (the collapse tore the old ones off the rails)
+        if (Gear.handsLost) { Gear.handsLost = false; Gear.packShowT = 1.2; for (const h of GrabPack.hands) GrabPack.dock(h); sfx('dock', Player.body.pos); }
+        GrabPack.showHint('GRABPACK REINITIALIZED: PACK 4.0 - COLORED HANDS RE-EQUIPPED (it can carry the emergency grid)');
         Dialogue.clear();
         Dialogue.say('RADIO', 'There. I call it the 4.0. Honestly? It\'s whatever scrap and hose I could tear out of the maintenance closets before the lower floors flooded.');
         Dialogue.say('RADIO', 'Half a roll of electrical tape is holding the frame together, so don\'t look too closely. It still knows your hands. And it pushes more pressure than that old rig ever did.');
         Dialogue.say('RADIO', 'Now go back to those blast doors. Loop the line round both relays and give them everything it\'s got.');
         Dialogue.say('RICH', '(quietly) ...There you are.');
+        // the link door grinds back up, and Mr. Morsel comes through it
+        if (this.link) { this.link.locked = false; Doors.setOpen('WL', true); }
+        { const P = Cast.plush;
+          if (P && P.mode === 'REUNION') {
+            P.hidden = false; P.mode = 'FOLLOW'; V3.set(P.pos, 23.2, 0, -242.6); P.sector = 8; P.wave = 1;
+            Dialogue.say('THIMBLE', '(running in, out of breath) BUD! Bud, I heard the door go up, I - are you okay? I banged on that thing till my stitches came loose!');
+            Dialogue.say('THIMBLE', '(quieter) Your hands... He took your hands. That\'s - okay. Okay. That thing on your back looks like a toaster had a bad day, but it works. We keep going.');
+          } }
+        if (typeof Prologue !== 'undefined' && Prologue.on()) { Prologue.saveHere(3); Prologue.objective(); }
         break;
       case 'radio':
         this.flags.radio = true; sfx('staticBurst', V3.set(this.tmp, ...WARD.radio)); sfx('click', this.tmp);
@@ -303,7 +320,14 @@ const Ward = {
   },
   drawSnow() {
     const d = this.snowImg.data;
-    for (let i = 0; i < d.length; i += 4) { const v = (Math.random() * 200) | 0, row = ((i >> 2) / 64) | 0, band = (row + ((Game.time * 30) | 0)) % 48 < 4 ? 40 : 0; d[i] = d[i + 1] = v + band; d[i + 2] = Math.min(255, v + 18 + band); d[i + 3] = 255; }
+    // red and blue snow: each speck leans red or blue (a few white), rolling bands of each colour
+    const roll = (Game.time * 30) | 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = (Math.random() * 210) | 0, row = ((i >> 2) / 64) | 0, c = Math.random(), rb = (row + roll) % 48 < 3, bb = (row + roll + 21) % 48 < 3;
+      let r = c < 0.46 ? v : c < 0.92 ? v * 0.22 : v, g = c < 0.92 ? v * 0.2 : v, b = c < 0.46 ? v * 0.28 : v;
+      if (rb) r += 60; if (bb) b += 60;
+      d[i] = Math.min(255, r); d[i + 1] = Math.min(255, g); d[i + 2] = Math.min(255, b); d[i + 3] = 255;
+    }
     this.snowCtx.putImageData(this.snowImg, 0, 0);
   },
   // a flat picture on the wall at (x, y, z) facing -z (toward the room), w x h
@@ -326,7 +350,9 @@ const Ward = {
       const M = WARD.monitors, live = typeof Cast !== 'undefined' && Cast.screen;
       for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
         const i = r * M.cols + c, x = M.x + (c - (M.cols - 1) / 2) * M.dx, y = M.y0 + r * M.dy, z = M.z - 0.105;
-        if (i === M.dead && !this.sync) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
+        // the dead set: dark from the start, unless the collapse is playing - then it's alive until the tray goes through it
+        const collapsing = typeof Collapse !== 'undefined' && Collapse.phase !== '';
+        if (i === M.dead && (collapsing ? this.broken : !this.sync)) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
         const asset = (this.sync || i === M.live) && live ? Cast.screen : this.snow;
         if (asset) this.quad(asset, x, y, z, 0.84, 0.62);
       }

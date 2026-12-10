@@ -409,7 +409,7 @@
       <button class="mbtn" id="btnLevels" data-act="levels">LEVEL SELECT</button>
     </div>
     <div class="ver">fan-made engine slice &middot; F9 self-test</div>
-    <div id="levelPanel"><h3>LEVEL SELECT &middot; BOSS FIGHTS</h3><div class="lvgrid"><button class="lvbtn" data-act="level:5">STATION YARD</button><button class="lvbtn" data-act="level:0">INTAKE LIFT</button><button class="lvbtn" data-act="level:1">SALVAGE HALL</button><button class="lvbtn" data-act="level:2">PRESSURE GALLERY</button><button class="lvbtn" data-act="level:3">SPOOL FOUNDRY CHASE</button><button class="lvbtn" data-act="level:4">BOSS - THE LOOM</button><button class="lvbtn" data-act="level:6">FABRICATION LINE</button><button class="lvbtn" data-act="level:7">DRAINAGE CATACOMBS</button><button class="lvbtn" data-act="level:8">SORTING HUB</button><button class="lvbtn" data-act="level:9">BOSS - CORE VAULT</button><button class="lvbtn" data-act="level:10">FINAL BOSS - THE HEART</button><button class="lvbtn" data-act="level:11">ESCAPE</button></div><button class="lvbtn back" data-act="levelsBack">BACK</button></div>
+    <div id="levelPanel"><h3>LEVEL SELECT &middot; BOSS FIGHTS</h3><div class="lvgrid"><button class="lvbtn" data-act="level:-1">CONTROL ROOM &amp; HOSPITAL</button><button class="lvbtn" data-act="level:5">STATION YARD</button><button class="lvbtn" data-act="level:0">INTAKE LIFT</button><button class="lvbtn" data-act="level:1">SALVAGE HALL</button><button class="lvbtn" data-act="level:2">PRESSURE GALLERY</button><button class="lvbtn" data-act="level:3">SPOOL FOUNDRY CHASE</button><button class="lvbtn" data-act="level:4">BOSS - THE LOOM</button><button class="lvbtn" data-act="level:6">FABRICATION LINE</button><button class="lvbtn" data-act="level:7">DRAINAGE CATACOMBS</button><button class="lvbtn" data-act="level:8">SORTING HUB</button><button class="lvbtn" data-act="level:9">BOSS - CORE VAULT</button><button class="lvbtn" data-act="level:10">FINAL BOSS - THE HEART</button><button class="lvbtn" data-act="level:11">ESCAPE</button></div><button class="lvbtn back" data-act="levelsBack">BACK</button></div>
   </div>
   <div id="titlePage">
     <svg class="sky" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
@@ -4122,6 +4122,7 @@ const Level = {
     JumpPads.build(this);
     Annex.build(this);
     if (typeof Ward !== 'undefined') Ward.build(this);
+    if (typeof Prologue !== 'undefined') Prologue.build(this);
     Belfry.build(this);
     Dressing.build(this);
     Watchers.build(this);
@@ -4372,6 +4373,8 @@ const GrabPack = {
 
   fire(side, cam) {
     const h = this.hands[side];
+    // torn off in the collapse: nothing on the rails to fire
+    if (Gear.handsLost) { if (!this.lostT || Game.time - this.lostT > 1.2) { this.lostT = Game.time; sfx('deny'); this.showHint('GRABPACK: SEVERED - no hands on the rails'); } return false; }
     if (h.cooldown > 0 || (side === 1 && Gear.swapT > 0)) return false;
     if (h.state === HAND.LATCHED && h.tethered) { this.release(h, true); return true; }
     if (h.state !== HAND.DOCKED) return false;
@@ -4999,8 +5002,12 @@ const CableMesh = {
       // neon blue and pulses (0.8 Hz)
       const loop = h.tethered && h.wrapCount > 0 ? 1 : 0;
       h.loopGlow = damp(h.loopGlow || 0, loop, 6.7, 1 / 60);
-      const e = h.energized * (1 + h.loopGlow * (1.4 + 0.8 * Math.sin((typeof Game !== 'undefined' ? Game.time : 0) * Math.PI * 1.6)));
-      rg.emis[0] = 0.31 * e * 1.1; rg.emis[1] = 0.77 * e * 1.1; rg.emis[2] = 1.0 * e * 1.1;
+      // the other hand's cord, shot out while this one is on a live node, runs blue too until it links (when the
+      // circuit closes both let go and the line goes back to black)
+      const o = GrabPack.hands[1 - c], carry = !h.tethered && o.tethered && h.cableActive && h.state !== HAND.DOCKED ? 1 : 0;
+      h.carryGlow = damp(h.carryGlow || 0, carry, 9, 1 / 60);
+      const e = Math.max(h.energized, h.carryGlow) * (1 + Math.max(h.loopGlow, h.carryGlow * 0.6) * (1.4 + 0.8 * Math.sin((typeof Game !== 'undefined' ? Game.time : 0) * Math.PI * 1.6)));
+      rg.emis[0] = 0.31 * e * 1.7; rg.emis[1] = 0.77 * e * 1.7; rg.emis[2] = 1.0 * e * 1.7;   // (unlit: plain black)
       if (!h.cableActive) continue;
       this.indexCount += rg.count;
       const radius = 0.017;
@@ -9916,6 +9923,7 @@ const Game = {
   startAtStage(st) {
     document.getElementById('levelPanel').classList.remove('on');
     this.resetGame();
+    if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
     // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
@@ -9990,7 +9998,7 @@ const Game = {
 
   startNewGame() {
     this.resetGame(); Inventory.forget();
-    DeepWorks.startOpening();   // the story opens in the station yard, facing the Usher's computer
+    Prologue.start();   // the story opens in the mainframe control room (the station yard comes after the hospital)
     VHS.play(0, () => { setState(STATE.GAMEPLAY_ACTIVE); });
     setState(STATE.CINEMATIC_VHS);
   },
@@ -10039,7 +10047,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); if (typeof Collapse !== 'undefined') Collapse.reset(); if (typeof Prologue !== 'undefined') Prologue.reset(); if (typeof SideQuests !== 'undefined') SideQuests.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset(); Redemption.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -10075,6 +10083,8 @@ const Game = {
     // sprung Clara's trap (and not won yet): a reload puts you back inside the Belfry, the door locked
     cp.belfryTrap = stage === 6 && typeof Belfry !== 'undefined' && Belfry.trapped && !Belfry.won;
     if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
+    cp.pro = stage === 5 && typeof Prologue !== 'undefined' ? Prologue.part : 0;
+    if (cp.pro) { const P = Prologue.pose(cp.pro); V3.set(cp.pos, P[0], 0, P[1]); cp.yaw = P[2]; }
     cp.steamActive = Level.steam.length && Level.steam[0].active ? 1 : 0;
     cp.monsterMode = stage === 4 ? 2 : Monster.active && !Monster.scripted && stage === 2 ? 1 : 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -10088,7 +10098,7 @@ const Game = {
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
       pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)),
-      belfry: cp.belfry ? 1 : 0, belfryTrap: cp.belfryTrap ? 1 : 0
+      belfry: cp.belfry ? 1 : 0, belfryTrap: cp.belfryTrap ? 1 : 0, pro: cp.pro || 0
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -10107,6 +10117,8 @@ const Game = {
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
     cp.belfry = cp.stage === 6 && num(o.belfry, 0, 1, 0) === 1; cp.belfryTrap = cp.stage === 6 && !cp.belfry && num(o.belfryTrap, 0, 1, 0) === 1;
     if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
+    cp.pro = cp.stage === 5 ? Math.round(num(o.pro, 0, 3, 0)) : 0;
+    if (cp.pro && typeof Prologue !== 'undefined') { const P = Prologue.pose(cp.pro); V3.set(cp.pos, P[0], 0, P[1]); cp.yaw = P[2]; }
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -10132,7 +10144,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync();
+    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync(); if (typeof SideQuests !== 'undefined') SideQuests.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -10148,6 +10160,7 @@ const Game = {
     this.fractureAmt = 0;
     Level.resetBreakables();
     DeepWorks.restore(); Act3.restore();
+    if (typeof Prologue !== 'undefined') Prologue.restore(cp.pro || 0);
     // the Belfry again, now the checkpoint's stage and doors are back (Cast.reset ran before they were)
     if (typeof Belfry !== 'undefined') Belfry.reset();
     sfxLog.push('restore');
@@ -10342,7 +10355,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); Belfry.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); Belfry.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -10470,7 +10483,7 @@ const Game = {
   // scripted scenes that hold the player: the opening broadcast, the ambush, the drop into the Deep Works
   // and the ride down the freight lift
   cutsceneActive() {
-    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38);
+    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38) || !!(typeof Collapse !== 'undefined' && Collapse.holding()) || !!(typeof Prologue !== 'undefined' && Prologue.holding());
   },
   skipCutscene() {
     sfx('uiClick');
@@ -10480,7 +10493,8 @@ const Game = {
     if (DeepWorks.toIntake > 1.7) { DeepWorks.toIntake = 1.6; Dialogue.clear(); }
     if (typeof Chum !== 'undefined' && Chum.scene) Chum.skip();
     if (typeof Rescue !== 'undefined' && Rescue.scene) Rescue.skip();
-    if (Cine.holding()) Act3.skipScene();
+    if (typeof Collapse !== 'undefined' && Collapse.holding()) Collapse.skip();
+    else if (Cine.holding()) Act3.skipScene();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -10706,7 +10720,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); Belfry.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); if (typeof Collapse !== 'undefined') Collapse.submit(vis); if (typeof Prologue !== 'undefined') Prologue.submit(vis); if (typeof SideQuests !== 'undefined') SideQuests.submit(vis); Belfry.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);
@@ -10965,11 +10979,21 @@ const Game = {
       if (!vis[r.sector]) continue;
       const p = r.pos, n = r.n;
       if (r.needKey) {
-        // the fuse box beside it: a grey steel box with a glass window; the fuse shows (glowing) once fitted
+        // the breaker panel beside it: once you have the fuse and come up to it, it is fitted for you - the door
+        // swings open, the fuse goes into its clips, the door shuts and the handle throws
         const fr = frame(n), has = Gear.hasKey(r.needKey);
-        // (your dial panel when it has loaded)
-        V3.set(_g.p1, p[0] + fr[0] * 0.78, p[1] + 0.32, p[2] + fr[2] * 0.78);
-        if (!Models.fuseBox(_g.p1, n, has, t)) {
+        V3.set(_g.p1, p[0] + fr[0] * 0.8, p[1] + 0.05, p[2] + fr[2] * 0.8);
+        if (has && r.fitT === undefined && (r.powered || V3.distXZ(_g.p1, Player.body.pos) < 3.4)) r.fitT = r.powered ? t - 9 : t;
+        if (!has) r.fitT = undefined;
+        const fit = r.fitT === undefined ? -1 : t - r.fitT, fp = r.fitPrev === undefined ? fit : r.fitPrev; r.fitPrev = fit;
+        if (fit >= 0 && fit < 4) {
+          const at = k => fp < k && fit >= k;
+          if (at(0.02)) sfx('lockerOpen', _g.p1); if (at(1.3)) { sfx('clamp', _g.p1); sfx('click', _g.p1); Particles.burst(_g.p1, 5, 'spark'); }
+          if (at(1.85)) sfx('lockerClose', _g.p1); if (at(2.35)) { sfx('lever', _g.p1); sfx('fuseHum', _g.p1); }
+        }
+        const open = fit < 0 ? 0 : fit < 0.5 ? fit / 0.5 : fit < 1.85 ? 1 : fit < 2.3 ? 1 - (fit - 1.85) / 0.45 : 0;
+        if (typeof Prologue !== 'undefined') Prologue.drawPanel(R, _g.p1, n, open, fit < 0.5 ? 0 : (fit - 0.5) / 0.8, fit >= 2.3, fit < 2.3 ? 0 : Math.min(1, (fit - 2.3) / 0.15), t);
+        else {
         V3.set(_g.p1, p[0] + fr[0] * 0.75 + n[0] * 0.07, p[1] - 0.05, p[2] + fr[2] * 0.75 + n[2] * 0.07);
         const bx = R.push('box', MAT.steel); if (bx) { basisMatrix(bx.model, _g.p1, fr, _g.u, n, 0.34, 0.5, 0.14); bx.tint[0] = bx.tint[1] = bx.tint[2] = 0.7; }
         V3.set(_g.p2, _g.p1[0] + n[0] * 0.075, _g.p1[1], _g.p1[2] + n[2] * 0.075);
@@ -11144,7 +11168,7 @@ const Game = {
   submitHands() {
     const R = RenderQueue, cam = Player.cam, right = Renderer.camRight, up = Renderer.camUp, fwd = Renderer.camFwd;
     for (let s = 0; s < 2; s++) {
-      if (Gear.handsLost) continue;   // no hands on the pack yet (the opening)
+      const lost = Gear.handsLost;   // torn off in the collapse (Collapse): the bare launcher pipes, nothing on them
       const h = GrabPack.hands[s];
       const m = GrabPack.muzzle[s];
       const side = s === 0 ? -1 : 1;
@@ -11161,7 +11185,8 @@ const Game = {
       V3.scale(_g.hu, fwd, -1);
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
-      const gunHeld = docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
+      const gunHeld = !lost && docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
+      if (lost) { V3.addScaled(_g.hp, _g.hp, up, -0.05); V3.addScaled(_g.hp, _g.hp, right, side * 0.02); }
       // the FLARE is held like a pistol, big in the lower right: the barrels pointing FORWARD and in toward
       // what you are aiming at, the thumb straight up, its readout and grip pad on the side facing you
       if (gunHeld) {
@@ -11206,6 +11231,7 @@ const Game = {
       V3.copy(this.armPort[s], _g.port); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
       if (s === 0) this.drawStarby(_g.port, _g.pd, cam.eye, right, up, fwd);
+      if (lost) { this.drawStub(_g.port, _g.hf, s); continue; }
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
@@ -11281,6 +11307,33 @@ const Game = {
   // coupling, then a black launcher tube built in three bolted sections, then a thick ribbed black hose running
   // on out of view. Along it: a hydraulic ram on the outside, and a bundle of red, yellow and blue wires held
   // down by clamps.
+  // where a hand was torn off: the ragged end of the rubber sleeve, the cut copper leads sticking out of it,
+  // spitting now and then
+  drawStub(P, hf, s) {
+    const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp;
+    V3.cross(A.c, hf, fwd); if (V3.len(A.c) < 0.1) V3.cross(A.c, hf, up); V3.normalize(A.c, A.c);
+    V3.cross(A.u, A.c, hf); V3.normalize(A.u, A.u);
+    const dark = q => { if (q) q.tint[0] = q.tint[1] = q.tint[2] = 0.16; return q; };
+    V3.addScaled(A.b, P, hf, 0.026);
+    dark(R.seg('cyl', MAT.rubber, P, A.b, 0.031, false));
+    // the torn flaps, curled back a little, uneven
+    for (let k = 0; k < 6; k++) {
+      const a = k * 1.05 + s * 0.6, L = 0.014 + ((k * 7 + s * 3) % 5) * 0.005, ca = Math.cos(a), sa = Math.sin(a);
+      V3.addScaled(A.a, P, hf, 0.024); V3.addScaled(A.a, A.a, A.c, ca * 0.027); V3.addScaled(A.a, A.a, A.u, sa * 0.027);
+      V3.addScaled(A.b, A.a, hf, L); V3.addScaled(A.b, A.b, A.c, ca * L * 0.5); V3.addScaled(A.b, A.b, A.u, sa * L * 0.5);
+      dark(R.seg('cyl', MAT.rubber, A.a, A.b, 0.006, false));
+    }
+    // the cut leads: three copper ends out of the middle, bent, one bare and glowing when it arcs
+    const arc = Math.random() < 0.012;
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.1 + 0.4 + s, ca = Math.cos(a), sa = Math.sin(a), L = 0.03 + k * 0.009;
+      V3.addScaled(A.a, P, hf, 0.02); V3.addScaled(A.a, A.a, A.c, ca * 0.009); V3.addScaled(A.a, A.a, A.u, sa * 0.009);
+      V3.addScaled(A.b, A.a, hf, L); V3.addScaled(A.b, A.b, A.c, ca * L * 0.45); V3.addScaled(A.b, A.b, A.u, sa * L * 0.45);
+      const q = R.seg('cyl', MAT.paintMetal, A.a, A.b, 0.0038, false);
+      if (q) { q.tint[0] = 0.95; q.tint[1] = 0.48; q.tint[2] = 0.2; if (arc && k === 1) { q.emis[0] = 2.5; q.emis[1] = 1.6; q.emis[2] = 0.8; } }
+      if (arc && k === 1) { Particles.burst(A.b, 3, 'spark'); if (Math.random() < 0.35) sfx('shock', A.b); }
+    }
+  },
   drawArm(P, hf, s, gun) {
     const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp, side = s === 0 ? -1 : 1;
     V3.scale(A.d, hf, -1);
@@ -11583,8 +11636,8 @@ const Game = {
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
     const r = _g.r, u = _g.u, s = scale;
-    // solid painted colours: no self-lit glow on the gloves (only a faint cue while one carries power)
-    const glow = h.tethered ? h.energized * 0.25 : 0;
+    // solid painted colours: the hands keep their own colour even carrying power (the cord turns blue instead)
+    const glow = 0;
     const lift = 0;
     // custom gauntlet models: one per side, or a single model shared by both
     // (the player's own gloves come first on the right arm: Models.glove poses the fingers to this grip)
@@ -12151,6 +12204,11 @@ async function runAll() {
     check('vhs: cutscene tapes cannot be skipped', T.getState() === 'CINEMATIC_VHS', T.getState());
     VHS.finish(); T.step(DT, 2);
     check('vhs: when the tape ends you are in the game', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
+    // ---------------- the prologue: the mainframe control room ----------------
+    check('prologue: a new game opens in the mainframe control room, not the yard', Game.stage === 5 && Streaming.current === 8 && Prologue.part === 1 && !Cast.monitor.active, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' part ' + Prologue.part);
+    check('prologue: the catacombs door is locked while it runs', Level.doorById('WW').locked, '');
+    // (the collapse and the hospital come next; the freight lift then takes you up to the yard)
+    Prologue.part = 0; DeepWorks.startOpening(); T.step(DT, 2);
     // ---------------- the opening: station yard under the main office ----------------
     const DWo = DeepWorks;
     check('opening: a new game starts in the station yard, facing Harlan Smithers\'s computer (stage 5)', Game.stage === 5 && Streaming.current === 6 && Cast.monitor.computer && Cast.monitor.stage === 5, 'stage ' + Game.stage + ' sector ' + Streaming.current);
@@ -13885,7 +13943,34 @@ const HARLAN_LINE_MOODS = [
   ['many', /\b(watch|watching|see you|i can see|eyes|everywhere|always|cameras|every screen|there you are)\b/i],
   ['sly', /\b(trust|friend|of course|promise|deal|clever|wonderful|thank you|exactly|smile|good|walk with me|together)\b|\.\.\./i]
 ];
+// HOW he says it -> which faces he flicks between while he says it (they keep changing channel as he talks, a
+// new one every second or so: faster when he is angry), and how red the whole set goes
+const HARLAN_TONES = {
+  angry: { faces: ['rage', 'glare', 'hunger', 'rage', 'glare'], red: 1, every: 0.75 },
+  hungry: { faces: ['hunger', 'rage', 'hunger', 'slit'], red: 0.65, every: 0.9 },
+  menace: { faces: ['slit', 'many', 'glare', 'slit'], red: 0.3, every: 1.3 },
+  sarcastic: { faces: ['sly', 'glare', 'sly', 'calm'], red: 0, every: 1.2 },
+  amused: { faces: ['sly', 'calm', 'sly', 'many'], red: 0, every: 1.4 },
+  shocked: { faces: ['shock', 'glare', 'shock', 'many'], red: 0.15, every: 0.8 },
+  watching: { faces: ['many', 'slit', 'many', 'calm'], red: 0, every: 1.4 },
+  soft: { faces: ['calm', 'sly', 'calm'], red: 0, every: 1.8 },
+  calm: { faces: ['calm', 'many', 'sly', 'calm'], red: 0, every: 1.5 }
+};
+// his stage directions say how a phrase is meant; they win over the words
+const HARLAN_TONE_CUES = [
+  ['angry', /shout|roar|scream|furious|snarl|bellow|rage|yell|spitting|cracking|slam|angr|barking|seething/i],
+  ['shocked', /stunned|shock|gasp|startled|caught|disbelief|stammer/i],
+  ['amused', /chuckl|laugh|amused|grin|smil|delight|cheer|warm|fond|pleased/i],
+  ['sarcastic', /dry|sarcas|mock|wry|drawl|sneer|feign|bored|sigh|patroniz|condescend/i],
+  ['menace', /whisper|menac|low|dark|cold|hiss|lean|threat|slow/i],
+  ['soft', /soft|gentle|kind|embarrass|tired|sad|almost|quiet/i],
+  ['calm', /calm|clinical|precise|flat|even|static|intercom|crackle|radio/i]
+];
+// and failing that, the words themselves
+const HARLAN_WORD_TONES = { hunger: 'hungry', rage: 'angry', glare: 'menace', shock: 'shocked', many: 'watching', sly: 'sarcastic' };
+
 const HarlanTV = {
+  tone: 'calm', toneRef: null, segs: null, talkT: 0, redK: 0, quick: false,
   img: {}, red: {}, blue: {}, ready: false, started: false,
   cur: 'calm', want: 'calm', sw: -1, swDur: 0.5, style: 'snow', sfxDue: false, last: 0,
   idleT: 7, glance: 0, glanceMood: 'sly', lineRef: null, lineMood: 'calm',
@@ -13918,8 +14003,38 @@ const HarlanTV = {
     for (const [m, re] of HARLAN_LINE_MOODS) if (re.test(text.replace(/\([^)]*\)/g, ''))) return m;
     return 'calm';
   },
+  // a line cut into phrases, each with its tone: a stage direction sets the tone for what follows it (until the
+  // next one); otherwise the words decide, and a phrase he ends with "!" is shouted
+  toneSegs(text) {
+    const segs = []; let cue = null, i = 0, start = 0;
+    const toneOf = (words, bang) => {
+      if (cue) return cue;
+      for (const [m, re] of HARLAN_LINE_MOODS) if (re.test(words)) return HARLAN_WORD_TONES[m] || 'calm';
+      if (bang || /\b[A-Z]{3,}\b/.test(words)) return 'angry';
+      return segs.length ? segs[segs.length - 1].tone : 'calm';
+    };
+    while (i < text.length) {
+      const ch = text[i];
+      if (ch === '(') {
+        const e = text.indexOf(')', i), dir = text.slice(i + 1, e < 0 ? text.length : e);
+        cue = null; for (const [tn, re] of HARLAN_TONE_CUES) if (re.test(dir)) { cue = tn; break; }
+        i = e < 0 ? text.length : e + 1; start = i; continue;
+      }
+      if (/[.!?\u2026]/.test(ch) || i === text.length - 1) {
+        let j = i + 1; while (j < text.length && /[.!?\u2026"']/.test(text[j])) j++;
+        const words = text.slice(start, j);
+        if (words.trim()) segs.push({ end: j, tone: toneOf(words, /!/.test(words)) });
+        i = j; start = j; continue;
+      }
+      i++;
+    }
+    if (!segs.length) segs.push({ end: text.length, tone: cue || 'calm' });
+    if (LOUD_LINE.test(text)) for (const s of segs) if (s.tone === 'calm' || s.tone === 'soft') s.tone = 'angry';
+    return segs;
+  },
   // which face he wants right now: his body's state first, then the line he is saying, then his resting face
   mood(dt) {
+    this.quick = false;
     const HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
     if (HB) {
       if (HB.phase === 'DOWN' || (HB.defeated && Game.stage >= 11)) return 'off';
@@ -13928,10 +14043,16 @@ const HarlanTV = {
       if (HB.phase === 'BETRAY') return typeof Act3 !== 'undefined' && Act3.betrayal > 5 ? 'rage' : 'sly';
     }
     const c = typeof Dialogue !== 'undefined' ? Dialogue.current : null;
-    if (c && c.speaker === 'USHER') {
-      if (this.lineRef !== c) { this.lineRef = c; this.lineMood = this.moodOf(c.text); }
-      return this.lineMood;
+    if (c && (c.speaker === 'USHER' || c.speaker === 'HARLAN')) {
+      // talking: the phrase he is on decides the tone, and the faces keep flicking through that tone's set
+      if (this.toneRef !== c) { this.toneRef = c; this.segs = this.toneSegs(c.text); this.talkT = 0; }
+      const at = Dialogue.chars || 0, seg = this.segs.find(s => s.end > at) || this.segs[this.segs.length - 1];
+      if (seg.tone !== this.tone) { this.tone = seg.tone; this.talkT = 0; }
+      const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm;
+      this.talkT += dt; this.quick = true;
+      return T.faces[Math.floor(this.talkT / T.every) % T.faces.length];
     }
+    this.tone = 'calm';
     // between lines: his resting face, with a look now and then (after the betrayal he stops pretending)
     const late = Game.stage >= 10 || (HB && HB.betrayed);
     this.idleT -= dt;
@@ -13950,10 +14071,15 @@ const HarlanTV = {
     const t = Game.time || 0, dt = clamp(t - this.last, 0, 0.2); this.last = t;
     const m = this.mood(dt);
     if (m !== this.want) {
-      this.want = m; this.sw = 0; this.sfxDue = true;
-      this.style = m === 'off' || this.cur === 'off' ? 'collapse' : ['roll', 'snow', 'collapse', 'snow'][(gameRng() * 4) | 0];
-      this.swDur = this.style === 'collapse' ? 0.6 : this.style === 'roll' ? 0.5 : 0.42;
+      this.want = m; this.sw = 0; this.sfxDue = !this.quick || gameRng() < 0.35;
+      this.style = m === 'off' || this.cur === 'off' ? 'collapse' : this.quick ? (gameRng() < 0.6 ? 'snow' : 'roll') : ['roll', 'snow', 'collapse', 'snow'][(gameRng() * 4) | 0];
+      // flicking faces mid-sentence: a quick jump through the static, not a full channel change
+      this.swDur = this.quick ? 0.2 + gameRng() * 0.08 : this.style === 'collapse' ? 0.6 : this.style === 'roll' ? 0.5 : 0.42;
     }
+    // angry: the whole set bleeds red
+    const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm, HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
+    const redWant = Math.max(T.red, this.cur === 'rage' || this.cur === 'hunger' ? 0.6 : 0, HB && HB.phase === 'HUNT' && (HB.sub === 'CHASE' || HB.grabT > 0) ? 1 : 0);
+    this.redK += (redWant - this.redK) * Math.min(1, dt * 5);
     if (this.sw >= 0) {
       this.sw += dt;
       if (this.sw >= this.swDur * 0.5) this.cur = this.want;
@@ -13997,6 +14123,12 @@ const HarlanTV = {
       // dead: black glass and the last of the phosphor
       const a = 0.15 + 0.1 * Math.sin(t * 2);
       c.fillStyle = 'rgba(200,210,230,' + a.toFixed(2) + ')'; c.beginPath(); c.arc(X + W / 2, Y + H / 2, W * 0.008 + 1, 0, Math.PI * 2); c.fill();
+    }
+    if (this.redK > 0.02 && !(k === 'off' && p < 0)) {
+      const r = this.redK * (0.85 + 0.15 * Math.sin(t * 9));
+      c.globalCompositeOperation = 'multiply'; c.fillStyle = 'rgba(255,' + Math.round(255 - 205 * r) + ',' + Math.round(255 - 215 * r) + ',1)'; c.fillRect(X, Y, W, H);
+      c.globalCompositeOperation = 'lighter'; c.fillStyle = 'rgba(150,0,0,' + (0.18 * r).toFixed(3) + ')'; c.fillRect(X, Y, W, H);
+      c.globalCompositeOperation = 'source-over';
     }
     this.crt(c, X, Y, W, H, t, snow, k === 'off' && p < 0 ? 0 : tear);
     c.restore();
@@ -14062,13 +14194,19 @@ const HarlanTV = {
         try { c.drawImage(c.canvas, x, sy, w, sh, x + dx, sy, w, sh); } catch (e) { /* tainted or zero-size */ }
       }
     }
-    const ns = Math.min(900, 30 + snow * (w * h) / 60);
+    // his static is red and blue: colour-split snow (all red when he is angry), a few white sparks in it
+    const ns = Math.min(900, 30 + snow * (w * h) / 60), rk = this.redK || 0;
     for (let i = 0; i < ns; i++) {
-      const v = (gameRng() * 255) | 0;
-      c.fillStyle = 'rgba(' + v + ',' + v + ',' + v + ',' + (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2) + ')';
+      const v = 90 + ((gameRng() * 165) | 0), a = (snow > 1 ? 0.95 : 0.25 + snow * 0.5).toFixed(2), q = gameRng();
+      c.fillStyle = q < 0.08 ? 'rgba(' + v + ',' + v + ',' + v + ',' + a + ')' : q < 0.54 + rk * 0.4 ? 'rgba(' + v + ',' + (v * 0.12 | 0) + ',' + (v * 0.1 | 0) + ',' + a + ')' : 'rgba(' + (v * 0.12 | 0) + ',' + (v * 0.35 | 0) + ',' + v + ',' + a + ')';
       c.fillRect(x + gameRng() * w, y + gameRng() * h, 1 + gameRng() * 3, 1 + (snow > 1 ? gameRng() * 2 : 0));
     }
-    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = 'rgba(255,255,255,0.12)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
+    if (snow > 1) for (let i = 0; i < 2; i++) { c.fillStyle = gameRng() < 0.5 ? 'rgba(255,40,40,0.16)' : 'rgba(40,90,255,0.16)'; c.fillRect(x, y + gameRng() * h, w, 2 + gameRng() * h * 0.05); }
+    // and a faint red/blue roll in the black even when the picture is clean
+    c.globalCompositeOperation = 'lighter';
+    c.fillStyle = 'rgba(120,0,10,0.07)'; c.fillRect(x, y + ((t * h * 0.21) % h), w, h * 0.12);
+    c.fillStyle = 'rgba(0,30,140,0.07)'; c.fillRect(x, y + ((t * h * 0.13 + h * 0.5) % h), w, h * 0.1);
+    c.globalCompositeOperation = 'source-over';
     const step = h > 150 ? 3 : 2;
     c.fillStyle = 'rgba(0,0,0,0.3)';
     for (let yy = y; yy < y + h; yy += step) c.fillRect(x, yy, w, 1);
@@ -14203,7 +14341,7 @@ const Cast = {
     Pip.reset();
     this.vaultScreensOn = Game.stage >= 10;
     // the Usher's monitor: above the intake gate at the start, on a pole in the station yard in Act II
-    const MO = this.monitor, yard = Game.stage === 5;
+    const MO = this.monitor, yard = Game.stage === 5 && !(typeof Prologue !== 'undefined' && Prologue.on());
     MO.active = Game.stage === 0 || yard; MO.said = false; MO.t = 0; MO.stage = Game.stage;
     // the Intake's screen is dark when you arrive: it flicks on once you walk in off the lift
     MO.on = yard; MO.onT = yard ? 1 : 0;
@@ -14577,6 +14715,8 @@ const Cast = {
     }
     // the three big Core Vault screens are drawn with the vault, but the view turns to them all the same
     for (const [x, y, z] of [[-15.6, 6.2, -311], [15.6, 6.2, -311], [0, 4.6, -292.5]]) this.harlanScreens.push({ sector: 10, x, y, z, sc: 1, noDraw: true });
+    // the monolithic monitor in the mainframe control room (drawn by Prologue)
+    if (typeof CONTROL !== 'undefined') this.harlanScreens.push({ sector: 8, x: CONTROL.screen.x + 0.1, y: CONTROL.screen.y, z: CONTROL.screen.z, sc: 1, noDraw: true });
     // the live set in the trauma ward's monitor wall (drawn by Ward)
     if (typeof WARD !== 'undefined') { const M = WARD.monitors, c = M.live % M.cols, r = (M.live / M.cols) | 0; this.harlanScreens.push({ sector: 8, x: M.x + (c - (M.cols - 1) / 2) * M.dx, y: M.y0 + r * M.dy, z: M.z - 0.1, sc: 1, noDraw: true }); }
   },
@@ -15505,6 +15645,7 @@ const Pip = {
     this.lostT = (this.lostT || 0) + dt;
     let tp = null;
     if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && !p.carried); if (f) tp = f.pos; }
+    if (!tp && typeof SideQuests !== 'undefined') tp = SideQuests.arrow();   // a side quest's things to find
     if (!tp && this.lostT > 60 && (this.lostT % 14) < 6 && typeof Buddy !== 'undefined') tp = Buddy.goal();
     if (!tp) return false;
     const b = Player.body.pos, dx = tp[0] - b[0], dz = tp[2] - b[2], d = Math.hypot(dx, dz);
@@ -17765,6 +17906,7 @@ const Companion = {
     Ambush.update(dt);
     if (Game.stage !== this.lastStage) { this.lastStage = Game.stage; this.stageTime = 0; }
     this.stageTime += dt;
+    if (P.mode === 'REUNION') return;   // shut out on the far side of the ward's link door (Collapse): not a word
     this.cool -= dt;
     for (const k in this.lineCool) this.lineCool[k] -= dt;
     this.record(false);
@@ -19175,7 +19317,8 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
-    this.pickups = PICKUP_SPOTS.map(p => ({ note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    // (only the four side-quest figurines are collectibles now: the old little lost toys are left out)
+    this.pickups = PICKUP_SPOTS.filter(p => p.kind !== 'collect' || (p.lockIf && p.lockIf.indexOf('quest:') === 0)).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
     if (this.secretsFound.length !== UV_SECRETS.length) this.secretsFound = new Uint8Array(UV_SECRETS.length);
@@ -19501,7 +19644,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6));
+  locked(p) { if (p.lockIf && p.lockIf.indexOf('quest:') === 0) return !SideQuests.isDone(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6));
     if (p.lockIf && p.lockIf.indexOf('belfry:') === 0) return !(typeof Belfry !== 'undefined' && Belfry.isOpen(p.lockIf.slice(7))); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
@@ -19523,7 +19666,7 @@ const Gear = {
     if (p.kind === 'collect') {
       sfx('pickup'); Pip.react('stars', 2);
       const all = this.pickups.filter(q => q.kind === 'collect'), got = all.filter(q => q.taken).length;
-      GrabPack.showHint('COLLECTIBLE: ' + p.label + '  (' + got + ' of ' + all.length + ')');
+      GrabPack.showHint('COLLECTIBLE: ' + p.label + (p.gold ? ' (GOLD)' : '') + '  (' + got + ' of ' + all.length + ')');
       if (p.c === 12) { Dialogue.say('MARIGOLD', '(very quietly) My music box. Oliver used to wind it for me every night, before... before all of it.'); Dialogue.say('MARIGOLD', 'He kept it. All this time, up here, he kept it wound.'); }
       return;
     }
@@ -19922,8 +20065,9 @@ const Gear = {
         continue;
       }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {
-        // the player's power cell, when it has loaded: turning slowly, bobbing, its window glowing
-        if (Models.fuse(V3.set(this.tmp, p.pos[0], p.pos[1] + bob - 0.02, p.pos[2]), t * 1.2, 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0))) continue;
+        // a real cartridge fuse (not the power cell), turning slowly and bobbing, half as big again so you can
+        // see it from across the room; its filament glows brighter while you are hunting it
+        if (typeof Prologue !== 'undefined') { Prologue.drawFuse(R, V3.set(this.tmp, p.pos[0], p.pos[1] + 0.14 + bob, p.pos[2]), t * 1.2, 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0), 1.5); continue; }
         // a heavy industrial cartridge fuse: a ribbed ceramic body with an amber glass window running along
         // it (the filament inside glows), knurled brass end caps, flat contact blades and a red rating band
         const ky = t * 1.2, y = p.pos[1] + 0.12 + bob, ax = Math.cos(ky), az = -Math.sin(ky);
@@ -19946,6 +20090,9 @@ const Gear = {
         if (it) { it.tint[0] = 1.45; it.tint[1] = 1.12; it.tint[2] = 0.5; }
         Cast.pt(this.tmp, p.pos, ky, -0.06, 0.1 + bob, 0);
         const tg = R.trs('box', MAT.porcelain, this.tmp[0], this.tmp[1] - 0.04, this.tmp[2], ky, 0, 0.3, 0.07, 0.045, 0.004); if (tg) { tg.tint[0] = 1.1; tg.tint[1] = 1.0; tg.tint[2] = 0.8; }
+      } else if (p.kind === 'collect' && p.fig) {
+        // a side-quest figurine: half a metre tall on its plinth, gold or painted, turning slowly
+        SideQuests.drawFigurine(R, p.fig, p.gold, p.pos[0], p.pos[1], p.pos[2], t * 0.9, t);
       } else if (p.kind === 'collect') {
         // a small lost toy turning slowly on the floor, its colour its own
         const tc = COLLECT_TINT[p.c % COLLECT_TINT.length], ky = t * 1.1, y = p.pos[1] + 0.08 + bob;
@@ -27947,7 +28094,7 @@ const Rescue = {
 
   // ---------------------------------------------------------------- update (from DeepWorks.update, stage 5)
   update(dt) {
-    if (Game.stage !== 5) return;
+    if (Game.stage !== 5 || (typeof Prologue !== 'undefined' && Prologue.on())) return;
     this.swatCool -= dt;
     const b = Player.body.pos, D = RESCUE.den;
     // the corner stays dark (but for his lamp) until she is free
@@ -29799,6 +29946,14 @@ const HarlanBody = {
   // ---------------------------------------------------------------- update
   update(dt) {
     if (!this.C || !this.ready() || !Game.isGameplay()) return;
+    // a scene moving him by hand (Collapse: pushing your stretcher), or a scene that wants him gone
+    if (this.puppet) {
+      const C = this.C; this.puppet(C, dt); C.t += dt; C.sndT -= dt;
+      V3.set(this.head, C.pos[0], 1.95, C.pos[2]);
+      if (C.speed > 0.4 && C.sndT <= 0) { C.sndT = 0.9 + gameRng() * 0.6; sfx('wandererShuffle', C.pos); }
+      return;
+    }
+    if (this.away) return;
     const ph = this.phaseNow();
     if (ph !== this.phase) this.enter(ph);
     const C = this.C;
@@ -30049,6 +30204,8 @@ const HarlanBody = {
 
   // ---------------------------------------------------------------- drawing
   visible() {
+    if (this.puppet) return true;
+    if (this.away) return false;
     const p = this.phase;
     return p === 'ALLY' || p === 'BETRAY' || p === 'HUNT' || p === 'DOWN' || (p === 'WATCH' && this.watchOn);
   },
@@ -30070,6 +30227,7 @@ const HarlanBody = {
     // his face: red while he runs at you, guttering while stunned, darker with every crack, dead when down
     const t = Game.time;
     if (this.phase === 'DOWN') { f.tint[0] = f.tint[1] = f.tint[2] = 0.04; }
+    else if (this.flick > 0) { const k = Math.sin(t * 47) * Math.sin(t * 13) > 0 ? 0.15 : 1.25; f.tint[0] = f.tint[1] = f.tint[2] = k; f.emis[0] = f.emis[1] = f.emis[2] = k > 1 ? 0.35 : 0; }
     else if (this.phase === 'HUNT') {
       const dim = 1 - this.cracks * 0.22, flick = this.stun > 0 ? (Math.sin(t * 40) > 0 ? 0.25 : 0.9) : 1;
       const red = this.sub === 'CHASE' || this.grabT > 0;
@@ -30522,6 +30680,8 @@ const Ward = {
       const [x0, z0, x1, z1, h] = T.link;
       L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { n: [[x0, x1, DH]], s: [[x0, x1, DH]] }, SURFACE.CONCRETE);
       L.geom(S, 22.5, 0, -243.6, 23.9, 0.012, -236.0, MAT.screen);
+      // the heavy door at the hall end of the link: open, until Harlan slams it on Mr. Morsel (Collapse)
+      this.link = L.door('WL', S, S, 'z', -244.35, x0, x1, DH, true);
       L.light(S, 23.2, 3.0, -239.5, [0.62, 0.85, 0.78], 1.2, 5, 3, 'none', 0.3);
     }
     // ---------------------------------------------------------------- the trauma ward
@@ -30605,7 +30765,8 @@ const Ward = {
   },
 
   reset() {
-    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0;
+    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.broken = false;
+    if (this.link) { this.link.target = this.link.open = 1; this.link.locked = false; this.link.slam = false; }
     if (this.cage) this.cage.kp.open = false;
     if (this.blast) { this.blast.target = 0; this.blast.open = 0; this.blast.locked = true; }
     const C = this.surgeon();
@@ -30629,15 +30790,16 @@ const Ward = {
     if (cur !== 8 || !Game.isGameplay()) { this.prompt = ''; this.target = null; }
     const inWing = cur === 8 && this.inWing(b);
     // the corridor: Harlan on the radio about the doors
-    if (inWing && b[0] > 15) this.say('enter', 'RADIO', '(radio static bursts) Don\'t bother with the security panel. Those blast doors are on the emergency grid, and the release levers rusted out years ago.');
-    if (inWing && b[0] > 15 && this.said.enter) this.say('enter2', 'RADIO', 'Your old pack can\'t carry that kind of load. Lucky for you, I left you something in the prep room. Past the ward. Go on.');
+    // (back in the corridor with the new pack: before the collapse he never gets the chance)
+    if (inWing && this.flags.pack && this.inRoom(b, WARD.hall) && b[0] > 15) this.say('enter', 'RADIO', '(radio static bursts) Don\'t bother with the security panel. Those blast doors are on the emergency grid, and the release levers rusted out years ago.');
     if (inWing && b[0] > 27 && this.inRoom(b, WARD.hall) && !this.flags.pack && !this.said.doorTry) { this.said.doorTry = true; GrabPack.showHint('BLAST DOORS: fused shut on the emergency grid - find a high-pressure pack'); }
     if (inWing && this.flags.pack && this.inRoom(b, WARD.hall) && b[0] > 24 && !this.said.tut) {
       this.said.tut = true;
       GrabPack.showHint('LATCH a hand on the POWER NODE, walk the line round BOTH RELAYS (it glows), then fire the other hand at the BLAST DOOR GRID');
     }
     // the trauma ward: the intercom, the twenty screens, and the first thing you say
-    if (inWing && this.scene < 0 && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
+    // (only if you somehow walked in without the collapse: normally Collapse plays the ward and its wake-up instead)
+    if (inWing && this.scene < 0 && (typeof Collapse === 'undefined' || Collapse.phase === '') && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
       this.scene = 0;
       Dialogue.clear();
       Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
@@ -30661,7 +30823,8 @@ const Ward = {
         this.flags.vault = true; this.cage.kp.open = true;
         sfx('shock', V3.set(this.tmp, 38.9, 1.2, -225.8)); Particles.burst(this.tmp, 30, 'spark'); sfx('doorStart', V3.set(this.tmp2, 42.3, 1.2, -226));
         GrabPack.showHint('THE LOCK FROZE AND FAILED - the vault is open');
-        Dialogue.say('THIMBLE', 'It FROZE! Bud, the glass is going up - that\'s a pack in there. A really... ugly pack.');
+        if (Cast.plush && Cast.plush.mode === 'REUNION') Dialogue.say('USHER', '(over the intercom) Frozen solid. Listen to that glass go up. Go on, Mr. Loveitz. It is yours.');
+        else Dialogue.say('THIMBLE', 'It FROZE! Bud, the glass is going up - that\'s a pack in there. A really... ugly pack.');
       }
       if (this.vent > 3.2) this.vent = -1;
     }
@@ -30688,6 +30851,7 @@ const Ward = {
   use(use, dt) {
     this.hatchOpen = damp(this.hatchOpen, this.flags.hatch ? 1 : 0, 4, dt);
     this.prompt = ''; this.target = null;
+    if (typeof Prologue !== 'undefined' && Prologue.use(use, this)) return;
     if (Streaming.current !== 8 || !Game.isGameplay() || Player.body.pos[0] < 14.3) return;
     const eye = Player.eyePos, f = Renderer.camFwd;
     const near = (p, r) => { V3.set(this.tmp, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); const d = V3.len(this.tmp); return d < r && (this.tmp[0] * f[0] + this.tmp[1] * f[1] + this.tmp[2] * f[2]) / (d || 1) > 0.6; };
@@ -30708,12 +30872,23 @@ const Ward = {
         break;
       case 'pack':
         this.flags.pack = true; sfx('clamp', Player.body.pos); sfx('power', Player.body.pos); Player.addTrauma(0.3);
-        GrabPack.showHint('PACK 4.0 FITTED - HIGH-PRESSURE LINE ONLINE (it can carry the emergency grid)');
+        // your hands back: the 4.0 knows them (the collapse tore the old ones off the rails)
+        if (Gear.handsLost) { Gear.handsLost = false; Gear.packShowT = 1.2; for (const h of GrabPack.hands) GrabPack.dock(h); sfx('dock', Player.body.pos); }
+        GrabPack.showHint('GRABPACK REINITIALIZED: PACK 4.0 - COLORED HANDS RE-EQUIPPED (it can carry the emergency grid)');
         Dialogue.clear();
         Dialogue.say('RADIO', 'There. I call it the 4.0. Honestly? It\'s whatever scrap and hose I could tear out of the maintenance closets before the lower floors flooded.');
         Dialogue.say('RADIO', 'Half a roll of electrical tape is holding the frame together, so don\'t look too closely. It still knows your hands. And it pushes more pressure than that old rig ever did.');
         Dialogue.say('RADIO', 'Now go back to those blast doors. Loop the line round both relays and give them everything it\'s got.');
         Dialogue.say('RICH', '(quietly) ...There you are.');
+        // the link door grinds back up, and Mr. Morsel comes through it
+        if (this.link) { this.link.locked = false; Doors.setOpen('WL', true); }
+        { const P = Cast.plush;
+          if (P && P.mode === 'REUNION') {
+            P.hidden = false; P.mode = 'FOLLOW'; V3.set(P.pos, 23.2, 0, -242.6); P.sector = 8; P.wave = 1;
+            Dialogue.say('THIMBLE', '(running in, out of breath) BUD! Bud, I heard the door go up, I - are you okay? I banged on that thing till my stitches came loose!');
+            Dialogue.say('THIMBLE', '(quieter) Your hands... He took your hands. That\'s - okay. Okay. That thing on your back looks like a toaster had a bad day, but it works. We keep going.');
+          } }
+        if (typeof Prologue !== 'undefined' && Prologue.on()) { Prologue.saveHere(3); Prologue.objective(); }
         break;
       case 'radio':
         this.flags.radio = true; sfx('staticBurst', V3.set(this.tmp, ...WARD.radio)); sfx('click', this.tmp);
@@ -30744,7 +30919,14 @@ const Ward = {
   },
   drawSnow() {
     const d = this.snowImg.data;
-    for (let i = 0; i < d.length; i += 4) { const v = (Math.random() * 200) | 0, row = ((i >> 2) / 64) | 0, band = (row + ((Game.time * 30) | 0)) % 48 < 4 ? 40 : 0; d[i] = d[i + 1] = v + band; d[i + 2] = Math.min(255, v + 18 + band); d[i + 3] = 255; }
+    // red and blue snow: each speck leans red or blue (a few white), rolling bands of each colour
+    const roll = (Game.time * 30) | 0;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = (Math.random() * 210) | 0, row = ((i >> 2) / 64) | 0, c = Math.random(), rb = (row + roll) % 48 < 3, bb = (row + roll + 21) % 48 < 3;
+      let r = c < 0.46 ? v : c < 0.92 ? v * 0.22 : v, g = c < 0.92 ? v * 0.2 : v, b = c < 0.46 ? v * 0.28 : v;
+      if (rb) r += 60; if (bb) b += 60;
+      d[i] = Math.min(255, r); d[i + 1] = Math.min(255, g); d[i + 2] = Math.min(255, b); d[i + 3] = 255;
+    }
     this.snowCtx.putImageData(this.snowImg, 0, 0);
   },
   // a flat picture on the wall at (x, y, z) facing -z (toward the room), w x h
@@ -30767,7 +30949,9 @@ const Ward = {
       const M = WARD.monitors, live = typeof Cast !== 'undefined' && Cast.screen;
       for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
         const i = r * M.cols + c, x = M.x + (c - (M.cols - 1) / 2) * M.dx, y = M.y0 + r * M.dy, z = M.z - 0.105;
-        if (i === M.dead && !this.sync) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
+        // the dead set: dark from the start, unless the collapse is playing - then it's alive until the tray goes through it
+        const collapsing = typeof Collapse !== 'undefined' && Collapse.phase !== '';
+        if (i === M.dead && (collapsing ? this.broken : !this.sync)) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
         const asset = (this.sync || i === M.live) && live ? Cast.screen : this.snow;
         if (asset) this.quad(asset, x, y, z, 0.84, 0.62);
       }
@@ -30816,11 +31000,12 @@ const Ward = {
 // ===== module: 55_collapse.js =====
 // =====================================================================================
 // THE COLLAPSE: where you lose the GrabPack (the master doc's prologue, the fall, the stretcher, the trauma
-// ward and the wake-up), played at the mouth of the ward corridor in the Drainage Catacombs.
-//   OVERLOAD: Harlan finds you on his backup grid. Mr. Morsel shouts back at him. "Three... two..." - the grid
+// ward and the wake-up). It starts in the mainframe control room (Prologue) when you throw the backup grid.
+//   OVERLOAD: Harlan is on the big monitor: he finds you on his backup grid. Mr. Morsel shouts back at him. "Three... two..." - the grid
 //     blows, the hydraulic ram under the ceiling shears off and comes down across your cables: both hands are
 //     torn off the pack and pinned under it on the rubble, and the floor drops you into the dark.
-//   STRETCHER: flat on your back. Harlan himself - the screen-headed body - wheels you up the hall. Mr. Morsel
+//     (The control room is never seen again; the wreck of your hands stays there.)
+//   STRETCHER: flat on your back, in the hospital wing's corridor. Harlan himself - the screen-headed body - wheels you up the hall. Mr. Morsel
 //     runs after you; Harlan seals the link door in his face (three heavy stages) and the pounding fades.
 //   THE TRAUMA WARD: the questioning (where is the Omni Hand?), the tray thrown through a monitor (that screen
 //     dies), the calm coming back. "Rest." Black.
@@ -30830,11 +31015,13 @@ const Ward = {
 // Skippable like every scene; plays once per run of the stage (a reload puts everything back).
 // =====================================================================================
 const COLLAPSE = {
-  trig: 16.9,                                                   // this far into the corridor and it goes
-  ram: { x0: 16.1, x1: 21.05, z: -248.45, r: 0.3, y: 3.2, w: 0.66, e: 0.86 },   // hung under the ceiling; rests west end low (on your hands)
-  pin: [[16.55, 0.4, -248.32], [17.35, 0.47, -248.3]],          // the wrists of your two old hands, under its west end
+  // the hydraulic ram on its ceiling rail in the control room, across the aisle in front of the terminal; it
+  // comes down with its north end (a) low, on your hands
+  ram: { a: [17.05, -254.3], b: [17.05, -250.9], r: 0.3, y: 4.62, w: 0.66, e: 0.86, ceil: 5.2 },
+  pin: [[17.3, 0.4, -253.05], [17.32, 0.47, -252.25]],          // the wrists of your two old hands, under it
+  look: [15.3, 2.95, -252.6],                                   // the big monitor
   path: [[19.7, -246.75], [23.2, -246.75], [23.2, -245.3], [23.2, -236.5], [23.05, -229.6], [22.95, -227.5]],
-  doorZ: -243.4,                                                // the gurney past here: the link door slams behind it
+  doorZ: -241.5,                                                // the gurney past here (Harlan through too): the link door slams behind it
   harlanRoom: [21.9, -227.75],                                  // where he stands over you in the ward
   tray: [25.18, 0.78, -219.12],                                 // the screen the tray goes through (the dead one)
   table: [24.1, 1.42, -227.0],                                  // your eye, sitting up on the operating table
@@ -30848,7 +31035,7 @@ const Collapse = {
 
   reset() {
     this.phase = ''; this.steps = null; this.si = 0; this.st0 = false; this.wt = 0; this.open = {};
-    this.fall = 0; this.fallV = 0; this.fallen = false; this.fly = -1; this.bt = -1; this.g = null; this.pound = 0; this.tray = -1; this.fadeK = 0;
+    this.fall = 0; this.fallV = 0; this.fallen = false; this.fly = -1; this.bt = -1; this.g = null; this.pound = 0; this.tray = -1; this.fadeK = 0; this.saidHands = false;
     if (typeof HarlanBody !== 'undefined') { HarlanBody.puppet = null; HarlanBody.away = false; HarlanBody.flick = 0; }
   },
   // a scene is running that holds the player (the wake-up hands control back before its last lines)
@@ -30873,10 +31060,11 @@ const Collapse = {
     this.phase = 'overload'; this.si = 0; this.st0 = false; this.open = {};
     this.prevInv = !!Game.invulnerable; Game.invulnerable = true;
     for (const h of GrabPack.hands) GrabPack.dock(h);
+    if (typeof HarlanBody !== 'undefined') HarlanBody.away = true;   // he is on the intercom now; his body comes for you in the dark
     Dialogue.clear();
-    sfx('klaxon', V3.set(this.tmp, 18.5, 3, -246.8)); sfx('overload', this.tmp);
-    const eye = Player.cam.eye;
-    Cine.rush(V3.copy(this.tmp2, eye), V3.set(this.tmp, 19.6, 2.7, -248.0), 0.9);
+    sfx('klaxon', V3.set(this.tmp, 23, 4.6, -252.6)); sfx('overload', this.tmp);
+    const eye = Player.cam.eye, L = COLLAPSE.look;
+    Cine.rush(V3.copy(this.tmp2, eye), V3.set(this.tmp, L[0], L[1], L[2]), 0.9);
     const H = 'HARLAN', U = 'USHER', T = 'THIMBLE';
     this.steps = [
       { say: [[U, '(the intercom crackles) Well now. This is a rather interesting turn of events.']] },
@@ -30884,7 +31072,7 @@ const Collapse = {
       { say: [[U, 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
       { say: [[T, 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
       { say: [[U, '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine. Forcing a system overload. Three... two...']] },
-      { fn() { this.phase = 'boom'; this.bt = 0; }, until() { return this.phase === 'black'; }, max: 8 },
+      { fn() { this.phase = 'boom'; this.bt = -1e-4; }, until() { return this.phase === 'black'; }, max: 8 },
       { fn() { this.blackStart(); }, wait: 1.5 },
       { fn() { sfx('land', Player.body.pos); sfx('crash', Player.body.pos); sfx('heartbeat', null); }, wait: 1.6 },
       { fn() { this.stretcherStart(); },
@@ -30976,6 +31164,7 @@ const Collapse = {
     Game.invulnerable = this.prevInv;
     Ward.scene = 2; Ward.syncT = 2.5;
     UI.setObjective('ESCAPE THE WARD BARE-HANDED - open the vault in the prep room');
+    if (typeof Prologue !== 'undefined' && Prologue.on()) Prologue.saveHere(2);
   },
   // the hands come off: both docked hands torn away, flying to where they will lie pinned
   sever() {
@@ -30994,7 +31183,7 @@ const Collapse = {
     if (!this.holding()) return;
     if (!Gear.handsLost) { Gear.handsLost = true; for (const h of GrabPack.hands) GrabPack.dock(h); }
     this.fall = 1; this.fallen = true; this.fly = -1; this.tray = -1;
-    const d = Level.doorById('WL'); if (d) { d.target = 0; d.open = 0; }
+    const d = Level.doorById('WL'); if (d) { d.target = 0; d.open = 0; d.locked = true; }
     this.parkMorsel();
     if (typeof HarlanBody !== 'undefined') { HarlanBody.puppet = null; HarlanBody.away = true; HarlanBody.flick = 0; }
     Ward.broken = true; Ward.sync = 0;
@@ -31007,10 +31196,23 @@ const Collapse = {
   },
 
   // ---------------------------------------------------------------- every frame
+  // the red warning on the HUD while you have no hands on the rails
+  hud(on) {
+    if (!this.hudEl) {
+      if (!on) return;
+      const e = this.hudEl = document.createElement('div');
+      e.id = 'severedHud'; e.textContent = 'GRABPACK: SEVERED';
+      e.style.cssText = 'position:fixed;left:50%;bottom:16vh;transform:translateX(-50%);z-index:30;font:bold 13px monospace;letter-spacing:0.25em;' +
+        'color:rgba(255,70,60,0.95);text-shadow:0 0 8px rgba(255,30,20,0.8);padding:4px 12px;border:1px solid rgba(255,70,60,0.6);background:rgba(30,0,0,0.45);pointer-events:none;display:none';
+      document.body.appendChild(e);
+    }
+    const show = on && Math.sin(Game.time * 5) > -0.35;
+    if (this.hudOn !== show) { this.hudOn = show; this.hudEl.style.display = show ? 'block' : 'none'; }
+  },
   update(dt) {
+    this.hud(!!Gear.handsLost && Game.isGameplay() && !this.holding());
     if (Streaming.current !== 8 || !Game.isGameplay()) return;
     const b = Player.body.pos;
-    if (this.phase === '' && Game.stage === 7 && !Gear.handsLost && !Ward.flags.pack && Ward.inRoom(b, WARD.hall) && b[0] > COLLAPSE.trig && !Game.cutsceneActive()) this.start();
     if (this.phase === '' || this.phase === 'done') { this.ambient(dt); return; }
     this.run(dt);
     // the overload blowing: alarms, the lights stuttering, the ram coming down, your hands, the floor
@@ -31018,12 +31220,12 @@ const Collapse = {
     if (this.phase === 'boom') {
       const t0 = this.bt; this.bt += dt; const t = this.bt, at = k => t0 < k && t >= k;
       Lights.blackout = Math.sin(t * 31) > 0.2 ? 0.75 : 0.1;
-      if (at(0)) { sfx('blast', V3.set(this.tmp, 19, 3.3, -247)); sfx('overload', this.tmp); Cine.shake = 1; Player.addTrauma(0.6); for (let i = 0; i < 4; i++) Particles.burst(V3.set(this.tmp, 16.5 + i * 1.4, 3.5, -246.8 - i * 0.3), 14, 'spark'); }
+      if (at(0)) { sfx('blast', V3.set(this.tmp, 19, 4.8, -252.6)); sfx('overload', this.tmp); Cine.shake = 1; Player.addTrauma(0.6); for (let i = 0; i < 4; i++) Particles.burst(V3.set(this.tmp, 16.8 + i * 1.6, 4.9, -253.8 + i * 0.7), 14, 'spark'); Particles.burst(V3.set(this.tmp, 15.4, 2.9, -252.6), 20, 'spark'); }
       if (at(0.12)) Dialogue.say('THIMBLE', '(screaming) The ceiling\'s coming down! Bud, jump!');
-      if (at(0.75)) { sfx('creak', V3.set(this.tmp, 18.5, 3.2, -248.4)); sfx('metalHit', this.tmp); this.fallV = 0.01; }
+      if (at(0.75)) { sfx('creak', V3.set(this.tmp, 17.05, 4.7, -252.6)); sfx('metalHit', this.tmp); this.fallV = 0.01; }
       if (this.fallV > 0 && !this.fallen) {
         this.fallV += dt * 9.8; this.fall = Math.min(1, this.fall + this.fallV * dt / (COLLAPSE.ram.y - COLLAPSE.ram.w));
-        if (this.fall >= 1) { this.fallen = true; sfx('crash', V3.set(this.tmp, 18.5, 0.7, -248.4)); sfx('metalHit', this.tmp); Particles.burst(this.tmp, 30, 'debris'); Cine.shake = 1; Player.addTrauma(0.8); this.sever(); Cine.rush(Cine.eye, V3.set(this.tmp2, 17.2, 0.3, -248.1), 0.18); }
+        if (this.fall >= 1) { this.fallen = true; sfx('crash', V3.set(this.tmp, 17.05, 0.7, -252.6)); sfx('metalHit', this.tmp); Particles.burst(this.tmp, 30, 'debris'); Cine.shake = 1; Player.addTrauma(0.8); this.sever(); Cine.rush(Cine.eye, V3.set(this.tmp2, 17.3, 0.35, -252.65), 0.18); }
       }
       if (at(2.05)) { sfx('collapse', Player.body.pos); Player.addTrauma(1); V3.copy(this.tmp, Cine.eye); this.tmp[1] -= 1.3; Cine.rush(this.tmp, V3.set(this.tmp2, this.tmp[0] + 0.6, this.tmp[1] - 2, this.tmp[2] + 0.2), 0.7); Cine.roll = 0.5; }
       if (t > 2.05) { this.fadeK = Math.min(1, (t - 2.05) / 0.55); }
@@ -31044,13 +31246,12 @@ const Collapse = {
     // the tray, across the room into a screen
     if (this.tray >= 0) {
       const t0 = this.tray; this.tray += dt;
-      if (t0 === 0) { sfx('crateScrape', V3.set(this.tmp, 22.2, 1.3, -227.4)); Cine.rush(Cine.eye, V3.set(this.tmp2, 24.6, 1.4, -219.5), 0.4); }
+      if (t0 === 0) sfx('crateScrape', V3.set(this.tmp, 22.2, 1.3, -227.4));
       if (t0 < 0.45 && this.tray >= 0.45) {
         const T = COLLAPSE.tray; V3.set(this.tmp, T[0], T[1], T[2]);
         sfx('glassShatter', this.tmp); sfx('shock', this.tmp); sfx('staticBurst', this.tmp); Particles.burst(this.tmp, 24, 'spark'); Particles.burst(this.tmp, 16, 'debris');
         Ward.broken = true; if (typeof HarlanBody !== 'undefined') HarlanBody.flick = 1.4; Player.addTrauma(0.3);
       }
-      if (t0 < 1.0 && this.tray >= 1.0) { const C = HarlanBody.C; Cine.rush(Cine.eye, V3.set(this.tmp2, C.pos[0], 1.85, C.pos[2]), 0.6); }
       if (this.tray > 1.2) this.tray = -1;
     }
   },
@@ -31060,7 +31261,7 @@ const Collapse = {
     this.sparkT -= dt;
     if (this.sparkT <= 0) { this.sparkT = 1.2 + gameRng() * 2.5; const p = COLLAPSE.pin[gameRng() < 0.5 ? 0 : 1]; Particles.burst(V3.set(this.tmp, p[0], p[1] + 0.05, p[2] - 0.12), 4, 'spark'); if (V3.distXZ(this.tmp, Player.body.pos) < 7) sfx('shock', this.tmp, { vol: 0.25 }); }
     const b = Player.body.pos;
-    if (Ward.flags.pack && !this.saidHands && Math.hypot(b[0] - 17.2, b[2] + 247.6) < 2.6) {
+    if (Ward.flags.pack && !this.saidHands && Math.hypot(b[0] - 17.9, b[2] + 252.6) < 2.2) {
       this.saidHands = true; GrabPack.showHint('YOUR OLD HANDS - pinned under the ram. They are not coming out');
       if (Cast.plush && Cast.plush.mode === 'FOLLOW') Dialogue.say('THIMBLE', '(softly) Your old hands... Don\'t look at them, bud. The new ones are uglier, but they\'re yours now.');
     }
@@ -31089,7 +31290,7 @@ const Collapse = {
       G.dir[0] = damp(G.dir[0], dx, 5, dt); G.dir[2] = damp(G.dir[2], dz, 5, dt); V3.normalize(G.dir, G.dir);
       if (G.boost && G.seg >= 2 && G.seg <= 3 && G.pos[2] > COLLAPSE.doorZ && !G.slammed) {
         G.slammed = true; G.boost = 0;
-        const d = Level.doorById('WL'); if (d) { d.locked = false; Doors.setOpen('WL', false, true); }
+        const d = Level.doorById('WL'); if (d) { Doors.setOpen('WL', false, true); d.locked = true; }
         for (const [k2, dl] of [[0, 0], [1, 0.3], [2, 0.6]]) setTimeout(() => { if (this.phase === 'stretcher') { sfx('piston', V3.set(this.tmp3, 23.2, 1.5, -244.35)); sfx('doorSlam', this.tmp3); Cine.shake = Math.max(Cine.shake, 0.35 + k2 * 0.15); } }, dl * 1000);
         this.pound = 9;
       }
@@ -31098,18 +31299,20 @@ const Collapse = {
     }
     // the camera: your head on the pillow end, looking up and back at him
     const d = G.dir, head = V3.set(this.tmp, G.pos[0] - d[0] * 0.72, 1.08 + Math.sin(Game.time * 7.3) * 0.006 * Math.min(1, G.v), G.pos[2] - d[2] * 0.72);
-    const C = typeof HarlanBody !== 'undefined' && HarlanBody.C;
-    if (this.tray < 0 || this.tray > 1.6) {
-      if (C) V3.set(this.tmp2, C.pos[0], 1.86, C.pos[2]); else V3.set(this.tmp2, head[0] - d[0] * 1.5, 2.2, head[2] - d[2] * 1.5);
-      if (this.phase === 'room' && G.roomT < 1.5) { G.roomT += dt; Cine.rush(head, this.tmp2, 1.2); G.roomT = Math.max(G.roomT, 1.5); }
-      else if (this.phase === 'stretcher') Cine.cut(head, this.tmp2);
-    }
+    // what you are looking at: him (his screen), or the set the tray is flying into; the eyes follow, never snap
+    const C = typeof HarlanBody !== 'undefined' && HarlanBody.C, T = COLLAPSE.tray;
+    if (this.tray >= 0 && this.tray < 1.0) V3.set(this.tmp2, T[0], T[1] + 0.25, T[2]);
+    else if (C) V3.set(this.tmp2, C.pos[0], 1.86, C.pos[2]); else V3.set(this.tmp2, head[0] - d[0] * 1.5, 2.2, head[2] - d[2] * 1.5);
+    if (!G.look) G.look = V3.copy(V3.create(), this.tmp2);
+    const k = Math.min(1, dt * (this.tray >= 0 && this.tray < 0.5 ? 9 : 4));
+    for (let i = 0; i < 3; i++) G.look[i] += (this.tmp2[i] - G.look[i]) * k;
+    Cine.cut(head, G.look);
   },
   // Harlan pushing (behind your head), then standing over you, then turning on the screens
   puppetHarlan(C, dt) {
     const G = this.g;
     if (!G) return;
-    C.sector = 8; C.down = 0; C.lunge = 0; C.twitch = Math.max(0, C.twitch - dt);
+    C.sector = 8; C.down = 0; C.lunge = 0; C.twitch = Math.max(0, (C.twitch || 0) - dt);
     HarlanBody.flick = Math.max(0, (HarlanBody.flick || 0) - dt);
     let tx, tz, face;
     if (this.phase === 'stretcher') {
@@ -31133,22 +31336,24 @@ const Collapse = {
     if (!vis[8]) return;
     const R = RenderQueue, K = COLLAPSE.ram;
     // the hydraulic ram: under the ceiling on its brackets, then falling, then lying on the rubble (and your hands)
-    const f = this.fall, e = f * f * (3 - 2 * f);
-    const yw = K.y + (K.w - K.y) * e, ye = K.y + (K.e - K.y) * e, tilt = Math.sin(Math.min(1, f * 1.4) * Math.PI) * 0.15;
-    V3.set(this.tmp, K.x0, yw, K.z + tilt); V3.set(this.tmp2, K.x1, ye, K.z - tilt * 0.4);
+    if (Player.body.pos[2] > -249.4 && !this.holding()) { /* (the control room is sealed off: nothing of it shows from outside) */ }
+    else {
+    const f = this.fall, e = f * f * (3 - 2 * f), A = K.a, B = K.b;
+    const ya = K.y + (K.w - K.y) * e, yb = K.y + (K.e - K.y) * e, tilt = Math.sin(Math.min(1, f * 1.4) * Math.PI) * 0.15;
+    const dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz) || 1, ux = dx / len, uz = dz / len, px = -uz, pz = ux, yaw = Math.atan2(-uz, ux);
+    V3.set(this.tmp, A[0] + px * tilt, ya, A[1] + pz * tilt); V3.set(this.tmp2, B[0] - px * tilt * 0.4, yb, B[1] - pz * tilt * 0.4);
     R.seg('cyl', MAT.steel, this.tmp, this.tmp2, K.r, true);
-    // its piston rod, hazard collars and end caps
-    V3.set(this.tmp3, K.x1 - 0.05, ye, K.z - tilt * 0.4); const tip = V3.set(V3.create(), K.x1 + 0.0, ye, K.z);
+    // its hazard collars and end caps
     for (const u of [0.06, 0.32, 0.68, 0.94]) {
-      V3.lerp(this.tmp3, this.tmp, this.tmp2, u); const a = V3.copy(V3.create(), this.tmp3); a[0] -= 0.05; const b2 = V3.copy(V3.create(), this.tmp3); b2[0] += 0.05;
+      V3.lerp(this.tmp3, this.tmp, this.tmp2, u); const a = V3.copy(V3.create(), this.tmp3); a[0] -= ux * 0.05; a[2] -= uz * 0.05; const b2 = V3.copy(V3.create(), this.tmp3); b2[0] += ux * 0.05; b2[2] += uz * 0.05;
       R.seg('cyl', u === 0.06 || u === 0.94 ? MAT.rustIron : MAT.hazard, a, b2, K.r + 0.02, false);
     }
-    void tip;
-    if (!this.fallen) {
-      // the ceiling brackets it hangs from
-      for (const x of [16.6, 18.6, 20.6]) R.trs('box', MAT.rustIron, x, 3.45, K.z, 0, 0, 0, 0.12, 0.3, 0.5, false);
-    } else {
-      for (const x of [16.6, 18.6, 20.6]) R.trs('box', MAT.rustIron, x, 3.52, K.z, 0, 0, 0.3, 0.12, 0.15, 0.5, false);
+    // the ceiling brackets it hangs from (sheared and hanging once it has come down)
+    for (const u of [0.1, 0.5, 0.9]) {
+      const x = A[0] + dx * u, z = A[1] + dz * u;
+      if (!this.fallen) R.trs('box', MAT.rustIron, x, K.ceil - 0.3, z, yaw, 0, 0, 0.12, 0.6, 0.5, false);
+      else R.trs('box', MAT.rustIron, x, K.ceil - 0.12, z, yaw, 0, 0.3, 0.12, 0.2, 0.5, false);
+    }
     }
     // your old hands: flying off the rails, then pinned
     const BL = typeof Models !== 'undefined' && Models.glove ? Models.glove('BLUE', 0.35) : null, RD = typeof Models !== 'undefined' && Models.glove ? Models.glove('ROSE', 0.55) : null;
@@ -31160,15 +31365,15 @@ const Collapse = {
         let pos = to;
         if (k < 1 && this.flyFrom) { pos = V3.lerp(V3.create(), this.flyFrom[s], to, k * k); pos[1] += Math.sin(k * Math.PI) * 0.35; }
         // lying palm down, fingers out from under the ram (a little twist each); spinning while they fly
-        const sp = (1 - k) * 7 * (s ? 1 : -1), yaw = (s ? 0.35 : -0.25) + sp;
+        const sp = (1 - k) * 7 * (s ? 1 : -1), yaw = Math.PI / 2 + (s ? 0.35 : -0.25) + sp;
         const fx = Math.sin(yaw), fz = Math.cos(yaw), F = V3.set(V3.create(), fx, 0, fz), U = V3.set(V3.create(), 0, 1, 0), Rr = V3.cross(V3.create(), U, F);
         if (A) {
           basisMatrix(this.m, pos, Rr, U, F, 1, 1, 1);
           const it = AssetQueue.push(A, this.m, true);
           if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.62; }
-        } else R.trs('box', s ? MAT.paint : MAT.paintMetal, pos[0], pos[1], pos[2] + 0.12, yaw, 0, 0, 0.14, 0.06, 0.26, true);
+        } else R.trs('box', s ? MAT.paint : MAT.paintMetal, pos[0] + 0.12, pos[1], pos[2], yaw, 0, 0, 0.14, 0.06, 0.26, true);
         // the torn cable, out of the back of each wrist
-        if (k >= 1) { V3.set(this.tmp, pin[0] - 0.05, pin[1] + 0.02, pin[2] - 0.08); V3.set(this.tmp2, pin[0] - 0.12, pin[1] + 0.04, pin[2] - 0.34); R.seg('cyl', MAT.rubber, this.tmp, this.tmp2, 0.018, false); }
+        if (k >= 1) { V3.set(this.tmp, pin[0] - 0.08, pin[1] + 0.02, pin[2] - 0.05); V3.set(this.tmp2, pin[0] - 0.34, pin[1] + 0.04, pin[2] - 0.12); R.seg('cyl', MAT.rubber, this.tmp, this.tmp2, 0.018, false); }
       }
     }
     // the gurney (and the tray he throws)
@@ -31190,6 +31395,611 @@ const Collapse = {
       const k = this.tray / 0.45, T = COLLAPSE.tray, H = COLLAPSE.harlanRoom;
       const x = H[0] + 0.3 + (T[0] - H[0] - 0.3) * k, y = 1.35 + (T[1] - 1.35) * k + Math.sin(k * Math.PI) * 0.6, z = H[1] + 0.3 + (T[2] - H[1] - 0.3) * k;
       R.trs('box', MAT.steel, x, y, z, k * 9, k * 3, 0, 0.46, 0.025, 0.32, true);
+    }
+  }
+};
+
+// ===== module: 56_prologue.js =====
+// =====================================================================================
+// THE PROLOGUE: a new game opens in the MAINFRAME CONTROL ROOM (the master doc's "frozen mainframe core
+// terminal"), sealed off beside the hospital wing in the catacombs' sector 8 - not in the station yard.
+//   THE CORE: frosted server racks down both walls, their lamps dead; the monolithic monitor on the west wall
+//     dark; Mr. Morsel with you. The breaker panel on the south wall has an empty pair of fuse clips.
+//   THE FUSE: a spare cartridge fuse lies in an open drawer of one of the racks (it buzzes). Take it, and fit
+//     it: the panel door swings open, the fuse goes into its clips, the door shuts, the handle throws, the
+//     racks spin up one by one and the wall monitor wakes up in red and blue snow.
+//   THE GRID: throw the backup grid switch on the core terminal - and Harlan is on the monitor (Collapse: the
+//     overload, the fall, the stretcher, the trauma ward, waking up with no hands).
+//   THE HOSPITAL: Ward (the vault, the PACK 4.0, the blast doors). In the ward store behind the blast doors,
+//     the freight lift: it goes up to the freight line - the station yard (stage 5 proper).
+// The prologue runs as stage 5 with `part` set (1 control room, 2 woke up, 3 have the pack); checkpoints
+// remember the part, so dying in the hospital puts you back in the hospital.
+// The realistic fuse (a ribbed ceramic cartridge) and the breaker panel it goes in live here too: every
+// fuse box in the game is drawn with them, and fits its fuse with the same animation.
+// =====================================================================================
+const CONTROL = {
+  room: [15, -255.6, 31, -249.6, 5.2],                          // x0, z0, x1, z1, height (sealed: the collapse is the way out)
+  spawn: [28.6, -252.6, Math.PI / 2],                           // the east end, looking down the aisle at the monitor
+  screen: { x: 15.22, y: 2.95, z: -252.6, w: 4.6, h: 2.6 },     // the monolithic monitor on the west wall (faces east)
+  desk: [15.3, -254.3, 16.5, -250.9],                           // the core terminal under it
+  lever: [16.5, 1.02, -252.6],                                  // the grid switch on the terminal's front edge
+  stand: [17.75, -252.6],                                       // where you stand to throw it
+  box: [22.6, 1.5, -249.6],                                     // the breaker panel on the south wall (faces north)
+  fuse: [26.5, 1.16, -254.38],                                  // the spare fuse, in an open rack drawer (north side)
+  racksN: [18.4, 30.4], racksS: [[18.4, 21.6], [23.6, 30.4]],   // server racks, 1 m apart
+  lift: [39.5, 1.3, -251.75],                                   // the freight lift's call panel in the ward store
+  woke: [24.1, -229.15, Math.PI],                               // checkpoint: on your feet by the operating table
+  packed: [40.6, -226.0, -Math.PI / 2]                          // checkpoint: by the vault in the prep room
+};
+
+const Prologue = {
+  part: 0, fuse: 0, fit: -1, grid: 0, gridT: -1, ride: -1, hum: 0, said: {}, lamps: [], tmp: V3.create(), tmp2: V3.create(), m: M4.create(),
+  ww: null, prompt: '',
+
+  on() { return this.part > 0 && Game.stage === 5; },
+  holding() { return this.ride >= 0 || (this.fit >= 0 && this.fit < 2.6); },
+  reset() {
+    this.part = 0; this.fuse = 0; this.fit = -1; this.grid = 0; this.gridT = -1; this.ride = -1; this.hum = 0; this.said = {};
+  },
+
+  // ---------------------------------------------------------------- build (from Level.build, after Ward)
+  build(L) {
+    const S = 8, C = CONTROL, [x0, z0, x1, z1, h] = C.room;
+    const s = L.sectors[S];
+    if (s) s.min[2] = Math.min(s.min[2], z0 - 0.5);
+    L.room(S, x0, z0, x1, z1, h, MAT.concrete, MAT.paintMetal, MAT.concrete, {}, SURFACE.METAL);
+    // the raised floor: grating over a cable void, with a frosted floor-strip down the aisle
+    L.geom(S, x0, 0, -254.7, x1, 0.02, -250.5, MAT.grating);
+    // the monitor: a monolithic black bezel the height of the wall, its screen drawn in submit
+    const M = C.screen;
+    L.solid(S, x0, M.y - M.h / 2 - 0.25, M.z - M.w / 2 - 0.25, x0 + 0.2, M.y + M.h / 2 + 0.25, M.z + M.w / 2 + 0.25, MAT.rubber, SURFACE.METAL);
+    // the core terminal: a steel desk with a slanted keyboard deck
+    const D = C.desk;
+    L.solid(S, D[0], 0, D[1], D[2], 0.92, D[3], MAT.steel, SURFACE.METAL);
+    L.geom(S, D[0] + 0.1, 0.92, D[1] + 0.2, D[2] - 0.15, 0.98, D[3] - 0.2, MAT.rubber);
+    // the racks: tall steel cabinets down both walls, frost on their tops
+    const rack = (x, za, zb) => {
+      L.solid(S, x - 0.45, 0, za, x + 0.45, 2.45, zb, MAT.paintMetal, SURFACE.METAL);
+      L.geom(S, x - 0.46, 2.45, za, x + 0.46, 2.5, zb, MAT.porcelain);
+    };
+    for (let x = C.racksN[0]; x <= C.racksN[1] + 0.01; x += 1) rack(x, z0, -254.75);
+    for (const [a, b] of C.racksS) for (let x = a; x <= b + 0.01; x += 1) rack(x, -250.45, z1);
+    // overhead cable trays and the ram's ceiling rail
+    L.geom(S, x0, h - 0.5, -255.0, x1, h - 0.45, -254.6, MAT.grating);
+    L.geom(S, x0, h - 0.5, -250.6, x1, h - 0.45, -250.2, MAT.grating);
+    L.geom(S, 16.6, h - 0.12, -255.0, 17.5, h, -250.2, MAT.rustIron);
+    // the light: cold and low until the grid comes up
+    this.lamps = [
+      L.light(S, 23.0, h - 0.3, -252.6, [0.55, 0.75, 1.0], 2.4, 10, 0, 'tubeX', 0.25),
+      L.light(S, 18.0, h - 0.3, -252.6, [0.55, 0.75, 1.0], 1.8, 8, 3, 'tubeX', 0.25),
+      L.light(S, 28.0, h - 0.3, -252.6, [0.55, 0.75, 1.0], 1.8, 8, 0, 'tubeX', 0.25),
+      L.light(S, 16.2, 2.9, -252.6, [0.45, 0.6, 1.0], 1.6, 7, 0, 'none', 0.1)
+    ];
+    for (const l of this.lamps) l.full = l.base;
+    this.hazard = L.hazardLamp(S, 22.6, 2.6, -249.75);
+    // the catacombs door into the hospital corridor: locked shut for the whole prologue
+    this.ww = L.door('WW', S, S, 'x', 14.25, WARD.door[0], WARD.door[1], SCALE.doorHeight, true);
+    if (L.navBlocks) L.navBlocks.push([D[0], D[1], D[2], D[3]]);
+  },
+
+  // ---------------------------------------------------------------- the story
+  // NEW GAME: you open your eyes in the control room, Mr. Morsel beside you
+  start() {
+    this.reset(); this.part = 1;
+    Game.stage = 5;
+    const C = CONTROL;
+    V3.set(this.tmp, C.spawn[0], 0, C.spawn[1]);
+    Player.reset(this.tmp, C.spawn[2]);
+    Gear.handsLost = false;
+    GrabPack.reset();
+    Cast.reset();
+    DeepWorks.placeThimble();
+    this.objective();
+    Game.fadeIn = 1;
+    Game.saveCheckpoint(5);
+    Dialogue.say('THIMBLE', '(whispering) This is it, bud. The mainframe core. Every door, every lift, every light on this level runs through this room.');
+    Dialogue.say('THIMBLE', 'The backup grid\'s dead, though. Somebody pulled the fuse out of the breaker panel. There are always spares in the racks - listen for the buzz.');
+  },
+  objective() {
+    const p = this.part;
+    if (p === 1) UI.setObjective(this.grid ? 'THE MAINFRAME CORE. Throw the BACKUP GRID switch on the core terminal, under the big monitor.'
+      : this.fuse ? 'THE MAINFRAME CORE. Fit the FUSE in the BREAKER PANEL on the south wall.'
+      : 'THE MAINFRAME CORE. The backup grid is dead: find a spare FUSE in the server racks and fit it in the BREAKER PANEL (south wall).');
+    else if (p === 2) UI.setObjective('ESCAPE THE WARD BARE-HANDED - open the vault in the prep room');
+    else if (p === 3) UI.setObjective(Ward.flags.blast ? 'THE WARD STORE. Take the FREIGHT LIFT up to the freight line (the call panel on the north wall).'
+      : 'Open the BLAST DOORS: latch a hand on the power node, loop the line round both relays, fire the other hand into the door grid.');
+  },
+  // a checkpoint here: where to put you back, if this is the prologue
+  pose(part) { const C = CONTROL; return part === 1 ? C.spawn : part === 2 ? C.woke : part === 3 ? C.packed : null; },
+  saveHere(part) { this.part = part; Game.saveCheckpoint(5); },
+  // after a checkpoint restore: put the prologue back the way it was at that part
+  restore(part) {
+    this.reset(); this.part = Game.stage === 5 ? part : 0;
+    if (!this.part) return;
+    const P = Cast.plush;
+    if (this.part === 1) { Collapse.reset(); Ward.reset(); Gear.handsLost = false; }
+    if (this.part >= 2) {
+      this.fuse = 1; this.grid = 1; this.fit = 9;
+      Collapse.reset(); Collapse.phase = 'done'; Collapse.fall = 1; Collapse.fallen = true;
+      if (typeof HarlanBody !== 'undefined') HarlanBody.away = true;
+      Ward.scene = 2; Ward.sync = 0; Ward.broken = true; Ward.said.enter2 = true;
+    }
+    if (this.part === 2) {
+      Gear.handsLost = true; for (const h of GrabPack.hands) GrabPack.dock(h);
+      const d = Level.doorById('WL'); if (d) { d.target = d.open = 0; d.locked = true; d.collider.enabled = true; d.collider.min[1] = 0; }
+      Collapse.parkMorsel();
+    }
+    if (this.part === 3) {
+      Gear.handsLost = false;
+      Object.assign(Ward.flags, { hatch: true, vault: true, pack: true });
+      if (Ward.cage) { Ward.cage.kp.open = true; Ward.cage.lift = 1; }
+      Ward.vent = 2;
+      if (P) { P.hidden = false; P.mode = 'FOLLOW'; }
+    }
+    this.objective();
+  },
+
+  // ---------------------------------------------------------------- every frame
+  update(dt) {
+    // the catacombs door: shut and locked while the prologue runs, open for the rest of the game
+    const W = this.ww;
+    if (W) {
+      if (this.on() && !W.locked) { W.locked = true; W.target = W.open = 0; W.collider.enabled = true; W.collider.min[1] = 0; }
+      else if (!this.on() && W.locked && Game.stage !== 5) { W.locked = false; Doors.setOpen('WW', true); }
+    }
+    // the lights come up with the grid; a cold blue glow before it
+    for (const l of this.lamps) l.base = l.full * (0.3 + 0.7 * this.grid);
+    if (this.hazard) this.hazard.base = this.part === 1 && !this.grid ? 3.0 : 0.6;
+    if (!this.on()) return;
+    const C = CONTROL, b = Player.body.pos;
+    // the spare fuse buzzes in its drawer, so you can find it by ear
+    if (this.part === 1 && !this.fuse && Game.isGameplay()) {
+      this.hum -= dt;
+      if (this.hum <= 0) { this.hum = 2.4; sfx('fuseHum', V3.set(this.tmp, C.fuse[0], C.fuse[1], C.fuse[2])); }
+    }
+    // fitting the fuse: door, clips, door, handle - then the racks wake up one by one
+    if (this.fit >= 0 && this.fit < 9) {
+      const t0 = this.fit; this.fit += dt; const t = this.fit, at = k => t0 < k && t >= k, B = V3.set(this.tmp, C.box[0], C.box[1], C.box[2] - 0.12);
+      if (at(0.02)) sfx('lockerOpen', B);
+      if (at(1.3)) { sfx('clamp', B); sfx('click', B); Particles.burst(B, 6, 'spark'); }
+      if (at(1.45)) sfx('fuseHum', B);
+      if (at(1.85)) sfx('lockerClose', B);
+      if (at(2.35)) { sfx('lever', B); sfx('relay', B); }
+      if (at(2.5)) { sfx('power', B); this.gridT = 0; Player.addTrauma(0.15); }
+      if (at(2.6)) Cine.release(0.7);
+      if (t >= 9) this.fit = 9;
+    }
+    if (this.gridT >= 0) {
+      const g0 = this.gridT; this.gridT += dt; const g = this.gridT, at = k => g0 < k && g >= k;
+      this.grid = Math.min(1, g / 2.6);
+      for (let i = 0; i < 6; i++) if (at(0.3 + i * 0.35)) sfx('servoWhine', V3.set(this.tmp, 18.6 + i * 2.2, 1.6, i % 2 ? -250.8 : -254.4));
+      if (at(2.4)) { sfx('staticBurst', V3.set(this.tmp, C.screen.x, C.screen.y, C.screen.z)); sfx('usherGlitch', this.tmp); }
+      if (at(3.0)) {
+        this.gridT = -1; this.objective();
+        Dialogue.say('THIMBLE', '(the racks roar up around you) Listen to that! She\'s waking up! Now the big switch on the terminal, under the monitor. Throw it and every door down here opens.');
+      }
+    }
+    // the freight lift: the doors grind shut and up you go
+    if (this.ride >= 0) {
+      const r0 = this.ride; this.ride += dt;
+      if (r0 < 0.5 && this.ride >= 0.5) { sfx('cableStart', b); Player.addTrauma(0.3); }
+      Player.addTrauma(dt * 0.3);
+      Renderer.post.fade = Game.fadeIn = clamp((this.ride - 1.6) / 1.4, 0, 1);
+      if (this.ride >= 3.2) { this.ride = -1; this.part = 0; DeepWorks.startOpening(); Game.fadeIn = 1; }
+    }
+    // Mr. Morsel finds the store and the lift with you
+    if (this.part === 3 && Ward.flags.blast && b[0] > 35 && b[2] < -240 && !this.said.store) {
+      this.said.store = true; this.objective();
+      Dialogue.say('THIMBLE', 'A freight lift! That\'s the freight line, bud - it goes all the way up to the station yard. Anywhere\'s better than here.');
+    }
+  },
+
+  // [E] things in the control room (and the lift in the ward store); called from Ward.use
+  use(use, W) {
+    if (!this.on() || Streaming.current !== 8 || !Game.isGameplay() || this.holding()) return false;
+    const C = CONTROL, eye = Player.eyePos, f = Renderer.camFwd;
+    const near = (p, r) => { V3.set(this.tmp, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); const d = V3.len(this.tmp); return d < r && (this.tmp[0] * f[0] + this.tmp[1] * f[1] + this.tmp[2] * f[2]) / (d || 1) > 0.55; };
+    let act = null;
+    if (this.part === 1) {
+      if (!this.fuse && near(C.fuse, 2.2)) act = ['[E] TAKE THE FUSE', 'fuse'];
+      else if (this.fuse && this.fit < 0 && near(C.box, 2.4)) act = ['[E] FIT THE FUSE', 'fit'];
+      else if (!this.fuse && near(C.box, 2.0)) act = ['[E] BREAKER PANEL (the fuse clips are empty)', 'empty'];
+      else if (this.grid >= 1 && this.gridT < 0 && Collapse.phase === '' && near(C.lever, 2.4)) act = ['[E] THROW THE BACKUP GRID SWITCH', 'grid'];
+      else if (!this.grid && near(C.lever, 2.0)) act = ['[E] BACKUP GRID SWITCH (no power)', 'dead'];
+    } else if (this.part === 3 && Ward.flags.blast && near(C.lift, 2.6)) act = ['[E] RIDE THE FREIGHT LIFT UP', 'lift'];
+    if (!act) return false;
+    W.prompt = act[0]; W.target = act[1];
+    if (!use) return true;
+    switch (act[1]) {
+      case 'fuse':
+        this.fuse = 1; sfx('pickup', Player.body.pos); sfx('click', Player.body.pos); this.objective();
+        GrabPack.showHint('FUSE - a heavy cartridge fuse, the glass still clean. Fit it in the breaker panel on the south wall');
+        Dialogue.say('THIMBLE', 'That\'s a good one! Glass is clean. Breaker panel\'s on the south wall.');
+        break;
+      case 'fit':
+        this.fit = 0;
+        Cine.rush(V3.copy(this.tmp2, Player.cam.eye), V3.set(this.tmp, C.box[0], C.box[1], C.box[2]), 0.45);
+        break;
+      case 'empty': case 'dead':
+        if (GrabPack.hintTimer <= 0) GrabPack.showHint(act[1] === 'empty' ? 'BREAKER PANEL - the fuse clips are empty. Find a spare fuse in the racks' : 'BACKUP GRID SWITCH - dead. The breaker panel has no fuse');
+        sfx('deny', Player.body.pos);
+        break;
+      case 'grid':
+        sfx('lever', V3.set(this.tmp, C.lever[0], C.lever[1], C.lever[2])); sfx('relay', this.tmp); sfx('power', this.tmp);
+        this.grid = 1; this.leverT = 0;
+        Collapse.start();
+        break;
+      case 'lift':
+        this.ride = 0; Dialogue.clear();
+        sfx('doorSlam', Player.body.pos); sfx('lever', Player.body.pos);
+        Dialogue.say('THIMBLE', 'Hold on to something. These old lifts drop a foot before they go up.');
+        break;
+    }
+    return true;
+  },
+
+  // ---------------------------------------------------------------- drawing
+  // a realistic cartridge fuse at p, its axis along (cos ky, 0, -sin ky): a ribbed ceramic body with an amber
+  // glass window down it (the filament inside glows), knurled brass end caps, flat contact blades and a red
+  // rating band. glow 0 is a dead fuse
+  drawFuse(R, p, ky, glow, s) {
+    s = s || 1;
+    const ax = Math.cos(ky), az = -Math.sin(ky), P0 = this._f0 || (this._f0 = V3.create()), P1 = this._f1 || (this._f1 = V3.create());
+    const at = (k, o, dy) => V3.set(o, p[0] + ax * k * s, p[1] + (dy || 0) * s, p[2] + az * k * s);
+    at(-0.085, P0); at(0.085, P1); const body = R.seg('cyl', MAT.porcelain, P0, P1, 0.036 * s); if (body) { body.tint[0] = 0.92; body.tint[1] = 0.88; body.tint[2] = 0.8; }
+    for (const k of [-0.06, 0.06]) { at(k - 0.004, P0); at(k + 0.004, P1); R.seg('cyl', MAT.porcelain, P0, P1, 0.0385 * s); }
+    at(-0.015, P0); at(0.015, P1); const band = R.seg('cyl', MAT.lining, P0, P1, 0.0375 * s); if (band) { band.tint[0] = 1.3; band.tint[1] = 0.25; band.tint[2] = 0.2; }
+    at(0, P0, 0.034); const win = R.trs('box', MAT.screen, P0[0], P0[1], P0[2], ky, 0, 0, 0.12 * s, 0.008 * s, 0.018 * s, false);
+    if (win) { win.emis[0] = 2.2 * glow + 0.05; win.emis[1] = 1.2 * glow + 0.03; win.emis[2] = 0.25 * glow; }
+    for (const k of [-1, 1]) {
+      at(k * 0.085, P0); at(k * 0.112, P1); const c = R.seg('cyl', MAT.copper, P0, P1, 0.042 * s); if (c) { c.tint[0] = 1.5; c.tint[1] = 1.1; c.tint[2] = 0.5; }
+      at(k * 0.13, P0); const bl = R.trs('box', MAT.copper, P0[0], P0[1], P0[2], ky, 0, 0, 0.04 * s, 0.032 * s, 0.007 * s, false); if (bl) { bl.tint[0] = 1.5; bl.tint[1] = 1.1; bl.tint[2] = 0.5; }
+    }
+  },
+  // a breaker panel on the wall at p (its back on the wall), facing n: a grey steel box, a hinged door with a
+  // wired-glass window (open: 0 shut .. 1 wide), the fuse clips inside (the fuse in them when fit > 0, glowing
+  // with live), a throw handle on its side (thrown 0..1) and a lamp (red dead, green live)
+  drawPanel(R, p, n, open, fuseIn, live, thrown, t) {
+    const Y = this._Y || (this._Y = V3.create(0, 1, 0)), X = V3.cross(this._X || (this._X = V3.create()), Y, n); V3.normalize(X, X);
+    const at = (x, y, z, o) => V3.set(o, p[0] + X[0] * x + n[0] * z, p[1] + y, p[2] + X[2] * x + n[2] * z);
+    const q = this._q || (this._q = V3.create());
+    const put = (mesh, mat, x, y, z, sx, sy, sz, cast) => { const it = R.push(mesh, mat, !!cast); if (it) basisMatrix(it.model, at(x, y, z, q), X, Y, n, sx, sy, sz); return it; };
+    // the box and its back plate (the inside, dark)
+    const bx = put('box', MAT.steel, 0, 0, 0.1, 0.62, 0.82, 0.2, true); if (bx) { bx.tint[0] = bx.tint[1] = 0.62; bx.tint[2] = 0.66; }
+    const ins = put('box', MAT.rubber, 0, 0, 0.201, 0.54, 0.74, 0.004); if (ins) ins.tint[0] = ins.tint[1] = ins.tint[2] = 0.35;
+    // the clips: two brass jaws on ceramic stand-offs
+    for (const sx of [-1, 1]) {
+      put('box', MAT.porcelain, sx * 0.13, 0.04, 0.16, 0.05, 0.07, 0.07);
+      const j = put('box', MAT.copper, sx * 0.13, 0.04, 0.2, 0.035, 0.08, 0.03); if (j) { j.tint[0] = 1.4; j.tint[1] = 1.05; j.tint[2] = 0.5; }
+    }
+    // the fuse in its clips: it comes in from in front of the panel as fuseIn goes 0..1
+    if (fuseIn > 0) {
+      const k = Math.min(1, fuseIn), e = k * k * (3 - 2 * k);
+      at(0, 0.04 + (1 - e) * 0.06, 0.205 + (1 - e) * 0.55, q);
+      this.drawFuse(R, q, Math.atan2(-X[2], X[0]), live ? 0.75 + 0.25 * Math.sin(t * 7) : 0.08, 1.05);
+    }
+    // the door: hinged on its right edge (seen from the front), swinging out toward you
+    const th = open * 1.95, hx = 0.31, ca = Math.cos(th), sa = Math.sin(th);
+    const dx = hx - ca * 0.31, dz = 0.21 + sa * 0.31;
+    const DX = this._DX || (this._DX = V3.create()), DZ = this._DZ || (this._DZ = V3.create());
+    V3.set(DX, X[0] * ca + n[0] * -sa, 0, X[2] * ca + n[2] * -sa);
+    V3.set(DZ, n[0] * ca + X[0] * sa, 0, n[2] * ca + X[2] * sa);
+    const dd = R.push('box', MAT.steel, true); if (dd) { basisMatrix(dd.model, at(dx, 0, dz, q), DX, Y, DZ, 0.62, 0.82, 0.022); dd.tint[0] = dd.tint[1] = 0.66; dd.tint[2] = 0.7; }
+    const wq = R.push('box', MAT.screen, false);
+    if (wq) {
+      V3.set(q, p[0] + X[0] * dx + n[0] * dz + DZ[0] * 0.013, p[1] + 0.12, p[2] + X[2] * dx + n[2] * dz + DZ[2] * 0.013);
+      basisMatrix(wq.model, q, DX, Y, DZ, 0.3, 0.26, 0.004);
+      const k = live ? 0.35 + 0.1 * Math.sin(t * 4) : 0.04; wq.emis[0] = 0.6 * k; wq.emis[1] = 0.45 * k; wq.emis[2] = 0.15 * k;
+    }
+    // the throw handle on the side: up (dead) to down (live)
+    const ha = (1 - thrown) * 0.9 - 0.45, hy = 0.12;
+    at(-0.36, hy, 0.12, q); const piv = R.push('cyl', MAT.rubber, false); if (piv) basisMatrix(piv.model, q, n, Y, X, 0.05, 0.05, 0.05);
+    const HY = this._HY || (this._HY = V3.create()); V3.set(HY, 0, Math.cos(ha), 0); const hz = Math.sin(ha);
+    V3.set(HY, n[0] * hz, Math.cos(ha), n[2] * hz); V3.normalize(HY, HY);
+    const HZ = V3.cross(this._HZ || (this._HZ = V3.create()), X, HY);
+    const hd = R.push('box', MAT.paint, true);
+    if (hd) { V3.set(q, q[0] + HY[0] * 0.12, q[1] + HY[1] * 0.12, q[2] + HY[2] * 0.12); basisMatrix(hd.model, q, X, HY, HZ, 0.03, 0.24, 0.03); hd.tint[0] = 1.2; hd.tint[1] = 0.25; hd.tint[2] = 0.2; }
+    // the lamp over the door
+    const lp = put('sphereLow', MAT.screen, 0, 0.47, 0.12, 0.05, 0.05, 0.05);
+    if (lp) { if (live) { lp.emis[1] = 2.0; lp.emis[0] = 0.2; } else { const b = Math.sin(t * 5) > 0 ? 2.2 : 0.4; lp.emis[0] = b; lp.emis[1] = 0.08; } }
+  },
+  submit(vis) {
+    if (!vis[8]) return;
+    const R = RenderQueue, C = CONTROL, t = Game.time, b = Player.body.pos;
+    if (b[0] < 13 && Streaming.current === 8) return;   // (deep in the catacombs: none of this can be seen)
+    const ctl = b[2] < -249.4 && b[0] > 14.5 && b[0] < 31.5 || Collapse.holding() && Collapse.phase !== 'stretcher' && Collapse.phase !== 'room';
+    if (ctl || this.part === 1) {
+      // the breaker panel
+      const fit = this.fit, open = fit < 0 ? 0 : fit < 0.5 ? fit / 0.5 : fit < 1.85 ? 1 : fit < 2.3 ? 1 - (fit - 1.85) / 0.45 : 0;
+      const fin = fit < 0.5 ? 0 : (fit - 0.5) / 0.8, live = this.grid > 0.05 || fit >= 2.5, thrown = fit < 2.3 ? 0 : Math.min(1, (fit - 2.3) / 0.15);
+      const n = V3.set(this.tmp2, 0, 0, -1);
+      this.drawPanel(R, V3.set(this.tmp, C.box[0], C.box[1], C.box[2]), n, open, fit < 0 ? 0 : fin, live, thrown, t);
+      // the spare fuse in its open drawer, until you take it
+      R.trs('box', MAT.steel, C.fuse[0], C.fuse[1] - 0.08, C.fuse[2] - 0.05, 0, 0, 0, 0.6, 0.12, 0.42, true);
+      if (!this.fuse) this.drawFuse(R, V3.set(this.tmp, C.fuse[0], C.fuse[1], C.fuse[2]), 0.25, 0.3 + 0.2 * Math.sin(t * 9) * Math.sin(t * 2.3));
+      // the racks' lamps: dead, then coming up rack by rack from the panel outward; frost-blue status strips
+      const g = this.grid;
+      for (let x = C.racksN[0]; x <= C.racksN[1] + 0.01; x += 1) this.rackLights(R, x, -254.74, 1, g, t);
+      for (const [a, bb] of C.racksS) for (let x = a; x <= bb + 0.01; x += 1) this.rackLights(R, x, -250.46, -1, g, t);
+      // the grid switch on the terminal: a big knife switch, thrown when the grid goes
+      const L = C.lever, up = this.leverT === undefined ? 0 : Math.min(1, (this.leverT += 1 / 60) * 4);
+      const ang = -0.9 + up * 1.8;
+      R.trs('box', MAT.rubber, L[0] - 0.12, L[1], L[2], 0, 0, 0, 0.22, 0.1, 0.36, true);
+      const hd = R.trs('box', MAT.paint, L[0] + 0.02 + Math.sin(ang) * 0.1, L[1] + 0.06 + Math.cos(ang) * 0.1, L[2], 0, 0, -ang, 0.035, 0.22, 0.2, true);
+      if (hd) { hd.tint[0] = 1.25; hd.tint[1] = 0.22; hd.tint[2] = 0.16; }
+      const lit = R.trs('sphereLow', MAT.screen, L[0] - 0.12, L[1] + 0.07, L[2] - 0.22, 0, 0, 0, 0.035, 0.035, 0.035, false);
+      if (lit) { if (g >= 1) { lit.emis[1] = 2.2; lit.emis[2] = 0.4; } else lit.emis[0] = 0.4; }
+      // the terminal's own little green screens
+      for (const z of [-253.6, -251.6]) { const s = R.trs('box', MAT.screen, 16.0, 1.25, z, 0, 0, 0, 0.02, 0.3, 0.45, false); if (s && g > 0.3) { s.emis[1] = 0.5 * g + 0.1 * Math.sin(t * 13 + z); s.emis[0] = 0.08; } }
+      this.drawMonitor(R, t);
+    }
+    // the freight lift in the ward store: a scissor gate on the north wall and its call panel
+    if (b[0] > 33 && b[2] < -239) {
+      const P = C.lift;
+      for (let i = 0; i < 9; i++) { const x = 38.4 + i * 0.27; R.trs('box', MAT.rustIron, x, 1.3, -251.92, 0, 0, 0, 0.03, 2.5, 0.03, false); }
+      for (const y of [0.1, 2.5]) R.trs('box', MAT.rustIron, 39.5, y, -251.92, 0, 0, 0, 2.3, 0.06, 0.06, false);
+      R.trs('box', MAT.steel, P[0] + 1.35, P[1], -251.9, 0, 0, 0, 0.22, 0.34, 0.1, false);
+      const lp = R.trs('sphereLow', MAT.screen, P[0] + 1.35, P[1] + 0.08, -251.84, 0, 0, 0, 0.04, 0.04, 0.04, false);
+      if (lp) { if (Ward.flags.blast) lp.emis[1] = 1.6 + 0.4 * Math.sin(t * 4); else lp.emis[0] = 0.5; }
+    }
+  },
+  rackLights(R, x, z, dir, g, t) {
+    // this rack's turn to wake: the sweep runs out from the breaker panel
+    const k = clamp(g * 3.2 - Math.abs(x - CONTROL.box[0]) * 0.22, 0, 1);
+    for (let i = 0; i < 4; i++) {
+      const y = 0.55 + i * 0.48, blink = Math.sin(t * (3 + ((x * 7 + i * 3) % 5)) + x * 2 + i) > -0.2 ? 1 : 0.25;
+      const it = R.trs('box', MAT.screen, x - 0.28, y, z + dir * 0.012, 0, 0, 0, 0.18, 0.025, 0.012, false);
+      if (it) { const e = k * blink; it.emis[0] = i === 3 ? 1.4 * e : 0.12 * e; it.emis[1] = i === 3 ? 0.3 * e : 1.1 * e; it.emis[2] = i === 3 ? 0.1 * e : 1.6 * e; }
+    }
+    const st = R.trs('box', MAT.screen, x + 0.12, 1.4, z + dir * 0.012, 0, 0, 0, 0.42, 1.6, 0.008, false);
+    if (st) { const e = k * (0.18 + 0.06 * Math.sin(t * 2 + x)); st.emis[1] = 0.35 * e; st.emis[2] = 0.7 * e; }
+  },
+  // the monolithic monitor: dark glass, then red and blue snow when the grid comes up, then his face while
+  // he talks (it tears back to snow between lines and while the overload blows)
+  drawMonitor(R, t) {
+    const M = CONTROL.screen, m = this.m;
+    const harlan = typeof Cast !== 'undefined' && Cast.screen, cur = Dialogue.current;
+    const talking = cur && (cur.speaker === 'USHER' || cur.speaker === 'HARLAN');
+    const boom = Collapse.phase === 'boom';
+    let asset = null;
+    if (this.grid > 0.85) {
+      if (typeof Ward !== 'undefined') Ward.initStatic();
+      const tear = boom ? Math.sin(t * 37) > 0.1 : Collapse.phase === 'overload' && Math.sin(t * 11) > 0.93;
+      asset = (talking || Collapse.phase === 'overload') && !tear && harlan ? harlan : Ward.snow;
+    }
+    if (!asset) { R.trs('box', MAT.screen, M.x - 0.01, M.y, M.z, 0, 0, 0, 0.01, M.h, M.w, false); return; }
+    V3.set(this.tmp, M.x, M.y, M.z);
+    basisMatrix(m, this.tmp, [0, 0, 1], [0, 1, 0], [-1, 0, 0], M.w, M.h, 1);
+    AssetQueue.push(asset, m, false);
+  }
+};
+
+// ===== module: 57_sidequests.js =====
+// =====================================================================================
+// SIDE QUESTS and the FOUR COLLECTIBLES. There are only four collectibles in the game now (the little lost toys
+// are gone), and each one is earned: somebody asks you for something - three things lost somewhere on this
+// floor - and when you have found all three they give you a figurine. Two are painted, two are solid gold.
+//   THE HOSPITAL (after the PACK 4.0): Mr. Morsel's three stitching buttons  -> MR. MORSEL FIGURINE (painted)
+//   THE STATION YARD (once Posie is safe):  three spilled film canisters       -> GOLDEN STARBY (gold)
+//   THE FABRICATION LINE: Posie's three hair ribbons                         -> POSIE FIGURINE (painted)
+//   THE SORTING HUB: Harlan's three burned-out vacuum tubes                  -> GOLDEN SCREEN-HEAD (gold)
+// Where the three things lie is different every time you start a quest: anywhere you can walk to on that
+// floor, well away from you (the nav grid finds the spots). Starby's arrow points at the nearest one.
+// The figurine itself appears on the floor at your feet when the quest is done: pick it up (it is a normal
+// collectible pickup, saved with your checkpoints).
+// =====================================================================================
+const SIDE_QUESTS = [
+  { id: 'buttons', sector: 8, area: [14.8, -244.0, 44.0, -218.2], giver: 'THIMBLE', item: 'button', name: 'STITCHING BUTTON',
+    when: () => typeof Prologue !== 'undefined' && Prologue.on() && Prologue.part === 3 && Cast.plush.mode === 'FOLLOW',
+    intro: ['(patting his chest) Oh no. Oh no no no. Bud, my buttons! Three of them popped off when I was banging on that door. They\'re somewhere in this ward.',
+            'Help me find them? I can\'t go round with my stuffing showing. It\'s undignified.'],
+    found: ['That\'s one of mine!', 'Two! One more, bud.'],
+    done: ['All three! You\'re a hero. Here - I\'ve been carving this for ages. It\'s me. Well. A better-looking me.'],
+    reward: { c: 0, label: 'MR. MORSEL FIGURINE', fig: 'morsel', gold: false } },
+  { id: 'reels', sector: 6, giver: 'THIMBLE', item: 'reel', name: 'FILM CANISTER',
+    when: () => Game.stage === 5 && !(typeof Prologue !== 'undefined' && Prologue.on()) && typeof DeepWorks !== 'undefined' && DeepWorks.met,
+    intro: ['Film canisters! One\'s spilled open over there. Somebody\'s home movies, all over the yard.',
+            'Find all three tins and I bet there\'s something in it for us. There\'s always something in it.'],
+    found: ['Another tin!', 'Two down. One left somewhere.'],
+    done: ['All three reels. ...Hey, there\'s something in the last tin. Something gold. Bud, it\'s HIM. It\'s Starby!'],
+    reward: { c: 1, label: 'GOLDEN STARBY', fig: 'star', gold: true } },
+  { id: 'ribbons', sector: 7, giver: 'MARIGOLD', item: 'ribbon', name: 'HAIR RIBBON',
+    when: () => Game.stage === 6,
+    intro: ['(touching her hair) My ribbons... the belts tore them out when he carried me through here. Three of them. Red ones.',
+            'Would you look for them? I know it is silly. I only want something that is still mine.'],
+    found: ['(softly) That one is mine.', 'Only one more.'],
+    done: ['All three. Thank you. ...Here. I made this a long time ago, to remember what I looked like. You keep it.'],
+    reward: { c: 2, label: 'POSIE FIGURINE', fig: 'posie', gold: false } },
+  { id: 'tubes', sector: 9, giver: 'RADIO', item: 'tube', name: 'VACUUM TUBE',
+    when: () => Game.stage === 8,
+    intro: ['(radio static) While you are down there. My old set in the hub burned out three valves. Vacuum tubes - glass, about so big. They glow when they are warm.',
+            'Bring them in and I will make it worth your while. I always pay my debts, Rich.'],
+    found: ['(over the radio) Careful with that one. It is older than you are.', 'Two. You are better at this than my staff ever were.'],
+    done: ['(a warm hum on the radio) There. The old set sings again. Look down - I left you a present. Do not say I never gave you anything.'],
+    reward: { c: 3, label: 'GOLDEN SCREEN-HEAD', fig: 'screen', gold: true } }
+];
+// the four figurines are ordinary collectible pickups, locked until their quest is done
+for (const Q of SIDE_QUESTS) PICKUP_SPOTS.push({ kind: 'collect', c: Q.reward.c, label: Q.reward.label, sector: Q.sector, pos: [0, -40, 0], lockIf: 'quest:' + Q.id, fig: Q.reward.fig, gold: Q.reward.gold });
+
+const SideQuests = {
+  state: {}, tmp: V3.create(), tmp2: V3.create(), path: new Float32Array(400), seed: 1,
+  reset() { this.state = {}; },
+  isDone(id) { const s = this.state[id]; return !!(s && s.done); },
+  // after a checkpoint load: a figurine you already have means its quest is done; anything half-done starts over
+  sync() {
+    for (const Q of SIDE_QUESTS) {
+      const p = Gear.pickups.find(q => q.kind === 'collect' && q.lockIf === 'quest:' + Q.id);
+      if (p && p.taken) this.state[Q.id] = { done: true, items: [], got: 3 };
+      else delete this.state[Q.id];
+    }
+  },
+  // three spots you can walk to on this floor, well apart and well away from you
+  scatter(Q) {
+    const b = Player.body.pos, s = Level.sectors[Q.sector], A = Q.area || [s.min[0] + 1, s.min[2] + 1, s.max[0] - 1, s.max[2] - 1], out = [];
+    for (let tries = 0; tries < 160 && out.length < 3; tries++) {
+      const x = A[0] + gameRng() * (A[2] - A[0]), z = A[1] + gameRng() * (A[3] - A[1]);
+      const n = NavGrid.findPath(b[0], b[2], x, z, this.path, 200);
+      if (n < 2) continue;
+      const ex = this.path[(n - 1) * 2], ez = this.path[(n - 1) * 2 + 1];
+      if (Math.hypot(ex - x, ez - z) > 1.2 || Level.sectorAt(ex, ez) !== Q.sector) continue;
+      if (Q.area && !(ex > A[0] && ex < A[2] && ez > A[1] && ez < A[3])) continue;
+      if (Math.hypot(ex - b[0], ez - b[2]) < 5 || out.some(o => Math.hypot(o[0] - ex, o[2] - ez) < 4.5)) continue;
+      out.push([ex, 0.06, ez]);
+    }
+    return out;
+  },
+  update(dt) {
+    if (!Game.isGameplay() || Game.cutsceneActive()) return;
+    const b = Player.body.pos;
+    for (const Q of SIDE_QUESTS) {
+      let S = this.state[Q.id];
+      if (S && S.done) continue;
+      if (!Q.when() || Streaming.current !== Q.sector) continue;
+      // offered: the first quiet moment on that floor, after a little while there
+      if (!S) {
+        S = this.state[Q.id] = { t: 0, items: null, got: 0, done: false };
+      }
+      if (!S.items) {
+        S.t += dt;
+        if (S.t < 12 || Dialogue.busy()) continue;
+        S.items = this.scatter(Q).map(p => ({ pos: V3.create(p[0], p[1], p[2]), got: false, spin: gameRng() * 6 }));
+        if (S.items.length < 3) { S.items = null; S.t = 6; continue; }
+        for (const l of Q.intro) Dialogue.say(Q.giver, l);
+        GrabPack.showHint('SIDE QUEST: find three ' + Q.name + 'S on this floor (' + Q.reward.label + ')');
+        sfx('checkpoint');
+        continue;
+      }
+      // picked up just by walking over them
+      for (const it of S.items) {
+        if (it.got || Math.hypot(it.pos[0] - b[0], it.pos[2] - b[2]) > 1.0) continue;
+        it.got = true; S.got++;
+        sfx('pickup', it.pos); Particles.burst(it.pos, 10, 'spark');
+        if (S.got < 3) { GrabPack.showHint(Q.name + ' ' + S.got + ' OF 3'); Dialogue.say(Q.giver, Q.found[S.got - 1]); }
+        else this.finish(Q, S);
+      }
+    }
+  },
+  finish(Q, S) {
+    S.done = true;
+    for (const l of Q.done) Dialogue.say(Q.giver, l);
+    // the figurine on the floor in front of you
+    const p = Gear.pickups.find(q => q.kind === 'collect' && q.lockIf === 'quest:' + Q.id);
+    if (p) {
+      const f = Renderer.camFwd, b = Player.body.pos, k = Math.hypot(f[0], f[2]) || 1;
+      V3.set(p.pos, b[0] + f[0] / k * 1.3, 0.05, b[2] + f[2] / k * 1.3); p.sector = Level.sectorAt(p.pos[0], p.pos[2]);
+      Particles.burst(p.pos, 24, 'spark');
+    }
+    sfx('checkpoint'); if (typeof Pip !== 'undefined') Pip.react('stars', 3);
+    GrabPack.showHint('SIDE QUEST DONE - ' + Q.reward.label + ' (pick it up)');
+  },
+  // the nearest thing still to find, for Starby's arrow
+  arrow() {
+    const b = Player.body.pos;
+    let best = null, bd = 1e9;
+    for (const Q of SIDE_QUESTS) {
+      const S = this.state[Q.id];
+      if (!S || S.done || !S.items || Streaming.current !== Q.sector) continue;
+      for (const it of S.items) { if (it.got) continue; const d = Math.hypot(it.pos[0] - b[0], it.pos[2] - b[2]); if (d < bd) { bd = d; best = it.pos; } }
+    }
+    return best;
+  },
+
+  // ---------------------------------------------------------------- drawing
+  submit(vis) {
+    const R = RenderQueue, t = Game.time;
+    for (const Q of SIDE_QUESTS) {
+      const S = this.state[Q.id];
+      if (!S || S.done || !S.items || !vis[Q.sector]) continue;
+      for (const it of S.items) {
+        if (it.got) continue;
+        const p = it.pos, bob = Math.sin(t * 2.2 + it.spin) * 0.03, ky = t * 1.3 + it.spin;
+        this.drawItem(R, Q.item, p[0], p[1] + 0.12 + bob, p[2], ky, t);
+        // a soft pulse of light under it so you can spot it across the room
+        const g = R.trs('sphereLow', MAT.screen, p[0], p[1] + 0.02, p[2], 0, 0, 0, 0.16, 0.01, 0.16, false);
+        if (g) { const k = 0.35 + 0.25 * Math.sin(t * 4 + it.spin); g.emis[0] = 1.0 * k; g.emis[1] = 0.85 * k; g.emis[2] = 0.4 * k; }
+      }
+    }
+  },
+  drawItem(R, kind, x, y, z, ky, t) {
+    const tint = (it, r, g, b) => { if (it) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } return it; };
+    if (kind === 'button') {
+      // a big four-hole coat button, stood on its edge
+      tint(R.trs('cyl', MAT.plastic, x, y, z, ky, Math.PI / 2, 0, 0.09, 0.025, 0.09, true), 1.3, 0.25, 0.25);
+      tint(R.trs('torus', MAT.plastic, x, y, z, ky, Math.PI / 2, 0, 0.085, 0.085, 0.085, false), 1.0, 0.18, 0.18);
+      for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) tint(R.trs('cyl', MAT.rubber, x + Math.cos(ky) * a * 0.022, y + c * 0.022, z - Math.sin(ky) * a * 0.022, ky, Math.PI / 2, 0, 0.011, 0.03, 0.011, false), 0.15, 0.05, 0.05);
+    } else if (kind === 'reel') {
+      // a flat steel film tin, lid ajar, film curling out
+      tint(R.trs('cyl', MAT.steel, x, y - 0.06, z, ky, 0, 0, 0.16, 0.035, 0.16, true), 0.85, 0.85, 0.9);
+      tint(R.trs('cyl', MAT.steel, x + 0.05, y - 0.01, z, ky, 0, 0.35, 0.155, 0.012, 0.155, false), 0.7, 0.7, 0.75);
+      tint(R.trs('torus', MAT.rubber, x - 0.03, y - 0.03, z + 0.02, ky, 0, 0, 0.12, 0.12, 0.12, false), 0.25, 0.2, 0.15);
+    } else if (kind === 'ribbon') {
+      // a red silk bow: two loops and two tails round a knot
+      for (const s of [-1, 1]) {
+        tint(R.trs('cone', MAT.clothWine, x + Math.cos(ky) * s * 0.07, y, z - Math.sin(ky) * s * 0.07, ky, 0, s * Math.PI / 2, 0.05, 0.09, 0.03, true), 1.5, 0.2, 0.25);
+        tint(R.trs('box', MAT.clothWine, x + Math.cos(ky) * s * 0.03, y - 0.07, z - Math.sin(ky) * s * 0.03, ky, 0, s * 0.35, 0.025, 0.12, 0.008, false), 1.4, 0.18, 0.22);
+      }
+      tint(R.trs('sphereLow', MAT.clothWine, x, y, z, ky, 0, 0, 0.03, 0.03, 0.03, false), 1.2, 0.15, 0.2);
+    } else {
+      // a vacuum tube: a glass envelope with a warm filament, on a black bakelite base with pins
+      tint(R.trs('cyl', MAT.rubber, x, y - 0.08, z, ky, 0, 0, 0.045, 0.04, 0.045, true), 0.25, 0.22, 0.2);
+      const g = R.trs('cyl', MAT.screen, x, y + 0.02, z, ky, 0, 0, 0.04, 0.17, 0.04, false);
+      if (g) { const k = 0.6 + 0.2 * Math.sin(t * 9); g.emis[0] = 1.6 * k; g.emis[1] = 0.6 * k; g.emis[2] = 0.15 * k; }
+      tint(R.trs('sphereLow', MAT.screen, x, y + 0.11, z, 0, 0, 0, 0.04, 0.03, 0.04, false), 0.6, 0.65, 0.7);
+    }
+  },
+  // the figurines: half a metre on a round plinth, gold or painted, turning slowly. x, y, z is the floor
+  drawFigurine(R, fig, gold, x, y, z, ky, t) {
+    const G = gold;
+    const col = (it, r, g, b) => {
+      if (!it) return it;
+      if (G) { it.tint[0] = 1.65; it.tint[1] = 1.25; it.tint[2] = 0.42; const k = 0.06 + 0.04 * Math.sin(t * 3 + x); it.emis[0] = k * 1.2; it.emis[1] = k; it.emis[2] = k * 0.3; }
+      else { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; }
+      return it;
+    };
+    const mat = m => (G ? MAT.copper : m);
+    const ca = Math.cos(ky), sa = Math.sin(ky), at = (lx, ly, lz) => [x + ca * lx + sa * lz, y + ly, z - sa * lx + ca * lz];
+    const put = (mesh, m, lx, ly, lz, sx, sy, sz, r, g, b, yaw, pitch, roll, cast) => { const p = at(lx, ly, lz); return col(R.trs(mesh, mat(m), p[0], p[1], p[2], ky + (yaw || 0), pitch || 0, roll || 0, sx, sy, sz, !!cast), r, g, b); };
+    // the plinth: a stepped round base with a brass name band
+    const pl = R.trs('cyl', G ? MAT.copper : MAT.wood, x, y + 0.05, z, ky, 0, 0, 0.17, 0.1, 0.17, true); if (pl) { pl.tint[0] = G ? 1.2 : 0.55; pl.tint[1] = G ? 0.9 : 0.35; pl.tint[2] = G ? 0.35 : 0.2; }
+    const bd = R.trs('cyl', MAT.copper, x, y + 0.085, z, ky, 0, 0, 0.175, 0.02, 0.175, false); if (bd) { bd.tint[0] = 1.5; bd.tint[1] = 1.15; bd.tint[2] = 0.45; }
+    const y0 = 0.1;
+    if (fig === 'morsel') {
+      // a little stitched plush: pear body, round head, button eyes, stitched grin, his staff across his back
+      put('sphere', MAT.canvas, 0, y0 + 0.12, 0, 0.1, 0.12, 0.09, 0.85, 0.7, 0.5, 0, 0, 0, true);
+      put('sphere', MAT.canvas, 0, y0 + 0.29, 0, 0.085, 0.08, 0.08, 0.9, 0.75, 0.55, 0, 0, 0, true);
+      for (const s of [-1, 1]) {
+        put('cyl', MAT.rubber, s * 0.03, y0 + 0.3, 0.075, 0.016, 0.008, 0.016, 0.1, 0.1, 0.12, 0, Math.PI / 2, 0);
+        put('sphereLow', MAT.canvas, s * 0.1, y0 + 0.16, 0, 0.035, 0.07, 0.035, 0.8, 0.65, 0.45, 0, 0, s * 0.5);
+        put('sphereLow', MAT.canvas, s * 0.045, y0 + 0.02, 0.01, 0.04, 0.03, 0.05, 0.75, 0.6, 0.42);
+      }
+      put('box', MAT.rubber, 0, y0 + 0.255, 0.078, 0.06, 0.006, 0.004, 0.3, 0.1, 0.1);
+      put('box', MAT.clothCream, 0.02, y0 + 0.34, 0.02, 0.07, 0.015, 0.09, 0.95, 0.92, 0.85, 0, 0, 0.3);   // his bandage
+      put('cyl', MAT.steel, 0, y0 + 0.2, -0.09, 0.008, 0.36, 0.008, 0.8, 0.8, 0.85, 0, 0, 0.7);             // the needle staff
+    } else if (fig === 'star') {
+      // Starby: a five-point star with a round face, standing on one point
+      for (let i = 0; i < 5; i++) {
+        const a = i / 5 * Math.PI * 2;
+        put('cone', MAT.paint, Math.sin(a) * 0.09, y0 + 0.2 + Math.cos(a) * 0.09, 0, 0.05, 0.11, 0.03, 1.5, 1.2, 0.3, 0, 0, -a, true);
+      }
+      put('cyl', MAT.paint, 0, y0 + 0.2, 0, 0.08, 0.045, 0.08, 1.5, 1.2, 0.3, 0, Math.PI / 2, 0, true);
+      put('cyl', MAT.screen, 0, y0 + 0.2, 0.024, 0.058, 0.004, 0.058, 0.2, 0.2, 0.2, 0, Math.PI / 2, 0);
+      for (const s of [-1, 1]) put('sphereLow', MAT.paint, s * 0.022, y0 + 0.215, 0.03, 0.009, 0.012, 0.004, 0.1, 0.1, 0.1);
+    } else if (fig === 'posie') {
+      // Posie: a little porcelain doll in a long dress and a hooded cloak, one teal eye
+      put('cone', MAT.clothWine, 0, y0 + 0.13, 0, 0.11, 0.26, 0.11, 0.55, 0.15, 0.25, 0, 0, 0, true);
+      put('sphere', MAT.porcelain, 0, y0 + 0.31, 0, 0.065, 0.07, 0.065, 0.95, 0.9, 0.88, 0, 0, 0, true);
+      put('sphere', MAT.clothWine, 0, y0 + 0.33, -0.012, 0.075, 0.075, 0.072, 0.35, 0.1, 0.18);                // the hood
+      put('sphereLow', MAT.screen, 0.022, y0 + 0.315, 0.058, 0.013, 0.013, 0.006, 0.2, 0.9, 0.8);
+      put('box', MAT.rubber, -0.022, y0 + 0.315, 0.06, 0.016, 0.004, 0.004, 0.1, 0.1, 0.1);
+      for (const s of [-1, 1]) put('sphereLow', MAT.porcelain, s * 0.07, y0 + 0.2, 0.03, 0.02, 0.06, 0.02, 0.95, 0.9, 0.88, 0, 0, s * 0.3);
+    } else {
+      // Harlan's screen-head: an old CRT set on a coat collar, an eye on its glass
+      put('box', MAT.clothCream, 0, y0 + 0.1, 0, 0.16, 0.2, 0.09, 0.25, 0.22, 0.2, 0, 0, 0, true);
+      put('box', MAT.plastic, 0, y0 + 0.29, 0, 0.17, 0.14, 0.13, 0.8, 0.72, 0.55, 0, 0, 0, true);
+      const sc = put('box', MAT.screen, 0, y0 + 0.29, 0.066, 0.12, 0.09, 0.004, 0.3, 0.3, 0.35);
+      if (sc && !G) { sc.emis[0] = 0.2; sc.emis[1] = 0.3; sc.emis[2] = 0.9; }
+      put('sphereLow', MAT.porcelain, 0, y0 + 0.29, 0.07, 0.03, 0.02, 0.006, 0.95, 0.95, 0.95);
+      for (const s of [-1, 1]) put('cyl', MAT.steel, s * 0.04, y0 + 0.39, 0, 0.004, 0.08, 0.004, 0.6, 0.6, 0.6, 0, 0, s * 0.5);
     }
   }
 };

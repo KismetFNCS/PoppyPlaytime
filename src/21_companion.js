@@ -97,6 +97,7 @@ const Companion = {
     Ambush.update(dt);
     if (Game.stage !== this.lastStage) { this.lastStage = Game.stage; this.stageTime = 0; }
     this.stageTime += dt;
+    if (P.mode === 'REUNION') return;   // shut out on the far side of the ward's link door (Collapse): not a word
     this.cool -= dt;
     for (const k in this.lineCool) this.lineCool[k] -= dt;
     this.record(false);

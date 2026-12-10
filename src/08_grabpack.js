@@ -64,6 +64,8 @@ const GrabPack = {
 
   fire(side, cam) {
     const h = this.hands[side];
+    // torn off in the collapse: nothing on the rails to fire
+    if (Gear.handsLost) { if (!this.lostT || Game.time - this.lostT > 1.2) { this.lostT = Game.time; sfx('deny'); this.showHint('GRABPACK: SEVERED - no hands on the rails'); } return false; }
     if (h.cooldown > 0 || (side === 1 && Gear.swapT > 0)) return false;
     if (h.state === HAND.LATCHED && h.tethered) { this.release(h, true); return true; }
     if (h.state !== HAND.DOCKED) return false;
@@ -691,8 +693,12 @@ const CableMesh = {
       // neon blue and pulses (0.8 Hz)
       const loop = h.tethered && h.wrapCount > 0 ? 1 : 0;
       h.loopGlow = damp(h.loopGlow || 0, loop, 6.7, 1 / 60);
-      const e = h.energized * (1 + h.loopGlow * (1.4 + 0.8 * Math.sin((typeof Game !== 'undefined' ? Game.time : 0) * Math.PI * 1.6)));
-      rg.emis[0] = 0.31 * e * 1.1; rg.emis[1] = 0.77 * e * 1.1; rg.emis[2] = 1.0 * e * 1.1;
+      // the other hand's cord, shot out while this one is on a live node, runs blue too until it links (when the
+      // circuit closes both let go and the line goes back to black)
+      const o = GrabPack.hands[1 - c], carry = !h.tethered && o.tethered && h.cableActive && h.state !== HAND.DOCKED ? 1 : 0;
+      h.carryGlow = damp(h.carryGlow || 0, carry, 9, 1 / 60);
+      const e = Math.max(h.energized, h.carryGlow) * (1 + Math.max(h.loopGlow, h.carryGlow * 0.6) * (1.4 + 0.8 * Math.sin((typeof Game !== 'undefined' ? Game.time : 0) * Math.PI * 1.6)));
+      rg.emis[0] = 0.31 * e * 1.7; rg.emis[1] = 0.77 * e * 1.7; rg.emis[2] = 1.0 * e * 1.7;   // (unlit: plain black)
       if (!h.cableActive) continue;
       this.indexCount += rg.count;
       const radius = 0.017;

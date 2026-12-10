@@ -120,7 +120,7 @@ const Cast = {
     Pip.reset();
     this.vaultScreensOn = Game.stage >= 10;
     // the Usher's monitor: above the intake gate at the start, on a pole in the station yard in Act II
-    const MO = this.monitor, yard = Game.stage === 5;
+    const MO = this.monitor, yard = Game.stage === 5 && !(typeof Prologue !== 'undefined' && Prologue.on());
     MO.active = Game.stage === 0 || yard; MO.said = false; MO.t = 0; MO.stage = Game.stage;
     // the Intake's screen is dark when you arrive: it flicks on once you walk in off the lift
     MO.on = yard; MO.onT = yard ? 1 : 0;
@@ -494,6 +494,8 @@ const Cast = {
     }
     // the three big Core Vault screens are drawn with the vault, but the view turns to them all the same
     for (const [x, y, z] of [[-15.6, 6.2, -311], [15.6, 6.2, -311], [0, 4.6, -292.5]]) this.harlanScreens.push({ sector: 10, x, y, z, sc: 1, noDraw: true });
+    // the monolithic monitor in the mainframe control room (drawn by Prologue)
+    if (typeof CONTROL !== 'undefined') this.harlanScreens.push({ sector: 8, x: CONTROL.screen.x + 0.1, y: CONTROL.screen.y, z: CONTROL.screen.z, sc: 1, noDraw: true });
     // the live set in the trauma ward's monitor wall (drawn by Ward)
     if (typeof WARD !== 'undefined') { const M = WARD.monitors, c = M.live % M.cols, r = (M.live / M.cols) | 0; this.harlanScreens.push({ sector: 8, x: M.x + (c - (M.cols - 1) / 2) * M.dx, y: M.y0 + r * M.dy, z: M.z - 0.1, sc: 1, noDraw: true }); }
   },
@@ -1422,6 +1424,7 @@ const Pip = {
     this.lostT = (this.lostT || 0) + dt;
     let tp = null;
     if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && !p.carried); if (f) tp = f.pos; }
+    if (!tp && typeof SideQuests !== 'undefined') tp = SideQuests.arrow();   // a side quest's things to find
     if (!tp && this.lostT > 60 && (this.lostT % 14) < 6 && typeof Buddy !== 'undefined') tp = Buddy.goal();
     if (!tp) return false;
     const b = Player.body.pos, dx = tp[0] - b[0], dz = tp[2] - b[2], d = Math.hypot(dx, dz);

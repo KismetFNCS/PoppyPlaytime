@@ -689,6 +689,7 @@ const Level = {
     JumpPads.build(this);
     Annex.build(this);
     if (typeof Ward !== 'undefined') Ward.build(this);
+    if (typeof Prologue !== 'undefined') Prologue.build(this);
     Belfry.build(this);
     Dressing.build(this);
     Watchers.build(this);

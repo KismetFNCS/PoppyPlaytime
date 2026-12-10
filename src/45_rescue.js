@@ -116,7 +116,7 @@ const Rescue = {
 
   // ---------------------------------------------------------------- update (from DeepWorks.update, stage 5)
   update(dt) {
-    if (Game.stage !== 5) return;
+    if (Game.stage !== 5 || (typeof Prologue !== 'undefined' && Prologue.on())) return;
     this.swatCool -= dt;
     const b = Player.body.pos, D = RESCUE.den;
     // the corner stays dark (but for his lamp) until she is free

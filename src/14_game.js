@@ -157,6 +157,7 @@ const Game = {
   startAtStage(st) {
     document.getElementById('levelPanel').classList.remove('on');
     this.resetGame();
+    if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
     // the three hands you have to FIND (and the ANCHOR): owned by the stage after the one they are in
@@ -231,7 +232,7 @@ const Game = {
 
   startNewGame() {
     this.resetGame(); Inventory.forget();
-    DeepWorks.startOpening();   // the story opens in the station yard, facing the Usher's computer
+    Prologue.start();   // the story opens in the mainframe control room (the station yard comes after the hospital)
     VHS.play(0, () => { setState(STATE.GAMEPLAY_ACTIVE); });
     setState(STATE.CINEMATIC_VHS);
   },
@@ -280,7 +281,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandVaults.reset(); HandWork.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); if (typeof Collapse !== 'undefined') Collapse.reset(); if (typeof Prologue !== 'undefined') Prologue.reset(); if (typeof SideQuests !== 'undefined') SideQuests.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
     DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset(); Redemption.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -316,6 +317,8 @@ const Game = {
     // sprung Clara's trap (and not won yet): a reload puts you back inside the Belfry, the door locked
     cp.belfryTrap = stage === 6 && typeof Belfry !== 'undefined' && Belfry.trapped && !Belfry.won;
     if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
+    cp.pro = stage === 5 && typeof Prologue !== 'undefined' ? Prologue.part : 0;
+    if (cp.pro) { const P = Prologue.pose(cp.pro); V3.set(cp.pos, P[0], 0, P[1]); cp.yaw = P[2]; }
     cp.steamActive = Level.steam.length && Level.steam[0].active ? 1 : 0;
     cp.monsterMode = stage === 4 ? 2 : Monster.active && !Monster.scripted && stage === 2 ? 1 : 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -329,7 +332,7 @@ const Game = {
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
       pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)),
-      belfry: cp.belfry ? 1 : 0, belfryTrap: cp.belfryTrap ? 1 : 0
+      belfry: cp.belfry ? 1 : 0, belfryTrap: cp.belfryTrap ? 1 : 0, pro: cp.pro || 0
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -348,6 +351,8 @@ const Game = {
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
     cp.belfry = cp.stage === 6 && num(o.belfry, 0, 1, 0) === 1; cp.belfryTrap = cp.stage === 6 && !cp.belfry && num(o.belfryTrap, 0, 1, 0) === 1;
     if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
+    cp.pro = cp.stage === 5 ? Math.round(num(o.pro, 0, 3, 0)) : 0;
+    if (cp.pro && typeof Prologue !== 'undefined') { const P = Prologue.pose(cp.pro); V3.set(cp.pos, P[0], 0, P[1]); cp.yaw = P[2]; }
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -373,7 +378,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync();
+    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync(); if (typeof SideQuests !== 'undefined') SideQuests.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -389,6 +394,7 @@ const Game = {
     this.fractureAmt = 0;
     Level.resetBreakables();
     DeepWorks.restore(); Act3.restore();
+    if (typeof Prologue !== 'undefined') Prologue.restore(cp.pro || 0);
     // the Belfry again, now the checkpoint's stage and doors are back (Cast.reset ran before they were)
     if (typeof Belfry !== 'undefined') Belfry.reset();
     sfxLog.push('restore');
@@ -583,7 +589,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); Belfry.update(dt);
+    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); Belfry.update(dt);
     Doors.update(dt);
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
@@ -711,7 +717,7 @@ const Game = {
   // scripted scenes that hold the player: the opening broadcast, the ambush, the drop into the Deep Works
   // and the ride down the freight lift
   cutsceneActive() {
-    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38);
+    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38) || !!(typeof Collapse !== 'undefined' && Collapse.holding()) || !!(typeof Prologue !== 'undefined' && Prologue.holding());
   },
   skipCutscene() {
     sfx('uiClick');
@@ -721,7 +727,8 @@ const Game = {
     if (DeepWorks.toIntake > 1.7) { DeepWorks.toIntake = 1.6; Dialogue.clear(); }
     if (typeof Chum !== 'undefined' && Chum.scene) Chum.skip();
     if (typeof Rescue !== 'undefined' && Rescue.scene) Rescue.skip();
-    if (Cine.holding()) Act3.skipScene();
+    if (typeof Collapse !== 'undefined' && Collapse.holding()) Collapse.skip();
+    else if (Cine.holding()) Act3.skipScene();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -947,7 +954,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); Belfry.submit(vis);
+    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); if (typeof Collapse !== 'undefined') Collapse.submit(vis); if (typeof Prologue !== 'undefined') Prologue.submit(vis); if (typeof SideQuests !== 'undefined') SideQuests.submit(vis); Belfry.submit(vis);
     DeepWorks.submit(vis);
     Boss.submit(vis);
     Act3.submit(vis);
@@ -1206,11 +1213,21 @@ const Game = {
       if (!vis[r.sector]) continue;
       const p = r.pos, n = r.n;
       if (r.needKey) {
-        // the fuse box beside it: a grey steel box with a glass window; the fuse shows (glowing) once fitted
+        // the breaker panel beside it: once you have the fuse and come up to it, it is fitted for you - the door
+        // swings open, the fuse goes into its clips, the door shuts and the handle throws
         const fr = frame(n), has = Gear.hasKey(r.needKey);
-        // (your dial panel when it has loaded)
-        V3.set(_g.p1, p[0] + fr[0] * 0.78, p[1] + 0.32, p[2] + fr[2] * 0.78);
-        if (!Models.fuseBox(_g.p1, n, has, t)) {
+        V3.set(_g.p1, p[0] + fr[0] * 0.8, p[1] + 0.05, p[2] + fr[2] * 0.8);
+        if (has && r.fitT === undefined && (r.powered || V3.distXZ(_g.p1, Player.body.pos) < 3.4)) r.fitT = r.powered ? t - 9 : t;
+        if (!has) r.fitT = undefined;
+        const fit = r.fitT === undefined ? -1 : t - r.fitT, fp = r.fitPrev === undefined ? fit : r.fitPrev; r.fitPrev = fit;
+        if (fit >= 0 && fit < 4) {
+          const at = k => fp < k && fit >= k;
+          if (at(0.02)) sfx('lockerOpen', _g.p1); if (at(1.3)) { sfx('clamp', _g.p1); sfx('click', _g.p1); Particles.burst(_g.p1, 5, 'spark'); }
+          if (at(1.85)) sfx('lockerClose', _g.p1); if (at(2.35)) { sfx('lever', _g.p1); sfx('fuseHum', _g.p1); }
+        }
+        const open = fit < 0 ? 0 : fit < 0.5 ? fit / 0.5 : fit < 1.85 ? 1 : fit < 2.3 ? 1 - (fit - 1.85) / 0.45 : 0;
+        if (typeof Prologue !== 'undefined') Prologue.drawPanel(R, _g.p1, n, open, fit < 0.5 ? 0 : (fit - 0.5) / 0.8, fit >= 2.3, fit < 2.3 ? 0 : Math.min(1, (fit - 2.3) / 0.15), t);
+        else {
         V3.set(_g.p1, p[0] + fr[0] * 0.75 + n[0] * 0.07, p[1] - 0.05, p[2] + fr[2] * 0.75 + n[2] * 0.07);
         const bx = R.push('box', MAT.steel); if (bx) { basisMatrix(bx.model, _g.p1, fr, _g.u, n, 0.34, 0.5, 0.14); bx.tint[0] = bx.tint[1] = bx.tint[2] = 0.7; }
         V3.set(_g.p2, _g.p1[0] + n[0] * 0.075, _g.p1[1], _g.p1[2] + n[2] * 0.075);
@@ -1385,7 +1402,7 @@ const Game = {
   submitHands() {
     const R = RenderQueue, cam = Player.cam, right = Renderer.camRight, up = Renderer.camUp, fwd = Renderer.camFwd;
     for (let s = 0; s < 2; s++) {
-      if (Gear.handsLost) continue;   // no hands on the pack yet (the opening)
+      const lost = Gear.handsLost;   // torn off in the collapse (Collapse): the bare launcher pipes, nothing on them
       const h = GrabPack.hands[s];
       const m = GrabPack.muzzle[s];
       const side = s === 0 ? -1 : 1;
@@ -1402,7 +1419,8 @@ const Game = {
       V3.scale(_g.hu, fwd, -1);
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
-      const gunHeld = docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
+      const gunHeld = !lost && docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
+      if (lost) { V3.addScaled(_g.hp, _g.hp, up, -0.05); V3.addScaled(_g.hp, _g.hp, right, side * 0.02); }
       // the FLARE is held like a pistol, big in the lower right: the barrels pointing FORWARD and in toward
       // what you are aiming at, the thumb straight up, its readout and grip pad on the side facing you
       if (gunHeld) {
@@ -1447,6 +1465,7 @@ const Game = {
       V3.copy(this.armPort[s], _g.port); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
       if (s === 0) this.drawStarby(_g.port, _g.pd, cam.eye, right, up, fwd);
+      if (lost) { this.drawStub(_g.port, _g.hf, s); continue; }
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
       } else {
@@ -1522,6 +1541,33 @@ const Game = {
   // coupling, then a black launcher tube built in three bolted sections, then a thick ribbed black hose running
   // on out of view. Along it: a hydraulic ram on the outside, and a bundle of red, yellow and blue wires held
   // down by clamps.
+  // where a hand was torn off: the ragged end of the rubber sleeve, the cut copper leads sticking out of it,
+  // spitting now and then
+  drawStub(P, hf, s) {
+    const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp;
+    V3.cross(A.c, hf, fwd); if (V3.len(A.c) < 0.1) V3.cross(A.c, hf, up); V3.normalize(A.c, A.c);
+    V3.cross(A.u, A.c, hf); V3.normalize(A.u, A.u);
+    const dark = q => { if (q) q.tint[0] = q.tint[1] = q.tint[2] = 0.16; return q; };
+    V3.addScaled(A.b, P, hf, 0.026);
+    dark(R.seg('cyl', MAT.rubber, P, A.b, 0.031, false));
+    // the torn flaps, curled back a little, uneven
+    for (let k = 0; k < 6; k++) {
+      const a = k * 1.05 + s * 0.6, L = 0.014 + ((k * 7 + s * 3) % 5) * 0.005, ca = Math.cos(a), sa = Math.sin(a);
+      V3.addScaled(A.a, P, hf, 0.024); V3.addScaled(A.a, A.a, A.c, ca * 0.027); V3.addScaled(A.a, A.a, A.u, sa * 0.027);
+      V3.addScaled(A.b, A.a, hf, L); V3.addScaled(A.b, A.b, A.c, ca * L * 0.5); V3.addScaled(A.b, A.b, A.u, sa * L * 0.5);
+      dark(R.seg('cyl', MAT.rubber, A.a, A.b, 0.006, false));
+    }
+    // the cut leads: three copper ends out of the middle, bent, one bare and glowing when it arcs
+    const arc = Math.random() < 0.012;
+    for (let k = 0; k < 3; k++) {
+      const a = k * 2.1 + 0.4 + s, ca = Math.cos(a), sa = Math.sin(a), L = 0.03 + k * 0.009;
+      V3.addScaled(A.a, P, hf, 0.02); V3.addScaled(A.a, A.a, A.c, ca * 0.009); V3.addScaled(A.a, A.a, A.u, sa * 0.009);
+      V3.addScaled(A.b, A.a, hf, L); V3.addScaled(A.b, A.b, A.c, ca * L * 0.45); V3.addScaled(A.b, A.b, A.u, sa * L * 0.45);
+      const q = R.seg('cyl', MAT.paintMetal, A.a, A.b, 0.0038, false);
+      if (q) { q.tint[0] = 0.95; q.tint[1] = 0.48; q.tint[2] = 0.2; if (arc && k === 1) { q.emis[0] = 2.5; q.emis[1] = 1.6; q.emis[2] = 0.8; } }
+      if (arc && k === 1) { Particles.burst(A.b, 3, 'spark'); if (Math.random() < 0.35) sfx('shock', A.b); }
+    }
+  },
   drawArm(P, hf, s, gun) {
     const R = RenderQueue, A = _arm, fwd = Renderer.camFwd, up = Renderer.camUp, side = s === 0 ? -1 : 1;
     V3.scale(A.d, hf, -1);
@@ -1824,8 +1870,8 @@ const Game = {
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
     const r = _g.r, u = _g.u, s = scale;
-    // solid painted colours: no self-lit glow on the gloves (only a faint cue while one carries power)
-    const glow = h.tethered ? h.energized * 0.25 : 0;
+    // solid painted colours: the hands keep their own colour even carrying power (the cord turns blue instead)
+    const glow = 0;
     const lift = 0;
     // custom gauntlet models: one per side, or a single model shared by both
     // (the player's own gloves come first on the right arm: Models.glove poses the fingers to this grip)
