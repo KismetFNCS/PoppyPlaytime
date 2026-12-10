@@ -776,9 +776,9 @@ const Game = {
     this.aimHot = false;
     if (Physics.raycast(Player.cam.eye, Renderer.camFwd, FEEL.handReach, LAYER.HAND, this.aimHit)) {
       const col = this.aimHit.collider, k = col.kind;
-      // the green hand lock only shows on what the PRESSURE hand can shove or smash (crates, glass, vent covers,
-      // cracked panels), and only while that hand is on your arm - that is also where a charge can start
-      this.aimHot = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && (!!Level.breakableFor(col) || !!Level.pushableFor(col));
+      // the green hand lock only shows on what the BLUE hand's pressure can shove or smash (crates, glass, vent covers,
+      // cracked panels), and only while that hand is on your left arm - that is also where a charge can start
+      this.aimHot = LeftHand.pressing() && !Gear.handsLost && (!!Level.breakableFor(col) || !!Level.pushableFor(col));
       if (this.aimHot) {
         const R = col.ref;
         if (R && R.pos) V3.copy(this.aimPoint, R.pos);
@@ -1246,6 +1246,8 @@ const Game = {
         const back = SOCKET_FACE - Models.depth(sock), ch = r.charge && !r.powered ? 0.5 + 0.5 * Math.sin(t * 4) : 0;
         V3.set(_g.p2, p[0] + n[0] * back, p[1], p[2] + n[2] * back);
         own = Models.wall(sock, _g.p2, n, 0.26, r.powered ? 1.15 : 0.9, r.powered ? 0.01 : 0, r.powered ? 0.05 : 0.02 * ch, r.powered ? 0.07 : 0.03 * ch);
+        // powered: the cell is seated in it - the battery in the green socket, the blue power cell in the blue one
+        if (own && r.powered) Models.seated(r.charge ? 'battery' : 'powercell', p, n, 0.6 + 0.4 * Math.sin(t * 2.2 + p[0]));
       }
       if (!own) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
       if (r.requiresPower && !own) {
@@ -1521,11 +1523,11 @@ const Game = {
     // the hand wheel: real hand models float in a ring in front of you, the chosen one larger
     if (Gear.wheelOpen) {
       const keep = Gear.cur;
-      for (let k = 0; k < HAND_COUNT; k++) {
+      for (const k of WHEEL_SLOTS) {
         if (!Gear.owned[k]) continue;
         // right over its slot's icon space on screen: the slot centre (WHEEL_R of a WHEEL_VH-tall wheel out from
         // the middle) lifted 2.5vh, turned into a point 0.72 m ahead through the projection
-        const ang = k / HAND_COUNT * Math.PI * 2, D = 0.72, ty = 1 / Renderer.proj[5], rN = WHEEL_R * WHEEL_VH / 50;
+        const ang = wheelAng(k), D = 0.72, ty = 1 / Renderer.proj[5], rN = WHEEL_R * WHEEL_VH / 50;
         const ox = Math.sin(ang) * rN * D * ty, oy = (Math.cos(ang) * rN + 0.05) * D * ty;
         V3.copy(_g.hp, cam.eye); V3.addScaled(_g.hp, _g.hp, fwd, D); V3.addScaled(_g.hp, _g.hp, right, ox); V3.addScaled(_g.hp, _g.hp, up, oy - 0.045);
         V3.scale(_g.hf, up, 1); V3.addScaled(_g.hf, _g.hf, right, Math.sin(this.time * 2 + k) * 0.08); V3.normalize(_g.hf, _g.hf);

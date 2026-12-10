@@ -341,12 +341,12 @@ const Monster = {
       return 'anchor';
     }
     if (this.stunImmune <= 0) {
-      // the stun depends on the hand: ROSE 1.3 s, THUMPER 3.2 s (+ knock-back), STITCHER 4.5 s (pinned), LANTERN 2.6 s
-      const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE', st = Gear.stunFor(h.side);
+      // the stun depends on the hand: ROSE 1.3 s, the GEAR hand (left, on the PACK 4.0) 2.2 s and a knock-back
+      const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : LeftHand.gear && LeftHand.cur === 'GEAR' ? 'GEAR' : 'ROSE', st = Gear.stunFor(h.side);
       this.stunTimer = st; this.flinchAmt = 1; this.stunImmune = st + 2.5;
       this.setState(MSTATE.STUNNED);
       sfx('monsterHurt', this.pos);
-      if (type === 'THUMPER') {
+      if (type === 'THUMPER' || type === 'GEAR') {
         const dx = this.pos[0] - Player.body.pos[0], dz = this.pos[2] - Player.body.pos[2], d = Math.hypot(dx, dz) || 1;
         this.pos[0] += dx / d * 1.6; this.pos[2] += dz / d * 1.6; sfx('thump', this.pos); Player.addTrauma(0.3);
       }

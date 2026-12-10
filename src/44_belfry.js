@@ -409,7 +409,7 @@ const Belfry = {
         if (!this.said.caseSeen && Streaming.visible[7] && dP < 6.5 && Enemies.reveal && Enemies.reveal.done && Game.isGameplay()) {
           this.said.caseSeen = true;
           if (!(CT && CT.moment('CASE_SEEN'))) this.say('CHERUB', '(crying, muffled through the glass) Hello? Is somebody there? Please... please don\'t leave me in here...');
-          GrabPack.showHint('A DOLL IN A GLASS CASE - the PRESSURE hand cracks glass');
+          GrabPack.showHint('A DOLL IN A GLASS CASE - your BLUE hand\'s pressure cracks glass');
         }
         if (this.caseB && this.caseB.broken) {
           this.claraTo(c, 'FREED'); c.friendly = true; c.headPitch = 0;

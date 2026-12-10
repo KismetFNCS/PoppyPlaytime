@@ -137,8 +137,8 @@ const GrabPack = {
       if (h.cableActive) this.simulateCable(h, dt);
       h.energized = damp(h.energized, h.tethered || h.latchKind === 'staff' ? 1 : 0, 6, dt);
     }
-    // the pressure (and its meter) only lives while the PRESSURE hand is clamped onto something
-    const ph = this.hands[1];
+    // the pressure (and its meter) only lives while the BLUE hand (left, pressure upgrade) is clamped onto something
+    const ph = this.hands[0];
     if ((Gear.pressureHeld || Gear.pressure > 0) && !(ph.state === HAND.LATCHED && ph.latchKind === 'press')) { Gear.pressureHeld = false; Gear.pressure = 0; }
     if (this.hintTimer > 0) this.hintTimer -= dt;
   },
@@ -225,11 +225,11 @@ const GrabPack = {
     if (h.side === 1 && Gear.cur === 4 && kind !== 'source' && Gear.elementBurst(h.pos)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // glass, vent covers and cracked boards; the heavy green-marked crates
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
-    const pressureHit = h.side === 1 && HAND_TYPES[Gear.cur].id === 'THUMPER';
+    const pressureHit = h.side === 0 && LeftHand.pressing();
     if (brk || crate) {
       if (crate && h.side === 1 && HAND_TYPES[Gear.cur].id === 'MAGNET') HandWork.pullCrate(crate, h.dir);
       else if (pressureHit) {
-        // the PRESSURE hand: its palm clamps flat onto the green hand mark and stays there. Only now does
+        // the BLUE hand's pressure upgrade (left, on the PACK 4.0): it clamps flat onto the green mark and stays. Only now does
         // holding fire build the pressure (the meter over the reticle comes up); letting go blasts it (pressLatched)
         h.latchKind = 'press'; h.latchRef = brk || crate; h.pressCrate = !brk; h.grip = 0;
         Gear.pressureHeld = false; Gear.pressure = 0;
@@ -237,7 +237,7 @@ const GrabPack = {
         return;
       } else {
         sfx('thump', h.pos);
-        this.showHint(crate ? 'TOO HEAVY - shove it with the PRESSURE hand, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - the PRESSURE hand could crack it' : 'IT WON\'T BUDGE - the PRESSURE hand could burst it');
+        this.showHint(crate ? 'TOO HEAVY - shove it with your BLUE hand\'s pressure, or drag it with the MAGNET' : brk.kind === 'glass' ? 'IT JUST BOUNCES OFF - your BLUE hand\'s pressure could crack it' : 'IT WON\'T BUDGE - your BLUE hand\'s pressure could burst it');
       }
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
@@ -462,14 +462,14 @@ const GrabPack = {
     return V3.set(out, P.pos[0] + P.n[0] * dd, P.pos[1] - 0.02, P.pos[2] + P.n[2] * dd);
   },
 
-  // the PRESSURE hand clamped onto a green-marked target (glass, a vent cover, a cracked board, a heavy crate).
+  // the BLUE hand's pressure upgrade clamped onto a green-marked target (glass, a vent cover, a cracked board, a heavy crate).
   // Hold fire: the pressure builds from empty - green, yellow, then a little red, where the hand shudders and
   // steams. Let go: the blast goes into it at that strength. Nobody holding the trigger: it lets go after a moment.
   pressLatched(h, dt) {
     const T = h.latchRef;
-    const ok = T && !T.broken && !Gear.handsLost && HAND_TYPES[Gear.cur].id === 'THUMPER' && V3.dist(Player.body.pos, h.pos) < FEEL.handReach + 1.5 && !(h.pressCrate && T.t < 1);
+    const ok = T && !T.broken && !Gear.handsLost && LeftHand.pressing() && V3.dist(Player.body.pos, h.pos) < FEEL.handReach + 1.5 && !(h.pressCrate && T.t < 1);
     if (!ok) { Gear.pressureHeld = false; Gear.pressure = 0; this.release(h, true); return; }
-    if (this.held(1)) {
+    if (this.held(h.side)) {
       if (!Gear.pressureHeld) { Gear.pressureHeld = true; Gear.pressure = 0; Gear.hissT = 0; sfx('steamBurst', h.pos); }
       Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
       Gear.pressureSteam(h, dt);

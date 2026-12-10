@@ -130,11 +130,10 @@ TAPES.push({
 // the second catalogue reel: the line hands you carry from the start (Sorting Hub entry hall). Hands only
 TAPES.push({
   title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', voice: 'VARGA',
-  people: ['hand:RACK2', 'hand:ROSE', 'hand:THUMPER', 'hand:CONDUIT', 'hand:SPRING', 'hand:FLARE', 'hand:SOCKET'], pitch: 200,
+  people: ['hand:RACK2', 'hand:ROSE', 'hand:CONDUIT', 'hand:SPRING', 'hand:FLARE', 'hand:SOCKET'], pitch: 200,
   lines: [
     'Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.',
     'The standard hand, red. Fire it and it flies out on its cable, grips whatever it hits, and reels back in. Latch it to a live node and it carries the power with it to a socket.',
-    'The PRESSURE hand, grey steel. Set it flat on a green scanner pad and hold the trigger. The gauge fills green, then yellow, then red, and the hand steams. Let go, and it blasts whatever is in front of it.',
     'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current for twenty seconds. Spend it at a charge socket. A burner gives it fire. A coolant tank gives it ice.',
     'The SPRING, purple, with a coiled piston in the wrist. Fire it at a spring pad and the pad throws you up and across.',
     'And the FLARE, for the ones who prefer to keep their distance. Two fingers on the trigger, five shots in the drum. Whatever it hits, burns. Mind the ceiling.',
@@ -432,7 +431,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     step = a < 0.12 ? 0 : a < 0.7 ? 1 : a < 0.88 ? 2 : 3;
   } else if (id === 'SOCKET') {
     // the wrist socket close up: each hand in turn slides on, twists, clicks home, and pops off for the next
-    const order = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE', 'MAGNET'], Q = 2.2;
+    const order = ['ROSE', 'CONDUIT', 'SPRING', 'FLARE', 'MAGNET'], Q = 2.2;
     const hid = order[Math.floor(t / Q) % order.length], b = (t % Q) / Q, S = s * 1.35, sx = x + 74, sy = y + h * 0.48;
     c.fillStyle = 'rgb(70,72,78)'; c.fillRect(x, sy - 16, sx - x - 6, 32); c.fillStyle = 'rgb(20,20,22)'; for (let k = 0; k < 3; k++) c.fillRect(x + 10 + k * 18, sy - 16, 5, 32);
     c.fillStyle = 'rgb(176,120,60)'; c.beginPath(); c.ellipse(sx, sy, 10, 24, 0, 0, Math.PI * 2); c.fill();
@@ -446,7 +445,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     label = 'WRIST SOCKET: ' + (hid === 'THUMPER' ? 'PRESSURE' : hid); step = b < 0.3 ? 0 : b < 0.42 ? 1 : b < 0.82 ? 2 : 3;
   } else if (id === 'RACK' || id === 'RACK2') {
     // the R&D pegboard: the hands side by side in their colours (the vault hands each under a padlock)
-    const list = id === 'RACK' ? ['MAGNET'] : ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+    const list = id === 'RACK' ? ['MAGNET'] : ['ROSE', 'CONDUIT', 'SPRING', 'FLARE'];
     c.fillStyle = 'rgb(104,80,58)'; c.fillRect(x + 8, y + 30, w - 16, fy - y - 34);
     c.fillStyle = 'rgb(60,44,30)'; for (let gx = x + 16; gx < x + w - 10; gx += 12) for (let gy = y + 38; gy < fy - 6; gy += 12) c.fillRect(gx, gy, 2, 2);
     const S = s * (list.length > 3 ? 0.78 : 1);
@@ -1416,7 +1415,7 @@ const UI = {
       // hand starts to steam). Let go and it is gone
       // (it only comes up once the hand is clamped onto a green-marked target and you are holding fire:
       // Gear.pressureHeld is set by GrabPack.pressLatched, never by just holding the button)
-      const on = HAND_TYPES[Gear.cur].id === 'THUMPER' && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
+      const on = LeftHand.pressing() && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
       if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
       if (H.pk !== k) {
         H.pk = k;

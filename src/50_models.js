@@ -645,6 +645,20 @@ const Models = {
     const f = this.frame; f[0] = x; f[1] = 0.86 + 0.68 * H; f[2] = z + 0.012 * H + 0.004; f[3] = 0.52 * H; f[4] = 0.4 * H;
     return f;
   },
+  // a cell seated in a powered socket at p (facing n): the BATTERY (yellow and black) in the green socket, the
+  // blue POWER CELL in the blue one. Its base sunk 40 % into the hole, the rest standing out of the wall, its
+  // label facing up; it hums with a slow glow
+  seated(name, p, n, glow) {
+    const A = this.get(name);
+    if (!A) return false;
+    const m = this.m, U = [0, 1, 0], X = V3.cross(this.tmp2, U, n); V3.normalize(X, X); V3.scale(X, X, -1);
+    const H = A.def.h, sink = H * 0.4;
+    V3.set(this.tmp, p[0] - n[0] * sink, p[1] - H * 0.0, p[2] - n[2] * sink);
+    basisMatrix(m, this.tmp, X, n, U, 1, 1, 1);
+    const it = AssetQueue.push(A, m, true);
+    if (it) { const g = glow || 0; it.emis[0] = name === 'battery' ? 0.2 * g : 0.02 * g; it.emis[1] = name === 'battery' ? 0.17 * g : 0.16 * g; it.emis[2] = name === 'battery' ? 0.02 * g : 0.22 * g; }
+    return true;
+  },
   fuse(pos, yaw, glow) {
     const A = this.get('battery');
     if (!A) return false;

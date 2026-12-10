@@ -3,11 +3,13 @@
 //   Before the collapse the old GrabPack wears your worn BLUE hand. The collapse tears both hands off. The PACK
 //   4.0 in the hospital comes with a scrap left hand hard-wired into it - the GEAR hand: the shell of a blue
 //   glove with its armour plating gone, brass gears turning in the open back, the palm plate missing, blue tape
-//   wound round the wrist. Three grey pressure tubes run up out of the 4.0's rig into the back of the hand.
-//   In the station yard Mr. Morsel gives you back the BLUE hand he dug out of the control-room rubble. It goes
-//   onto the 4.0 on the same three grey tubes, and from then on [Z] (SWAP LEFT HAND) swaps between the two:
-//     BLUE   the only hand the blue scanners read (the GEAR hand has no palm plate: no print to read)
-//     GEAR   its teeth bite seized valve wheels and winches, and it hits harder (a longer stun, more kick)
+//   wound round the wrist. Its teeth bite seized valve wheels and winches (the hospital's GEAR puzzles), and it
+//   hits harder (a longer stun, more kick).
+//   In the station yard Mr. Morsel gives you back the BLUE hand he dug out of the control-room rubble - with an
+//   upgrade: three grey pressure tubes run up out of the 4.0's rig into the back of it. It replaces the GEAR hand
+//   for good (no swapping back):
+//     BLUE   the only hand the blue scanners read, and the pressure hand: clamp it onto a green mark, hold fire
+//            to build pressure, let go to blast (glass, vent covers, cracked boards, heavy crates)
 //   Colours: the grey tubes are painted steel at 0.42-0.45 grey, the gears brass (copper tinted 1.35 / 1.05 /
 //   0.5), the tape the worn royal-blue rubber.
 // =====================================================================================
@@ -35,19 +37,19 @@ const LeftHand = {
     const p = this.pickup();
     this.swapT = 0; this.crankT = 0; this.given = false; this.giveT = 0;
     if (pre) { this.blue = true; this.gear = false; this.pack40 = false; this.cur = this.swapTo = 'BLUE'; return; }
-    this.pack40 = true; this.gear = true; this.blue = !!(p && p.taken);
+    this.blue = !!(p && p.taken); this.pack40 = true; this.gear = !this.blue;
     this.cur = this.swapTo = this.blue ? 'BLUE' : 'GEAR';
     if (p && !p.taken) V3.set(p.pos, 0, -40, 0);
   },
   // the old blue hand back on your arm
   takeBlue(quiet) {
     const p = this.pickup(); if (p) { p.taken = true; V3.set(p.pos, 0, -40, 0); }
-    this.blue = true;
+    this.blue = true; this.gear = false;   // the GEAR hand comes off for good
     this.swap('BLUE', true);
-    GrabPack.showHint('YOUR OLD BLUE HAND - on the 4.0\'s grey lines.  [' + Settings.keyName(Settings.bindOf('swapL')) + '] SWAP LEFT HAND: BLUE reads the blue scanners, GEAR turns seized valves and hits harder');
+    GrabPack.showHint('YOUR OLD BLUE HAND - with the PRESSURE upgrade. Fire it at a green mark, HOLD to build pressure, let go to blast. It reads the blue scanners too');
     if (!quiet) {
       Dialogue.say('RICH', '(quietly) ...Hey. You.');
-      Dialogue.say('THIMBLE', 'Look at that, it still fits! Keep the gear one though, bud. Anything rusted shut, that ugly thing\'ll bite right into it.');
+      Dialogue.say('THIMBLE', 'Look at that, it still fits! And those three tubes? Pressure lines. Clamp it on something green and squeeze.');
     }
   },
   // [Z]: the other left hand (if you have both)
@@ -55,7 +57,7 @@ const LeftHand = {
     if (Gear.handsLost) return;
     const target = to || (this.swapTo === 'BLUE' ? 'GEAR' : 'BLUE');
     if (!force && !(this.blue && this.gear)) {
-      GrabPack.showHint(this.gear ? 'GEAR HAND ONLY - your old blue hand is gone (for now)' : 'ONE LEFT HAND - the old GrabPack only takes your blue hand');
+      GrabPack.showHint(this.gear ? 'GEAR HAND ONLY - your old blue hand is gone (for now)' : this.pack40 ? 'YOUR BLUE HAND IS ON FOR GOOD - the pressure lines are plugged into it' : 'ONE LEFT HAND - the old GrabPack only takes your blue hand');
       sfx('deny'); return;
     }
     if (target === this.swapTo && this.swapT <= 0 && this.cur === target) return;
@@ -73,6 +75,9 @@ const LeftHand = {
   canCrank() { return !this.gear || this.cur === 'GEAR'; },
   crank(t) { this.crankT = Math.max(this.crankT, t || 1.2); sfx('gearRatchet', Player.body.pos); },
   stun() { return this.cur === 'GEAR' ? 2.2 : 1.3; },
+  // the green-marked glass, vent covers and heavy crates: the upgraded BLUE hand (its three grey pressure tubes)
+  // clamps on, holding fire builds the pressure, letting go blasts it
+  pressing() { return this.pack40 && this.blue && this.cur === 'BLUE' && this.swapT <= 0; },
   // the GEAR hand fires with a heavier kick and a clatter of gears
   onFire() {
     if (this.cur !== 'GEAR') return;
@@ -119,7 +124,7 @@ const LeftHand = {
     V3.set(p.pos, x, 0.05, z); p.sector = Streaming.current;
     sfx('metalHit', p.pos);
     Dialogue.say('THIMBLE', '(digging in his patchwork) Wait, wait - bud. Before they dragged you off, I went back into that control room. Into the rubble.');
-    Dialogue.say('THIMBLE', '(he drops it at your feet) Your hand. Your OLD one. That junk on the 4.0 can keep its gears - this one\'s yours.');
+    Dialogue.say('THIMBLE', '(he drops it at your feet) Your hand. Your OLD one. I rigged it for the 4.0 - and gave it a little something extra.');
   },
 
   // ---------------------------------------------------------------- drawing
@@ -132,12 +137,12 @@ const LeftHand = {
     M4.multiply(it.model, M, this.L);
     return it;
   },
-  // the glove's tint and its fittings: the three grey tubes (on the 4.0), and on the GEAR hand the open back
-  // with its brass gears, the missing plating and the blue tape
+  // the glove's tint and its fittings: the three grey pressure tubes (the upgrade on your blue hand, once Morsel
+  // gives it back), and on the GEAR hand the open back with its brass gears, the missing plating and the blue tape
   fittings(M, it, shadow) {
     const gear = this.cur === 'GEAR';
     if (it && gear) { it.tint[0] = 0.62; it.tint[1] = 0.66; it.tint[2] = 0.76; }
-    if (this.pack40) this.tubes(M, shadow);
+    if (this.pack40 && this.blue && !gear) this.tubes(M, shadow);
     if (!gear) return;
     // (in first person Starby rides over the wrist end of the back, so everything sits up by the knuckles,
     // where you can see it; the model's back is at y ~0.019 there, its thumb on -x)

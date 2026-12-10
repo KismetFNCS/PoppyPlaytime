@@ -176,7 +176,7 @@ const Annex = {
       sfx('power', V3.set(this.tmp, 25, 1, -15)); sfx('doorStart', this.tmp);
       Dialogue.say('THIMBLE', 'All three! The prize cage is open - that\'s how they tested these packs, huh? Red means break.');
     }
-    if (cur === 1 && b[0] > 12.6) this.say('lanes', 'THIMBLE', 'A test range! Glass targets at the end of the lanes - I bet the PRESSURE hand at full charge does it. And... those dummies. Were they facing us before?');
+    if (cur === 1 && b[0] > 12.6) this.say('lanes', 'THIMBLE', 'A test range! Glass targets at the end of the lanes - I bet your blue hand at full pressure does it. And... those dummies. Were they facing us before?');
     // the dummies creep down the lanes while you aren't looking
     if (cur === 1 && b[0] > 12.5) {
       const fwd = Renderer.camFwd;

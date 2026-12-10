@@ -50,12 +50,15 @@ const HAND_TYPES = [
 const HAND_COUNT = HAND_TYPES.length;
 // a hand's slot by its id ('MAGNET' -> 7)
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
-// the hands you still have from the chapters before: the red hand, the PRESSURE hand, the CONDUIT, the SPRING and
-// the FLARE. The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
+// the hands you still have from the chapters before: the red hand, the CONDUIT, the SPRING and the FLARE (the
+// PRESSURE hand's job - glass, vent covers, heavy crates - is the pressure upgrade on your BLUE left hand). The three you have to FIND - STITCHER, MAGNET and LANTERN - are each locked in a vault on the first
 // floors, and they do far more than the rest: see HandWork. The ANCHOR lies on a crate just inside the Heart
-const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+const STARTER_HANDS = ['ROSE', 'CONDUIT', 'SPRING', 'FLARE'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN']);
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'THUMPER']);
+// (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
+const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
+const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
@@ -486,7 +489,7 @@ const Gear = {
     // slots go clockwise from the top; pick the nearest slot you own
     const ang = Math.atan2(v[0], -v[1]);
     let best = -1, bd = 1e9;
-    for (let k = 0; k < HAND_COUNT; k++) { if (!this.owned[k]) continue; const d = Math.abs(wrapAngle(ang - k / HAND_COUNT * Math.PI * 2)); if (d < bd) { bd = d; best = k; } }
+    for (const k of WHEEL_SLOTS) { if (!this.owned[k]) continue; const d = Math.abs(wrapAngle(ang - wheelAng(k))); if (d < bd) { bd = d; best = k; } }
     if (best >= 0 && best !== this.wheelSel) { this.wheelSel = best; sfx('uiHover'); }
   },
   updateWheelDom() {
@@ -496,11 +499,11 @@ const Gear = {
     this.wheelDom = key;
     const w = document.getElementById('handWheel'); if (!w) return;
     // one slot per hand type, spaced round the circle clockwise from the top
-    if (w.querySelectorAll('.slot').length !== HAND_COUNT) {
+    if (w.querySelectorAll('.slot').length !== WHEEL_SLOTS.length) {
       w.querySelectorAll('.slot').forEach(e => e.remove());
-      for (let k = 0; k < HAND_COUNT; k++) {
+      for (const k of WHEEL_SLOTS) {
         const d = document.createElement('div'); d.className = 'slot';
-        const a = k / HAND_COUNT * Math.PI * 2;
+        const a = wheelAng(k);
         d.style.left = (50 + Math.sin(a) * WHEEL_R * 100).toFixed(1) + '%'; d.style.top = (50 - Math.cos(a) * WHEEL_R * 100).toFixed(1) + '%';
         d.append(document.createElement('i'), document.createElement('span'));
         w.insertBefore(d, w.querySelector('.desc'));
@@ -508,10 +511,11 @@ const Gear = {
     }
     w.style.display = this.wheelOpen ? 'block' : 'none';
     const slots = w.querySelectorAll('.slot');
-    for (let i = 0; i < slots.length; i++) {
-      slots[i].classList.toggle('sel', i === this.wheelSel);
-      slots[i].classList.toggle('locked', !this.owned[i]);
-      slots[i].querySelector('span').textContent = this.owned[i] ? (HAND_TYPES[i].name || HAND_TYPES[i].id) : '? ? ?';
+    for (let j = 0; j < slots.length; j++) {
+      const i = WHEEL_SLOTS[j];
+      slots[j].classList.toggle('sel', i === this.wheelSel);
+      slots[j].classList.toggle('locked', !this.owned[i]);
+      slots[j].querySelector('span').textContent = this.owned[i] ? (HAND_TYPES[i].name || HAND_TYPES[i].id) : '? ? ?';
     }
     const c = w.querySelector('.desc'); if (c) c.textContent = this.owned[this.wheelSel] ? HAND_TYPES[this.wheelSel].desc : '';
   },

@@ -887,7 +887,7 @@ async function runAll() {
       Admin.set('god', true); Game.invulnerable = false; T.step(DT, 1); DeepWorks.kill('TEST'); T.step(DT, 1);
       check('admin: god mode - nothing can kill you', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
       Admin.set('god', false);
-      Admin.action('unlock'); check('admin: unlock gives every hand', Gear.ownedCount() === HAND_COUNT && Gear.hasMask, Gear.ownedCount());
+      Admin.action('unlock'); check('admin: unlock gives every hand still in the chapter (none of the retired ones)', Gear.ownedCount() === WHEEL_SLOTS.length && !Gear.owned[handIdx('THUMPER')] && Gear.hasMask, Gear.ownedCount());
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 hides the button', document.getElementById('adminBtn').style.display === 'none', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 brings it back', document.getElementById('adminBtn').style.display === 'block', '');
       window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' hides the button (Chromebook)", document.getElementById('adminBtn').style.display === 'none', '');
@@ -1150,7 +1150,7 @@ async function runAll() {
     {
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - STITCHER, MAGNET and LANTERN are found, the ANCHOR is in the Heart', Gear.cur === 0 && Gear.ownedCount() === 5 && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
+      check('gear: you start with your old hands (ROSE, CONDUIT, SPRING, FLARE) and the gas mask - the MAGNET is found, the ANCHOR is in the Heart; no PRESSURE hand', Gear.cur === 0 && Gear.ownedCount() === 4 && !Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
       check('gear: there is no gas mask pickup (you carry it from the start)', !Gear.pickups.some(p => p.kind === 'mask'), '');
       tap('KeyG'); T.step(DT, 10);
       check('gear: while the mask comes down only its 3D inside shows (no lens overlay yet)', Gear.maskOn && Gear.maskT < 0.93 && document.getElementById('maskOverlay').style.display === 'none', Gear.maskT.toFixed(2));
@@ -1230,30 +1230,30 @@ async function runAll() {
       Gear.cur = 1;
       tap('KeyX'); T.step(DT, 50);
       tap('KeyX'); T.step(DT, 50);
-      // the THUMPER stuns the Spoolwright far longer than the ROSE hand
-      Gear.cur = 1; Gear.swapT = 0;
+      // the GEAR hand (left, on the PACK 4.0) stuns the Spoolwright longer than the ROSE hand, and knocks it back
+      Gear.cur = 0; Gear.swapT = 0; LeftHand.onPack(); LeftHand.swapT = 0;
       Game.invulnerable = true; Game.stage = 1;
       T.setPlayerPose(0, 0, -13.5, 0, 0); T.spawnMonsterNear(5); Monster.targetSpeed = 0; Monster.stunImmune = 0; T.step(DT, 2);
-      T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(1); T.step(DT, 12);
-      check('gear: THUMPER hit stuns for longer (3.2 s) and knocks it back', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 2.2, Monster.stunTimer.toFixed(2));
+      T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(0); T.step(DT, 12);
+      check('gear: a GEAR hand hit stuns for longer (2.2 s) and knocks it back', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 1.6, Monster.stunTimer.toFixed(2));
       Monster.reset(); GrabPack.reset(); T.step(DT, 30);
       // the Act II hands
-      Gear.cur = handIdx('THUMPER'); Gear.swapT = 0; Level.resetBreakables(); Game.stage = 8;
-      const hubPanel = Level.breakables.find(b => b.sector === 9), ph = GrabPack.hands[1];
+      Gear.cur = 0; Gear.swapT = 0; LeftHand.onPack(); LeftHand.takeBlue(true); LeftHand.swapT = 0; LeftHand.cur = LeftHand.swapTo = 'BLUE'; Level.resetBreakables(); Game.stage = 8;
+      const hubPanel = Level.breakables.find(b => b.sector === 9), ph = GrabPack.hands[0];
       // holding fire with the hand still on your arm (aimed at a plain wall) builds nothing and shows no meter
-      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-9.5, 1.4, -263); T.simulateMouse(1, true); T.step(DT, 40);
-      check('hands: PRESSURE - holding fire off a green mark builds no pressure and shows no meter', !Gear.pressureHeld && Gear.pressure === 0 && !document.getElementById('pressArc').classList.contains('on'), Gear.pressure.toFixed(2));
-      T.simulateMouse(1, false); GrabPack.reset(); T.step(DT, 30);
+      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-9.5, 1.4, -263); T.simulateMouse(0, true); T.step(DT, 40);
+      check('hands: BLUE-hand pressure - holding fire off a green mark builds no pressure and shows no meter', !Gear.pressureHeld && Gear.pressure === 0 && !document.getElementById('pressArc').classList.contains('on'), Gear.pressure.toFixed(2));
+      T.simulateMouse(0, false); GrabPack.reset(); T.step(DT, 30);
       // fire it onto the panel's green mark and keep holding: the palm clamps on, and only then does it build
       T.aimAt(-11.5, 1.4, -259.6); T.step(DT, 1);
-      check('hands: PRESSURE - the reticle locks green on the cracked panel', Game.aimHot, '');
-      T.simulateMouse(1, true); T.step(DT, 12);
-      check('hands: PRESSURE - the hand clamps flat onto the green mark, then holding builds pressure (meter up)', ph.state === HAND.LATCHED && ph.latchKind === 'press' && Gear.pressureHeld && document.getElementById('pressArc').classList.contains('on'), ph.state + '/' + ph.latchKind);
+      check('hands: BLUE-hand pressure - the reticle locks green on the cracked panel', Game.aimHot, '');
+      T.simulateMouse(0, true); T.step(DT, 12);
+      check('hands: BLUE-hand pressure - the hand clamps flat onto the green mark, then holding builds pressure (meter up)', ph.state === HAND.LATCHED && ph.latchKind === 'press' && Gear.pressureHeld && document.getElementById('pressArc').classList.contains('on'), ph.state + '/' + ph.latchKind);
       T.step(DT, 110);
-      check('hands: PRESSURE - held on, the needle climbs into the red', Gear.pressure > 0.85, Gear.pressure.toFixed(2));
-      T.simulateMouse(1, false); T.step(DT, 20);
-      check('hands: a full PRESSURE hit shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
-      check('hands: PRESSURE - letting go blasts and the hand comes home; the meter is gone', ph.state !== HAND.LATCHED && !Gear.pressureHeld && !document.getElementById('pressArc').classList.contains('on'), ph.state);
+      check('hands: BLUE-hand pressure - held on, the needle climbs into the red', Gear.pressure > 0.85, Gear.pressure.toFixed(2));
+      T.simulateMouse(0, false); T.step(DT, 20);
+      check('hands: a full BLUE-hand pressure hit shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
+      check('hands: BLUE-hand pressure - letting go blasts and the hand comes home; the meter is gone', ph.state !== HAND.LATCHED && !Gear.pressureHeld && !document.getElementById('pressArc').classList.contains('on'), ph.state);
       GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
       T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
       check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));
