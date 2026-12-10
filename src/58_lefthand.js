@@ -19,6 +19,10 @@ const BLUE_UPGRADE_NAME = 'PISTON PRESS';
 // where Mr. Morsel's gift lies until he hands it over (out of the world)
 PICKUP_SPOTS.push({ kind: 'lefthand', label: 'YOUR OLD BLUE HAND', sector: 6, pos: [0, -40, 0] });
 
+// the three PRESSURE cylinders on the blue hand's knuckles, in glove space (x across, the thumb on -x; y out of
+// the back of the hand; z toward the fingertips): length, radius, how far they lift off the back, their knuckle
+// ends (x, y, z) and how much each fans out
+const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.086, -0.055, -0.024], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
 const LeftHand = {
   blue: true, gear: false, cur: 'BLUE', swapT: 0, swapTo: 'BLUE', pack40: false, swapDur: LSWAP_TIME, bannerDue: false, bannerT: 0,
   spin: 0, spinV: 0, crankT: 0, kick: 0, giveT: 0, given: false, tickT: 0,
@@ -188,27 +192,28 @@ const LeftHand = {
       if (t) { t.tint[0] = BR[0]; t.tint[1] = BR[1]; t.tint[2] = BR[2]; }
     }
   },
-  // the PRESSURE upgrade: three short, fat grey cylinders standing up off the back of the knuckles - one at the
-  // root of each of the index, middle and ring fingers - leaning back toward the wrist (toward you), each on a
-  // steel mount collar, a dark band low down, a bright rim and a flat cut end with its bore. They flush warmer as
-  // you build pressure.
+  // the PRESSURE upgrade (ref 298): three fat grey cylinders, about a finger wide, one on the knuckle of each of
+  // the index, middle and ring fingers, lying back along the back of the hand toward the wrist and lifted a
+  // little off it, fanning out slightly. Each has a rounded end on the knuckle, a steel collar, a dark band, a
+  // bright rim and a flat cut end with its bore toward the wrist. They flush warmer as you build pressure.
   tubes(M, shadow) {
-    const pr = typeof Gear !== 'undefined' ? clamp(Gear.pressure || 0, 0, 1) : 0;
-    // (the thumb is on -x: the index knuckle is the -x one)
-    const L = 0.054, R = 0.0125, PIT = -0.85, sp = Math.sin(PIT), cp = Math.cos(PIT);
-    const BX = [-0.058, -0.033, -0.008], BZ = [0.026, 0.032, 0.028], SPL = [0.1, 0, -0.1];
+    const pr = typeof Gear !== 'undefined' ? clamp(Gear.pressure || 0, 0, 1) : 0, K = KNUCKLE_TUBES;
+    // (the thumb is on -x: the index knuckle is the -x one). The axis runs from the knuckle toward the wrist
+    // (-z), tipped up out of the back of the hand by K.lift
+    const L = K.L, R = K.R, PIT = -(Math.PI / 2 - K.lift), sp = Math.sin(PIT), cp = Math.cos(PIT);
     const body = [0.5 + 0.28 * pr, 0.49 - 0.04 * pr, 0.41 - 0.1 * pr];
     for (let i = 0; i < 3; i++) {
-      const yw = SPL[i], ax = sp * Math.sin(yw), ay = cp, az = sp * Math.cos(yw), bx = BX[i], by = 0.02, bz = BZ[i];
-      const at = (s, mat, r, h, k) => {
-        const it = this.part(M, 'cyl', mat, bx + ax * s, by + ay * s, bz + az * s, yw, PIT, 0, r, h, r, shadow);
+      const yw = K.fan[i], ax = sp * Math.sin(yw), ay = cp, az = sp * Math.cos(yw), bx = K.x[i], by = K.y, bz = K.z[i];
+      const at = (s, mat, r, h, k, mesh) => {
+        const it = this.part(M, mesh || 'cyl', mat, bx + ax * s, by + ay * s, bz + az * s, yw, PIT, 0, r, h, r, shadow);
         if (it && k) { it.tint[0] = k[0]; it.tint[1] = k[1]; it.tint[2] = k[2]; }
         return it;
       };
-      at(0.002, MAT.steel, R * 1.3, 0.007, [0.55, 0.55, 0.56]);              // the mount collar on the knuckle
+      at(0, MAT.paintMetal, R, R, body, 'sphereLow');                         // the rounded end on the knuckle
       at(L / 2, MAT.paintMetal, R, L, body);                                  // the cylinder
-      at(0.013, MAT.rubber, R * 1.05, 0.005, [0.55, 0.55, 0.5]);              // its dark band
-      at(L - 0.007, MAT.steel, R * 1.04, 0.003, [0.8, 0.78, 0.7]);            // the rim
+      at(0.01, MAT.steel, R * 1.06, 0.006, [0.6, 0.6, 0.62]);                 // a steel collar near the knuckle
+      at(L * 0.45, MAT.rubber, R * 1.04, 0.006, [0.55, 0.55, 0.5]);           // its dark band
+      at(L - 0.006, MAT.steel, R * 1.04, 0.004, [0.8, 0.78, 0.7]);            // the rim
       at(L + 0.0015, MAT.paintMetal, R * 0.96, 0.003, [0.78, 0.75, 0.62]);    // the flat cut end
       at(L + 0.0028, MAT.rubber, R * 0.45, 0.002, [0.7, 0.7, 0.68]);          // and its bore
     }
