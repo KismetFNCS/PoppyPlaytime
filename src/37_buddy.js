@@ -77,7 +77,7 @@ const Buddy = {
     if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && p.sector === sec); if (f) return f.pos; }
     if (Game.stage === 5 && typeof DeepWorks !== 'undefined') {
       if (DeepWorks.liftLive) return V3.set(this.tmp2, 0, 0, -145.4);
-      if (!DeepWorks.met && !Rescue.scene) return V3.set(this.tmp2, 6.4, 0, -166.2);   // toward the dark corner where she is calling from
+      if (!DeepWorks.met && !Rescue.scene) return Rescue.leadPoint(this.tmp2);   // the cable car, the gate, then the nursery
     }
     for (const r of Level.receptacles) {
       if (r.sector !== sec || r.powered) continue;

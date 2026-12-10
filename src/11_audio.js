@@ -539,6 +539,15 @@ const SFX = {
       Audio.noise(t, 0.03, 0.08, 4000, 'highpass', out);
     }
   },
+  // crawling through a duct on hands and knees: a palm scuffing grit, little stones skittering, a knee's dull
+  // thump on the sheet metal and the duct ringing faintly round you
+  crawl(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 1, 1.4);
+    Audio.noise(t, 0.16, 0.22, Audio.vary(1100), 'bandpass', out, 1.4);
+    for (let i = 0; i < 3; i++) Audio.noise(t + 0.03 + i * Audio.vary(0.035), 0.018, 0.07, 5200, 'highpass', out);
+    Audio.tone(t + 0.05, 'sine', Audio.vary(95), 55, 0.09, 0.2, out);
+    Audio.ring(t + 0.05, [Audio.vary(320), Audio.vary(870)], 0.3, 0.035, out);
+  },
   land(t, pos, surface) { SFX.footstep(t, pos, surface); Audio.tone(t, 'sine', 90, 45, 0.18, 0.35, Audio.dest(pos)); },
   // gauntlet launch: a pneumatic punch (low thump + air burst), a spring twang and the cable spool screaming out
   handFire(t, pos) {
@@ -1194,7 +1203,7 @@ const SFX = {
   tapeGlitch(t) { Audio.noise(t, 0.12, 0.2, 2500, 'bandpass', Audio.buses.voice, 0.8); }
 };
 // Minimum re-trigger interval per sound (seconds) to avoid voice pile-ups.
-const SFX_MIN_INTERVAL = { grind: 0.6, creak: 0.4, klaxon: 1.5, piston: 0.12, trainRush: 1.0, trainHorn: 1.0, footstep: 0.08, click: 0.05, ventClick: 0.1, monsterStep: 0.04, protoStep: 0.05, protoTick: 0.3, wrap: 0.1, uiHover: 0.04, voiceBlip: 0.03, steamBurst: 0.3 };
+const SFX_MIN_INTERVAL = { grind: 0.6, creak: 0.4, klaxon: 1.5, piston: 0.12, trainRush: 1.0, trainHorn: 1.0, footstep: 0.08, crawl: 0.12, click: 0.05, ventClick: 0.1, monsterStep: 0.04, protoStep: 0.05, protoTick: 0.3, wrap: 0.1, uiHover: 0.04, voiceBlip: 0.03, steamBurst: 0.3 };
 
 function sfx(name, pos, extra) {
   if (sfxLog.length >= 96) sfxLog.shift();

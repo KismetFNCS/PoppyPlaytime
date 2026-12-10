@@ -257,7 +257,10 @@ const MATERIALS = [
   { name: 'hairRed', base: '#7a2416', rough: 0.6, metal: 0.0, tile: 4.0, emis: '#000000', emisStr: 0 },
   // Source: [ASSUMED] rubberBlue (#2a4a9a, a worn royal-blue moulded rubber for the gas mask's snout, valve
   // and filter caps)
-  { name: 'rubberBlue', base: '#2a4a9a', rough: 0.5, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0 }
+  { name: 'rubberBlue', base: '#2a4a9a', rough: 0.5, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] rock (#5e554b, the damp grey-brown cave rock of the chasm under the station yard and the
+  // stone shelf A Better Place stands on)
+  { name: 'rock', base: '#5e554b', rough: 0.96, metal: 0.0, tile: 0.18, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

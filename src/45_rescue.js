@@ -1,352 +1,488 @@
 // =====================================================================================
-// A BETTER PLACE - how you find Posie (station yard, stage 5).
-//   She is not waiting for you anywhere. The Prototype dragged her out of her hut on the high platform and
-//   carried her down to the dark north-east corner of the yard, by the gate: a nest he has made over into a
-//   nursery (a painted sign, a barred cot with a ribbon on it, candles). He stands under a hanging work lamp
-//   holding her up by her head like a toy in a shop window. Her voice carries across the yard until you come.
-//   INTRO     the camera finds them; he talks (in her voice, then his own); she shouts about the junction box
-//   STANDOFF  you have control. He holds her and watches you; get too close and he swats you away. Close the
-//             circuit: put a hand in the live junction box on the wall behind him (or hit HIM with a charged
-//             hand) and the current runs down the lamp line into his raised steel hand.
-//   SHOCK     every joint locks, the claw springs open, she drops, and he scrambles up the wall into the roof
-//   then      she gets up and comes with you - from here on she follows you round the yard and down the lift.
+// A BETTER PLACE (stage 5): the shanty village across the chasm under the station yard, where Posie is.
+//   You hear her calling from across the gap. The red-yellow-blue cable car (33_cablecar.js) leaves from the
+//   yard's east platform, out through the wall, over the rock spires and down past two pylons to the far
+//   landing on a stone shelf. Between the shelf and the village: a crevice, and the village's wooden palisade
+//   with its festival arch, A BETTER PLACE in a child's letters, two giant toy-soldier hands either side.
+//   GATE       the drawbridge is the gate. Two spring-loaded counterweight winches on the palisade, either side
+//              of it, across the crevice: clamp one with each hand and pull BOTH back together. It drops.
+//   VILLAGE    open to roam: a dead carousel in the square (its generator is the live node), a toy clinic and
+//              a schoolhouse behind locked doors, a puppet stage with a crawl duct under it, a slide tower,
+//              the nursery. Giblet's glowing blue trail runs from the gate to the nursery door.
+//   POSIE      locked in a barred cage in the nursery, talking to you through the barred window. The nursery's
+//              fuse box needs a FUSE (in the toy clinic: its key is in the schoolhouse; the schoolhouse key fell
+//              down the crawl duct under the puppet stage), then current from the carousel generator, routed
+//              round both relay lamp posts. When the circuit closes the door rolls up, the cage lifts, the
+//              village lights come on and the carousel turns; she comes with you.
+//   SECRETS    a squeeze crack in the shelf's north rock face into a little grotto; the slide tower's top; the
+//              puppet stage. (Notes and lost toys in each.)
+// Colours: rock is the new 'rock' material; string-light bulbs use the carnival red #e03a2e, yellow #f2c230,
+// blue #3a7ae0 and teal #32c8b4 as emissive tints; Giblet's trail glows cyan-blue #3ac8ff.
 // =====================================================================================
-const RESCUE = {
-  den: { x: 12.3, y: 0.35, z: -172.2, yaw: 2.3 },              // where he stands, facing out over the yard
-  box: [12.95, 2.4, -175.86],                                    // the live junction box on the north wall
-  lamp: [11.35, 5.0, -171.8],                                    // the work lamp he holds her up to
-  climb: [13.35, -175.1],                                        // the corner he climbs out of
-  line: [[12.95, 2.8, -175.9], [12.95, 8.88, -175.9], [12.95, 8.88, -171.8], [11.35, 8.88, -171.8], [11.35, 5.25, -171.8]]
+const BP_S = 20;
+const BP = {
+  shelf: [78, -200, 96, -140],            // the stone shelf with the far landing (x0, z0, x1, z1), top y 0
+  land: [80, 94],                         // the landing platform (x), z -176..-166, top 0.35, car slot through it
+  slot: [-173.5, -170.5],                 // the cable car's slot through both stations (z)
+  crev: [96, 101],                        // the crevice between the shelf and the palisade (x)
+  wallX: [101.5, 102.5],                  // the palisade
+  gate: [-173.5, -166.5],                 // the gate opening (z) - the drawbridge closes it
+  village: [102.5, -206, 142, -134],
+  carousel: [121, -170, 5.2],
+  nursery: [128, -178, 140, -160],
+  cage: [135.6, -169.0],
+  clinic: [104, -206, 114, -196],
+  school: [128, -206, 140, -194],
+  stage: [104, -142, 116, -134],
+  tower: [134, -146, 140, -138]
 };
-const RESCUE_OBJECTIVE = 'A BETTER PLACE. The Prototype has Posie. Fire a hand into the live junction box on the wall behind him - its line runs down the lamp, right over his raised hand. Do not get too close.';
-// Posie calling across the yard before you get there
+const RESCUE = { cage: BP.cage, box: [127.85, 1.6, -173.0] };
+const RESCUE_OBJECTIVE = 'A BETTER PLACE. Posie is locked in a cage in the nursery. Its fuse box needs a FUSE - then run a live cable from the carousel generator round both relay lamp posts and into it.';
+const BP_GATE_OBJECTIVE = 'A BETTER PLACE. The drawbridge is the gate: clamp both counterweight winches on the palisade - one with each hand - and pull them back together.';
+// Posie calling across the chasm before you get there
 const RESCUE_CALLS = [
-  '(muffled, from the dark corner past the tracks) Hello? HELLO? Is someone there? Help - he has got me - !',
-  '(from the far corner, by the gate) Over here! The north-east corner, past the second line! Please hurry!',
-  '(a choked whisper from the dark) He is holding me up to the light like a toy in a shop window. Please... please be you.',
-  '(from the corner, kicking at something) Let GO of me! ...Somebody! Down by the bench!',
-  '(quietly, from the dark) I can see your light. Keep coming. ...Do not let him see you coming.'
+  '(far away, echoing up out of the chasm) Hello? HELLO? Is someone up there? Help me!',
+  '(faint, from across the gap) Over here! Across the chasm - the cable car! Please hurry!',
+  '(a thin voice, echoing) He locked me in. In a cage. With a ribbon on it. ...Please be you.',
+  '(from far off, rattling bars) Let me OUT! ...Somebody! Take the cable car!',
+  '(quietly, carried on the draught) I can see your light from here. Keep coming.'
 ];
-// the Prototype, while you work out what to do
-const RESCUE_TAUNTS = [
-  'Closer, employee. Closer. ...Not THAT close.',
-  'She squeaks when I squeeze. Did you know that? Of course you did. You built the squeak.',
-  '(in Morsel\'s voice) Bud! Bud, help me! ...(his own) Ha. He sounds just like that, does he not?',
-  'Everything you ever made, I keep. Everything you ever lost, I found first.',
-  'Go on. Throw your little hands at me. I have had worse from better.'
-];
+// through the nursery's barred window, once you find her
 const RESCUE_HINTS = [
-  '(kicking) Rich - not HIM! The BOX! On the wall behind him - put a hand in it!',
-  '(choking) The lamp line... it runs from the junction box straight down over his hand...',
-  '(weakly) Please, Rich... the box. Behind him. On the wall.'
+  '(through the bars) The fuse box by the door. It is empty - he took the fuse to the TOY CLINIC.',
+  '(rattling the cage) The clinic is locked. Its key is in the SCHOOLHOUSE - and the schoolhouse key fell under the PUPPET STAGE. I watched it go.',
+  '(pressing her face to the bars) The carousel generator still has current. Round the lamp posts, Rich - both of them - then into the box.',
+  '(quietly) I am still here. I am not going anywhere. ...Literally.'
 ];
+// notes and pickups for the village (the inventory builds its lists from these tables)
+const BP_NOTE0 = NOTES.length;
+NOTES.push(
+  { title: 'A BETTER PLACE - VISITOR NOTICE', stamp: 'POSTED', text: 'Welcome, friend! A Better Place is open all day and all night.\n\nThe front gate is a drawbridge. It is held up by the two counterweight winches on the wall. They are spring-loaded: one alone will not move it. Pull BOTH together.\n\nNo grown-ups past the carousel.' },
+  { title: 'TOY CLINIC - WORK ORDER 6', stamp: 'URGENT', text: 'Took the big fuse out of the nursery box so the cage stays shut while I am away.\nKept it here on the bench. Do NOT give it to the small one.\n\nGenerator on the carousel still live - mind the lamp posts, they take the line round the square.\n\n- P.' },
+  { title: 'A DRAWING, IN CRAYON', stamp: 'FOUND', text: '(A tall figure with long needle fingers, holding a small one up to a lamp. Underneath, in a careful hand:)\n\nHE SAYS IT IS A BETTER PLACE.\nHE SAYS NOBODY EVER LEAVES.\nI AM GOING TO LEAVE.' }
+);
+PICKUP_SPOTS.push(
+  { kind: 'key', key: 'SCHOOLHOUSE', label: 'SCHOOLHOUSE KEY', sector: BP_S, pos: [113.4, 0.25, -138.4] },
+  { kind: 'key', key: 'CLINIC', label: 'TOY CLINIC KEY', sector: BP_S, pos: [137.0, 1.0, -196.9] },
+  { kind: 'key', key: 'FUSE_BP', label: 'FUSE', sector: BP_S, pos: [109.0, 1.02, -204.9] },
+  { kind: 'note', note: BP_NOTE0, sector: BP_S, pos: [83.5, 0.97, -164.8] },
+  { kind: 'note', note: BP_NOTE0 + 1, sector: BP_S, pos: [110.2, 1.02, -205.0] },
+  { kind: 'note', note: BP_NOTE0 + 2, sector: BP_S, pos: [84.6, 0.03, -204.0] },
+  { kind: 'collect', c: 14, label: 'CARNIVAL TICKET', sector: BP_S, pos: [82.8, 0.05, -204.6] },
+  { kind: 'collect', c: 15, label: 'TIN DRUM', sector: BP_S, pos: [137.0, 4.25, -143.5] },
+  { kind: 'collect', c: 16, label: 'GLASS EYE MARBLE', sector: BP_S, pos: [110.0, 1.85, -135.6] }
+);
+// carnival string-light colours (linear tints for the bulbs)
+const BP_BULBS = [[2.6, 0.35, 0.25], [2.6, 1.9, 0.3], [0.35, 0.9, 2.6], [0.3, 2.2, 1.8]];
 
 const Rescue = {
   tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), m: M4.create(),
-  scene: null, done: false, posie: 'HELD', callT: 4, callN: 0, tauntT: 6, tauntN: 0, hintT: 9, hintN: 0, swatCool: 0,
-  vy: 0, fall: null, dim: [], lampL: null, sign: null, signM: null, flinchSeen: false,
+  scene: null, done: false, posie: 'HELD', callT: 4, callN: 0, hintT: 9, hintN: 0, met: false,
+  cageLift: 0, bridge: 0, sign: null, signM: null, strands: [], drips: [], lamps: [], lit: 0, winchT: 0, winches: null,
 
   // ---------------------------------------------------------------- build (called from DeepWorks.buildYard)
   build(L) {
-    const S = 6, D = RESCUE.den, Y = D.y;
-    // the junction box: a grey steel case on the north wall with a hazard band; its line climbs the wall, runs
-    // across the roof and drops down the lamp's chain
-    L.solid(S, 12.6, 2.0, -176, 13.3, 2.8, -175.74, MAT.steel, SURFACE.METAL);
-    L.geom(S, 12.6, 2.62, -175.74, 13.3, 2.7, -175.72, MAT.hazard);
-    L.geom(S, 12.68, 2.08, -175.74, 12.74, 2.5, -175.73, MAT.rubber);
-    L.geom(S, 12.92, 2.8, -175.98, 12.98, 8.9, -175.92, MAT.cable);
-    L.geom(S, 12.92, 8.84, -175.98, 12.98, 8.9, -171.78, MAT.cable);
-    L.geom(S, 11.33, 8.84, -171.84, 12.98, 8.9, -171.78, MAT.cable);
-    // a barred cot with a ribbon on the rail - a cage with a ribbon on it
-    const cx = 13.25, cz = -169.6;
-    L.geom(S, cx - 0.35, Y + 0.29, cz - 0.55, cx + 0.35, Y + 0.35, cz + 0.55, MAT.wood);
-    L.geom(S, cx - 0.29, Y + 0.35, cz - 0.49, cx + 0.29, Y + 0.43, cz + 0.49, MAT.clothCream);
-    for (const [px, pz] of [[-0.33, -0.53], [0.33, -0.53], [-0.33, 0.53], [0.33, 0.53]]) L.geom(S, cx + px - 0.03, Y, cz + pz - 0.03, cx + px + 0.03, Y + 0.92, cz + pz + 0.03, MAT.wood);
-    for (const y of [0.5, 0.88]) {
-      for (const sx of [-0.33, 0.33]) L.geom(S, cx + sx - 0.025, Y + y - 0.025, cz - 0.53, cx + sx + 0.025, Y + y + 0.025, cz + 0.53, MAT.wood);
-      for (const sz of [-0.53, 0.53]) L.geom(S, cx - 0.33, Y + y - 0.025, cz + sz - 0.025, cx + 0.33, Y + y + 0.025, cz + sz + 0.025, MAT.wood);
+    const S = BP_S;
+    L.sector(S, 'A BETTER PLACE', 14, -212, 144, -128, 30);
+    // you can see straight through the hole in the yard wall into the cavern (and back)
+    Level.portals.push({ open: 1, sectorA: 6, sectorB: S });
+    const rock = (x0, y0, z0, x1, y1, z1) => L.solid(S, x0, y0, z0, x1, y1, z1, MAT.rock, SURFACE.CONCRETE);
+    const deco = (x0, y0, z0, x1, y1, z1, m) => L.geom(S, x0, y0, z0, x1, y1, z1, m);
+    // a rock spire: stacked, shrinking, jittered blocks from the abyss floor to its top
+    const spire = (x, z, top, r) => {
+      let y = -42, k = 0;
+      while (y < top) {
+        const h = 3 + ((k * 7 + x) % 3), rr = r * (1 - 0.55 * (y + 42) / (top + 42)), jx = Math.sin(k * 2.3 + x) * 0.4, jz = Math.cos(k * 1.7 + z) * 0.4;
+        rock(x - rr + jx, y, z - rr * 0.8 + jz, x + rr + jx, Math.min(top, y + h), z + rr * 0.8 + jz);
+        y += h; k++;
+      }
+    };
+    // ---- the cavern: rock walls all round, a rock roof with hanging spikes, the abyss far below ----
+    rock(14, -44, -212, 144, -42, -128);                                  // the abyss floor (you never reach it)
+    rock(14, 30, -212, 144, 32, -128);                                    // the roof
+    rock(14, -42, -212, 144, 30, -208);                                   // north wall
+    rock(14, -42, -132, 144, 30, -128);                                   // south wall
+    rock(142, -42, -208, 144, 30, -132);                                  // east wall
+    rock(13.6, -42, -208, 14, 30, -176.2); rock(13.6, -42, -139.8, 14, 30, -132);   // west wall beside the yard
+    rock(13.6, -42, -176.2, 14, -0.6, -139.8); rock(13.6, 9.2, -176.2, 14, 30, -139.8);
+    for (let i = 0; i < 26; i++) {
+      const x = 20 + ((i * 37) % 118), z = -205 + ((i * 53) % 72), l = 2 + (i % 5) * 1.3, w = 0.6 + (i % 3) * 0.35;
+      deco(x - w, 30 - l, z - w, x + w, 30, z + w, MAT.rock); deco(x - w * 0.5, 30 - l * 1.6, z - w * 0.5, x + w * 0.5, 30 - l, z + w * 0.5, MAT.rock);
     }
-    for (let k = -4; k <= 4; k++) for (const sx of [-0.33, 0.33]) L.builders[S].cylinder(cx + sx, cz + k * 0.11, Y + 0.5, Y + 0.88, 0.012, 6, MAT.steel);
-    L.geom(S, cx - 0.36, Y + 0.8, cz + 0.12, cx - 0.33, Y + 0.96, cz + 0.28, MAT.lining);   // the ribbon
-    // candles on the boards round the cot (their flames are drawn in submit)
-    this.candles = [[12.2, -169.4, 0.14], [12.45, -169.05, 0.1], [11.95, -168.85, 0.18], [13.7, -170.85, 0.12], [13.45, -171.25, 0.16]];
-    for (const [x, z, h] of this.candles) L.builders[S].cylinder(x, z, Y, Y + h, 0.025, 8, MAT.porcelain);
-    // crayon drawings pinned along the east wall: five little figures, a house, a sun
-    for (const [z, y] of [[-170.6, 1.45], [-171.3, 1.75], [-172.0, 1.4], [-172.8, 1.7]]) {
-      L.geom(S, 13.98, y, z - 0.16, 13.99, y + 0.32, z + 0.16, MAT.porcelain);
-      L.geom(S, 13.975, y + 0.1, z - 0.1, 13.98, y + 0.12, z + 0.09, MAT.lining);
-      L.geom(S, 13.975, y + 0.18, z - 0.07, 13.98, y + 0.26, z + 0.02, MAT.paint);
+    // the narrow stone ledge outside the yard wall, split by the car's slot
+    rock(14, -6, -178, 17.4, 0.35, BP.slot[0]); rock(14, -6, BP.slot[1], 17.4, 0.35, -165.5);
+    L.rail(S, 17.3, -178, 17.3, BP.slot[0] - 0.1, 0.35); L.rail(S, 17.3, BP.slot[1] + 0.1, 17.3, -165.5, 0.35);
+    deco(14, 0.35, -178.05, 17.4, 0.38, -177.95, MAT.hazard);
+    // rock spires out in the chasm (the cable car threads between them) and an arch it passes under
+    for (const [x, z, top, r] of [[24, -186, 4, 3.2], [28, -158, -3, 3.6], [36, -195, 9, 4], [44, -150, 2, 3], [47, -184, -8, 2.4],
+      [58, -192, 6, 3.5], [60, -156, -5, 3.2], [70, -185, -2, 2.8], [72, -148, 7, 3.4], [33, -140, 12, 3.6], [66, -202, 14, 4]]) spire(x, z, top, r);
+    spire(52, -181.5, 13, 1.8); spire(52, -162.5, 13, 1.8);
+    rock(50, 12, -182.5, 54, 14.5, -161.5);
+    for (let k = 0; k < 6; k++) deco(50.5 + k * 0.5, 11.4 - (k % 2) * 0.6, -178 + k * 2.6, 51 + k * 0.5, 12, -177 + k * 2.6, MAT.rock);
+    // ---- the stone shelf and the far landing ----
+    const [sx0, sz0, sx1, sz1] = BP.shelf;
+    rock(sx0, -8, sz0, sx1, 0, sz1);
+    for (let z = sz0; z < sz1; z += 3.2) rock(sx0 - 1.2 - ((z * 7) % 2) * 0.6, -14, z, sx0, -0.4 - ((z * 3) % 2), z + 3.2);   // a ragged cliff edge
+    const [lx0, lx1] = BP.land;
+    L.solid(S, lx0, 0, -176, lx1, 0.35, BP.slot[0], MAT.concrete, SURFACE.CONCRETE);
+    L.solid(S, lx0, 0, BP.slot[1], lx1, 0.35, -166, MAT.concrete, SURFACE.CONCRETE);
+    deco(lx0, 0.35, BP.slot[0] - 0.08, lx1, 0.38, BP.slot[0], MAT.hazard); deco(lx0, 0.35, BP.slot[1], lx1, 0.38, BP.slot[1] + 0.08, MAT.hazard);
+    L.solid(S, lx1 + 0.2, 0, BP.slot[0], lx1 + 0.8, 1.3, BP.slot[1], MAT.rustIron, SURFACE.METAL);          // buffer stop
+    deco(lx1 + 0.1, 0.6, BP.slot[0] + 0.3, lx1 + 0.2, 1.0, BP.slot[1] - 0.3, MAT.hazard);
+    // the station's canopy on four posts, a lamp under it
+    for (const x of [lx0 + 1, lx1 - 1]) for (const z of [-175.6, -166.4]) L.pipeY(S, x, z, 0.35, 6.4, 0.12, MAT.steel);
+    deco(lx0 + 0.6, 6.4, -176, lx1 - 0.6, 6.6, -166, MAT.rustIron);
+    L.light(S, 87, 5.6, -168.5, LIGHTING.flashColor, 2.6, 9, 1, 'cage', 0.35);
+    // the ticket booth on the shelf, its notice on the counter
+    L.solid(S, 82, 0, -165, 85.2, 0.95, -164.6, MAT.wood, SURFACE.WOOD);
+    L.solid(S, 82, 0, -162.2, 85.2, 2.6, -162, MAT.wood, SURFACE.WOOD);
+    L.solid(S, 81.8, 0, -165, 82, 2.6, -162, MAT.wood, SURFACE.WOOD); L.solid(S, 85.2, 0, -165, 85.4, 2.6, -162, MAT.wood, SURFACE.WOOD);
+    deco(81.6, 2.6, -165.4, 85.6, 2.8, -161.8, MAT.rubberBlue);
+    deco(82.4, 1.9, -165.05, 84.8, 2.3, -165.0, MAT.lining);
+    L.light(S, 83.6, 2.3, -163.6, LIGHTING.hazardColor, 1.2, 3.5, 2, 'bulb', 0.25);
+    // the squeeze crack in the shelf's north rock face, and the little grotto behind it
+    rock(78, 0, -200.6, 96, 9, -200); rock(78, 0, -207, 78.6, 4, -200.6); rock(90.4, 0, -207, 91, 4, -200.6);
+    rock(78, -1, -207, 91, 0, -200.6); rock(78, 4, -207, 91, 4.6, -200.6); rock(78, 0, -207.6, 91, 4, -207);
+    deco(84.2, 0, -200.62, 84.5, 2.6, -200.58, MAT.burnt);
+    L.light(S, 84.6, 1.4, -204.2, PALETTE.scannerBlue, 0.9, 4, 0, 'none', 0.25);
+    if (!SQUEEZE_SPOTS.some(q => q.id === 'grotto')) SQUEEZE_SPOTS.push({ id: 'grotto', sector: S, a: [84.35, -198.6], b: [84.35, -202.2] });
+    // a mist glow rising out of the abyss
+    L.light(S, 40, -20, -172, PALETTE.scannerBlue, 2.2, 26, 0, 'none', 0.2);
+    L.light(S, 64, -20, -152, PALETTE.scannerBlue, 1.8, 26, 0, 'none', 0.2);
+    // ---- the crevice (no floor) and the palisade with the gate ----
+    rock(BP.crev[0], -14, -206, BP.crev[1], -9, -134);
+    const [wx0, wx1] = BP.wallX;
+    L.solid(S, wx0, 0, -206, wx1, 7, BP.gate[0], MAT.wood, SURFACE.WOOD);
+    L.solid(S, wx0, 0, BP.gate[1], wx1, 7, -134, MAT.wood, SURFACE.WOOD);
+    rock(wx0 - 0.5, -9, -206, 142, 0, -134);                              // the village's ground
+    for (let z = -205.6; z < -134; z += 0.62) { if (z > BP.gate[0] - 0.3 && z < BP.gate[1] + 0.3) continue; deco(wx0 - 0.08, 0, z, wx0, 7.4 + ((z * 13) % 0.6), z + 0.46, MAT.wood); }
+    // toy blocks nailed into the wall: red, yellow, blue, teal
+    for (let i = 0; i < 40; i++) {
+      const z = -204 + (i * 1.73) % 68, y = 0.6 + ((i * 7) % 11) * 0.55, s = 0.35 + (i % 3) * 0.12;
+      if (z > BP.gate[0] - 3 && z < BP.gate[1] + 3) continue;
+      deco(wx0 - 0.1 - s, y, z, wx0 - 0.1, y + s, z + s, [MAT.lining, MAT.paint, MAT.rubberBlue, MAT.handTeal][i % 4]);
     }
-    // the floor of his nest: gouges where his needle fingers dragged, shreds of her navy cloak, a lost shoe
-    for (const [x, z, w] of [[11.6, -170.2, 0.9], [11.9, -170.5, 0.7], [12.4, -170.1, 0.8]]) L.geom(S, x - w / 2, Y, z - 0.015, x + w / 2, Y + 0.008, z + 0.015, MAT.rubber);
-    L.geom(S, 10.95, Y, -170.4, 11.25, Y + 0.012, -170.15, MAT.furBlue);
-    L.geom(S, 9.3, 0, -167.3, 9.55, 0.012, -167.1, MAT.furBlue);
-    L.geom(S, 12.0, Y, -173.6, 12.12, Y + 0.06, -173.38, MAT.rubber);
-    // the board the sign is painted on (the lettering is a canvas, drawn in submit)
-    L.geom(S, 9.75, 3.22, -176, 11.95, 3.88, -175.96, MAT.wood);
-    // the lamp's own light: a dim warm pool, flickering
-    this.lampL = L.light(S, RESCUE.lamp[0], RESCUE.lamp[1] - 0.25, RESCUE.lamp[2], LIGHTING.flashColor, 1.6, 5.5, 1, 'none', 0.35);
-    // the yard lights over this corner are dying: dark until she is free
-    this.dim.length = 0;
-    for (const Lt of Level.lightEntities) if (Lt.sector === 6 && Lt !== this.lampL && Math.hypot(Lt.pos[0] - 10.5, Lt.pos[2] + 172) < 6.5) this.dim.push({ L: Lt, base: Lt.base });
+    // the arch: two towers and a lintel over the gate, the big sign on its face (drawn in submit)
+    L.solid(S, 100.8, 0, BP.gate[0] - 2.4, 103.2, 11, BP.gate[0], MAT.wood, SURFACE.WOOD);
+    L.solid(S, 100.8, 0, BP.gate[1], 103.2, 11, BP.gate[1] + 2.4, MAT.wood, SURFACE.WOOD);
+    L.solid(S, 100.8, 8, BP.gate[0], 103.2, 9.4, BP.gate[1], MAT.wood, SURFACE.WOOD);
+    for (const z of [BP.gate[0] - 1.2, BP.gate[1] + 1.2]) { deco(100.6, 11, z - 1.4, 103.4, 11.3, z + 1.4, MAT.lining); deco(101.2, 11.3, z - 0.9, 102.8, 12.6, z + 0.9, MAT.paint); }
+    for (const [z0, z1, m] of [[BP.gate[0] - 2.4, BP.gate[0] - 1.6, MAT.lining], [BP.gate[0] - 1.6, BP.gate[0] - 0.8, MAT.paint], [BP.gate[0] - 0.8, BP.gate[0], MAT.rubberBlue],
+      [BP.gate[1], BP.gate[1] + 0.8, MAT.rubberBlue], [BP.gate[1] + 0.8, BP.gate[1] + 1.6, MAT.paint], [BP.gate[1] + 1.6, BP.gate[1] + 2.4, MAT.lining]]) deco(100.7, 0, z0, 100.8, 8, z1, m);
+    // the toy-soldier hands, one on each tower, frozen mid-grab
+    for (const zc of [BP.gate[0] - 1.2, BP.gate[1] + 1.2]) {
+      deco(99.6, 4.6, zc - 0.9, 100.8, 5.2, zc + 0.9, MAT.lining);                               // the red cuff
+      deco(99.4, 5.2, zc - 0.8, 100.2, 7.2, zc + 0.8, MAT.paintMetal);                           // the palm
+      for (let f = 0; f < 4; f++) { const z = zc - 0.6 + f * 0.4; deco(98.9, 7.2, z - 0.14, 99.5, 7.6, z + 0.14, MAT.paintMetal); deco(98.6, 6.5, z - 0.13, 99.0, 7.4, z + 0.13, MAT.paintMetal); }
+      deco(98.9, 5.4, zc + (zc < -170 ? 0.8 : -1.1), 99.5, 6.2, zc + (zc < -170 ? 1.1 : -0.8), MAT.paintMetal);
+      for (let f = 0; f < 4; f++) deco(99.35, 7.15, zc - 0.62 + f * 0.4, 99.45, 7.25, zc - 0.58 + f * 0.4, MAT.steel);
+    }
+    L.light(S, 99.8, 6.5, BP.gate[0] - 1.2, LIGHTING.hazardColor, 2.2, 8, 1, 'none', 0.3);
+    L.light(S, 99.8, 6.5, BP.gate[1] + 1.2, LIGHTING.hazardColor, 2.2, 8, 1, 'none', 0.3);
+    // the two counterweight winches on the wall face, either side of the gate (pulled from across the crevice)
+    const wa = L.lever(S, 101.3, 1.7, BP.gate[0] - 4.2, -1, 0, 'BP_WINCH'), wb = L.lever(S, 101.3, 1.7, BP.gate[1] + 4.2, -1, 0, 'BP_WINCH');
+    wa.pair = wb.pair = true; wa.mate = wb; wb.mate = wa;
+    wa.capHint = wb.capHint = () => GrabPack.showHint('SPRING-LOADED WINCH - clamp BOTH winches, one hand on each, and pull them back together');
+    this.winches = [wa, wb];
+    for (const lv of this.winches) {
+      const z = lv.pos[2];
+      deco(101.25, 0.5, z - 0.7, 101.5, 3.0, z + 0.7, MAT.rustIron);
+      L.builders[S].cylinder(100.9, z, 3.2, 3.5, 0.9, 14, MAT.rustIron);                          // the gear drum
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; deco(100.9 + Math.cos(a) * 0.95 - 0.08, 3.2, z + Math.sin(a) * 0.95 - 0.08, 100.9 + Math.cos(a) * 0.95 + 0.08, 3.5, z + Math.sin(a) * 0.95 + 0.08, MAT.steel); }
+      deco(100.85, 3.5, z - 0.06, 100.95, 8.6, z + 0.06, MAT.cable);                               // its chain up to the arch
+    }
+    // the drawbridge (the gate): a dynamic collider, up (closing the gate) or down (over the crevice)
+    this.bridgeCol = Physics.addBox(0, 0, 0, 0.1, 0.1, 0.1, LAYER.WORLD_STATIC, SURFACE.WOOD, -1, true, S);
+    // ---- inside the village ----
+    // the square: cobbles, the dead carousel on its platform, its generator booth (the live node)
+    const [cx, cz, cr] = BP.carousel;
+    L.solid(S, cx - cr, 0, cz - cr, cx + cr, 0.45, cz + cr, MAT.wood, SURFACE.WOOD, LAYER.WORLD_STATIC, true);
+    L.builders[S].cylinder(cx, cz, 0, 0.45, cr, 28, MAT.wood);
+    L.builders[S].cylinder(cx, cz, 0.45, 7.0, 0.35, 12, MAT.paint);
+    L.solid(S, cx - 0.4, 0.45, cz - 0.4, cx + 0.4, 7, cz + 0.4, MAT.paint, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+    L.solid(S, 111.6, 0, -180.4, 114.4, 2.3, -178.2, MAT.steel, SURFACE.METAL);
+    deco(111.5, 2.3, -180.5, 114.5, 2.45, -178.1, MAT.hazard);
+    this.gen = L.powerSource(S, 113, 1.4, -178.2, 0, 1);
+    // the relay lamp posts the line goes round, and the nursery's fuse box
+    const r1 = L.peg(S, 115.2, -161.6, true, 'RELAY 1'), r2 = L.peg(S, 125.8, -161.2, true, 'RELAY 2');
+    this.box = L.receptacle(S, RESCUE.box[0], RESCUE.box[1], RESCUE.box[2], -1, 0, true, [r1.id, r2.id], 'BP_NURSERY', 'NURSERY');
+    this.box.needKey = 'FUSE_BP';
+    // the nursery: pastel walls, a shutter door the circuit raises, a barred window you can see her through
+    const [nx0, nz0, nx1, nz1] = BP.nursery, NH = 3.6;
+    L.solid(S, nx0, 0, nz0, nx0 + 0.2, NH, -170.5, MAT.paint, SURFACE.WOOD);
+    L.solid(S, nx0, 0, -167.5, nx0 + 0.2, NH, -164.6, MAT.paint, SURFACE.WOOD);
+    L.solid(S, nx0, 0, -162.4, nx0 + 0.2, NH, nz1, MAT.paint, SURFACE.WOOD);
+    L.solid(S, nx0, 0, -164.6, nx0 + 0.2, 0.9, -162.4, MAT.paint, SURFACE.WOOD); L.solid(S, nx0, 2.2, -164.6, nx0 + 0.2, NH, -162.4, MAT.paint, SURFACE.WOOD);
+    for (let z = -164.4; z < -162.4; z += 0.25) L.solid(S, nx0 + 0.07, 0.9, z, nx0 + 0.13, 2.2, z + 0.05, MAT.steel, SURFACE.METAL);   // the window bars
+    L.solid(S, nx0, 2.8, -170.5, nx0 + 0.2, NH, -167.5, MAT.paint, SURFACE.WOOD);
+    L.solid(S, nx1 - 0.2, 0, nz0, nx1, NH, nz1, MAT.paint, SURFACE.WOOD);
+    L.solid(S, nx0, 0, nz0, nx1, NH, nz0 + 0.2, MAT.paint, SURFACE.WOOD); L.solid(S, nx0, 0, nz1 - 0.2, nx1, NH, nz1, MAT.paint, SURFACE.WOOD);
+    L.solid(S, nx0 - 0.3, NH, nz0 - 0.3, nx1 + 0.3, NH + 0.25, nz1 + 0.3, MAT.lining, SURFACE.WOOD);
+    for (let z = nz0; z < nz1; z += 1.2) deco(nx0 - 0.03, 0.2, z, nx0, NH - 0.2, z + 0.12, z % 2.4 < 1.2 ? MAT.clothCream : MAT.handTeal);   // painted stripes
+    L.door('BP_NURSE', S, S, 'x', nx0 + 0.1, -170.5, -167.5, 2.8, false);
+    // inside: cots in a row, a rocking horse, alphabet blocks, a mobile; the cage in the middle
+    for (const z of [-176.5, -162.5]) for (const x of [131, 134, 137]) { deco(x - 0.5, 0.3, z - 0.75, x + 0.5, 0.38, z + 0.75, MAT.wood); for (const dx of [-0.48, 0.48]) for (const dz of [-0.72, 0.72]) deco(x + dx - 0.03, 0, z + dz - 0.03, x + dx + 0.03, 0.85, z + dz + 0.03, MAT.wood); deco(x - 0.45, 0.38, z - 0.7, x + 0.45, 0.45, z + 0.7, MAT.clothCream); }
+    deco(129.2, 0, -175.6, 130.6, 0.12, -175.4, MAT.wood); deco(129.5, 0.12, -175.7, 130.3, 0.75, -175.3, MAT.lining); deco(129.3, 0.75, -175.65, 129.7, 1.05, -175.35, MAT.lining);
+    for (let i = 0; i < 6; i++) deco(129.4 + i * 0.36, 0, -161.0 + (i % 2) * 0.2, 129.7 + i * 0.36, 0.3, -160.7 + (i % 2) * 0.2, [MAT.lining, MAT.paint, MAT.rubberBlue][i % 3]);
+    this.cageCol = Physics.addBox(BP.cage[0] - 1.1, 0, BP.cage[1] - 1.1, BP.cage[0] + 1.1, 2.3, BP.cage[1] + 1.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
+    this.nurseL = L.light(S, 134, 3.0, -169, LIGHTING.flashColor, 1.6, 9, 0, 'none', 0.3);
+    // a crayon drawing taped by the cage (the note pickup is the paper itself)
+    // the toy clinic (locked: CLINIC key): walls, a shelf of broken toys, the workbench with the fuse
+    const shanty = (x0, z0, x1, z1, h, wall, roof, door) => {
+      const T = 0.18;
+      L.solid(S, x0, 0, z0, x1, h, z0 + T, wall, SURFACE.WOOD);
+      L.solid(S, x0, 0, z0, x0 + T, h, z1, wall, SURFACE.WOOD); L.solid(S, x1 - T, 0, z0, x1, h, z1, wall, SURFACE.WOOD);
+      L.solid(S, x0, 0, z1 - T, door[0], h, z1, wall, SURFACE.WOOD); L.solid(S, door[1], 0, z1 - T, x1, h, z1, wall, SURFACE.WOOD);
+      L.solid(S, door[0], 2.4, z1 - T, door[1], h, z1, wall, SURFACE.WOOD);
+      L.solid(S, x0 - 0.4, h, z0 - 0.4, x1 + 0.4, h + 0.2, z1 + 0.5, roof, SURFACE.METAL);
+      for (let x = x0 + 0.3; x < x1; x += 0.6) deco(x, h + 0.2, z0 - 0.4, x + 0.1, h + 0.28, z1 + 0.5, roof);
+    };
+    const [kx0, kz0, kx1, kz1] = BP.clinic;
+    shanty(kx0, kz0, kx1, kz1, 3.4, MAT.handTeal, MAT.rustIron, [107.5, 109.1]);
+    const kd = L.door('BP_CLINIC', S, S, 'z', kz1 - 0.09, 107.5, 109.1, 2.4, false); kd.key = 'CLINIC';
+    L.solid(S, 107.6, 0, -205.6, 111.6, 0.95, -204.3, MAT.wood, SURFACE.WOOD);
+    deco(107.55, 0.95, -205.65, 111.65, 1.0, -204.25, MAT.wood);
+    L.shelf(S, 104.3, -205.6, 106.8, -205.1, 2.4);
+    for (let i = 0; i < 5; i++) deco(104.5 + i * 0.45, 0.9 + (i % 2) * 0.8, -205.5, 104.8 + i * 0.45, 1.2 + (i % 2) * 0.8, -205.2, [MAT.furViolet, MAT.furBlue, MAT.plastic, MAT.furTan, MAT.lining][i]);
+    L.light(S, 109.4, 2.9, -201, LIGHTING.fillColor, 1.6, 6, 2, 'bulb', 0.3);
+    // the schoolhouse (locked: SCHOOLHOUSE key): rows of little desks, a chalkboard, the clinic key and a tape
+    const [hx0, hz0, hx1, hz1] = BP.school;
+    shanty(hx0, hz0, hx1, hz1, 3.8, MAT.lining, MAT.rubberBlue, [133, 134.6]);
+    const hd = L.door('BP_SCHOOL', S, S, 'z', hz1 - 0.09, 133, 134.6, 2.4, false); hd.key = 'SCHOOLHOUSE';
+    deco(129, 1.0, -205.8, 139, 2.6, -205.75, MAT.rubber); deco(128.95, 0.95, -205.85, 139.05, 1.0, -205.7, MAT.wood);
+    for (const x of [130.5, 133, 135.5]) for (const z of [-202.5, -200.3]) { L.solid(S, x - 0.45, 0, z - 0.3, x + 0.45, 0.62, z + 0.3, MAT.wood, SURFACE.WOOD); deco(x - 0.2, 0, z + 0.4, x + 0.2, 0.36, z + 0.7, MAT.wood); }
+    L.solid(S, 136.2, 0, -197.6, 138.2, 0.95, -196.4, MAT.wood, SURFACE.WOOD);
+    L.tape(S, 131.2, 0.98, -197.2, 7);
+    L.solid(S, 130.6, 0, -197.7, 131.8, 0.95, -196.7, MAT.steel, SURFACE.METAL);
+    L.light(S, 134, 3.2, -200, LIGHTING.fillColor, 1.5, 7, 1, 'bulb', 0.3);
+    // the puppet stage, with the crawl duct running under it (the schoolhouse key lies at its end)
+    const [px0, pz0, px1, pz1] = BP.stage, PH = 1.8;
+    L.duct(S, 106, -140.6, 114, -139.2, 'w', -140.6, -139.2, MAT.wood, PH);
+    L.solid(S, px0, 0, pz0, px1, PH, -140.7, MAT.wood, SURFACE.WOOD);
+    L.solid(S, px0, 0, -139.1, px1, PH, pz1, MAT.wood, SURFACE.WOOD);
+    L.solid(S, 114.1, 0, -140.7, px1, PH, -139.1, MAT.wood, SURFACE.WOOD);
+    L.solid(S, px0, PH, -140.7, 105.9, PH + 0.05, -139.1, MAT.wood, SURFACE.WOOD);
+    L.stairs(S, px1, px1 + 1.6, -136, -139.6, 0, PH, MAT.wood);
+    deco(px0, PH, pz1 - 0.2, px1, PH + 3.6, pz1, MAT.rubber);                                     // the backdrop
+    for (const x of [px0 + 0.2, px1 - 0.4]) deco(x, PH, pz0 + 0.2, x + 0.2, PH + 3.4, pz1 - 0.2, MAT.lining);   // proscenium posts
+    deco(px0 + 0.2, PH + 3.2, pz0 + 0.2, px1 - 0.2, PH + 3.6, pz0 + 0.5, MAT.lining);
+    for (const x of [px0 + 0.4, px1 - 1.4]) deco(x, PH, pz0 + 0.3, x + 1.0, PH + 3.2, pz0 + 0.42, MAT.clothWine);  // curtains
+    L.light(S, 110, 4.4, -138.5, LIGHTING.emergencyColor, 1.8, 7, 2, 'none', 0.35);
+    // the slide tower: a wooden tower with stairs up to a platform, a slide tube spiralling off it
+    const [tx0, tz0, tx1, tz1] = BP.tower, TY = 4.2;
+    for (const x of [tx0, tx1 - 0.3]) for (const z of [tz0, tz1 - 0.3]) L.solid(S, x, 0, z, x + 0.3, TY, z + 0.3, MAT.wood, SURFACE.WOOD);
+    L.catwalk(S, tx0, tz0, tx1, tz1, TY);
+    L.rail(S, tx0, tz0, tx1, tz0, TY); L.rail(S, tx1, tz0, tx1, tz1, TY); L.rail(S, tx0, tz1, tx1, tz1, TY);
+    L.stairs(S, tx0 - 1.6, tx0, -134.4, tz0 + 0.4, 0, TY, MAT.wood);
+    deco(tx0 - 0.2, TY + 2.4, tz0 - 0.2, tx1 + 0.2, TY + 2.6, tz1 + 0.2, MAT.lining);
+    for (const x of [tx0, tx1 - 0.2]) for (const z of [tz0, tz1 - 0.2]) deco(x, TY, z, x + 0.2, TY + 2.4, z + 0.2, MAT.paint);
+    L.light(S, 137, TY + 2.0, -142, LIGHTING.hazardColor, 1.6, 7, 1, 'bulb', 0.3);
+    // scrap shanties and junk round the edges (solid, to make lanes): crates, drums, a broken swing frame
+    for (const [x0, z0, x1, z1, h, m] of [[104, -192, 110, -184, 3.0, MAT.rustIron], [104, -158, 110, -150, 3.2, MAT.rubberBlue], [128, -190, 134, -184, 2.8, MAT.paint],
+      [116, -206, 124, -200, 3.6, MAT.rustIron], [118, -146, 126, -140, 2.6, MAT.lining]]) {
+      L.solid(S, x0, 0, z0, x1, h, z1, m, SURFACE.METAL);
+      L.solid(S, x0 - 0.3, h, z0 - 0.3, x1 + 0.3, h + 0.15, z1 + 0.3, MAT.rustIron, SURFACE.METAL);
+    }
+    for (const [x, z, s, n] of [[111, -188, 1.0, 2], [115, -153, 0.9, 1], [127.5, -150, 1.1, 2], [139, -190, 1.0, 1], [106, -181, 0.8, 1], [139.5, -156, 1.0, 2]]) L.crate(S, x, z, s, n);
+    for (const [x, z] of [[103.4, -186], [110.8, -146], [126.4, -153], [140.6, -186.6]]) L.tank(S, x, z, 0.4, 1.0);
+    for (const z of [-196, -192.2]) { L.pipeY(S, 120, z, 0, 3.0, 0.07, MAT.rustIron); L.pipeY(S, 124, z, 0, 3.0, 0.07, MAT.rustIron); }
+    L.pipeX(S, 120, 124, 3.0, -196, 0.07, MAT.rustIron); L.pipeX(S, 120, 124, 3.0, -192.2, 0.07, MAT.rustIron);
+    // the square's lamps (dim until the power is back) and the carousel's own light
+    this.lamps = [L.light(S, cx, 6.2, cz, LIGHTING.flashColor, 4.6, 20, 0, 'none', 0.4), L.light(S, 108, 4.5, -170, LIGHTING.hazardColor, 3.0, 14, 2, 'none', 0.3),
+      L.light(S, 122, 4.5, -192, LIGHTING.flashColor, 2.8, 14, 1, 'none', 0.3), L.light(S, 122, 4.5, -150, LIGHTING.flashColor, 2.8, 14, 1, 'none', 0.3)];
+    // the string lights throw a warm glow of their own round the square (one pool per pole) and along the palisade
+    for (const [x, z] of [[108, -182], [108, -158], [134, -182], [134, -157], [112, -170], [126.8, -179.2]]) this.lamps.push(L.light(S, (x + cx) / 2, 5.0, (z + cz) / 2, LIGHTING.hazardColor, 2.2, 12, 1, 'none', 0.3));
+    for (const z of [-196, -184, -156, -144]) this.lamps.push(L.light(S, 104.5, 5.4, z, LIGHTING.hazardColor, 1.2, 10, 1, 'none', 0.3));
+    this.lampBase = this.lamps.map(l => l.base);
+    // carnival string lights: from the carousel's top out to poles round the square, and along the palisade
+    this.strands.length = 0;
+    const poles = [[108, -182], [108, -158], [134, -182], [134, -157], [112, -170], [126.8, -179.2]];
+    for (const [x, z] of poles) { L.pipeY(S, x, z, 0, 5.4, 0.08, MAT.steel); deco(x - 0.12, 5.4, z - 0.12, x + 0.12, 5.6, z + 0.12, MAT.lining); }
+    for (const [x, z] of poles) this.strands.push({ a: V3.create(cx, 6.8, cz), b: V3.create(x, 5.4, z), n: 12, sag: 0.9 });
+    this.strands.push({ a: V3.create(101.0, 9.6, BP.gate[0] - 2.4), b: V3.create(101.0, 9.6, BP.gate[1] + 2.4), n: 14, sag: 0.6 });
+    this.strands.push({ a: V3.create(103, 6.8, -204), b: V3.create(103, 6.8, -176), n: 16, sag: 1.2 }, { a: V3.create(103, 6.8, -164), b: V3.create(103, 6.8, -136), n: 16, sag: 1.2 });
+    this.strands.push({ a: V3.create(lx0 + 1, 6.3, -166.4), b: V3.create(lx1 - 1, 6.3, -166.4), n: 10, sag: 0.4 }, { a: V3.create(lx0 + 1, 6.3, -175.6), b: V3.create(lx1 - 1, 6.3, -175.6), n: 10, sag: 0.4 });
+    // Giblet's trail: glowing blue drips from the landing, over the bridge, through the square to the nursery door
+    this.drips.length = 0;
+    const trail = [[88, -168.8], [93, -169.4], [97, -170.2], [100, -169.6], [104, -170.4], [108, -169.2], [112, -166.4], [116, -164.2], [121, -163.6], [125, -165.2], [127, -168.2]];
+    for (let i = 0; i < trail.length - 1; i++) for (let k = 0; k < 3; k++) {
+      const f = (k + (i * 0.37) % 0.5) / 3, x = lerp(trail[i][0], trail[i + 1][0], f) + Math.sin(i * 3 + k) * 0.25, z = lerp(trail[i][1], trail[i + 1][1], f) + Math.cos(i * 5 + k) * 0.25;
+      this.drips.push([x, z, 0.06 + ((i + k) % 3) * 0.03, i * 0.7 + k]);
+    }
   },
 
   // ---------------------------------------------------------------- state
   reset() {
-    this.scene = null; this.done = false; this.posie = 'HELD'; this.fall = null; this.vy = 0;
-    this.callT = 4; this.callN = 0; this.tauntT = 6; this.tauntN = 0; this.hintT = 9; this.hintN = 0; this.swatCool = 0; this.flinchSeen = false;
-    for (const d of this.dim) d.L.base = d.base;
+    this.scene = null; this.done = false; this.posie = 'HELD'; this.met = false; this.cageLift = 0; this.bridge = 0; this.winchT = 0; this.lit = 0;
+    this.callT = 4; this.callN = 0; this.hintT = 9; this.hintN = 0; this.gateSaid = false;
+    if (this.cageCol) this.cageCol.enabled = true;
+    if (this.gen) { this.gen.dead = false; }
+    this.placeBridge();
   },
   active() { return !!this.scene; },
-  // Posie belongs to this scene for the whole of stage 5: in his fist, falling, or following you
+  powered() { return !!(this.box && this.box.powered); },
+  gateOpen() { return !!(this.winches && this.winches[0].pulled && this.winches[1].pulled); },
+  action(id) {
+    if (id === 'BP_WINCH') {
+      if (this.gateOpen()) {
+        sfx('doorStart', this.winches[0].pos); sfx('lever', this.winches[1].pos); Player.addTrauma(0.35);
+        GrabPack.showHint('THE DRAWBRIDGE IS DOWN');
+        Dialogue.say('THIMBLE', 'There she goes! Mind the gap, bud - and mind whatever lives in there.');
+        UI.setObjective(RESCUE_OBJECTIVE);
+      } else GrabPack.showHint('ONE WINCH HELD - now the other one, with your other hand, together');
+      return true;
+    }
+    if (id === 'BP_NURSERY') { this.free(); return true; }
+    return false;
+  },
+  // where Morsel should lead you while you have not found her yet
+  leadPoint(out) {
+    const b = Player.body.pos;
+    if (b[0] < 20) return V3.set(out, 12.4, 0.35, -169.4);                    // the cable car's platform
+    if (b[0] < 101 && !this.gateOpen()) return V3.set(out, 95.2, 0, -170);   // the edge of the crevice
+    return V3.set(out, 126.2, 0, -168.5);                                     // the nursery door
+  },
+  // Posie belongs to this scene for the whole of stage 5: in the cage, stepping out, or following you
   ownsDoll(dt) {
     if (Game.stage !== 5) return false;
     const D = Cast.doll;
-    if (this.posie === 'HELD') { D.sector = -1; D.headYaw = damp(D.headYaw, 0, 4, dt); D.headPitch = damp(D.headPitch, 0.1, 4, dt); }
-    else if (this.posie === 'FALL') this.updateFall(D, dt);
+    if (this.posie === 'HELD') {
+      // in her cage, holding the bars, watching you through them
+      D.sector = BP_S; V3.set(D.pos, BP.cage[0] + Math.sin(Game.time * 0.4) * 0.25, 0, BP.cage[1] + Math.cos(Game.time * 0.31) * 0.3);
+      const b = Player.eyePos;
+      D.yaw = D.yaw + wrapAngle(Math.atan2(-(b[0] - D.pos[0]), -(b[2] - D.pos[2])) - D.yaw) * Math.min(1, dt * 2);
+      D.headYaw = damp(D.headYaw, 0, 3, dt); D.headPitch = damp(D.headPitch, 0.05, 3, dt);
+    } else if (this.posie === 'OUT') this.stepOut(D, dt);
     else this.follow(D, dt);
-    D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * (this.posie === 'HELD' ? 0.3 : 0.12)) D.blink = 1;
+    D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * 0.15) D.blink = 1;
     return true;
-  },
-  // where his raised claw is: Posie dangles just under it
-  handPoint(out) {
-    const M = Monster, cy = 2.25 + M.rise();
-    return M.bodyPoint(out, 0.5, cy + 0.55 - 1.12, -1.3);
   },
 
   // ---------------------------------------------------------------- update (from DeepWorks.update, stage 5)
   update(dt) {
+    const b = Player.body.pos;
+    // falling into the chasm or the crevice: you wake on the nearest ledge, shaken
+    if (b[0] > 14 && b[1] < -6 && Level.sectorAt(b[0], b[2]) === BP_S) {
+      const x = b[0] < 50 ? 16.2 : b[0] < 96.5 ? 88 : 95, z = b[0] < 50 ? -167 : b[0] < 96.5 ? -167.5 : -160;
+      V3.set(Player.body.pos, x, 0.5, z); V3.set(Player.body.vel, 0, 0, 0);
+      Player.addTrauma(0.8); sfx('land', Player.body.pos); Renderer.post.flash = Math.max(Renderer.post.flash || 0, 0.6);
+      GrabPack.showHint('YOU FELL - the chasm has no bottom you would want to find');
+    }
+    this.updateBridge(dt);
+    this.lit = damp(this.lit, this.powered() ? 1 : 0, 0.8, dt);
+    for (let i = 0; i < this.lamps.length; i++) this.lamps[i].base = this.lampBase[i] * (0.4 + 0.6 * this.lit);
+    if (this.nurseL) this.nurseL.base = 1.0 + 0.6 * this.lit;
+    // the cage: lifts when the circuit closes
+    this.cageLift = damp(this.cageLift, this.posie === 'HELD' ? 0 : 1, 2.2, dt);
+    if (this.cageCol) this.cageCol.enabled = this.cageLift < 0.5;
     if (Game.stage !== 5 || (typeof Prologue !== 'undefined' && Prologue.on())) return;
-    this.swatCool -= dt;
-    const b = Player.body.pos, D = RESCUE.den;
-    // the corner stays dark (but for his lamp) until she is free
-    const lit = this.done ? 1 : 0.12;
-    for (const d of this.dim) d.L.base = d.base * lit;
-    if (this.lampL) this.lampL.base = this.done ? 0.6 : 1.6 * (0.75 + 0.25 * Math.sin(Game.time * 13) * Math.sin(Game.time * 3.1));
+    // a restored checkpoint with the nursery already powered: she is already out with you
+    if (this.powered() && this.posie === 'HELD' && !this.scene) { this.posie = 'FOLLOW'; this.done = true; DeepWorks.met = true; V3.set(Cast.doll.pos, 132, 0, -169); }
     if (this.done || DeepWorks.broadcastLocked()) return;
-    if (!this.scene) {
-      // her voice across the yard
+    const inYard = Streaming.current === 6 || Streaming.current === BP_S;
+    if (!this.met) {
+      // her voice across the chasm
       this.callT -= dt;
-      if (this.callT <= 0 && !Dialogue.busy()) { this.callT = 30; Dialogue.say('MARIGOLD', RESCUE_CALLS[this.callN++ % RESCUE_CALLS.length]); Pip.react('sonar', 2.5); }
-      // close enough to see into the corner: the scene
-      if (Streaming.current === 6 && Game.isGameplay() && Math.hypot(b[0] - D.x, b[2] - D.z) < 11.5 && b[0] > 1.5 && b[2] < -162) this.begin();
+      if (inYard && this.callT <= 0 && !Dialogue.busy()) { this.callT = 28; Dialogue.say('MARIGOLD', RESCUE_CALLS[this.callN++ % RESCUE_CALLS.length]); Pip.react('sonar', 2.5); }
+      // across the crevice: the gate objective, once
+      if (Streaming.current === BP_S && b[0] > 80 && !this.gateSaid && !this.gateOpen()) { this.gateSaid = true; UI.setObjective(BP_GATE_OBJECTIVE); UI.showAreaTitle && UI.showAreaTitle('A BETTER PLACE'); }
+      // close to the nursery's window: she sees you
+      if (Streaming.current === BP_S && b[0] > 118 && Math.abs(b[2] - BP.cage[1]) < 12) this.meet();
       return;
     }
-    const Q = this.scene, t0 = Q.t; Q.t += dt;
-    const at = k => t0 < k && Q.t >= k;
-    if (Q.mode === 'INTRO') this.updateIntro(Q, at, dt);
-    else if (Q.mode === 'STANDOFF') this.updateStandoff(Q, dt);
-    else if (Q.mode === 'SHOCK') this.updateShock(Q, at, dt);
+    if (this.scene) { this.scene.t += dt; if (this.scene.mode === 'FREE') this.updateFree(dt); return; }
+    // a nudge now and then while you work at it
+    this.hintT -= dt;
+    if (this.hintT <= 0 && !Dialogue.busy() && Streaming.current === BP_S && Math.hypot(b[0] - BP.cage[0], b[2] - BP.cage[1]) < 26) {
+      this.hintT = 40;
+      const n = !Gear.hasKey('FUSE_BP') ? (Gear.hasKey('CLINIC') ? 0 : 1) : 2;
+      Dialogue.say('MARIGOLD', RESCUE_HINTS[Math.max(n, this.hintN++ > 4 ? 3 : n)]);
+    }
   },
-
-  placeMonster() {
-    const M = Monster, D = RESCUE.den;
-    M.active = true; M.visible = true; M.inVent = false; M.boss = false; M.bossHold = true; M.airborne = false; M.cardHold = true;
-    M.scripted = true; M.creeping = false; M.stunTimer = 0; M.retreatAfterStun = false; M.stunImmune = 0;
-    if (M.state !== MSTATE.DORMANT) M.setState(MSTATE.DORMANT);
-    V3.set(M.pos, D.x, D.y, D.z); M.yaw = D.yaw; M.lean = 0.1; M.jaw = 0; M.sector = 6;
-    M.snapLegs && M.snapLegs();
-  },
-  begin() {
-    this.scene = { mode: 'INTRO', t: 0 };
+  meet() {
+    this.met = true;
     Dialogue.clear();
-    UI.showAreaTitle && UI.showAreaTitle('A BETTER PLACE');
-    this.placeMonster();
-    Game.invulnerable = true;
-    V3.set(this.tmp, 6.8, 1.9, -165.6); V3.set(this.tmp2, 11.4, 3.0, -171.6);
-    Cine.rush(this.tmp, this.tmp2, 0.9);
-    sfx('screech', Monster.pos); sfx('dollTick', Monster.pos); Audio.boom && Audio.boom();
-    Player.addTrauma(0.35); Pip.react('scared', 3);
-    Dialogue.say('SPOOLWRIGHT', '(in Posie\'s own voice, small and sweet) Rich? Rich, is that you? ...(then his own) Hello again, employee.');
-    Dialogue.say('SPOOLWRIGHT', 'Look what I found, tucked away in her little tin hut up on the platform. She was always my favourite. I am taking her somewhere better.');
-    Dialogue.say('SPOOLWRIGHT', 'A better place. No shifts. No whistles. No Harlan. No one ever leaves a better place.');
-    Dialogue.say('MARIGOLD', '(dangling from his fist, kicking) Rich! The junction box on the wall behind him - the lamp line runs right over his hand! USE IT!');
-  },
-  updateIntro(Q, at, dt) {
-    const M = Monster;
-    this.hold(dt);
-    if (at(4.8)) { V3.set(this.tmp, 9.2, 1.6, -168.9); V3.set(this.tmp2, 11.1, 2.8, -171.8); Cine.rush(this.tmp, this.tmp2, 1.6); }
-    if (at(9.6)) { V3.set(this.tmp, 8.6, 3.4, -171.2); V3.set(this.tmp2, 12.1, 2.9, -173.9); Cine.rush(this.tmp, this.tmp2, 1.0); }
-    if (Q.t >= 13.2) this.toStandoff(false);
-    M.jaw = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? Math.abs(Math.sin(Q.t * 9)) * 0.6 : 0.1;
-  },
-  toStandoff(skipped) {
-    this.scene = { mode: 'STANDOFF', t: 0 };
-    if (Cine.holding()) Cine.release(skipped ? 0.3 : 0.8);
-    Game.invulnerable = false;
-    this.tauntT = 7; this.hintT = skipped ? 1.5 : 11;
+    sfx('dollTick', Cast.doll.pos); Pip.react('happy', 2);
+    Dialogue.say('MARIGOLD', '(gripping the bars of the cage) Rich? RICH! You came across. ...Do not look at the ribbon. He tied it on the lock like a present.');
+    Dialogue.say('MARIGOLD', 'He calls this place A Better Place. Nobody ever leaves it. The door and the cage both run off the fuse box by the door - and he took the fuse.');
+    Dialogue.say('MARIGOLD', RESCUE_HINTS[0]);
+    Dialogue.say('MARIGOLD', RESCUE_HINTS[1]);
+    Dialogue.say('THIMBLE', 'A key under a stage, a key in a school, a fuse in a clinic. This place loves a locked door, bud.');
     UI.setObjective(RESCUE_OBJECTIVE);
-    GrabPack.showHint('FIRE A HAND INTO THE JUNCTION BOX ON THE WALL BEHIND HIM');
+    this.hintT = 50;
   },
-  // he holds her up to the lamp and sways; his head snaps round to watch you
-  hold(dt) {
-    const M = Monster, D = RESCUE.den, t = Game.time;
-    M.pos[0] = D.x; M.pos[1] = D.y; M.pos[2] = D.z; M.yaw = D.yaw;
-    M.lean = 0.1 + Math.sin(t * 1.3) * 0.04;
-    M.armReach = damp(M.armReach || 0, 0, 4, dt);
-    M.updateLook && M.updateLook(dt);
-  },
-  updateStandoff(Q, dt) {
-    const M = Monster, b = Player.body.pos;
-    this.hold(dt);
-    M.jaw = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? Math.abs(Math.sin(Q.t * 9)) * 0.6 : damp(M.jaw, 0.1, 4, dt);
-    // the circuit: a hand clamped in the junction box (or a charged hand straight into him)
-    const B = RESCUE.box;
-    for (const h of GrabPack.hands) {
-      if (h.state === HAND.LATCHED && Math.abs(h.pos[0] - B[0]) < 0.6 && Math.abs(h.pos[1] - B[1]) < 0.65 && Math.abs(h.pos[2] - B[2]) < 0.5) { this.shock(h); return; }
-    }
-    if (M.retreatAfterStun) { this.shock(null); return; }
-    // a plain hand off him: he barely notices
-    if (M.state === MSTATE.STUNNED) {
-      M.setState(MSTATE.DORMANT); M.stunTimer = 0; M.stunImmune = 0;
-      if (!this.flinchSeen || gameRng() < 0.5) { Dialogue.clear(); Dialogue.say('SPOOLWRIGHT', this.flinchSeen ? '(not even looking) Again? Really?' : '(a dry, rattling laugh) Is that it? That tickled, employee. Think HARDER.'); }
-      if (!this.flinchSeen) Dialogue.say('MARIGOLD', '(kicking) Not HIM, Rich - the BOX!');
-      this.flinchSeen = true;
-    }
-    // too close: the free arm sweeps you away
-    const dx = b[0] - M.pos[0], dz = b[2] - M.pos[2], d = Math.hypot(dx, dz) || 1;
-    if (d < 2.5 && Math.abs(b[1] - M.pos[1]) < 2.5 && this.swatCool <= 0) {
-      this.swatCool = 1.6; M.armReach = 1;
-      Player.body.vel[0] = dx / d * 9; Player.body.vel[2] = dz / d * 9; Player.body.vel[1] = 3.6;
-      sfx('thump', b); sfx('monsterHurt', M.pos); Player.addTrauma(0.55);
-      DeepWorks.hurt(18, 'SWATTED BY THE PROTOTYPE');
-      if (!Dialogue.busy()) Dialogue.say('SPOOLWRIGHT', '(swatting you away like a fly) Ah-ah. No touching the merchandise.');
-    }
-    // his talk, and her hints
-    this.tauntT -= dt; this.hintT -= dt;
-    if (this.tauntT <= 0 && this.tauntN < 3 && !Dialogue.busy()) { this.tauntT = 22 + gameRng() * 6; Dialogue.say('SPOOLWRIGHT', RESCUE_TAUNTS[this.tauntN++ % RESCUE_TAUNTS.length]); }
-    if (this.hintT <= 0 && this.hintN < RESCUE_HINTS.length && !Dialogue.busy()) { this.hintT = 24; Dialogue.say('MARIGOLD', RESCUE_HINTS[this.hintN++ % RESCUE_HINTS.length]); if (this.hintN > 1) GrabPack.showHint('THE JUNCTION BOX - north wall, behind him, under the cable that runs to his lamp'); }
-  },
-
-  // ---------------------------------------------------------------- the circuit
-  shock(h) {
-    const M = Monster, B = RESCUE.box;
-    this.scene = { mode: 'SHOCK', t: 0, bead: 0 };
+  // the circuit closes: the door rolls up, the cage lifts, the lights and the carousel come back
+  free() {
+    if (this.posie !== 'HELD') return;
+    this.met = true;
+    Doors.setOpen('BP_NURSE', true);
+    this.scene = { mode: 'FREE', t: 0 };
+    this.posie = 'OUT';
+    sfx('doorStart', Cast.doll.pos); sfx('cableStart', Cast.doll.pos); Player.addTrauma(0.25);
     Dialogue.clear();
-    Game.invulnerable = true;
-    M.retreatAfterStun = false; M.stunTimer = 0; if (M.state !== MSTATE.DORMANT) M.setState(MSTATE.DORMANT);
-    V3.set(this.tmp, B[0], B[1], B[2]);
-    sfx('handHit', this.tmp); sfx('power', this.tmp);
-    Particles.burst(this.tmp, 24, 'spark'); Lights.pulse(this.tmp, 0.5, 0.8, 1.0, 8, 4, 0.4, 0);
-    if (h) { GrabPack.release(h, false); }
-    V3.set(this.tmp, 8.6, 3.4, -171.2); V3.set(this.tmp2, 12.0, 3.6, -173.4);
-    Cine.rush(this.tmp, this.tmp2, 0.45);
+    Dialogue.say('MARIGOLD', '(the cage clanks up off the floor) Oh - OH. The lights! Rich, look at the lights...');
+    Dialogue.say('THIMBLE', 'The carousel is turning! I always wanted a go on one of those. ...Not now. Obviously. Not now.');
   },
-  updateShock(Q, at, dt) {
-    const M = Monster, D = RESCUE.den, t = Q.t;
-    // 0 - 0.7: the current races up the wall, across the roof and down the lamp line
-    Q.bead = Math.min(1, t / 0.7);
-    if (t < 0.7) { this.hold(dt); return; }
-    // 0.7: it jumps from the lamp into his raised steel hand
-    if (at(0.7)) {
-      sfx('overload', M.pos); sfx('shock', M.pos); sfx('monsterHurt', M.pos); Audio.boom && Audio.boom();
-      const P = Renderer.post; P.flash = 1; P.flashTint[0] = 0.5; P.flashTint[1] = 0.8; P.flashTint[2] = 1;
-      Lights.pulse(M.head, 0.5, 0.8, 1.0, 14, 7, 1.4, 0); Cine.shake = 1; Player.addTrauma(0.5);
-      Dialogue.say('SPOOLWRIGHT', '(convulsing, every joint locked) GHH- GAAAHH! My HAND - no - the DOLL - !');
-    }
-    if (t < 2.8) {
-      M.pos[0] = D.x + (gameRng() - 0.5) * 0.06; M.pos[1] = D.y; M.pos[2] = D.z; M.yaw = D.yaw;
-      M.lean = Math.sin(t * 61) * 0.25; M.jaw = 1; M.lookRoll = Math.sin(t * 47) * 0.8;
-      if (gameRng() < dt * 30) { V3.set(this.tmp, D.x + (gameRng() - 0.5) * 1.2, D.y + 1 + gameRng() * 2.4, D.z + (gameRng() - 0.5) * 1.2); Particles.burst(this.tmp, 5, 'spark'); }
-      if (gameRng() < dt * 10) Lights.pulse(M.head, 0.5, 0.8, 1.0, 6, 5, 0.15, 0);
-    }
-    // 1.3: the claw springs open and she drops
-    if (at(1.3)) {
-      this.handPoint(this.tmp);
-      M.cardHold = false;
-      const Dl = Cast.doll; V3.copy(Dl.pos, this.tmp); Dl.yaw = D.yaw; Dl.sector = 6;
-      this.posie = 'FALL'; this.vy = 0;
-      sfx('dollTick', Dl.pos);
-    }
-    // 2.8: he scrambles back into the corner and up the wall into the roof
-    if (at(2.8)) {
-      Dialogue.say('SPOOLWRIGHT', '(smoking, hissing, backing into the dark) This was MY place. MINE. Keep her, then, employee. ...For now. I will be downstairs.');
-      sfx('protoWindUp', M.pos);
-      V3.set(this.tmp, 8.4, 1.5, -167.6); V3.set(this.tmp2, 12.6, 4.6, -174.4); Cine.rush(this.tmp, this.tmp2, 0.8);
-    }
-    if (t >= 2.8 && t < 5.0) {
-      const C = RESCUE.climb, k = (t - 2.8) / 2.2, k1 = Math.min(1, k / 0.4), k2 = clamp((k - 0.4) / 0.6, 0, 1);
-      M.pos[0] = lerp(D.x, C[0], k1); M.pos[2] = lerp(D.z, C[1], k1);
-      M.pos[1] = D.y + k2 * k2 * 9.5;
-      M.airborne = k2 > 0;
-      M.yaw = D.yaw + wrapAngle(Math.atan2(-(C[0] - D.x), -(C[1] - D.z)) - D.yaw) * k1;   // turns to the wall and climbs it
-      M.lean = k2 > 0 ? -0.5 : 0.6; M.jaw = 1;
-      if (k2 > 0 && gameRng() < dt * 8) { V3.set(this.tmp, M.pos[0], M.pos[1] + 2, M.pos[2]); Particles.burst(this.tmp, 3, 'debris'); }
-    }
-    if (at(5.0)) {
-      M.visible = false; M.active = false; M.bossHold = false; M.airborne = false; M.scripted = false;
-      V3.set(this.tmp, RESCUE.climb[0], 8.7, RESCUE.climb[1]); Particles.burst(this.tmp, 30, 'debris');
-      sfx('ventBurst', this.tmp); Player.addTrauma(0.25);
-      const Dl = Cast.doll; V3.set(this.tmp, 9.5, 1.35, -169.3); V3.set(this.tmp2, Dl.pos[0], Dl.pos[1] + 0.55, Dl.pos[2]); Cine.rush(this.tmp, this.tmp2, 0.9);
-      Dialogue.say('MARIGOLD', '(scrambling up off the boards, shaking) You came. ...You actually came for me.');
-      Dialogue.say('MARIGOLD', 'He kept calling it a better place. Look at it, Rich. It is a cage with a ribbon on it...');
-      Dialogue.say('MARIGOLD', 'The gate needs current - the node is in the signal box by the west wall.');
-    }
-    if (t >= 8.2) this.finish();
+  stepOut(D, dt) {
+    D.sector = BP_S;
+    const tx = 130.4, tz = -168.6, dx = tx - D.pos[0], dz = tz - D.pos[2], d = Math.hypot(dx, dz);
+    if (this.scene && this.scene.t > 1.2 && d > 0.1) { const sp = Math.min(d, 1.6 * dt); D.pos[0] += dx / d * sp; D.pos[2] += dz / d * sp; D.yaw = Math.atan2(-dx, -dz); }
+    D.headPitch = damp(D.headPitch, 0, 3, dt);
+  },
+  updateFree() {
+    const Q = this.scene;
+    if (Q.t > 4.2) this.finish();
   },
   finish() {
-    const M = Monster, Dl = Cast.doll;
-    // skipped before she fell: put her down under where his claw was
-    if (this.posie === 'HELD') { M.pos[1] = RESCUE.den.y; this.handPoint(this.tmp); V3.copy(Dl.pos, this.tmp); Dl.yaw = RESCUE.den.yaw; }
-    if (this.posie !== 'FOLLOW') this.landPosie(Dl);
-    M.visible = false; M.active = false; M.bossHold = false; M.cardHold = false; M.airborne = false; M.scripted = false; M.boss = false;
-    if (M.state !== MSTATE.DORMANT) M.setState(MSTATE.DORMANT);
-    V3.set(M.pos, 0, -50, 0);
+    const Dl = Cast.doll;
+    if (this.posie !== 'FOLLOW') { if (this.posie === 'HELD' || Math.hypot(Dl.pos[0] - 130.4, Dl.pos[2] + 168.6) > 2) V3.set(Dl.pos, 130.4, 0, -168.6); this.posie = 'FOLLOW'; }
     this.scene = null; this.done = true;
-    if (Cine.holding()) Cine.release(0.8);
-    Game.invulnerable = false;
     DeepWorks.met = true;
-    // Morsel back out at your side if he ducked into the vents
     const P = Cast.plush;
     if (P.mode === 'HIDE') { P.mode = 'FOLLOW'; P.hidden = false; Companion.trailPoint(2.4, this.tmp); V3.copy(P.pos, this.tmp); P.vy = 0; }
     P.wave = 1; Pip.react('happy', 2);
+    Dialogue.say('MARIGOLD', 'You came for me. ...Back over on the cable car - the yard gate needs current. The node is in the signal box by the west wall.');
     UI.setObjective(OBJECTIVE_YARD_GATE);
     if (typeof Companion !== 'undefined') Companion.record(true);
   },
-  // the skip button: jump to the end of whichever part is playing
+  // the skip button: jump to the end of the freeing
   skip() {
-    const Q = this.scene; if (!Q) return false;
-    Dialogue.clear();
-    if (Q.mode === 'INTRO') { this.toStandoff(true); Dialogue.say('MARIGOLD', RESCUE_HINTS[0]); return true; }
-    if (Q.mode === 'SHOCK') {
-      this.finish();
-      Dialogue.say('MARIGOLD', 'You came for me. ...The gate needs current - the node is in the signal box by the west wall.');
-      return true;
-    }
-    return false;
+    if (!this.scene) return false;
+    Dialogue.clear(); this.finish();
+    return true;
+  },
+
+  // ---------------------------------------------------------------- the drawbridge
+  placeBridge() {
+    if (!this.bridgeCol) return;
+    const c = this.bridgeCol;
+    if (this.bridge > 0.98) DeepWorks.setBox(c, (BP.crev[0] - 0.2 + BP.wallX[0] - 0.4) / 2, -0.12, (BP.gate[0] + BP.gate[1]) / 2, (BP.wallX[0] - 0.4 - BP.crev[0] + 0.2) / 2, 0.12, (BP.gate[1] - BP.gate[0]) / 2 - 0.1);
+    else DeepWorks.setBox(c, BP.wallX[0] - 0.25, 0, (BP.gate[0] + BP.gate[1]) / 2, 0.15, 5.6, (BP.gate[1] - BP.gate[0]) / 2);
+  },
+  updateBridge(dt) {
+    const want = this.gateOpen() ? 1 : 0, was = this.bridge;
+    // it drops slowly at first (the counterweights taking up), then thumps down
+    this.bridge = want ? Math.min(1, this.bridge + dt * (0.12 + this.bridge * 0.9)) : Math.max(0, this.bridge - dt * 0.6);
+    if (was < 1 && this.bridge >= 1) { sfx('doorSlam', V3.set(this.tmp, 98.5, 0, -170)); Player.addTrauma(0.3); Particles.burst(this.tmp, 20, 'debris'); }
+    if ((was > 0.98) !== (this.bridge > 0.98)) this.placeBridge();
   },
 
   // ---------------------------------------------------------------- Posie, after
-  updateFall(Dl, dt) {
-    this.vy -= 12 * dt; Dl.pos[1] += this.vy * dt;
-    if (Dl.pos[1] <= RESCUE.den.y) this.landPosie(Dl);
-    Dl.headPitch = damp(Dl.headPitch, -0.3, 4, dt);
-  },
-  landPosie(Dl) {
-    const D = RESCUE.den;
-    // on the boards of his platform, clear of the bench
-    Dl.pos[0] = clamp(Dl.pos[0], 9.4, 13.4); Dl.pos[2] = clamp(Dl.pos[2], -171.6, -168.4);
-    if (Dl.pos[0] < 11.0 && Dl.pos[2] < -171.9) Dl.pos[0] = 11.0;
-    Dl.pos[1] = D.y; this.vy = 0; Dl.vy = 0; Dl.sector = 6;
-    if (this.posie === 'FALL') { sfx('land', Dl.pos); Particles.burst(Dl.pos, 8, 'debris'); }
-    this.posie = 'FOLLOW';
-  },
-  // she walks with you: a few steps behind Morsel on your trail; out of sight and far behind, she catches up
+  // she walks with you: a few steps behind Morsel on your trail; out of sight and far behind, she catches up.
+  // On the cable car she rides in the yellow car beside you.
   follow(Dl, dt) {
     const b = Player.body.pos;
-    if (this.scene) {
-      // still on her feet in the nest while the scene finishes
-      Dl.headYaw = damp(Dl.headYaw, 0, 3, dt); Dl.headPitch = damp(Dl.headPitch, 0, 3, dt); Dl.sector = 6;
-      return;
-    }
+    const car = typeof CableCar !== 'undefined' && CableCar.riding && CableCar.riding();
+    if (car) { V3.set(Dl.pos, car.pos[0] - 0.55, car.pos[1], car.pos[2] - 0.5); Dl.vy = 0; Dl.sector = Level.sectorAt(Dl.pos[0], Dl.pos[2]); return; }
     const target = Companion.trailPoint(4.0, this.tmp);
     const dx = target[0] - Dl.pos[0], dz = target[2] - Dl.pos[2], dist = Math.hypot(dx, dz);
     const dp = Math.hypot(b[0] - Dl.pos[0], b[2] - Dl.pos[2]);
     V3.set(this.tmp2, Dl.pos[0] - Player.eyePos[0], 0.6, Dl.pos[2] - Player.eyePos[2]);
     const seen = V3.dot(this.tmp2, Renderer.camFwd) / (Math.hypot(this.tmp2[0], this.tmp2[2]) || 1) > 0.35;
-    if ((dp > 12 && !seen) || dp > 26 || Dl.fell) {
+    if ((dp > 12 && !seen) || dp > 26 || Dl.fell || Dl.pos[1] < -2) {
       const back = Companion.trailPoint(5.0, this.tmp2);
       V3.copy(Dl.pos, back); Dl.vy = 0; Dl.fell = false;
+      if (Dl.pos[1] < -1) V3.set(Dl.pos, b[0], b[1], b[2]);
     } else if (dist > 0.3 && dp > 2.6) {
       const sp = Math.min(dist * 2.0, dp > 7 ? 5.8 : 3.6);
       CharPhys.move(Dl, Dl.pos, dx / dist * sp * dt, dz / dist * sp * dt, 0.28, dt);
@@ -357,87 +493,97 @@ const Rescue = {
     }
     CharPhys.shove(Dl, Dl.pos, 0.3, dt);
     Dl.sector = Level.sectorAt(Dl.pos[0], Dl.pos[2]);
-    // she keeps looking at you
     const want = clamp(wrapAngle(Math.atan2(-(Player.eyePos[0] - Dl.pos[0]), -(Player.eyePos[2] - Dl.pos[2])) - Dl.yaw), -1.2, 1.2);
     Dl.headYaw = damp(Dl.headYaw, want, 3, dt); Dl.headPitch = damp(Dl.headPitch, -0.1, 3, dt);
   },
 
   // ---------------------------------------------------------------- drawing
   submit(vis) {
-    if (!vis[6]) return;
+    if (!vis[BP_S]) return;
     const R = RenderQueue, t = Game.time, a = this.tmp, c = this.tmp3;
-    // the sign on the north wall, A BETTER PLACE painted in a careful, childish hand
-    if (!this.sign && typeof Gear !== 'undefined' && Gear.canvasQuad) this.sign = Gear.canvasQuad(this.signCanvas(), 'better-place-sign', 0.15, false);
-    if (this.sign) { const m = this.signM || (this.signM = M4.create()); V3.set(a, 10.85, 3.55, -175.95); basisMatrix(m, a, [-1, 0, 0], [0, 1, 0], [0, 0, -1], 2.1, 0.6, 1); AssetQueue.push(this.sign, m, false); }
-    // the junction box's red pilot lamp: steady until the circuit closes
-    const live = this.scene && this.scene.mode === 'SHOCK';
-    const pl = R.trs('sphereLow', MAT.screen, 13.15, 2.25, -175.72, 0, 0, 0, 0.03, 0.03, 0.03, false);
-    if (pl) { const k = live ? 1 + Math.abs(Math.sin(t * 40)) * 2 : 1; pl.emis[0] = 3 * k; pl.emis[1] = 0.2 * k; pl.emis[2] = 0.1 * k; }
-    // the work lamp on its chain, swaying a little, with its cable alongside
-    const L = RESCUE.lamp, sw = Math.sin(t * 0.9) * 0.05;
-    V3.set(a, L[0], 8.88, L[2]); V3.set(c, L[0] + sw, L[1] + 0.3, L[2] + sw * 0.4);
-    R.seg('cylLow', MAT.steel, a, c, 0.012);
-    R.trs('cone', MAT.rustIron, c[0], c[1] - 0.12, c[2], 0, 0, 0, 0.22, 0.18, 0.22);
-    for (let k = 0; k < 4; k++) R.trs('box', MAT.steel, c[0] + Math.cos(k * Math.PI / 2) * 0.1, c[1] - 0.32, c[2] + Math.sin(k * Math.PI / 2) * 0.1, k * Math.PI / 2, 0, 0, 0.012, 0.22, 0.012);
-    const fl = this.done ? 0.6 : 0.75 + 0.25 * Math.sin(t * 13) * Math.sin(t * 3.1);
-    const bulb = R.trs('sphereLow', MAT.screen, c[0], c[1] - 0.3, c[2], 0, 0, 0, 0.08, 0.1, 0.08, false);
-    if (bulb) { bulb.emis[0] = 3.2 * fl; bulb.emis[1] = 2.2 * fl; bulb.emis[2] = 0.9 * fl; }
-    // candle flames round the cot
-    for (let k = 0; k < (this.candles ? this.candles.length : 0); k++) {
-      const [x, z, h] = this.candles[k], f = 0.8 + 0.2 * Math.sin(t * (11 + k * 2.3) + k);
-      const fm = R.trs('sphereLow', MAT.screen, x, RESCUE.den.y + h + 0.03, z, 0, 0, 0, 0.012, 0.03 * f, 0.012, false);
-      if (fm) { fm.emis[0] = 3.2 * f; fm.emis[1] = 1.6 * f; fm.emis[2] = 0.3; }
+    // the big sign over the gate: A BETTER PLACE in a child's painted letters, ringed with bulbs
+    if (!this.sign && typeof Gear !== 'undefined' && Gear.canvasQuad) this.sign = Gear.canvasQuad(this.signCanvas(), 'better-place-sign', 0.22, false);
+    const gz = (BP.gate[0] + BP.gate[1]) / 2;
+    if (this.sign) { const m = this.signM || (this.signM = M4.create()); V3.set(a, 100.7, 10.2, gz); basisMatrix(m, a, [0, 0, -1], [0, 1, 0], [1, 0, 0], 10.5, 2.9, 1); AssetQueue.push(this.sign, m, false); }
+    for (let k = 0; k < 22; k++) {
+      const f = k / 21, z = gz - 5.4 + f * 10.8, on = this.lit > 0.5 || ((k + Math.floor(t * 3)) % 4 !== 0);
+      for (const y of [8.65, 11.75]) { const bl = R.trs('sphereLow', MAT.screen, 100.6, y, z, 0, 0, 0, 0.07, 0.07, 0.07, false); if (bl) { const col = BP_BULBS[k % 4], g = on ? 0.5 + 0.5 * this.lit : 0.05; bl.emis[0] = col[0] * g; bl.emis[1] = col[1] * g; bl.emis[2] = col[2] * g; } }
     }
-    const Q = this.scene;
-    if (!Q || Q.mode !== 'SHOCK') return;
-    // the current: a white-blue bead racing along the line, then arcs from the lamp into his hand
-    const P = RESCUE.line, total = P.length - 1, u = Q.bead * total, i = Math.min(total - 1, Math.floor(u)), f = u - i;
-    if (Q.t < 0.75) {
-      V3.set(a, lerp(P[i][0], P[i + 1][0], f), lerp(P[i][1], P[i + 1][1], f), lerp(P[i][2], P[i + 1][2], f));
-      const bd = R.trs('sphereLow', MAT.screen, a[0], a[1], a[2], 0, 0, 0, 0.09, 0.09, 0.09, false);
-      if (bd) { bd.emis[0] = 5; bd.emis[1] = 8; bd.emis[2] = 10; }
-      return;
+    // the drawbridge: up against the gate, or down over the crevice; its chains up to the arch
+    const ang = (1 - this.bridge) * Math.PI / 2, len = 5.6, hx = BP.wallX[0] - 0.35;
+    const mx = hx - Math.cos(ang) * len / 2, my = Math.sin(ang) * len / 2;
+    R.trs('box', MAT.wood, mx, my - 0.06, gz, 0, 0, -ang, len, 0.22, BP.gate[1] - BP.gate[0] - 0.3);
+    for (let k = -2; k <= 2; k++) R.trs('box', MAT.steel, mx, my + 0.07, gz + k * 1.3, 0, 0, -ang, len, 0.04, 0.12);
+    for (const dz of [-2.9, 2.9]) {
+      V3.set(a, hx - Math.cos(ang) * len, Math.sin(ang) * len, gz + dz); V3.set(c, 101.2, 8.4, gz + dz);
+      R.seg('cylLow', MAT.cable, a, c, 0.05);
     }
-    if (Q.t > 2.8) return;
-    const M = Monster; this.handPoint(this.tmp2); this.tmp2[1] += 1.1;
-    for (let br = 0; br < 3; br++) {
-      V3.set(a, c[0], c[1] - 0.35, c[2]); const N = 7;
-      for (let s = 1; s <= N; s++) {
-        const k = s / N, j = s === N ? 0 : 0.22 * Math.sin(k * Math.PI) * (br ? 0.7 : 1);
-        V3.set(this.tmp, lerp(c[0], this.tmp2[0], k) + (gameRng() - 0.5) * j, lerp(c[1] - 0.35, this.tmp2[1], k) + (gameRng() - 0.5) * j, lerp(c[2], this.tmp2[2], k) + (gameRng() - 0.5) * j);
-        const sg = R.seg('cyl', MAT.screen, a, this.tmp, br ? 0.006 : 0.013);
-        if (sg) { sg.emis[0] = 1.4 * (br ? 2 : 4); sg.emis[1] = 3.3 * (br ? 2 : 4); sg.emis[2] = 4 * (br ? 2 : 4); }
-        V3.copy(a, this.tmp);
+    // the carousel: canopy, scalloped edge, horses on brass poles - dead and still, or lit and turning
+    const [cx, cz, cr] = BP.carousel, spin = this.spinA = (this.spinA || 0) + (this.lit * 0.45) * (1 / 60);
+    const cone = R.trs('cone', MAT.paintMetal, cx, 7.0, cz, spin, 0, 0, cr + 0.4, 1.8, cr + 0.4);
+    if (cone) { cone.tint[0] = 0.75; cone.tint[1] = 0.12; cone.tint[2] = 0.1; }
+    for (let k = 0; k < 16; k++) {
+      const an = spin + k / 16 * Math.PI * 2, x = cx + Math.cos(an) * (cr + 0.3), z = cz + Math.sin(an) * (cr + 0.3);
+      const sc = R.trs('box', MAT.paintMetal, x, 6.85, z, -an, 0, 0, 0.3, 0.4, 2.05); if (sc) { const y = k % 2 ? [0.9, 0.65, 0.08] : [0.1, 0.25, 0.75]; sc.tint[0] = y[0]; sc.tint[1] = y[1]; sc.tint[2] = y[2]; }
+      const bl = R.trs('sphereLow', MAT.screen, x, 6.55, z, 0, 0, 0, 0.07, 0.07, 0.07, false); if (bl) { const col = BP_BULBS[k % 4], g = 0.04 + this.lit * 0.9; bl.emis[0] = col[0] * g; bl.emis[1] = col[1] * g; bl.emis[2] = col[2] * g; }
+    }
+    for (let k = 0; k < 6; k++) {
+      const an = spin + k / 6 * Math.PI * 2, x = cx + Math.cos(an) * (cr - 1.3), z = cz + Math.sin(an) * (cr - 1.3), bob = Math.sin(t * 2 + k) * 0.25 * this.lit;
+      V3.set(a, x, 0.45, z); V3.set(c, x, 6.2, z); R.seg('cylLow', MAT.copper, a, c, 0.04);
+      const tn = [[0.9, 0.85, 0.8], [0.85, 0.2, 0.15], [0.2, 0.35, 0.85], [0.9, 0.7, 0.1]][k % 4];
+      const body = R.trs('box', MAT.paintMetal, x, 1.6 + bob, z, -an, 0, 0, 0.3, 0.42, 1.1); if (body) { body.tint[0] = tn[0]; body.tint[1] = tn[1]; body.tint[2] = tn[2]; }
+      const fx = Math.cos(an + Math.PI / 2), fz = Math.sin(an + Math.PI / 2);
+      const head = R.trs('box', MAT.paintMetal, x + fx * 0.6, 2.05 + bob, z + fz * 0.6, -an, 0, 0, 0.22, 0.55, 0.3); if (head) { head.tint[0] = tn[0]; head.tint[1] = tn[1]; head.tint[2] = tn[2]; }
+      for (const s of [-1, 1]) for (const e of [-1, 1]) { V3.set(a, x + fx * e * 0.4 + Math.cos(an) * s * 0.1, 1.45 + bob, z + fz * e * 0.4 + Math.sin(an) * s * 0.1); V3.set(c, a[0], 0.95 + bob, a[2]); R.seg('cylLow', MAT.paintMetal, a, c, 0.04); }
+    }
+    // the string lights: dark but for a few, until the power is back
+    for (let s = 0; s < this.strands.length; s++) {
+      const S = this.strands[s], sw = Math.sin(t * 0.7 + s) * 0.08;
+      for (let k = 0; k < S.n; k++) {
+        const f = (k + 0.5) / S.n;
+        V3.set(a, lerp(S.a[0], S.b[0], f) + sw * 0.4, lerp(S.a[1], S.b[1], f) - Math.sin(f * Math.PI) * S.sag, lerp(S.a[2], S.b[2], f) + sw);
+        const live = this.lit > 0.5 || ((k * 7 + s * 3) % 5 === 0 && Math.sin(t * 7 + k) > -0.4);
+        const bl = R.trs('sphereLow', MAT.screen, a[0], a[1], a[2], 0, 0, 0, 0.06, 0.075, 0.06, false);
+        if (bl) { const col = BP_BULBS[(k + s) % 4], g = live ? 0.3 + 0.7 * Math.max(this.lit, 0.3) : 0.03; bl.emis[0] = col[0] * g; bl.emis[1] = col[1] * g; bl.emis[2] = col[2] * g; }
+        if (k < S.n - 1) { const f2 = (k + 1.5) / S.n; V3.set(c, lerp(S.a[0], S.b[0], f2) + sw * 0.4, lerp(S.a[1], S.b[1], f2) - Math.sin(f2 * Math.PI) * S.sag, lerp(S.a[2], S.b[2], f2) + sw); R.seg('cylLow', MAT.cable, a, c, 0.008, false); }
       }
     }
-    // and crawling over him
-    if (M.visible) for (let k = 0; k < 2; k++) {
-      V3.set(a, M.pos[0] + (gameRng() - 0.5) * 0.9, M.pos[1] + 1.2 + gameRng() * 2.2, M.pos[2] + (gameRng() - 0.5) * 0.9);
-      V3.set(this.tmp, a[0] + (gameRng() - 0.5) * 0.6, a[1] + (gameRng() - 0.5) * 0.6, a[2] + (gameRng() - 0.5) * 0.6);
-      const sg = R.seg('cyl', MAT.screen, a, this.tmp, 0.006);
-      if (sg) { sg.emis[0] = 2.8; sg.emis[1] = 6.6; sg.emis[2] = 8; }
+    // Giblet's trail: drips of glowing blue fluid that pulse faintly
+    for (const [x, z, r, ph] of this.drips) {
+      const d = R.trs('cyl', MAT.gel, x, 0.012, z, ph, 0, 0, r, 0.008, r * 0.8, false);
+      if (d) { const g = 0.6 + 0.4 * Math.sin(t * 1.7 + ph); d.tint[0] = 0.25; d.tint[1] = 0.75; d.tint[2] = 1.2; d.emis[0] = 0.15 * g; d.emis[1] = 0.65 * g; d.emis[2] = 1.1 * g; }
     }
+    // Posie's cage: steel bars with a ribbon tied on the lock, lifting into the roof when she is freed
+    const lift = this.cageLift * 2.4, [qx, qz] = BP.cage;
+    for (let k = 0; k < 9; k++) {
+      const f = k / 8 * 2.2 - 1.1;
+      for (const [x, z] of [[qx + f, qz - 1.1], [qx + f, qz + 1.1], [qx - 1.1, qz + f], [qx + 1.1, qz + f]]) { V3.set(a, x, lift, z); V3.set(c, x, lift + 2.3, z); R.seg('cylLow', MAT.steel, a, c, 0.025); }
+    }
+    R.trs('box', MAT.steel, qx, lift + 2.32, qz, 0, 0, 0, 2.3, 0.08, 2.3);
+    for (const y of [0.05, 1.15]) R.trs('box', MAT.rustIron, qx, lift + y, qz, 0, 0, 0, 2.26, 0.06, 2.26);
+    const rb = R.trs('box', MAT.lining, qx - 1.15, lift + 1.0, qz + 0.3, 0, 0, 0.3, 0.06, 0.24, 0.2); if (rb) rb.tint[0] = 1.3;
+    if (lift < 2) { V3.set(a, qx, lift + 2.35, qz); V3.set(c, qx, 3.6, qz); R.seg('cylLow', MAT.cable, a, c, 0.02); }
   },
   signCanvas() {
-    const cv = document.createElement('canvas'); cv.width = 640; cv.height = 180; const c = cv.getContext('2d');
-    c.fillStyle = 'rgb(236,226,204)'; c.fillRect(0, 0, 640, 180);
-    for (let i = 0; i < 900; i++) { c.fillStyle = 'rgba(120,90,60,' + (Math.random() * 0.06) + ')'; c.fillRect(Math.random() * 640, Math.random() * 180, 2 + Math.random() * 30, 1); }
+    const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 280; const c = cv.getContext('2d');
+    c.fillStyle = 'rgb(226,212,184)'; c.fillRect(0, 0, 1024, 280);
+    // grime: water stains, soot along the bottom, flaking paint
+    for (let i = 0; i < 1600; i++) { c.fillStyle = 'rgba(90,64,40,' + (Math.random() * 0.08) + ')'; c.fillRect(Math.random() * 1024, Math.random() * 280, 2 + Math.random() * 40, 1 + Math.random() * 2); }
+    const gr = c.createLinearGradient(0, 180, 0, 280); gr.addColorStop(0, 'rgba(30,20,14,0)'); gr.addColorStop(1, 'rgba(30,20,14,0.55)'); c.fillStyle = gr; c.fillRect(0, 180, 1024, 100);
     // painted letters, a different colour each, wobbling up and down like a child did them
-    const word = 'A BETTER PLACE', cols = ['rgb(200,40,90)', 'rgb(240,160,48)', 'rgb(26,165,154)', 'rgb(110,70,170)'];
-    // (shrunk to fit the board when the fallback font runs wide)
+    const word = 'A BETTER PLACE', cols = ['rgb(200,38,30)', 'rgb(232,176,30)', 'rgb(36,84,190)', 'rgb(40,170,150)'];
     const face = '"Comic Sans MS", "Chalkboard SE", "Marker Felt", sans-serif';
-    c.font = 'bold 92px ' + face; c.textBaseline = 'middle';
-    const fit = Math.min(92, Math.floor(92 * 560 / Math.max(1, c.measureText(word).width)));
+    c.font = 'bold 150px ' + face; c.textBaseline = 'middle';
+    const fit = Math.min(150, Math.floor(150 * 940 / Math.max(1, c.measureText(word).width)));
     c.font = 'bold ' + fit + 'px ' + face;
-    let x = (640 - c.measureText(word).width) / 2;
+    let x = (1024 - c.measureText(word).width) / 2;
     for (let i = 0; i < word.length; i++) {
       const ch = word[i], w = c.measureText(ch).width;
-      c.save(); c.translate(x + w / 2, 92 + Math.sin(i * 1.7) * 7); c.rotate(Math.sin(i * 2.3) * 0.12);
+      c.save(); c.translate(x + w / 2, 140 + Math.sin(i * 1.7) * 10); c.rotate(Math.sin(i * 2.3) * 0.12);
       c.fillStyle = cols[i % cols.length]; c.fillText(ch, -w / 2, 0);
       c.restore(); x += w;
     }
-    c.fillStyle = 'rgba(200,40,90,0.85)'; for (const dx of [140, 330, 505]) c.fillRect(dx, 120, 5, 22 + (dx % 17));
-    c.beginPath(); c.moveTo(600, 150); c.bezierCurveTo(585, 132, 570, 150, 600, 170); c.bezierCurveTo(630, 150, 615, 132, 600, 150); c.fill();
+    c.fillStyle = 'rgba(120,20,16,0.8)'; for (const dx of [210, 520, 800]) c.fillRect(dx, 205, 7, 30 + (dx % 23));
     return cv;
   }
 };

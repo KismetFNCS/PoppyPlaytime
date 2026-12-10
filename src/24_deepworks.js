@@ -133,7 +133,7 @@ const DeepWorks = {
     L.sector(8, SECTOR_NAMES[8], -14, -256, 14, -216, 6.0);
     L.sector(9, SECTOR_NAMES[9], -14, -292, 14, -256, 8.0);
     L.sector(10, SECTOR_NAMES[10], -16, -330, 16, -292, 12.0);
-    L.room(6, -14, -176, 14, -140, 9.0, MAT.concrete, MAT.rustIron, MAT.steel, { n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
+    L.room(6, -14, -176, 14, -140, 9.0, MAT.concrete, MAT.rustIron, MAT.steel, { n: [[-DW, DW, DH]], e: [[-174.4, -169.6, 5.2]] }, SURFACE.CONCRETE);
     L.room(7, -14, -216, 14, -176, 11.0, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[-196.4, -194.4, DH + 1.0]] }, SURFACE.METAL);   // west: the Belfry door (44_belfry.js), with an open transom gap over it
     L.room(8, -14, -256, 14, -216, 6.0, MAT.concrete, MAT.rustIron, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], e: [[-247.6, -245.6, DH]] }, SURFACE.CONCRETE);   // (east: the door into the old hospital ward, see 54_ward.js)
     L.room(9, -14, -292, 14, -256, 8.0, MAT.concrete, MAT.steel, MAT.steel, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
@@ -168,12 +168,15 @@ const DeepWorks = {
     const Pe = L.peg(S, -5, -166.5, true, 'RELAY E');
     const Pf = L.peg(S, 5.5, -170, true, 'RELAY F');
     L.receptacle(S, 6.5, 1.6, -175.85, 0, 1, true, [Pe.id, Pf.id], 'Y_GATE', 'YARD GATE').needKey = 'FUSE_Y';
-    // raised platform with a bench (the rendezvous)
-    L.solid(S, 8, 0, -176, 14, 0.35, -168, MAT.concrete, SURFACE.CONCRETE);
+    // the cable car's raised platform by the east wall, split by the car's slot (the car runs out through the
+    // hole in the wall and over the chasm to A BETTER PLACE - see CableCar)
+    L.solid(S, 8, 0, -176, 14, 0.35, -173.5, MAT.concrete, SURFACE.CONCRETE);
+    L.solid(S, 8, 0, -170.5, 14, 0.35, -168, MAT.concrete, SURFACE.CONCRETE);
     L.geom(S, 8, 0.35, -168.3, 14, 0.38, -168, MAT.hazard);
-    L.solid(S, 9.9, 0.35, -175, 10.9, 0.9, -172, MAT.wood, SURFACE.WOOD);
-    L.geom(S, 10.75, 0.9, -175, 10.9, 1.5, -172, MAT.wood);
-    for (const z of [-174.6, -172.4]) L.geom(S, 9.95, 0.35, z - 0.05, 10.85, 0.9, z + 0.05, MAT.steel);
+    L.geom(S, 8, 0.35, -173.58, 14, 0.38, -173.5, MAT.hazard); L.geom(S, 8, 0.35, -170.5, 14, 0.38, -170.42, MAT.hazard);
+    L.solid(S, 7.2, 0, -173.5, 7.6, 1.1, -170.5, MAT.rustIron, SURFACE.METAL);   // the buffer stop at the slot's end
+    L.geom(S, 7.6, 0.5, -173.2, 7.7, 0.9, -170.8, MAT.hazard);
+    L.light(S, 11, 5.6, -167.6, LIGHTING.flashColor, 0.9, 7, 1, 'cage', 0.35);
     // the Usher's monitor on its pole
     // the main-office terminal: a desk with the Usher's computer on it, right where you wake up
     L.solid(S, -1.0, 0, -146.1, 1.0, 0.8, -145.0, MAT.wood, SURFACE.WOOD);
@@ -610,7 +613,7 @@ const DeepWorks = {
       }
       case 'V_CORE': this.coreOut(); return true;
     }
-    return false;
+    return Rescue.action(id);
   },
   startOverride(door, time, nextStage) {
     if (this.overrides.some(o => o.door === door)) return;

@@ -156,7 +156,7 @@ const Level = {
   // all you see is a thick section of wall with a framed vent opening at floor level (its grate kicked out
   // onto the floor) and a dim caged bulb down inside
   duct(sector, x0, z0, x1, z1, open, openA, openB, clad, cladTop) {
-    const H = 1.3, T = 0.1;
+    const H = 1.55, T = 0.1;   // crawl spaces: roomy enough to crawl on hands and knees (crouched you stand 1.15 tall)
     this.solid(sector, x0, H, z0, x1, H + T, z1, MAT.steel, SURFACE.METAL);
     const wall = (side, a0, a1) => {
       if (side === 'w') this.solid(sector, x0 - T, 0, a0, x0, H + T, a1, MAT.steel, SURFACE.METAL);
@@ -198,7 +198,7 @@ const Level = {
       // a caged bulb down inside, so you can see the way in
       this.light(sector, (x0 + x1) / 2, H - 0.15, (z0 + z1) / 2, LIGHTING.fillColor, 0.9, 2.6, 1, 'bulb', 0.2);
     }
-    this.ducts.push({ sector, x0, z0, x1, z1 });
+    this.ducts.push({ sector, x0, z0, x1, z1, y0: 0 });
   },
   // a barred cage over a pickup (drawn until its lock receptacle is powered)
   // barred cage / portcullis: lock = the receptacle that lifts it; door = (optional) a door whose opening lifts it

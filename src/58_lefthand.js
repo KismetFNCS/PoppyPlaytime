@@ -123,7 +123,7 @@ const LeftHand = {
       if (Game.stage === 5 && !(typeof Prologue !== 'undefined' && Prologue.on())) {
         if (!this.given) {
           this.giveT += dt;
-          if (this.giveT > 3.5 && !Dialogue.busy() && !Game.cutsceneActive()) this.give();
+          if (this.giveT > 3.5 && !Dialogue.busy() && !Game.cutsceneActive() && !(typeof CableCar !== 'undefined' && CableCar.riding())) this.give();
         }
       } else if (Game.stage !== 5) this.takeBlue(true);   // (left the yard without it: he fits it on the lift)
     }
@@ -135,7 +135,7 @@ const LeftHand = {
     const b = Player.body.pos, f = Renderer.camFwd, l = Math.hypot(f[0], f[2]) || 1;
     let x = b[0] + f[0] / l * 1.3, z = b[2] + f[2] / l * 1.3;
     if (Level.sectorAt(x, z) !== Streaming.current) { x = b[0] + f[0] / l * 0.5; z = b[2] + f[2] / l * 0.5; }
-    V3.set(p.pos, x, 0.05, z); p.sector = Streaming.current;
+    V3.set(p.pos, x, b[1] + 0.05, z); p.sector = Streaming.current;
     sfx('metalHit', p.pos);
     Dialogue.say('THIMBLE', '(digging in his patchwork) Wait, wait - bud. Before they dragged you off, I went back into that control room. Into the rubble.');
     Dialogue.say('THIMBLE', '(he drops it at your feet) Your hand. Your OLD one. I rigged it for the 4.0 - and gave it a little something extra.');
@@ -188,32 +188,43 @@ const LeftHand = {
       if (t) { t.tint[0] = BR[0]; t.tint[1] = BR[1]; t.tint[2] = BR[2]; }
     }
   },
-  // three grey pressure tubes from the 4.0's rig, up the launcher and along the thumb side of the hand (the
-  // side Starby leaves clear), each plugging into a steel collar by the knuckles
+  // the PRESSURE upgrade: three fat grey pressure cylinders strapped along the thumb side of the hand, fanned one
+  // above the next, each with a steel end cap, a brass valve and a neck into a collar by the knuckles; three grey
+  // hoses come up out of the 4.0's rig into their back ends. They flush warmer as you build pressure.
   tubes(M, shadow) {
     const P = (o, x, y, z) => { V3.set(this.tmp, x, y, z); return M4.transformPoint(o, M, this.tmp); };
     const S = Math.hypot(M[0], M[1], M[2]);
+    const pr = typeof Gear !== 'undefined' ? clamp(Gear.pressure || 0, 0, 1) : 0;
+    const CX = [-0.057, -0.068, -0.056], CY = [-0.003, 0.015, 0.033], z0 = -0.104, z1 = -0.034, R = 0.0105;
     for (let i = 0; i < 3; i++) {
+      const x = CX[i], y = CY[i], zc = (z0 + z1) / 2;
+      // the cylinder body (painted grey steel), its two dark bands and its end caps
+      const body = this.part(M, 'cyl', MAT.paintMetal, x, y, zc, 0, Math.PI / 2, 0, R, z1 - z0, R, shadow);
+      if (body) { body.tint[0] = 0.46 + 0.3 * pr; body.tint[1] = 0.47 - 0.05 * pr; body.tint[2] = 0.5 - 0.12 * pr; }
+      for (const zb of [z0 + 0.016, z1 - 0.016]) { const bd = this.part(M, 'cyl', MAT.rubber, x, y, zb, 0, Math.PI / 2, 0, R * 1.08, 0.004, R * 1.08, shadow); if (bd) { bd.tint[0] = bd.tint[1] = bd.tint[2] = 0.6; } }
+      const cap = this.part(M, 'cyl', MAT.steel, x, y, z0 - 0.003, 0, Math.PI / 2, 0, R * 1.1, 0.007, R * 1.1, shadow);
+      if (cap) { cap.tint[0] = cap.tint[1] = cap.tint[2] = 1.2; }
+      this.part(M, 'sphereLow', MAT.steel, x, y, z1, 0, 0, 0, R, R, R * 0.7, shadow);
+      // the brass valve on the front dome, and the steel neck on into its collar by the knuckles
+      const v = this.part(M, 'cyl', MAT.copper, x, y, z1 + 0.008, 0, Math.PI / 2, 0, 0.004, 0.01, 0.004, shadow);
+      if (v) { v.tint[0] = 1.35; v.tint[1] = 1.05; v.tint[2] = 0.5; }
+      P(this.a, x, y, z1 + 0.012); P(this.b, x + 0.008, y, -0.012); RenderQueue.seg('cyl', MAT.steel, this.a, this.b, 0.0032 * S, shadow);
+      const c = this.part(M, 'cyl', MAT.steel, x + 0.008, y, -0.012, 0, Math.PI / 2, 0, 0.0065, 0.012, 0.0065, shadow);
+      if (c) { c.tint[0] = c.tint[1] = c.tint[2] = 1.25; }
+      // its hose, up out of the pipe and bowing away from the arm into the cylinder's back end
       let px = 0, py = 0, pz = 0;
       for (let k = 0; k <= 5; k++) {
-        const u = k / 5, z = -0.3 + u * 0.29;
-        // out from the pipe, bowing away from the hand, then in along its edge, fanned one above the next
-        const x = -0.05 - i * 0.012 - Math.sin(u * Math.PI) * 0.022, y = 0.004 + i * 0.009 + Math.sin(u * Math.PI * 0.5) * 0.012;
-        P(this.b, x, y, z);
-        if (k) {
-          V3.set(this.a, px, py, pz);
-          const sg = RenderQueue.seg('cyl', MAT.paintMetal, this.a, this.b, 0.0058 * S, shadow);
-          if (sg) { sg.tint[0] = 0.42; sg.tint[1] = 0.43; sg.tint[2] = 0.45; }
-        }
+        const u = k / 5, z = -0.3 + u * (z0 - 0.006 + 0.3);
+        P(this.b, x + 0.004 - Math.sin(u * Math.PI) * 0.02, y + 0.004 - (1 - u) * 0.01, z);
+        if (k) { V3.set(this.a, px, py, pz); const sg = RenderQueue.seg('cyl', MAT.paintMetal, this.a, this.b, 0.0055 * S, shadow); if (sg) { sg.tint[0] = 0.38; sg.tint[1] = 0.39; sg.tint[2] = 0.41; } }
         px = this.b[0]; py = this.b[1]; pz = this.b[2];
       }
-      // the fitting: a steel collar where each one plugs into the side of the hand
-      const c = this.part(M, 'cyl', MAT.steel, -0.05 - i * 0.012, 0.004 + i * 0.009 + 0.012, -0.012, 0, Math.PI / 2, 0, 0.0085, 0.016, 0.0085, shadow);
-      if (c) { c.tint[0] = c.tint[1] = c.tint[2] = 1.25; }
     }
-    // a clamp band holding the three together where they leave the launcher
-    const band = this.part(M, 'box', MAT.steel, -0.062, 0.014, -0.16, 0, 0, 0.3, 0.04, 0.034, 0.014, shadow);
-    if (band) { band.tint[0] = band.tint[1] = band.tint[2] = 1.1; }
+    // the steel strap round all three, bolted to the side of the hand
+    for (const zs of [-0.088, -0.05]) {
+      const band = this.part(M, 'box', MAT.steel, -0.06, 0.015, zs, 0, 0, 0, 0.034, 0.062, 0.005, shadow);
+      if (band) { band.tint[0] = band.tint[1] = band.tint[2] = 0.9; }
+    }
   },
   // (standing on its wrist, fingers up, turning slowly like every hand pickup, a soft blue glint on it)
   drawPickup(R, p, bob, t) {

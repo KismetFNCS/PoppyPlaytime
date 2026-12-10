@@ -678,7 +678,7 @@ const Dressing = {
     }
     L.pushable(1, 10.8, -22.6, 0.5, 0.5, 0.55, 'crateA');
     L.pushable(5, 10.6, -108.0, 0.5, 0.5, 0.55, 'crateB');
-    L.breakable(6, 12.9, 0, -158.62, 13.9, 1.3, -158.5, 'vent');
+    L.breakable(6, 12.9, 0, -158.62, 13.9, 1.55, -158.5, 'vent');
   },
   build(L) {
     this.gels.length = 0; this.drips.length = 0; this.posters.length = 0; this.cutouts.length = 0;

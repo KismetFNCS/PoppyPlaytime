@@ -56,9 +56,11 @@ const GrabPack = {
       const x = s === 0 ? -0.32 : 0.32;
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
-      V3.addScaled(m, m, Renderer.camRight, x);
-      V3.addScaled(m, m, Renderer.camUp, -0.17);
-      V3.addScaled(m, m, Renderer.camFwd, 0.64);
+      // crawling: both hands drop toward the floor and pull back, reaching forward in turn with each shuffle
+      const cr = Player.crawl || 0, reach = cr * Math.sin(Player.bobPhase + s * Math.PI) * Math.min(1, Player.bobAmp * 20);
+      V3.addScaled(m, m, Renderer.camRight, x * (1 + 0.12 * cr));
+      V3.addScaled(m, m, Renderer.camUp, -0.17 - 0.2 * cr + Math.max(0, reach) * 0.04);
+      V3.addScaled(m, m, Renderer.camFwd, 0.64 - 0.12 * cr + reach * 0.06);
     }
   },
 
@@ -395,7 +397,7 @@ const GrabPack = {
       if (h.wrenchIdle > 0.9) { this.release(h, true); this.showHint('GRIP LOST - hold the button while you pull'); return; }
     }
     // a paired lever (the THUMPER hoist brake) stops a third of the way down unless its twin is being pulled too
-    if (lv.pair) { const mate = HandVaults.mate(lv); if (mate && !mate.pulled && !mate.grab && lv.wrench > 0.34) { lv.wrench = 0.34; HandVaults.capHint(); } }
+    if (lv.pair) { const mate = lv.mate || HandVaults.mate(lv); if (mate && !mate.pulled && !mate.grab && lv.wrench > 0.34) { lv.wrench = 0.34; if (lv.capHint) lv.capHint(); else HandVaults.capHint(); } }
     if (Math.floor(before * 4) !== Math.floor(lv.wrench * 4)) sfx('wrap', lv.pos);
     lv.angle = LEVER_UP + (LEVER_DOWN - LEVER_UP) * lv.wrench;
     Level.leverKnob(lv, h.pos);

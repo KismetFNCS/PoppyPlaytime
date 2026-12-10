@@ -297,6 +297,10 @@ const Player = {
     if (steps >= 16) this.acc = 0;
     this.crouch = damp(this.crouch, this.crouching ? 1 : 0, 10, dt);
     this.body.height = lerp(SCALE.playerHeight, SCALE.crouchHeight, this.crouch);
+    // in a crawl duct: on hands and knees (the GrabPack's hands go down to the floor and take turns)
+    { const bp = this.body.pos; let inD = false;
+      if (this.crouch > 0.5 && typeof Level !== 'undefined') for (const d of Level.ducts) if (bp[0] > d.x0 - 0.25 && bp[0] < d.x1 + 0.25 && bp[2] > d.z0 - 0.25 && bp[2] < d.z1 + 0.25 && bp[1] < d.y0 + 0.7) { inD = true; break; }
+      this.inDuct = inD; this.crawl = damp(this.crawl || 0, inD ? 1 : 0, 6, dt); }
     this.scaldCool -= dt;
     if (this.hurtTimer > 0) this.hurtTimer -= dt; else this.health = Math.min(100, this.health + 12 * dt);
     this.updateHeart(dt);
@@ -353,7 +357,7 @@ const Player = {
     const stepIdx = Math.floor(this.bobPhase / Math.PI);
     if (moving && stepIdx !== this.lastStepPhase) {
       this.lastStepPhase = stepIdx;
-      sfx('footstep', this.body.pos, this.body.groundSurface);
+      if (this.inDuct) sfx('crawl', this.body.pos); else sfx('footstep', this.body.pos, this.body.groundSurface);
       const radius = this.crouching ? 1.8 : this.sprinting ? 14 : 5.5;
       EventBus.emit(EV.NOISE, this.body.pos[0], this.body.pos[1], this.body.pos[2], radius, 1);
     }
