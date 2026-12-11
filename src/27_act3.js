@@ -243,9 +243,10 @@ const Act3 = {
       if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
       // its own red pulse lights it as it runs (it is black on a dark floor)
       if (gameRng() < dt * 12) { V3.set(this.tmp, M.pos[0], 1.4, M.pos[2]); Lights.pulse(this.tmp, 1.0, 0.18, 0.16, 5.5, 2.6, 0.28, 0); }
-      // CUT low by the far door: it comes straight at the camera, swerves past and is gone into the Heart
+      // CUT low by the far door (on its far side from the generators, whose cores would fill the shot): it comes
+      // straight at the camera, swerves past and is gone into the Heart
       if (at(BETRAY_T.drop + 1.0)) {
-        V3.set(this.tmp, 7.0, 1.05, -326.3);
+        V3.set(this.tmp, 15.4, 1.1, -322.8);
         Cine.follow(this.tmp, () => V3.set(this.tmp2, M.pos[0], 1.5, M.pos[2]));
         Cine.shake = 0.3;
       }
