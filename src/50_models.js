@@ -432,88 +432,59 @@ const Models = {
     // the old blue and red gloves can spread their fingers (the player's mock-up of the view, picture 306)
     if (def && (def.hand === 'BLUE' || def.hand === 'ROSE')) { try { this.fingerFan(asset, rig, th, len); } catch (e) { rig.fan = null; console.warn('[models] finger fan: ' + e.message); } }
   },
-  // The four fingers of a glove, found as the separate pieces of the mesh above the webbing (vertices welded by
-  // position, then joined along the triangles' edges), so Models.glove can fan them apart like a relaxed open
-  // hand: each finger turns rigidly about its own root, across the back of the hand (about the model's y), with
-  // a smooth blend down into the palm - the webbing between two fingers takes the angle between theirs (by x),
-  // so the mesh never tears. Loose bits up there (a seam ring) ride with the finger whose line they sit on.
-  // rig.fan stays null unless exactly four fingers turn up. Per vertex: af, the turn at full spread (-1..1, the
-  // outer fingers 1), px, the root it turns about (x; all share pz), and fw, the blend (0 in the palm)
+  // The four fingers of a glove, so Models.glove can fan them apart like a relaxed open hand. Above the webbing
+  // every point belongs to the finger whose line it is nearest: four straight lines fitted along the fingers
+  // (k-lines - put each point on its nearest line, refit each line through its points, repeat), which copes with
+  // fingers that already lean their own ways. Each finger then turns rigidly about its own root, across the back
+  // of the hand (about the model's y), with a smooth blend down into the palm; in the webbing the turn and the
+  // root go between the neighbouring fingers' by x, so the mesh never tears. rig.fan stays null unless four clean
+  // fingers turn up. Per vertex: af, the turn at full spread (-1..1, the outer fingers 1), px, the root it turns
+  // about (x; all share pz), and fw, the blend (0 in the palm)
   fingerFan(asset, rig, th, len) {
     rig.fan = null;
-    const n = rig.w.length, zc = rig.k1 + len * 0.015, z0 = zc - len * 0.09, zt = zc + len * 0.02, pz = zc - len * 0.03;
-    const X = new Float32Array(n), Z = new Float32Array(n), weld = new Int32Array(n), key = new Map();
-    let m = 0, j = 0;
-    for (let pi = 0; pi < asset.prims.length; pi++) {
-      const v = rig.rest[pi];
-      for (let i = 0; i < v.length; i += 8, j++) {
-        X[j] = v[i]; Z[j] = v[i + 2];
-        const kk = Math.round(v[i] * 2e4) + ',' + Math.round(v[i + 1] * 2e4) + ',' + Math.round(v[i + 2] * 2e4);
-        let w = key.get(kk); if (w === undefined) { w = m++; key.set(kk, w); }
-        weld[j] = w;
+    const n = rig.w.length, zw = rig.k1 + len * 0.1, z0 = rig.k1 - len * 0.03, pz = zw - len * 0.04, zb = zw + len * 0.035;
+    const X = new Float32Array(n), Z = new Float32Array(n);
+    let j = 0;
+    for (let pi = 0; pi < asset.prims.length; pi++) { const v = rig.rest[pi]; for (let i = 0; i < v.length; i += 8, j++) { X[j] = v[i]; Z[j] = v[i + 2]; } }
+    const idx = [];
+    for (let i = 0; i < n; i++) if (Z[i] > zw && !th[i]) idx.push(i);
+    if (idx.length < 400) return;
+    const xs = idx.map(i => X[i]).sort((p, q) => p - q), lo = xs[(xs.length * 0.05) | 0], hi = xs[(xs.length * 0.95) | 0];
+    const A = [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3), B = [0, 0, 0, 0], cnt = [0, 0, 0, 0];
+    const near = (x, z) => { let best = 0, bd = Infinity; for (let k = 0; k < 4; k++) { const d = Math.abs(x - A[k] - B[k] * (z - zw)); if (d < bd) { bd = d; best = k; } } return best; };
+    for (let it = 0; it < 30; it++) {
+      const S = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]);   // n, sum z, sum x, sum zz, sum zx (z from zw)
+      for (let q = 0; q < idx.length; q++) {
+        const i = idx[q], k = near(X[i], Z[i]), z = Z[i] - zw, s = S[k];
+        s[0]++; s[1] += z; s[2] += X[i]; s[3] += z * z; s[4] += z * X[i];
+      }
+      for (let k = 0; k < 4; k++) {
+        const [c, sz, sx, szz, szx] = S[k], den = c * szz - sz * sz; cnt[k] = c;
+        if (c < 10 || Math.abs(den) < 1e-12) continue;
+        B[k] = (c * szx - sz * sx) / den; A[k] = (sx - B[k] * sz) / c;
       }
     }
-    const up = (i) => Z[i] > zc && !th[i];
-    const par = new Int32Array(m); for (let i = 0; i < m; i++) par[i] = i;
-    const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
-    let base = 0;
-    for (const pr of asset.prims) {
-      const ix = pr.indices;
-      for (let t = 0; t < ix.length; t += 3) for (let e = 0; e < 3; e++) {
-        const a = base + ix[t + e], b = base + ix[t + (e + 1) % 3];
-        if (up(a) && up(b)) { const ra = find(weld[a]), rb = find(weld[b]); if (ra !== rb) par[ra] = rb; }
-      }
-      base += pr.vertices.length / 8;
-    }
-    // the pieces up there, by size: the four big ones are the fingers
-    const cnt = new Map(); let total = 0;
-    for (let i = 0; i < n; i++) if (up(i)) { const r = find(weld[i]); cnt.set(r, (cnt.get(r) || 0) + 1); total++; }
-    const big = [...cnt.entries()].filter(e => e[1] > total * 0.08);
-    if (big.length !== 4) { console.warn('[models] finger fan: ' + big.length + ' fingers, not 4 - no spread'); return; }
-    // each finger's root (its middle across, just over the webbing) and its line (root -> centroid)
-    const F = big.map(([r]) => ({ r, bx: 0, bn: 0, cx: 0, cz: 0, cn: 0 }));
-    const fid = new Map(F.map((f, k) => [f.r, k]));
-    for (let i = 0; i < n; i++) if (up(i)) {
-      const k = fid.get(find(weld[i])); if (k === undefined) continue;
-      const f = F[k]; f.cx += X[i]; f.cz += Z[i]; f.cn++;
-      if (Z[i] < zc + len * 0.04) { f.bx += X[i]; f.bn++; }
-    }
-    for (const f of F) { f.cx /= f.cn; f.cz /= f.cn; f.bx = f.bn ? f.bx / f.bn : f.cx; }
-    F.sort((a, b) => a.bx - b.bx);
-    const mid = (F[0].bx + F[3].bx) / 2, half = Math.max(1e-4, (F[3].bx - F[0].bx) / 2);
-    for (const f of F) f.af = (f.bx - mid) / half;
-    // a loose piece goes with the finger whose line passes nearest its middle (loose: piece -> that finger)
-    const acc = new Map(), loose = new Map(), byRoot = new Map(F.map(f => [f.r, f]));
-    for (let i = 0; i < n; i++) if (up(i)) {
-      const r = find(weld[i]); if (byRoot.has(r)) continue;
-      let a = acc.get(r); if (!a) acc.set(r, a = [0, 0, 0]);
-      a[0] += X[i]; a[1] += Z[i]; a[2]++;
-    }
-    for (const [r, a] of acc) {
-      const sx = a[0] / a[2], sz = a[1] / a[2];
-      let best = F[0], bd = Infinity;
-      for (const f of F) {
-        const dx = f.cx - f.bx, dz = f.cz - pz, L = Math.hypot(dx, dz) || 1;
-        const d = Math.abs((sx - f.bx) * dz - (sz - pz) * dx) / L;
-        if (d < bd) { bd = d; best = f; }
-      }
-      loose.set(r, best);
-    }
+    const order = [0, 1, 2, 3].sort((p, q) => A[p] - A[q]), F = order.map(k => ({ a: A[k], b: B[k], c: cnt[k] }));
+    // (four real fingers: each a fair share of the points, side by side, none lying over)
+    for (let k = 0; k < 4; k++) if (F[k].c < idx.length * 0.08 || Math.abs(F[k].b) > 1.5 || (k && F[k].a - F[k - 1].a < len * 0.04)) { console.warn('[models] finger fan: no four clean fingers - no spread'); return; }
+    const mid = (F[0].a + F[3].a) / 2, half = Math.max(1e-4, (F[3].a - F[0].a) / 2);
+    for (const f of F) { f.af = (f.a - mid) / half; f.px = f.a + f.b * (pz - zw); }
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const af = new Float32Array(n), px = new Float32Array(n), fw = new Float32Array(n);
-    // (in the webbing, below the cut: the turn and root between the two nearest fingers', by x)
-    const lerpF = (x, key) => {
-      if (x <= F[0].bx) return F[0][key];
-      for (let q = 0; q < 3; q++) if (x <= F[q + 1].bx) { const t = (x - F[q].bx) / (F[q + 1].bx - F[q].bx); return F[q][key] + (F[q + 1][key] - F[q][key]) * t; }
-      return F[3][key];
-    };
+    const af = new Float32Array(n), px = new Float32Array(n), fw = new Float32Array(n), xa = [0, 0, 0, 0];
     for (let i = 0; i < n; i++) {
       if (th[i] || Z[i] <= z0) continue;
-      fw[i] = sm(z0, zt, Z[i]);
-      if (up(i)) {
-        const r = find(weld[i]), f = byRoot.get(r) || loose.get(r) || F[0];
-        af[i] = f.af; px[i] = f.bx;
-      } else { af[i] = lerpF(X[i], 'af'); px[i] = lerpF(X[i], 'bx'); }
+      const x = X[i], z = Z[i];
+      fw[i] = sm(z0, zw, z);
+      for (let k = 0; k < 4; k++) xa[k] = F[k].a + F[k].b * (z - zw);
+      // between the fingers' lines by x (the webbing), and the nearest finger outright (up the separate fingers)
+      let ia, ip;
+      if (x <= xa[0]) { ia = F[0].af; ip = F[0].px; }
+      else if (x >= xa[3]) { ia = F[3].af; ip = F[3].px; }
+      else for (let k = 0; k < 3; k++) if (x <= xa[k + 1]) { const t = (x - xa[k]) / Math.max(1e-6, xa[k + 1] - xa[k]); ia = F[k].af + (F[k + 1].af - F[k].af) * t; ip = F[k].px + (F[k + 1].px - F[k].px) * t; break; }
+      let nk = 0, nd = Infinity;
+      for (let k = 0; k < 4; k++) { const d = Math.abs(x - xa[k]); if (d < nd) { nd = d; nk = k; } }
+      const t = sm(zw, zb, z);
+      af[i] = ia + (F[nk].af - ia) * t; px[i] = ip + (F[nk].px - ip) * t;
     }
     rig.fan = { af, px, fw, pz, k: -1 };
     rig.rest0 = rig.rest.map(r => Float32Array.from(r));
