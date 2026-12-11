@@ -195,6 +195,8 @@ const Act3 = {
       // the cradle's hold failing: sparks, shaking, the creature twitching awake
       if (b > BETRAY_T.thunk && gameRng() < dt * 14) { V3.set(this.tmp, (gameRng() - 0.5) * 3, 1 + gameRng() * 3, -313 + (gameRng() - 0.5) * 2); Particles.burst(this.tmp, 6, 'spark'); }
       Player.addTrauma(dt * 0.25);
+      // the cradle lights the thing in it as it fails: cold flashes off the rings, brighter as it wakes
+      if (b > BETRAY_T.thunk && gameRng() < dt * 5) { V3.set(this.tmp, (gameRng() - 0.5) * 1.5, 0.9, -313 + (gameRng() - 0.5) * 1.5); Lights.pulse(this.tmp, 0.55, 0.8, 1.0, 7, b > BETRAY_T.cradle ? 3.2 : 1.8, 0.22, 0); }
       M.visible = true; M.active = true; M.bossHold = true; M.airborne = true; M.pos[0] = 0; M.pos[2] = -313; M.yaw = Math.PI * 0.85;
       const wake = b > BETRAY_T.cradle ? 3 : b > BETRAY_T.thunk ? 2 : 1;
       M.pos[1] = 1.3 + Math.sin(b * 9) * 0.05 * wake; M.lean = -0.3 + Math.sin(b * 13) * 0.05 * wake * 1.5;
@@ -211,7 +213,8 @@ const Act3 = {
     // BETRAY_T.cradle: CUT to the cradle - wide enough for both of them: the thing waking and thrashing, and Harlan's
     // body tearing at it, until BETRAY_T.drop when it breaks free
     if (at(BETRAY_T.cradle)) {
-      V3.set(this.tmp, -7.5, 2.5, -318.5);
+      // (side on to the two of them: him at the rings on the left, it in the middle)
+      V3.set(this.tmp, -5.6, 2.3, -316.8);
       Cine.follow(this.tmp, () => {
         const C = HarlanBody.C, both = this.betrayal < BETRAY_T.drop + 0.6 && C && HarlanBody.ready();
         if (both) V3.set(this.tmp2, (M.pos[0] + C.pos[0]) * 0.5, 1.9, (M.pos[2] + C.pos[2]) * 0.5);
@@ -227,7 +230,8 @@ const Act3 = {
         Doors.setOpen('D10', true); Audio.boom(); sfx('bossDown', M.pos); Particles.burst(M.pos, 30, 'spark');
         HarlanBody.flung(M.pos);
       }
-      M.airborne = false; M.pos[1] = 0; M.bossHold = false;
+      // (still on the script: its own hunting would see you, start a chase and pull it off its run)
+      M.airborne = false; M.pos[1] = 0; M.bossHold = true;
       const tx = 13, tz = -333;
       const dx = tx - M.pos[0], dz = tz - M.pos[2], d = Math.hypot(dx, dz) || 1, v = 7.5 * dt;
       if (d > 0.2) { M.pos[0] += dx / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; M.pos[2] += dz / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; }

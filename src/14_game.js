@@ -866,7 +866,8 @@ const Game = {
   applyCamera(eye, yaw, pitch, roll) {
     // a cutscene shot (Cine) mixes over the player's view
     const o = this._cineOut || (this._cineOut = { eye: V3.create(), yaw: 0, pitch: 0, roll: 0 });
-    if (state === STATE.GAMEPLAY_ACTIVE && Cine.mix(eye, yaw, pitch, roll, o)) { Renderer.setCamera(o.eye, o.yaw, o.pitch, o.roll, Settings.values.fov); return; }
+    // (in any of play's states: a creature that starts a chase mid-shot must not snap the view back)
+    if (this.isGameplay() && Cine.mix(eye, yaw, pitch, roll, o)) { Renderer.setCamera(o.eye, o.yaw, o.pitch, o.roll, Settings.values.fov); return; }
     Renderer.setCamera(eye, yaw, pitch, roll, Settings.values.fov);
   },
   menuUpdate(dt) {

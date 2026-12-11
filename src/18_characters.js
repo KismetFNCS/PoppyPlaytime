@@ -1262,12 +1262,23 @@ const Dialogue = {
   cutOff() {
     const c = this.current; if (!c || c.cutAt) return;
     let n = this.chars;
-    if (c.spokeAt && Voices.active('dialogue')) n = Math.min(n, Math.floor((performance.now() - c.spokeAt) / 1000 * 14.5));
+    if (c.spokeAt && Voices.active('dialogue')) n = Math.min(n, this.spokenIndex(c.text, Math.floor((performance.now() - c.spokeAt) / 1000 * 14.5)));
     else if (this.chars >= c.text.length) { this.endLine(); return; }   // all said already, just hanging on screen
     if (n >= c.text.length - 2) { this.endLine(); return; }
     const head = c.text.slice(0, Math.max(3, n)).replace(/[\s,.;:!?—-]+$/, '');
+    // cut before a word of it was said (only its stage direction reached): there is nothing to break off
+    if (head.replace(/\s*\([^)]*\)?\s*/g, '').length < 2) { Voices.stopOwn('dialogue'); this.endLine(); return; }
     c.text = head + '—'; c.cutAt = true; this.chars = c.text.length; this.hold = 0;
     Voices.stopOwn('dialogue');
+  },
+  // where in the line's text the voice is after n spoken characters (stage directions are not spoken)
+  spokenIndex(text, n) {
+    let i = 0, k = 0;
+    while (i < text.length && k < n) {
+      if (text[i] === '(') { const e = text.indexOf(')', i); i = e < 0 ? text.length : e + 1; while (text[i] === ' ') i++; continue; }
+      i++; k++;
+    }
+    return i;
   },
   endLine() { this.current = null; this.quietT = 0; },
   // a scripted moment taking over: drop what was waiting and cut off the line being spoken
