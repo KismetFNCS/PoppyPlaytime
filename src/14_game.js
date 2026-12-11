@@ -1763,11 +1763,14 @@ const Game = {
     // his face's 'across' direction: the one line in his face that looks exactly level on your screen from
     // where he sits (perpendicular to his facing and to w = up*(P.fwd) - fwd*(P.up), P = him relative to your
     // eye), so his face always sits level however he is angled toward you
+    // he stays where he is mounted, but only his face turns: his screen looks straight back at your eye
+    // (laid back along the arm, it looked up over your head)
+    V3.sub(A.f, eye, A.s); V3.normalize(A.f, A.f);
     V3.scale(A.e, A.d, -1);
     V3.sub(A.a, A.s, eye); const pf = V3.dot(A.a, fwd), pu = V3.dot(A.a, up);
     V3.scale(A.c, up, pf); V3.addScaled(A.c, A.c, fwd, -pu);
-    V3.cross(A.b, A.c, A.n); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
-    Gear.submitPip(A.s, A.e, A.n, A.b, S);
+    V3.cross(A.b, A.c, A.f); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
+    Gear.submitPip(A.s, A.e, A.f, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
     V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.05); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.5);
@@ -2156,7 +2159,7 @@ const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.05, lift: 0.03, 
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
-const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create() };
+const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create(), f: V3.create() };
 const _g = { aw: V3.create(), ad: V3.create(),
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
