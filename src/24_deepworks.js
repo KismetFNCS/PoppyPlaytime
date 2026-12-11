@@ -1165,7 +1165,12 @@ const DeepWorks = {
           const g2 = R.push('torus', MAT.rubber, false);
           if (g2) { M4.compose(g2.model, 0, ry + k * 1.4 + 0.02, -313, 0, 0, 0, 2.3, 0.6, 2.3); const f = V.ring * 2.5; g2.emis[0] = 0.5 * f; g2.emis[1] = 1.6 * f; g2.emis[2] = 2.4 * f; }
         }
-        if (V.mode === 'DONE') { const it = R.trs('cyl', MAT.screen, 0, 0, -313, 0, 0, 0, 2.2, 4.4, 2.2, false); if (it) { it.tint[0] = 0.4; it.tint[1] = 0.8; it.tint[2] = 1.0; it.emis[2] = 0.5; it.emis[1] = 0.3; } }
+        // the containment field - until Harlan hauls the cradle's lever: from the thunk it stutters, gaps
+        // growing, and it is gone by the time the camera cuts to the cradle (and stays gone after)
+        const bt = Act3.betrayal, dying = bt > BETRAY_T.thunk, gone = Game.stage >= 10 || bt >= BETRAY_T.cradle - 0.2;
+        const fade = dying ? (bt - BETRAY_T.thunk) / (BETRAY_T.cradle - 0.2 - BETRAY_T.thunk) : 0;
+        const lit = !dying || Math.sin(bt * 37) + Math.sin(bt * 23.3) > fade * 2.6 - 0.9;
+        if (V.mode === 'DONE' && !gone && lit) { const it = R.trs('cyl', MAT.screen, 0, 0, -313, 0, 0, 0, 2.2, 4.4, 2.2, false); if (it) { it.tint[0] = 0.4; it.tint[1] = 0.8; it.tint[2] = 1.0; it.emis[2] = 0.5 * (1 + fade * 2); it.emis[1] = 0.3 * (1 + fade * 2); } }
       }
       // the track switch
       const sw = this.receptacleBy('V_SWITCH');

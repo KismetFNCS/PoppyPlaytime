@@ -17,7 +17,21 @@ const A3_OBJECTIVES = [
 // just inside the door from the Core Vault
 const A3_POSES = [{ pos: [13.1, 0, -331.6], yaw: 0 }, { pos: [13.1, 0, -331.6], yaw: 0 }];
 // the betrayal's beats, in seconds from its start (Harlan's body keys off the same times - 51_harlan_body.js)
-const BETRAY_T = { cut: 4.6, thunk: 6.2, cradle: 7.6, drop: 10.6, back: 15.0, you: 23.6, end: 24.6 };
+const BETRAY_T = { cut: 4.6, thunk: 6.9, cradle: 8.2, drop: 11.1, back: 15.0, you: 23.6, end: 24.6 };
+// when each of the betrayal's lines is said (seconds into it, set from the recordings' lengths): a line that is
+// waited for in the queue hangs on for reading after the voice stops, and would drift seconds behind the cuts.
+// [time, speaker, line, line without Harlan's body (or null: the same)]
+const BETRAY_LINES = [
+  [0, 'USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.', null],
+  [3.0, 'USHER', 'All that power, wasted on a cage. Not any more.', null],
+  [6.75, 'USHER', '(and down by the cradle, his own body takes hold of the power lever) Mine.', '(he reaches for something just off the screen) Mine.'],
+  [8.25, 'USHER', '(his body lets go of the lever and goes for it) No - stay DOWN, you miserable heap of scrap -', '(the screens flaring) No - stay DOWN, you miserable heap of scrap -'],
+  // his own words, in his own voice, thrown back at him (a sample of him - the doc's warning fragment)
+  [11.6, 'SPOOLWRIGHT', '(in Harlan\'s voice, perfectly) Thank you. You did exactly what I needed.', null],
+  [15.1, 'USHER', '(the picture shaking) Let it run. Go on, Rich - kill it for me. I have waited years to watch that thing die.', null],
+  [20.95, 'USHER', '(his face brighter than it has ever been) And I have what I came for.', null],
+  [23.65, 'THIMBLE', 'It\'s loose! Through the far door - it went for the Heart! After it, Bud, now!', null]
+];
 const A3_COL = { core: '#ff3c6e', fire: '#ff7a28' };
 
 const Act3 = {
@@ -108,9 +122,16 @@ const Act3 = {
     this.harlanShot = S;
     Cine.rush(S.eye, S.look, 0.7); Cine.shake = 0.4;
     sfx('tapeGlitch'); sfx('usherGlitch');
-    Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
-    Dialogue.say('USHER', 'All that power, wasted on a cage. Not any more.');
-    Dialogue.say('USHER', HarlanBody.ready() ? '(and down by the cradle, his own body takes hold of the power lever) Mine.' : '(he reaches for something just off the screen) Mine.');
+    this.betrayLine = 0; this.sayBetrayLines(0);
+  },
+  // the betrayal's lines that are due by b: each one clears what is still on screen (the voice before it has
+  // finished by then) and is said at its time
+  sayBetrayLines(b) {
+    while (this.betrayLine < BETRAY_LINES.length && BETRAY_LINES[this.betrayLine][0] <= b) {
+      const [, who, line, alt] = BETRAY_LINES[this.betrayLine++];
+      Dialogue.clear();
+      Dialogue.say(who, alt && !HarlanBody.ready() ? alt : line);
+    }
   },
   // the vault screen nearest you, and where the camera sits to look Harlan in the eye
   vaultScreen() {
@@ -165,6 +186,7 @@ const Act3 = {
   updateBetrayal(dt) {
     const b0 = this.betrayal; this.betrayal += dt;
     const M = Monster, b = this.betrayal, at = t => b0 < t && b >= t;
+    this.sayBetrayLines(b);
     // 0 - BETRAY_T.cradle: on Harlan's face; at BETRAY_T.cut CUT to his body at the cradle's power lever; at BETRAY_T.thunk he
     // hauls it down and the cradle's power drains into him - the cradle starts to crack as its hold dies
     if (at(BETRAY_T.cut)) HarlanBody.leverShot();
@@ -197,8 +219,6 @@ const Act3 = {
         return this.tmp2;
       });
       sfx('overload', M.pos); Player.addTrauma(0.5);
-      Dialogue.clear();
-      Dialogue.say('USHER', HarlanBody.ready() ? '(his body lets go of the lever and goes for it) No - stay DOWN, you miserable heap of scrap -' : '(the screens flaring) No - stay DOWN, you miserable heap of scrap -');
     }
     if (b >= BETRAY_T.drop && b < BETRAY_T.back) {
       // it tears out of the cradle broken and glitching - flickering, pulsing red, jerking - swats Harlan's body
@@ -215,25 +235,17 @@ const Act3 = {
       M.lean = 0.7 + Math.sin(b * 23) * 0.1; M.bodyBob = -0.45; M.jaw = Math.abs(Math.sin(b * 17));
       M.visible = gameRng() > 0.12;
       if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
-      if (at(BETRAY_T.drop + 0.5)) {
-        Dialogue.clear();
-        // his own words, in his own voice, thrown back at him (a sample of him - the doc's warning fragment)
-        Dialogue.say('SPOOLWRIGHT', '(in Harlan\'s voice, perfectly) Thank you. You did exactly what I needed.');
-      }
     }
     // BETRAY_T.back: CUT back to Harlan's screen - his face shaking, the power in him; let it run, you can kill it
     if (at(BETRAY_T.back)) {
       M.visible = false; M.active = false; M.boss = false; M.cardHold = false;
       const S = this.harlanShot || this.vaultScreen();
       Cine.cut(S.eye, S.look); sfx('usherGlitch');
-      Dialogue.say('USHER', '(the picture shaking) Let it run. Go on, Rich - kill it for me. I have waited years to watch that thing die.');
-      Dialogue.say('USHER', '(his face brighter than it has ever been) And I have what I came for.');
     }
     if (b >= BETRAY_T.back) M.visible = false;
     // BETRAY_T.you: back to you
     if (at(BETRAY_T.you)) {
       Cine.release(0.8);
-      Dialogue.say('THIMBLE', 'It\'s loose! Through the far door - it went for the Heart! After it, Bud, now!');
       if (Lovey.active) Lovey.patT = 1;
     }
     if (b >= BETRAY_T.end) this.endBetrayal();
