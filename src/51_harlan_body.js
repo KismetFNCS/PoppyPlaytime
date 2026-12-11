@@ -5,8 +5,9 @@
 //            walks with you: he leads you to whatever you need next and points at it, waits when you fall
 //            behind, holds his glowing screen up in the dark like a lamp, chases the Surgeon back into his
 //            hole, and talks - helpful, a little too helpful.
-//   BETRAY   (the end of the Core Vault) the camera cuts from his face on the vault screens to his body at the
-//            cradle's release lever: he pulls it himself.
+//   BETRAY   (the end of the Core Vault) he betrays you for himself: the camera cuts from his face on the vault
+//            screens to his body at the cradle's power lever, and he hauls it down to take the cradle's power.
+//            He hates the Epxirtype - when it tears free he goes for it, and it flings him aside.
 //   WATCH    (the Heart) far off in the dark, his screen glowing, watching you work. Look too long, or walk
 //            at him, and he is gone in a burst of static.
 //   HUNT     (the escape) the boss of the run out. He only creeps while you are not looking at him (look and
@@ -16,7 +17,7 @@
 //            into his screen while he is stunned splits it too; the PRESSURE hand shoves him back. Three
 //            cracks and his screen caves in for good.
 // =====================================================================================
-const HB_LEVER = [-3.4, 0, -309.4];        // where he stands at the cradle's release lever (Core Vault)
+const HB_LEVER = [-3.4, 0, -309.4];        // where he stands at the cradle's power lever (Core Vault)
 const HB_LINES = {
   intro: [
     '(a figure steps out of the dark - a long coat on a frame of steel, and on its shoulders a television, his face on the glass) Surprised, Rich? They took the rest of me for parts. This is what was left over.',
@@ -132,6 +133,7 @@ const HarlanBody = {
     if (ph !== this.phase) this.enter(ph);
     const C = this.C;
     C.t += dt; C.sndT -= dt; C.twitch = Math.max(0, C.twitch - dt); this.sayT -= dt; this.pokeT -= dt; this.scareT -= dt;
+    if (this.flick > 0) this.flick = Math.max(0, this.flick - dt);
     const seen = this.phase !== 'NONE' && Models.seen(C);
     C.watched = seen ? C.watched + dt : Math.max(0, C.watched - dt * 0.5);
     C.point = damp(C.point, 0, 3, dt); C.run = damp(C.run, 0, 3, dt);
@@ -160,6 +162,7 @@ const HarlanBody = {
       C.yaw = Math.atan2(-(b[0] - C.pos[0]), -(b[2] - C.pos[2]));
       if (!this.met) { this.met = true; sfx('usherGlitch', C.pos); sfx('wandererStatic', C.pos); this.say('intro', 0); this.say('intro', 1); }
     } else if (ph === 'BETRAY') {
+      this.thrown = false; C.leverArm = 0;
       V3.set(this.tmp, HB_LEVER[0], 0, HB_LEVER[2]); this.place(this.tmp, 10);
       C.yaw = Math.atan2(-(0 - HB_LEVER[0]), -(-313 - HB_LEVER[2]));
     } else if (ph === 'WATCH') { this.watchOn = false; this.watchT = 14 + gameRng() * 10; }
@@ -209,17 +212,60 @@ const HarlanBody = {
     if (this.chatT <= 0 && this.sayT <= 0 && !Dialogue.busy()) { this.chatT = 50 + gameRng() * 35; this.sayT = 8; this.say('chat'); }
   },
 
-  // ---- BETRAY: at the cradle's release lever
+  // ---- BETRAY: at the cradle's power lever (the beats are Act3's BETRAY_T times)
+  // he hauls the lever and the cradle's power pours into him (his frame shudders, his screen burns white); the
+  // moment the thing in the cradle stirs he lets go and goes for it, arms out - and it flings him across the floor
   updateBetray(dt) {
     const C = this.C, b = Act3.betrayal;
-    C.speed = 0; C.mode = 'BETRAY';
-    C.yaw = Math.atan2(-(0 - HB_LEVER[0]), -(-313 - HB_LEVER[2]));
-    // his arm up on the handle; at 5 s he hauls it down
-    C.leverArm = b < 5 ? Math.min(1.25, b * 0.6) : Math.max(0.35, 1.25 - (b - 5) * 6);
-    C.head = damp(C.head, b > 5.3 && b < 6.2 ? -0.7 : 0, 3, dt);
-    // his screen lights him up (and the lever) for the camera
+    C.mode = 'BETRAY';
+    if (b < BETRAY_T.cradle) {
+      C.speed = 0;
+      C.yaw = Math.atan2(-(0 - HB_LEVER[0]), -(-313 - HB_LEVER[2]));
+      // his arm up on the handle; at BETRAY_T.thunk he hauls it down
+      C.leverArm = b < BETRAY_T.thunk ? Math.min(1.25, b * 0.5) : Math.max(0.35, 1.25 - (b - BETRAY_T.thunk) * 6);
+      C.head = damp(C.head, b > BETRAY_T.thunk + 0.3 ? -0.5 : 0, 3, dt);
+      if (b > BETRAY_T.thunk) C.twitch = Math.max(C.twitch, 0.05);   // the power going into him
+    } else if (!this.thrown) {
+      // he goes for it: off the lever, two quick steps at the cradle, both arms up to tear it down
+      C.leverArm = damp(C.leverArm, 0, 8, dt); C.head = damp(C.head, 0.15, 4, dt);
+      this.faceTo(dt, 0, -313, 6);
+      const d = Math.hypot(C.pos[0], C.pos[2] + 313);
+      C.speed = d > 1.9 ? 2.6 : damp(C.speed, 0, 8, dt);
+      if (d > 1.9) { const fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw); C.pos[0] += fx * C.speed * dt; C.pos[2] += fz * C.speed * dt; }
+      C.lunge = damp(C.lunge, 1, 5, dt);
+      // at it: both hands on the thing, tearing - it thrashes and his frame shakes with it
+      if (d <= 2) {
+        C.twitch = Math.max(C.twitch, 0.08);
+        if (gameRng() < dt * 3) { sfx('metalHit', C.pos); V3.set(this.tmp, C.pos[0] * 0.5, 1.6, (C.pos[2] - 313) * 0.5); Particles.burst(this.tmp, 6, 'spark'); }
+      }
+    } else {
+      // flung: skidding back across the floor, then down on one knee, fizzing, getting up slowly
+      const k = Math.max(0, 1 - (b - this.thrownAt) * 1.6);
+      C.pos[0] += this.thrownV[0] * k * dt; C.pos[2] += this.thrownV[2] * k * dt;
+      C.speed = 0; C.lunge = damp(C.lunge, 0, 6, dt);
+      C.down = b - this.thrownAt < 2.2 ? damp(C.down, 0.7, 8, dt) : damp(C.down, 0.2, 1.2, dt);
+      if (gameRng() < dt * 5) { V3.set(this.tmp, C.pos[0], 1.9 - C.down * 0.6, C.pos[2]); Particles.burst(this.tmp, 3, 'spark'); }
+      C.head = damp(C.head, wrapAngle(Math.atan2(-(13 - C.pos[0]), -(-333 - C.pos[2])) - C.yaw), 2, dt);
+    }
+    // his screen lights him up (and the lever) for the camera - white-hot while the power pours into him
     this.lampT -= dt;
-    if (this.lampT <= 0) { this.lampT = 0.25; V3.set(this.tmp, C.pos[0] + 0.4, 2.2, C.pos[2] - 0.2); Lights.pulse(this.tmp, 0.65, 0.85, 1.0, 5, 2.2, 0.35, 0); }
+    if (this.lampT <= 0) {
+      this.lampT = 0.25; V3.set(this.tmp, C.pos[0] + 0.4, 2.2, C.pos[2] - 0.2);
+      const hot = b > BETRAY_T.thunk && b < BETRAY_T.drop ? 1 : 0;
+      Lights.pulse(this.tmp, 0.65 + hot * 0.35, 0.85 + hot * 0.15, 1.0, 5 + hot * 3, 2.2 + hot * 2, 0.35, 0);
+    }
+  },
+  // the thing tearing out of the cradle swats him aside (Act3's betrayal, at BETRAY_T.drop)
+  flung(from) {
+    const C = this.C;
+    if (!C) return;
+    const dx = C.pos[0] - from[0], dz = C.pos[2] - from[2], d = Math.hypot(dx, dz) || 1;
+    this.thrown = true; this.thrownAt = Act3.betrayal;
+    this.thrownV = [dx / d * 5.5, 0, dz / d * 5.5];
+    C.twitch = 0.6; C.lunge = 0;
+    sfx('metalHit', C.pos); sfx('wandererStatic', C.pos); sfx('screenCrack', C.pos);
+    V3.set(this.tmp, C.pos[0], 1.8, C.pos[2]); Particles.burst(this.tmp, 24, 'spark');
+    this.flick = 0.8;
   },
   // the cut to his body at the lever (Act3's betrayal calls this just before the switch thunks)
   leverShot() {
@@ -386,7 +432,7 @@ const HarlanBody = {
   submit(vis) {
     const C = this.C;
     if (!C || !this.ready()) return;
-    // the release lever by the cradle (the Core Vault), whether or not he is at it
+    // the power lever by the cradle (the Core Vault), whether or not he is at it
     if (vis[10] && Game.stage === 9) this.drawLever();
     if (!this.visible() || !vis[C.sector] || V3.dist(C.pos, Player.body.pos) > 70) return;
     const A = Models.get('wanderer');
@@ -418,7 +464,7 @@ const HarlanBody = {
     R.trs('box', MAT.steel, px, 0.47, pz, yaw, 0, 0, 0.42, 0.94, 0.34);
     R.trs('box', MAT.hazard, px, 0.96, pz, yaw, 0, 0, 0.46, 0.04, 0.38, false);
     // the handle: up and leaning away toward the cradle until it is pulled, then down toward him
-    const pulled = Act3.betrayal >= 5 || (Act3.betrayal < 0 && this.betrayed);
+    const pulled = Act3.betrayal >= BETRAY_T.thunk || (Act3.betrayal < 0 && this.betrayed);
     const a = pulled ? 0.9 : -0.75;
     V3.set(this.tmp, px, 0.98, pz);
     V3.set(this.tmp2, px - fx * Math.sin(a) * 0.55, 0.98 + Math.cos(a) * 0.55, pz - fz * Math.sin(a) * 0.55);

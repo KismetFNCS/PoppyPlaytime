@@ -881,9 +881,10 @@ async function runAll() {
     check('vault: three cores out - containment begins', V.mode === 'CONTAIN', V.mode);
     for (let i = 0; i < 400 && V.mode !== 'DONE'; i++) T.step(DT, 1);
     check('vault: the Epxirtype is contained (stage 10)', V.mode === 'DONE' && Game.stage === 10, V.mode + ' ' + Game.stage);
-    check('betrayal: Harlan Smithers opens the cradle', Act3.betrayal >= 0 && (Dialogue.busy()), '');
-    for (let i = 0; i < 1600 && Act3.betrayal >= 0; i++) T.step(DT, 1);
+    check('betrayal: Harlan Smithers takes the cradle\'s power for himself', Act3.betrayal >= 0 && (Dialogue.busy()), '');
+    for (let i = 0; i < 2000 && Act3.betrayal >= 0; i++) T.step(DT, 1);
     check('betrayal: the Epxirtype escapes through the far door into the Heart', Act3.betrayal < 0 && Level.doorById('D10').target === 1 && Game.checkpoint.stage === 10, '');
+    check('betrayal: Harlan went for it and was flung aside (he never helps it)', !HarlanBody.ready() || HarlanBody.thrown === true, String(HarlanBody.thrown));
     check('betrayal: Posie stays with Lovey (he only runs)', !Act3.posieTaken && !Act3.den, String(Lovey.carrying()));
     Dialogue.reset();
     // ---------------- Act III: the Heart (straight through the Core Vault's far door) ----------------

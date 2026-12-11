@@ -16,6 +16,8 @@ const A3_OBJECTIVES = [
 ];
 // just inside the door from the Core Vault
 const A3_POSES = [{ pos: [13.1, 0, -331.6], yaw: 0 }, { pos: [13.1, 0, -331.6], yaw: 0 }];
+// the betrayal's beats, in seconds from its start (Harlan's body keys off the same times - 51_harlan_body.js)
+const BETRAY_T = { cut: 4.6, thunk: 6.2, cradle: 7.6, drop: 10.6, back: 15.0, you: 23.6, end: 24.6 };
 const A3_COL = { core: '#ff3c6e', fire: '#ff7a28' };
 
 const Act3 = {
@@ -93,9 +95,12 @@ const Act3 = {
   posieDown() { return false; },
 
   // ---------------------------------------------------------------- betrayal (Core Vault end)
-  // Harlan opens the cradle. The camera rushes up to his face on the nearest vault screen while he thanks you;
-  // a heavy switch thunks and he lets it out. CUT to the cradle: the Epxirtype cracks free, drops, and scuttles
-  // out through the far door into the Heart. CUT back to Harlan, smiling.
+  // Harlan betrays you for himself. He never wanted the Epxirtype loose - he hates the thing - he wanted the
+  // power the cradle burns to hold it. The camera rushes up to his face on the nearest vault screen while he
+  // thanks you; CUT to his own body at the cradle's power lever: he hauls it down and the cradle's power pours
+  // into him. With nothing left holding it, the Epxirtype tears itself free. Harlan's body goes for it - and is
+  // flung aside. It throws his own words back at him in his own voice and scuttles out through the far door
+  // into the Heart. CUT back to Harlan: let it go, he says - you can kill it for him.
   betray() {
     this.betrayal = 0; this.scene = 'betray';
     Dialogue.clear();
@@ -104,8 +109,8 @@ const Act3 = {
     Cine.rush(S.eye, S.look, 0.7); Cine.shake = 0.4;
     sfx('tapeGlitch'); sfx('usherGlitch');
     Dialogue.say('USHER', '(every screen in the vault flickers on at once) Thank you. You did exactly what I needed.');
-    Dialogue.say('USHER', 'Containment was never the plan. A cradle is only a cage until someone opens it.');
-    Dialogue.say('USHER', HarlanBody.ready() ? '(and down by the cradle, his own body takes hold of the release lever) Release.' : '(he reaches for something just off the screen) Release.');
+    Dialogue.say('USHER', 'All that power, wasted on a cage. Not any more.');
+    Dialogue.say('USHER', HarlanBody.ready() ? '(and down by the cradle, his own body takes hold of the power lever) Mine.' : '(he reaches for something just off the screen) Mine.');
   },
   // the vault screen nearest you, and where the camera sits to look Harlan in the eye
   vaultScreen() {
@@ -160,29 +165,48 @@ const Act3 = {
   updateBetrayal(dt) {
     const b0 = this.betrayal; this.betrayal += dt;
     const M = Monster, b = this.betrayal, at = t => b0 < t && b >= t;
-    // 0 - 6.2: on Harlan's face; at 3.4 CUT to his body at the cradle's release lever (he pulls it himself);
-    // at 5.0 the switch thunks and the cradle starts to crack
-    if (at(3.4)) HarlanBody.leverShot();
-    if (at(5.0)) { sfx('lever', Player.body.pos); sfx('power', Player.body.pos); Audio.boom(); Player.addTrauma(0.3); Cine.shake = 0.6; }
-    if (b < 7.4) {
-      // the cradle cracks open: sparks, shaking, the creature twitching free
-      if (b > 5 && gameRng() < dt * 14) { V3.set(this.tmp, (gameRng() - 0.5) * 3, 1 + gameRng() * 3, -313 + (gameRng() - 0.5) * 2); Particles.burst(this.tmp, 6, 'spark'); }
+    // 0 - BETRAY_T.cradle: on Harlan's face; at BETRAY_T.cut CUT to his body at the cradle's power lever; at BETRAY_T.thunk he
+    // hauls it down and the cradle's power drains into him - the cradle starts to crack as its hold dies
+    if (at(BETRAY_T.cut)) HarlanBody.leverShot();
+    if (at(BETRAY_T.thunk)) { sfx('lever', Player.body.pos); sfx('power', Player.body.pos); Audio.boom(); Player.addTrauma(0.3); Cine.shake = 0.6; }
+    if (b < BETRAY_T.drop) {
+      // the cradle's hold failing: sparks, shaking, the creature twitching awake
+      if (b > BETRAY_T.thunk && gameRng() < dt * 14) { V3.set(this.tmp, (gameRng() - 0.5) * 3, 1 + gameRng() * 3, -313 + (gameRng() - 0.5) * 2); Particles.burst(this.tmp, 6, 'spark'); }
       Player.addTrauma(dt * 0.25);
       M.visible = true; M.active = true; M.bossHold = true; M.airborne = true; M.pos[0] = 0; M.pos[2] = -313; M.yaw = Math.PI * 0.85;
-      M.pos[1] = 1.3 + Math.sin(b * 9) * 0.05 * (b > 5 ? 2 : 1); M.lean = -0.3 + Math.sin(b * 13) * 0.05 * (b > 5 ? 3 : 1);
+      const wake = b > BETRAY_T.cradle ? 3 : b > BETRAY_T.thunk ? 2 : 1;
+      M.pos[1] = 1.3 + Math.sin(b * 9) * 0.05 * wake; M.lean = -0.3 + Math.sin(b * 13) * 0.05 * wake * 1.5;
       // Lovey stands guard with Posie on her shoulder, between the cradle and the far door
       if (Lovey.active) { V3.set(Lovey.pos, 5.6, 0, -320.5); Lovey.yaw = Math.atan2(-(0 - 5.6), -(-313 + 320.5)); Lovey.sector = 10; Lovey.mode = 'FOLLOW'; Lovey.walk = 0; }
     }
-    // 6.2: CUT to the cradle
-    if (at(6.2)) {
-      V3.set(this.tmp, -7.5, 2.5, -318.5);
-      Cine.follow(this.tmp, () => { V3.set(this.tmp2, M.pos[0], 2.3, M.pos[2]); return this.tmp2; });
-      sfx('overload', M.pos); Player.addTrauma(0.5);
+    // the power running out of the cradle and into him: a crawl of sparks along the floor cable to his body
+    if (b > BETRAY_T.thunk && b < BETRAY_T.cradle + 0.4 && HarlanBody.C) {
+      const C = HarlanBody.C, k = ((b - BETRAY_T.thunk) * 1.7) % 1;
+      V3.set(this.tmp, k * C.pos[0], 0.08, -313 + k * (C.pos[2] + 313));
+      if (gameRng() < dt * 30) Particles.burst(this.tmp, 3, 'spark');
+      if (gameRng() < dt * 6) { V3.set(this.tmp2, C.pos[0], 2.1, C.pos[2]); Lights.pulse(this.tmp2, 0.7, 0.85, 1.0, 7, 3, 0.25, 0); }
     }
-    if (b >= 7.4 && b < 12) {
-      // it drops out of the cradle broken and glitching - flickering, pulsing red, jerking - and scuttles low
-      // for the far door, out into the Heart
-      if (at(7.4)) { Doors.setOpen('D10', true); Audio.boom(); sfx('bossDown', M.pos); Particles.burst(M.pos, 30, 'spark'); }
+    // BETRAY_T.cradle: CUT to the cradle - wide enough for both of them: the thing waking and thrashing, and Harlan's
+    // body tearing at it, until BETRAY_T.drop when it breaks free
+    if (at(BETRAY_T.cradle)) {
+      V3.set(this.tmp, -7.5, 2.5, -318.5);
+      Cine.follow(this.tmp, () => {
+        const C = HarlanBody.C, both = this.betrayal < BETRAY_T.drop + 0.6 && C && HarlanBody.ready();
+        if (both) V3.set(this.tmp2, (M.pos[0] + C.pos[0]) * 0.5, 1.9, (M.pos[2] + C.pos[2]) * 0.5);
+        else V3.set(this.tmp2, M.pos[0], 2.3, M.pos[2]);
+        return this.tmp2;
+      });
+      sfx('overload', M.pos); Player.addTrauma(0.5);
+      Dialogue.clear();
+      Dialogue.say('USHER', HarlanBody.ready() ? '(his body lets go of the lever and goes for it) No - stay DOWN, you miserable heap of scrap -' : '(the screens flaring) No - stay DOWN, you miserable heap of scrap -');
+    }
+    if (b >= BETRAY_T.drop && b < BETRAY_T.back) {
+      // it tears out of the cradle broken and glitching - flickering, pulsing red, jerking - swats Harlan's body
+      // aside and scuttles low for the far door, out into the Heart
+      if (at(BETRAY_T.drop)) {
+        Doors.setOpen('D10', true); Audio.boom(); sfx('bossDown', M.pos); Particles.burst(M.pos, 30, 'spark');
+        HarlanBody.flung(M.pos);
+      }
       M.airborne = false; M.pos[1] = 0; M.bossHold = false;
       const tx = 13, tz = -333;
       const dx = tx - M.pos[0], dz = tz - M.pos[2], d = Math.hypot(dx, dz) || 1, v = 7.5 * dt;
@@ -191,27 +215,28 @@ const Act3 = {
       M.lean = 0.7 + Math.sin(b * 23) * 0.1; M.bodyBob = -0.45; M.jaw = Math.abs(Math.sin(b * 17));
       M.visible = gameRng() > 0.12;
       if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
-      if (at(8.6)) {
+      if (at(BETRAY_T.drop + 0.5)) {
         Dialogue.clear();
-        Dialogue.say('SPOOLWRIGHT', '(glitching, scuttling low for the far door) Broken... b-broken... but not FINISHED.');
-        Dialogue.say('SPOOLWRIGHT', 'The Heart is still beating, little employee. Come and listen to it with me.');
+        // his own words, in his own voice, thrown back at him (a sample of him - the doc's warning fragment)
+        Dialogue.say('SPOOLWRIGHT', '(in Harlan\'s voice, perfectly) Thank you. You did exactly what I needed.');
       }
     }
-    // 12: CUT back to Harlan's screen
-    if (at(12)) {
+    // BETRAY_T.back: CUT back to Harlan's screen - his face shaking, the power in him; let it run, you can kill it
+    if (at(BETRAY_T.back)) {
       M.visible = false; M.active = false; M.boss = false; M.cardHold = false;
       const S = this.harlanShot || this.vaultScreen();
       Cine.cut(S.eye, S.look); sfx('usherGlitch');
-      Dialogue.say('USHER', 'Run along, then. He has gone to the Heart - the one room in this factory I never could switch off. Do follow him.');
+      Dialogue.say('USHER', '(the picture shaking) Let it run. Go on, Rich - kill it for me. I have waited years to watch that thing die.');
+      Dialogue.say('USHER', '(his face brighter than it has ever been) And I have what I came for.');
     }
-    if (b >= 12) M.visible = false;
-    // 18.5: back to you
-    if (at(18.5)) {
+    if (b >= BETRAY_T.back) M.visible = false;
+    // BETRAY_T.you: back to you
+    if (at(BETRAY_T.you)) {
       Cine.release(0.8);
       Dialogue.say('THIMBLE', 'It\'s loose! Through the far door - it went for the Heart! After it, Bud, now!');
       if (Lovey.active) Lovey.patT = 1;
     }
-    if (b >= 19.5) this.endBetrayal();
+    if (b >= BETRAY_T.end) this.endBetrayal();
   },
   endBetrayal() {
     const M = Monster;

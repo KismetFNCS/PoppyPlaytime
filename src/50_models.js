@@ -80,7 +80,10 @@ const MODEL_DEFS = {
     eyes: [[-0.209, 0.32, 0.634], [-0.094, 0.34, 0.574]], nose: [-0.11, 0.23, 0.676] } },
   // the toy pup: what Samuel and the other two hounds become when they turn (the player's own model - a sitting
   // clown puppy in a party hat and ruff). Faces +z in its GLB, like Samuel
-  samuel_toy: { rot: 'flip', h: 0.62, anchor: 'ground', rough: 1 },
+  // rig 'pup': ten bones from these joints, in the GLB's own space (it sits facing +z, its own left on +x)
+  samuel_toy: { rot: 'flip', h: 0.78, anchor: 'ground', rough: 1, rig: 'pup', joints: {
+    body: [0, -0.9, 0], neck: [0, -0.3, 0.02], hat: [0.03, 0.42, 0.06], ears: [[0.44, 0.25, 0.07], [-0.44, 0.25, 0.07]],
+    legs: [[0.15, -0.48, 0.17], [-0.15, -0.48, 0.17]], hips: [[0.36, -0.66, -0.1], [-0.36, -0.66, -0.1]], tail: [0.3, -0.84, -0.36] } },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
   scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -159,6 +162,7 @@ const Models = {
         else if (def.rig === 'biped') this.rigBiped(asset);
         else if (def.rig === 'skin') this.rigSkin(asset, def);
         else if (def.rig === 'hound') this.rigHound(asset, def);
+        else if (def.rig === 'pup') this.rigPup(asset, def);
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def;
         this.ready[name] = asset;
@@ -557,6 +561,37 @@ const Models = {
       }
     }
     for (let b = 0; b < 11; b++) this.setBone(rig, b, b < 3 ? (b ? 0 : -1) : (b % 2 ? 0 : b - 1), 0, 0, 0);
+  },
+  // a baked vertex (vertices v at i) back in the GLB's own space: xfPoint undone
+  unXf(asset, v, i, out) {
+    const f = asset.xf, q0 = (v[i] - f.sh[0]) / f.s + f.off[0], q1 = (v[i + 1] - f.sh[1]) / f.s + f.off[1], q2 = (v[i + 2] - f.sh[2]) / f.s + f.off[2];
+    const x = f.X[0] * q0 + f.X[1] * q1 + f.X[2] * q2, y = f.Y[0] * q0 + f.Y[1] * q1 + f.Y[2] * q2, z = f.Z[0] * q0 + f.Z[1] * q1 + f.Z[2] * q2;
+    out[0] = x * f.yc - z * f.ys; out[1] = y; out[2] = x * f.ys + z * f.yc;
+    return out;
+  },
+  // the toy pup: 0 the body, 1 the head (the ruff stays on the body), 2 the party hat, 3/4 the ears, 5/6 the
+  // front legs, 7/8 the haunches, 9 the tail (pairs: the GLB's +x side first). Each vertex goes by where it lies
+  // on the sitting pup (in the GLB's own space, where it is about 1.9 tall), blended across each joint
+  rigPup(asset, def) {
+    const rig = this.newRig(asset, 10), J = def.joints, X = p => this.xfPoint(asset, p);
+    rig.piv = [J.body, J.neck, J.hat, J.ears[0], J.ears[1], J.legs[0], J.legs[1], J.hips[0], J.hips[1], J.tail].map(X);
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const set = (j, a, b, w) => { rig.b0[j] = a; rig.b1[j] = b; rig.w[j] = w; };
+    const g = [0, 0, 0];
+    let j = 0;
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
+      this.unXf(asset, pr.vertices, i, g);
+      const x = g[0], y = g[1], z = g[2], ax = Math.abs(x), sd = x > 0 ? 0 : 1;
+      if (y > -0.34) {
+        if (y > 0.36 && ax < 0.3) set(j, 1, 2, sm(0.36, 0.46, y));                     // the hat
+        else if (ax > 0.4 && y < 0.33) set(j, 1, 3 + sd, sm(0.4, 0.46, ax));           // an ear
+        else set(j, 0, 1, sm(-0.34, -0.26, y));                                         // the head, over the ruff
+      } else if (x > 0.2 && z < -0.26 && y < -0.48) set(j, 0, 9, sm(-0.27, -0.34, z));  // the tail
+      else if (ax < 0.26 && z > 0.08 && y < -0.46) set(j, 0, 5 + sd, sm(-0.46, -0.56, y)); // a front leg
+      else if (ax >= 0.26 && y < -0.5) set(j, 0, 7 + sd, sm(0.26, 0.32, ax) * sm(-0.5, -0.58, y)); // a haunch
+      else set(j, 0, 0, 0);
+    }
+    for (let b = 0; b < 10; b++) this.setBone(rig, b, b === 0 ? -1 : b >= 2 && b <= 4 ? 1 : 0, 0, 0, 0);
   },
   // a bone's transform straight from its rotation R (3x3, column-major, in the rig's space) and where its pivot
   // ends up

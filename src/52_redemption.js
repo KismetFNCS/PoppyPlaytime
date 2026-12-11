@@ -11,10 +11,11 @@
 // Samuel as made, Silas a shade darker, Sadie a shade warmer) and its size
 // (back and side: where it walks behind you - Samuel first, Silas and Sadie side by side behind him, so you
 // see all three when you look round, not one in front of the other two)
+// (and how each one moves - see posePup: head, how its ears sit, its tail's wag, how much bounce it has)
 const PUPS = [
-  { name: 'SAMUEL', back: 1.5, side: 0, tint: [1, 1, 1], s: 1 },
-  { name: 'SILAS', back: 2.3, side: -0.4, tint: [0.82, 0.78, 0.76], s: 0.93 },
-  { name: 'SADIE', back: 2.3, side: 0.4, tint: [1.05, 0.92, 0.88], s: 0.88 }];
+  { name: 'SAMUEL', back: 1.7, side: 0, tint: [1, 1, 1], s: 1, head: 0.04, ear: 0.05, wag: 0.32, hz: 1.5, bounce: 1, tilt: 0.12, shy: 0 },
+  { name: 'SILAS', back: 2.7, side: -0.5, tint: [0.82, 0.78, 0.76], s: 0.93, head: -0.16, ear: -0.08, wag: 0.16, hz: 0.9, bounce: 0.8, tilt: 0.06, shy: 1 },
+  { name: 'SADIE', back: 2.7, side: 0.5, tint: [1.05, 0.92, 0.88], s: 0.88, head: 0.1, ear: 0.2, wag: 0.5, hz: 3.1, bounce: 1.3, tilt: 0.32, shy: 0 }];
 
 const Redemption = {
   t: 0, said: false, pinned: false, tmp: V3.create(), tmp2: V3.create(),
@@ -134,7 +135,7 @@ const Redemption = {
   spot(out, i, S) {
     if (i === 0) { V3.addScaled(out, S.p, S.u, 0.22); V3.addScaled(out, out, S.n, -0.1); return out; }
     const sd = i === 1 ? -1 : 1;
-    V3.addScaled(out, S.p, S.u, -0.3); V3.addScaled(out, out, S.n, 0.17); V3.addScaled(out, out, S.r, sd * 0.13);
+    V3.addScaled(out, S.p, S.u, -0.34); V3.addScaled(out, out, S.n, 0.2); V3.addScaled(out, out, S.r, sd * 0.17);
     return out;
   },
   updatePup(P, i, dt, HB) {
@@ -221,32 +222,112 @@ const Redemption = {
   },
 
   // ---------------------------------------------------------------- drawing (Cast.submit)
+  // one pup's pose on its own skinned copy of the toy (its rig: Models.rigPup). Each moves its own way, from its
+  // PUPS entry: Samuel steady, head up, a slow proud wag, and when he speaks his head barks the words out; Silas
+  // shy - head low, ears down, glancing round at the dark; Sadie all bounce - ears up, head cocked at everything,
+  // her tail going like a metronome. Their ears and hats are on springs: they flop on every hop and swing out
+  // on the turns. Leaping, ears and tails stream back and the front paws reach; clinging to Harlan's screen
+  // the paws scrabble at the glass
+  posePup(P, i, A, mvK) {
+    const rig = A.rig, M = Models, d = P.def, t = Game.time + i * 1.37, mode = P.mode, mv = P.mv * mvK;
+    const dt = clamp(Game.time - (P.lastT === undefined ? Game.time : P.lastT), 0, 0.05); P.lastT = Game.time;
+    const S = P.spr || (P.spr = { eL: d.ear, eLv: 0, eR: d.ear, eRv: 0, hp: 0, hpv: 0, hr: 0, hrv: 0, yaw: P.yaw });
+    const turn = dt > 0 ? clamp(wrapAngle(P.yaw - S.yaw) / dt, -8, 8) : 0; S.yaw = P.yaw;
+    // which way it is going up or down (the springs feel it)
+    let vy = 0;
+    if (mode === 'FOLLOW') vy = Math.cos(P.ph) * Math.sign(Math.sin(P.ph) || 1) * mv * d.bounce;
+    else if (mode === 'DROP') vy = clamp(P.vel[1] / 5, -1.5, 1.5);
+    else if (mode === 'LEAP') vy = P.t > 0 ? Math.cos(Math.PI * clamp(P.t / 0.55, 0, 1)) : 0;
+    // the head: where it looks, how it holds itself
+    const p = Player.body.pos, toYou = wrapAngle(Math.atan2(-(p[0] - P.pos[0]), -(p[2] - P.pos[2])) - P.yaw);
+    let hp = d.head, hy = 0, hr = 0;
+    const idle = 1 - clamp(mv * 2, 0, 1);
+    if (mode === 'FOLLOW') {
+      hp += -0.09 * Math.cos(P.ph * 2) * mv;
+      hy = clamp(toYou, -0.9, 0.9) * idle * (d.shy ? 0.4 : 0.8);
+      if (d.shy) hy += Math.sin(t * 0.63) * 0.55 * (0.4 + idle * 0.6);   // Silas keeps looking round at the dark
+      // a cock of the head now and then (Sadie at everything)
+      const cock = Math.max(0, Math.sin(t * (0.5 + d.tilt))) ** 6;
+      hr = (Math.sin(t * 0.37 + i) > 0 ? 1 : -1) * d.tilt * (0.3 + cock * 1.6) * (0.4 + idle * 0.6);
+    } else if (mode === 'LEAP') { hp = P.t < 0 ? -0.1 : 0.28; hy = 0; }
+    else if (mode === 'DROP') { hp = 0.22; hr = Math.sin(t * 9) * 0.06; }
+    else if (mode === 'CLING') {
+      if (i === 0) { hp = -0.32 + Math.sin(t * 10.5) * 0.13; hy = Math.sin(t * 1.3) * 0.25; }   // up top, barking down
+      else { hp = 0.05; hr = Math.sin(t * 17 + i) * 0.22; }                                        // worrying at the glass
+    }
+    // Samuel saying his few words: the head barks them out
+    const D = typeof Dialogue !== 'undefined' ? Dialogue.current : null;
+    if (i === 0 && D && D.speaker === 'SERAPH') hp -= Math.abs(Math.sin(t * 9.5)) * 0.14;
+    M.setBone(rig, 0, -1, 0, 0, 0);
+    M.setBone(rig, 1, 0, hp, hy, hr);
+    // the ears (springs): flop down on the way up, fly out on the way down and on the outside of a turn
+    let eT = d.ear - vy * 0.42, eP = 0;
+    if (mode === 'LEAP' && P.t > 0) { eT = 0.55; eP = -0.7; }
+    if (mode === 'CLING') { eT = d.ear + 0.25 + Math.sin(t * 13 + i) * 0.25; }
+    const kE = 140, cE = 7;
+    S.eLv += (kE * (eT + turn * 0.05 - S.eL) - cE * S.eLv) * dt; S.eL += S.eLv * dt;
+    S.eRv += (kE * (eT - turn * 0.05 - S.eR) - cE * S.eRv) * dt; S.eR += S.eRv * dt;
+    S.eL = clamp(S.eL, -0.25, 1.1); S.eR = clamp(S.eR, -0.25, 1.1);
+    // (bone 3 is the ear on the GLB's +x side - after the turn, the pup's -x: out is a negative roll)
+    M.setBone(rig, 3, 1, eP + Math.sin(t * 2.1) * 0.03, 0, -S.eL);
+    M.setBone(rig, 4, 1, eP + Math.sin(t * 2.3) * 0.03, 0, S.eR);
+    // the hat: a spring on top of the head, wobbling behind every hop and turn
+    const kH = 90, cH = 5;
+    S.hpv += (kH * (-vy * 0.22 - hp * 0.3 - S.hp) - cH * S.hpv) * dt; S.hp += S.hpv * dt;
+    S.hrv += (kH * (-turn * 0.04 - hr * 0.6 - S.hr) - cH * S.hrv) * dt; S.hr += S.hrv * dt;
+    M.setBone(rig, 2, 1, clamp(S.hp, -0.45, 0.45), 0, clamp(S.hr, -0.45, 0.45));
+    // the legs: front paws paddle with each hop, the haunches push off
+    let fl = 0, fr = 0, hl = 0, hrr = 0;
+    if (mode === 'FOLLOW') {
+      fl = 0.42 * Math.sin(P.ph) * mv; fr = 0.42 * Math.sin(P.ph + 0.7) * mv;
+      hl = hrr = -0.22 * Math.sin(P.ph - 0.5) * mv;
+      // Sadie lifts a paw at you when she stops
+      if (i === 2 && idle > 0.8) fl += Math.max(0, Math.sin(t * 0.9)) ** 8 * 0.9;
+    } else if (mode === 'LEAP') { fl = fr = P.t < 0 ? -0.15 : 1.05; hl = hrr = P.t < 0 ? 0.25 : -0.65; }
+    else if (mode === 'DROP') { fl = fr = 0.55 + vy * 0.2; hl = hrr = -0.3; }
+    else if (mode === 'CLING') {
+      if (i === 0) { fl = 0.55 + Math.sin(t * 8) * 0.15; fr = 0.55 + Math.sin(t * 8 + 2) * 0.15; }
+      else { fl = 1.0 + Math.sin(t * 19) * 0.45; fr = 1.0 + Math.sin(t * 19 + Math.PI) * 0.45; hl = hrr = -0.2 + Math.sin(t * 19) * 0.1; }
+    }
+    M.setBone(rig, 5, 0, -fl, 0, mode === 'DROP' ? 0.18 : 0);
+    M.setBone(rig, 6, 0, -fr, 0, mode === 'DROP' ? -0.18 : 0);
+    M.setBone(rig, 7, 0, -hl, 0, 0);
+    M.setBone(rig, 8, 0, -hrr, 0, 0);
+    // the tail: each pup's own wag, quicker on the move, flat out on Harlan's screen, streaming back in a leap
+    const wagHz = d.hz * (1 + mv * 0.8) * (mode === 'CLING' ? 2.2 : 1), wagA = d.wag * (mode === 'CLING' ? 1.5 : 1);
+    const tp = mode === 'LEAP' && P.t > 0 ? 0.55 : d.shy ? -0.1 : 0.05;
+    M.setBone(rig, 9, 0, tp, 0, Math.sin(t * wagHz * Math.PI * 2) * wagA);
+    M.skin(A);
+  },
   submit() {
     if (!this.pups.length || Game.stage < 11 || typeof Act3 === 'undefined' || !Act3.escape) return;
-    const A = this.toy();
-    if (!A) return;
+    if (!this.toy()) return;
     const t = Game.time, m = this.m;
     for (let i = 0; i < this.pups.length; i++) {
       const P = this.pups[i];
       if (P.mode === 'DROP' && P.t < 0) continue;   // still up in the vent
-      const s = P.def.s;
-      let y = P.pos[1], pitch = 0, roll = Math.sin(t * 1.4 + i * 2.1) * 0.05, sx = s, sy = s;
+      const A = Models.instance('samuel_toy', i);
+      if (!A) continue;
+      const s = P.def.s, rigged = !!A.rig;
+      let y = P.pos[1], pitch = 0, roll = Math.sin(t * 1.4 + i * 2.1) * 0.04, sx = s, sy = s;
       if (P.mode === 'FOLLOW') {
-        const lift = Math.abs(Math.sin(P.ph));
-        y += lift * 0.13 * P.mv;
-        pitch = Math.cos(P.ph) * 0.16 * P.mv;
-        sx = s * (1 + (1 - lift) * 0.05 * P.mv); sy = s * (1 - (1 - lift) * 0.08 * P.mv);
+        // the hop (whole-body: up, a squash as it lands, a forward rock) - its legs and ears do the rest
+        const lift = Math.abs(Math.sin(P.ph)), b = P.def.bounce;
+        y += lift * 0.13 * P.mv * b;
+        pitch = Math.cos(P.ph) * (rigged ? 0.09 : 0.16) * P.mv;
+        sx = s * (1 + (1 - lift) * 0.05 * P.mv * b); sy = s * (1 - (1 - lift) * 0.08 * P.mv * b);
         roll += Math.sin(P.ph * 0.5) * 0.06 * P.mv;
       } else if (P.mode === 'LEAP') {
         const k = clamp(P.t / 0.55, 0, 1);
         pitch = P.t < 0 ? 0.1 : -0.5 + k * 0.4;
-        if (P.t < 0) sy = s * 0.9;   // crouched, ready to spring
+        if (P.t < 0) sy = s * 0.88;   // crouched, ready to spring
       } else if (P.mode === 'CLING') {
-        pitch = i === 0 ? -0.15 + Math.sin(P.cling * 9) * 0.08 : -0.55;
-        roll += Math.sin(P.cling * 23 + i) * 0.06;
+        pitch = i === 0 ? -0.1 : -0.55;
+        roll += Math.sin(P.cling * 23 + i) * 0.05;
       } else if (P.mode === 'DROP') {
         pitch = clamp(-P.vel[1] * 0.04, -0.3, 0.3);
       }
+      if (rigged) this.posePup(P, i, A, 1);
       M4.compose(m, P.pos[0], y, P.pos[2], P.yaw, pitch, roll, sx, sy, sx);
       const it = AssetQueue.push(A, m, true);
       if (it) { it.tint[0] = P.def.tint[0]; it.tint[1] = P.def.tint[1]; it.tint[2] = P.def.tint[2]; }

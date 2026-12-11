@@ -172,7 +172,8 @@ const HarlanTV = {
       if (HB.phase === 'DOWN' || (HB.defeated && Game.stage >= 11)) return 'off';
       if (HB.phase === 'HUNT') return HB.grabT > 0 || HB.sub === 'CHASE' ? 'hunger' : HB.sub === 'STUN' ? 'shock' : HB.grace > 0 ? 'rage' : (Game.time % 14 < 7 ? 'slit' : 'many');
       if (HB.phase === 'WATCH') return Game.time % 12 < 4 ? 'slit' : 'many';
-      if (HB.phase === 'BETRAY') return typeof Act3 !== 'undefined' && Act3.betrayal > 5 ? 'rage' : 'sly';
+      // sly while he takes the power; rage the moment the thing he hates tears itself free
+      if (HB.phase === 'BETRAY') return typeof Act3 !== 'undefined' && Act3.betrayal > BETRAY_T.cradle ? 'rage' : 'sly';
     }
     const c = typeof Dialogue !== 'undefined' ? Dialogue.current : null;
     if (c && (c.speaker === 'USHER' || c.speaker === 'HARLAN')) {

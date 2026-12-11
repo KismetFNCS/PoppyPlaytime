@@ -76,6 +76,8 @@ STOLEN = {
     'harlan': dict(v=[('bm_george', .75), ('am_michael', .25)], speed=0.95, semi=-1.5, formant='preserved',
                    fx='highpass=f=300,lowpass=f=3600,asoftclip=type=tanh:param=1.4'),
 }
+# lines that open with '(in Posie's voice)' are said in that cast member's own voice, untouched
+MIMIC = {'posie': 'MARIGOLD', 'morsel': 'THIMBLE', 'giblet': 'THIMBLE', 'clara': 'CHERUB', 'harlan': 'USHER'}
 STOLEN_CYCLE = ['leith', 'researcher_f', 'child', 'researcher_m', 'leith', 'child', 'researcher_f', 'harlan', 'researcher_m']
 
 
@@ -228,7 +230,14 @@ def render_one(job):
     sm = (1.06 if loud else 1.0) * (0.92 if whisper else 1.0)
     extra = (['highpass=f=500', 'volume=0.7'] if whisper else []) + (['asoftclip=type=tanh:param=1.8'] if loud else [])
     with tempfile.TemporaryDirectory() as td:
-        if C.get('stolen'):
+        mimic = re.match(r"^\(in (\w+)'s voice", text, re.I) if C.get('stolen') else None
+        if mimic and MIMIC.get(mimic.group(1).lower()):
+            # a perfect copy of someone you know, with none of its own echo on it - that is the point
+            m = voiced(K, say, CAST[MIMIC[mimic.group(1).lower()]], sm, td, 'mim', cut, trail, extra)
+        elif C.get('stolen') and re.match(r'^\([^)]*\bown voice', text, re.I):
+            # the one time it uses the voice it was built with: slow, small, no one else in it
+            m = voiced(K, say, C, sm * 0.9, td, 'own', cut, trail, extra + ['volume=0.8'])
+        elif C.get('stolen'):
             m = stolen_line(K, say, text, sm, td, cut, trail)
             raw = os.path.join(td, 'st.wav'); sf.write(raw, m, SR)
             main = os.path.join(td, 'main.wav'); ffx(raw, main, [C.get('fx', '')] + extra)
