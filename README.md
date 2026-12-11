@@ -197,6 +197,15 @@ shaft and the freight lift follows it into five more levels (sectors 6-10, each 
    and sink. Lure it onto a line and fire a hand at the track switch on the west wall: Morsel throws it and
    the next train runs down that line. Three hits, then phase 2: Posie overloads the generators, and you
    latch each exposed core and drag it out. Three cores start the containment cinematic and the ending.
+   The **cradle** stands in the middle of the vault floor the whole fight: a stepped steel plinth, six curved
+   ribs on hydraulic rams leaning open round it, a clamp crown parked under a winch in the roof gantry, and
+   the generators' power cables sagging up to it. Its seat ring glows standby red, brighter with each core you
+   pull. The containment is three shots: the cables harpoon the Epxirtype and drag it onto the seat, and the
+   ribs slam shut one after another. Then, looking up between two ribs, the crown drops and clamps onto its
+   shoulders, and three bands of cold light snap on between the ribs (the field). Last, a slow push in while
+   Posie can hardly believe it is sealed. In the betrayal the field stutters out, the ribs judder in their
+   rams, and when it tears free two ribs are wrenched wide open, the crown's cables snap and the crown crashes
+   down across the plinth. It stays broken after that.
 
 ## The ending
 
