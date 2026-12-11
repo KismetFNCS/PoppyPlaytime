@@ -1,7 +1,8 @@
 // ============================================================================================================
 // STARBY'S FACES ON HIS OWN MODEL. The player's star model (hand_blue.glb) comes with one face painted into its
-// texture: two upright cream bars for eyes and a flat-bottomed smile on the round black glass. Every other face
-// is drawn in exactly that style and painted into the same texture, on the same texels, so it sits on the real
+// texture: two upright cream bars for eyes and a flat-bottomed smile on the round black glass. His everyday face
+// is the little amber sun from the player's reference (a dotted ring and rays round those eyes and a smile); every
+// other face is drawn in that same style and painted into the same texture, on the same texels, so it sits on the real
 // screen of the model and nowhere else.
 //
 // How: once the model has loaded, every triangle of the mesh that faces forwards and lies inside the round
@@ -170,10 +171,14 @@ const StarbyFace = {
     const teeth = (w, h, y) => { c.beginPath(); c.rect(X(-w), Y(y), 2 * w * S, h * S); c.stroke(); line([-w, y - h / 2, w, y - h / 2]); for (let k = 1; k < 4; k++) line([-w + k * w / 2, y, -w + k * w / 2, y - h]); };
     switch (mood) {
       case 'soft': case 'happy': happyEyes(); smile(0.34, 0.2); break;
-      case 'sunny': {
-        // a little sun: his face in the middle and rays all round the rim of the glass
-        c.save(); c.translate(128, 128); c.scale(0.62, 0.62); c.translate(-128, -128); bars(0.17); smile(0.3, 0.16); c.restore();
-        for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + t * 0.4, r0 = 0.62, r1 = 0.62 + (k % 2 ? 0.16 : 0.26); line([Math.cos(a) * r0, Math.sin(a) * r0, Math.cos(a) * r1, Math.sin(a) * r1]); }
+      case 'smile': case 'sunny': {
+        // his everyday face, as the player drew it: a little sun of lit dots - a ring round two bar eyes and a
+        // smile, and short rays all round the rim of the glass (when the flashlight comes on, the rays turn)
+        const spin = mood === 'sunny' ? t * 0.6 : 0, half = Math.max(0.012, 0.1 * (1 - bl * 0.94));
+        arc(0, 0, 0.5, 0, Math.PI * 2);
+        for (let k = 0; k < 12; k++) { const a = (k + 0.5) / 12 * Math.PI * 2 + spin; line([Math.cos(a) * 0.65, Math.sin(a) * 0.65, Math.cos(a) * 0.87, Math.sin(a) * 0.87]); }
+        for (const s of [-1, 1]) line([s * 0.15 + gx, 0.13 + half, s * 0.15 + gx, 0.13 - half]);
+        arc(gx * 0.5, 0.03, 0.26, Math.PI * 0.22, Math.PI * 0.78);
         break;
       }
       case 'battery': {

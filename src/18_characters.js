@@ -1724,7 +1724,7 @@ const Pip = {
       c.clearRect(0, 0, 256, 256);
       c.save(); c.beginPath(); c.arc(128, 128, 127, 0, Math.PI * 2); c.clip();
       c.fillStyle = 'rgb(' + (bg[0] | 0) + ',' + (bg[1] | 0) + ',' + (bg[2] | 0) + ')'; c.fillRect(0, 0, 256, 256);
-      StarbyFace.draw(c, mood, mood === 'smile' || mood === 'talk' ? 'rgb(238,232,214)' : color, this);
+      StarbyFace.draw(c, mood, mood === 'smile' || mood === 'talk' || mood === 'sunny' ? 'rgb(255,176,70)' : color, this);   // (his own warm amber LEDs)
       c.restore();
       return;
     }
