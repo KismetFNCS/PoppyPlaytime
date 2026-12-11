@@ -6096,11 +6096,26 @@ const Monster = {
     const ty = clamp(wrapAngle(Math.atan2(-dx, -dz) - this.yaw), -1.5, 1.5);
     const tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.7, 0.7);
     const talking = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT';
+    // each time a new stolen voice takes over the line it is saying, its head wrenches over hard, as if
+    // something else had got hold of it (timed off the recording; off the subtitles when there is none)
+    if (talking) {
+      const L = Dialogue.current;
+      if (!L.cuts) { L.cuts = Voices.stolenCuts(L.text); L.cutI = -1; }
+      const pr = Voices.clipProgress(), at = pr >= 0 ? pr : Math.min(1, Dialogue.chars / Math.max(1, L.text.length));
+      let k = -1; while (k + 1 < L.cuts.length && at >= L.cuts[k + 1]) k++;
+      if (k > L.cutI || (L.cutI === -1 && at > 0.005 && !L.took)) {
+        L.cutI = Math.max(L.cutI, k); L.took = true;
+        this.twitch = 1; this.twitchPart = 0; this.twitchAx = -(this.twitchAx || 1);
+        this.snapTimer = 0; this.voiceJerk = 1;
+      }
+    }
+    this.voiceJerk = Math.max(0, (this.voiceJerk || 0) - dt * 4);
     this.snapTimer -= dt;
     if (this.snapTimer <= 0) {
       const big = Math.abs(ty - this.lookYaw) + Math.abs(tp - this.lookPitch) > 0.25 || gameRng() < 0.3;
       this.lookYaw = ty + (gameRng() - 0.5) * 0.08; this.lookPitch = tp;
-      this.lookRoll = gameRng() < (talking ? 0.5 : 0.3) ? (gameRng() < 0.5 ? -1 : 1) * (0.7 + gameRng() * 0.7) : (gameRng() - 0.5) * 0.3;
+      this.lookRoll = this.voiceJerk > 0.9 ? this.twitchAx * (1.0 + gameRng() * 0.5)
+        : gameRng() < (talking ? 0.5 : 0.3) ? (gameRng() < 0.5 ? -1 : 1) * (0.7 + gameRng() * 0.7) : (gameRng() - 0.5) * 0.3;
       this.snapTimer = talking ? 0.22 + gameRng() * 0.35 : 0.7 + gameRng() * 1.6;
       if (big && this.visible && V3.dist(this.head, eye) < 14 && state !== STATE.MAIN_MENU) sfx('headSnap', this.head);
     }
@@ -6401,12 +6416,17 @@ const Monster = {
     const SEG = [0.3, 0.34, 0.4];
     for (let f = 0; f < 5; f++) {
       const thumb = f === 4, off = thumb ? -1.9 * side : (f - 1.5);
+      // now and then a needle finger curls in sharply on its own and lets go again, like a spider testing the
+      // air; while it talks they ripple, one after another
+      const talk = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? 1 : 0;
+      const curl = (Math.max(0, Math.sin(this.breathe * (1.7 + f * 0.53) + f * 2.1 + side * 1.3)) ** 14 * 0.32
+        + talk * Math.max(0, Math.sin(this.breathe * 9 - f * 0.9 + side)) ** 6 * 0.14) * (1 - reach * 0.8);
       let px = hx + lx * off * 0.045 + fx * 0.05, py = hy + fy * 0.05 + (thumb ? 0.03 : 0), pz = hz + lz * off * 0.045 + fz * 0.05;
       this.bodyPoint(L.b, px, py, pz);
       chrome(R.trs('sphere', MAT.steel, L.b[0], L.b[1], L.b[2], 0, 0, 0, 0.038, 0.034, 0.038));
       for (let j = 0; j < 3; j++) {
         // each joint fans a touch wider and bends a little further down
-        const fan = off * (0.05 + j * 0.03) * (1 - reach * 0.6), bend = j * 0.1 * (1 - reach * 0.7);
+        const fan = off * (0.05 + j * 0.03) * (1 - reach * 0.6), bend = j * (0.1 * (1 - reach * 0.7) + curl);
         let sx = fx + lx * fan, sy = fy - bend, sz = fz + lz * fan; const sl = Math.hypot(sx, sy, sz) || 1;
         const len = SEG[j] * (thumb ? 1.25 : 1);
         const nx = px + sx / sl * len, ny = py + sy / sl * len, nz = pz + sz / sl * len;
@@ -15346,23 +15366,45 @@ const Cast = {
     const P = this.plush, R = RenderQueue, p = P.pos, yaw = P.yaw, S = PLUSH_SCALE;
     const a = this.tmp, b = this.tmp2, st = this.staff, sk = this.plushSocket;
     if (!Sculpt.ready('th_body')) return;
-    // gentle breathing bob; a side-to-side waddle while he walks
-    const bob = Math.sin(Game.time * 1.6) * 0.012 + Math.abs(Math.sin(P.phase)) * 0.045 * P.walk;
-    const waddle = Math.sin(P.phase) * 0.11 * P.walk;
+    // MR. MORSEL's own way of moving: he marches - chest out, head up, both arms swinging high in time with a
+    // little hop on every step; he talks with his free paw (it comes up palm-up, then out to the side, on the
+    // beats of what he is saying) and nods his words out; and stood about he fidgets - scratches his head, has a
+    // good look round, rocks on his heels - one thing every few seconds
+    const T = Game.time, dtD = Math.min(0.1, Math.max(0, T - (P.drawT || T))); P.drawT = T;
+    const D = Dialogue.current, speaking = D && D.speaker === 'THIMBLE' && Dialogue.chars < D.text.length ? 1 : 0;
+    P.spk = (P.spk || 0) + (speaking - (P.spk || 0)) * Math.min(1, dtD * 6);
+    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
+    const still = Math.max(0, 1 - P.walk * 3) * (inHand ? 0 : 1) * (1 - Math.min(1, P.wave * 3));
+    const fu = T / 7.5, fk = Math.floor(fu), ff = (fu - fk) * 7.5, fh = Math.sin(fk * 57.3 + 1.7) * 43758.5453, kind = Math.floor((fh - Math.floor(fh)) * 3);
+    const env = Math.min(1, ff / 0.35, Math.max(0, 2.4 - ff) / 0.35) * still * (1 - P.spk);
+    const scratch = kind === 0 ? env : 0, lookRound = kind === 1 ? env : 0, rock = kind === 2 ? env : 0;
+    // the breath and the march's hop; a side-to-side waddle in it (he is a plush, after all)
+    const hop = Math.abs(Math.sin(P.phase));
+    const bob = Math.sin(T * 1.6) * 0.012 + hop * 0.06 * P.walk;
+    const waddle = Math.sin(P.phase) * 0.07 * P.walk;
     this.pt(a, p, yaw, 0, bob * S, 0);
     let it = R.push('th_body', MAT.furTan);
-    if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.06 * P.walk, waddle, S, S, S);
+    if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.09 * P.walk + (1 - hop) * 0.03 * P.walk + Math.sin(ff * 4.5) * 0.05 * rock, waddle, S, S, S);
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
-    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
     // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
     // waves when he greets you
     for (const sx of [-1, 1]) {
       this.pt(a, p, yaw, sx * 0.42 * S, 1.33 * S + bob * S, 0);
       if (sx < 0 && inHand) V3.copy(b, st.paw);
-      else if (sx < 0) this.pt(b, p, yaw, -0.6 * S, 0.62 * S + bob * S, (-0.06 + Math.sin(P.phase) * 0.1 * P.walk) * S);
-      else {
-        const w = Math.min(1, P.wave * 3), sw = Math.sin(Game.time * 9) * 0.12 * w;
-        this.pt(b, p, yaw, (0.62 - w * 0.05 + sw) * S, (0.6 + w * 1.15) * S, (-0.12 - w * 0.2) * S);
+      else if (sx < 0) {
+        const m = Math.sin(P.phase) * P.walk;
+        this.pt(b, p, yaw, -0.6 * S, (0.62 + bob + Math.max(0, -m) * 0.12) * S, (-0.06 + m * 0.18) * S);
+      } else {
+        const w = Math.min(1, P.wave * 3), sw = Math.sin(T * 9) * 0.12 * w, m = -Math.sin(P.phase) * P.walk;
+        // the talking paw: palm up in front of him, then out to the side, then down, a beat each
+        const tb = T / 0.85, tk = Math.floor(tb), tf = Math.min(1, (tb - tk) / 0.25), sm = tf * tf * (3 - 2 * tf);
+        const G = [[0.5, 1.0, -0.4], [0.78, 1.08, -0.12], [0.62, 0.72, -0.2]], g0 = G[(tk + 2) % 3], g1 = G[tk % 3];
+        const tl = P.spk * still;
+        let x = 0.62 - w * 0.05 + sw, y = 0.6 + w * 1.15 + Math.max(0, -m) * 0.12, z = -0.12 - w * 0.2 + m * 0.18;
+        x += (g0[0] + (g1[0] - g0[0]) * sm - 0.62) * tl; y += (g0[1] + (g1[1] - g0[1]) * sm - 0.6) * tl; z += (g0[2] + (g1[2] - g0[2]) * sm + 0.12) * tl;
+        // a scratch at the side of his head
+        x += (0.4 - x) * scratch; y += (1.86 + Math.sin(T * 14) * 0.035 - y) * scratch; z += (-0.02 - z) * scratch;
+        this.pt(b, p, yaw, x * S, (y + bob) * S, z * S);
       }
       // the paw sits 0.9 along the arm mesh
       V3.set(this.local, b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -15395,10 +15437,12 @@ const Cast = {
       if (it) { it.emis[0] = 0.8; it.emis[1] = 0.5; it.emis[2] = 1.6; }
     }
     // head: a friendly little tilt; the stitched smile parts into an open mouth only while he speaks
-    const hy = yaw + P.headYaw;
+    // (held up while he marches, nodding while he talks, cocked into the scratch, turning to have a look round)
+    const hy = yaw + P.headYaw + Math.sin(ff * 2.6) * 0.65 * lookRound;
+    const hp = 0.06 + 0.05 * P.walk - Math.abs(Math.sin(T * 7.5)) * 0.08 * P.spk + Math.sin(ff * 2.6 + 1) * 0.06 * lookRound;
     const mesh = P.talking && Sculpt.ready('th_head_talk') ? 'th_head_talk' : 'th_head_smile';
     this.pt(a, p, yaw, 0.04 * S, (1.71 + bob) * S, -0.02 * S);
-    M4.compose(this.m, a[0], a[1], a[2], hy, 0.06, -0.14 + Math.sin(Game.time * 1.1) * 0.03, S * 1.08, S, S);
+    M4.compose(this.m, a[0], a[1], a[2], hy, hp, -0.14 + Math.sin(T * 1.1) * 0.03 - scratch * 0.16 + waddle * 0.4, S * 1.08, S, S);
     it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null;
     if (it) it.model.set(this.m);
     // his glass eye (on the open side, opposite the patch): a big cream eyeball bulging out of the socket, a
@@ -15644,6 +15688,34 @@ const Voices = {
     } catch (e) { /* speech unavailable */ }
   },
   // speaking (or about to: queued phrases count); with an owner, only if that owner started it
+  // how far the recording playing now has got (0..1), or -1 when none is (a line in the browser's own speech)
+  clipProgress() {
+    if (this.mode !== 'clip' || !this.src || !this.src.buffer || typeof Audio === 'undefined' || !Audio.ctx) return -1;
+    const d = this.src.buffer.duration || 1;
+    return clamp((Audio.ctx.currentTime - (this.clipEnd - d)) / d, 0, 1);
+  },
+  // where in a line of the Prototype's a new stolen voice takes over, as fractions of the words said: it is cut
+  // the way tools/voices/render.py cuts it (stolen_pieces) - at its punctuation, and every few words inside a
+  // long clause, never leaving a piece of one or two words on its own. A line in one borrowed voice ("in
+  // Posie's voice") or in its own has none
+  stolenCuts(text) {
+    if (/^\((in \w+'s voice|[^)]*\bown voice)/i.test(text)) return [];
+    const say = text.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(), out = [];
+    for (const part of say.split(/(?<=[,.;:?!])\s+/)) {
+      let w = part.split(' ').filter(Boolean);
+      while (w.length > 6) { const n = w.length > 8 ? 4 : 3; out.push(w.slice(0, n).join(' ')); w = w.slice(n); }
+      if (w.length) out.push(w.join(' '));
+    }
+    const merged = [];
+    for (const q of out) {
+      if (merged.length && q.split(' ').length < 3 && !/[?!.]$/.test(merged[merged.length - 1])) merged[merged.length - 1] += ' ' + q;
+      else merged.push(q);
+    }
+    const total = merged.reduce((n, q) => n + q.length + 1, 0) || 1, cuts = [];
+    let at = 0;
+    for (let i = 0; i < merged.length - 1; i++) { at += merged[i].length + 1; cuts.push(at / total); }
+    return cuts;
+  },
   active(owner) {
     if (this.startedAt <= 0 || (owner && this.owner !== owner)) return false;
     if (this.mode === 'clip') return this.pending ? performance.now() - this.startedAt < 3000 : Audio.ctx.currentTime < this.clipEnd;
@@ -19367,7 +19439,16 @@ const Enemies = {
     const rig = A.rig, M = Models, P = rig.piv, seed = o.seed || 0;
     const q = this._hm || (this._hm = { h: V3.create(), f: V3.create(), e: V3.create(), a: V3.create(), b: V3.create(), n: V3.create(), Ru: new Float32Array(9), Rb: new Float32Array(9) });
     const belly = !!o.belly, crouch = o.crouch || 0, moving = o.moveAmt != null ? o.moveAmt : 0.3, alert = clamp(o.alertAmt || 0, 0, 1), hf = o.hitFlash || 0;
-    const sw = o.swing || 0, swp = o.sweep || 0, gait = t * 7 * Math.max(0.15, moving) + seed;
+    // SAMUEL's own way of moving keeps time like his pocket watch: each step lands on the beat and holds there
+    // (the gait's phase lingers at the ends of the stride); while he is not on to you his head ticks round like a
+    // watch hand, snapping to a new bearing each beat and holding it; stood waiting he taps his front scythes on
+    // the floor, one and then the other; and his tail goes up stiff when he is alert
+    const sw = o.swing || 0, swp = o.sweep || 0, g0 = t * 7 * Math.max(0.15, moving) + seed, gait = g0 + 0.36 * Math.sin(2 * g0);
+    const calm = (1 - alert) * (sw > 0 || swp > 0 || belly ? 0 : 1), wait = calm * Math.max(0, 1 - moving * 6) * (1 - crouch);
+    const bu = t / 1.15 + seed, beat = Math.floor(bu), sn = Math.min(1, (bu - beat) * 1.15 / 0.07);
+    const rnd = n => { const x = Math.sin(n * 91.7 + 3.3) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+    const scan = (rnd(beat - 1) + (rnd(beat) - rnd(beat - 1)) * sn) * 0.42 * calm, cock = (rnd(beat + 49) + (rnd(beat + 50) - rnd(beat + 49)) * sn) * 0.12 * calm;
+    const tu = t * 1.6 + seed, tapK = Math.floor(tu) % 2, tap = Math.sin(Math.PI * Math.min(1, (tu - Math.floor(tu)) / 0.35)) ** 2 * 0.16 * wait;
     const bm = _en.bm;
     M4.compose(bm, o.pos[0], o.pos[1], o.pos[2], o.yaw + (swp > 0 ? swp * Math.PI * 2 : 0), 0, 0, 1, 1, 1);
     // the body: down for the crouch and the crawl, a bob in step, nose down as he hunts; back as the slam rises,
@@ -19375,8 +19456,8 @@ const Enemies = {
     const slamLean = sw > 0 ? (sw < 0.85 ? -0.12 * (1 - sw) : 0.18) : 0;
     const dy = -crouch * 0.45 - (belly ? 0.75 : 0) + Math.sin(gait * 2) * 0.035 * moving + Math.sin(t * 1.7 + seed) * 0.015;
     M.setBone(rig, 0, -1, -(alert * 0.07 + crouch * 0.05 + (belly ? 0.12 : 0)) - slamLean, 0, Math.sin(gait) * 0.025 * moving, 0, dy, 0);
-    M.setBone(rig, 1, 0, (o.headPitch || 0) + (belly ? -0.25 : 0), rig.headYaw + (o.head || 0), Math.sin(t * 1.3 + seed) * 0.06);
-    M.setBone(rig, 2, 0, 0.08 * Math.sin(t * 1.9 + seed), Math.sin(t * (3 + alert * 6) + seed) * 0.35 * (0.4 + moving * 0.6), 0);
+    M.setBone(rig, 1, 0, (o.headPitch || 0) + (belly ? -0.25 : 0), rig.headYaw + (o.head || 0) + scan, Math.sin(t * 1.3 + seed) * 0.06 * (1 - calm) + cock);
+    M.setBone(rig, 2, 0, 0.08 * Math.sin(t * 1.9 + seed) - alert * 0.35, Math.sin(t * (3 + alert * 6) + seed) * 0.35 * (0.4 + moving * 0.6) * (1 - alert * 0.7), 0);
     const Rb0 = rig.mats.subarray(0, 9), up = q.n;
     for (let k = 0; k < 4; k++) {
       const L = rig.legs[k], [L1, L2] = rig.len[k], front = k < 2, sx = k % 2 ? 1 : -1, ub = 3 + k * 2;
@@ -19399,7 +19480,7 @@ const Enemies = {
         // walking: the diagonal pairs (front left with back right) step together - forward is -z
         const ph = gait + (k === 0 || k === 3 ? 0 : Math.PI);
         const step = Math.sin(ph) * 0.36 * moving, lift = Math.max(0, Math.cos(ph)) * 0.3 * moving, spread = crouch * 0.25 + (belly ? 0.35 : 0);
-        V3.set(F, L[3][0] + ox / ol * spread, L[3][1] + lift, L[3][2] + oz / ol * spread - step);
+        V3.set(F, L[3][0] + ox / ol * spread, L[3][1] + lift + (front && k === tapK ? tap : 0), L[3][2] + oz / ol * spread - step);
       }
       // the ankle bends up and out (or forward, with the scythe raised)
       if (raised) V3.set(up, ox / ol * 0.4, 0.3, -1); else V3.set(up, ox / ol * 0.5, 1, oz / ol * 0.5);
@@ -19648,12 +19729,26 @@ const Enemies = {
       for (const v of rig.rest) for (let i = 0; i < v.length; i += 8) if (Math.abs(v[i]) < 0.03 && Math.abs(v[i + 1] - y) < 0.025 && v[i + 2] > bz) bz = v[i + 2];
       q.pts = { back: [0, y, bz], eyes: CLARA_EYES.map(p => M.xfPoint(A, p)) };
     }
-    // the body: a breath in the chest, the head where she looks, the legs walking or dangling while she flies
-    M.setBone(rig, 0, -1, 0, 0, 0);
-    M.setBone(rig, 1, 0, Math.sin(t * 1.6) * 0.02, 0, 0);
+    // CLARA's own way of moving - she is clockwork. Her head does not glide after what she looks at: it ticks
+    // there a notch at a time, quicker the faster her key turns (barely at all when she has run down), and each
+    // notch lands with a little shiver. She toddles stiff-kneed, rocking from foot to foot, and each foot stops
+    // dead where it lands. Stood still she sways on the spot like the dancer in a music box; and she nods her
+    // words out in little clicks
+    const ck = c._ck || (c._ck = { y: 0, p: 0, r: 0, py: 0, pp: 0, pr: 0, T: -9 });
+    const spin = Math.abs(c.keySpin != null ? c.keySpin : 0.8), hz = Math.min(12, 2.5 + spin * 3);
+    if (t - ck.T > 1 / hz || t < ck.T) { ck.py = ck.y; ck.pp = ck.p; ck.pr = ck.r; ck.y = c.headYaw || 0; ck.p = c.headPitch || 0; ck.r = c.headRoll || 0; ck.T = t; }
+    const since = t - ck.T, nt = Math.min(1, since / 0.04) + Math.exp(-since * 35) * Math.sin(since * 80) * 0.22 * Math.min(1, since / 0.04);
+    const D = typeof Dialogue !== 'undefined' ? Dialogue.current : null, talk = D && D.speaker === 'CHERUB' && !c.roll ? 1 : 0;
+    const wa = (c.walkAmt || 0) * (1 - fly), ph0 = c.walkPh || 0, phq = ph0 + 0.42 * Math.sin(2 * ph0);
+    const idle = Math.max(0, 1 - wa * 3) * (1 - fly) * (c.roll ? 0 : 1) * Math.min(1, spin / 0.6), sway = Math.sin(t * 0.85);
+    const hY = ck.py + (ck.y - ck.py) * nt, hP = ck.pp + (ck.p - ck.pp) * nt + talk * (Math.floor(t * 6) % 2) * 0.07, hR = ck.pr + (ck.r - ck.pr) * nt - sway * 0.05 * idle;
+    // the body: the toddle's rock onto the planted foot and the music box's sway, a breath in the chest, the head
+    // where she looks, the legs walking or dangling while she flies
+    M.setBone(rig, 0, -1, 0, Math.sin(phq) * 0.05 * wa, -Math.sin(phq) * 0.08 * wa, 0, (Math.abs(Math.cos(phq)) - 0.5) * 0.02 * wa, 0);
+    M.setBone(rig, 1, 0, Math.sin(t * 1.6) * 0.02, sway * 0.07 * idle - Math.sin(phq) * 0.06 * wa, Math.sin(t * 0.85 + 1.3) * 0.035 * idle);
     // the head: first stood up straight off the rest pose's droop (its root-to-tip line turned onto the chest's
     // up), then turned where she looks
-    M.setBone(rig, 2, 1, c.headPitch || 0, c.headYaw || 0, c.headRoll || 0);
+    M.setBone(rig, 2, 1, hP, hY, hR);
     {
       const h0 = P[13], h1 = P[14], o = 24, Mt = rig.mats;
       V3.set(q.a, h1[0] - h0[0], h1[1] - h0[1], h1[2] - h0[2]); V3.normalize(q.a, q.a); V3.set(q.b, 0, 1, 0);
@@ -19663,15 +19758,20 @@ const Enemies = {
       for (let c2 = 0; c2 < 3; c2++) for (let r = 0; r < 3; r++) q.Ru[c2 * 3 + r] = L[r] * q.Rf[c2 * 3] + L[3 + r] * q.Rf[c2 * 3 + 1] + L[6 + r] * q.Rf[c2 * 3 + 2];
       M.boneRT(rig, 2, q.Ru, to);
     }
+    // the legs swing from the hip all but straight, and hold at each end of the stride
     for (const sd of [0, 1]) {
-      const ph = (c.walkPh || 0) + (sd ? Math.PI : 0), wa = (c.walkAmt || 0) * (1 - fly);
-      M.setBone(rig, 3 + sd * 2, 0, Math.sin(ph) * 0.45 * wa + fly * (0.25 + Math.sin(t * 3 + sd) * 0.12), 0, 0);
-      M.setBone(rig, 4 + sd * 2, 3 + sd * 2, -Math.max(0, -Math.sin(ph + 0.6)) * 0.8 * wa - fly * 0.35, 0, 0);
+      const ph = phq + (sd ? Math.PI : 0);
+      M.setBone(rig, 3 + sd * 2, 0, Math.sin(ph) * 0.4 * wa + fly * (0.25 + Math.sin(t * 3 + sd) * 0.12), 0, 0);
+      M.setBone(rig, 4 + sd * 2, 3 + sd * 2, -Math.max(0, -Math.sin(ph + 0.6)) * 0.3 * wa - fly * 0.35, 0, 0);
     }
     // the arms: two-bone IK to the hand target, each bone turned the short way from its rest line onto the new one
     const Rc = rig.mats.subarray(12, 21);
     for (const sd of [0, 1]) {
-      const sx = sd ? 1 : -1, h = (sd ? c.hr : c.hl) || [sx * 0.17, 0.36, -0.03], up = 7 + sd * 2, lo = 8 + sd * 2;
+      const sx = sd ? 1 : -1, h0 = (sd ? c.hr : c.hl) || [sx * 0.17, 0.36, -0.03], up = 7 + sd * 2, lo = 8 + sd * 2;
+      // a hand hanging at her side swings stiffly against the leg on its side as she toddles
+      const rest = Math.abs(h0[1] - 0.36) < 0.06 && Math.abs(h0[2] + 0.03) < 0.06 ? 1 : 0;
+      const h = q.h || (q.h = [0, 0, 0]);
+      h[0] = h0[0]; h[1] = h0[1] + rest * Math.abs(Math.sin(phq)) * 0.02 * wa; h[2] = h0[2] + rest * (sd ? -1 : 1) * Math.sin(phq) * 0.07 * wa;
       const S0 = P[up], E0 = P[lo], W0 = P[11 + sd];
       const L1 = Math.hypot(E0[0] - S0[0], E0[1] - S0[1], E0[2] - S0[2]), L2 = Math.hypot(W0[0] - E0[0], W0[1] - E0[1], W0[2] - E0[2]);
       const Sh = M.bonePoint(q.s, rig, 1, S0), k = (L1 + L2) / 0.29;
@@ -30165,8 +30265,8 @@ const Models = {
         else if (ax > 0.4 && y < 0.33) set(j, 1, 3 + sd, sm(0.4, 0.46, ax));           // an ear
         else set(j, 0, 1, sm(-0.34, -0.26, y));                                         // the head, over the ruff
       } else if (x > 0.2 && z < -0.26 && y < -0.48) set(j, 0, 9, sm(-0.27, -0.34, z));  // the tail
-      else if (ax < 0.26 && z > 0.08 && y < -0.46) set(j, 0, 5 + sd, sm(-0.46, -0.56, y)); // a front leg
-      else if (ax >= 0.26 && y < -0.5) set(j, 0, 7 + sd, sm(0.26, 0.32, ax) * sm(-0.5, -0.58, y)); // a haunch
+      else if (ax < 0.26 && z > 0.08 && y < -0.46) set(j, 0, 5 + sd, sm(-0.46, -0.6, y)); // a front leg
+      else if (ax >= 0.26 && y < -0.48) set(j, 0, 7 + sd, sm(0.26, 0.38, ax) * sm(-0.48, -0.64, y)); // a haunch (a wide blend: it bends without folding)
       else set(j, 0, 0, 0);
     }
     for (let b = 0; b < 10; b++) this.setBone(rig, b, b === 0 ? -1 : b >= 2 && b <= 4 ? 1 : 0, 0, 0, 0);
@@ -30331,13 +30431,16 @@ const Models = {
       // THE SURGEON: eight feet of him, stooped, the porcelain face cocked. He walks his rounds with a thud and
       // a drag; when he sees you he stops dead and watches, his ventilator wheezing; walk at him and he scuttles
       // off on all fours into the dark - get too close first and he lunges, scalpels out, then he is gone
-      if (C.sndT <= 0) { C.sndT = 3 + gameRng() * 3; sfx('surgeonWheeze', V3.set(this.tmp, C.pos[0], 2.1, C.pos[2])); }
+      if (C.sndT <= 0) { C.sndT = 3 + gameRng() * 3; C.breath = 1; sfx('surgeonWheeze', V3.set(this.tmp, C.pos[0], 2.1, C.pos[2])); }
+      C.breath = Math.max(0, (C.breath || 0) - dt * 0.55);
       switch (C.mode) {
         case 'PATROL': {
           const [tx, tz] = C.route[C.wp];
           if (this.walk(C, tx, tz, 1.05, dt) < 0.8) C.wp = (C.wp + 1) % C.route.length;
-          C.ph += dt * C.speed * 2.4;
-          if (Math.sin(C.ph) * Math.sin(C.ph - dt * C.speed * 2.4) < 0) sfx('surgeonStep', C.pos);
+          // the limp: the dragged half of the stride takes longer than the long one
+          const dph = dt * C.speed * 2.4 * (Math.sin(C.ph) > 0 ? 1.3 : 0.72);
+          C.ph += dph;
+          if (Math.sin(C.ph) * Math.sin(C.ph - dph) < 0) sfx('surgeonStep', C.pos);
           headTo(1.5); C.head *= dP < 16 ? 1 : 0.2;
           if (seen && dP < 18) { C.mode = 'WATCH'; C.t = 0; sfx('surgeonShing', V3.set(this.tmp, C.pos[0], 1.4, C.pos[2])); C.twitch = 0.4; }
           break;
@@ -30367,8 +30470,54 @@ const Models = {
       }
     }
   },
+  // THE SURGEON's own way of moving: a thud and a drag - his right leg takes a long stride and the left one is
+  // dragged after it on its toe, the hip dropping on that side; his right hand held up in front of his chest
+  // the way a surgeon holds a scrubbed hand, the left hanging with its blades trailing; watching you, both hands
+  // come up and go still but for the fingers' twitch, and his head cocks in sharp little jerks, like a bird
+  // listening, and holds there. His chest heaves with each wheeze of the ventilator. Running he goes down on
+  // all fours; lunging, both arms shoot out
+  poseSurgeon(C, A) {
+    const rig = A.rig, t = Game.time, ph = C.ph, H = rig.H, flee = C.mode === 'FLEE', watch = C.mode === 'WATCH';
+    const mv = Math.min(1, C.speed / 1.05), lunge = C.lunge, br = C.breath || 0;
+    const tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0, sw = Math.sin(ph), long = sw > 0 ? 1 : 0;
+    // the hip drops on the dragging side while that leg trails
+    const hipRoll = flee ? 0 : (long ? -0.075 : 0.05) * mv;
+    const bob = flee ? 0 : (Math.abs(Math.cos(ph)) * 0.035 - (long ? 0 : 0.022)) * H * mv;
+    this.setBone(rig, 0, -1, flee ? -0.9 : 0, sw * 0.06 * mv, hipRoll, 0, bob - (flee ? H * 0.22 : 0), 0);
+    // the chest: the stoop, lifting with each breath of the ventilator, rolled against the limp
+    const inhale = br > 0 ? Math.sin(Math.min(1, (1 - br) * 2.2) * Math.PI) * 0.07 : 0;
+    this.setBone(rig, 1, 0, -0.36 - lunge * 0.25 + inhale + Math.sin(t * 1.1) * 0.012 + (flee ? -0.4 : 0), -sw * 0.08 * mv, -hipRoll * 0.7);
+    // the head: snapped to a new cock every second or so and held (quicker while he watches you)
+    const per = watch ? 0.85 : 1.7, u = t / per + (C.seed || 0), k = Math.floor(u), f = (u - k) * per;
+    const rnd = n => { const x = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+    const sn = Math.min(1, f / 0.08), cock = (rnd(k - 1) + (rnd(k) - rnd(k - 1)) * sn) * (watch ? 0.55 : 0.3);
+    this.setBone(rig, 2, 1, 0.25 + tw * 0.4 + (watch ? rnd(k + 7) * 0.12 * sn : 0), C.head + (watch ? 0 : cock * 0.4), 0.32 + cock + tw);
+    // the legs: a long stride on the right (5/6), a short drag on the left (3/4) - its knee hardly bends
+    const legA = flee ? 0.9 : 0.42;
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1, drag = !flee && sd === 0;
+      const swing = sw * s * legA * mv * (flee ? 1 : drag ? 0.55 : 1.15);
+      const knee = -Math.max(0, -Math.sin(ph + (sd ? Math.PI : 0) + 0.6)) * (drag ? 0.28 : 1.05) * mv - (drag ? 0.12 * mv : 0);
+      this.setBone(rig, 3 + sd * 2, 0, swing + (flee ? 0.9 : 0) + (drag ? -0.08 * mv : 0), 0, 0);
+      this.setBone(rig, 4 + sd * 2, 3 + sd * 2, knee - (flee ? 1.2 : 0), 0, 0);
+    }
+    // the arms (7/8 left, 9/10 right): up in front of him, or out for the lunge, or down to run on
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1;
+      // how far this hand is held up: the right always (more when he watches), the left only while he watches
+      const up = flee || lunge > 0.05 ? 0 : sd === 1 ? 1 : watch ? 1 : 0;
+      const fid = up ? (Math.sin(t * 23 + sd * 2) * Math.max(0, Math.sin(t * 1.7 + sd)) ** 4) * 0.06 : 0;
+      const hang = -sw * s * 0.3 * mv * (1 - up);
+      const upper = hang + up * (watch ? 0.5 : 0.38) + lunge * 1.35 + (flee ? 1.4 : 0) + Math.sin(t * 0.9 + sd) * 0.03;
+      const fore = 0.25 + (1 - up) * mv * 0.15 + up * (watch ? 1.65 : 1.5) + lunge * 0.35 + fid;
+      this.setBone(rig, 7 + sd * 2, 1, upper, 0, s * (0.04 + lunge * 0.3 - up * 0.16));
+      this.setBone(rig, 8 + sd * 2, 7 + sd * 2, fore, 0, 0);
+    }
+    this.skin(A);
+  },
   // the creature's pose this frame, then its skin
   pose(C, A) {
+    if (C.name === 'surgeon' && A.rig.H) { this.poseSurgeon(C, A); return; }
     const rig = A.rig, t = Game.time, ph = C.ph, mv = Math.min(1, C.speed / 1.4), sur = C.name === 'surgeon';
     const flee = sur && C.mode === 'FLEE', tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0;
     const sw = Math.sin(ph), cw = Math.cos(ph), breathe = Math.sin(t * 1.3) * 0.02;
@@ -31428,7 +31577,7 @@ const Redemption = {
     else if (mode === 'DROP') { fl = fr = 0.55 + vy * 0.2; hl = hrr = -0.3; }
     else if (mode === 'CLING') {
       if (i === 0) { fl = 0.55 + Math.sin(t * 8) * 0.15; fr = 0.55 + Math.sin(t * 8 + 2) * 0.15; }
-      else { fl = 1.0 + Math.sin(t * 19) * 0.45; fr = 1.0 + Math.sin(t * 19 + Math.PI) * 0.45; hl = hrr = -0.2 + Math.sin(t * 19) * 0.1; }
+      else { fl = 0.8 + Math.sin(t * 19) * 0.35; fr = 0.8 + Math.sin(t * 19 + Math.PI) * 0.35; hl = hrr = -0.2 + Math.sin(t * 19) * 0.1; }
     }
     M.setBone(rig, 5, 0, -fl, 0, mode === 'DROP' ? 0.18 : 0);
     M.setBone(rig, 6, 0, -fr, 0, mode === 'DROP' ? -0.18 : 0);

@@ -805,23 +805,45 @@ const Cast = {
     const P = this.plush, R = RenderQueue, p = P.pos, yaw = P.yaw, S = PLUSH_SCALE;
     const a = this.tmp, b = this.tmp2, st = this.staff, sk = this.plushSocket;
     if (!Sculpt.ready('th_body')) return;
-    // gentle breathing bob; a side-to-side waddle while he walks
-    const bob = Math.sin(Game.time * 1.6) * 0.012 + Math.abs(Math.sin(P.phase)) * 0.045 * P.walk;
-    const waddle = Math.sin(P.phase) * 0.11 * P.walk;
+    // MR. MORSEL's own way of moving: he marches - chest out, head up, both arms swinging high in time with a
+    // little hop on every step; he talks with his free paw (it comes up palm-up, then out to the side, on the
+    // beats of what he is saying) and nods his words out; and stood about he fidgets - scratches his head, has a
+    // good look round, rocks on his heels - one thing every few seconds
+    const T = Game.time, dtD = Math.min(0.1, Math.max(0, T - (P.drawT || T))); P.drawT = T;
+    const D = Dialogue.current, speaking = D && D.speaker === 'THIMBLE' && Dialogue.chars < D.text.length ? 1 : 0;
+    P.spk = (P.spk || 0) + (speaking - (P.spk || 0)) * Math.min(1, dtD * 6);
+    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
+    const still = Math.max(0, 1 - P.walk * 3) * (inHand ? 0 : 1) * (1 - Math.min(1, P.wave * 3));
+    const fu = T / 7.5, fk = Math.floor(fu), ff = (fu - fk) * 7.5, fh = Math.sin(fk * 57.3 + 1.7) * 43758.5453, kind = Math.floor((fh - Math.floor(fh)) * 3);
+    const env = Math.min(1, ff / 0.35, Math.max(0, 2.4 - ff) / 0.35) * still * (1 - P.spk);
+    const scratch = kind === 0 ? env : 0, lookRound = kind === 1 ? env : 0, rock = kind === 2 ? env : 0;
+    // the breath and the march's hop; a side-to-side waddle in it (he is a plush, after all)
+    const hop = Math.abs(Math.sin(P.phase));
+    const bob = Math.sin(T * 1.6) * 0.012 + hop * 0.06 * P.walk;
+    const waddle = Math.sin(P.phase) * 0.07 * P.walk;
     this.pt(a, p, yaw, 0, bob * S, 0);
     let it = R.push('th_body', MAT.furTan);
-    if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.06 * P.walk, waddle, S, S, S);
+    if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.09 * P.walk + (1 - hop) * 0.03 * P.walk + Math.sin(ff * 4.5) * 0.05 * rock, waddle, S, S, S);
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
-    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
     // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
     // waves when he greets you
     for (const sx of [-1, 1]) {
       this.pt(a, p, yaw, sx * 0.42 * S, 1.33 * S + bob * S, 0);
       if (sx < 0 && inHand) V3.copy(b, st.paw);
-      else if (sx < 0) this.pt(b, p, yaw, -0.6 * S, 0.62 * S + bob * S, (-0.06 + Math.sin(P.phase) * 0.1 * P.walk) * S);
-      else {
-        const w = Math.min(1, P.wave * 3), sw = Math.sin(Game.time * 9) * 0.12 * w;
-        this.pt(b, p, yaw, (0.62 - w * 0.05 + sw) * S, (0.6 + w * 1.15) * S, (-0.12 - w * 0.2) * S);
+      else if (sx < 0) {
+        const m = Math.sin(P.phase) * P.walk;
+        this.pt(b, p, yaw, -0.6 * S, (0.62 + bob + Math.max(0, -m) * 0.12) * S, (-0.06 + m * 0.18) * S);
+      } else {
+        const w = Math.min(1, P.wave * 3), sw = Math.sin(T * 9) * 0.12 * w, m = -Math.sin(P.phase) * P.walk;
+        // the talking paw: palm up in front of him, then out to the side, then down, a beat each
+        const tb = T / 0.85, tk = Math.floor(tb), tf = Math.min(1, (tb - tk) / 0.25), sm = tf * tf * (3 - 2 * tf);
+        const G = [[0.5, 1.0, -0.4], [0.78, 1.08, -0.12], [0.62, 0.72, -0.2]], g0 = G[(tk + 2) % 3], g1 = G[tk % 3];
+        const tl = P.spk * still;
+        let x = 0.62 - w * 0.05 + sw, y = 0.6 + w * 1.15 + Math.max(0, -m) * 0.12, z = -0.12 - w * 0.2 + m * 0.18;
+        x += (g0[0] + (g1[0] - g0[0]) * sm - 0.62) * tl; y += (g0[1] + (g1[1] - g0[1]) * sm - 0.6) * tl; z += (g0[2] + (g1[2] - g0[2]) * sm + 0.12) * tl;
+        // a scratch at the side of his head
+        x += (0.4 - x) * scratch; y += (1.86 + Math.sin(T * 14) * 0.035 - y) * scratch; z += (-0.02 - z) * scratch;
+        this.pt(b, p, yaw, x * S, (y + bob) * S, z * S);
       }
       // the paw sits 0.9 along the arm mesh
       V3.set(this.local, b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -854,10 +876,12 @@ const Cast = {
       if (it) { it.emis[0] = 0.8; it.emis[1] = 0.5; it.emis[2] = 1.6; }
     }
     // head: a friendly little tilt; the stitched smile parts into an open mouth only while he speaks
-    const hy = yaw + P.headYaw;
+    // (held up while he marches, nodding while he talks, cocked into the scratch, turning to have a look round)
+    const hy = yaw + P.headYaw + Math.sin(ff * 2.6) * 0.65 * lookRound;
+    const hp = 0.06 + 0.05 * P.walk - Math.abs(Math.sin(T * 7.5)) * 0.08 * P.spk + Math.sin(ff * 2.6 + 1) * 0.06 * lookRound;
     const mesh = P.talking && Sculpt.ready('th_head_talk') ? 'th_head_talk' : 'th_head_smile';
     this.pt(a, p, yaw, 0.04 * S, (1.71 + bob) * S, -0.02 * S);
-    M4.compose(this.m, a[0], a[1], a[2], hy, 0.06, -0.14 + Math.sin(Game.time * 1.1) * 0.03, S * 1.08, S, S);
+    M4.compose(this.m, a[0], a[1], a[2], hy, hp, -0.14 + Math.sin(T * 1.1) * 0.03 - scratch * 0.16 + waddle * 0.4, S * 1.08, S, S);
     it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null;
     if (it) it.model.set(this.m);
     // his glass eye (on the open side, opposite the patch): a big cream eyeball bulging out of the socket, a
@@ -1103,6 +1127,34 @@ const Voices = {
     } catch (e) { /* speech unavailable */ }
   },
   // speaking (or about to: queued phrases count); with an owner, only if that owner started it
+  // how far the recording playing now has got (0..1), or -1 when none is (a line in the browser's own speech)
+  clipProgress() {
+    if (this.mode !== 'clip' || !this.src || !this.src.buffer || typeof Audio === 'undefined' || !Audio.ctx) return -1;
+    const d = this.src.buffer.duration || 1;
+    return clamp((Audio.ctx.currentTime - (this.clipEnd - d)) / d, 0, 1);
+  },
+  // where in a line of the Prototype's a new stolen voice takes over, as fractions of the words said: it is cut
+  // the way tools/voices/render.py cuts it (stolen_pieces) - at its punctuation, and every few words inside a
+  // long clause, never leaving a piece of one or two words on its own. A line in one borrowed voice ("in
+  // Posie's voice") or in its own has none
+  stolenCuts(text) {
+    if (/^\((in \w+'s voice|[^)]*\bown voice)/i.test(text)) return [];
+    const say = text.replace(/\([^)]*\)/g, ' ').replace(/\s+/g, ' ').trim(), out = [];
+    for (const part of say.split(/(?<=[,.;:?!])\s+/)) {
+      let w = part.split(' ').filter(Boolean);
+      while (w.length > 6) { const n = w.length > 8 ? 4 : 3; out.push(w.slice(0, n).join(' ')); w = w.slice(n); }
+      if (w.length) out.push(w.join(' '));
+    }
+    const merged = [];
+    for (const q of out) {
+      if (merged.length && q.split(' ').length < 3 && !/[?!.]$/.test(merged[merged.length - 1])) merged[merged.length - 1] += ' ' + q;
+      else merged.push(q);
+    }
+    const total = merged.reduce((n, q) => n + q.length + 1, 0) || 1, cuts = [];
+    let at = 0;
+    for (let i = 0; i < merged.length - 1; i++) { at += merged[i].length + 1; cuts.push(at / total); }
+    return cuts;
+  },
   active(owner) {
     if (this.startedAt <= 0 || (owner && this.owner !== owner)) return false;
     if (this.mode === 'clip') return this.pending ? performance.now() - this.startedAt < 3000 : Audio.ctx.currentTime < this.clipEnd;

@@ -974,7 +974,16 @@ const Enemies = {
     const rig = A.rig, M = Models, P = rig.piv, seed = o.seed || 0;
     const q = this._hm || (this._hm = { h: V3.create(), f: V3.create(), e: V3.create(), a: V3.create(), b: V3.create(), n: V3.create(), Ru: new Float32Array(9), Rb: new Float32Array(9) });
     const belly = !!o.belly, crouch = o.crouch || 0, moving = o.moveAmt != null ? o.moveAmt : 0.3, alert = clamp(o.alertAmt || 0, 0, 1), hf = o.hitFlash || 0;
-    const sw = o.swing || 0, swp = o.sweep || 0, gait = t * 7 * Math.max(0.15, moving) + seed;
+    // SAMUEL's own way of moving keeps time like his pocket watch: each step lands on the beat and holds there
+    // (the gait's phase lingers at the ends of the stride); while he is not on to you his head ticks round like a
+    // watch hand, snapping to a new bearing each beat and holding it; stood waiting he taps his front scythes on
+    // the floor, one and then the other; and his tail goes up stiff when he is alert
+    const sw = o.swing || 0, swp = o.sweep || 0, g0 = t * 7 * Math.max(0.15, moving) + seed, gait = g0 + 0.36 * Math.sin(2 * g0);
+    const calm = (1 - alert) * (sw > 0 || swp > 0 || belly ? 0 : 1), wait = calm * Math.max(0, 1 - moving * 6) * (1 - crouch);
+    const bu = t / 1.15 + seed, beat = Math.floor(bu), sn = Math.min(1, (bu - beat) * 1.15 / 0.07);
+    const rnd = n => { const x = Math.sin(n * 91.7 + 3.3) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+    const scan = (rnd(beat - 1) + (rnd(beat) - rnd(beat - 1)) * sn) * 0.42 * calm, cock = (rnd(beat + 49) + (rnd(beat + 50) - rnd(beat + 49)) * sn) * 0.12 * calm;
+    const tu = t * 1.6 + seed, tapK = Math.floor(tu) % 2, tap = Math.sin(Math.PI * Math.min(1, (tu - Math.floor(tu)) / 0.35)) ** 2 * 0.16 * wait;
     const bm = _en.bm;
     M4.compose(bm, o.pos[0], o.pos[1], o.pos[2], o.yaw + (swp > 0 ? swp * Math.PI * 2 : 0), 0, 0, 1, 1, 1);
     // the body: down for the crouch and the crawl, a bob in step, nose down as he hunts; back as the slam rises,
@@ -982,8 +991,8 @@ const Enemies = {
     const slamLean = sw > 0 ? (sw < 0.85 ? -0.12 * (1 - sw) : 0.18) : 0;
     const dy = -crouch * 0.45 - (belly ? 0.75 : 0) + Math.sin(gait * 2) * 0.035 * moving + Math.sin(t * 1.7 + seed) * 0.015;
     M.setBone(rig, 0, -1, -(alert * 0.07 + crouch * 0.05 + (belly ? 0.12 : 0)) - slamLean, 0, Math.sin(gait) * 0.025 * moving, 0, dy, 0);
-    M.setBone(rig, 1, 0, (o.headPitch || 0) + (belly ? -0.25 : 0), rig.headYaw + (o.head || 0), Math.sin(t * 1.3 + seed) * 0.06);
-    M.setBone(rig, 2, 0, 0.08 * Math.sin(t * 1.9 + seed), Math.sin(t * (3 + alert * 6) + seed) * 0.35 * (0.4 + moving * 0.6), 0);
+    M.setBone(rig, 1, 0, (o.headPitch || 0) + (belly ? -0.25 : 0), rig.headYaw + (o.head || 0) + scan, Math.sin(t * 1.3 + seed) * 0.06 * (1 - calm) + cock);
+    M.setBone(rig, 2, 0, 0.08 * Math.sin(t * 1.9 + seed) - alert * 0.35, Math.sin(t * (3 + alert * 6) + seed) * 0.35 * (0.4 + moving * 0.6) * (1 - alert * 0.7), 0);
     const Rb0 = rig.mats.subarray(0, 9), up = q.n;
     for (let k = 0; k < 4; k++) {
       const L = rig.legs[k], [L1, L2] = rig.len[k], front = k < 2, sx = k % 2 ? 1 : -1, ub = 3 + k * 2;
@@ -1006,7 +1015,7 @@ const Enemies = {
         // walking: the diagonal pairs (front left with back right) step together - forward is -z
         const ph = gait + (k === 0 || k === 3 ? 0 : Math.PI);
         const step = Math.sin(ph) * 0.36 * moving, lift = Math.max(0, Math.cos(ph)) * 0.3 * moving, spread = crouch * 0.25 + (belly ? 0.35 : 0);
-        V3.set(F, L[3][0] + ox / ol * spread, L[3][1] + lift, L[3][2] + oz / ol * spread - step);
+        V3.set(F, L[3][0] + ox / ol * spread, L[3][1] + lift + (front && k === tapK ? tap : 0), L[3][2] + oz / ol * spread - step);
       }
       // the ankle bends up and out (or forward, with the scythe raised)
       if (raised) V3.set(up, ox / ol * 0.4, 0.3, -1); else V3.set(up, ox / ol * 0.5, 1, oz / ol * 0.5);
@@ -1255,12 +1264,26 @@ const Enemies = {
       for (const v of rig.rest) for (let i = 0; i < v.length; i += 8) if (Math.abs(v[i]) < 0.03 && Math.abs(v[i + 1] - y) < 0.025 && v[i + 2] > bz) bz = v[i + 2];
       q.pts = { back: [0, y, bz], eyes: CLARA_EYES.map(p => M.xfPoint(A, p)) };
     }
-    // the body: a breath in the chest, the head where she looks, the legs walking or dangling while she flies
-    M.setBone(rig, 0, -1, 0, 0, 0);
-    M.setBone(rig, 1, 0, Math.sin(t * 1.6) * 0.02, 0, 0);
+    // CLARA's own way of moving - she is clockwork. Her head does not glide after what she looks at: it ticks
+    // there a notch at a time, quicker the faster her key turns (barely at all when she has run down), and each
+    // notch lands with a little shiver. She toddles stiff-kneed, rocking from foot to foot, and each foot stops
+    // dead where it lands. Stood still she sways on the spot like the dancer in a music box; and she nods her
+    // words out in little clicks
+    const ck = c._ck || (c._ck = { y: 0, p: 0, r: 0, py: 0, pp: 0, pr: 0, T: -9 });
+    const spin = Math.abs(c.keySpin != null ? c.keySpin : 0.8), hz = Math.min(12, 2.5 + spin * 3);
+    if (t - ck.T > 1 / hz || t < ck.T) { ck.py = ck.y; ck.pp = ck.p; ck.pr = ck.r; ck.y = c.headYaw || 0; ck.p = c.headPitch || 0; ck.r = c.headRoll || 0; ck.T = t; }
+    const since = t - ck.T, nt = Math.min(1, since / 0.04) + Math.exp(-since * 35) * Math.sin(since * 80) * 0.22 * Math.min(1, since / 0.04);
+    const D = typeof Dialogue !== 'undefined' ? Dialogue.current : null, talk = D && D.speaker === 'CHERUB' && !c.roll ? 1 : 0;
+    const wa = (c.walkAmt || 0) * (1 - fly), ph0 = c.walkPh || 0, phq = ph0 + 0.42 * Math.sin(2 * ph0);
+    const idle = Math.max(0, 1 - wa * 3) * (1 - fly) * (c.roll ? 0 : 1) * Math.min(1, spin / 0.6), sway = Math.sin(t * 0.85);
+    const hY = ck.py + (ck.y - ck.py) * nt, hP = ck.pp + (ck.p - ck.pp) * nt + talk * (Math.floor(t * 6) % 2) * 0.07, hR = ck.pr + (ck.r - ck.pr) * nt - sway * 0.05 * idle;
+    // the body: the toddle's rock onto the planted foot and the music box's sway, a breath in the chest, the head
+    // where she looks, the legs walking or dangling while she flies
+    M.setBone(rig, 0, -1, 0, Math.sin(phq) * 0.05 * wa, -Math.sin(phq) * 0.08 * wa, 0, (Math.abs(Math.cos(phq)) - 0.5) * 0.02 * wa, 0);
+    M.setBone(rig, 1, 0, Math.sin(t * 1.6) * 0.02, sway * 0.07 * idle - Math.sin(phq) * 0.06 * wa, Math.sin(t * 0.85 + 1.3) * 0.035 * idle);
     // the head: first stood up straight off the rest pose's droop (its root-to-tip line turned onto the chest's
     // up), then turned where she looks
-    M.setBone(rig, 2, 1, c.headPitch || 0, c.headYaw || 0, c.headRoll || 0);
+    M.setBone(rig, 2, 1, hP, hY, hR);
     {
       const h0 = P[13], h1 = P[14], o = 24, Mt = rig.mats;
       V3.set(q.a, h1[0] - h0[0], h1[1] - h0[1], h1[2] - h0[2]); V3.normalize(q.a, q.a); V3.set(q.b, 0, 1, 0);
@@ -1270,15 +1293,20 @@ const Enemies = {
       for (let c2 = 0; c2 < 3; c2++) for (let r = 0; r < 3; r++) q.Ru[c2 * 3 + r] = L[r] * q.Rf[c2 * 3] + L[3 + r] * q.Rf[c2 * 3 + 1] + L[6 + r] * q.Rf[c2 * 3 + 2];
       M.boneRT(rig, 2, q.Ru, to);
     }
+    // the legs swing from the hip all but straight, and hold at each end of the stride
     for (const sd of [0, 1]) {
-      const ph = (c.walkPh || 0) + (sd ? Math.PI : 0), wa = (c.walkAmt || 0) * (1 - fly);
-      M.setBone(rig, 3 + sd * 2, 0, Math.sin(ph) * 0.45 * wa + fly * (0.25 + Math.sin(t * 3 + sd) * 0.12), 0, 0);
-      M.setBone(rig, 4 + sd * 2, 3 + sd * 2, -Math.max(0, -Math.sin(ph + 0.6)) * 0.8 * wa - fly * 0.35, 0, 0);
+      const ph = phq + (sd ? Math.PI : 0);
+      M.setBone(rig, 3 + sd * 2, 0, Math.sin(ph) * 0.4 * wa + fly * (0.25 + Math.sin(t * 3 + sd) * 0.12), 0, 0);
+      M.setBone(rig, 4 + sd * 2, 3 + sd * 2, -Math.max(0, -Math.sin(ph + 0.6)) * 0.3 * wa - fly * 0.35, 0, 0);
     }
     // the arms: two-bone IK to the hand target, each bone turned the short way from its rest line onto the new one
     const Rc = rig.mats.subarray(12, 21);
     for (const sd of [0, 1]) {
-      const sx = sd ? 1 : -1, h = (sd ? c.hr : c.hl) || [sx * 0.17, 0.36, -0.03], up = 7 + sd * 2, lo = 8 + sd * 2;
+      const sx = sd ? 1 : -1, h0 = (sd ? c.hr : c.hl) || [sx * 0.17, 0.36, -0.03], up = 7 + sd * 2, lo = 8 + sd * 2;
+      // a hand hanging at her side swings stiffly against the leg on its side as she toddles
+      const rest = Math.abs(h0[1] - 0.36) < 0.06 && Math.abs(h0[2] + 0.03) < 0.06 ? 1 : 0;
+      const h = q.h || (q.h = [0, 0, 0]);
+      h[0] = h0[0]; h[1] = h0[1] + rest * Math.abs(Math.sin(phq)) * 0.02 * wa; h[2] = h0[2] + rest * (sd ? -1 : 1) * Math.sin(phq) * 0.07 * wa;
       const S0 = P[up], E0 = P[lo], W0 = P[11 + sd];
       const L1 = Math.hypot(E0[0] - S0[0], E0[1] - S0[1], E0[2] - S0[2]), L2 = Math.hypot(W0[0] - E0[0], W0[1] - E0[1], W0[2] - E0[2]);
       const Sh = M.bonePoint(q.s, rig, 1, S0), k = (L1 + L2) / 0.29;

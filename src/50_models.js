@@ -587,8 +587,8 @@ const Models = {
         else if (ax > 0.4 && y < 0.33) set(j, 1, 3 + sd, sm(0.4, 0.46, ax));           // an ear
         else set(j, 0, 1, sm(-0.34, -0.26, y));                                         // the head, over the ruff
       } else if (x > 0.2 && z < -0.26 && y < -0.48) set(j, 0, 9, sm(-0.27, -0.34, z));  // the tail
-      else if (ax < 0.26 && z > 0.08 && y < -0.46) set(j, 0, 5 + sd, sm(-0.46, -0.56, y)); // a front leg
-      else if (ax >= 0.26 && y < -0.5) set(j, 0, 7 + sd, sm(0.26, 0.32, ax) * sm(-0.5, -0.58, y)); // a haunch
+      else if (ax < 0.26 && z > 0.08 && y < -0.46) set(j, 0, 5 + sd, sm(-0.46, -0.6, y)); // a front leg
+      else if (ax >= 0.26 && y < -0.48) set(j, 0, 7 + sd, sm(0.26, 0.38, ax) * sm(-0.48, -0.64, y)); // a haunch (a wide blend: it bends without folding)
       else set(j, 0, 0, 0);
     }
     for (let b = 0; b < 10; b++) this.setBone(rig, b, b === 0 ? -1 : b >= 2 && b <= 4 ? 1 : 0, 0, 0, 0);
@@ -753,13 +753,16 @@ const Models = {
       // THE SURGEON: eight feet of him, stooped, the porcelain face cocked. He walks his rounds with a thud and
       // a drag; when he sees you he stops dead and watches, his ventilator wheezing; walk at him and he scuttles
       // off on all fours into the dark - get too close first and he lunges, scalpels out, then he is gone
-      if (C.sndT <= 0) { C.sndT = 3 + gameRng() * 3; sfx('surgeonWheeze', V3.set(this.tmp, C.pos[0], 2.1, C.pos[2])); }
+      if (C.sndT <= 0) { C.sndT = 3 + gameRng() * 3; C.breath = 1; sfx('surgeonWheeze', V3.set(this.tmp, C.pos[0], 2.1, C.pos[2])); }
+      C.breath = Math.max(0, (C.breath || 0) - dt * 0.55);
       switch (C.mode) {
         case 'PATROL': {
           const [tx, tz] = C.route[C.wp];
           if (this.walk(C, tx, tz, 1.05, dt) < 0.8) C.wp = (C.wp + 1) % C.route.length;
-          C.ph += dt * C.speed * 2.4;
-          if (Math.sin(C.ph) * Math.sin(C.ph - dt * C.speed * 2.4) < 0) sfx('surgeonStep', C.pos);
+          // the limp: the dragged half of the stride takes longer than the long one
+          const dph = dt * C.speed * 2.4 * (Math.sin(C.ph) > 0 ? 1.3 : 0.72);
+          C.ph += dph;
+          if (Math.sin(C.ph) * Math.sin(C.ph - dph) < 0) sfx('surgeonStep', C.pos);
           headTo(1.5); C.head *= dP < 16 ? 1 : 0.2;
           if (seen && dP < 18) { C.mode = 'WATCH'; C.t = 0; sfx('surgeonShing', V3.set(this.tmp, C.pos[0], 1.4, C.pos[2])); C.twitch = 0.4; }
           break;
@@ -789,8 +792,54 @@ const Models = {
       }
     }
   },
+  // THE SURGEON's own way of moving: a thud and a drag - his right leg takes a long stride and the left one is
+  // dragged after it on its toe, the hip dropping on that side; his right hand held up in front of his chest
+  // the way a surgeon holds a scrubbed hand, the left hanging with its blades trailing; watching you, both hands
+  // come up and go still but for the fingers' twitch, and his head cocks in sharp little jerks, like a bird
+  // listening, and holds there. His chest heaves with each wheeze of the ventilator. Running he goes down on
+  // all fours; lunging, both arms shoot out
+  poseSurgeon(C, A) {
+    const rig = A.rig, t = Game.time, ph = C.ph, H = rig.H, flee = C.mode === 'FLEE', watch = C.mode === 'WATCH';
+    const mv = Math.min(1, C.speed / 1.05), lunge = C.lunge, br = C.breath || 0;
+    const tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0, sw = Math.sin(ph), long = sw > 0 ? 1 : 0;
+    // the hip drops on the dragging side while that leg trails
+    const hipRoll = flee ? 0 : (long ? -0.075 : 0.05) * mv;
+    const bob = flee ? 0 : (Math.abs(Math.cos(ph)) * 0.035 - (long ? 0 : 0.022)) * H * mv;
+    this.setBone(rig, 0, -1, flee ? -0.9 : 0, sw * 0.06 * mv, hipRoll, 0, bob - (flee ? H * 0.22 : 0), 0);
+    // the chest: the stoop, lifting with each breath of the ventilator, rolled against the limp
+    const inhale = br > 0 ? Math.sin(Math.min(1, (1 - br) * 2.2) * Math.PI) * 0.07 : 0;
+    this.setBone(rig, 1, 0, -0.36 - lunge * 0.25 + inhale + Math.sin(t * 1.1) * 0.012 + (flee ? -0.4 : 0), -sw * 0.08 * mv, -hipRoll * 0.7);
+    // the head: snapped to a new cock every second or so and held (quicker while he watches you)
+    const per = watch ? 0.85 : 1.7, u = t / per + (C.seed || 0), k = Math.floor(u), f = (u - k) * per;
+    const rnd = n => { const x = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+    const sn = Math.min(1, f / 0.08), cock = (rnd(k - 1) + (rnd(k) - rnd(k - 1)) * sn) * (watch ? 0.55 : 0.3);
+    this.setBone(rig, 2, 1, 0.25 + tw * 0.4 + (watch ? rnd(k + 7) * 0.12 * sn : 0), C.head + (watch ? 0 : cock * 0.4), 0.32 + cock + tw);
+    // the legs: a long stride on the right (5/6), a short drag on the left (3/4) - its knee hardly bends
+    const legA = flee ? 0.9 : 0.42;
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1, drag = !flee && sd === 0;
+      const swing = sw * s * legA * mv * (flee ? 1 : drag ? 0.55 : 1.15);
+      const knee = -Math.max(0, -Math.sin(ph + (sd ? Math.PI : 0) + 0.6)) * (drag ? 0.28 : 1.05) * mv - (drag ? 0.12 * mv : 0);
+      this.setBone(rig, 3 + sd * 2, 0, swing + (flee ? 0.9 : 0) + (drag ? -0.08 * mv : 0), 0, 0);
+      this.setBone(rig, 4 + sd * 2, 3 + sd * 2, knee - (flee ? 1.2 : 0), 0, 0);
+    }
+    // the arms (7/8 left, 9/10 right): up in front of him, or out for the lunge, or down to run on
+    for (let sd = 0; sd < 2; sd++) {
+      const s = sd ? -1 : 1;
+      // how far this hand is held up: the right always (more when he watches), the left only while he watches
+      const up = flee || lunge > 0.05 ? 0 : sd === 1 ? 1 : watch ? 1 : 0;
+      const fid = up ? (Math.sin(t * 23 + sd * 2) * Math.max(0, Math.sin(t * 1.7 + sd)) ** 4) * 0.06 : 0;
+      const hang = -sw * s * 0.3 * mv * (1 - up);
+      const upper = hang + up * (watch ? 0.5 : 0.38) + lunge * 1.35 + (flee ? 1.4 : 0) + Math.sin(t * 0.9 + sd) * 0.03;
+      const fore = 0.25 + (1 - up) * mv * 0.15 + up * (watch ? 1.65 : 1.5) + lunge * 0.35 + fid;
+      this.setBone(rig, 7 + sd * 2, 1, upper, 0, s * (0.04 + lunge * 0.3 - up * 0.16));
+      this.setBone(rig, 8 + sd * 2, 7 + sd * 2, fore, 0, 0);
+    }
+    this.skin(A);
+  },
   // the creature's pose this frame, then its skin
   pose(C, A) {
+    if (C.name === 'surgeon' && A.rig.H) { this.poseSurgeon(C, A); return; }
     const rig = A.rig, t = Game.time, ph = C.ph, mv = Math.min(1, C.speed / 1.4), sur = C.name === 'surgeon';
     const flee = sur && C.mode === 'FLEE', tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0;
     const sw = Math.sin(ph), cw = Math.cos(ph), breathe = Math.sin(t * 1.3) * 0.02;

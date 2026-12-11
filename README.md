@@ -307,6 +307,26 @@ Every level is dressed with ceiling pipe runs, wall conduits and junction boxes,
 
 All original designs, built to read like the genre without copying any existing character:
 
+**How each of them moves** (every one is rigged and moves in its own way):
+- **The Surgeon** walks his rounds with a thud and a drag: a long stride on one leg, the other dragged after it on
+  its toe with the hip dropping on that side. One hand is held up in front of his chest the way a surgeon holds a
+  scrubbed hand. When he watches you both hands come up and go still except for the fingers' twitch, and his head
+  cocks in sharp little jerks, like a bird listening. His chest heaves with each wheeze of the ventilator.
+- **Clara** is clockwork. Her head ticks after what she looks at a notch at a time, faster the faster her key
+  turns, and barely at all when she has run down. She toddles stiff-kneed, rocking from foot to foot, each foot
+  stopping dead where it lands. Stood still she sways like the dancer in a music box, and she nods her words out
+  in little clicks.
+- **Samuel** keeps time like his pocket watch: each step lands on the beat and holds. While he is not on to you
+  his head ticks round like a watch hand. Waiting, he taps his front scythes on the floor, one then the other, and
+  his tail goes up stiff when he is alert.
+- **Mr. Morsel** marches: chest out, head up, arms swinging high, with a little hop on every step. He talks with
+  his free paw and nods his words out. Stood about he fidgets: scratches his head, has a good look round, rocks on
+  his heels.
+- **The Epxirtype** wrenches its head over each time a new stolen voice takes over what it is saying, and its
+  needle fingers curl in one at a time, like a spider testing the air.
+- **The three toy pups** (Samuel, Silas, Sadie) each have their own head carriage, ear flop, tail wag and hop:
+  Samuel bold and barking, Silas shy and slow, Sadie quick and wiggly, lifting a paw at you.
+
 - **The Epxirtype** (Experiment 6-06): the chapter's later boss (it looms in the menu backdrop, but you only hear it in the ducts and over the PA until it drops in on you in the foundry). A spool-bodied machine with a long, ribbed mechanical abdomen stretching out behind it (ending in a big rear drum and a needle), the shaggy violet fur draped over its back, with an open bone ribcage full of swirling red gas that throws red light around it, red pressure canisters, and six chunky plated legs with knuckle drums, hydraulic rams and hooked blade feet. Its upper body stands high on a thin segmented spine of vertebrae and gold brackets: a skeletal frame in filthy, ragged jester's motley: ruby cloth patched with teal and orange harlequin diamonds, a tall stand-up collar (blue outside, yellow inside) with a red bow at the throat, a dagged hem of pointed tatters, pom-pom buttons, puffed, segmented motley sleeves (teal, ruby and orange pieces with orange cuff rings) leading to bone-white forearms wrapped in red cables, and ribs showing through a rip. Three stolen toy arms dangle under its chest: shaggy teal and rose fur arms with yellowish plush hands, and in the middle a smooth, solid pink arm with a darker pink hand and a blue glove-ring at the wrist. Its face is a rounded, withered and chipped porcelain mask (a raised rim, strapped on behind) frozen in a huge ear-to-ear grin with two full rows of big blocky teeth that never moves; both eye sockets are pitch black, the left one holding a single small yellow point of light. Its neck and hood hold still; only the porcelain mask moves, and never smoothly: it holds still, then snaps round inside the hood to stare at you (cocking sideways) with a dry porcelain crack - far more often while it talks. If it must look further than the mask can turn, the hood snaps round with it. It wears a ragged rose, teal and gold patchwork hood (gold trim round the face, a frayed drape down the back) with a battered harlequin top hat sewn onto its crown as one piece, the hat pieced from rose, teal and gold panels, with two long drooping tails, each ending in a tarnished brass jingle bell (a slotted ball with a hanging ring and a clapper inside) that sways and jingles softly whenever it moves. A yellow measuring tape trails behind it.
 - **Harlan Smithers**: a hooded, robed watcher on spindly black machine limbs whose face is a CRT lens showing one roving teal eye. It speaks to you over the factory PA when it appears at a vantage point in each area, then glitches out of existence if you stare at it or walk up to it.
 - **Posie**: a shattered porcelain display doll (matted raven hair, dusty wine dress with a torn hem, half her cheek broken away into a hollow head, one milky glass eye) who acts as your guide. She introduces herself near the first tape, talks you through each area, moves ahead of you through the factory while you aren't looking, and waits in the freight lift at the end. Look away and her head is already turned toward you; catch her and she ticks.

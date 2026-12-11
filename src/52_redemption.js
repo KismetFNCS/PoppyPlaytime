@@ -287,7 +287,7 @@ const Redemption = {
     else if (mode === 'DROP') { fl = fr = 0.55 + vy * 0.2; hl = hrr = -0.3; }
     else if (mode === 'CLING') {
       if (i === 0) { fl = 0.55 + Math.sin(t * 8) * 0.15; fr = 0.55 + Math.sin(t * 8 + 2) * 0.15; }
-      else { fl = 1.0 + Math.sin(t * 19) * 0.45; fr = 1.0 + Math.sin(t * 19 + Math.PI) * 0.45; hl = hrr = -0.2 + Math.sin(t * 19) * 0.1; }
+      else { fl = 0.8 + Math.sin(t * 19) * 0.35; fr = 0.8 + Math.sin(t * 19 + Math.PI) * 0.35; hl = hrr = -0.2 + Math.sin(t * 19) * 0.1; }
     }
     M.setBone(rig, 5, 0, -fl, 0, mode === 'DROP' ? 0.18 : 0);
     M.setBone(rig, 6, 0, -fr, 0, mode === 'DROP' ? -0.18 : 0);

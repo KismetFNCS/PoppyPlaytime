@@ -589,11 +589,26 @@ const Monster = {
     const ty = clamp(wrapAngle(Math.atan2(-dx, -dz) - this.yaw), -1.5, 1.5);
     const tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.7, 0.7);
     const talking = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT';
+    // each time a new stolen voice takes over the line it is saying, its head wrenches over hard, as if
+    // something else had got hold of it (timed off the recording; off the subtitles when there is none)
+    if (talking) {
+      const L = Dialogue.current;
+      if (!L.cuts) { L.cuts = Voices.stolenCuts(L.text); L.cutI = -1; }
+      const pr = Voices.clipProgress(), at = pr >= 0 ? pr : Math.min(1, Dialogue.chars / Math.max(1, L.text.length));
+      let k = -1; while (k + 1 < L.cuts.length && at >= L.cuts[k + 1]) k++;
+      if (k > L.cutI || (L.cutI === -1 && at > 0.005 && !L.took)) {
+        L.cutI = Math.max(L.cutI, k); L.took = true;
+        this.twitch = 1; this.twitchPart = 0; this.twitchAx = -(this.twitchAx || 1);
+        this.snapTimer = 0; this.voiceJerk = 1;
+      }
+    }
+    this.voiceJerk = Math.max(0, (this.voiceJerk || 0) - dt * 4);
     this.snapTimer -= dt;
     if (this.snapTimer <= 0) {
       const big = Math.abs(ty - this.lookYaw) + Math.abs(tp - this.lookPitch) > 0.25 || gameRng() < 0.3;
       this.lookYaw = ty + (gameRng() - 0.5) * 0.08; this.lookPitch = tp;
-      this.lookRoll = gameRng() < (talking ? 0.5 : 0.3) ? (gameRng() < 0.5 ? -1 : 1) * (0.7 + gameRng() * 0.7) : (gameRng() - 0.5) * 0.3;
+      this.lookRoll = this.voiceJerk > 0.9 ? this.twitchAx * (1.0 + gameRng() * 0.5)
+        : gameRng() < (talking ? 0.5 : 0.3) ? (gameRng() < 0.5 ? -1 : 1) * (0.7 + gameRng() * 0.7) : (gameRng() - 0.5) * 0.3;
       this.snapTimer = talking ? 0.22 + gameRng() * 0.35 : 0.7 + gameRng() * 1.6;
       if (big && this.visible && V3.dist(this.head, eye) < 14 && state !== STATE.MAIN_MENU) sfx('headSnap', this.head);
     }
@@ -894,12 +909,17 @@ const Monster = {
     const SEG = [0.3, 0.34, 0.4];
     for (let f = 0; f < 5; f++) {
       const thumb = f === 4, off = thumb ? -1.9 * side : (f - 1.5);
+      // now and then a needle finger curls in sharply on its own and lets go again, like a spider testing the
+      // air; while it talks they ripple, one after another
+      const talk = Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? 1 : 0;
+      const curl = (Math.max(0, Math.sin(this.breathe * (1.7 + f * 0.53) + f * 2.1 + side * 1.3)) ** 14 * 0.32
+        + talk * Math.max(0, Math.sin(this.breathe * 9 - f * 0.9 + side)) ** 6 * 0.14) * (1 - reach * 0.8);
       let px = hx + lx * off * 0.045 + fx * 0.05, py = hy + fy * 0.05 + (thumb ? 0.03 : 0), pz = hz + lz * off * 0.045 + fz * 0.05;
       this.bodyPoint(L.b, px, py, pz);
       chrome(R.trs('sphere', MAT.steel, L.b[0], L.b[1], L.b[2], 0, 0, 0, 0.038, 0.034, 0.038));
       for (let j = 0; j < 3; j++) {
         // each joint fans a touch wider and bends a little further down
-        const fan = off * (0.05 + j * 0.03) * (1 - reach * 0.6), bend = j * 0.1 * (1 - reach * 0.7);
+        const fan = off * (0.05 + j * 0.03) * (1 - reach * 0.6), bend = j * (0.1 * (1 - reach * 0.7) + curl);
         let sx = fx + lx * fan, sy = fy - bend, sz = fz + lz * fan; const sl = Math.hypot(sx, sy, sz) || 1;
         const len = SEG[j] * (thumb ? 1.25 : 1);
         const nx = px + sx / sl * len, ny = py + sy / sl * len, nz = pz + sz / sl * len;
