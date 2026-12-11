@@ -143,7 +143,7 @@ function drawCRT(R, x, y, z, yaw, sc, tn) {
 }
 const Game = {
   nameKnown: false,
-  lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false], handPort: [V3.create(), V3.create()], handPortSet: [false, false],
+  lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false], vmK: [1, 1], vmHit: makeHit(), handPort: [V3.create(), V3.create()], handPortSet: [false, false],
   state: null, stage: 0, time: 0, muted: false, threat: 0, aimHot: false, invulnerable: false,
   menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
   hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '', talkLock: false, dialogueLock: true,
@@ -1438,6 +1438,9 @@ const Game = {
     for (let s = 0; s < 2; s++) {
       const lost = Gear.handsLost;   // torn off in the collapse (Collapse): the bare launcher pipes, nothing on them
       const h = GrabPack.hands[s];
+      // (where this side's arm, Starby and docked hand start in the draw queues: vmPull shrinks them toward
+      // your eye if a wall is close)
+      const q0 = RenderQueue.count, a0 = AssetQueue.count;
       const m = GrabPack.muzzle[s];
       const side = s === 0 ? -1 : 1;
       // ---- the GrabPack arm: ONE straight launcher pipe running from the bottom of the view up into the wrist,
@@ -1485,6 +1488,7 @@ const Game = {
         }
       }
       V3.cross(_g.r, _g.hu, _g.hf); V3.normalize(_g.r, _g.r); V3.cross(_g.u, _g.hf, _g.r); V3.normalize(_g.u, _g.u);
+      this.vmK[s] = this.vmReach(cam.eye, _g.hp, _g.hf);
       // the wrist (Starby straps on just above it) and the socket the pipe plugs into: on a glove that is the
       // round port on the back of the hand by the wrist; on the FLARE it is the port at the back of the gun
       V3.addScaled(_g.wrist, _g.hp, _g.hf, -0.126 * VM_SCALE[2]);
@@ -1512,7 +1516,7 @@ const Game = {
           V3.scale(_g.ad, fwd, GP_ARM.f); V3.addScaled(_g.ad, _g.ad, up, GP_ARM.u); V3.addScaled(_g.ad, _g.ad, right, -side * GP_ARM.out); V3.normalize(_g.ad, _g.ad);
           // (turned most of the way onto the glove's own line, so the cuff runs straight on into its wrist)
           V3.scale(_g.ad, _g.ad, 1 - GP_ARM.line); V3.addScaled(_g.ad, _g.ad, _g.hf, GP_ARM.line); V3.normalize(_g.ad, _g.ad);
-          V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink);
+          V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink); V3.addScaled(_g.aw, _g.aw, _g.hf, GP_ARM.hs || 0);
         }
         this.drawGlbArm(ARM, _g.aw, _g.ad, s, h);
         if (!gunHeld && !lost && GP_ARM.boot) this.drawGaiter(_g.aw, _g.ad, _g.wrist, _g.hf);
@@ -1526,10 +1530,12 @@ const Game = {
         V3.addScaled(_g.v, _g.aw, _g.ad, -STARBY_AT[0]);   // (back along the arm toward you, on top of it)
         this.drawStarby(_g.v, _g.e, cam.eye, right, up, fwd, STARBY_AT[5]);
       }
-      if (lost) { this.drawStub(_g.aw, _g.ad, s); continue; }
+      if (lost) { this.drawStub(_g.aw, _g.ad, s); this.vmPull(s, q0, a0, cam.eye); continue; }
       if (docked) {
         this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.02 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
+        this.vmPull(s, q0, a0, cam.eye);
       } else {
+        this.vmPull(s, q0, a0, cam.eye);
         // on a power node or a scanner the hand goes all the way onto the dome / plate face (GrabPack.platePoint
         // slides h.pos there - their grab boxes stand proud of the visible parts), and the cable runs to it
         const onPlate = h.state === HAND.LATCHED && (h.latchKind === 'receptacle' || h.latchKind === 'source') && h.latchRef && h.latchRef.n;
@@ -1584,6 +1590,36 @@ const Game = {
       }
       Gear.cur = keep;
     }
+  },
+  // Keeping the arms out of walls. The hands sit about 0.8 m in front of you, but you can stand 0.32 m from a
+  // wall, so up close they used to sink into it. Anything scaled about your eye looks exactly the same on screen
+  // (same place, same size), so when a wall is nearer than a hand reaches, that side's arm, Starby and docked
+  // hand are shrunk toward the eye just enough to stay in front of it: nothing moves in view, nothing clips.
+  // vmReach: how far (0.2..1) this side may reach - rays from the eye to the hand's middle and to its
+  // fingertips (where it sits docked, even while it is out: its arm's cuff is there), a 6 cm gap kept
+  vmReach(eye, hp, hf) {
+    let k = 1;
+    const go = (P) => {
+      V3.sub(_g.p1, P, eye); const D = V3.len(_g.p1); if (D < 1e-3) return; V3.scale(_g.p1, _g.p1, 1 / D);
+      if (Physics.raycast(eye, _g.p1, D + 0.08, LAYER.SIGHT, this.vmHit)) k = Math.min(k, (this.vmHit.t - 0.06) / (D + 0.04));
+    };
+    go(hp); V3.addScaled(_g.p2, hp, hf, 0.2); go(_g.p2);
+    return clamp(k, 0.2, 1);
+  },
+  // vmPull: everything this side drew into the queues since q0 / a0, scaled by vmK about the eye (and the cable
+  // end at the arm's cuff with it, so the cable still comes out of the pulled-in arm)
+  vmPull(s, q0, a0, eye) {
+    const k = this.vmK[s];
+    if (k > 0.999) return;
+    const sc = (m) => {
+      for (let i = 0; i < 12; i++) if ((i & 3) !== 3) m[i] *= k;
+      for (let i = 0; i < 3; i++) m[12 + i] = eye[i] + (m[12 + i] - eye[i]) * k;
+    };
+    for (let i = q0; i < RenderQueue.count; i++) sc(RenderQueue.items[i].model);
+    for (let i = a0; i < AssetQueue.count; i++) sc(AssetQueue.items[i].matrix);
+    const P = this.armPort[s]; for (let i = 0; i < 3; i++) P[i] = eye[i] + (P[i] - eye[i]) * k;
+    // (Starby's lamp - the flashlight - comes in with him, so it never shines from inside the wall)
+    if (s === 0 && this.lampSet) { const L = this.lampPos; for (let i = 0; i < 3; i++) L[i] = eye[i] + (L[i] - eye[i]) * k; }
   },
   // where the cable plugs into a hand that is out (the round port on the back of the glove by the wrist, as the
   // arm's pipe does while it is docked): CableMesh runs the cable right into it, so it never ends in the air

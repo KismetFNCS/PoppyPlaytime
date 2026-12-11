@@ -281,8 +281,8 @@ const HarlanTV = {
     c.fillStyle = 'rgb(3,4,9)'; c.fillRect(X, Y, W, H);
     const p = this.sw >= 0 ? this.sw / this.swDur : -1, k = this.cur;
     let snow = 0, tear = 0;
-    // while he talks the picture only jitters now and then (no coloured static over it)
-    if (this.talking && k !== 'off') { const b = 0.5 + 0.5 * Math.sin(t * 11) * Math.sin(t * 3.7); tear = 0.1 * b * b; }
+    // (while he talks the picture holds still: the sync tears that used to jitter it read as the texture glitching
+    // on his head, so only a change of channel breaks the picture up now)
     if (p < 0) this.picture(c, k, X, Y, W, H, t, U, 1, 1);
     else if (this.style === 'roll') {
       // vertical hold slips: the picture rolls away under a black blanking bar, the next rolls in and settles
@@ -376,7 +376,7 @@ const HarlanTV = {
     c.fillStyle = 'rgba(0,0,0,0.3)';
     for (let yy = y; yy < y + h; yy += step) c.fillRect(x, yy, w, 1);
     c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(x, y + (t * h * 0.32) % h, w, h * 0.07);
-    if (gameRng() < 0.3) { c.fillStyle = 'rgba(0,0,0,' + (gameRng() * 0.12).toFixed(2) + ')'; c.fillRect(x, y, w, h); }
+    // (no random frame-to-frame dimming: on his head it flickered like a broken texture)
     const g = c.createRadialGradient(x + w / 2, y + h / 2, Math.min(w, h) * 0.3, x + w / 2, y + h / 2, Math.max(w, h) * 0.72);
     g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.6)');
     c.fillStyle = g; c.fillRect(x, y, w, h);
