@@ -31,6 +31,14 @@
 const CHERUB_REVEAL = { sector: 7, from: [-5.5, -195.6], to: [-16.2, -195.4], trigger: -181.5 };
 // where he sleeps: lying along the rafter nearest the door, over the south pews
 const SAMUEL_ROOST = [-27.0, 10.3, -190.0];
+// THE PACK: there is more than one of them - the line built more hounds on Samuel's frame. Samuel (Experiment
+// 1104) and two more, Silas (1104-B) and Sadie (1104-C), each asleep along its own rafter. Only Samuel talks: the
+// other two growl, tick and shriek. drop: how long after Samuel each one comes down off its rafter. pace / dmg:
+// the two copies are a little slower and cut a little less deep than he does, so three at once stays fair
+const SERAPH_PACK = [
+  { name: 'SAMUEL', exp: '1104', roost: SAMUEL_ROOST, yaw: Math.PI / 2, drop: 0, pace: 1, dmg: 1 },
+  { name: 'SILAS', exp: '1104-B', roost: [-35.0, 10.3, -202.0], yaw: -Math.PI / 2, drop: 1.6, pace: 0.88, dmg: 0.7 },
+  { name: 'SADIE', exp: '1104-C', roost: [-21.0, 10.3, -206.0], yaw: Math.PI / 2, drop: 3.1, pace: 0.84, dmg: 0.7 }];
 // Samuel's voice: a hound - growls, panting, ticking, and a giggle warped through a party-mascot voice box.
 // A line whose direction starts (roaring / screaming ...) comes out LOUD.
 const SERAPH_LINES = {
@@ -70,7 +78,7 @@ const pickLine = L => L[Math.floor(gameRng() * L.length) % L.length];
 // the floor states: where he can hear you, see you and come for you
 const SAM_FLOOR = { HUNT: 1, INVESTIGATE: 1, CHASE: 1, SEARCH: 1, WINDUP: 1, STRIKE: 1, SWEEP_WIND: 1, SWEEP: 1, RECOVER: 1, LAND: 1, STUNNED: 1, THRASH: 1, POUNCE_WIND: 1 };
 const SAM_CALM = { HUNT: 1, INVESTIGATE: 1, SEARCH: 1 };
-const makeSeraph = (i) => ({ id: i, pos: V3.create(), yaw: 0, state: 'DORMANT', timer: 0, sector: 19, active: false, eye: V3.create(), face: V3.create(),
+const makeSeraph = (i) => ({ id: i, name: SERAPH_PACK[i].name, quiet: i > 0, pace: SERAPH_PACK[i].pace, dmg: SERAPH_PACK[i].dmg, pos: V3.create(), yaw: 0, state: 'DORMANT', timer: 0, sector: 19, active: false, eye: V3.create(), face: V3.create(),
   eyeGlow: 0.3, wing: 0, broken: false, sus: 0, last: V3.create(), lastT: 99, path: new Float32Array(400), pathLen: 0, pathIdx: 0, repath: 0,
   lunge: V3.create(), struck: false, hitFlash: 0, stun: 0, guard: 0, cool: 0, sweepCool: 0, pounceCool: 0, lineT: 0, barkT: 0, blitz: 0, fuse: false,
   pillar: -1, slams: 0, wander: V3.create(), wanderT: 0, listenT: 4, stepT: 0, tickT: 0, tock: false, searchT: 0, spoke: false,
@@ -87,7 +95,7 @@ const makeClara = () => ({ sector: 7, pos: V3.create(), yaw: 0, state: 'CASE', t
 const Enemies = {
   disabled: false,
   cherubs: [],
-  seraphs: [makeSeraph(0)],
+  seraphs: SERAPH_PACK.map((q, i) => makeSeraph(i)),
   get seraph() { return this.seraphs[0]; },
   tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), hit: null, m: M4.create(), m2: M4.create(), watchFace: null, reveal: null,
 
@@ -108,7 +116,7 @@ const Enemies = {
       S.stun = 0; S.guard = 0; S.cool = 0; S.sweepCool = 0; S.pounceCool = 0; S.lineT = 0; S.barkT = 0; S.blitz = 0; S.fuse = false; S.pillar = -1; S.slams = 0;
       S.wing = 0; S.eyeGlow = 0.3; S.spoke = false; S.air = 0; S.trail = null; S.belly = false; S.crouch = 0; S.moveAmt = 0.3; S.alertAmt = 0;
       S.swing = 0; S.sweep = 0; S.head = 0; S.headPitch = 0; S.split = 0; S.listen = 0;
-      V3.set(S.pos, SAMUEL_ROOST[0], SAMUEL_ROOST[1], SAMUEL_ROOST[2]); S.yaw = Math.PI / 2;
+      const R = SERAPH_PACK[S.id]; V3.set(S.pos, R.roost[0], R.roost[1], R.roost[2]); S.yaw = R.yaw;
     }
     for (const c of this.cherubs) { c.dead = false; c.deadT = 0; }
     if (typeof Belfry !== 'undefined') Belfry.reset();
@@ -146,7 +154,9 @@ const Enemies = {
     if (Player.crouching) return 2.2;
     return Player.sprinting && sp > FEEL.walkSpeed + 0.3 ? 17 : 7.5;
   },
-  bark(S, line) { if (S.barkT > 0) return; if (Dialogue.say('SERAPH', line, DLG_BARK)) S.barkT = 9 + gameRng() * 5; },
+  bark(S, line) { if (S.quiet || S.barkT > 0) return; if (Dialogue.say('SERAPH', line, DLG_BARK)) S.barkT = 9 + gameRng() * 5; },
+  // a line from a hound: only Samuel has a voice (Silas and Sadie are silent)
+  say(S, line, mode) { return S.quiet ? false : Dialogue.say('SERAPH', line, mode); },
   // something made a noise at (x, z) that carries 'radius' metres: if he is down on the floor and it reaches
   // him, he turns his sensor to it and goes to look ('player' = your own footsteps)
   hear(S, x, z, radius, player) {
@@ -174,13 +184,14 @@ const Enemies = {
     S = S || this.seraph;
     if (S.state !== 'ROOST') return;
     S.state = 'DROP'; S.timer = 0; S.vy = 0; S.belly = false;
-    sfx('seraphShriek', S.pos); Dialogue.say('SERAPH', SERAPH_LINES.wake, DLG_BARK);
+    S.timer = -(SERAPH_PACK[S.id].drop || 0);
+    if (!S.quiet) { sfx('seraphShriek', S.pos); Dialogue.say('SERAPH', SERAPH_LINES.wake, DLG_BARK); }
   },
   // put him to sleep on his rafter in the Belfry
   roost(S) {
     S = S || this.seraph;
-    S.active = true; S.sector = 19; S.state = 'ROOST'; S.timer = 0; S.trail = null; S.fuse = true; S.blitz = 0;
-    V3.set(S.pos, SAMUEL_ROOST[0], SAMUEL_ROOST[1], SAMUEL_ROOST[2]); S.yaw = Math.PI / 2;
+    S.active = true; S.sector = 19; S.state = 'ROOST'; S.timer = 0; S.trail = null; S.fuse = !S.quiet; S.blitz = 0;
+    const R = SERAPH_PACK[S.id]; V3.set(S.pos, R.roost[0], R.roost[1], R.roost[2]); S.yaw = R.yaw;
   },
 
   // Samuel shows himself, once, in the fabrication line: out along the floor with the LINE POWER fuse in his
@@ -232,6 +243,7 @@ const Enemies = {
         const DB = Level.doorById('DB'); Doors.setOpen('DB', false, true); if (DB) DB.locked = true;
         sfx('doorSlam', V3.set(this.tmp, -14.25, 1.5, -195.4));
         this.roost(S);
+        for (const Q of this.seraphs) if (Q !== S && !Q.active) this.roost(Q);
         Dialogue.say('THIMBLE', 'That was Samuel. Scythe-Hound Samuel... He went into the Belfry. He had the LINE POWER fuse in his MOUTH, bud. ...And he locked the door behind him.');
         if (typeof Banter !== 'undefined' && Banter.note) Banter.note('samuelSeen');
       }
@@ -242,7 +254,25 @@ const Enemies = {
     if (this.disabled || !this.seraphs.length) return;
     const S = this.seraph;
     if (this.updateReveal(dt, S)) return;
-    this.updateSamuel(S, dt);
+    for (const Q of this.seraphs) this.updateSamuel(Q, dt);
+    // the pack keeps out of each other's way (on the floor, a body's length apart)
+    const L = this.seraphs;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const A = L[i], B = L[j];
+      if (!A.active || !B.active || !SAM_FLOOR[A.state] || !SAM_FLOOR[B.state] || A.sector !== B.sector) continue;
+      const dx = B.pos[0] - A.pos[0], dz = B.pos[2] - A.pos[2], d = Math.hypot(dx, dz) || 0.01;
+      if (d < 2.4) { const k = (2.4 - d) * 0.5 / d; A.pos[0] -= dx * k; A.pos[2] -= dz * k; B.pos[0] += dx * k; B.pos[2] += dz * k; }
+    }
+  },
+  // the roof comes in: the two copies bolt - across the floor to the nearest side wall and straight up it into
+  // the dark (they come back, turned, in the escape: 52_redemption.js)
+  flee(S) {
+    if (!S || !S.active || S.state === 'TAKEN' || S.state === 'TAKEN_GONE' || S.state === 'FLEE') return;
+    S.state = 'FLEE'; S.timer = 0; S.swing = 0; S.sweep = 0; S.blitz = 0; S.stun = 0;
+    const B = typeof BELFRY !== 'undefined' ? BELFRY : null;
+    if (!S.fleeTo) S.fleeTo = V3.create();
+    V3.set(S.fleeTo, B ? (S.pos[0] < (B.x0 + B.x1) / 2 ? B.x0 + 0.9 : B.x1 - 0.9) : S.pos[0], 0, S.pos[2]);
+    sfx('cherubFlee', S.pos);
   },
   // his eye (for seeing you, and the red glow): the draw puts it on the mask exactly; this keeps it about right
   // between draws (and while he is not drawn at all)
@@ -271,6 +301,7 @@ const Enemies = {
     return this.glide(S, gx, gz, sp, dt, true);
   },
   glide(S, tx, tz, sp, dt, face) {
+    sp *= S.pace || 1;
     const gx = tx - S.pos[0], gz = tz - S.pos[2], gd = Math.hypot(gx, gz);
     if (gd > 0.05) {
       const st = Math.min(gd, sp * dt); S.pos[0] += gx / gd * st; S.pos[2] += gz / gd * st;
@@ -296,17 +327,27 @@ const Enemies = {
     switch (S.state) {
       case 'ROOST':
         // asleep along the rafter: curled, breathing slow, the blades tucked under him
-        S.belly = true; S.crouch = 0.9 + Math.sin(S.timer * 1.1) * 0.06; S.moveAmt = 0; S.alertAmt = 0; S.wing = 0; S.eyeGlow = 0.12; S.headPitch = 0.5; S.head = Math.sin(S.timer * 0.4) * 0.2;
-        S.pos[1] = SAMUEL_ROOST[1];
+        S.belly = true; S.crouch = 0.9 + Math.sin(S.timer * 1.1 + S.id) * 0.06; S.moveAmt = 0; S.alertAmt = 0; S.wing = 0; S.eyeGlow = 0.12; S.headPitch = 0.5; S.head = Math.sin(S.timer * 0.4 + S.id) * 0.2;
+        S.pos[1] = SERAPH_PACK[S.id].roost[1];
+        return;
+      case 'FLEE':
+        // bolting: low and fast to the wall, then straight up it and gone
+        S.belly = true; S.crouch = 0.3; S.alertAmt = 0; S.eyeGlow = 0.2; S.wing = 0;
+        if (S.pos[1] < 0.05 && this.glide(S, S.fleeTo[0], S.fleeTo[2], 7.5, dt, true) > 0.5) return;
+        S.pos[1] += dt * 6; S.moveAmt = 1.2; S.headPitch = 0.9;
+        if (S.pos[1] > 13) { S.state = 'TAKEN_GONE'; S.active = false; }
         return;
       case 'DROP':
+        // (the pack comes down one after another: a copy waits on its rafter for its turn)
+        if (S.timer < 0) { S.belly = true; S.crouch = 0.6; S.headPitch = 0.3; S.head = Math.sin(S.timer * 3) * 0.4; S.pos[1] = SERAPH_PACK[S.id].roost[1]; return; }
+        if (S.quiet && S.timer - dt < 0) sfx('seraphShriek', S.pos);
         // off the rafter: he unfolds, drops, and lands on all six with a crash
         S.belly = false; S.crouch = 0.4; S.wing = damp(S.wing, 1, 8, dt); S.eyeGlow = 1.5; S.headPitch = damp(S.headPitch, 0, 4, dt);
         S.vy = (S.vy || 0) + 22 * dt; S.pos[1] = Math.max(0, S.pos[1] - S.vy * dt);
         if (S.pos[1] <= 0) {
           S.pos[1] = 0; S.state = 'INVESTIGATE'; S.timer = 0; S.searchT = 0; V3.set(S.last, b[0], 0, b[2]); S.sus = 0.7; S.lineT = 4;
           sfx('seraphLand', S.pos); Particles.burst(S.pos, 30, 'debris'); Player.addTrauma(0.6);
-          if (dP < 1.8 && !Player.hidden) this.hurt(20, S.pos, 'CRUSHED BY SCYTHE-HOUND SAMUEL');
+          if (dP < 1.8 && !Player.hidden) this.hurt(20 * S.dmg, S.pos, 'CRUSHED BY SCYTHE-HOUND ' + S.name);
           GrabPack.showHint('SAMUEL SEES YOU AND HEARS YOU - crouch and keep still to go quiet; break his line of sight');
         }
         return;
@@ -335,7 +376,7 @@ const Enemies = {
       else S.sus = Math.max(0, S.sus - dt * 0.25);
       if (S.sus >= 1 && sees) {
         S.state = 'CHASE'; S.timer = 0; sfx('seraphShriek', S.pos);
-        if (!S.spoke) { S.spoke = true; Dialogue.say('SERAPH', pickLine(SERAPH_LINES.spot), DLG_BARK); S.barkT = 8; } else this.bark(S, pickLine(SERAPH_LINES.spot));
+        if (!S.spoke) { S.spoke = true; this.say(S, pickLine(SERAPH_LINES.spot), DLG_BARK); S.barkT = 8; } else this.bark(S, pickLine(SERAPH_LINES.spot));
       }
     }
     // the wings, eyes and blades show his mood
@@ -385,7 +426,7 @@ const Enemies = {
           else { S.state = 'WINDUP'; S.timer = 0; sfx('seraphStrike', S.pos); }
         } else if (finale && sees && dP > 4.5 && dP < 15 && S.pounceCool <= 0 && S.cool <= 0) {
           S.state = 'POUNCE_WIND'; S.timer = 0; sfx('protoWindUp', S.pos); sfx('monsterSniff', S.pos);
-          Dialogue.say('SERAPH', pickLine(SERAPH_LINES.pounce), DLG_BARK);
+          this.say(S, pickLine(SERAPH_LINES.pounce), DLG_BARK);
           if (B && B.tipOnce) B.tipOnce('pounce');
         }
         break;
@@ -415,7 +456,7 @@ const Enemies = {
           V3.set(this.tmp, S.pos[0] + fx * 2.2, 0.1, S.pos[2] + fz * 2.2);
           sfx('crash', this.tmp); Particles.burst(this.tmp, 18, 'debris'); Player.addTrauma(0.3);
           EventBus.emit(EV.NOISE, this.tmp[0], 0, this.tmp[2], 12, 0);
-          if (ahead > -0.6 && ahead < 3.3 && side < 1.5 && !Player.hidden) { this.hurt(25, S.pos, 'CUT DOWN BY SCYTHE-HOUND SAMUEL'); const P = Renderer.post; P.fear = 1; P.redWave = 0.5; }
+          if (ahead > -0.6 && ahead < 3.3 && side < 1.5 && !Player.hidden) { this.hurt(25 * S.dmg, S.pos, 'CUT DOWN BY SCYTHE-HOUND ' + S.name); const P = Renderer.post; P.fear = 1; P.redWave = 0.5; }
         }
         if (S.timer > 0.24) { S.state = 'RECOVER'; S.timer = 0; S.cool = 1.4; S.rec = 1.0; }
         break;
@@ -438,7 +479,7 @@ const Enemies = {
           if (crossed && rd < 3.4 && !Player.hidden) {
             S.struck = true;
             if (!Player.body.grounded || b[1] > 0.4) GrabPack.showHint('YOU JUMPED IT');
-            else { this.hurt(18, S.pos, 'SWEPT OFF YOUR FEET BY SCYTHE-HOUND SAMUEL'); Player.body.vel[1] = Math.max(Player.body.vel[1], 2.5); }
+            else { this.hurt(18 * S.dmg, S.pos, 'SWEPT OFF YOUR FEET BY SCYTHE-HOUND ' + S.name); Player.body.vel[1] = Math.max(Player.body.vel[1], 2.5); }
           }
         }
         if (S.timer > 0.6) { S.state = 'RECOVER'; S.timer = 0; S.cool = 1.6; S.sweepCool = 4.5; S.rec = 0.8; S.sweep = 0; }
@@ -473,7 +514,7 @@ const Enemies = {
         S.pos[0] = S.from[0] + (S.landAt[0] - S.from[0]) * u; S.pos[2] = S.from[2] + (S.landAt[2] - S.from[2]) * u;
         S.pos[1] = 4 * 2.1 * u * (1 - u); S.crouch = 0.2; S.moveAmt = 0; S.wing = 1;
         if (!S.struck && u > 0.5 && Math.hypot(b[0] - S.pos[0], b[2] - S.pos[2]) < 1.8 && b[1] < S.pos[1] + 2.0 && !Player.hidden) {
-          S.struck = true; this.hurt(28, S.pos, 'POUNCED ON BY SCYTHE-HOUND SAMUEL'); const P = Renderer.post; P.fear = 1; P.redWave = 0.7;
+          S.struck = true; this.hurt(28 * S.dmg, S.pos, 'POUNCED ON BY SCYTHE-HOUND ' + S.name); const P = Renderer.post; P.fear = 1; P.redWave = 0.7;
         }
         if (u >= 1) {
           S.pos[1] = 0; sfx('seraphLand', S.pos); Particles.burst(S.pos, 34, 'debris'); Player.addTrauma(0.55);
@@ -503,7 +544,7 @@ const Enemies = {
         if (gd > 0.4 && S.slams === 0 && S.timer < 9) {
           this.roll(S, P[0], P[2], 6.0, dt); S.swing = 0;
           // blind: anything in the way gets trampled
-          if (dP < 1.4 && !Player.hidden && S.cool <= 0) { S.cool = 1.5; this.hurt(12, S.pos, 'TRAMPLED BY SCYTHE-HOUND SAMUEL'); }
+          if (dP < 1.4 && !Player.hidden && S.cool <= 0) { S.cool = 1.5; this.hurt(12 * S.dmg, S.pos, 'TRAMPLED BY SCYTHE-HOUND ' + S.name); }
           S.slamT = 0;
         } else {
           // three blows, each brought down from high over his head
@@ -537,7 +578,7 @@ const Enemies = {
     if (Math.hypot(S.pos[0] - at[0], S.pos[2] - at[2]) > 14) return false;
     S.state = 'THRASH'; S.timer = 0; S.slams = 0; S.pillar = pillar; S.swing = 0; S.sweep = 0; S.crouch = 0;
     sfx('seraphShriek', S.pos);
-    Dialogue.say('SERAPH', pickLine(SERAPH_LINES.thrash), DLG_BARK);
+    this.say(S, pickLine(SERAPH_LINES.thrash), DLG_BARK);
     return true;
   },
   // a hand (or Lovey, or a blast) makes him reel. He is never broken by it - and while his guard is up after a
@@ -582,7 +623,7 @@ const Enemies = {
       if (!hit) continue;
       V3.copy(h.pos, hit);
       if (S.state === 'ROOST') {
-        sfx('handHitFlesh', hit); Dialogue.say('SERAPH', pickLine(SERAPH_LINES.snore), DLG_BARK);
+        sfx('handHitFlesh', hit); this.say(S, pickLine(SERAPH_LINES.snore), DLG_BARK);
         GrabPack.showHint('HE\'S ASLEEP. ...Maybe leave him that way');
         return true;
       }
@@ -730,7 +771,7 @@ const Enemies = {
   // head, headPitch, split, hitFlash, wing (0 folded .. 1 spread), listen, eyeGlow, seed
   drawHound(R, o, t) {
     // the player's own Samuel once it has loaded (Models: 'samuel'); this sculpted one until then
-    const SM = typeof Models !== 'undefined' ? Models.get('samuel') : null;
+    const SM = typeof Models !== 'undefined' ? Models.instance('samuel', o.id || 0) : null;
     if (SM && SM.rig) { this.drawHoundModel(R, o, t, SM); return; }
     const Q = _hd, Y0 = o.pos[1], seed = o.seed || 0, yaw = o.yaw;
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -987,13 +1028,7 @@ const Enemies = {
     // where he sees from (and where the fuse sits in his grin: drawFuse works off it)
     const onBone = (out, b, p) => { M.bonePoint(out, rig, b, p); return M4.transformPoint(out, bm, out); };
     if (o.eye) { onBone(o.eye, 1, rig.eyes[0]); onBone(q.a, 1, rig.eyes[1]); V3.lerp(o.eye, o.eye, q.a, 0.5); }
-    // his eyes catch red when he is hunting
-    const eg = o.eyeGlow || 0;
-    if (eg > 0.5) for (const e of rig.eyes) {
-      onBone(q.a, 1, e);
-      const g = R.trs('sphereLow', MAT.screen, q.a[0], q.a[1], q.a[2], 0, 0, 0, 0.035, 0.035, 0.035, false);
-      if (g) { g.tint[0] = 1; g.tint[1] = 0.1; g.tint[2] = 0.06; g.emis[0] = 1.6 * (eg - 0.4); g.emis[1] = 0.1 * eg; g.emis[2] = 0.06 * eg; }
-    }
+    // no glow in the eye holes: the player's model has none (eyeGlow still drives the old procedural fallback)
   },
   // one of Samuel's legs from the hip H: a tan wooden thigh and shin with bolted joints and dirty bandage
   // wraps, ending in a long curved black scythe blade. On the ground F is the blade's point on the floor; when

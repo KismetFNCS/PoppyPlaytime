@@ -276,15 +276,22 @@ Every level is dressed with ceiling pipe runs, wall conduits and junction boxes,
 ## Enemies before the Epxirtype
 
 - **Scythe-Hound Samuel** (Experiment 1104, "Sam" to the staff): the old parade mascot rebuilt as a big tan
-  spider-hound. A furry spider body (a thorax and a round striped abdomen) walks on six long tan puppet legs
-  with bolted joints and dirty bandage wraps, each ending in a long curved black scythe blade; he raises the
-  front pair like a mantis when he hunts. Out of the front rises an upright brown furry torso with a round grey
-  sound-sensor in the chest, a pair of pink-purple moth wings sewn on behind the shoulders, a white pleated ruff
-  and, on a short neck, his dog head: a white painted mask (round black eyes, red cheeks, a small black nose, a
-  huge black grin full of teeth), long floppy ears and a red-and-white striped party hat with a pom-pom. His
-  pocket watch hangs off the ruff, so you hear him ticking before you see him. He is not blind: he sees you
-  and he hears you, so break his line of sight, keep low and keep quiet. Your hands only stun him. He takes
-  the LINE POWER fuse into the Belfry, off the fabrication line.
+  scythe-hound - the player's own model. A shaggy tan body on four long furry legs with bolted grey joints,
+  each leg ending in a white cuff and a long curved steel scythe blade; a white pleated ruff, a stubby tail,
+  and his dog head: a white painted mask (round black eye holes, red cheeks, a small black nose and a wide
+  black grin), long floppy ears and a striped party hat with a pom-pom. His pocket watch ticks, so you hear
+  him before you see him. He is not blind: he sees you and he hears you, so break his line of sight, keep
+  low and keep quiet. Your hands only stun him. He takes the LINE POWER fuse into the Belfry, off the
+  fabrication line.
+- **The Belfry pack:** Samuel was one of a toy line, and he does not hunt the Belfry alone. Two more hounds
+  from the same line roost on the other rafters - **Silas** (Experiment 1104-B) and **Sadie** (1104-C) - and
+  drop in a little after him. They are a touch slower and hit softer, and they never speak: only Samuel has
+  words. When the roof comes down they bolt for the walls and climb out, and the rest of the fight is
+  Samuel's.
+- **The toy pups:** in the escape, after the Heart, all three hounds come back small - little toy pups in
+  party hats and ruffs (the player's own model). They drop out of a vent, follow you along the way you came,
+  and when Harlan's body gets close they all fling themselves onto his television and cling on over the
+  screen until he stumbles, then hop down and come after you again. Only Samuel speaks.
 - **Cherubin Clara** (Experiment 1105): the little Guardian Angel doll. She is the player's own cherub model:
   a cream plush body with gold buttons, a stitched face with one X-stitched button eye, a ruff of cream
   feathers round her head and a blue bonnet with a big red flower; small grey-white feathered wings and a
@@ -346,14 +353,16 @@ Full instructions, manifest fields and Blender export settings are in [`assets/R
 - **Cherubin Clara:** "Cherubs Prediction Rigged" by Unschooling with Fin on Sketchfab, licensed
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: baked to its rest pose with its
   skeleton's two strongest bones kept per vertex (`assets/models/clara.glb`), textures capped at 1024 px,
-  and three skinned pieces left out because the export binds them at the wrong scale (an arch about 25 m
-  across, a hood about 2.5 m across and a cluster of flowers far below her feet). Also credited on the
-  in-game credits screen.
+  her overalls and the tan pieces re-fitted to her rest pose (the export binds them at the wrong scale), her
+  body pulled in under the overalls where it poked through the cloth, and the one piece that could not be
+  re-fitted (a ring of flowers) left out. Also credited on the in-game credits screen.
 - **Scythe-Hound Samuel:** the player's own model, made in Meshy (`assets/models/samuel.glb`). The export
   is a single mesh with no skeleton, so it is rigged in the engine (`Models.rigHound`: body, head, tail and
   four legs, each an upper leg and a scythe) and posed live (`Enemies.drawHoundModel`: the legs reach for
   their footholds by inverse kinematics). Reduced from about 3.1 million triangles to 24,000 and its
-  colour map from 8192 px to 2048 px.
+  colour map from 8192 px to 2048 px. The Belfry's three hounds share it (each its own skinned copy).
+- **Samuel's toy pup:** the player's own model (`assets/models/samuel_toy.glb`), a sitting clown puppy; used
+  as it is for all three pups, each a slightly different shade.
 
 ## Repository layout
 

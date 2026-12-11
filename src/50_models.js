@@ -51,8 +51,9 @@ const MODEL_DEFS = {
   hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
-  // every vertex (rig 'skin'). Three of the export's pieces were bound at the wrong scale (a 25 m arch, a 2.5 m
-  // hood, flowers far under her feet) and are left out. yaw0: the rest pose stands a little turned (the line of
+  // every vertex (rig 'skin'). Her overalls and tan pieces (bound at the wrong scale in the export) are re-fitted
+  // to her rest pose and her body pulled in under the overalls where it poked through; only a ring of flowers
+  // that could not be re-fitted is left out. yaw0: the rest pose stands a little turned (the line of
   // her front buttons), this squares her up. joints: the skeleton's pivots in the GLB's own space - hips, chest,
   // neck, left hip, knee, right hip, knee, left shoulder, elbow, right shoulder, elbow, then the left and right
   // wrists, then the head's root and its tip (the rest pose droops the head forward and over; Clara's pose stands
@@ -69,7 +70,7 @@ const MODEL_DEFS = {
   // its hip, its low knee, its ankle (the white cuff where the scythe starts) and the scythe's point; eyes: just
   // inside each eye hole of the mask; nose: its tip. headYaw: the model's head looks 52 degrees off the line of
   // its body - the head bone turns it back so the mask faces where he walks
-  samuel: { rot: 'flip', h: 2.8, anchor: 'ground', rig: 'hound', yaw0: 0.43, headYaw: -0.91, joints: {
+  samuel: { rot: 'flip', h: 2.8, anchor: 'ground', rig: 'hound', rough: 1, yaw0: 0.43, headYaw: -0.91, joints: {
     body: [0.02, -0.1, 0.0], neck: [-0.14, 0.18, 0.3], top: [-0.151, 0.95, 0.507], tail: [0.03, -0.1, -0.38], tailTip: [0.36, 0.11, -0.53],
     legs: [
       [[0.13, -0.14, 0.24], [0.25, -0.38, 0.52], [0.47, -0.25, 0.68], [0.564, -0.938, 0.807]],
@@ -77,6 +78,9 @@ const MODEL_DEFS = {
       [[0.22, -0.22, -0.06], [0.4, -0.34, -0.14], [0.7, -0.26, -0.19], [0.868, -0.916, -0.183]],
       [[-0.06, -0.25, -0.24], [-0.08, -0.38, -0.37], [-0.26, -0.24, -0.62], [-0.229, -0.935, -0.787]]],
     eyes: [[-0.209, 0.32, 0.634], [-0.094, 0.34, 0.574]], nose: [-0.11, 0.23, 0.676] } },
+  // the toy pup: what Samuel and the other two hounds become when they turn (the player's own model - a sitting
+  // clown puppy in a party hat and ruff). Faces +z in its GLB, like Samuel
+  samuel_toy: { rot: 'flip', h: 0.62, anchor: 'ground', rough: 1 },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
   scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -140,7 +144,7 @@ const Models = {
     this.loading = true;
     // Starby, your gloves and the puzzle parts first (you see them straight away), the big bodies and the
     // ward's PACK 4.0 last
-    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
+    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
     const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];
@@ -246,6 +250,8 @@ const Models = {
     asset.size = [ext[0] * s, ext[1] * s, ext[2] * s];
     // Meshy's colour maps carry the lighting; keep them a touch rough so the game's own lights read on them
     for (const m of asset.materials) { m.rough = Math.max(m.rough, 0.62); m.metal = Math.min(m.metal, 0.35); }
+    // (rough: a fur model gets no shine at all - a gloss on fur reads as pale, washed-out patches under a lamp)
+    if (def.rough) for (const m of asset.materials) { m.rough = def.rough; m.metal = 0; }
   },
 
   // ---------------------------------------------------------------- TV glass
@@ -594,6 +600,35 @@ const Models = {
       }
       if (pr.gpu && gl) { gl.bindBuffer(gl.ARRAY_BUFFER, pr.gpu.vbo); gl.bufferSubData(gl.ARRAY_BUFFER, 0, v); }
     }
+  },
+  // copy k (1, 2, ...) of a rigged model with its own vertices, vertex buffer and bone matrices, so several can
+  // stand in different poses in the same frame (the Belfry's pack of Scythe-Hounds: skin() writes the model's
+  // one buffer, so without this every hound would take the last one's pose). The texture, the index buffer, the
+  // rest pose and the weights are shared. k 0 is the model itself
+  instance(name, k) {
+    const A = this.get(name);
+    if (!A || !A.rig || !k) return A;
+    const L = A.inst || (A.inst = []), gl = Renderer.gl;
+    let I = L[k];
+    // (made again if the model's own buffers were made again, after a lost WebGL context)
+    if (I && I.src === A.prims[0].gpu) return I;
+    I = Object.assign({}, A, { inst: null, rig: Object.assign({}, A.rig, { mats: Float32Array.from(A.rig.mats) }) });
+    I.prims = A.prims.map(pr => {
+      const q = Object.assign({}, pr, { vertices: Float32Array.from(pr.vertices) });
+      if (pr.gpu && gl) {
+        const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+        const vbo = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, q.vertices, gl.DYNAMIC_DRAW);
+        gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 32, 0);
+        gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 32, 12);
+        gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 2, gl.FLOAT, false, 32, 24);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, pr.gpu.ibo);
+        gl.bindVertexArray(null);
+        q.gpu = { vao, vbo, ibo: pr.gpu.ibo, count: pr.gpu.count, type: pr.gpu.type };
+      }
+      return q;
+    });
+    I.src = A.prims[0].gpu;
+    return (L[k] = I);
   },
 
   // ---------------------------------------------------------------- gloves

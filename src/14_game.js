@@ -1516,7 +1516,7 @@ const Game = {
           V3.scale(_g.ad, fwd, GP_ARM.f); V3.addScaled(_g.ad, _g.ad, up, GP_ARM.u); V3.addScaled(_g.ad, _g.ad, right, -side * GP_ARM.out); V3.normalize(_g.ad, _g.ad);
           // (turned most of the way onto the glove's own line, so the cuff runs straight on into its wrist)
           V3.scale(_g.ad, _g.ad, 1 - GP_ARM.line); V3.addScaled(_g.ad, _g.ad, _g.hf, GP_ARM.line); V3.normalize(_g.ad, _g.ad);
-          V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink); V3.addScaled(_g.aw, _g.aw, _g.hf, GP_ARM.hs || 0);
+          V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink); V3.addScaled(_g.aw, _g.aw, _g.hf, GP_ARM.hs || 0); V3.addScaled(_g.aw, _g.aw, _g.u, GP_ARM.back || 0);
         }
         this.drawGlbArm(ARM, _g.aw, _g.ad, s, h);
         if (!gunHeld && !lost && GP_ARM.boot) this.drawGaiter(_g.aw, _g.ad, _g.wrist, _g.hf);
@@ -2143,9 +2143,10 @@ const VM_HAND = [[-0.445, -0.28, 0.82, 0.0, 0.1], [0.455, -0.28, 0.82, 0.0, 0.1]
 // like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own
 // line - 0, the hand stands up off the end of the arm). sink 0 and hs: the arm's end collar sits right on the
 // glove's wrist, 2 cm up the hand, so the cuff is straight under the palm (pushed 6 cm on along the arm, as it
-// was, it slid out sideways and crossed in front of the glove). sc: the launcher drawn thick enough to read as a
-// forearm - about 0.7 of the palm's width, as in the reference. boot: the rubber gaiter between them (off)
-const GP_ARM = { sc: 2.4, sink: 0, hs: 0.02, lift: 0.03, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
+// was, it slid out sideways and crossed in front of the glove). back: the cuff slid that far over toward you,
+// onto the back of the hand (the side of the glove you see), so the arm meets the back of the wrist. sc: the
+// model's own size (the player asked for it back at this, not thicker). boot: the rubber gaiter (off)
+const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, lift: 0.03, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand

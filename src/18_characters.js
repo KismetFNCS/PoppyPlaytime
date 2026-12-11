@@ -627,6 +627,7 @@ const Cast = {
     if (vis[3]) this.submitSocket();
     if (!this.plush.hidden && vis[this.plush.sector]) this.submitPlush();
     Enemies.submit(vis);
+    if (typeof Redemption !== 'undefined') Redemption.submit();
   },
 
   // local (x right, y up, z back) -> world for a root at p with yaw

@@ -269,12 +269,13 @@ const Belfry = {
     if (this.moon) this.moon.base = this.won ? 5.5 : 0;
     if (DB) DB.locked = !this.won && !this.doorOpen;
     if (typeof ClaraTalk !== 'undefined') ClaraTalk.reset();
-    // Samuel: gone (won), back on his rafter (the trap), or not here yet (the fabrication line reveal brings him)
-    if (S) {
-      if (this.won) { S.active = false; S.state = 'TAKEN_GONE'; S.fuse = false; }
-      else if (resume) Enemies.roost(S);
-      else if (Game.stage === 6 && Enemies.reveal && Enemies.reveal.done) Enemies.roost(S);
-      else { S.active = false; S.state = 'DORMANT'; }
+    // Samuel and the pack: gone (won), back on their rafters (the trap), or not here yet (the fabrication line
+    // reveal brings Samuel; Silas and Sadie are already asleep up there by then)
+    for (const Q of Enemies.seraphs) {
+      if (this.won) { Q.active = false; Q.state = 'TAKEN_GONE'; Q.fuse = false; }
+      else if (resume) Enemies.roost(Q);
+      else if (Game.stage === 6 && Enemies.reveal && Enemies.reveal.done) Enemies.roost(Q);
+      else { Q.active = false; Q.state = 'DORMANT'; }
     }
     if (Enemies.reveal && this.trapped) Enemies.reveal.done = true;
     // Clara: in her case, up in the booth, or gone
@@ -778,7 +779,8 @@ const Belfry = {
   beginFight(S) {
     this.phase = 1; this.trapT = -1; this.resumeT = -1; this.crimson = 0.55;
     for (const q of this.lights) if (q.kind === 'room') q.L.flicker = q.f0;
-    if (S) { if (S.state !== 'ROOST') Enemies.roost(S); Enemies.wake(S); }
+    // all three come down, Samuel first, then Silas and Sadie off their own rafters
+    for (const Q of Enemies.seraphs) { if (Q.state !== 'ROOST') Enemies.roost(Q); Enemies.wake(Q); }
     UI.setObjective('TRAPPED IN THE BELFRY. Samuel sees AND hears you - crouch and keep still to go quiet, and break his line of sight. Lure him near an amplifier (SUB-01 to SUB-04) and hit it: the blast drives him into the pillars. Bring three down.');
     GrabPack.showHint('HE HEARS YOUR FEET: walking carries, sprinting carries far, crouched and still is silent');
   },
@@ -928,6 +930,8 @@ const Belfry = {
     Player.addTrauma(d < 8 ? 0.35 : 0.12);
     const S = Enemies.seraph, c = Enemies.cherubs[0];
     const pillar = this.phase === 1 ? this.nearestPillar(S ? S.pos : a.pos) : -1;
+    // (the blast reaches the other two as well: they reel, but only Samuel is big enough to bring a pillar down)
+    for (const Q of Enemies.seraphs) if (Q !== S) Enemies.overload(Q, a.pos, -1);
     if (S && Enemies.overload(S, a.pos, pillar)) {
       if (this.phase === 1 && c && c.state === 'BOOTH') this.say('CHERUB_COLD', BELFRY_LINES.ampWarn, DLG_BARK);
       GrabPack.showHint(pillar >= 0 ? 'OVERLOADED - HE IS RUNNING BLIND AT A PILLAR' : 'OVERLOADED - HE IS REELING');
@@ -967,6 +971,8 @@ const Belfry = {
     Player.addTrauma(1.0); Renderer.post.flash = 0.6;
     this.moon.base = 5.5;
     if (S && S.active && S.state !== 'TAKEN') { S.state = 'STUNNED'; S.stun = 3.5; S.timer = 0; S.guard = 0; S.swing = 0; }
+    // the roof coming in sends Silas and Sadie bolting up the walls into the dark: the rest is Samuel's fight
+    for (const Q of Enemies.seraphs) if (Q !== S) Enemies.flee(Q);
     if (c) { c.state = 'FALL'; c.timer = 0; }
     Dialogue.clear(); this.say('CHERUB_COLD', BELFRY_LINES.fall);
     UI.setObjective('THE ROOF IS COMING DOWN - Clara is rewiring the truss circuits on the west wall to drop the rest on you. Hook her key with a hand and mash fire to pull her off, then hit her with a charged hand while she is dazed. Three shocks.');

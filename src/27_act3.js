@@ -454,7 +454,9 @@ const Act3 = {
       Lights.pulse(this.tmp, 1, 0.5, 0.2, 10, 8, 0.8, 2);
       Audio.boom(); Player.addTrauma(0.35);
     }
-    GrabPack.showHint('SELF-DESTRUCT: ' + Math.max(0, Math.ceil(E.t)) + ' s');
+    // (the countdown, unless another hint has just come up - Clara's, the pups' - which keeps the line for 2 s)
+    const other = GrabPack.hint && GrabPack.hint.indexOf('SELF-DESTRUCT') !== 0 && GrabPack.hintTimer > 1.2;
+    if (!other) GrabPack.showHint('SELF-DESTRUCT: ' + Math.max(0, Math.ceil(E.t)) + ' s');
     if (E.t <= 0 && !this.ending) { this.escape = null; this.kill('THE FACTORY WENT UP WITH YOU INSIDE'); }
   },
   // the lift rises; cut outside to golden hour as the factory explodes

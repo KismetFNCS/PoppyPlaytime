@@ -927,6 +927,10 @@ async function runAll() {
     check('takedown: both hands into its core finish it', A3t.heart.mode === 'DYING' || A3t.heart.mode === 'DONE', A3t.heart.mode);
     for (let i = 0; i < 300 && A3t.heart.mode !== 'DONE'; i++) T.step(DT, 1);
     check('self-destruct: the reactor goes critical and the lift door opens', !!A3t.escape && Game.stage === 11 && Level.doorById('D11').target === 1, '');
+    // (Harlan's body held back while Clara and the hounds turn: this checks them, not the chase)
+    for (let i = 0; i < 8 * 60 && !Redemption.said; i++) { HarlanBody.grace = Math.max(HarlanBody.grace, 1); T.step(DT, 1); }
+    T.step(DT, 30);
+    check('escape: Clara slows the core and the three hounds come back as toy pups (Samuel, Silas, Sadie)', Redemption.said && (!Redemption.toy() || Redemption.pups.map(P => P.def.name).join() === 'SAMUEL,SILAS,SADIE'), Redemption.said + ' ' + Redemption.pups.length);
     T.setPlayerPose(0, 0, -383, 0, 0); T.step(DT, 3);
     check('escape: you reach the freight lift', !!A3t.ending && Game.stage === 12, '');
     T.step(DT, 30);
@@ -1104,7 +1108,7 @@ async function runAll() {
       const c = Enemies.cherubs[0], S = Enemies.seraph, B = Belfry, at = V3.create(), DB = Level.doorById('DB');
       const said = who => Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => q.speaker === who);
       check('belfry: the room exists (sector 19) with its door in the fabrication line\'s west wall', Level.sectors[19] && Level.sectors[19].name === 'THE BELFRY' && !!DB, '');
-      check('belfry: one doll (Clara) and one seraph (Samuel) - nobody else', Enemies.cherubs.length === 1 && Enemies.seraphs.length === 1, Enemies.cherubs.length + '/' + Enemies.seraphs.length);
+      check('belfry: one doll (Clara) and the pack of three hounds (Samuel, Silas, Sadie) - nobody else', Enemies.cherubs.length === 1 && Enemies.seraphs.length === 3, Enemies.cherubs.length + '/' + Enemies.seraphs.length);
       check('clara: crying in her glass case on the fabrication line', c.state === 'CASE' && c.sector === 7, c.state + ' ' + c.sector);
       check('samuel: waiting in the Belfry', S.sector === 19 && S.state !== 'TAKEN_GONE', S.state + ' ' + S.sector);
       // freed and run down: a plain slap does nothing, a charged hit winds her key
