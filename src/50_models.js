@@ -66,16 +66,17 @@ const MODEL_DEFS = {
   // here (rigHound) and posed by Enemies.drawHoundModel. yaw0 squares him up (the model stands turned 25 degrees
   // off its own axis). joints, in the GLB's own space: the middle of his body, the neck, the tip of his hat, the
   // root and the tip of his tail, then each leg - front left, front right, back left, back right (his own) - as
-  // its hip, its low knee, its ankle (the white cuff where the scythe starts) and the scythe's point; eyes: the
-  // middle of each eye hole; mouth: the middle of his grin
-  samuel: { rot: 'flip', h: 2.8, anchor: 'ground', rig: 'hound', yaw0: 0.43, joints: {
+  // its hip, its low knee, its ankle (the white cuff where the scythe starts) and the scythe's point; eyes: just
+  // inside each eye hole of the mask; nose: its tip. headYaw: the model's head looks 52 degrees off the line of
+  // its body - the head bone turns it back so the mask faces where he walks
+  samuel: { rot: 'flip', h: 2.8, anchor: 'ground', rig: 'hound', yaw0: 0.43, headYaw: -0.91, joints: {
     body: [0.02, -0.1, 0.0], neck: [-0.14, 0.18, 0.3], top: [-0.151, 0.95, 0.507], tail: [0.03, -0.1, -0.38], tailTip: [0.36, 0.11, -0.53],
     legs: [
       [[0.13, -0.14, 0.24], [0.25, -0.38, 0.52], [0.47, -0.25, 0.68], [0.564, -0.938, 0.807]],
       [[-0.25, -0.18, 0.09], [-0.47, -0.43, 0.24], [-0.72, -0.26, 0.4], [-0.873, -0.927, 0.39]],
       [[0.22, -0.22, -0.06], [0.4, -0.34, -0.14], [0.7, -0.26, -0.19], [0.868, -0.916, -0.183]],
       [[-0.06, -0.25, -0.24], [-0.08, -0.38, -0.37], [-0.26, -0.24, -0.62], [-0.229, -0.935, -0.787]]],
-    eyes: [[-0.36, 0.5, 0.66], [-0.2, 0.5, 0.72]], mouth: [-0.17, 0.35, 0.66] } },
+    eyes: [[-0.209, 0.32, 0.634], [-0.094, 0.34, 0.574]], nose: [-0.11, 0.23, 0.676] } },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
   scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -517,7 +518,7 @@ const Models = {
     for (const L of legs) rig.piv.push(L[0], L[2]);
     const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
     rig.legs = legs; rig.len = legs.map(L => [d3(L[0], L[2]), d3(L[2], L[3])]);
-    rig.eyes = J.eyes.map(X); rig.mouth = X(J.mouth);
+    rig.eyes = J.eyes.map(X); rig.nose = X(J.nose); rig.headYaw = def.headYaw || 0;
     // the distance from p to the segment a-b, and how far p lies along it past a
     let along = 0;
     const seg = (p, a, b) => {

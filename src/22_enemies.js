@@ -941,7 +941,7 @@ const Enemies = {
     const slamLean = sw > 0 ? (sw < 0.85 ? -0.12 * (1 - sw) : 0.18) : 0;
     const dy = -crouch * 0.45 - (belly ? 0.75 : 0) + Math.sin(gait * 2) * 0.035 * moving + Math.sin(t * 1.7 + seed) * 0.015;
     M.setBone(rig, 0, -1, -(alert * 0.07 + crouch * 0.05 + (belly ? 0.12 : 0)) - slamLean, 0, Math.sin(gait) * 0.025 * moving, 0, dy, 0);
-    M.setBone(rig, 1, 0, (o.headPitch || 0) + (belly ? -0.25 : 0), o.head || 0, Math.sin(t * 1.3 + seed) * 0.06);
+    M.setBone(rig, 1, 0, (o.headPitch || 0) + (belly ? -0.25 : 0), rig.headYaw + (o.head || 0), Math.sin(t * 1.3 + seed) * 0.06);
     M.setBone(rig, 2, 0, 0.08 * Math.sin(t * 1.9 + seed), Math.sin(t * (3 + alert * 6) + seed) * 0.35 * (0.4 + moving * 0.6), 0);
     const Rb0 = rig.mats.subarray(0, 9), up = q.n;
     for (let k = 0; k < 4; k++) {
@@ -991,7 +991,7 @@ const Enemies = {
     const eg = o.eyeGlow || 0;
     if (eg > 0.5) for (const e of rig.eyes) {
       onBone(q.a, 1, e);
-      const g = R.trs('sphereLow', MAT.screen, q.a[0], q.a[1], q.a[2], 0, 0, 0, 0.045, 0.045, 0.045, false);
+      const g = R.trs('sphereLow', MAT.screen, q.a[0], q.a[1], q.a[2], 0, 0, 0, 0.035, 0.035, 0.035, false);
       if (g) { g.tint[0] = 1; g.tint[1] = 0.1; g.tint[2] = 0.06; g.emis[0] = 1.6 * (eg - 0.4); g.emis[1] = 0.1 * eg; g.emis[2] = 0.06 * eg; }
     }
   },
