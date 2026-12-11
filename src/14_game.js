@@ -2149,10 +2149,10 @@ const VM_HAND = [[-0.445, -0.28, 0.82, 0.0, 0.1], [0.455, -0.28, 0.82, 0.0, 0.1]
 // was, it slid out sideways and crossed in front of the glove). back: the cuff slid that far over toward you,
 // onto the back of the hand (the side of the glove you see), so the arm meets the back of the wrist. sc: the
 // model's own size (the player asked for it back at this, not thicker). x: both arms scooted that far to the right
-// of the view (the player's call; the hands stay put). hx, hy: then the gloves scooted 2.5 cm right and 1 cm up on
+// of the view (the player's call, twice - 2 cm, then 3 cm more; the hands stay put). hx, hy: then the gloves scooted 2.5 cm right and 1 cm up on
 // their own (the arms stay put), so each wrist lands on the end of its arm's cuff (the player's call, checked in a
 // render). boot: the rubber gaiter (off)
-const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.02, lift: 0.03, hx: 0.025, hy: 0.01, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
+const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.05, lift: 0.03, hx: 0.025, hy: 0.01, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
