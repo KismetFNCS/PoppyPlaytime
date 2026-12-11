@@ -931,7 +931,7 @@ const DeepWorks = {
         const k = Math.min(1, V.t / 2.2);
         M.bossHold = true; M.airborne = true; M.stunTimer = 1; M.inVent = false; M.visible = true; M.active = true;
         M.pos[0] = lerp(M.pos[0], 0, Math.min(1, dt * 3)); M.pos[2] = lerp(M.pos[2], -313, Math.min(1, dt * 3)); M.pos[1] = 1.3 * k;
-        M.lean = damp(M.lean, -0.3, 3, dt); M.jaw = V.t < 4 ? 1 : damp(M.jaw, 0.25, 2, dt);
+        M.lean = damp(M.lean, -0.04, 3, dt); M.jaw = V.t < 4 ? 1 : damp(M.jaw, 0.25, 2, dt);
         M.yaw = M.yaw + wrapAngle(Math.PI * 0.85 - M.yaw) * Math.min(1, dt * 2);
         V.cable = Math.min(1, V.t / 0.8);
         if (V.t < 3.9 && gameRng() < dt * 20) { V3.set(this.tmp, M.pos[0] + (gameRng() - 0.5), 1.5 + gameRng() * 2, M.pos[2] + (gameRng() - 0.5)); Particles.burst(this.tmp, 4, 'spark'); }
@@ -941,7 +941,8 @@ const DeepWorks = {
         if (at(0.02)) { V3.set(this.tmp, 9.5, 3.4, -303.6); Cine.follow(this.tmp, () => V3.set(this.tmp2, M.pos[0] * 0.6, M.pos[1] + 2.4, lerp(M.pos[2], -313, 0.4))); }
         // shot 2: low, looking up between two ribs (the gap at 30 degrees - 61_cradle.js) as the crown comes down
         if (at(2.3)) { V3.set(this.tmp, 5.3, 0.95, -309.9); V3.set(this.tmp2, 0, 4.4, -313); Cine.cut(this.tmp, this.tmp2); }
-        if (at(3.9)) { sfx('bossDown', M.pos); const P = Renderer.post; P.flash = 1; P.flashTint[0] = 0.75; P.flashTint[1] = 0.9; P.flashTint[2] = 1; Player.addTrauma(0.8); }
+        // (a soft cold flash as the field takes hold - not so bright that it hides the bands lighting)
+        if (at(3.9)) { sfx('bossDown', M.pos); const P = Renderer.post; P.flash = 0.42; P.flashTint[0] = 0.6; P.flashTint[1] = 0.85; P.flashTint[2] = 1; Player.addTrauma(0.8); }
         // shot 3: quiet - a slow push in on it, held in the light, while Posie can hardly believe it
         if (at(4.45)) {
           V3.set(this.tmp, 0, 1.75, -301.8); V3.set(this.tmp2, 0, 3.3, -313); Cine.cut(this.tmp, this.tmp2);

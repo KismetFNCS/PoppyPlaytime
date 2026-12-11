@@ -13,7 +13,8 @@
 // in the betrayal DRAINED (the field stutters out once Harlan's lever thunks) and THRASHING (the ribs judder
 // as it wakes), and BROKEN from the moment it tears free: two ribs wrenched wide, the crown's cables snapped
 // and the crown down across the plinth.
-// Colours: the field's cold blue-white light #8fd8ff, the standby red of the seat ring #ff3a24.
+// Colours: the field's cold blue-white light #8fd8ff, the standby red of the seat ring #ff3a24, the crown's amber
+// work lamp and warning beacons #ffb35a.
 // =====================================================================================
 const CRADLE = {
   x: 0, z: -313, hingeR: 3.0, hingeY: 1.0, open: 0.36, crownPark: 10.1, crownClamp: 4.35, crownRest: 0.92,
@@ -30,7 +31,7 @@ const Cradle = {
   tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), m: M4.create(),
   // each rib's pose this frame: open angle (rad, out from shut), azimuth twist, and its points in the world
   ribs: [], crown: { y: 10.1, tilt: 0, tiltDir: 0, jaw: 0, cut: false, shake: 0 },
-  field: 0, bands: [0, 0, 0], seat: 0, coil: 0, warm: 1, beads: 0, prevVt: -1, prevBt: -1, lamp: null, redLamp: null,
+  field: 0, bands: [0, 0, 0], seat: 0, coil: 0, warm: 1, beads: 0, beacon: 0, prevVt: -1, prevBt: -1, lamp: null, redLamp: null, crownLamp: null,
 
   build(L, S) {
     const B = L.builders[S], cx = CRADLE.x, cz = CRADLE.z, m = this.m;
@@ -84,6 +85,8 @@ const Cradle = {
     // standby red off the seat while the fight runs
     this.lamp = L.light(S, cx + 0.8, 3.3, cz + 2.1, '#8fd8ff', 0, 11, 0, 'none', 0.55);
     this.redLamp = L.light(S, cx, 1.1, cz + 1.4, '#ff3a24', 0, 6.5, 0, 'none', 0.4);
+    // and an amber work lamp slung under the crown, riding down with it (so you see it coming)
+    this.crownLamp = L.light(S, cx, 9.2, cz, '#ffb35a', 0, 7.5, 0, 'none', 0.45);
   },
   // a cable hanging between two points (a parabola sag), built into the static batch
   staticCable(B, a, b, sag, r, mat) {
@@ -185,6 +188,11 @@ const Cradle = {
       const bands = (this.bands[0] + this.bands[1] + this.bands[2]) / 3;
       this.lamp.base = (ph === 'BROKEN' ? 0 : bands * 3.6 + this.coil * (1 - this.warm) * 1.4) * (0.9 + 0.1 * Math.sin(t * 31));
       this.redLamp.base = this.warm * this.seat * 2.6;
+      // the crown's lamp: a dim glow where it hangs parked, full while it comes down, out once it clamps
+      const cd = ph === 'SEALING' ? V.t - CRADLE.crownAt : -9;
+      this.beacon = ph === 'OPEN' ? 0.25 : cd > -0.6 && cd < CRADLE.crownDur + 0.5 ? 1 : 0;
+      V3.set(this.crownLamp.pos, CRADLE.x, C.y - 0.95, CRADLE.z);
+      this.crownLamp.base = ph === 'OPEN' ? 0.5 : this.beacon * 3.4;
     }
   },
   // a rib's five points this frame: its shut line, swung out about the hinge by th, twisted by tw
@@ -309,8 +317,8 @@ const Cradle = {
         const A = this.ribs[i].p[j], Bp = this.ribs[(i + 1) % 6].p[j];
         V3.set(this.tmp, A[0] + (cx - A[0]) * 0.07, A[1], A[2] + (cz - A[2]) * 0.07);
         V3.set(this.tmp2, Bp[0] + (cx - Bp[0]) * 0.07, Bp[1], Bp[2] + (cz - Bp[2]) * 0.07);
-        const g = R.seg('cylLow', MAT.screen, this.tmp, this.tmp2, 0.045 + 0.012 * Math.sin(t * 47 + i + k), false);
-        if (g) { g.emis[0] = 0.9 * f; g.emis[1] = 2.2 * f; g.emis[2] = 3.4 * f; }
+        const g = R.seg('cylLow', MAT.screen, this.tmp, this.tmp2, 0.028 + 0.008 * Math.sin(t * 47 + i + k), false);
+        if (g) { g.emis[0] = 0.75 * f; g.emis[1] = 1.9 * f; g.emis[2] = 3.0 * f; }
       }
     }
     // the crown: a heavy ring, six clamp jaws reaching in, a glowing inner lip while it holds
@@ -336,6 +344,13 @@ const Cradle = {
       this.tmp[0] += px; this.tmp[2] += pz; this.tmp2[0] += px; this.tmp2[2] += pz;
       R.segBox(MAT.steel, this.tmp, this.tmp2, 0.26);
       R.segBox(MAT.hazard, this.tmp2, V3.set(this.tmp3, this.tmp2[0] + (this.tmp2[0] - this.tmp[0]) * 0.12, this.tmp2[1], this.tmp2[2] + (this.tmp2[2] - this.tmp[2]) * 0.12), 0.27, false);
+    }
+    // three amber warning beacons on its rim, turning while it moves (a dim steady glow while it hangs parked)
+    if (this.beacon > 0 && !C.cut) for (let i = 0; i < 3; i++) {
+      ringPt(this.tmp, i / 3 * Math.PI * 2 + 1.35, 1.5, 0.36);
+      const g = R.trs('sphereLow', MAT.screen, this.tmp[0] + px, this.tmp[1], this.tmp[2] + pz, 0, 0, 0, 0.09, 0.09, 0.09, false);
+      const f = this.beacon >= 1 ? Math.pow(Math.max(0, Math.sin(t * 11 + i * 2.1)), 3) * 3 + 0.3 : this.beacon;
+      if (g) { g.emis[0] = 3.0 * f; g.emis[1] = 1.4 * f; g.emis[2] = 0.35 * f; }
     }
     // its three cables to the winch - or, snapped, their ends swinging from the roof
     for (let i = 0; i < 3; i++) {
