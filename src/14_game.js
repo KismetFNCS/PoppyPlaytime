@@ -1455,6 +1455,17 @@ const Game = {
       // docked: raised, fingers up and leaning in a little, backs of the gloves toward the camera
       V3.scale(_g.hf, fwd, VM_HAND[s][3]); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, side * VM_HAND[s][4]); V3.normalize(_g.hf, _g.hf);
       V3.scale(_g.hu, fwd, -1);
+      // then turned flat-on to you (VM_GLOVE.face): the back of the glove square to the line from your eye, the
+      // fingers up the screen (your up, square to that line), then leaned in by VM_HAND as before - out at the
+      // sides of a wide view a glove facing straight back along it is seen at a slant, thumb side on
+      if (VM_GLOVE.face > 0 && !lost) {
+        const k = VM_GLOVE.face;
+        V3.sub(_g.e, cam.eye, _g.hp); V3.normalize(_g.e, _g.e);
+        V3.addScaled(_g.c, up, _g.e, -V3.dot(up, _g.e)); V3.normalize(_g.c, _g.c);
+        V3.addScaled(_g.c, _g.c, right, side * VM_HAND[s][4]); V3.addScaled(_g.c, _g.c, fwd, VM_HAND[s][3]); V3.normalize(_g.c, _g.c);
+        V3.scale(_g.hf, _g.hf, 1 - k); V3.addScaled(_g.hf, _g.hf, _g.c, k); V3.normalize(_g.hf, _g.hf);
+        V3.scale(_g.hu, _g.hu, 1 - k); V3.addScaled(_g.hu, _g.hu, _g.e, k); V3.normalize(_g.hu, _g.hu);
+      }
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
       const gunHeld = !lost && docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
@@ -2017,10 +2028,10 @@ const Game = {
     // (the player's own gloves come first on the right arm: Models.glove poses the fingers to this grip)
     const custom = (side === 1 ? Models.glove(HT.id, curl) : Models.glove('BLUE', curl)) || Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
     if (custom) {
-      // the old GrabPack's own blue and red hands ride turned on their sides in your view - thumbs up, palms in
-      // (a roll about the fingers: the thumb, +x on the right glove and -x on the left, comes round to up). Out
-      // on a plate or a wall they lie flat as usual
-      const roll = viewModel && custom.def && (custom.def.hand === 'BLUE' || custom.def.hand === 'ROSE') ? (custom.def.left ? -1 : 1) * GLOVE_SIDEWAYS : 0;
+      // the old GrabPack's own blue and red hands can ride turned on their sides in your view, VM_GLOVE.roll -
+      // thumbs up, palms in (a roll about the fingers: the thumb, +x on the right glove and -x on the left, comes
+      // round to up); none now, as the player's mock-up has them. Out on a plate or a wall they lie flat as usual
+      const roll = viewModel && custom.def && (custom.def.hand === 'BLUE' || custom.def.hand === 'ROSE') ? (custom.def.left ? -1 : 1) * VM_GLOVE.roll : 0;
       if (roll) {
         const c = Math.cos(roll), sn = Math.sin(roll);
         V3.set(_g.c, r[0] * c + u[0] * sn, r[1] * c + u[1] * sn, r[2] * c + u[2] * sn);
@@ -2169,8 +2180,12 @@ const VM_HAND = [[-0.445, -0.32, 0.82, 0.0, 0.1], [0.395, -0.296, 0.82, 0.0, 0.0
 // their own (the arms stay put), so each wrist lands on the end of its arm's cuff (the player's call, checked in a
 // render). boot: the rubber gaiter (off)
 const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.07, lift: 0.03, hx: 0.025, hy: 0.01, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
-// how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
-const GLOVE_SIDEWAYS = 0.3;
+// the old blue and red gloves docked in your view - as the player's mock-up of the view has them: both standing
+// flat-on to you, the backs square to your eye, the fingers spread. roll: how far they are turned on their sides
+// (radians, 1.57 fully on edge; it was 0.3, "thumbs up", until the mock-up). face: how far each docked glove's
+// back turns from straight back along the view to straight at your eye (0..1). spread: the fingers fanned apart
+// (radians, at the outer fingers - Models.glove)
+const VM_GLOVE = { roll: 0, face: 1, spread: 0.2 };
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create(), f: V3.create() };
 const _g = { aw: V3.create(), ad: V3.create(),

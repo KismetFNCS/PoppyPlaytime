@@ -419,13 +419,121 @@ const Models = {
     rig.k1 = k1; rig.k2 = k2; rig.py = (mn[1] + mx[1]) / 2;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     let j = 0;
+    const th = new Uint8Array(rig.w.length);
     for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
       const x = pr.vertices[i], z = pr.vertices[i + 2];
       const thumb = sd * (x - xThumb) > 0 && z < zThumb ? 0 : 1;
+      th[j] = 1 - thumb;
       // (the two joints' blend bands never overlap, so past the middle joints s1 is already 1)
       const s1 = sm(k1 - band, k1 + band, z) * thumb, s2 = sm(k2 - band, k2 + band, z) * thumb;
       if (s2 > 0.001) { rig.b0[j] = 1; rig.b1[j] = 2; rig.w[j] = s2; }
       else { rig.b0[j] = 0; rig.b1[j] = 1; rig.w[j] = s1; }
+    }
+    // the old blue and red gloves can spread their fingers (the player's mock-up of the view, picture 306)
+    if (def && (def.hand === 'BLUE' || def.hand === 'ROSE')) { try { this.fingerFan(asset, rig, th, len); } catch (e) { rig.fan = null; console.warn('[models] finger fan: ' + e.message); } }
+  },
+  // The four fingers of a glove, found as the separate pieces of the mesh above the webbing (vertices welded by
+  // position, then joined along the triangles' edges), so Models.glove can fan them apart like a relaxed open
+  // hand: each finger turns rigidly about its own root, across the back of the hand (about the model's y), with
+  // a smooth blend down into the palm - the webbing between two fingers takes the angle between theirs (by x),
+  // so the mesh never tears. Loose bits up there (a seam ring) ride with the finger whose line they sit on.
+  // rig.fan stays null unless exactly four fingers turn up. Per vertex: af, the turn at full spread (-1..1, the
+  // outer fingers 1), px, the root it turns about (x; all share pz), and fw, the blend (0 in the palm)
+  fingerFan(asset, rig, th, len) {
+    rig.fan = null;
+    const n = rig.w.length, zc = rig.k1 + len * 0.015, z0 = zc - len * 0.09, zt = zc + len * 0.02, pz = zc - len * 0.03;
+    const X = new Float32Array(n), Z = new Float32Array(n), weld = new Int32Array(n), key = new Map();
+    let m = 0, j = 0;
+    for (let pi = 0; pi < asset.prims.length; pi++) {
+      const v = rig.rest[pi];
+      for (let i = 0; i < v.length; i += 8, j++) {
+        X[j] = v[i]; Z[j] = v[i + 2];
+        const kk = Math.round(v[i] * 2e4) + ',' + Math.round(v[i + 1] * 2e4) + ',' + Math.round(v[i + 2] * 2e4);
+        let w = key.get(kk); if (w === undefined) { w = m++; key.set(kk, w); }
+        weld[j] = w;
+      }
+    }
+    const up = (i) => Z[i] > zc && !th[i];
+    const par = new Int32Array(m); for (let i = 0; i < m; i++) par[i] = i;
+    const find = (a) => { while (par[a] !== a) { par[a] = par[par[a]]; a = par[a]; } return a; };
+    let base = 0;
+    for (const pr of asset.prims) {
+      const ix = pr.indices;
+      for (let t = 0; t < ix.length; t += 3) for (let e = 0; e < 3; e++) {
+        const a = base + ix[t + e], b = base + ix[t + (e + 1) % 3];
+        if (up(a) && up(b)) { const ra = find(weld[a]), rb = find(weld[b]); if (ra !== rb) par[ra] = rb; }
+      }
+      base += pr.vertices.length / 8;
+    }
+    // the pieces up there, by size: the four big ones are the fingers
+    const cnt = new Map(); let total = 0;
+    for (let i = 0; i < n; i++) if (up(i)) { const r = find(weld[i]); cnt.set(r, (cnt.get(r) || 0) + 1); total++; }
+    const big = [...cnt.entries()].filter(e => e[1] > total * 0.08);
+    if (big.length !== 4) { console.warn('[models] finger fan: ' + big.length + ' fingers, not 4 - no spread'); return; }
+    // each finger's root (its middle across, just over the webbing) and its line (root -> centroid)
+    const F = big.map(([r]) => ({ r, bx: 0, bn: 0, cx: 0, cz: 0, cn: 0 }));
+    const fid = new Map(F.map((f, k) => [f.r, k]));
+    for (let i = 0; i < n; i++) if (up(i)) {
+      const k = fid.get(find(weld[i])); if (k === undefined) continue;
+      const f = F[k]; f.cx += X[i]; f.cz += Z[i]; f.cn++;
+      if (Z[i] < zc + len * 0.04) { f.bx += X[i]; f.bn++; }
+    }
+    for (const f of F) { f.cx /= f.cn; f.cz /= f.cn; f.bx = f.bn ? f.bx / f.bn : f.cx; }
+    F.sort((a, b) => a.bx - b.bx);
+    const mid = (F[0].bx + F[3].bx) / 2, half = Math.max(1e-4, (F[3].bx - F[0].bx) / 2);
+    for (const f of F) f.af = (f.bx - mid) / half;
+    // a loose piece goes with the finger whose line passes nearest its middle (loose: piece -> that finger)
+    const acc = new Map(), loose = new Map(), byRoot = new Map(F.map(f => [f.r, f]));
+    for (let i = 0; i < n; i++) if (up(i)) {
+      const r = find(weld[i]); if (byRoot.has(r)) continue;
+      let a = acc.get(r); if (!a) acc.set(r, a = [0, 0, 0]);
+      a[0] += X[i]; a[1] += Z[i]; a[2]++;
+    }
+    for (const [r, a] of acc) {
+      const sx = a[0] / a[2], sz = a[1] / a[2];
+      let best = F[0], bd = Infinity;
+      for (const f of F) {
+        const dx = f.cx - f.bx, dz = f.cz - pz, L = Math.hypot(dx, dz) || 1;
+        const d = Math.abs((sx - f.bx) * dz - (sz - pz) * dx) / L;
+        if (d < bd) { bd = d; best = f; }
+      }
+      loose.set(r, best);
+    }
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const af = new Float32Array(n), px = new Float32Array(n), fw = new Float32Array(n);
+    // (in the webbing, below the cut: the turn and root between the two nearest fingers', by x)
+    const lerpF = (x, key) => {
+      if (x <= F[0].bx) return F[0][key];
+      for (let q = 0; q < 3; q++) if (x <= F[q + 1].bx) { const t = (x - F[q].bx) / (F[q + 1].bx - F[q].bx); return F[q][key] + (F[q + 1][key] - F[q][key]) * t; }
+      return F[3][key];
+    };
+    for (let i = 0; i < n; i++) {
+      if (th[i] || Z[i] <= z0) continue;
+      fw[i] = sm(z0, zt, Z[i]);
+      if (up(i)) {
+        const r = find(weld[i]), f = byRoot.get(r) || loose.get(r) || F[0];
+        af[i] = f.af; px[i] = f.bx;
+      } else { af[i] = lerpF(X[i], 'af'); px[i] = lerpF(X[i], 'bx'); }
+    }
+    rig.fan = { af, px, fw, pz, k: -1 };
+    rig.rest0 = rig.rest.map(r => Float32Array.from(r));
+  },
+  // turn the fingers apart by s radians at the outer fingers (rig.fan): rig.rest from the untouched rest0
+  fanFingers(rig, s) {
+    const F = rig.fan;
+    if (!F || F.k === s) return;
+    F.k = s;
+    let j = 0;
+    for (let pi = 0; pi < rig.rest.length; pi++) {
+      const v = rig.rest[pi], v0 = rig.rest0[pi];
+      for (let i = 0; i < v.length; i += 8, j++) {
+        const a = s * F.af[j] * F.fw[j];
+        if (Math.abs(a) < 1e-5) { v[i] = v0[i]; v[i + 2] = v0[i + 2]; v[i + 3] = v0[i + 3]; v[i + 5] = v0[i + 5]; continue; }
+        // a turn in the x-z plane that carries the finger's tip (+z) toward its own side (+x for af > 0)
+        const c = Math.cos(a), sn = Math.sin(a), dx = v0[i] - F.px[j], dz = v0[i + 2] - F.pz;
+        v[i] = F.px[j] + dx * c + dz * sn; v[i + 2] = F.pz - dx * sn + dz * c;
+        v[i + 3] = v0[i + 3] * c + v0[i + 5] * sn; v[i + 5] = -v0[i + 3] * sn + v0[i + 5] * c;
+      }
     }
   },
   // the biped: measured off the body. 0 pelvis, 1 chest, 2 head, 3/4 left thigh/shin, 5/6 right thigh/shin,
@@ -732,9 +840,14 @@ const Models = {
     else for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
     const A = name ? this.get(name) : null;
     if (!A || !A.rig) return A;
-    const c = Math.max(0, Math.min(1, curl || 0)), key = c.toFixed(2);
+    const c = Math.max(0, Math.min(1, curl || 0));
+    // (the old blue and red gloves spread their fingers when open - VM_GLOVE.spread - and close them up as
+    // they grip, all the way by a curl of 0.4)
+    const sp = A.rig.fan && typeof VM_GLOVE !== 'undefined' ? +(VM_GLOVE.spread * Math.max(0, 1 - c * 2.5)).toFixed(3) : 0;
+    const key = c.toFixed(2) + '/' + sp;
     if (A.rig.key !== key) {
       A.rig.key = key;
+      this.fanFingers(A.rig, sp);
       this.setBone(A.rig, 0, -1, 0, 0, 0);
       this.setBone(A.rig, 1, 0, c * 1.2, 0, 0);
       this.setBone(A.rig, 2, 1, c * 1.35, 0, 0);
