@@ -12036,22 +12036,25 @@ const Game = {
     if (cards) ChapterCards.capture();
   }
 };
-// the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
-const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
+// the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers),
+// and 15% bigger again to sit like the player's mock-up (306) of this view
+const VM_SCALE = [1.771, 1.587, 1.656], VM_ONE = [1, 1, 1];
 // the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
 // end collar sits on past the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
-// Starby on the left arm, measured off the player's reference shot (his middle at 15% across, 85% down; about a
-// sixth of the view wide): back along the arm from its cuff, across, up; how far his eyes and smile sit off the
-// middle of his screen (0: centred); how far his top point tips in toward the hand; the arm's radius under him
-// (he sits out on its surface); how far he stands out from the arm toward your eye; how far his screen is
-// laid back (radians); how far his top point tips toward the hand (radians); his size
-const STARBY_AT = [0.07, -0.1, -0.057, 0.0, 0.25, 0.11, 0, 0, 0, 1.3];
+// Starby on the left arm, measured off the player's reference shots (his middle at 15% across, 85% down; about a
+// sixth of the view wide, in front of the heel of the glove, his screen laid back about 50 degrees so you see his
+// face a little from above, as in their mock-up 306): back along the arm from its cuff, across, up; how far his
+// eyes and smile sit off the middle of his screen (0: centred); how far his top point tips in toward the hand; the
+// arm's radius under him (he sits out on its surface); how far he stands out from the arm toward your eye (so the
+// arm's end ring and the glove pass behind him); how far his screen is laid back (radians); how far his top point
+// tips toward the hand (radians; a touch the other way, as in 306); his size
+const STARBY_AT = [0.07, -0.1, 0.047, 0.0, 0.25, 0.11, 0.04, 0.85, -0.05, 1.1];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
-// forward and lean out: [left, right]. Measured against the player's reference shot (1366x768): fingertips about
-// half way down the view, the blue hand's middle at 21% across, the right hand's at 80%; both lean out a little
-// at the top
-const VM_HAND = [[-0.445, -0.28, 0.82, 0.0, 0.1], [0.455, -0.28, 0.82, 0.0, 0.1]];
+// forward and lean out: [left, right]. Measured against the player's reference shots (1366x768, and their mock-up
+// 306 of this very view): fingertips about half way down the view, the blue hand's middle at 21% across, the
+// right hand's at 78%; the blue hand leans out a little at the top, the red one stands nearly upright
+const VM_HAND = [[-0.445, -0.32, 0.82, 0.0, 0.1], [0.395, -0.296, 0.82, 0.0, 0.05]];
 // the GrabPack arms run from the bottom corners of the view up and in to the hands at about 30 degrees on screen,
 // like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own
 // line - 0, the hand stands up off the end of the arm). sink 0 and hs: the arm's end collar sits right on the
