@@ -49,6 +49,17 @@ const MODEL_DEFS = {
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
   wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18] } },
   hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
+  // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
+  // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
+  // every vertex (rig 'skin'). Three of the export's pieces were bound at the wrong scale (a 25 m arch, a 2.5 m
+  // hood, flowers far under her feet) and are left out. yaw0: the rest pose stands a little turned, this squares
+  // her up. joints: the skeleton's pivots in the GLB's own space - hips, chest, neck, left hip, knee, right hip,
+  // knee, left shoulder, elbow, right shoulder, elbow, then the left and right wrists
+  clara: { rot: 'flip', h: 1.1, anchor: 'ground', rig: 'skin', yaw0: -0.22, joints: [
+    [0.009, 0.319, -0.006], [-0.002, 0.556, 0], [-0.007, 0.848, -0.004],
+    [0.107, 0.379, -0.021], [0.163, 0.225, 0.01], [-0.094, 0.369, 0.013], [-0.124, 0.221, 0.084],
+    [0.2, 0.867, -0.062], [0.281, 0.699, -0.074], [-0.188, 0.84, 0.087], [-0.288, 0.683, 0.077],
+    [0.343, 0.57, -0.083], [-0.293, 0.54, 0.086]] },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
   scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -112,7 +123,7 @@ const Models = {
     this.loading = true;
     // Starby, your gloves and the puzzle parts first (you see them straight away), the big bodies and the
     // ward's PACK 4.0 last
-    const LAST = { surgeon: 1, wanderer: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
+    const LAST = { surgeon: 1, wanderer: 1, clara: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
     const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];
@@ -125,6 +136,7 @@ const Models = {
         if (def.screen) { try { this.splitScreen(asset, def.screen); } catch (e) { console.warn('[models] ' + name + ' screen: ' + e.message); } }
         if (def.rig === 'glove') this.rigGlove(asset, def);
         else if (def.rig === 'biped') this.rigBiped(asset);
+        else if (def.rig === 'skin') this.rigSkin(asset, def);
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def;
         this.ready[name] = asset;
@@ -180,8 +192,11 @@ const Models = {
     const Y = def.rot === 'glove' ? [0, 0, 1] : [0, 1, 0];
     const Z = def.rot === 'glove' ? [0, 1, 0] : def.rot === 'flip' ? [0, 0, -1] : [0, 0, 1];
     const mn = [Infinity, Infinity, Infinity], mx = [-Infinity, -Infinity, -Infinity], p = this.tmp;
+    // (yaw0: a turn about the GLB's own up axis first, for a model that stands a little turned)
+    const yc = Math.cos(def.yaw0 || 0), ys = Math.sin(def.yaw0 || 0);
     const tr = (out, v, i, node) => {
       V3.set(p, v[i], v[i + 1], v[i + 2]); M4.transformPoint(p, node, p);
+      if (ys) { const x = p[0]; p[0] = x * yc + p[2] * ys; p[2] = -x * ys + p[2] * yc; }
       out[0] = X[0] * p[0] + Y[0] * p[1] + Z[0] * p[2]; out[1] = X[1] * p[0] + Y[1] * p[1] + Z[1] * p[2]; out[2] = X[2] * p[0] + Y[2] * p[1] + Z[2] * p[2];
       return out;
     };
@@ -193,14 +208,15 @@ const Models = {
     const off = def.anchor === 'ground' ? [c[0], mn[1], c[2]] : def.anchor === 'back' || def.anchor === 'wrist' ? [c[0], c[1], mn[2]] : c;
     const sh = def.anchor === 'wrist' ? [0, 0.004, -0.13] : [0, 0, 0];
     // (kept, so points given in the model's own space - a rigged model's joints - can be carried the same way)
-    asset.xf = { X, Y, Z, off, s, sh };
+    asset.xf = { X, Y, Z, off, s, sh, yc, ys };
     for (const pr of asset.prims) {
       const v = pr.vertices, nm = pr.node;
       for (let i = 0; i < v.length; i += 8) {
         tr(q, v, i, nm);
         const nx = v[i + 3], ny = v[i + 4], nz = v[i + 5];
         // the node's rotation for the normal (its translation does not matter; Meshy exports scale 1)
-        const ax = nm[0] * nx + nm[4] * ny + nm[8] * nz, ay = nm[1] * nx + nm[5] * ny + nm[9] * nz, az = nm[2] * nx + nm[6] * ny + nm[10] * nz;
+        let ax = nm[0] * nx + nm[4] * ny + nm[8] * nz, ay = nm[1] * nx + nm[5] * ny + nm[9] * nz, az = nm[2] * nx + nm[6] * ny + nm[10] * nz;
+        if (ys) { const x = ax; ax = x * yc + az * ys; az = -x * ys + az * yc; }
         v[i] = (q[0] - off[0]) * s + sh[0]; v[i + 1] = (q[1] - off[1]) * s + sh[1]; v[i + 2] = (q[2] - off[2]) * s + sh[2];
         let ox = X[0] * ax + Y[0] * ay + Z[0] * az, oy = X[1] * ax + Y[1] * ay + Z[1] * az, oz = X[2] * ax + Y[2] * ay + Z[2] * az;
         const l = Math.hypot(ox, oy, oz) || 1; v[i + 3] = ox / l; v[i + 4] = oy / l; v[i + 5] = oz / l;
@@ -449,6 +465,49 @@ const Models = {
     const P = parent * 12, a = (i, j) => M[P + j * 3 + i], loc = [r00, r10, r20, r01, r11, r21, r02, r12, r22];
     for (let c = 0; c < 3; c++) for (let r = 0; r < 3; r++) M[o + c * 3 + r] = a(r, 0) * loc[c * 3] + a(r, 1) * loc[c * 3 + 1] + a(r, 2) * loc[c * 3 + 2];
     for (let r = 0; r < 3; r++) M[o + 9 + r] = a(r, 0) * lt0 + a(r, 1) * lt1 + a(r, 2) * lt2 + M[P + 9 + r];
+  },
+  // a point in the GLB's own space carried the way bake() carried the vertices
+  xfPoint(asset, p) {
+    const f = asset.xf, x = p[0] * f.yc + p[2] * f.ys, y = p[1], z = -p[0] * f.ys + p[2] * f.yc, o = [0, 0, 0];
+    for (let k = 0; k < 3; k++) o[k] = (f.X[k] * x + f.Y[k] * y + f.Z[k] * z - f.off[k]) * f.s + f.sh[k];
+    return o;
+  },
+  // a model baked from a rigged one (Clara): its own skeleton's two strongest bones per vertex, already mapped to
+  // the biped's eleven (rigBiped's numbering), and its joints for the pivots (def.joints; then the two wrists)
+  rigSkin(asset, def) {
+    const rig = this.newRig(asset, 11);
+    let j = 0;
+    for (const pr of asset.prims) {
+      const B = pr.bones, n = pr.vertices.length / 8;
+      for (let i = 0; i < n; i++, j++) if (B) { rig.b0[j] = Math.round(B[i * 3]); rig.b1[j] = Math.round(B[i * 3 + 1]); rig.w[j] = B[i * 3 + 2]; }
+      pr.bones = null;
+    }
+    rig.piv = def.joints.map(p => this.xfPoint(asset, p));
+    for (let b = 0; b < 11; b++) this.setBone(rig, b, b === 0 ? -1 : b === 1 || b === 3 || b === 5 ? 0 : b === 2 || b === 7 || b === 9 ? 1 : b - 1, 0, 0, 0);
+  },
+  // a bone's transform straight from its rotation R (3x3, column-major, in the rig's space) and where its pivot
+  // ends up
+  boneRT(rig, b, R, to) {
+    const M = rig.mats, o = b * 12, pv = rig.piv[b];
+    for (let k = 0; k < 9; k++) M[o + k] = R[k];
+    for (let r = 0; r < 3; r++) M[o + 9 + r] = to[r] - (R[r] * pv[0] + R[3 + r] * pv[1] + R[6 + r] * pv[2]);
+  },
+  // where bone b's current transform carries rest point p (dir: a direction - no translation)
+  bonePoint(out, rig, b, p, dir) {
+    const M = rig.mats, o = b * 12, x = p[0], y = p[1], z = p[2];
+    for (let r = 0; r < 3; r++) out[r] = M[o + r] * x + M[o + 3 + r] * y + M[o + 6 + r] * z + (dir ? 0 : M[o + 9 + r]);
+    return out;
+  },
+  // out = (the shortest turn taking unit a onto unit b) * R0, all 3x3 column-major
+  turnTo(out, a, b, R0) {
+    const vx = a[1] * b[2] - a[2] * b[1], vy = a[2] * b[0] - a[0] * b[2], vz = a[0] * b[1] - a[1] * b[0], c = a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    const k = c > -0.999 ? 1 / (1 + c) : 0;
+    // I + [v]x + [v]x^2 k
+    const T = [1 - (vy * vy + vz * vz) * k, vz + vx * vy * k, -vy + vx * vz * k,
+      -vz + vx * vy * k, 1 - (vx * vx + vz * vz) * k, vx + vy * vz * k,
+      vy + vx * vz * k, -vx + vy * vz * k, 1 - (vx * vx + vy * vy) * k];
+    for (let c2 = 0; c2 < 3; c2++) for (let r = 0; r < 3; r++) out[c2 * 3 + r] = T[r] * R0[c2 * 3] + T[3 + r] * R0[c2 * 3 + 1] + T[6 + r] * R0[c2 * 3 + 2];
+    return out;
   },
   // deform the vertices into the current pose and send them to the GPU
   skin(asset) {

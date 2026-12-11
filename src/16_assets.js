@@ -163,7 +163,7 @@ const GLB = {
           const uv = pr.attributes.TEXCOORD_0 !== undefined ? this.readAccessor(g, pr.attributes.TEXCOORD_0) : null;
           // (a model baked from a rigged one carries its skeleton's two strongest bones per vertex and the weight
           // between them - see Models.rigSkin)
-          const bones = pr.attributes._BONE !== undefined ? this.readAccessor(g, pr.attributes._BONE) : null;
+          const ba = pr.attributes._BONE !== undefined ? pr.attributes._BONE : pr.attributes.__BONE, bones = ba !== undefined ? this.readAccessor(g, ba) : null;
           let idx = pr.indices !== undefined ? this.readAccessor(g, pr.indices, true) : null;
           if (!idx) { idx = new Uint32Array(vc); for (let i = 0; i < vc; i++) idx[i] = i; }
           const normals = nor || computeNormals(pos, idx);

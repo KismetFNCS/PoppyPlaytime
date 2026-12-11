@@ -285,10 +285,11 @@ Every level is dressed with ceiling pipe runs, wall conduits and junction boxes,
   pocket watch hangs off the ruff, so you hear him ticking before you see him. He is not blind: he sees you
   and he hears you, so break his line of sight, keep low and keep quiet. Your hands only stun him. He takes
   the LINE POWER fuse into the Belfry, off the fabrication line.
-- **Cherubin Clara** (Experiment 1105): the little Guardian Angel doll. A big chibi head with a tan stitched
-  cloth face, huge round hollow black eyes and small red lips, a blue bonnet with a red flower on the top-front
-  and blonde curls; a long blue coat-dress over a white lace petticoat, a gold crown crest and a dark strap,
-  tan wooden arms and legs, black shoes, grey-white feathered wings and a brass winding key in her back. You
+- **Cherubin Clara** (Experiment 1105): the little Guardian Angel doll. She is the player's own cherub model:
+  a cream plush body with gold buttons, a stitched face with one X-stitched button eye, a ruff of cream
+  feathers round her head and a blue bonnet with a big red flower; small grey-white feathered wings and a
+  brass winding key in her back are drawn on top, with a red glow in her eyes when she turns. (Until the
+  model loads, the older sculpted doll stands in.) You
   find her crying in a glass case on the fabrication line. She is sweet, helpful and knows the way into the
   Belfry a little too well. Posie can't stand her.
 - **The PRESS HERE cutouts:** cardboard promo standees with a real red button: Samuel the Parade Pal and Clara
@@ -339,6 +340,15 @@ place your own props in the level. The file name picks the slot (`monster.glb`, 
   had saved in the browser are cleared on start.)
 
 Full instructions, manifest fields and Blender export settings are in [`assets/README.md`](assets/README.md).
+
+### Model credits
+
+- **Cherubin Clara:** "Cherubs Prediction Rigged" by Unschooling with Fin on Sketchfab, licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Changes: baked to its rest pose with its
+  skeleton's two strongest bones kept per vertex (`assets/models/clara.glb`), textures capped at 1024 px,
+  and three skinned pieces left out because the export binds them at the wrong scale (an arch about 25 m
+  across, a hood about 2.5 m across and a cluster of flowers far below her feet). Also credited on the
+  in-game credits screen.
 
 ## Repository layout
 

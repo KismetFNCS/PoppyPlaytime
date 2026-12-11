@@ -52,8 +52,8 @@ const GrabPack = {
   // Muzzle positions follow the camera (view-model space -> world)
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
-      // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view (VM_HAND: across,
-      // up, forward - the first layout, which the player wants kept)
+      // the launchers sit out wide and low, pushed out in front of you, so both GrabPack arms show in view
+      // (VM_HAND: across, up, forward - measured against the player's reference shot)
       const x = VM_HAND[s][0], y = VM_HAND[s][1];
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);

@@ -76,6 +76,9 @@ const makeSeraph = (i) => ({ id: i, pos: V3.create(), yaw: 0, state: 'DORMANT', 
   pillar: -1, slams: 0, wander: V3.create(), wanderT: 0, listenT: 4, stepT: 0, tickT: 0, tock: false, searchT: 0, spoke: false,
   from: V3.create(), landAt: V3.create(), air: 0, dur: 1,
   trail: null, belly: false, crouch: 0, moveAmt: 0.3, alertAmt: 0, swing: 0, sweep: 0, head: 0, headPitch: 0, split: 0, listen: 0, seed: i * 2.3 });
+// her two eyes on the player's cherub model (the GLB's own space: the button eye and the stitched one), where
+// the red glow sits when she turns
+const CLARA_EYES = [[-0.07, 1.02, 0.25], [0.07, 1.02, 0.25]];
 // Clara's own record (the pose fields are drawDoll's; the rest is 44_belfry.js)
 const makeClara = () => ({ sector: 7, pos: V3.create(), yaw: 0, state: 'CASE', timer: 0, friendly: false, dead: false, deadT: 0, fighting: false,
   scale: 0.9, hl: [-0.17, 0.36, -0.03], hr: [0.17, 0.36, -0.03], lean: 0, roll: 0, headYaw: 0, headPitch: 0, headRoll: 0, walkPh: 0, walkAmt: 0,
@@ -1003,6 +1006,9 @@ const Enemies = {
     const S = c.scale || 1, bm = _en.bm, hm = _en.hm, lm = _en.lm, fly = c.fly || 0;
     const bob = fly * Math.sin(t * 5) * 0.04;
     M4.compose(bm, c.pos[0], c.pos[1] + bob, c.pos[2], c.yaw, -(c.lean || 0), c.roll || 0, S, S, S);
+    // the player's own cherub doll once it has loaded (Models: 'clara'); this sculpted one until then
+    const CM = typeof Models !== 'undefined' ? Models.get('clara') : null;
+    if (CM && CM.rig) { this.drawClaraModel(R, c, t, CM, bm, S, fly); return; }
     const Lb = (out, x, y, z) => { V3.set(_en.l, x, y, z); return M4.transformPoint(out, bm, _en.l); };
     const Ld = (out, x, y, z) => { V3.set(out, bm[0] * x + bm[4] * y + bm[8] * z, bm[1] * x + bm[5] * y + bm[9] * z, bm[2] * x + bm[6] * y + bm[10] * z); return V3.normalize(out, out); };
     // body and head
@@ -1084,11 +1090,17 @@ const Enemies = {
       it = R.seg('sphereLow', MAT.rubber, _en.c, _en.p1, 0.032 * S, false);
       if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
     }
-    // the grey-white feathered wings: five long feathers a side and a row of short covert feathers over their
-    //      roots, fanned up and back from her shoulder blades
-    if (!c.wingsOff) for (const sx of [-1, 1]) {
+    this.dollWings(R, c, t, Lb, Ld, 0.05, 0.6, 0.1, S, fly);
+    this.dollKey(R, c, t, Lb, Ld, 0.55, 0.1, S);
+  },
+  // the grey-white feathered wings: five long feathers a side and a row of short covert feathers over their
+  //      roots, fanned up and back from her shoulder blades (wx, wy, wz: the right root, body-local)
+  dollWings(R, c, t, Lb, Ld, wx, wy, wz, S, fly) {
+    if (c.wingsOff) return;
+    let it;
+    for (const sx of [-1, 1]) {
       const flap = fly > 0.01 ? Math.sin(t * 22) * 0.45 * fly : Math.sin(t * 1.4 + sx) * 0.05;
-      const RT = Lb(_en.a, sx * 0.05, 0.6, 0.1);
+      const RT = Lb(_en.a, sx * wx, wy, wz);
       for (let j = 0; j < 5; j++) {
         const a = 1.05 - j * 0.32 + flap + fly * 0.25, len = (0.44 - j * 0.045) * S;
         Ld(_en.d, sx * Math.cos(a) * 0.85, Math.sin(a), 0.42);
@@ -1104,16 +1116,86 @@ const Enemies = {
         }
       }
     }
-    // the brass winding key in her back, turning slowly (fast when she is wound up)
-    Lb(_en.a, 0, 0.55, 0.1); Lb(_en.b, 0, 0.55, 0.19);
-    it = R.seg('cylLow', MAT.copper, _en.a, _en.b, 0.009 * S, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.2; it.tint[2] = 0.42; }
+  },
+  // the brass winding key in her back (ky, kz: where its shaft goes in, body-local), turning slowly (fast when she
+  // is wound up)
+  dollKey(R, c, t, Lb, Ld, ky, kz, S) {
+    Lb(_en.a, 0, ky, kz); Lb(_en.b, 0, ky, kz + 0.09);
+    let it = R.seg('cylLow', MAT.copper, _en.a, _en.b, 0.009 * S, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.2; it.tint[2] = 0.42; }
     const ka = c.keyAng != null ? c.keyAng : t * 0.8;
     for (const sg of [-1, 1]) {
-      Lb(_en.c, Math.cos(ka) * 0.05 * sg, 0.55 + Math.sin(ka) * 0.05 * sg, 0.2);
+      Lb(_en.c, Math.cos(ka) * 0.05 * sg, ky + Math.sin(ka) * 0.05 * sg, kz + 0.1);
       Ld(_en.n, -Math.sin(ka), Math.cos(ka), 0);
       it = R.push('torus', MAT.copper, false); if (it) { ringMatrix(it.model, _en.c, _en.n, 0.042 * S); it.tint[0] = 1.7; it.tint[1] = 1.25; it.tint[2] = 0.45; }
     }
     it = R.trs('sphereLow', MAT.copper, _en.b[0], _en.b[1], _en.b[2], 0, 0, 0, 0.016 * S, 0.016 * S, 0.016 * S, false); if (it) { it.tint[0] = 1.6; it.tint[1] = 1.2; it.tint[2] = 0.42; }
+  },
+  // Clara as the player's cherub model (Models 'clara', skinned on the CPU): the same pose fields as drawDoll - the
+  // hand targets are drawDoll's (from its shoulders at x +-0.105, y 0.6, arms 0.29 long), carried over to this
+  // doll's own shoulders and arm length - and her wings, winding key, red eyes and cracks on top
+  drawClaraModel(R, c, t, A, bm, S, fly) {
+    const rig = A.rig, M = Models, P = rig.piv;
+    const q = this._cm || (this._cm = { s: V3.create(), t: V3.create(), n: V3.create(), e: V3.create(), w: V3.create(), a: V3.create(), b: V3.create(), Ru: new Float32Array(9), Rf: new Float32Array(9), m: M4.create(), pts: null });
+    // where her key goes in (the middle of her back, between the shoulder blades) and her two eyes, off the rest
+    // mesh once: the back is the furthest-back point at that height, the eyes CLARA_EYES (the GLB's own space)
+    if (!q.pts) {
+      const y = P[1][1] + (P[7][1] - P[1][1]) * 0.45;
+      let bz = P[1][2];
+      for (const v of rig.rest) for (let i = 0; i < v.length; i += 8) if (Math.abs(v[i]) < 0.03 && Math.abs(v[i + 1] - y) < 0.025 && v[i + 2] > bz) bz = v[i + 2];
+      q.pts = { back: [0, y, bz], eyes: CLARA_EYES.map(p => M.xfPoint(A, p)) };
+    }
+    // the body: a breath in the chest, the head where she looks, the legs walking or dangling while she flies
+    M.setBone(rig, 0, -1, 0, 0, 0);
+    M.setBone(rig, 1, 0, Math.sin(t * 1.6) * 0.02, 0, 0);
+    M.setBone(rig, 2, 1, c.headPitch || 0, c.headYaw || 0, c.headRoll || 0);
+    for (const sd of [0, 1]) {
+      const ph = (c.walkPh || 0) + (sd ? Math.PI : 0), wa = (c.walkAmt || 0) * (1 - fly);
+      M.setBone(rig, 3 + sd * 2, 0, Math.sin(ph) * 0.45 * wa + fly * (0.25 + Math.sin(t * 3 + sd) * 0.12), 0, 0);
+      M.setBone(rig, 4 + sd * 2, 3 + sd * 2, -Math.max(0, -Math.sin(ph + 0.6)) * 0.8 * wa - fly * 0.35, 0, 0);
+    }
+    // the arms: two-bone IK to the hand target, each bone turned the short way from its rest line onto the new one
+    const Rc = rig.mats.subarray(12, 21);
+    for (const sd of [0, 1]) {
+      const sx = sd ? 1 : -1, h = (sd ? c.hr : c.hl) || [sx * 0.17, 0.36, -0.03], up = 7 + sd * 2, lo = 8 + sd * 2;
+      const S0 = P[up], E0 = P[lo], W0 = P[11 + sd];
+      const L1 = Math.hypot(E0[0] - S0[0], E0[1] - S0[1], E0[2] - S0[2]), L2 = Math.hypot(W0[0] - E0[0], W0[1] - E0[1], W0[2] - E0[2]);
+      const Sh = M.bonePoint(q.s, rig, 1, S0), k = (L1 + L2) / 0.29;
+      V3.set(q.t, Sh[0] + (h[0] - sx * 0.105) * k, Sh[1] + (h[1] - 0.6) * k, Sh[2] + h[2] * k);
+      V3.set(q.n, sx * 0.8, -0.3, 0.5); V3.normalize(q.n, q.n);
+      const E = this.ik(Sh, q.t, L1, L2, q.n, q.e);
+      V3.sub(q.w, q.t, E); V3.normalize(q.w, q.w); V3.set(q.w, E[0] + q.w[0] * L2, E[1] + q.w[1] * L2, E[2] + q.w[2] * L2);
+      V3.set(q.a, E0[0] - S0[0], E0[1] - S0[1], E0[2] - S0[2]); M.bonePoint(q.a, rig, 1, q.a, true); V3.normalize(q.a, q.a);
+      V3.sub(q.b, E, Sh); V3.normalize(q.b, q.b);
+      M.turnTo(q.Ru, q.a, q.b, Rc); M.boneRT(rig, up, q.Ru, Sh);
+      const fx = W0[0] - E0[0], fy = W0[1] - E0[1], fz = W0[2] - E0[2], U = q.Ru;
+      V3.set(q.a, U[0] * fx + U[3] * fy + U[6] * fz, U[1] * fx + U[4] * fy + U[7] * fz, U[2] * fx + U[5] * fy + U[8] * fz); V3.normalize(q.a, q.a);
+      V3.sub(q.b, q.w, E); V3.normalize(q.b, q.b);
+      M.turnTo(q.Rf, q.a, q.b, q.Ru); M.boneRT(rig, lo, q.Rf, E);
+    }
+    M.skin(A);
+    const it = AssetQueue.push(A, bm, true);
+    const hf = c.hitFlash || 0;
+    if (it) { it.tint[0] = 1 + hf * 2; it.tint[1] = it.tint[2] = 1 + hf * 0.3; }
+    // the extras ride the bones: m = the body * the bone, then a rest point through it
+    const onBone = (out, b, p) => { M.bonePoint(out, rig, b, p); return M4.transformPoint(out, bm, out); };
+    const Lc = (out, x, y, z) => onBone(out, 1, [x, y, z]);
+    const Ld = (out, x, y, z) => { V3.set(out, bm[0] * x + bm[4] * y + bm[8] * z, bm[1] * x + bm[5] * y + bm[9] * z, bm[2] * x + bm[6] * y + bm[10] * z); return V3.normalize(out, out); };
+    const B = q.pts.back;
+    this.dollWings(R, c, t, Lc, Ld, 0.06, B[1] + 0.05, B[2] - 0.01, S * 0.85, fly);
+    this.dollKey(R, c, t, Lc, Ld, B[1] - 0.02, B[2] - 0.01, S);
+    // the red glow in her eyes; cracks across her face as she takes damage
+    const re = c.redEye || 0;
+    if (re > 0.02) for (const e of q.pts.eyes) {
+      onBone(_en.d, 2, e);
+      const g = R.trs('sphereLow', MAT.screen, _en.d[0], _en.d[1], _en.d[2], 0, 0, 0, 0.024 * S, 0.024 * S, 0.024 * S, false);
+      if (g) { g.tint[0] = 1; g.tint[1] = 0.08; g.tint[2] = 0.05; g.emis[0] = 4 * re; g.emis[1] = 0.25 * re; g.emis[2] = 0.12 * re; }
+    }
+    const e0 = q.pts.eyes[0];
+    for (let kk = 0; kk < (c.cracks || 0); kk++) {
+      onBone(_en.a, 2, [e0[0] * 0.3 + 0.02 - kk * 0.05, e0[1] + 0.09 - kk * 0.06, e0[2] - 0.005]);
+      onBone(_en.b, 2, [e0[0] * 0.3 + 0.06 - kk * 0.06, e0[1] - 0.03 - kk * 0.05, e0[2] - 0.01]);
+      R.seg('cylLow', MAT.rubber, _en.a, _en.b, 0.003 * S, false);
+    }
   },
   // two-bone IK: the joint between A (root) and B (end) with bone lengths L1, L2, bent toward 'bend'
   ik(A, B, L1, L2, bend, out) {

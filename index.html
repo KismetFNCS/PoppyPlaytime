@@ -4376,8 +4376,8 @@ const GrabPack = {
   // Muzzle positions follow the camera (view-model space -> world)
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
-      // the launchers sit out wide and low, so both GrabPack barrels and their hoses show in view (VM_HAND: across,
-      // up, forward - the first layout, which the player wants kept)
+      // the launchers sit out wide and low, pushed out in front of you, so both GrabPack arms show in view
+      // (VM_HAND: across, up, forward - measured against the player's reference shot)
       const x = VM_HAND[s][0], y = VM_HAND[s][1];
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
@@ -11381,7 +11381,7 @@ const Game = {
       const ARM = this.armModel(s);
       if (ARM) {
         // (its cuff pushed GP_ARM.sink up over the glove's wrist, so the glove sits down inside it)
-        if (gunHeld) { V3.copy(_g.ad, _g.pd); V3.addScaled(_g.aw, _g.port, _g.ad, GP_ARM.sink * 0.5); }
+        if (gunHeld) { V3.copy(_g.ad, _g.pd); V3.addScaled(_g.aw, _g.port, _g.ad, 0.0375); }
         else {
           V3.scale(_g.ad, fwd, GP_ARM.f); V3.addScaled(_g.ad, _g.ad, up, GP_ARM.u); V3.addScaled(_g.ad, _g.ad, right, -side * GP_ARM.out); V3.normalize(_g.ad, _g.ad);
           // (turned most of the way onto the glove's own line, so the cuff runs straight on into its wrist)
@@ -11389,7 +11389,7 @@ const Game = {
           V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink);
         }
         this.drawGlbArm(ARM, _g.aw, _g.ad, s, h);
-        if (!gunHeld && !lost) this.drawGaiter(_g.aw, _g.ad, _g.wrist, _g.hf);
+        if (!gunHeld && !lost && GP_ARM.boot) this.drawGaiter(_g.aw, _g.ad, _g.wrist, _g.hf);
       } else { V3.copy(_g.aw, _g.port); V3.copy(_g.ad, _g.pd); this.drawArm(_g.port, _g.pd, s, gunHeld); }
       V3.copy(this.armPort[s], _g.aw); this.armPortSet[s] = true;
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
@@ -11970,14 +11970,17 @@ const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // Starby on the left arm, measured off the player's reference shot: back along the arm from its cuff, across,
 // up; how far his eyes and smile sit off the middle of his screen (0: centred); how far his top point tips in toward the
 // hand; the arm's radius under him (he sits out on its surface)
-const STARBY_AT = [0.07, -0.1, 0.0, 0.0, 0.25, 0.11];
+const STARBY_AT = [0.07, -0.135, 0.018, 0.0, 0.25, 0.11];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
-// forward and across (the first layout, which the player wants kept): [left, right]
-const VM_HAND = [[-0.32, -0.265, 0.64, 0.0, 0.0], [0.32, -0.265, 0.64, 0.0, 0.0]];
-// the GrabPack arms lie straight and low, pointing forward and a little in toward the middle, so each one runs
-// from its wrist out to its bottom corner of the view (f, u, out: that direction; line: 0 = not turned onto the
-// glove's own line - the hand stands up off the end of the arm, as in the player's reference)
-const GP_ARM = { sc: 1.85, sink: 0.075, lift: 0.03, f: 1.0, u: 0.2, out: 0.35, line: 0.0 }, GP_ARM_R = 0.041;
+// forward and across: [left, right]. Pushed out in front of you, measured against the player's reference shot
+// (1366x768): wrists at 85% down the view, fingertips at 47%, the blue hand centred at 21.5% across, the right
+// at 78.5%
+const VM_HAND = [[-0.42, -0.25, 0.82, 0.0, 0.0], [0.42, -0.25, 0.82, 0.0, 0.0]];
+// the GrabPack arms lie straight, low and flat, pointing forward and in toward the middle, so each one runs
+// from its wrist out to its bottom corner of the view at about 18 degrees, like the player's reference (f, u,
+// out: that direction; line: 0 = not turned onto the glove's own line - the hand stands up off the end of the
+// arm). sink 0: the arm's cuff is ON the glove's wrist, so the glove rises straight out of the end of the arm
+const GP_ARM = { sc: 1.85, sink: 0.0, lift: 0.03, f: 1.0, u: 0.0, out: 0.65, line: 0.0, boot: 1 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
