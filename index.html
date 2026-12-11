@@ -23196,7 +23196,7 @@ const Act3 = {
   // flung aside. It throws his own words back at him in his own voice and scuttles out through the far door
   // into the Heart. CUT back to Harlan: let it go, he says - you can kill it for him.
   betray() {
-    this.betrayal = 0; this.scene = 'betray';
+    this.betrayal = 0; this.scene = 'betray'; this.runDoor = false;
     Dialogue.clear();
     const S = this.vaultScreen();
     this.harlanShot = S;
@@ -23312,13 +23312,23 @@ const Act3 = {
       }
       // (still on the script: its own hunting would see you, start a chase and pull it off its run)
       M.airborne = false; M.pos[1] = 0; M.bossHold = true;
-      const tx = 13, tz = -333;
+      // round the generators, not through them: to the floor in front of the door, then through it into the Heart
+      if (!this.runDoor && Math.hypot(13 - M.pos[0], -326 - M.pos[2]) < 0.35) this.runDoor = true;
+      const tx = 13, tz = this.runDoor ? -342 : -326;
       const dx = tx - M.pos[0], dz = tz - M.pos[2], d = Math.hypot(dx, dz) || 1, v = 7.5 * dt;
       if (d > 0.2) { M.pos[0] += dx / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; M.pos[2] += dz / d * Math.min(v, d) + (gameRng() - 0.5) * 0.05; }
       M.speed = 7; M.yaw = M.yaw + wrapAngle(Math.atan2(-dx, -dz) - M.yaw) * Math.min(1, dt * 8);
       M.lean = 0.7 + Math.sin(b * 23) * 0.1; M.bodyBob = -0.45; M.jaw = Math.abs(Math.sin(b * 17));
       M.visible = gameRng() > 0.12;
       if (gameRng() < dt * 8) { Lights.pulse(M.head, 1.0, 0.15, 0.2, 6, 4, 0.3, 0); sfx('tapeGlitch', M.pos); }
+      // its own red pulse lights it as it runs (it is black on a dark floor)
+      if (gameRng() < dt * 12) { V3.set(this.tmp, M.pos[0], 1.4, M.pos[2]); Lights.pulse(this.tmp, 1.0, 0.18, 0.16, 5.5, 2.6, 0.28, 0); }
+      // CUT low by the far door: it comes straight at the camera, swerves past and is gone into the Heart
+      if (at(BETRAY_T.drop + 1.0)) {
+        V3.set(this.tmp, 7.0, 1.05, -326.3);
+        Cine.follow(this.tmp, () => V3.set(this.tmp2, M.pos[0], 1.5, M.pos[2]));
+        Cine.shake = 0.3;
+      }
     }
     // BETRAY_T.back: CUT back to Harlan's screen - his face shaking, the power in him; let it run, you can kill it
     if (at(BETRAY_T.back)) {
