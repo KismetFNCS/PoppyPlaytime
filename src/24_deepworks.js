@@ -50,6 +50,8 @@ const FAB_PISTONS = [-201.5, -205, -208.5, -212];
 const VAULT_TRACKS = [-302, -318];
 const VAULT_PADS = [[-9, -310], [9, -310], [-4.5, -324], [4.5, -324]];
 const VAULT_GENS = [-10, 0, 10];
+// how long the containment scene runs (DeepWorks' CONTAIN mode) before Harlan's betrayal starts
+const CONTAIN_END = 8.4;
 
 const DeepWorks = {
   built: false,
@@ -426,7 +428,9 @@ const DeepWorks = {
     L.solid(S, -16, 0, -311.2, -15.4, 2.2, -308.8, MAT.steel, SURFACE.METAL);   // switch housing
     L.receptacle(S, -15.25, 1.6, -310, 1, 0, false, [], 'V_SWITCH', 'TRACK SWITCH');
     this.vaultVents = [L.vents.length, L.vents.length + 1, L.vents.length + 2];
-    L.vent(S, 0, 11.94, -312, 0, 0); L.vent(S, -10, 11.94, -300, 0, 0); L.vent(S, 10, 11.94, -320, 0, 0);
+    // (no vent over the cradle: its roof gantry and winch hang there - 61_cradle.js)
+    L.vent(S, 0, 11.94, -322.5, 0, 0); L.vent(S, -10, 11.94, -300, 0, 0); L.vent(S, 10, 11.94, -320, 0, 0);
+    Cradle.build(L, S);
     for (let z = -296; z >= -326; z -= 7.5) { L.tube(S, -8, 11.98, z, true, 1); L.tube(S, 8, 11.98, z, true, z === -311 ? 2 : 1); }
     L.emergency(S, -15.6, 6, -296); L.emergency(S, 15.6, 6, -326); L.emergency(S, 0, 8, -329.6);
     this.trackLamps = VAULT_TRACKS.map(tz => L.light(S, 0, 3.0, tz, '#ff2a1a', 0.0, 14, 0, 'none', 0.5));
@@ -675,6 +679,7 @@ const DeepWorks = {
     if (sec === 8) this.updateCatacombs(dt);
     if (sec === 9 || Streaming.visible[9]) this.updateHub(dt);
     if (sec === 10 || this.vault.active) this.updateVault(dt);
+    if (sec === 10 || this.vault.active || Act3.betrayal >= 0) Cradle.update(dt);
   },
 
   updateThimble(dt) {
@@ -920,21 +925,34 @@ const DeepWorks = {
         M.bossSpeed = 4.6;
         break;
       case 'CONTAIN': {
+        // the cradle takes it (61_cradle.js has the rig's own timeline): the generators' cables harpoon it and
+        // drag it over the seat, the six ribs slam shut one after another, the crown drops onto its shoulders
+        // and the field lights bottom to top - three shots, then Posie's relief, and then Harlan
         const k = Math.min(1, V.t / 2.2);
         M.bossHold = true; M.airborne = true; M.stunTimer = 1; M.inVent = false; M.visible = true; M.active = true;
-        M.pos[0] = lerp(M.pos[0], 0, Math.min(1, dt * 2)); M.pos[2] = lerp(M.pos[2], -313, Math.min(1, dt * 2)); M.pos[1] = 1.3 * k;
-        M.lean = damp(M.lean, -0.3, 3, dt); M.jaw = 1;
+        M.pos[0] = lerp(M.pos[0], 0, Math.min(1, dt * 3)); M.pos[2] = lerp(M.pos[2], -313, Math.min(1, dt * 3)); M.pos[1] = 1.3 * k;
+        M.lean = damp(M.lean, -0.3, 3, dt); M.jaw = V.t < 4 ? 1 : damp(M.jaw, 0.25, 2, dt);
+        M.yaw = M.yaw + wrapAngle(Math.PI * 0.85 - M.yaw) * Math.min(1, dt * 2);
         V.cable = Math.min(1, V.t / 0.8);
-        V.ring = Math.min(1, Math.max(0, (V.t - 1.2) / 2.6));
-        if (gameRng() < dt * 20) { V3.set(this.tmp, M.pos[0] + (gameRng() - 0.5), 1.5 + gameRng() * 2, M.pos[2] + (gameRng() - 0.5)); Particles.burst(this.tmp, 4, 'spark'); }
-        if (V.t > 1.0 && V.t - dt <= 1.0) sfx('overload', M.pos);
-        if (V.t > 3.9 && V.t - dt <= 3.9) { sfx('bossDown', M.pos); const P = Renderer.post; P.flash = 1; P.flashTint[0] = 1; P.flashTint[1] = 1; P.flashTint[2] = 1; Player.addTrauma(0.8); }
-        if (V.t > 4.4) {
+        if (V.t < 3.9 && gameRng() < dt * 20) { V3.set(this.tmp, M.pos[0] + (gameRng() - 0.5), 1.5 + gameRng() * 2, M.pos[2] + (gameRng() - 0.5)); Particles.burst(this.tmp, 4, 'spark'); }
+        const at = x => V.t >= x && V.t - dt < x;
+        if (at(1.0)) sfx('overload', M.pos);
+        // shot 1: wide and high, from across the vault - the cables fire, it is hauled in, the ribs close
+        if (at(0.02)) { V3.set(this.tmp, 9.5, 3.4, -303.6); Cine.follow(this.tmp, () => V3.set(this.tmp2, M.pos[0] * 0.6, M.pos[1] + 2.4, lerp(M.pos[2], -313, 0.4))); }
+        // shot 2: low, looking up past the ribs as the crown comes down on it
+        if (at(2.3)) { V3.set(this.tmp, 3.4, 0.95, -307.2); V3.set(this.tmp2, 0, 4.4, -313); Cine.cut(this.tmp, this.tmp2); }
+        if (at(3.9)) { sfx('bossDown', M.pos); const P = Renderer.post; P.flash = 1; P.flashTint[0] = 0.75; P.flashTint[1] = 0.9; P.flashTint[2] = 1; Player.addTrauma(0.8); }
+        // shot 3: quiet - a slow push in on it, held in the light, while Posie can hardly believe it
+        if (at(4.45)) {
+          V3.set(this.tmp, 0, 1.75, -301.8); V3.set(this.tmp2, 0, 3.3, -313); Cine.cut(this.tmp, this.tmp2);
+          V3.set(this.tmp, 0, 2.15, -305.6); Cine.rush(this.tmp, this.tmp2, 3.9);
+          Dialogue.say('MARIGOLD', 'It is sealed. After all these years... it is really sealed.');
+        }
+        if (V.t > CONTAIN_END) {
           // sealed... until Harlan Smithers opens the cradle: the betrayal, and the chase into the Heart
           V.mode = 'DONE';
           Game.stage = 10; UI.setObjective(OBJECTIVES[10]);
           Game.invulnerable = true; Game.chaseActive = false;
-          Dialogue.say('MARIGOLD', 'It is sealed. After all these years... it is really sealed.');
           Act3.betray();
         }
         break;
@@ -1149,8 +1167,10 @@ const DeepWorks = {
           const it = R.trs('sphere', MAT.burnt, g.x, 0.3, -326.2, 0, 0, 0, 0.36, 0.3, 0.36, false); if (it) it.emis[0] = 0.4;
         }
       }
-      // containment: cables from the generators to the creature, then the cradle ring drops
-      if (V.mode === 'CONTAIN' || V.mode === 'DONE') {
+      // the cradle in the middle of the floor (61_cradle.js)
+      Cradle.submit();
+      // containment: the generators' cables harpoon the creature and haul it over the seat
+      if (V.mode === 'CONTAIN') {
         const M = Monster;
         if (V.mode === 'CONTAIN') for (const g of this.gens) {
           V3.set(this.tmp, g.x, 6.4, -328.2);
@@ -1158,19 +1178,6 @@ const DeepWorks = {
           const it = R.seg('cylLow', MAT.cable, this.tmp, this.tmp2, 0.06, false);
           if (it) { const f = 1.5 + Math.sin(t * 40 + g.x) * 0.8; it.emis[0] = 0.4 * f; it.emis[1] = 1.4 * f; it.emis[2] = 2.2 * f; }
         }
-        const ry = lerp(12, 0.3, V.ring);
-        for (let k = 0; k < 3; k++) {
-          const it = R.push('torus', MAT.steel, true);
-          if (it) M4.compose(it.model, 0, ry + k * 1.4, -313, 0, 0, 0, 2.4, 1.0, 2.4);
-          const g2 = R.push('torus', MAT.rubber, false);
-          if (g2) { M4.compose(g2.model, 0, ry + k * 1.4 + 0.02, -313, 0, 0, 0, 2.3, 0.6, 2.3); const f = V.ring * 2.5; g2.emis[0] = 0.5 * f; g2.emis[1] = 1.6 * f; g2.emis[2] = 2.4 * f; }
-        }
-        // the containment field - until Harlan hauls the cradle's lever: from the thunk it stutters, gaps
-        // growing, and it is gone by the time the camera cuts to the cradle (and stays gone after)
-        const bt = Act3.betrayal, dying = bt > BETRAY_T.thunk, gone = Game.stage >= 10 || bt >= BETRAY_T.cradle - 0.2;
-        const fade = dying ? (bt - BETRAY_T.thunk) / (BETRAY_T.cradle - 0.2 - BETRAY_T.thunk) : 0;
-        const lit = !dying || Math.sin(bt * 37) + Math.sin(bt * 23.3) > fade * 2.6 - 0.9;
-        if (V.mode === 'DONE' && !gone && lit) { const it = R.trs('cyl', MAT.screen, 0, 0, -313, 0, 0, 0, 2.2, 4.4, 2.2, false); if (it) { it.tint[0] = 0.4; it.tint[1] = 0.8; it.tint[2] = 1.0; it.emis[2] = 0.5 * (1 + fade * 2); it.emis[1] = 0.3 * (1 + fade * 2); } }
       }
       // the track switch
       const sw = this.receptacleBy('V_SWITCH');

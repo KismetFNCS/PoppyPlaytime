@@ -278,7 +278,9 @@ const Act3 = {
   // the skip button during a scene: jump to its end state
   skipScene() {
     Dialogue.clear();
-    if (this.scene === 'betray') this.endBetrayal();
+    // (the containment before it: straight to the sealed moment, where the betrayal begins)
+    if (DeepWorks.vault.mode === 'CONTAIN') DeepWorks.vault.t = Math.max(DeepWorks.vault.t, CONTAIN_END);
+    else if (this.scene === 'betray') this.endBetrayal();
   },
 
   // ---------------------------------------------------------------- the final showdown

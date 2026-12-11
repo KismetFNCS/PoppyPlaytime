@@ -230,12 +230,12 @@ const HarlanBody = {
       C.leverArm = damp(C.leverArm, 0, 8, dt); C.head = damp(C.head, 0.15, 4, dt);
       this.faceTo(dt, 0, -313, 6);
       const d = Math.hypot(C.pos[0], C.pos[2] + 313);
-      // (up against the cradle's rings, not inside them: he reaches through for it)
-      C.speed = d > 2.75 ? 2.6 : damp(C.speed, 0, 8, dt);
-      if (d > 2.75) { const fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw); C.pos[0] += fx * C.speed * dt; C.pos[2] += fz * C.speed * dt; }
+      // (up against the cradle's ribs at the plinth's edge, not inside it: he reaches in for it)
+      C.speed = d > 3.6 ? 2.6 : damp(C.speed, 0, 8, dt);
+      if (d > 3.6) { const fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw); C.pos[0] += fx * C.speed * dt; C.pos[2] += fz * C.speed * dt; }
       C.lunge = damp(C.lunge, 1, 5, dt);
       // at it: both hands on the thing, tearing - it thrashes and his frame shakes with it
-      if (d <= 2.85) {
+      if (d <= 3.7) {
         C.twitch = Math.max(C.twitch, 0.08);
         if (gameRng() < dt * 3) { sfx('metalHit', C.pos); V3.set(this.tmp, C.pos[0] * 0.5, 1.6, (C.pos[2] - 313) * 0.5); Particles.burst(this.tmp, 6, 'spark'); }
       }

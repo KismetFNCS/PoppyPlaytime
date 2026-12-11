@@ -879,7 +879,7 @@ async function runAll() {
     GrabPack.reset();
     DWk.coreOut(); DWk.coreOut();
     check('vault: three cores out - containment begins', V.mode === 'CONTAIN', V.mode);
-    for (let i = 0; i < 400 && V.mode !== 'DONE'; i++) T.step(DT, 1);
+    for (let i = 0; i < 800 && V.mode !== 'DONE'; i++) T.step(DT, 1);
     check('vault: the Epxirtype is contained (stage 10)', V.mode === 'DONE' && Game.stage === 10, V.mode + ' ' + Game.stage);
     check('betrayal: Harlan Smithers takes the cradle\'s power for himself', Act3.betrayal >= 0 && (Dialogue.busy()), '');
     for (let i = 0; i < 2000 && Act3.betrayal >= 0; i++) T.step(DT, 1);
