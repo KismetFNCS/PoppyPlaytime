@@ -31042,10 +31042,12 @@ Object.assign(SFX, {
 // ============================================================================================================
 // each pup: how far back along your trail it walks, its tint over the shared model (so the three read apart:
 // Samuel as made, Silas a shade darker, Sadie a shade warmer) and its size
+// (back and side: where it walks behind you - Samuel first, Silas and Sadie side by side behind him, so you
+// see all three when you look round, not one in front of the other two)
 const PUPS = [
-  { name: 'SAMUEL', back: 1.5, tint: [1, 1, 1], s: 1 },
-  { name: 'SILAS', back: 2.4, tint: [0.82, 0.78, 0.76], s: 0.93 },
-  { name: 'SADIE', back: 3.3, tint: [1.05, 0.92, 0.88], s: 0.88 }];
+  { name: 'SAMUEL', back: 1.5, side: 0, tint: [1, 1, 1], s: 1 },
+  { name: 'SILAS', back: 2.3, side: -0.4, tint: [0.82, 0.78, 0.76], s: 0.93 },
+  { name: 'SADIE', back: 2.3, side: 0.4, tint: [1.05, 0.92, 0.88], s: 0.88 }];
 
 const Redemption = {
   t: 0, said: false, pinned: false, tmp: V3.create(), tmp2: V3.create(),
@@ -31118,22 +31120,35 @@ const Redemption = {
     return V3.set(out, cx, cy, cz);
   },
 
+  // where pup P walks: its point on your trail, moved off to its side of the way you went
+  walkTo(out, P) {
+    const d = P.def;
+    this.trailPoint(out, d.back);
+    if (!d.side) return out;
+    const n = this.trailPoint(this.tmp2, Math.max(0, d.back - 0.4)), dx = n[0] - out[0], dz = n[2] - out[2], L = Math.hypot(dx, dz);
+    if (L > 1e-3) { out[0] += -dz / L * d.side; out[2] += dx / L * d.side; }
+    return out;
+  },
   // ---------------------------------------------------------------- the pups
   spawn() {
     this.pups.length = 0;
     for (let i = 0; i < PUPS.length; i++) {
       const P = { def: PUPS[i], pos: V3.create(), from: V3.create(), vel: V3.create(), yaw: 0, ph: i * 1.7, mv: 0, mode: 'DROP', t: -i * 0.4, cling: 0, landed: false };
-      this.trailPoint(P.pos, PUPS[i].back);
+      this.walkTo(P.pos, P);
       P.floor = P.pos[1]; P.pos[1] += 3.2;   // out of the vent above you
       const p = Player.body.pos; P.yaw = Math.atan2(-(p[0] - P.pos[0]), -(p[2] - P.pos[2]));
       this.pups.push(P);
     }
   },
   // Harlan's screen, in the world: its middle, the way it faces, its right and its up (through his head bone,
-  // as his face card is placed - Models.harlanFace); his head and the way he faces if the model has no face point
+  // as his face card is placed - Models.harlanFace); his head and the way he faces if the model has no face point.
+  // His placement is worked out here from where he stands (as HarlanBody.submit does), not taken from the last
+  // frame he was drawn in - he may not have been drawn lately
   screen(HB) {
-    const S = this.scr, A = Models.get('wanderer'), rig = A && A.rig, W = HB.m;
-    if (rig && rig.face && W) {
+    const S = this.scr, A = Models.get('wanderer'), rig = A && A.rig, C = HB.C, W = this.hm || (this.hm = new Float32Array(16));
+    if (rig && rig.face) {
+      const c = Math.cos(C.yaw), s = Math.sin(C.yaw);
+      W.fill(0); W[0] = c; W[2] = -s; W[5] = 1; W[8] = s; W[10] = c; W[12] = C.pos[0]; W[13] = C.pos[1]; W[14] = C.pos[2]; W[15] = 1;
       const M = rig.mats, o = 2 * 12, f = rig.face;
       const mp = (out, x, y, z, pt) => {
         const bx = M[o] * x + M[o + 3] * y + M[o + 6] * z + (pt ? M[o + 9] : 0), by = M[o + 1] * x + M[o + 4] * y + M[o + 7] * z + (pt ? M[o + 10] : 0), bz = M[o + 2] * x + M[o + 5] * y + M[o + 8] * z + (pt ? M[o + 11] : 0);
@@ -31142,7 +31157,7 @@ const Redemption = {
       };
       mp(S.p, f[0], f[1], f[2], true); mp(S.n, 0, 0, -1, false); mp(S.r, 1, 0, 0, false); mp(S.u, 0, 1, 0, false);
     } else {
-      const C = HB.C, y = C.yaw;
+      const y = C.yaw;
       V3.copy(S.p, HB.head); V3.set(S.n, -Math.sin(y), 0, -Math.cos(y)); V3.set(S.r, Math.cos(y), 0, -Math.sin(y)); V3.set(S.u, 0, 1, 0);
     }
     return S;
@@ -31182,7 +31197,7 @@ const Redemption = {
         return;
       }
       case 'FOLLOW': {
-        this.trailPoint(T, P.def.back);
+        this.walkTo(T, P);
         const dx = T[0] - P.pos[0], dz = T[2] - P.pos[2], d = Math.hypot(dx, dz);
         // left far behind (a door, a drop): back on your trail
         if (V3.dist(P.pos, p) > 16) { V3.copy(P.pos, T); P.floor = T[1]; return; }
