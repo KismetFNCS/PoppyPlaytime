@@ -729,6 +729,9 @@ const Enemies = {
   // Fields: pos (pos[1] = the floor he stands on), yaw, trail, belly, crouch, moveAmt, alertAmt, swing, sweep,
   // head, headPitch, split, hitFlash, wing (0 folded .. 1 spread), listen, eyeGlow, seed
   drawHound(R, o, t) {
+    // the player's own Samuel once it has loaded (Models: 'samuel'); this sculpted one until then
+    const SM = typeof Models !== 'undefined' ? Models.get('samuel') : null;
+    if (SM && SM.rig) { this.drawHoundModel(R, o, t, SM); return; }
     const Q = _hd, Y0 = o.pos[1], seed = o.seed || 0, yaw = o.yaw;
     const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
     if (!o.trail) o.trail = [];
@@ -918,6 +921,79 @@ const Enemies = {
     }
     // his pocket watch hanging off the front of the ruff on its chain
     if (!far) { Lh(Q.a, 0.06, -0.24, -0.12); this.pocketWatch(R, Q.a, hy, t * (2.2 + alert * 2.5) + seed, 0.3 + alert * 0.25, t, 1.3); }
+  },
+  // Samuel as the player's own model (rigHound). The body bone carries the crouch, the bob and the lean; the head
+  // looks (head, headPitch); the tail wags. Each leg reaches from its hip to where its scythe's point should be
+  // (ik: the upper leg to the ankle, bent up and out like a spider's, then the scythe straight on to the point):
+  // on the floor when he walks - the diagonal pairs step together - and up for the attacks: the slam (his front
+  // left scythe raised over his head and brought down in front of him), the sweep (he spins with it held out
+  // flat) and the mantis guard (both front scythes raised in front of his face when he is alert). Same fields as
+  // the sculpted one (see drawHound)
+  drawHoundModel(R, o, t, A) {
+    const rig = A.rig, M = Models, P = rig.piv, seed = o.seed || 0;
+    const q = this._hm || (this._hm = { h: V3.create(), f: V3.create(), e: V3.create(), a: V3.create(), b: V3.create(), n: V3.create(), Ru: new Float32Array(9), Rb: new Float32Array(9) });
+    const belly = !!o.belly, crouch = o.crouch || 0, moving = o.moveAmt != null ? o.moveAmt : 0.3, alert = clamp(o.alertAmt || 0, 0, 1), hf = o.hitFlash || 0;
+    const sw = o.swing || 0, swp = o.sweep || 0, gait = t * 7 * Math.max(0.15, moving) + seed;
+    const bm = _en.bm;
+    M4.compose(bm, o.pos[0], o.pos[1], o.pos[2], o.yaw + (swp > 0 ? swp * Math.PI * 2 : 0), 0, 0, 1, 1, 1);
+    // the body: down for the crouch and the crawl, a bob in step, nose down as he hunts; back as the slam rises,
+    // then thrown forward into it
+    const slamLean = sw > 0 ? (sw < 0.85 ? -0.12 * (1 - sw) : 0.18) : 0;
+    const dy = -crouch * 0.45 - (belly ? 0.75 : 0) + Math.sin(gait * 2) * 0.035 * moving + Math.sin(t * 1.7 + seed) * 0.015;
+    M.setBone(rig, 0, -1, -(alert * 0.07 + crouch * 0.05 + (belly ? 0.12 : 0)) - slamLean, 0, Math.sin(gait) * 0.025 * moving, 0, dy, 0);
+    M.setBone(rig, 1, 0, (o.headPitch || 0) + (belly ? -0.25 : 0), o.head || 0, Math.sin(t * 1.3 + seed) * 0.06);
+    M.setBone(rig, 2, 0, 0.08 * Math.sin(t * 1.9 + seed), Math.sin(t * (3 + alert * 6) + seed) * 0.35 * (0.4 + moving * 0.6), 0);
+    const Rb0 = rig.mats.subarray(0, 9), up = q.n;
+    for (let k = 0; k < 4; k++) {
+      const L = rig.legs[k], [L1, L2] = rig.len[k], front = k < 2, sx = k % 2 ? 1 : -1, ub = 3 + k * 2;
+      const H = M.bonePoint(q.h, rig, 0, L[0]), F = q.f;
+      // which way is out from his body at this hip (level)
+      const ox = L[0][0] - P[0][0], oz = L[0][2] - P[0][2], ol = Math.hypot(ox, oz) || 1;
+      let raised = false;
+      if (front && k === 0 && sw > 0) {
+        // the slam: the point goes up high over his head, then comes down hard in front of him
+        const hi = 1 - sw; raised = sw < 0.85;
+        V3.set(F, H[0] * 0.4, 0.05 + (H[1] + 1.75 - 0.05) * hi, H[2] - (0.3 + sw * 1.5));
+      } else if (front && k === 0 && swp > 0) {
+        // the sweep: held straight out to his left at knee height while he spins
+        raised = true; V3.set(F, H[0] - 1.6, 0.55, H[2] - 0.5);
+      } else if (front && alert > 0.3) {
+        // the mantis guard
+        raised = true; const g = Math.sin(t * 2.2 + sx) * 0.05;
+        V3.set(F, H[0] * 0.6 + sx * 0.08, H[1] + 0.5 + g + (sx > 0 ? 0.1 : 0), H[2] - 0.95);
+      } else {
+        // walking: the diagonal pairs (front left with back right) step together - forward is -z
+        const ph = gait + (k === 0 || k === 3 ? 0 : Math.PI);
+        const step = Math.sin(ph) * 0.36 * moving, lift = Math.max(0, Math.cos(ph)) * 0.3 * moving, spread = crouch * 0.25 + (belly ? 0.35 : 0);
+        V3.set(F, L[3][0] + ox / ol * spread, L[3][1] + lift, L[3][2] + oz / ol * spread - step);
+      }
+      // the ankle bends up and out (or forward, with the scythe raised)
+      if (raised) V3.set(up, ox / ol * 0.4, 0.3, -1); else V3.set(up, ox / ol * 0.5, 1, oz / ol * 0.5);
+      V3.normalize(up, up);
+      const E = this.ik(H, F, L1, L2, up, q.e);
+      // the upper leg: its rest line (hip to ankle, carried by the body) turned onto hip -> E
+      V3.set(q.a, L[2][0] - L[0][0], L[2][1] - L[0][1], L[2][2] - L[0][2]); M.bonePoint(q.a, rig, 0, q.a, true); V3.normalize(q.a, q.a);
+      V3.sub(q.b, E, H); V3.normalize(q.b, q.b);
+      M.turnTo(q.Ru, q.a, q.b, Rb0); M.boneRT(rig, ub, q.Ru, H);
+      // the scythe: its rest line (ankle to point, carried by the upper leg) turned onto E -> the point
+      const U = q.Ru, fx = L[3][0] - L[2][0], fy = L[3][1] - L[2][1], fz = L[3][2] - L[2][2];
+      V3.set(q.a, U[0] * fx + U[3] * fy + U[6] * fz, U[1] * fx + U[4] * fy + U[7] * fz, U[2] * fx + U[5] * fy + U[8] * fz); V3.normalize(q.a, q.a);
+      V3.sub(q.b, F, E); V3.normalize(q.b, q.b);
+      M.turnTo(q.Rb, q.a, q.b, q.Ru); M.boneRT(rig, ub + 1, q.Rb, E);
+    }
+    M.skin(A);
+    const it = AssetQueue.push(A, bm, true);
+    if (it) { it.tint[0] = 1 + hf * 2; it.tint[1] = it.tint[2] = 1 + hf * 0.3; }
+    // where he sees from (and where the fuse sits in his grin: drawFuse works off it)
+    const onBone = (out, b, p) => { M.bonePoint(out, rig, b, p); return M4.transformPoint(out, bm, out); };
+    if (o.eye) { onBone(o.eye, 1, rig.eyes[0]); onBone(q.a, 1, rig.eyes[1]); V3.lerp(o.eye, o.eye, q.a, 0.5); }
+    // his eyes catch red when he is hunting
+    const eg = o.eyeGlow || 0;
+    if (eg > 0.5) for (const e of rig.eyes) {
+      onBone(q.a, 1, e);
+      const g = R.trs('sphereLow', MAT.screen, q.a[0], q.a[1], q.a[2], 0, 0, 0, 0.045, 0.045, 0.045, false);
+      if (g) { g.tint[0] = 1; g.tint[1] = 0.1; g.tint[2] = 0.06; g.emis[0] = 1.6 * (eg - 0.4); g.emis[1] = 0.1 * eg; g.emis[2] = 0.06 * eg; }
+    }
   },
   // one of Samuel's legs from the hip H: a tan wooden thigh and shin with bolted joints and dirty bandage
   // wraps, ending in a long curved black scythe blade. On the ground F is the blade's point on the floor; when

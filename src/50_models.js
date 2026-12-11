@@ -47,7 +47,7 @@ const MODEL_DEFS = {
   surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped' },
   // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
-  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18] } },
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
   hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
@@ -62,6 +62,20 @@ const MODEL_DEFS = {
     [0.107, 0.379, -0.021], [0.163, 0.225, 0.01], [-0.094, 0.369, 0.013], [-0.124, 0.221, 0.084],
     [0.2, 0.867, -0.062], [0.281, 0.699, -0.074], [-0.188, 0.84, 0.087], [-0.288, 0.683, 0.077],
     [0.343, 0.57, -0.083], [-0.293, 0.54, 0.086], [-0.043, 1.013, 0.059], [-0.223, 1.479, 0.4]] },
+  // Scythe-Hound Samuel: the player's own model (made in Meshy - the export is one mesh with no skeleton), rigged
+  // here (rigHound) and posed by Enemies.drawHoundModel. yaw0 squares him up (the model stands turned 25 degrees
+  // off its own axis). joints, in the GLB's own space: the middle of his body, the neck, the tip of his hat, the
+  // root and the tip of his tail, then each leg - front left, front right, back left, back right (his own) - as
+  // its hip, its low knee, its ankle (the white cuff where the scythe starts) and the scythe's point; eyes: the
+  // middle of each eye hole; mouth: the middle of his grin
+  samuel: { rot: 'flip', h: 2.8, anchor: 'ground', rig: 'hound', yaw0: 0.43, joints: {
+    body: [0.02, -0.1, 0.0], neck: [-0.14, 0.18, 0.3], top: [-0.151, 0.95, 0.507], tail: [0.03, -0.1, -0.38], tailTip: [0.36, 0.11, -0.53],
+    legs: [
+      [[0.13, -0.14, 0.24], [0.25, -0.38, 0.52], [0.47, -0.25, 0.68], [0.564, -0.938, 0.807]],
+      [[-0.25, -0.18, 0.09], [-0.47, -0.43, 0.24], [-0.72, -0.26, 0.4], [-0.873, -0.927, 0.39]],
+      [[0.22, -0.22, -0.06], [0.4, -0.34, -0.14], [0.7, -0.26, -0.19], [0.868, -0.916, -0.183]],
+      [[-0.06, -0.25, -0.24], [-0.08, -0.38, -0.37], [-0.26, -0.24, -0.62], [-0.229, -0.935, -0.787]]],
+    eyes: [[-0.36, 0.5, 0.66], [-0.2, 0.5, 0.72]], mouth: [-0.17, 0.35, 0.66] } },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
   scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },
@@ -125,7 +139,7 @@ const Models = {
     this.loading = true;
     // Starby, your gloves and the puzzle parts first (you see them straight away), the big bodies and the
     // ward's PACK 4.0 last
-    const LAST = { surgeon: 1, wanderer: 1, clara: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
+    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
     const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];
@@ -139,6 +153,7 @@ const Models = {
         if (def.rig === 'glove') this.rigGlove(asset, def);
         else if (def.rig === 'biped') this.rigBiped(asset);
         else if (def.rig === 'skin') this.rigSkin(asset, def);
+        else if (def.rig === 'hound') this.rigHound(asset, def);
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def;
         this.ready[name] = asset;
@@ -335,8 +350,10 @@ const Models = {
       if (kept.size > 8) { take = kept; bx0 = Math.max(nx0, x0); bx1 = Math.min(nx1, x1); by0 = Math.max(ny0, y0); by1 = Math.min(ny1, y1); }
     }
     const bw = bx1 - bx0, bh = by1 - by0;
-    // the glass's own prim: its vertices copied, their UVs across the screen (the face canvas: top row v 0)
-    const map = new Map(), nv = [], ni = [], keep = [];
+    // the glass's own prim: its vertices copied, their UVs across the screen (the face canvas: top row v 0).
+    // lift: brought that far out toward the viewer - the set's own dark glass left round the picture lies within a
+    // few mm of it and showed through the face in flickering patches (z-fighting)
+    const map = new Map(), nv = [], ni = [], keep = [], lift = (S.lift || 0) * S.face;
     for (let k = 0; k < I.length; k += 3) {
       if (!take.has(k)) { keep.push(I[k], I[k + 1], I[k + 2]); continue; }
       for (let j = 0; j < 3; j++) {
@@ -345,7 +362,7 @@ const Models = {
         if (n === undefined) {
           n = nv.length / 8; map.set(o, n);
           const X = V[o * 8], Y = V[o * 8 + 1];
-          nv.push(X, Y, V[o * 8 + 2], V[o * 8 + 3], V[o * 8 + 4], V[o * 8 + 5],
+          nv.push(X, Y, V[o * 8 + 2] + lift, V[o * 8 + 3], V[o * 8 + 4], V[o * 8 + 5],
             clamp(S.face > 0 ? (X - bx0) / bw : (bx1 - X) / bw, 0, 1), clamp((by1 - Y) / bh, 0, 1));
         }
         ni.push(n);
@@ -486,6 +503,53 @@ const Models = {
     }
     rig.piv = def.joints.map(p => this.xfPoint(asset, p));
     for (let b = 0; b < 11; b++) this.setBone(rig, b, b === 0 ? -1 : b === 1 || b === 3 || b === 5 ? 0 : b === 2 || b === 7 || b === 9 ? 1 : b - 1, 0, 0, 0);
+  },
+  // Samuel: eleven bones read off the joints in his def. 0 the body, 1 the head (from the neck), 2 the tail, then
+  // for each leg (front left, front right, back left, back right) its upper leg - the thigh and the shin as one
+  // piece from the hip to the ankle cuff - and its scythe (from the ankle to the point). Each vertex goes to the
+  // part it lies nearest, measured against how thick that part is (the body a fat capsule from the tail's root to
+  // the neck, the head round the line up to the hat's tip, the legs and tail thin ones), and blends into its
+  // parent across the joint
+  rigHound(asset, def) {
+    const rig = this.newRig(asset, 11), J = def.joints, X = p => this.xfPoint(asset, p), s = asset.xf.s;
+    const body = X(J.body), neck = X(J.neck), top = X(J.top), tail = X(J.tail), tip = X(J.tailTip), legs = J.legs.map(L => L.map(X));
+    rig.piv = [body, neck, tail];
+    for (const L of legs) rig.piv.push(L[0], L[2]);
+    const d3 = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    rig.legs = legs; rig.len = legs.map(L => [d3(L[0], L[2]), d3(L[2], L[3])]);
+    rig.eyes = J.eyes.map(X); rig.mouth = X(J.mouth);
+    // the distance from p to the segment a-b, and how far p lies along it past a
+    let along = 0;
+    const seg = (p, a, b) => {
+      const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], L = Math.hypot(ux, uy, uz) || 1;
+      const t = ((p[0] - a[0]) * ux + (p[1] - a[1]) * uy + (p[2] - a[2]) * uz) / L; along = t;
+      const c = Math.min(L, Math.max(0, t)) / L;
+      return Math.hypot(p[0] - a[0] - ux * c, p[1] - a[1] - uy * c, p[2] - a[2] - uz * c);
+    };
+    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const set = (j, a, b, w) => { rig.b0[j] = a; rig.b1[j] = b; rig.w[j] = w; };
+    const p = [0, 0, 0];
+    let j = 0;
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
+      p[0] = pr.vertices[i]; p[1] = pr.vertices[i + 1]; p[2] = pr.vertices[i + 2];
+      let best = seg(p, tail, neck) / (0.34 * s), kind = 0, leg = 0;
+      const dh = seg(p, neck, top) / (0.42 * s); if (dh < best) { best = dh; kind = 1; }
+      const dt = seg(p, tail, tip) / (0.16 * s); if (dt < best) { best = dt; kind = 2; }
+      for (let k = 0; k < 4; k++) {
+        const L = legs[k], d = Math.min(seg(p, L[0], L[1]), seg(p, L[1], L[2]), seg(p, L[2], L[3])) / (0.1 * s);
+        if (d < best) { best = d; kind = 3; leg = k; }
+      }
+      if (kind === 0) set(j, 0, 0, 0);
+      else if (kind === 1) { seg(p, neck, top); set(j, 0, 1, sm(-0.05 * s, 0.07 * s, along)); }
+      else if (kind === 2) { seg(p, tail, tip); set(j, 0, 2, sm(-0.02 * s, 0.08 * s, along)); }
+      else {
+        const L = legs[leg], up = 3 + leg * 2;
+        seg(p, L[0], L[1]);
+        if (along < 0.1 * s) set(j, 0, up, sm(-0.03 * s, 0.08 * s, along));
+        else { seg(p, L[2], L[3]); set(j, up, up + 1, sm(-0.03 * s, 0.03 * s, along)); }
+      }
+    }
+    for (let b = 0; b < 11; b++) this.setBone(rig, b, b < 3 ? (b ? 0 : -1) : (b % 2 ? 0 : b - 1), 0, 0, 0);
   },
   // a bone's transform straight from its rotation R (3x3, column-major, in the rig's space) and where its pivot
   // ends up

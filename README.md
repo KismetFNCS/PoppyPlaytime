@@ -349,6 +349,11 @@ Full instructions, manifest fields and Blender export settings are in [`assets/R
   and three skinned pieces left out because the export binds them at the wrong scale (an arch about 25 m
   across, a hood about 2.5 m across and a cluster of flowers far below her feet). Also credited on the
   in-game credits screen.
+- **Scythe-Hound Samuel:** the player's own model, made in Meshy (`assets/models/samuel.glb`). The export
+  is a single mesh with no skeleton, so it is rigged in the engine (`Models.rigHound`: body, head, tail and
+  four legs, each an upper leg and a scythe) and posed live (`Enemies.drawHoundModel`: the legs reach for
+  their footholds by inverse kinematics). Reduced from about 3.1 million triangles to 24,000 and its
+  colour map from 8192 px to 2048 px.
 
 ## Repository layout
 

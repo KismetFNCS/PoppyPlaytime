@@ -2139,13 +2139,13 @@ const STARBY_AT = [0.07, -0.1, -0.057, 0.0, 0.25, 0.11];
 // half way down the view, the blue hand's middle at 21% across, the right hand's at 80%; both lean out a little
 // at the top
 const VM_HAND = [[-0.445, -0.28, 0.82, 0.0, 0.1], [0.455, -0.28, 0.82, 0.0, 0.1]];
-// the GrabPack arms run from the bottom corners of the view up and in to the hands at about 23 degrees, like the
-// player's reference (f, u, out: that direction; line: how far it is turned onto the glove's own line - 0, the
-// hand stands up off the end of the arm). sink: the arm's end collar sits 6 cm on PAST the glove's wrist, so
-// the glove's base is in front of the collar and covers the top of it - the hand comes up out of the arm's end
-// the way the reference has it (with the collar ON the wrist, its rim stood in front of the palm). boot: the
-// rubber gaiter between them (off: nothing to bridge)
-const GP_ARM = { sc: 1.85, sink: 0.06, lift: 0.03, f: 1.0, u: 0.35, out: 1.15, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
+// the GrabPack arms run from the bottom corners of the view up and in to the hands at about 30 degrees on screen,
+// like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own
+// line - 0, the hand stands up off the end of the arm). sink 0 and hs: the arm's end collar sits right on the
+// glove's wrist, 2 cm up the hand, so the cuff is straight under the palm (pushed 6 cm on along the arm, as it
+// was, it slid out sideways and crossed in front of the glove). sc: the launcher drawn thick enough to read as a
+// forearm - about 0.7 of the palm's width, as in the reference. boot: the rubber gaiter between them (off)
+const GP_ARM = { sc: 2.4, sink: 0, hs: 0.02, lift: 0.03, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
