@@ -11353,17 +11353,6 @@ const Game = {
       // docked: raised, fingers up and leaning in a little, backs of the gloves toward the camera
       V3.scale(_g.hf, fwd, VM_HAND[s][3]); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, side * VM_HAND[s][4]); V3.normalize(_g.hf, _g.hf);
       V3.scale(_g.hu, fwd, -1);
-      // then turned flat-on to you (VM_GLOVE.face): the back of the glove square to the line from your eye, the
-      // fingers up the screen (your up, square to that line), then leaned in by VM_HAND as before - out at the
-      // sides of a wide view a glove facing straight back along it is seen at a slant, thumb side on
-      if (VM_GLOVE.face > 0 && !lost) {
-        const k = VM_GLOVE.face;
-        V3.sub(_g.e, cam.eye, _g.hp); V3.normalize(_g.e, _g.e);
-        V3.addScaled(_g.c, up, _g.e, -V3.dot(up, _g.e)); V3.normalize(_g.c, _g.c);
-        V3.addScaled(_g.c, _g.c, right, side * VM_HAND[s][4]); V3.addScaled(_g.c, _g.c, fwd, VM_HAND[s][3]); V3.normalize(_g.c, _g.c);
-        V3.scale(_g.hf, _g.hf, 1 - k); V3.addScaled(_g.hf, _g.hf, _g.c, k); V3.normalize(_g.hf, _g.hf);
-        V3.scale(_g.hu, _g.hu, 1 - k); V3.addScaled(_g.hu, _g.hu, _g.e, k); V3.normalize(_g.hu, _g.hu);
-      }
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
       const gunHeld = !lost && docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
@@ -11926,10 +11915,10 @@ const Game = {
     // (the player's own gloves come first on the right arm: Models.glove poses the fingers to this grip)
     const custom = (side === 1 ? Models.glove(HT.id, curl) : Models.glove('BLUE', curl)) || Assets.slot(side === 0 ? 'handLeft' : 'handRight') || Assets.slot(side === 0 ? 'handRight' : 'handLeft');
     if (custom) {
-      // the old GrabPack's own blue and red hands can ride turned on their sides in your view, VM_GLOVE.roll -
-      // thumbs up, palms in (a roll about the fingers: the thumb, +x on the right glove and -x on the left, comes
-      // round to up); none now, as the player's mock-up has them. Out on a plate or a wall they lie flat as usual
-      const roll = viewModel && custom.def && (custom.def.hand === 'BLUE' || custom.def.hand === 'ROSE') ? (custom.def.left ? -1 : 1) * VM_GLOVE.roll : 0;
+      // the old GrabPack's own blue and red hands ride turned on their sides in your view - thumbs up, palms in
+      // (a roll about the fingers: the thumb, +x on the right glove and -x on the left, comes round to up). Out
+      // on a plate or a wall they lie flat as usual
+      const roll = viewModel && custom.def && (custom.def.hand === 'BLUE' || custom.def.hand === 'ROSE') ? (custom.def.left ? -1 : 1) * GLOVE_SIDEWAYS : 0;
       if (roll) {
         const c = Math.cos(roll), sn = Math.sin(roll);
         V3.set(_g.c, r[0] * c + u[0] * sn, r[1] * c + u[1] * sn, r[2] * c + u[2] * sn);
@@ -12047,25 +12036,22 @@ const Game = {
     if (cards) ChapterCards.capture();
   }
 };
-// the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers),
-// and 15% bigger again to sit like the player's mock-up (306) of this view
-const VM_SCALE = [1.771, 1.587, 1.656], VM_ONE = [1, 1, 1];
+// the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
+const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
 // end collar sits on past the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
-// Starby on the left arm, measured off the player's reference shots (his middle at 15% across, 85% down; about a
-// sixth of the view wide, in front of the heel of the glove, his screen laid back about 50 degrees so you see his
-// face a little from above, as in their mock-up 306): back along the arm from its cuff, across, up; how far his
-// eyes and smile sit off the middle of his screen (0: centred); how far his top point tips in toward the hand; the
-// arm's radius under him (he sits out on its surface); how far he stands out from the arm toward your eye (so the
-// arm's end ring and the glove pass behind him); how far his screen is laid back (radians); how far his top point
-// tips toward the hand (radians; a touch the other way, as in 306); his size
-const STARBY_AT = [0.07, -0.1, 0.047, 0.0, 0.25, 0.11, 0.04, 0.85, -0.05, 1.1];
+// Starby on the left arm, measured off the player's reference shot (his middle at 15% across, 85% down; about a
+// sixth of the view wide): back along the arm from its cuff, across, up; how far his eyes and smile sit off the
+// middle of his screen (0: centred); how far his top point tips in toward the hand; the arm's radius under him
+// (he sits out on its surface); how far he stands out from the arm toward your eye; how far his screen is
+// laid back (radians); how far his top point tips toward the hand (radians); his size
+const STARBY_AT = [0.07, -0.1, -0.057, 0.0, 0.25, 0.11, 0, 0, 0, 1.3];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
-// forward and lean out: [left, right]. Measured against the player's reference shots (1366x768, and their mock-up
-// 306 of this very view): fingertips about half way down the view, the blue hand's middle at 21% across, the
-// right hand's at 78%; the blue hand leans out a little at the top, the red one stands nearly upright
-const VM_HAND = [[-0.445, -0.32, 0.82, 0.0, 0.1], [0.395, -0.296, 0.82, 0.0, 0.05]];
+// forward and lean out: [left, right]. Measured against the player's reference shot (1366x768): fingertips about
+// half way down the view, the blue hand's middle at 21% across, the right hand's at 80%; both lean out a little
+// at the top
+const VM_HAND = [[-0.445, -0.28, 0.82, 0.0, 0.1], [0.455, -0.28, 0.82, 0.0, 0.1]];
 // the GrabPack arms run from the bottom corners of the view up and in to the hands at about 30 degrees on screen,
 // like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own
 // line - 0, the hand stands up off the end of the arm). sink 0 and hs: the arm's end collar sits right on the
@@ -12078,12 +12064,8 @@ const VM_HAND = [[-0.445, -0.32, 0.82, 0.0, 0.1], [0.395, -0.296, 0.82, 0.0, 0.0
 // their own (the arms stay put), so each wrist lands on the end of its arm's cuff (the player's call, checked in a
 // render). boot: the rubber gaiter (off)
 const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.07, lift: 0.03, hx: 0.025, hy: 0.01, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
-// the old blue and red gloves docked in your view - as the player's mock-up of the view has them: both standing
-// flat-on to you, the backs square to your eye, the fingers spread. roll: how far they are turned on their sides
-// (radians, 1.57 fully on edge; it was 0.3, "thumbs up", until the mock-up). face: how far each docked glove's
-// back turns from straight back along the view to straight at your eye (0..1). spread: the fingers fanned apart
-// (radians, at the outer fingers - Models.glove)
-const VM_GLOVE = { roll: 0, face: 1, spread: 0.2 };
+// how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
+const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create(), f: V3.create() };
 const _g = { aw: V3.create(), ad: V3.create(),
@@ -30214,92 +30196,13 @@ const Models = {
     rig.k1 = k1; rig.k2 = k2; rig.py = (mn[1] + mx[1]) / 2;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     let j = 0;
-    const th = new Uint8Array(rig.w.length);
     for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
       const x = pr.vertices[i], z = pr.vertices[i + 2];
       const thumb = sd * (x - xThumb) > 0 && z < zThumb ? 0 : 1;
-      th[j] = 1 - thumb;
       // (the two joints' blend bands never overlap, so past the middle joints s1 is already 1)
       const s1 = sm(k1 - band, k1 + band, z) * thumb, s2 = sm(k2 - band, k2 + band, z) * thumb;
       if (s2 > 0.001) { rig.b0[j] = 1; rig.b1[j] = 2; rig.w[j] = s2; }
       else { rig.b0[j] = 0; rig.b1[j] = 1; rig.w[j] = s1; }
-    }
-    // the old blue and red gloves can spread their fingers (the player's mock-up of the view, picture 306)
-    if (def && (def.hand === 'BLUE' || def.hand === 'ROSE')) { try { this.fingerFan(asset, rig, th, len); } catch (e) { rig.fan = null; console.warn('[models] finger fan: ' + e.message); } }
-  },
-  // The four fingers of a glove, so Models.glove can fan them apart like a relaxed open hand. Above the webbing
-  // every point belongs to the finger whose line it is nearest: four straight lines fitted along the fingers
-  // (k-lines - put each point on its nearest line, refit each line through its points, repeat), which copes with
-  // fingers that already lean their own ways. Each finger then turns rigidly about its own root, across the back
-  // of the hand (about the model's y), with a smooth blend down into the palm; in the webbing the turn and the
-  // root go between the neighbouring fingers' by x, so the mesh never tears. rig.fan stays null unless four clean
-  // fingers turn up. Per vertex: af, the turn at full spread (-1..1, the outer fingers 1), px, the root it turns
-  // about (x; all share pz), and fw, the blend (0 in the palm)
-  fingerFan(asset, rig, th, len) {
-    rig.fan = null;
-    const n = rig.w.length, zw = rig.k1 + len * 0.1, z0 = rig.k1 - len * 0.03, pz = zw - len * 0.04, zb = zw + len * 0.035;
-    const X = new Float32Array(n), Z = new Float32Array(n);
-    let j = 0;
-    for (let pi = 0; pi < asset.prims.length; pi++) { const v = rig.rest[pi]; for (let i = 0; i < v.length; i += 8, j++) { X[j] = v[i]; Z[j] = v[i + 2]; } }
-    const idx = [];
-    for (let i = 0; i < n; i++) if (Z[i] > zw && !th[i]) idx.push(i);
-    if (idx.length < 400) return;
-    const xs = idx.map(i => X[i]).sort((p, q) => p - q), lo = xs[(xs.length * 0.05) | 0], hi = xs[(xs.length * 0.95) | 0];
-    const A = [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3), B = [0, 0, 0, 0], cnt = [0, 0, 0, 0];
-    const near = (x, z) => { let best = 0, bd = Infinity; for (let k = 0; k < 4; k++) { const d = Math.abs(x - A[k] - B[k] * (z - zw)); if (d < bd) { bd = d; best = k; } } return best; };
-    for (let it = 0; it < 30; it++) {
-      const S = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]);   // n, sum z, sum x, sum zz, sum zx (z from zw)
-      for (let q = 0; q < idx.length; q++) {
-        const i = idx[q], k = near(X[i], Z[i]), z = Z[i] - zw, s = S[k];
-        s[0]++; s[1] += z; s[2] += X[i]; s[3] += z * z; s[4] += z * X[i];
-      }
-      for (let k = 0; k < 4; k++) {
-        const [c, sz, sx, szz, szx] = S[k], den = c * szz - sz * sz; cnt[k] = c;
-        if (c < 10 || Math.abs(den) < 1e-12) continue;
-        B[k] = (c * szx - sz * sx) / den; A[k] = (sx - B[k] * sz) / c;
-      }
-    }
-    const order = [0, 1, 2, 3].sort((p, q) => A[p] - A[q]), F = order.map(k => ({ a: A[k], b: B[k], c: cnt[k] }));
-    // (four real fingers: each a fair share of the points, side by side, none lying over)
-    for (let k = 0; k < 4; k++) if (F[k].c < idx.length * 0.08 || Math.abs(F[k].b) > 1.5 || (k && F[k].a - F[k - 1].a < len * 0.04)) { console.warn('[models] finger fan: no four clean fingers - no spread'); return; }
-    const mid = (F[0].a + F[3].a) / 2, half = Math.max(1e-4, (F[3].a - F[0].a) / 2);
-    for (const f of F) { f.af = (f.a - mid) / half; f.px = f.a + f.b * (pz - zw); }
-    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const af = new Float32Array(n), px = new Float32Array(n), fw = new Float32Array(n), xa = [0, 0, 0, 0];
-    for (let i = 0; i < n; i++) {
-      if (th[i] || Z[i] <= z0) continue;
-      const x = X[i], z = Z[i];
-      fw[i] = sm(z0, zw, z);
-      for (let k = 0; k < 4; k++) xa[k] = F[k].a + F[k].b * (z - zw);
-      // between the fingers' lines by x (the webbing), and the nearest finger outright (up the separate fingers)
-      let ia, ip;
-      if (x <= xa[0]) { ia = F[0].af; ip = F[0].px; }
-      else if (x >= xa[3]) { ia = F[3].af; ip = F[3].px; }
-      else for (let k = 0; k < 3; k++) if (x <= xa[k + 1]) { const t = (x - xa[k]) / Math.max(1e-6, xa[k + 1] - xa[k]); ia = F[k].af + (F[k + 1].af - F[k].af) * t; ip = F[k].px + (F[k + 1].px - F[k].px) * t; break; }
-      let nk = 0, nd = Infinity;
-      for (let k = 0; k < 4; k++) { const d = Math.abs(x - xa[k]); if (d < nd) { nd = d; nk = k; } }
-      const t = sm(zw, zb, z);
-      af[i] = ia + (F[nk].af - ia) * t; px[i] = ip + (F[nk].px - ip) * t;
-    }
-    rig.fan = { af, px, fw, pz, k: -1 };
-    rig.rest0 = rig.rest.map(r => Float32Array.from(r));
-  },
-  // turn the fingers apart by s radians at the outer fingers (rig.fan): rig.rest from the untouched rest0
-  fanFingers(rig, s) {
-    const F = rig.fan;
-    if (!F || F.k === s) return;
-    F.k = s;
-    let j = 0;
-    for (let pi = 0; pi < rig.rest.length; pi++) {
-      const v = rig.rest[pi], v0 = rig.rest0[pi];
-      for (let i = 0; i < v.length; i += 8, j++) {
-        const a = s * F.af[j] * F.fw[j];
-        if (Math.abs(a) < 1e-5) { v[i] = v0[i]; v[i + 2] = v0[i + 2]; v[i + 3] = v0[i + 3]; v[i + 5] = v0[i + 5]; continue; }
-        // a turn in the x-z plane that carries the finger's tip (+z) toward its own side (+x for af > 0)
-        const c = Math.cos(a), sn = Math.sin(a), dx = v0[i] - F.px[j], dz = v0[i + 2] - F.pz;
-        v[i] = F.px[j] + dx * c + dz * sn; v[i + 2] = F.pz - dx * sn + dz * c;
-        v[i + 3] = v0[i + 3] * c + v0[i + 5] * sn; v[i + 5] = -v0[i + 3] * sn + v0[i + 5] * c;
-      }
     }
   },
   // the biped: measured off the body. 0 pelvis, 1 chest, 2 head, 3/4 left thigh/shin, 5/6 right thigh/shin,
@@ -30606,14 +30509,9 @@ const Models = {
     else for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
     const A = name ? this.get(name) : null;
     if (!A || !A.rig) return A;
-    const c = Math.max(0, Math.min(1, curl || 0));
-    // (the old blue and red gloves spread their fingers when open - VM_GLOVE.spread - and close them up as
-    // they grip, all the way by a curl of 0.4)
-    const sp = A.rig.fan && typeof VM_GLOVE !== 'undefined' ? +(VM_GLOVE.spread * Math.max(0, 1 - c * 2.5)).toFixed(3) : 0;
-    const key = c.toFixed(2) + '/' + sp;
+    const c = Math.max(0, Math.min(1, curl || 0)), key = c.toFixed(2);
     if (A.rig.key !== key) {
       A.rig.key = key;
-      this.fanFingers(A.rig, sp);
       this.setBone(A.rig, 0, -1, 0, 0, 0);
       this.setBone(A.rig, 1, 0, c * 1.2, 0, 0);
       this.setBone(A.rig, 2, 1, c * 1.35, 0, 0);

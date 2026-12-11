@@ -419,92 +419,13 @@ const Models = {
     rig.k1 = k1; rig.k2 = k2; rig.py = (mn[1] + mx[1]) / 2;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
     let j = 0;
-    const th = new Uint8Array(rig.w.length);
     for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
       const x = pr.vertices[i], z = pr.vertices[i + 2];
       const thumb = sd * (x - xThumb) > 0 && z < zThumb ? 0 : 1;
-      th[j] = 1 - thumb;
       // (the two joints' blend bands never overlap, so past the middle joints s1 is already 1)
       const s1 = sm(k1 - band, k1 + band, z) * thumb, s2 = sm(k2 - band, k2 + band, z) * thumb;
       if (s2 > 0.001) { rig.b0[j] = 1; rig.b1[j] = 2; rig.w[j] = s2; }
       else { rig.b0[j] = 0; rig.b1[j] = 1; rig.w[j] = s1; }
-    }
-    // the old blue and red gloves can spread their fingers (the player's mock-up of the view, picture 306)
-    if (def && (def.hand === 'BLUE' || def.hand === 'ROSE')) { try { this.fingerFan(asset, rig, th, len); } catch (e) { rig.fan = null; console.warn('[models] finger fan: ' + e.message); } }
-  },
-  // The four fingers of a glove, so Models.glove can fan them apart like a relaxed open hand. Above the webbing
-  // every point belongs to the finger whose line it is nearest: four straight lines fitted along the fingers
-  // (k-lines - put each point on its nearest line, refit each line through its points, repeat), which copes with
-  // fingers that already lean their own ways. Each finger then turns rigidly about its own root, across the back
-  // of the hand (about the model's y), with a smooth blend down into the palm; in the webbing the turn and the
-  // root go between the neighbouring fingers' by x, so the mesh never tears. rig.fan stays null unless four clean
-  // fingers turn up. Per vertex: af, the turn at full spread (-1..1, the outer fingers 1), px, the root it turns
-  // about (x; all share pz), and fw, the blend (0 in the palm)
-  fingerFan(asset, rig, th, len) {
-    rig.fan = null;
-    const n = rig.w.length, zw = rig.k1 + len * 0.1, z0 = rig.k1 - len * 0.03, pz = zw - len * 0.04, zb = zw + len * 0.035;
-    const X = new Float32Array(n), Z = new Float32Array(n);
-    let j = 0;
-    for (let pi = 0; pi < asset.prims.length; pi++) { const v = rig.rest[pi]; for (let i = 0; i < v.length; i += 8, j++) { X[j] = v[i]; Z[j] = v[i + 2]; } }
-    const idx = [];
-    for (let i = 0; i < n; i++) if (Z[i] > zw && !th[i]) idx.push(i);
-    if (idx.length < 400) return;
-    const xs = idx.map(i => X[i]).sort((p, q) => p - q), lo = xs[(xs.length * 0.05) | 0], hi = xs[(xs.length * 0.95) | 0];
-    const A = [0, 1, 2, 3].map(k => lo + (hi - lo) * k / 3), B = [0, 0, 0, 0], cnt = [0, 0, 0, 0];
-    const near = (x, z) => { let best = 0, bd = Infinity; for (let k = 0; k < 4; k++) { const d = Math.abs(x - A[k] - B[k] * (z - zw)); if (d < bd) { bd = d; best = k; } } return best; };
-    for (let it = 0; it < 30; it++) {
-      const S = [0, 1, 2, 3].map(() => [0, 0, 0, 0, 0]);   // n, sum z, sum x, sum zz, sum zx (z from zw)
-      for (let q = 0; q < idx.length; q++) {
-        const i = idx[q], k = near(X[i], Z[i]), z = Z[i] - zw, s = S[k];
-        s[0]++; s[1] += z; s[2] += X[i]; s[3] += z * z; s[4] += z * X[i];
-      }
-      for (let k = 0; k < 4; k++) {
-        const [c, sz, sx, szz, szx] = S[k], den = c * szz - sz * sz; cnt[k] = c;
-        if (c < 10 || Math.abs(den) < 1e-12) continue;
-        B[k] = (c * szx - sz * sx) / den; A[k] = (sx - B[k] * sz) / c;
-      }
-    }
-    const order = [0, 1, 2, 3].sort((p, q) => A[p] - A[q]), F = order.map(k => ({ a: A[k], b: B[k], c: cnt[k] }));
-    // (four real fingers: each a fair share of the points, side by side, none lying over)
-    for (let k = 0; k < 4; k++) if (F[k].c < idx.length * 0.08 || Math.abs(F[k].b) > 1.5 || (k && F[k].a - F[k - 1].a < len * 0.04)) { console.warn('[models] finger fan: no four clean fingers - no spread'); return; }
-    const mid = (F[0].a + F[3].a) / 2, half = Math.max(1e-4, (F[3].a - F[0].a) / 2);
-    for (const f of F) { f.af = (f.a - mid) / half; f.px = f.a + f.b * (pz - zw); }
-    const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const af = new Float32Array(n), px = new Float32Array(n), fw = new Float32Array(n), xa = [0, 0, 0, 0];
-    for (let i = 0; i < n; i++) {
-      if (th[i] || Z[i] <= z0) continue;
-      const x = X[i], z = Z[i];
-      fw[i] = sm(z0, zw, z);
-      for (let k = 0; k < 4; k++) xa[k] = F[k].a + F[k].b * (z - zw);
-      // between the fingers' lines by x (the webbing), and the nearest finger outright (up the separate fingers)
-      let ia, ip;
-      if (x <= xa[0]) { ia = F[0].af; ip = F[0].px; }
-      else if (x >= xa[3]) { ia = F[3].af; ip = F[3].px; }
-      else for (let k = 0; k < 3; k++) if (x <= xa[k + 1]) { const t = (x - xa[k]) / Math.max(1e-6, xa[k + 1] - xa[k]); ia = F[k].af + (F[k + 1].af - F[k].af) * t; ip = F[k].px + (F[k + 1].px - F[k].px) * t; break; }
-      let nk = 0, nd = Infinity;
-      for (let k = 0; k < 4; k++) { const d = Math.abs(x - xa[k]); if (d < nd) { nd = d; nk = k; } }
-      const t = sm(zw, zb, z);
-      af[i] = ia + (F[nk].af - ia) * t; px[i] = ip + (F[nk].px - ip) * t;
-    }
-    rig.fan = { af, px, fw, pz, k: -1 };
-    rig.rest0 = rig.rest.map(r => Float32Array.from(r));
-  },
-  // turn the fingers apart by s radians at the outer fingers (rig.fan): rig.rest from the untouched rest0
-  fanFingers(rig, s) {
-    const F = rig.fan;
-    if (!F || F.k === s) return;
-    F.k = s;
-    let j = 0;
-    for (let pi = 0; pi < rig.rest.length; pi++) {
-      const v = rig.rest[pi], v0 = rig.rest0[pi];
-      for (let i = 0; i < v.length; i += 8, j++) {
-        const a = s * F.af[j] * F.fw[j];
-        if (Math.abs(a) < 1e-5) { v[i] = v0[i]; v[i + 2] = v0[i + 2]; v[i + 3] = v0[i + 3]; v[i + 5] = v0[i + 5]; continue; }
-        // a turn in the x-z plane that carries the finger's tip (+z) toward its own side (+x for af > 0)
-        const c = Math.cos(a), sn = Math.sin(a), dx = v0[i] - F.px[j], dz = v0[i + 2] - F.pz;
-        v[i] = F.px[j] + dx * c + dz * sn; v[i + 2] = F.pz - dx * sn + dz * c;
-        v[i + 3] = v0[i + 3] * c + v0[i + 5] * sn; v[i + 5] = -v0[i + 3] * sn + v0[i + 5] * c;
-      }
     }
   },
   // the biped: measured off the body. 0 pelvis, 1 chest, 2 head, 3/4 left thigh/shin, 5/6 right thigh/shin,
@@ -811,14 +732,9 @@ const Models = {
     else for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
     const A = name ? this.get(name) : null;
     if (!A || !A.rig) return A;
-    const c = Math.max(0, Math.min(1, curl || 0));
-    // (the old blue and red gloves spread their fingers when open - VM_GLOVE.spread - and close them up as
-    // they grip, all the way by a curl of 0.4)
-    const sp = A.rig.fan && typeof VM_GLOVE !== 'undefined' ? +(VM_GLOVE.spread * Math.max(0, 1 - c * 2.5)).toFixed(3) : 0;
-    const key = c.toFixed(2) + '/' + sp;
+    const c = Math.max(0, Math.min(1, curl || 0)), key = c.toFixed(2);
     if (A.rig.key !== key) {
       A.rig.key = key;
-      this.fanFingers(A.rig, sp);
       this.setBone(A.rig, 0, -1, 0, 0, 0);
       this.setBone(A.rig, 1, 0, c * 1.2, 0, 0);
       this.setBone(A.rig, 2, 1, c * 1.35, 0, 0);
