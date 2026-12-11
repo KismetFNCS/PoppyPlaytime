@@ -783,6 +783,25 @@ const SCULPTS = {
     for (let i = 0; i < 3; i++) n.push({ t: 'tor', c: [0, 0.14 + i * 0.1, 0], R: 0.06, r: 0.008, rot: [0, 0, 0], m: C, k: 0.004 });
     return SDF.mesh(n, [-0.12, -0.1, -0.1], [0.12, 1.05, 0.1], 64);
   },
+  // a brass jingle bell (origin at its centre): a ball with a hanging ring on top, a band round its middle,
+  // a slot cut round the lower half ending in two round sound holes, and the dark clapper ball inside
+  sp_bell: () => {
+    const B = -1, K = MAT.rubber, n = [
+      { t: 'sph', c: [0, 0, 0], r: 0.05, m: B, n: [0.0008, 120] },
+      { t: 'tor', c: [0, 0.062, 0], R: 0.014, r: 0.0045, rot: [Math.PI / 2, 0, 0], m: B },
+      { t: 'cyl', c: [0, 0.048, 0], r: 0.012, h: 0.006, m: B, k: 0.004 },
+      { t: 'tor', c: [0, 0.004, 0], R: 0.05, r: 0.003, m: B, k: 0.002 },
+      { t: 'box', c: [0, -0.02, 0], h: [0.042, 0.0045, 0.06], op: 's', k: 0.001, sm: K },
+      { t: 'sph', c: [0.038, -0.02, 0], r: 0.0095, op: 's', sm: K },
+      { t: 'sph', c: [-0.038, -0.02, 0], r: 0.0095, op: 's', sm: K },
+      { t: 'box', c: [0, -0.04, 0], h: [0.0045, 0.02, 0.06], op: 's', k: 0.001, sm: K },
+      { t: 'sph', c: [0, -0.012, 0], r: 0.02, m: K },
+      // tarnish and soot
+      { t: 'sph', c: [0.03, 0.025, -0.03], r: 0.02, m: MAT.burnt, k: 0.01, n: [0.003, 80] },
+      { t: 'sph', c: [-0.035, -0.005, 0.025], r: 0.016, m: MAT.burnt, k: 0.01, n: [0.003, 80] }
+    ];
+    return SDF.mesh(n, [-0.065, -0.065, -0.065], [0.065, 0.085, 0.065], 56);
+  },
   // Torn canvas hood that frames the mask
 
   // Battered tailor's top hat (base at y 0): dented black felt crown, curled brim, a measuring-tape band,

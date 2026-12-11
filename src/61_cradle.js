@@ -30,7 +30,7 @@ const Cradle = {
   tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), m: M4.create(),
   // each rib's pose this frame: open angle (rad, out from shut), azimuth twist, and its points in the world
   ribs: [], crown: { y: 10.1, tilt: 0, tiltDir: 0, jaw: 0, cut: false, shake: 0 },
-  field: 0, bands: [0, 0, 0], seat: 0, coil: 0, beads: 0, prevVt: -1, prevBt: -1,
+  field: 0, bands: [0, 0, 0], seat: 0, coil: 0, warm: 1, beads: 0, prevVt: -1, prevBt: -1, lamp: null, redLamp: null,
 
   build(L, S) {
     const B = L.builders[S], cx = CRADLE.x, cz = CRADLE.z, m = this.m;
@@ -79,6 +79,11 @@ const Cradle = {
     V3.set(this.tmp2, cx - 2.3, 0.04, cz + 2.45);
     M4.segment(m, this.tmp, this.tmp2, 0.06); B.cylinder(0, 0, 0, 1, 1, 8, MAT.cable, m, false);
     for (let i = 0; i < 6; i++) this.ribs.push({ th: CRADLE.open, tw: 0, p: [V3.create(), V3.create(), V3.create(), V3.create(), V3.create()], az: i / 6 * Math.PI * 2 });
+    // its own light (pose() sets how bright): the field's cold light from inside the cage, on the side the
+    // vault's entrance and the cutscene's cameras are on, so the thing it holds is lit from the front; and a low
+    // standby red off the seat while the fight runs
+    this.lamp = L.light(S, cx + 0.8, 3.3, cz + 2.1, '#8fd8ff', 0, 11, 0, 'none', 0.55);
+    this.redLamp = L.light(S, cx, 1.1, cz + 1.4, '#ff3a24', 0, 6.5, 0, 'none', 0.4);
   },
   // a cable hanging between two points (a parabola sag), built into the static batch
   staticCable(B, a, b, sag, r, mat) {
@@ -165,14 +170,22 @@ const Cradle = {
       this.bands[k] = f;
     }
     // the coils and the seat ring: dim red on standby, warming with each core pulled; cold white-blue sealed
+    // (warm: how red they are - all standby red in the fight, turning cold as the ribs slam home)
     const cores = V.coreN || 0;
-    if (ph === 'OPEN') { this.coil = V.mode === 'P2' ? 0.15 + cores * 0.25 : 0.06; this.seat = this.coil; }
+    this.warm = ph === 'OPEN' ? 1 : ph === 'SEALING' ? 1 - clamp((V.t - CRADLE.ribAt[0]) / 1.4, 0, 1) : 0;
+    if (ph === 'OPEN') { this.coil = V.mode === 'P2' ? 0.2 + cores * 0.27 + (cores ? 0.12 * Math.sin(t * (4 + cores * 3)) : 0) : 0.1; this.seat = this.coil; }
     else if (ph === 'SEALING') { this.coil = clamp((V.t - 1.0) / 2.8, 0.2, 1); this.seat = 0.4 + this.coil * 0.6; }
     else if (ph === 'SEALED') { this.coil = 1; this.seat = 1; }
     else if (ph === 'BETRAY') { this.coil = dying ? Math.max(0, 1 - fade) * (0.7 + 0.3 * this.bands[1]) : 1; this.seat = this.coil; }
     else { this.coil = 0; this.seat = 0; }
     // the beads of power riding the feed cables in: while it seals, and slowly while it holds
     this.beads = ph === 'SEALING' ? 1 : ph === 'SEALED' || (ph === 'BETRAY' && !dying) ? 0.35 : 0;
+    // its lights: cold with the field (and the coils as they charge), red on standby
+    if (this.lamp) {
+      const bands = (this.bands[0] + this.bands[1] + this.bands[2]) / 3;
+      this.lamp.base = (ph === 'BROKEN' ? 0 : bands * 3.6 + this.coil * (1 - this.warm) * 1.4) * (0.9 + 0.1 * Math.sin(t * 31));
+      this.redLamp.base = this.warm * this.seat * 2.6;
+    }
   },
   // a rib's five points this frame: its shut line, swung out about the hinge by th, twisted by tw
   ribPoints(R) {
@@ -232,17 +245,29 @@ const Cradle = {
   },
 
   // ---------------------------------------------------------------- drawing
+  // a thin ring of light lying flat (n straight chords), f how bright, warm how red
+  neonRing(x, y, z, r, n, th, f, warm) {
+    if (f <= 0.02) return;
+    const R = RenderQueue;
+    for (let i = 0; i < n; i++) {
+      const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2;
+      V3.set(this.tmp, x + Math.cos(a0) * r, y, z + Math.sin(a0) * r); V3.set(this.tmp2, x + Math.cos(a1) * r, y, z + Math.sin(a1) * r);
+      const g = R.seg('cylLow', MAT.screen, this.tmp, this.tmp2, th, false);
+      if (g) { g.emis[0] = (0.5 + 2.3 * warm) * f; g.emis[1] = (1.7 - 1.5 * warm) * f; g.emis[2] = (2.8 - 2.7 * warm) * f; }
+    }
+  },
   submit() {
     if (!this.ribs.length) return;
     this.pose();
     const R = RenderQueue, t = Game.time, cx = CRADLE.x, cz = CRADLE.z, C = this.crown;
-    // the field's cold light, and the standby red (as linear emission)
-    const cool = this.coil, warm = 1 - Math.min(1, cool * 1.6);
-    // the seat ring, under the thing it holds
-    let it = R.trs('torus', MAT.rubber, cx, 0.6, cz, 0, 0, 0, 1.12, 0.35, 1.12, false);
-    if (it) { const f = this.seat * (0.85 + 0.15 * Math.sin(t * 9)); it.emis[0] = 0.25 * f + 0.9 * warm * f; it.emis[1] = 1.3 * f * (1 - warm * 0.8); it.emis[2] = 2.4 * f * (1 - warm * 0.85); }
-    it = R.trs('torus', MAT.rubber, cx, 0.53, cz, 0, 0, 0, 2.55, 0.2, 2.55, false);
-    if (it) { const f = this.seat * 0.6; it.emis[0] = 0.2 * f + 0.8 * warm * f; it.emis[1] = 1.0 * f * (1 - warm * 0.8); it.emis[2] = 1.9 * f * (1 - warm * 0.85); }
+    // the field's cold light and the standby red (as linear emission): warm 1 is all red
+    const warm = this.warm;
+    // neon lines let into the plinth: round the seat under the thing it holds, and two round the deck
+    const fs = this.seat * (0.85 + 0.15 * Math.sin(t * 9));
+    this.neonRing(cx, 0.672, cz, 1.09, 22, 0.03, fs, warm);
+    this.neonRing(cx, 0.528, cz, 2.62, 40, 0.026, fs * 0.7, warm);
+    this.neonRing(cx, 0.528, cz, 1.9, 30, 0.02, fs * 0.45, warm);
+    let it;
     // the ribs: a steel beam along each, a hinge pin, the two-stage ram, and the coils on its inside face
     for (let i = 0; i < 6; i++) {
       const Rb = this.ribs[i], P = Rb.p;
@@ -302,7 +327,9 @@ const Cradle = {
     it = R.push('torus', MAT.rustIron, false);
     if (it) M4.compose(it.model, cx + px, C.y + 0.22, cz + pz, 0, tilt * Math.sin(td), -tilt * Math.cos(td), 1.42, 0.5, 1.42);
     it = R.push('torus', MAT.rubber, false);
-    if (it) { M4.compose(it.model, cx + px, C.y - 0.2, cz + pz, 0, tilt * Math.sin(td), -tilt * Math.cos(td), 1.3, 0.45, 1.3); const f = C.jaw >= 1 ? this.coil : 0; it.emis[0] = 0.5 * f; it.emis[1] = 1.6 * f; it.emis[2] = 2.6 * f; }
+    if (it) M4.compose(it.model, cx + px, C.y - 0.2, cz + pz, 0, tilt * Math.sin(td), -tilt * Math.cos(td), 1.3, 0.45, 1.3);
+    // a thin line of the field's light round the crown's inner lip while it clamps
+    if (C.jaw >= 1 && Math.abs(tilt) < 0.06) this.neonRing(cx + px, C.y - 0.3, cz + pz, 1.18, 26, 0.026, this.coil * (0.85 + 0.15 * Math.sin(t * 23)), 0);
     for (let i = 0; i < 6; i++) {
       const a = (i + 0.5) / 6 * Math.PI * 2, rIn = lerp(1.62, 1.08, C.jaw);
       ringPt(this.tmp, a, 1.72, 0); ringPt(this.tmp2, a, rIn, -0.05);

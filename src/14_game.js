@@ -1467,7 +1467,9 @@ const Game = {
         V3.addScaled(_g.hp, _g.hp, up, -0.045); V3.addScaled(_g.hp, _g.hp, fwd, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.02);
       }
       // with the GrabPack arm model on, the hands ride a little higher so the arm shows below each one
-      if (!gunHeld && this.armModel(s)) { V3.addScaled(_g.hp, _g.hp, up, GP_ARM.lift); V3.addScaled(_g.hp, _g.hp, right, -side * 0.012); }
+      // (and the gloves scooted GP_ARM.hx to the right and GP_ARM.hy up on their own - the arm stays put, see the
+      // cuff below - so each glove's wrist sits square on the end of its arm)
+      if (!gunHeld && this.armModel(s)) { V3.addScaled(_g.hp, _g.hp, up, GP_ARM.lift + GP_ARM.hy); V3.addScaled(_g.hp, _g.hp, right, -side * 0.012 + GP_ARM.hx); }
       // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
       // the new hand is fitted at the bottom and spins round as it comes back up, then stops
       const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : s === 0 ? LeftHand.swapK() : -1;
@@ -1517,7 +1519,7 @@ const Game = {
           V3.scale(_g.ad, fwd, GP_ARM.f); V3.addScaled(_g.ad, _g.ad, up, GP_ARM.u); V3.addScaled(_g.ad, _g.ad, right, -side * GP_ARM.out); V3.normalize(_g.ad, _g.ad);
           // (turned most of the way onto the glove's own line, so the cuff runs straight on into its wrist)
           V3.scale(_g.ad, _g.ad, 1 - GP_ARM.line); V3.addScaled(_g.ad, _g.ad, _g.hf, GP_ARM.line); V3.normalize(_g.ad, _g.ad);
-          V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink); V3.addScaled(_g.aw, _g.aw, _g.hf, GP_ARM.hs || 0); V3.addScaled(_g.aw, _g.aw, _g.u, GP_ARM.back || 0); V3.addScaled(_g.aw, _g.aw, right, GP_ARM.x || 0);
+          V3.addScaled(_g.aw, _g.wrist, _g.ad, GP_ARM.sink); V3.addScaled(_g.aw, _g.aw, _g.hf, GP_ARM.hs || 0); V3.addScaled(_g.aw, _g.aw, _g.u, GP_ARM.back || 0); V3.addScaled(_g.aw, _g.aw, right, (GP_ARM.x || 0) - GP_ARM.hx); V3.addScaled(_g.aw, _g.aw, up, -GP_ARM.hy);
         }
         this.drawGlbArm(ARM, _g.aw, _g.ad, s, h);
         if (!gunHeld && !lost && GP_ARM.boot) this.drawGaiter(_g.aw, _g.ad, _g.wrist, _g.hf);
@@ -2148,7 +2150,7 @@ const VM_HAND = [[-0.445, -0.28, 0.82, 0.0, 0.1], [0.455, -0.28, 0.82, 0.0, 0.1]
 // onto the back of the hand (the side of the glove you see), so the arm meets the back of the wrist. sc: the
 // model's own size (the player asked for it back at this, not thicker). x: both arms scooted that far to the right
 // of the view (the player's call; the hands stay put). boot: the rubber gaiter (off)
-const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.02, lift: 0.03, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
+const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.02, lift: 0.03, hx: 0, hy: 0, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand

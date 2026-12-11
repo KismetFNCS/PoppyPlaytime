@@ -939,8 +939,8 @@ const DeepWorks = {
         if (at(1.0)) sfx('overload', M.pos);
         // shot 1: wide and high, from across the vault - the cables fire, it is hauled in, the ribs close
         if (at(0.02)) { V3.set(this.tmp, 9.5, 3.4, -303.6); Cine.follow(this.tmp, () => V3.set(this.tmp2, M.pos[0] * 0.6, M.pos[1] + 2.4, lerp(M.pos[2], -313, 0.4))); }
-        // shot 2: low, looking up past the ribs as the crown comes down on it
-        if (at(2.3)) { V3.set(this.tmp, 3.4, 0.95, -307.2); V3.set(this.tmp2, 0, 4.4, -313); Cine.cut(this.tmp, this.tmp2); }
+        // shot 2: low, looking up between two ribs (the gap at 30 degrees - 61_cradle.js) as the crown comes down
+        if (at(2.3)) { V3.set(this.tmp, 5.3, 0.95, -309.9); V3.set(this.tmp2, 0, 4.4, -313); Cine.cut(this.tmp, this.tmp2); }
         if (at(3.9)) { sfx('bossDown', M.pos); const P = Renderer.post; P.flash = 1; P.flashTint[0] = 0.75; P.flashTint[1] = 0.9; P.flashTint[2] = 1; Player.addTrauma(0.8); }
         // shot 3: quiet - a slow push in on it, held in the light, while Posie can hardly believe it
         if (at(4.45)) {
@@ -1006,7 +1006,7 @@ const DeepWorks = {
       V.mode = 'CONTAIN'; V.t = 0;
       Dialogue.clear();
       Dialogue.say('SPOOLWRIGHT', 'No. NO! Not the cradle again! Not the\u2014');
-      GrabPack.reset();
+      GrabPack.reset(); GrabPack.hintTimer = 0;   // (the core hint is done with; the scene plays clean)
     } else Dialogue.say('MARIGOLD', V.coreN === 1 ? 'One core out! The containment is waking up!' : 'One more! He is weakening!');
   },
 

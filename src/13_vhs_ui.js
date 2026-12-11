@@ -1350,7 +1350,7 @@ const UI = {
     H.touch = Input.touchActive;
     Renderer.post.slats = Player.hidden && !Player.hidden.chum ? 1 : 0;
     const AH = Act3.heart, heartOn = AH && (AH.mode === 'FIGHT' || AH.mode === 'SWARM' || AH.mode === 'TAKEDOWN');
-    let bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
+    let bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' && DeepWorks.vault.mode !== 'CONTAIN' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
     let bossLeft = bossKey, bossWant = Boss.active ? Boss.maxHp : 6, bossName = 'THE EPXIRTYPE';
     if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.barInfo(); if (bf) { bossKey = 1000 + bf.key * 100 + bf.n; bossLeft = bf.n; bossWant = bf.max; bossName = bf.name; } }
     if (H.boss !== bossKey) {
