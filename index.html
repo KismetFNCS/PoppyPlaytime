@@ -29722,7 +29722,12 @@ const MODEL_DEFS = {
   glove_red: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'ROSE' },
   gauntlet_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'FIRE' },
   // the cast: the Surgeon, Harlan Smithers in the flesh (the screen-headed wanderer), and Glimmer the star
-  surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped' },
+  // (limbs: his long arms hang down past his legs with their claws curled in at the thighs, so a cut by width
+  // would give half of each leg to an arm: instead each part is found by how it joins the rest through the mesh,
+  // from seed regions that can only be arm (out wide, or the upper arm beside the chest), leg (low and narrow)
+  // or torso (the middle of the chest) - see surfaceLabels; in fractions of his height)
+  surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped', limbs: {
+    arm: [[0.2245, 0.184, 0.49], [0.13, 0.49, 0.673]], leg: [0.033, 0.1225, 0, 0.327], torso: [0.049, 0.53, 0.735] } },
   // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
   wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
@@ -29837,7 +29842,7 @@ const Models = {
         this.bake(asset, def);
         if (def.screen) { try { this.splitScreen(asset, def.screen); } catch (e) { console.warn('[models] ' + name + ' screen: ' + e.message); } }
         if (def.rig === 'glove') this.rigGlove(asset, def);
-        else if (def.rig === 'biped') this.rigBiped(asset);
+        else if (def.rig === 'biped') this.rigBiped(asset, def);
         else if (def.rig === 'skin') this.rigSkin(asset, def);
         else if (def.rig === 'hound') this.rigHound(asset, def);
         else if (def.rig === 'pup') this.rigPup(asset, def);
@@ -30103,10 +30108,62 @@ const Models = {
   },
   // the biped: measured off the body. 0 pelvis, 1 chest, 2 head, 3/4 left thigh/shin, 5/6 right thigh/shin,
   // 7/8 left upper arm/forearm, 9/10 right upper arm/forearm ('left' is the body's own left: +x after the turn)
-  rigBiped(asset) {
+  // which part of the body each vertex is (Int8Array: 0 arm, 1 leg, 2 torso, -1 none reached), by how it joins
+  // the rest through the mesh: vertices sharing a position are welded, then each takes the part of the nearest
+  // seed vertex measured along the surface (Dijkstra from every seed at once). L: def.limbs - arm: [[min |x|,
+  // y0, y1], ...], leg: [min |x|, max |x|, y0, y1], torso: [max |x|, y0, y1], all in fractions of the height H
+  surfaceLabels(asset, L, H) {
+    let n = 0;
+    for (const pr of asset.prims) n += pr.vertices.length / 8;
+    const pos = new Float32Array(n * 3), weld = new Int32Array(n), key = new Map();
+    let m = 0, base = 0, k = 0;
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, k++) {
+      const x = pr.vertices[i], y = pr.vertices[i + 1], z = pr.vertices[i + 2], kk = Math.round(x * 2e4) + ',' + Math.round(y * 2e4) + ',' + Math.round(z * 2e4);
+      let w = key.get(kk);
+      if (w === undefined) { w = m++; key.set(kk, w); pos[w * 3] = x; pos[w * 3 + 1] = y; pos[w * 3 + 2] = z; }
+      weld[k] = w;
+    }
+    // the edges, as lists per welded vertex
+    const deg = new Int32Array(m + 1);
+    const edges = (f) => { base = 0; for (const pr of asset.prims) { const ix = pr.indices; for (let t = 0; t < ix.length; t += 3) for (let e = 0; e < 3; e++) { const a = weld[base + ix[t + e]], b = weld[base + ix[t + (e + 1) % 3]]; if (a !== b) f(a, b); } base += pr.vertices.length / 8; } };
+    edges((a, b) => { deg[a + 1]++; deg[b + 1]++; });
+    for (let i = 0; i < m; i++) deg[i + 1] += deg[i];
+    const nb = new Int32Array(deg[m]), fill = deg.slice(0, m);
+    edges((a, b) => { nb[fill[a]++] = b; nb[fill[b]++] = a; });
+    // the seeds
+    const lab = new Int8Array(m).fill(-1), D = new Float64Array(m).fill(Infinity), heap = [];
+    const push = (d, v) => { heap.push(d, v); let i = heap.length / 2 - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p * 2] <= heap[i * 2]) break; for (let q = 0; q < 2; q++) { const t = heap[p * 2 + q]; heap[p * 2 + q] = heap[i * 2 + q]; heap[i * 2 + q] = t; } i = p; } };
+    const pop = () => {
+      const d = heap[0], v = heap[1], lastV = heap.pop(), lastD = heap.pop();
+      if (heap.length) { heap[0] = lastD; heap[1] = lastV; let i = 0; const N = heap.length / 2;
+        for (;;) { const l = i * 2 + 1, r = l + 1; let s = i; if (l < N && heap[l * 2] < heap[s * 2]) s = l; if (r < N && heap[r * 2] < heap[s * 2]) s = r; if (s === i) break; for (let q = 0; q < 2; q++) { const t = heap[s * 2 + q]; heap[s * 2 + q] = heap[i * 2 + q]; heap[i * 2 + q] = t; } i = s; } }
+      return [d, v];
+    };
+    for (let v = 0; v < m; v++) {
+      const ax = Math.abs(pos[v * 3]) / H, y = pos[v * 3 + 1] / H;
+      let l = -1;
+      for (const a of L.arm) if (ax > a[0] && y > a[1] && y < a[2]) l = 0;
+      if (ax > L.leg[0] && ax < L.leg[1] && y > L.leg[2] && y < L.leg[3]) l = 1;
+      if (ax < L.torso[0] && y > L.torso[1] && y < L.torso[2]) l = 2;
+      if (l >= 0) { lab[v] = l; D[v] = 0; push(0, v); }
+    }
+    while (heap.length) {
+      const [d, u] = pop();
+      if (d > D[u]) continue;
+      for (let e = deg[u]; e < deg[u + 1]; e++) {
+        const v = nb[e], nd = d + Math.hypot(pos[v * 3] - pos[u * 3], pos[v * 3 + 1] - pos[u * 3 + 1], pos[v * 3 + 2] - pos[u * 3 + 2]);
+        if (nd < D[v]) { D[v] = nd; lab[v] = lab[u]; push(nd, v); }
+      }
+    }
+    const out = new Int8Array(n);
+    for (let i = 0; i < n; i++) out[i] = lab[weld[i]];
+    return out;
+  },
+  rigBiped(asset, def) {
     const rig = this.newRig(asset, 11), H = asset.max[1], all = [];
     for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8) all.push(pr.vertices[i], pr.vertices[i + 1], pr.vertices[i + 2]);
     const n = all.length / 3;
+    const part = def && def.limbs ? this.surfaceLabels(asset, def.limbs, H) : null;
     // the torso's half width: the inner part of the chest band
     const chest = [];
     for (let i = 0; i < n; i++) { const y = all[i * 3 + 1]; if (y > H * 0.58 && y < H * 0.7) chest.push(Math.abs(all[i * 3])); }
@@ -30118,7 +30175,7 @@ const Models = {
     for (let i = 0; i < n; i++) {
       const x = all[i * 3], y = all[i * 3 + 1], z = all[i * 3 + 2], sd = x > 0 ? 0 : 1;
       if (y < H * 0.18 && Math.abs(x) < armX * 1.3) { legX[sd] += x; legN[sd]++; }
-      if (Math.abs(x) > armX && y > H * 0.08 && y < shY && y < tip[sd][1]) tip[sd] = [x, y, z];
+      if ((part ? part[i] === 0 : Math.abs(x) > armX && y > H * 0.08) && y < shY && y < tip[sd][1]) tip[sd] = [x, y, z];
     }
     for (let sd = 0; sd < 2; sd++) legX[sd] = legN[sd] ? legX[sd] / legN[sd] : (sd ? -1 : 1) * tw * 0.5;
     const zc = (asset.min[2] + asset.max[2]) / 2;
@@ -30141,7 +30198,7 @@ const Models = {
     let j = 0;
     for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
       const x = pr.vertices[i], y = pr.vertices[i + 1], z = pr.vertices[i + 2], sd = x > 0 ? 0 : 1, ax = Math.abs(x);
-      if (ax > armX && y < shY + H * 0.05 && y > rig['hand' + sd][1] - H * 0.06) {
+      if (part ? part[j] === 0 : ax > armX && y < shY + H * 0.05 && y > rig['hand' + sd][1] - H * 0.06) {
         // an arm: along the line from the shoulder to the hand
         const s0 = piv[7 + sd * 2], h = rig['hand' + sd], dx = h[0] - s0[0], dy = h[1] - s0[1], dz = h[2] - s0[2], L2 = dx * dx + dy * dy + dz * dz || 1;
         const t = ((x - s0[0]) * dx + (y - s0[1]) * dy + (z - s0[2]) * dz) / L2;
