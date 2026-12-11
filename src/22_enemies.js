@@ -78,7 +78,7 @@ const makeSeraph = (i) => ({ id: i, pos: V3.create(), yaw: 0, state: 'DORMANT', 
   trail: null, belly: false, crouch: 0, moveAmt: 0.3, alertAmt: 0, swing: 0, sweep: 0, head: 0, headPitch: 0, split: 0, listen: 0, seed: i * 2.3 });
 // her two eyes on the player's cherub model (the GLB's own space: the button eye and the stitched one), where
 // the red glow sits when she turns
-const CLARA_EYES = [[-0.07, 1.02, 0.25], [0.07, 1.02, 0.25]];
+const CLARA_EYES = [[-0.022, 1.03, 0.4], [0.085, 1.09, 0.33]];
 // Clara's own record (the pose fields are drawDoll's; the rest is 44_belfry.js)
 const makeClara = () => ({ sector: 7, pos: V3.create(), yaw: 0, state: 'CASE', timer: 0, friendly: false, dead: false, deadT: 0, fighting: false,
   scale: 0.9, hl: [-0.17, 0.36, -0.03], hr: [0.17, 0.36, -0.03], lean: 0, roll: 0, headYaw: 0, headPitch: 0, headRoll: 0, walkPh: 0, walkAmt: 0,
@@ -1147,7 +1147,18 @@ const Enemies = {
     // the body: a breath in the chest, the head where she looks, the legs walking or dangling while she flies
     M.setBone(rig, 0, -1, 0, 0, 0);
     M.setBone(rig, 1, 0, Math.sin(t * 1.6) * 0.02, 0, 0);
+    // the head: first stood up straight off the rest pose's droop (its root-to-tip line turned onto the chest's
+    // up), then turned where she looks
     M.setBone(rig, 2, 1, c.headPitch || 0, c.headYaw || 0, c.headRoll || 0);
+    {
+      const h0 = P[13], h1 = P[14], o = 24, Mt = rig.mats;
+      V3.set(q.a, h1[0] - h0[0], h1[1] - h0[1], h1[2] - h0[2]); V3.normalize(q.a, q.a); V3.set(q.b, 0, 1, 0);
+      M.turnTo(q.Rf, q.a, q.b, [1, 0, 0, 0, 1, 0, 0, 0, 1]);
+      // head = (look) * (stand up), both about the neck: R = Rlook * Rfix, t from the neck pivot
+      const L = Mt.slice(o, o + 9), pv = P[2], to = M.bonePoint(q.s, rig, 2, pv);
+      for (let c2 = 0; c2 < 3; c2++) for (let r = 0; r < 3; r++) q.Ru[c2 * 3 + r] = L[r] * q.Rf[c2 * 3] + L[3 + r] * q.Rf[c2 * 3 + 1] + L[6 + r] * q.Rf[c2 * 3 + 2];
+      M.boneRT(rig, 2, q.Ru, to);
+    }
     for (const sd of [0, 1]) {
       const ph = (c.walkPh || 0) + (sd ? Math.PI : 0), wa = (c.walkAmt || 0) * (1 - fly);
       M.setBone(rig, 3 + sd * 2, 0, Math.sin(ph) * 0.45 * wa + fly * (0.25 + Math.sin(t * 3 + sd) * 0.12), 0, 0);

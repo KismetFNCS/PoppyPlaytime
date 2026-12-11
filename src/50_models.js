@@ -52,14 +52,16 @@ const MODEL_DEFS = {
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
   // every vertex (rig 'skin'). Three of the export's pieces were bound at the wrong scale (a 25 m arch, a 2.5 m
-  // hood, flowers far under her feet) and are left out. yaw0: the rest pose stands a little turned, this squares
-  // her up. joints: the skeleton's pivots in the GLB's own space - hips, chest, neck, left hip, knee, right hip,
-  // knee, left shoulder, elbow, right shoulder, elbow, then the left and right wrists
-  clara: { rot: 'flip', h: 1.1, anchor: 'ground', rig: 'skin', yaw0: -0.22, joints: [
+  // hood, flowers far under her feet) and are left out. yaw0: the rest pose stands a little turned (the line of
+  // her front buttons), this squares her up. joints: the skeleton's pivots in the GLB's own space - hips, chest,
+  // neck, left hip, knee, right hip, knee, left shoulder, elbow, right shoulder, elbow, then the left and right
+  // wrists, then the head's root and its tip (the rest pose droops the head forward and over; Clara's pose stands
+  // it up on that line)
+  clara: { rot: 'flip', h: 1.1, anchor: 'ground', rig: 'skin', yaw0: -0.25, joints: [
     [0.009, 0.319, -0.006], [-0.002, 0.556, 0], [-0.007, 0.848, -0.004],
     [0.107, 0.379, -0.021], [0.163, 0.225, 0.01], [-0.094, 0.369, 0.013], [-0.124, 0.221, 0.084],
     [0.2, 0.867, -0.062], [0.281, 0.699, -0.074], [-0.188, 0.84, 0.087], [-0.288, 0.683, 0.077],
-    [0.343, 0.57, -0.083], [-0.293, 0.54, 0.086]] },
+    [0.343, 0.57, -0.083], [-0.293, 0.54, 0.086], [-0.043, 1.013, 0.059], [-0.223, 1.479, 0.4]] },
   // the puzzle pieces (each replaces the old blocky version where it is drawn)
   scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
   scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },

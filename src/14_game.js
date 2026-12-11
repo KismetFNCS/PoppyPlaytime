@@ -1707,13 +1707,14 @@ const Game = {
   // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
   // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
   drawStarby(P, hf, eye, right, up, fwd, rad) {
-    const A = _arm, S = 1.06, R = RenderQueue, lift = (rad || 0.05) - 0.05;
+    const A = _arm, S = 1.2, R = RenderQueue, lift = (rad || 0.05) - 0.05;
     V3.scale(A.d, hf, -1);
     // a little way back along the arm from the hand, out to the left of it so the hand stays clear
     V3.copy(A.s, P); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
-    // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
+    // he sits on top of the pipe, his face toward your eye but laid back on his mount (the reference has him
+    // lying back along the top of the arm, so you see his star a little from above)
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
-    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
+    V3.scale(A.n, up, 0.8); V3.addScaled(A.n, A.n, A.e, 0.75); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
     if (lift) V3.addScaled(A.s, A.s, A.n, lift);   // (a fatter arm: he sits out on its surface)
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
@@ -2090,23 +2091,25 @@ const Game = {
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
 const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
-// cuff is pushed up over the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
+// end collar sits on past the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
 // line it runs up to the hand along (f forward, u up, out toward the edge of the view)
-// where Starby sits on the left arm: back along it from the wrist, across the view (+ right), up, where his face looks
-// Starby on the left arm, measured off the player's reference shot: back along the arm from its cuff, across,
-// up; how far his eyes and smile sit off the middle of his screen (0: centred); how far his top point tips in toward the
-// hand; the arm's radius under him (he sits out on its surface)
-const STARBY_AT = [0.07, -0.135, 0.018, 0.0, 0.25, 0.11];
+// Starby on the left arm, measured off the player's reference shot (his middle at 15% across, 85% down; about a
+// sixth of the view wide): back along the arm from its cuff, across, up; how far his eyes and smile sit off the
+// middle of his screen (0: centred); how far his top point tips in toward the hand; the arm's radius under him
+// (he sits out on its surface)
+const STARBY_AT = [0.07, -0.135, -0.027, 0.0, 0.25, 0.11];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
-// forward and across: [left, right]. Pushed out in front of you, measured against the player's reference shot
-// (1366x768): wrists at 85% down the view, fingertips at 47%, the blue hand centred at 21.5% across, the right
-// at 78.5%
-const VM_HAND = [[-0.42, -0.25, 0.82, 0.0, 0.0], [0.42, -0.25, 0.82, 0.0, 0.0]];
-// the GrabPack arms lie straight, low and flat, pointing forward and in toward the middle, so each one runs
-// from its wrist out to its bottom corner of the view at about 18 degrees, like the player's reference (f, u,
-// out: that direction; line: 0 = not turned onto the glove's own line - the hand stands up off the end of the
-// arm). sink 0: the arm's cuff is ON the glove's wrist, so the glove rises straight out of the end of the arm
-const GP_ARM = { sc: 1.85, sink: 0.0, lift: 0.03, f: 1.0, u: 0.0, out: 0.65, line: 0.0, boot: 1 }, GP_ARM_R = 0.041;
+// forward and lean out: [left, right]. Measured against the player's reference shot (1366x768): fingertips about
+// half way down the view, the blue hand's middle at 21% across, the right hand's at 80%; both lean out a little
+// at the top
+const VM_HAND = [[-0.445, -0.28, 0.82, 0.0, 0.1], [0.455, -0.28, 0.82, 0.0, 0.1]];
+// the GrabPack arms run from the bottom corners of the view up and in to the hands at about 23 degrees, like the
+// player's reference (f, u, out: that direction; line: how far it is turned onto the glove's own line - 0, the
+// hand stands up off the end of the arm). sink: the arm's end collar sits 6 cm on PAST the glove's wrist, so
+// the glove's base is in front of the collar and covers the top of it - the hand comes up out of the arm's end
+// the way the reference has it (with the collar ON the wrist, its rim stood in front of the palm). boot: the
+// rubber gaiter between them (off: nothing to bridge)
+const GP_ARM = { sc: 1.85, sink: 0.06, lift: 0.03, f: 1.0, u: 0.35, out: 1.15, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
 // how far the old blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge)
 const GLOVE_SIDEWAYS = 0.3;
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
