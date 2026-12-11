@@ -1707,7 +1707,7 @@ const Game = {
   // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
   // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
   drawStarby(P, hf, eye, right, up, fwd, rad) {
-    const A = _arm, S = 1.2, R = RenderQueue, lift = (rad || 0.05) - 0.05;
+    const A = _arm, S = 1.3, R = RenderQueue, lift = (rad || 0.05) - 0.05;
     V3.scale(A.d, hf, -1);
     // a little way back along the arm from the hand, out to the left of it so the hand stays clear
     V3.copy(A.s, P); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
@@ -2097,7 +2097,7 @@ const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // sixth of the view wide): back along the arm from its cuff, across, up; how far his eyes and smile sit off the
 // middle of his screen (0: centred); how far his top point tips in toward the hand; the arm's radius under him
 // (he sits out on its surface)
-const STARBY_AT = [0.07, -0.135, -0.027, 0.0, 0.25, 0.11];
+const STARBY_AT = [0.07, -0.1, -0.057, 0.0, 0.25, 0.11];
 // where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
 // forward and lean out: [left, right]. Measured against the player's reference shot (1366x768): fingertips about
 // half way down the view, the blue hand's middle at 21% across, the right hand's at 80%; both lean out a little
