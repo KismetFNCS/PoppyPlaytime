@@ -1587,7 +1587,7 @@ const Game = {
     V3.addScaled(A.s, P, A.d, SA.back); V3.addScaled(A.s, A.s, right, SA.across); V3.addScaled(A.s, A.s, up, SA.up);
     // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
-    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
+    V3.scale(A.n, up, SA.face[0]); V3.addScaled(A.n, A.n, A.e, SA.face[1]); V3.addScaled(A.n, A.n, right, SA.face[2]); V3.normalize(A.n, A.n);
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
@@ -1600,6 +1600,8 @@ const Game = {
     V3.sub(A.a, A.s, eye); const pf = V3.dot(A.a, fwd), pu = V3.dot(A.a, up);
     V3.scale(A.c, up, pf); V3.addScaled(A.c, A.c, fwd, -pu);
     V3.cross(A.b, A.c, A.n); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
+    // then rolled about his facing so his top leans left
+    if (SA.roll) { V3.cross(A.c, A.n, A.b); V3.scale(A.b, A.b, Math.cos(SA.roll)); V3.addScaled(A.b, A.b, A.c, Math.sin(SA.roll)); }
     Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
@@ -1643,7 +1645,8 @@ const Game = {
     // every finger (and the thumb) with its three points: knuckle, joints, tip
     const digits = open ? FJ.fingers.concat([FJ.thumb]) : [];
     // a dark rubber cap over the end of each finger and the thumb
-    const caps = (col) => { for (const F of digits) { const n = F.pts.length - 1, d = F.dirs[n - 1]; rod('cyl', MAT.rubber, along(F, n - 1, 0.32, 0), F.pts[n], F.w * 0.58, col || [0.16, 0.16, 0.17]); ball(MAT.rubber, [F.pts[n][0] - d[0] * 0.004, F.pts[n][1] - d[1] * 0.004, F.pts[n][2] - d[2] * 0.004], F.w * 0.58, col || [0.16, 0.16, 0.17]); } };
+    // (smooth moulded plastic: the rubber material's grain reads as fuzz at this size)
+    const caps = (col) => { const c = col || [0.1, 0.1, 0.11]; for (const F of digits) { const n = F.pts.length - 1, d = F.dirs[n - 1]; rod('cyl', MAT.plastic, along(F, n - 1, 0.3, 0), F.pts[n], F.w * 0.57, c); ball(MAT.plastic, [F.pts[n][0] - d[0] * 0.004, F.pts[n][1] - d[1] * 0.004, F.pts[n][2] - d[2] * 0.004], F.w * 0.57, c); ring(MAT.steel, along(F, n - 1, 0.3, 0), d, F.w * 0.55, 0.5, [0.9, 0.9, 0.93]); } };
     if (id === 'THUMPER') {
       // the PRESSURE hand: worn steel. Black ribbed rubber bellows over the first section of every finger and
       // the thumb, a round steel knob on each middle joint, the round gauge in the middle of the back (green,
@@ -1651,15 +1654,18 @@ const Game = {
       // and a little adjuster knob on each side of the palm
       for (const F of digits) {
         const d = F.dirs[0];
-        // three fat ribs of black bellows rubber (fewer, chunkier rings read cleanly instead of a buzzing coil)
-        for (let k = 0; k < 3; k++) ring(MAT.rubber, along(F, 0, 0.22 + k * 0.26, 0), d, F.w * 0.64, 0.85, [0.12, 0.12, 0.13]);
+        // a smooth black sleeve over the first section, held by three slim steel bands (they sit close, so the
+        // finger keeps its shape)
+        rod('cyl', MAT.plastic, along(F, 0, 0.16, 0), along(F, 0, 0.9, 0), F.w * 0.555, [0.09, 0.09, 0.1]);
+        for (let k = 0; k < 3; k++) ring(MAT.steel, along(F, 0, 0.24 + k * 0.28, 0), d, F.w * 0.54, 0.55, [0.95, 0.95, 0.98]);
         if (F !== FJ.thumb) {
-          put('cyl', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.001, F.pts[1][2], 0.011, 0.004, 0.011, [0.8, 0.8, 0.82]);
-          put('torus', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.005, F.pts[1][2], 0.008, 0.003, 0.008, [0.45, 0.45, 0.47]);
+          put('cyl', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.001, F.pts[1][2], 0.0085, 0.0035, 0.0085, [0.95, 0.95, 0.98]);
+          put('cyl', MAT.plastic, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.0034, F.pts[1][2], 0.005, 0.0012, 0.005, [0.09, 0.09, 0.1]);
         }
       }
+      // the gauge: a chrome bezel round a white face
       put('cyl', MAT.steel, 0, 0.04, 0.012, 0.027, 0.012, 0.027, [0.62, 0.62, 0.65]);
-      put('torus', MAT.rubber, 0, 0.0522, 0.012, 0.025, 0.006, 0.025, [0.12, 0.12, 0.13]);
+      put('torus', MAT.steel, 0, 0.0522, 0.012, 0.024, 0.0055, 0.024, [1.35, 1.35, 1.4]);
       put('cyl', MAT.porcelain, 0, 0.0523, 0.012, 0.021, 0.0016, 0.021, [1.25, 1.25, 1.2]);
       // its face: the live dial (Gear.drawPressDial) - the same green / yellow / red arc as the gauge over your
       // reticle, filled to the same pressure, its needle on it, upright as you look down at the back of the hand
@@ -1749,13 +1755,14 @@ const Game = {
         const p0 = F === FJ.thumb ? along(F, 0, 0.1, top) : [F.pts[0][0] + side, F.pts[0][1] + top - 0.002, F.pts[0][2] - 0.026];
         const p1 = along(F, n - 1, 0.32, top);
         p1[0] += side;
-        rod('cylLow', el ? MAT.screen : MAT.plastic, p0, p1, 0.0038, el ? tcol : [0.5, 0.5, 0.52], tem);
+        rod('cylLow', el ? MAT.screen : MAT.plastic, p0, p1, 0.0045, el ? tcol : [0.5, 0.5, 0.52], tem);
         // a steel clamp over the tube at the first joint
         const c = along(F, 0, 0.98, top + 0.001); c[0] += side;
-        put('box', MAT.steel, c[0], c[1], c[2], 0.011, 0.006, 0.009, [0.55, 0.55, 0.58]);
+        put('box', MAT.steel, c[0], c[1], c[2], 0.012, 0.0065, 0.008, [1.1, 1.1, 1.15]);
       }
       // the screen: a steel bezel with the sign on a canvas behind glass
-      put('box', MAT.steel, -0.01, 0.043, 0.012, 0.056, 0.008, 0.05, [0.5, 0.5, 0.52]);
+      put('box', MAT.steel, -0.01, 0.043, 0.012, 0.058, 0.008, 0.052, [1.0, 1.0, 1.04]);
+      put('box', MAT.plastic, -0.01, 0.0468, 0.012, 0.052, 0.0012, 0.047, [0.06, 0.06, 0.07]);
       if (Gear.conduitAsset) {
         Gear.drawConduitScreen(el);
         V3.set(_g.e, -0.01, 0.0478, 0.012); M4.transformPoint(W0, model, _g.e);
@@ -1968,7 +1975,8 @@ const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
 // Starby on the left launcher pipe, as on the first layout: how far back along the pipe from its port toward you,
 // across (toward the middle of the view) and up; how far his eyes and smile sit off the middle of his screen
 // (0: centred); his size
-const STARBY_AT = { back: 0.08, across: 0.038, up: 0.012, faceX: 0, size: 0.74 };
+// face: how his face is aimed (weights of up, toward your eye, right); roll: his top leaning left (radians)
+const STARBY_AT = { back: 0.08, across: 0.038, up: 0.012, faceX: 0, size: 0.74, face: [0.9, 0.55, -0.25], roll: 0.35 };
 // the GrabPack launchers and the docked hands, as on the first layout: each launcher's muzzle across, up and forward
 // of your eye (x, y, z); the hand's fingers up, tipped forward this much (fwd) and leaning in toward the middle of
 // the view this much (lean), the backs of the gloves toward you
