@@ -24,7 +24,7 @@ PICKUP_SPOTS.push({ kind: 'lefthand', label: 'YOUR OLD BLUE HAND', sector: 6, po
 // ends (x, y, z) and how much each fans out
 const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.04, -0.009, 0.022], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
 const LeftHand = {
-  blue: true, gear: false, cur: 'BLUE', swapT: 0, swapTo: 'BLUE', pack40: false, swapDur: LSWAP_TIME, bannerDue: false, bannerT: 0,
+  blue: true, gear: false, cur: 'BLUE', swapT: 0, swapTo: 'BLUE', pack40: false, formula: 0, swapDur: LSWAP_TIME, bannerDue: false, bannerT: 0,
   spin: 0, spinV: 0, crankT: 0, kick: 0, giveT: 0, given: false, tickT: 0,
   L: M4.create(), W: M4.create(), a: V3.create(), b: V3.create(), c: V3.create(), p: V3.create(), tmp: V3.create(),
 
@@ -155,7 +155,7 @@ const LeftHand = {
     M4.multiply(it.model, M, this.L);
     return it;
   },
-  // the glove's tint and its fittings: the three pressure tubes (grey, then green once you find the negation formula) (the upgrade on your blue hand, once Morsel
+  // the glove's tint and its fittings: the three pressure tubes (grey; green only while they hold formula in the final fight) (the upgrade on your blue hand, once Morsel
   // gives it back), and on the GEAR hand the open back with its brass gears, the missing plating and the blue tape
   fittings(M, it, shadow) {
     const gear = this.cur === 'GEAR';
@@ -201,12 +201,12 @@ const LeftHand = {
     // (the thumb is on -x: the index knuckle is the -x one). The axis runs from the knuckle toward the wrist
     // (-z), tipped up out of the back of the hand by K.lift
     const L = K.L, R = K.R, PIT = -(Math.PI / 2 - K.lift), sp = Math.sin(PIT), cp = Math.cos(PIT);
-    // grey until you find the negation formula (the blueprint note on the Prototype's workbench in the Heart);
-    // from then on they hold it: bottle green, brightening and glowing as you build pressure
-    if (this.negNote === undefined) this.negNote = NOTES.findIndex(n => n.title.indexOf('NEGATION COMPOUND') === 0);
-    const neg = this.negNote >= 0 && Inventory.hasNote(this.negNote);
-    const body = neg ? [0.2 + 0.08 * pr, 0.62 + 0.25 * pr, 0.26 + 0.06 * pr] : [0.5 + 0.28 * pr, 0.49 - 0.04 * pr, 0.41 - 0.1 * pr], glow = neg ? 0.05 + 0.3 * pr : 0;
+    // grey, except in the final fight: there the tubes hold the negation formula (LeftHand.formula, 0-3 doses),
+    // bottle green and glowing, and each dose you fire into the Prototype empties one tube
+    const doses = clamp(this.formula || 0, 0, 3);
+    const green = [0.2 + 0.08 * pr, 0.62 + 0.25 * pr, 0.26 + 0.06 * pr], grey = [0.5 + 0.28 * pr, 0.49 - 0.04 * pr, 0.41 - 0.1 * pr];
     for (let i = 0; i < 3; i++) {
+      const neg = i < doses, body = neg ? green : grey, glow = neg ? 0.05 + 0.3 * pr : 0;
       const yw = K.fan[i], ax = sp * Math.sin(yw), ay = cp, az = sp * Math.cos(yw), bx = K.x[i], by = K.y, bz = K.z[i];
       const at = (s, mat, r, h, k, mesh) => {
         const it = this.part(M, mesh || 'cyl', mat, bx + ax * s, by + ay * s, bz + az * s, yw, PIT, 0, r, h, r, shadow);

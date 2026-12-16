@@ -13,7 +13,7 @@ It is a design and layout document; nothing here is in the game yet.
 
 ## 1. The hand kit (four hands only)
 
-The NEGATION hand is gone from the game. The BLUE hand's three knuckle tubes start grey and turn green once you find the negation formula (the blueprint note on the Prototype's workbench in the Heart).
+The NEGATION hand is gone from the game. The BLUE hand's three knuckle tubes are grey; they only fill with the green negation formula in the final fight.
 No SPRING, FLARE or other hands are used anywhere in this sector.
 
 | Hand | Slot | What it does here (all existing game mechanics) |

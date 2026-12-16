@@ -56,7 +56,7 @@ const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // BLUE hand's pressure upgrade does)
 // (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
 // (the ANCHOR too: the NEGATION is the Heart's boss-fight hand now)
-// (and the NEGATION, at the player's call: once you find its formula, it fills the blue hand's three tubes and turns them green)
+// (and the NEGATION, at the player's call: its formula fills the blue hand's three tubes, green, only in the final fight)
 const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));

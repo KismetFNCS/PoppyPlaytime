@@ -2029,7 +2029,7 @@ const Game = {
       } else basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
       if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } if (zap) { const fl = 0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 5.3); it.emis[0] = 0.03 * fl; it.emis[1] = 0.32 * fl; it.emis[2] = 0.06 * fl; } }
-      // the left: the GEAR hand's open back and brass gears, and the 4.0's three tubes (green once you have the negation formula)
+      // the left: the GEAR hand's open back and brass gears, and the 4.0's three tubes (green only while they hold the formula)
       if (side === 0) LeftHand.fittings(_g.m, it, shadow);
       return;
     }
