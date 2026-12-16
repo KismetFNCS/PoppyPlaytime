@@ -312,7 +312,7 @@ const HarlanBody = {
     if (E && !E.harlan) { E.harlan = true; E.t += 35; }
     sfx('usherGlitch', C.pos); sfx('harlanScreech', C.pos);
     this.say('hunt', 0);
-    GrabPack.showHint('HARLAN IS HUNTING YOU - he only moves while you look away. NEGATION or a FLARE stuns him; hit his screen while he is down to break it.');
+    GrabPack.showHint('HARLAN IS HUNTING YOU - he only moves while you look away. A FLARE stuns him; hit his screen while he is down to break it.');
   },
   updateHunt(dt, seen) {
     const C = this.C, b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);

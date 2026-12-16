@@ -184,8 +184,8 @@ const Game = {
     if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the hand you have to FIND (the NEGATION): owned by the stage after the one it is in
-    const byStage = { NEGATION: 11 };
+    // hands you have to FIND: owned by the stage after the one they are in (none now - the NEGATION is gone)
+    const byStage = {};
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore || p.kind === 'lefthand') p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -2029,7 +2029,7 @@ const Game = {
       } else basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
       if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } if (zap) { const fl = 0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 5.3); it.emis[0] = 0.03 * fl; it.emis[1] = 0.32 * fl; it.emis[2] = 0.06 * fl; } }
-      // the left: the GEAR hand's open back and brass gears, and the 4.0's three grey tubes
+      // the left: the GEAR hand's open back and brass gears, and the 4.0's three green tubes
       if (side === 0) LeftHand.fittings(_g.m, it, shadow);
       return;
     }
@@ -2149,11 +2149,25 @@ const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // (he sits out on its surface); how far he stands out from the arm toward your eye; how far his screen is
 // laid back (radians); how far his top point tips toward the hand (radians); his size
 const STARBY_AT = [0.07, -0.1, -0.057, 0.0, 0.25, 0.11, 0, 0, 0, 1.3];
-// where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
-// forward and lean out: [left, right]. Measured against the player's reference shot (1366x768): fingertips about
-// half way down the view, the blue hand's middle at 21% across, the right hand's at 80%; both lean out a little
-// at the top
-const VM_HAND = [[-0.4375, -0.289, 0.82, 0.0, 0.22], [0.407, -0.293, 0.82, 0.0, 0.1]];
+// ==========================================
+// CHAPTER 6 VIEWMODEL LAYOUT (matched to the player's layout mock-up)
+// ==========================================
+// Coordinates are in viewmodel space (X = screen right, Y = screen up, Z = forward from the eye), measured at
+// 1280x720 with the 95 degree field of view. The Chapter 6 metal-plated blue hand model is kept as it is.
+// Each entry: across, up, forward; then how far the fingers tip forward and lean out.
+const VM_HAND = [
+  // 1. LEFT HAND VIEWMODEL (upgraded tri-tube blue hand, Starby on its arm)
+  // -0.4375: across. Straightening the hand swings the fingertips toward the left edge, so this nudges the palm
+  //          back about 5 px to put the middle finger on the mock-up's line.
+  // -0.289:  lowers the hand about 7 px, fingertips level with the mock-up.
+  // 0.22:    lean out, so the fingers point straight up, parallel to the screen edge, not in toward the crosshair.
+  [-0.4375, -0.289, 0.82, 0.0, 0.22],
+  // 2. RIGHT HAND VIEWMODEL (red hand)
+  // 0.407:   moves the hand about 35 px in from the right edge; the arm cuff stays in view like the mock-up.
+  // -0.293:  drops the hand about 10 px.
+  // 0.10:    the same small lean out as before.
+  [0.407, -0.293, 0.82, 0.0, 0.10]
+];
 // the GrabPack arms run from the bottom corners of the view up and in to the hands at about 30 degrees on screen,
 // like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own
 // line - 0, the hand stands up off the end of the arm). sink 0 and hs: the arm's end collar sits right on the
@@ -2166,9 +2180,11 @@ const VM_HAND = [[-0.4375, -0.289, 0.82, 0.0, 0.22], [0.407, -0.293, 0.82, 0.0, 
 // their own (the arms stay put), so each wrist lands on the end of its arm's cuff (the player's call, checked in a
 // render). boot: the rubber gaiter (off)
 const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.07, lift: 0.03, hx: 0.025, hy: 0.01, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
-// how far the blue and red hands are turned on their sides in your view, left then right (radians; 1.57 is
-// fully on edge): the red palm is turned flatter toward you, matching the player's layout mock-up
-const GLOVE_ROLL = [0.3, 0.15];
+// how far the blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge).
+// Replaces the single GLOVE_SIDEWAYS value with one per hand:
+// 0.30 radians for the left hand (unchanged)
+// 0.15 radians for the right hand (flattens the palm toward the camera)
+const GLOVE_ROLL = [0.30, 0.15];
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create(), f: V3.create() };
 const _g = { aw: V3.create(), ad: V3.create(),

@@ -155,7 +155,7 @@ const LeftHand = {
     M4.multiply(it.model, M, this.L);
     return it;
   },
-  // the glove's tint and its fittings: the three grey pressure tubes (the upgrade on your blue hand, once Morsel
+  // the glove's tint and its fittings: the three green pressure tubes (the upgrade on your blue hand, once Morsel
   // gives it back), and on the GEAR hand the open back with its brass gears, the missing plating and the blue tape
   fittings(M, it, shadow) {
     const gear = this.cur === 'GEAR';
@@ -201,7 +201,8 @@ const LeftHand = {
     // (the thumb is on -x: the index knuckle is the -x one). The axis runs from the knuckle toward the wrist
     // (-z), tipped up out of the back of the hand by K.lift
     const L = K.L, R = K.R, PIT = -(Math.PI / 2 - K.lift), sp = Math.sin(PIT), cp = Math.cos(PIT);
-    const body = [0.5 + 0.28 * pr, 0.49 - 0.04 * pr, 0.41 - 0.1 * pr];
+    // the tubes hold the green negation formula: bottle green, brightening and glowing as you build pressure
+    const body = [0.2 + 0.08 * pr, 0.62 + 0.25 * pr, 0.26 + 0.06 * pr], glow = 0.05 + 0.3 * pr;
     for (let i = 0; i < 3; i++) {
       const yw = K.fan[i], ax = sp * Math.sin(yw), ay = cp, az = sp * Math.cos(yw), bx = K.x[i], by = K.y, bz = K.z[i];
       const at = (s, mat, r, h, k, mesh) => {
@@ -209,12 +210,13 @@ const LeftHand = {
         if (it && k) { it.tint[0] = k[0]; it.tint[1] = k[1]; it.tint[2] = k[2]; }
         return it;
       };
-      at(0, MAT.paintMetal, R, R, body, 'sphereLow');                         // the rounded end on the knuckle
-      at(L / 2, MAT.paintMetal, R, L, body);                                  // the cylinder
+      const g1 = at(0, MAT.paintMetal, R, R, body, 'sphereLow');              // the rounded end on the knuckle
+      const g2 = at(L / 2, MAT.paintMetal, R, L, body);                       // the cylinder
+      for (const g of [g1, g2]) if (g) { g.emis[0] = 0.1 * glow; g.emis[1] = glow; g.emis[2] = 0.25 * glow; }
       at(0.01, MAT.steel, R * 1.06, 0.006, [0.6, 0.6, 0.62]);                 // a steel collar near the knuckle
       at(L * 0.45, MAT.rubber, R * 1.04, 0.006, [0.55, 0.55, 0.5]);           // its dark band
       at(L - 0.006, MAT.steel, R * 1.04, 0.004, [0.8, 0.78, 0.7]);            // the rim
-      at(L + 0.0015, MAT.paintMetal, R * 0.96, 0.003, [0.78, 0.75, 0.62]);    // the flat cut end
+      at(L + 0.0015, MAT.paintMetal, R * 0.96, 0.003, [0.3, 0.7, 0.36]);      // the flat cut end
       at(L + 0.0028, MAT.rubber, R * 0.45, 0.002, [0.7, 0.7, 0.68]);          // and its bore
     }
   },

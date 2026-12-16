@@ -50,22 +50,20 @@ const HAND_COUNT = HAND_TYPES.length;
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
 // the hands you still have from the chapters before: the red hand, the PRESSURE hand (glass, vent covers, heavy
 // crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE.
-// The NEGATION lies on the Prototype's workbench in the Heart
 const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
 // (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
 // BLUE hand's pressure upgrade does)
 // (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
 // (the ANCHOR too: the NEGATION is the Heart's boss-fight hand now)
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR']);
+// (and the NEGATION, at the player's call: its formula now fills the blue hand's three green tubes)
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
-  // the NEGATION: on the Prototype's old workbench in the Heart, beside its workshop reel
-  { kind: 'hand', type: handIdx('NEGATION'), sector: 17, pos: [-9.95, 1.02, -330.9] },
   // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
   // charged PRESSURE hand breaks
   { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },

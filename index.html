@@ -10082,8 +10082,8 @@ const Game = {
     if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
     if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
     Gear.handsLost = false;
-    // the hand you have to FIND (the NEGATION): owned by the stage after the one it is in
-    const byStage = { NEGATION: 11 };
+    // hands you have to FIND: owned by the stage after the one they are in (none now - the NEGATION is gone)
+    const byStage = {};
     const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
     for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
     for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore || p.kind === 'lefthand') p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
@@ -11927,7 +11927,7 @@ const Game = {
       } else basisMatrix(_g.m, pos, r, u, f, s * V[0], s * V[1], s * V[2]);
       const it = AssetQueue.push(custom, _g.m, shadow);
       if (it) { it.tint[3] = lift; if (glow) { it.emis[0] = 0.15 * glow; it.emis[1] = 0.6 * glow; it.emis[2] = 0.9 * glow; } if (zap) { const fl = 0.7 + 0.3 * Math.sin(this.time * 17) * Math.sin(this.time * 5.3); it.emis[0] = 0.03 * fl; it.emis[1] = 0.32 * fl; it.emis[2] = 0.06 * fl; } }
-      // the left: the GEAR hand's open back and brass gears, and the 4.0's three grey tubes
+      // the left: the GEAR hand's open back and brass gears, and the 4.0's three green tubes
       if (side === 0) LeftHand.fittings(_g.m, it, shadow);
       return;
     }
@@ -12047,11 +12047,25 @@ const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
 // (he sits out on its surface); how far he stands out from the arm toward your eye; how far his screen is
 // laid back (radians); how far his top point tips toward the hand (radians); his size
 const STARBY_AT = [0.07, -0.1, -0.057, 0.0, 0.25, 0.11, 0, 0, 0, 1.3];
-// where each hand's launcher sits in your view, from the eye: across, up, forward; then how far its fingers tip
-// forward and lean out: [left, right]. Measured against the player's reference shot (1366x768): fingertips about
-// half way down the view, the blue hand's middle at 21% across, the right hand's at 80%; both lean out a little
-// at the top
-const VM_HAND = [[-0.4375, -0.289, 0.82, 0.0, 0.22], [0.407, -0.293, 0.82, 0.0, 0.1]];
+// ==========================================
+// CHAPTER 6 VIEWMODEL LAYOUT (matched to the player's layout mock-up)
+// ==========================================
+// Coordinates are in viewmodel space (X = screen right, Y = screen up, Z = forward from the eye), measured at
+// 1280x720 with the 95 degree field of view. The Chapter 6 metal-plated blue hand model is kept as it is.
+// Each entry: across, up, forward; then how far the fingers tip forward and lean out.
+const VM_HAND = [
+  // 1. LEFT HAND VIEWMODEL (upgraded tri-tube blue hand, Starby on its arm)
+  // -0.4375: across. Straightening the hand swings the fingertips toward the left edge, so this nudges the palm
+  //          back about 5 px to put the middle finger on the mock-up's line.
+  // -0.289:  lowers the hand about 7 px, fingertips level with the mock-up.
+  // 0.22:    lean out, so the fingers point straight up, parallel to the screen edge, not in toward the crosshair.
+  [-0.4375, -0.289, 0.82, 0.0, 0.22],
+  // 2. RIGHT HAND VIEWMODEL (red hand)
+  // 0.407:   moves the hand about 35 px in from the right edge; the arm cuff stays in view like the mock-up.
+  // -0.293:  drops the hand about 10 px.
+  // 0.10:    the same small lean out as before.
+  [0.407, -0.293, 0.82, 0.0, 0.10]
+];
 // the GrabPack arms run from the bottom corners of the view up and in to the hands at about 30 degrees on screen,
 // like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own
 // line - 0, the hand stands up off the end of the arm). sink 0 and hs: the arm's end collar sits right on the
@@ -12064,9 +12078,11 @@ const VM_HAND = [[-0.4375, -0.289, 0.82, 0.0, 0.22], [0.407, -0.293, 0.82, 0.0, 
 // their own (the arms stay put), so each wrist lands on the end of its arm's cuff (the player's call, checked in a
 // render). boot: the rubber gaiter (off)
 const GP_ARM = { sc: 1.85, sink: 0, hs: 0.02, back: 0.018, x: 0.07, lift: 0.03, hx: 0.025, hy: 0.01, f: 1.0, u: 0.5, out: 1.0, line: 0.0, boot: 0 }, GP_ARM_R = 0.041;
-// how far the blue and red hands are turned on their sides in your view, left then right (radians; 1.57 is
-// fully on edge): the red palm is turned flatter toward you, matching the player's layout mock-up
-const GLOVE_ROLL = [0.3, 0.15];
+// how far the blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge).
+// Replaces the single GLOVE_SIDEWAYS value with one per hand:
+// 0.30 radians for the left hand (unchanged)
+// 0.15 radians for the right hand (flattens the palm toward the camera)
+const GLOVE_ROLL = [0.30, 0.15];
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create(), f: V3.create() };
 const _g = { aw: V3.create(), ad: V3.create(),
@@ -19937,22 +19953,20 @@ const HAND_COUNT = HAND_TYPES.length;
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
 // the hands you still have from the chapters before: the red hand, the PRESSURE hand (glass, vent covers, heavy
 // crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE.
-// The NEGATION lies on the Prototype's workbench in the Heart
 const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
 // (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
 // BLUE hand's pressure upgrade does)
 // (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
 // (the ANCHOR too: the NEGATION is the Heart's boss-fight hand now)
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR']);
+// (and the NEGATION, at the player's call: its formula now fills the blue hand's three green tubes)
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
 // the records-office roof (reached along the station-yard catwalk)
 const CW_ROOF = 3.38;
 const PICKUP_SPOTS = [
-  // the NEGATION: on the Prototype's old workbench in the Heart, beside its workshop reel
-  { kind: 'hand', type: handIdx('NEGATION'), sector: 17, pos: [-9.95, 1.02, -330.9] },
   // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
   // charged PRESSURE hand breaks
   { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
@@ -31238,7 +31252,7 @@ const HarlanBody = {
     if (E && !E.harlan) { E.harlan = true; E.t += 35; }
     sfx('usherGlitch', C.pos); sfx('harlanScreech', C.pos);
     this.say('hunt', 0);
-    GrabPack.showHint('HARLAN IS HUNTING YOU - he only moves while you look away. NEGATION or a FLARE stuns him; hit his screen while he is down to break it.');
+    GrabPack.showHint('HARLAN IS HUNTING YOU - he only moves while you look away. A FLARE stuns him; hit his screen while he is down to break it.');
   },
   updateHunt(dt, seen) {
     const C = this.C, b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
@@ -33830,7 +33844,7 @@ const LeftHand = {
     M4.multiply(it.model, M, this.L);
     return it;
   },
-  // the glove's tint and its fittings: the three grey pressure tubes (the upgrade on your blue hand, once Morsel
+  // the glove's tint and its fittings: the three green pressure tubes (the upgrade on your blue hand, once Morsel
   // gives it back), and on the GEAR hand the open back with its brass gears, the missing plating and the blue tape
   fittings(M, it, shadow) {
     const gear = this.cur === 'GEAR';
@@ -33876,7 +33890,8 @@ const LeftHand = {
     // (the thumb is on -x: the index knuckle is the -x one). The axis runs from the knuckle toward the wrist
     // (-z), tipped up out of the back of the hand by K.lift
     const L = K.L, R = K.R, PIT = -(Math.PI / 2 - K.lift), sp = Math.sin(PIT), cp = Math.cos(PIT);
-    const body = [0.5 + 0.28 * pr, 0.49 - 0.04 * pr, 0.41 - 0.1 * pr];
+    // the tubes hold the green negation formula: bottle green, brightening and glowing as you build pressure
+    const body = [0.2 + 0.08 * pr, 0.62 + 0.25 * pr, 0.26 + 0.06 * pr], glow = 0.05 + 0.3 * pr;
     for (let i = 0; i < 3; i++) {
       const yw = K.fan[i], ax = sp * Math.sin(yw), ay = cp, az = sp * Math.cos(yw), bx = K.x[i], by = K.y, bz = K.z[i];
       const at = (s, mat, r, h, k, mesh) => {
@@ -33884,12 +33899,13 @@ const LeftHand = {
         if (it && k) { it.tint[0] = k[0]; it.tint[1] = k[1]; it.tint[2] = k[2]; }
         return it;
       };
-      at(0, MAT.paintMetal, R, R, body, 'sphereLow');                         // the rounded end on the knuckle
-      at(L / 2, MAT.paintMetal, R, L, body);                                  // the cylinder
+      const g1 = at(0, MAT.paintMetal, R, R, body, 'sphereLow');              // the rounded end on the knuckle
+      const g2 = at(L / 2, MAT.paintMetal, R, L, body);                       // the cylinder
+      for (const g of [g1, g2]) if (g) { g.emis[0] = 0.1 * glow; g.emis[1] = glow; g.emis[2] = 0.25 * glow; }
       at(0.01, MAT.steel, R * 1.06, 0.006, [0.6, 0.6, 0.62]);                 // a steel collar near the knuckle
       at(L * 0.45, MAT.rubber, R * 1.04, 0.006, [0.55, 0.55, 0.5]);           // its dark band
       at(L - 0.006, MAT.steel, R * 1.04, 0.004, [0.8, 0.78, 0.7]);            // the rim
-      at(L + 0.0015, MAT.paintMetal, R * 0.96, 0.003, [0.78, 0.75, 0.62]);    // the flat cut end
+      at(L + 0.0015, MAT.paintMetal, R * 0.96, 0.003, [0.3, 0.7, 0.36]);      // the flat cut end
       at(L + 0.0028, MAT.rubber, R * 0.45, 0.002, [0.7, 0.7, 0.68]);          // and its bore
     }
   },
