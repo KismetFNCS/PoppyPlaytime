@@ -1654,10 +1654,10 @@ const Game = {
       // and a little adjuster knob on each side of the palm
       for (const F of digits) {
         const d = F.dirs[0];
-        // a smooth black sleeve over the first section, held by three slim steel bands (they sit close, so the
+        // a smooth black sleeve over the first section, held by two slim steel bands (they sit close, so the
         // finger keeps its shape)
         rod('cyl', MAT.plastic, along(F, 0, 0.16, 0), along(F, 0, 0.9, 0), F.w * 0.555, [0.09, 0.09, 0.1]);
-        for (let k = 0; k < 3; k++) ring(MAT.steel, along(F, 0, 0.24 + k * 0.28, 0), d, F.w * 0.54, 0.55, [0.95, 0.95, 0.98]);
+        for (let k = 0; k < 2; k++) ring(MAT.steel, along(F, 0, 0.3 + k * 0.42, 0), d, F.w * 0.54, 0.55, [0.95, 0.95, 0.98]);
         if (F !== FJ.thumb) {
           put('cyl', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.001, F.pts[1][2], 0.0085, 0.0035, 0.0085, [0.95, 0.95, 0.98]);
           put('cyl', MAT.plastic, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.0034, F.pts[1][2], 0.005, 0.0012, 0.005, [0.09, 0.09, 0.1]);
