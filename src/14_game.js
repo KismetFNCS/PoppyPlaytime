@@ -1294,7 +1294,7 @@ const Game = {
       V3.addScaled(_g.hp, _g.hp, up, -Player.swayY * 0.5 - h.recoil * 0.03 + 0.05);
       V3.addScaled(_g.hp, _g.hp, fwd, h.recoil * 0.05 + 0.07);
       // docked: raised, fingers up and leaning in a little, backs of the gloves toward the camera
-      V3.scale(_g.hf, fwd, VM_HAND[s][3]); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, side * VM_HAND[s][4]); V3.normalize(_g.hf, _g.hf);
+      V3.scale(_g.hf, fwd, VM_HAND[s].fwd); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, -side * VM_HAND[s].lean); V3.normalize(_g.hf, _g.hf);
       V3.scale(_g.hu, fwd, -1);
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
@@ -1369,14 +1369,10 @@ const Game = {
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
       // (on the end of the arm at the lower left of the glove, facing you, his top point tipped toward the hand -
       // measured off the player's reference: about as wide as the palm, centred a little left of it at the wrist)
-      if (s === 0) {
-        V3.copy(_g.e, _g.hf); V3.addScaled(_g.e, _g.e, right, STARBY_AT[4]); V3.normalize(_g.e, _g.e);
-        V3.addScaled(_g.v, _g.aw, _g.ad, -STARBY_AT[0]);   // (back along the arm toward you, on top of it)
-        this.drawStarby(_g.v, _g.e, cam.eye, right, up, fwd, STARBY_AT[5]);
-      }
+      if (s === 0) this.drawStarby(_g.aw, _g.ad, cam.eye, right, up, fwd);
       if (lost) { this.drawStub(_g.aw, _g.ad, s); this.vmPull(s, q0, a0, cam.eye); continue; }
       if (docked) {
-        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.02 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
+        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
         this.vmPull(s, q0, a0, cam.eye);
       } else {
         this.vmPull(s, q0, a0, cam.eye);
@@ -1584,16 +1580,14 @@ const Game = {
   // Starby, strapped on top of the left arm just behind the wrist: he lies flat on the tube (his back on its
   // mount, never through it), top point toward the hand, screen up toward you. He is the flashlight, so the
   // lamp is moved onto him (in front of him, so his own casing never sits in its blinding first few centimetres).
-  drawStarby(P, hf, eye, right, up, fwd, rad) {
-    const A = _arm, S = STARBY_AT[9] || 1.3, R = RenderQueue, lift = (rad || 0.05) - 0.05;
+  drawStarby(P, hf, eye, right, up, fwd) {
+    const A = _arm, SA = STARBY_AT, S = SA.size, R = RenderQueue;
     V3.scale(A.d, hf, -1);
-    // a little way back along the arm from the hand, out to the left of it so the hand stays clear
-    V3.copy(A.s, P); V3.addScaled(A.s, A.s, right, STARBY_AT[1]); V3.addScaled(A.s, A.s, up, STARBY_AT[2]);
-    // he sits on top of the pipe, his face toward your eye but laid back on his mount (the reference has him
-    // lying back along the top of the arm, so you see his star a little from above)
+    // a little way back along the pipe from the hand, nudged up and in so his whole star stays in view
+    V3.addScaled(A.s, P, A.d, SA.back); V3.addScaled(A.s, A.s, right, SA.across); V3.addScaled(A.s, A.s, up, SA.up);
+    // he sits on top of the pipe, tipped up toward you on his mount so his star and screen face your eye
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
-    V3.scale(A.n, up, 0.8); V3.addScaled(A.n, A.n, A.e, 0.75); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
-    if (lift) V3.addScaled(A.s, A.s, A.n, lift);   // (a fatter arm: he sits out on its surface)
+    V3.scale(A.n, up, 0.45); V3.addScaled(A.n, A.n, A.e, 0.85); V3.addScaled(A.n, A.n, right, 0.15); V3.normalize(A.n, A.n);
     // a dark steel mounting saddle bolted to the top of the tube, hidden under him
     V3.addScaled(A.a, A.s, A.n, 0.044); V3.addScaled(A.b, A.s, A.n, 0.064);
     { const q = R.segBox(MAT.steel, A.a, A.b, 0.026, false); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.35; } }
@@ -1602,22 +1596,11 @@ const Game = {
     // his face's 'across' direction: the one line in his face that looks exactly level on your screen from
     // where he sits (perpendicular to his facing and to w = up*(P.fwd) - fwd*(P.up), P = him relative to your
     // eye), so his face always sits level however he is angled toward you
-    // he stays where he is mounted, his face toward you: his screen looks back at your eye, laid back a little
-    // (STARBY_AT[7]) so you see it slightly from above, as in the player's reference
-    V3.sub(A.f, eye, A.s); V3.normalize(A.f, A.f);
-    // (brought that much out toward you off the arm, along your line of sight so he stays on the same spot of
-    // the view, so the arm's end ring and wires pass behind his glass)
-    V3.addScaled(A.s, A.s, A.f, STARBY_AT[6] || 0);
-    V3.addScaled(A.u, up, A.f, -V3.dot(up, A.f)); V3.normalize(A.u, A.u);   // the top of your view, square to that line
-    { const tb = STARBY_AT[7] || 0; V3.scale(A.f, A.f, Math.cos(tb)); V3.addScaled(A.f, A.f, A.u, Math.sin(tb)); V3.normalize(A.f, A.f); }
     V3.scale(A.e, A.d, -1);
     V3.sub(A.a, A.s, eye); const pf = V3.dot(A.a, fwd), pu = V3.dot(A.a, up);
     V3.scale(A.c, up, pf); V3.addScaled(A.c, A.c, fwd, -pu);
-    V3.cross(A.b, A.c, A.f); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
-    // his top point tipped over toward the hand by STARBY_AT[8] (clockwise as you look at him); his face
-    // turns with him
-    { const rl = STARBY_AT[8] || 0; V3.cross(A.u, A.f, A.b); V3.scale(A.b, A.b, Math.cos(rl)); V3.addScaled(A.b, A.b, A.u, -Math.sin(rl)); V3.normalize(A.b, A.b); }
-    Gear.submitPip(A.s, A.e, A.f, A.b, S);
+    V3.cross(A.b, A.c, A.n); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
+    Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
     V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.05); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.5);
@@ -1883,6 +1866,8 @@ const Game = {
         basisMatrix(it.model, pos, r, u, f, s * V[0], s * V[1], s * V[2]); it.tint[0] = tr; it.tint[1] = tg; it.tint[2] = tb; it.tint[3] = lift;
         // the steel knuckle linkage and rubber fingertip caps, drawn untinted so the steel stays steel
         if (!gun && Sculpt.ready(gm + '_st')) { const st = R.push(gm + '_st', MAT.steel, shadow); if (st) { st.model.set(it.model); st.tint[0] = st.tint[1] = st.tint[2] = 1.3; st.tint[3] = lift * 0.6; } }
+        // the blue hand's three knuckle tubes (green only while they hold the formula in the final fight)
+        if (side === 0 && !gun) LeftHand.fittingsSculpt(it.model, shadow);
         it.emis[0] = 0.12 * glow; it.emis[1] = 0.5 * glow; it.emis[2] = 0.8 * glow;
         // the FLARE's ammo readout: a green digit block and a round indicator glowing on the side display
         if (gun) {
@@ -1977,35 +1962,19 @@ const Game = {
     if (cards) ChapterCards.capture();
   }
 };
-// the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers)
-const VM_SCALE = [1.54, 1.38, 1.44], VM_ONE = [1, 1, 1];
-// the GrabPack arm model in view: its size (sc; the tube by the wrist is GP_ARM_R in radius at 1), how far its
-// end collar sits on past the glove's wrist (sink), how much higher the hands ride with it on (lift), and the
-// line it runs up to the hand along (f forward, u up, out toward the edge of the view)
-// Starby on the left arm, measured off the player's reference shot (his middle at 15% across, 85% down; about a
-// sixth of the view wide): back along the arm from its cuff, across, up; how far his eyes and smile sit off the
-// middle of his screen (0: centred); how far his top point tips in toward the hand; the arm's radius under him
-// (he sits out on its surface); how far he stands out from the arm toward your eye; how far his screen is
-// laid back (radians); how far his top point tips toward the hand (radians); his size
-const STARBY_AT = [0.07, -0.1, -0.057, 0.0, 0.25, 0.11, 0, 0, 0, 1.3];
-// ==========================================
-// CHAPTER 6 VIEWMODEL LAYOUT (matched to the player's layout mock-up)
-// ==========================================
-// Coordinates are in viewmodel space (X = screen right, Y = screen up, Z = forward from the eye), measured at
-// 1280x720 with the 95 degree field of view. The Chapter 6 metal-plated blue hand model is kept as it is.
-// Each entry: across, up, forward; then how far the fingers tip forward and lean out.
+// the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers).
+// Back on the first layout's proportions (1.28 / 1.15 / 1.2), then a tenth smaller at the player's call
+const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
+// Starby on the left launcher pipe, as on the first layout: how far back along the pipe from its port toward you,
+// across (toward the middle of the view) and up; how far his eyes and smile sit off the middle of his screen
+// (0: centred); his size
+const STARBY_AT = { back: 0.08, across: 0.038, up: 0.012, faceX: 0, size: 0.74 };
+// the GrabPack launchers and the docked hands, as on the first layout: each launcher's muzzle across, up and forward
+// of your eye (x, y, z); the hand's fingers up, tipped forward this much (fwd) and leaning in toward the middle of
+// the view this much (lean), the backs of the gloves toward you
 const VM_HAND = [
-  // 1. LEFT HAND VIEWMODEL (upgraded tri-tube blue hand, Starby on its arm)
-  // -0.4375: across. Straightening the hand swings the fingertips toward the left edge, so this nudges the palm
-  //          back about 5 px to put the middle finger on the mock-up's line.
-  // -0.289:  lowers the hand about 7 px, fingertips level with the mock-up.
-  // 0.22:    lean out, so the fingers point straight up, parallel to the screen edge, not in toward the crosshair.
-  [-0.4375, -0.289, 0.82, 0.0, 0.22],
-  // 2. RIGHT HAND VIEWMODEL (red hand)
-  // 0.407:   moves the hand about 35 px in from the right edge; the arm cuff stays in view like the mock-up.
-  // -0.293:  drops the hand about 10 px.
-  // 0.10:    the same small lean out as before.
-  [0.407, -0.293, 0.82, 0.0, 0.10]
+  { x: -0.32, y: -0.17, z: 0.64, fwd: 0.3, lean: 0.06 },   // the left (blue) hand
+  { x: 0.32, y: -0.17, z: 0.64, fwd: 0.3, lean: 0.06 }     // the right (red) hand
 ];
 // the GrabPack arms run from the bottom corners of the view up and in to the hands at about 30 degrees on screen,
 // like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own

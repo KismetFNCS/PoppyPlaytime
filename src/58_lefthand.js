@@ -11,6 +11,10 @@
 // hand; z toward the fingertips): length, radius, how far they lift off the back, their knuckle ends (x, y, z) and
 // how much each fans out
 const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.04, -0.009, 0.022], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
+// the same tubes on the game's own sculpted blue glove (19_sculpt sculptGlove: its index, middle and ring fingers
+// stand at x -0.0515 / -0.0172 / 0.0171, the knuckle ridge runs across at z 0.066 and its top is at y 0.032), a
+// little slimmer so each one sits within its finger's width
+const SCULPT_TUBES = { L: 0.058, R: 0.0152, lift: 0.35, x: [-0.0515, -0.0172, 0.0171], y: 0.036, z: [0.064, 0.07, 0.066], fan: [0.1, 0, -0.1] };
 const LeftHand = {
   blue: true, gear: false, cur: 'BLUE', swapT: 0, formula: 0, kick: 0,
   L: M4.create(), W: M4.create(), a: V3.create(), b: V3.create(), c: V3.create(), p: V3.create(), tmp: V3.create(),
@@ -41,12 +45,14 @@ const LeftHand = {
   },
   // the glove's fittings: the three tubes on its knuckles
   fittings(M, it, shadow) { this.tubes(M, shadow); },
+  // on the game's own sculpted blue glove: the same tubes on its knuckles (SCULPT_TUBES)
+  fittingsSculpt(M, shadow) { this.tubes(M, shadow, SCULPT_TUBES); },
   // the three tubes (ref 298): fat cylinders, about a finger wide, one on the knuckle of each of the index, middle
   // and ring fingers, lying back along the back of the hand toward the wrist and lifted a little off it, fanning
   // out slightly. Each has a rounded end on the knuckle, a steel collar, a dark band, a bright rim and a flat cut
   // end with its bore toward the wrist.
-  tubes(M, shadow) {
-    const pr = typeof Gear !== 'undefined' ? clamp(Gear.pressure || 0, 0, 1) : 0, K = KNUCKLE_TUBES;
+  tubes(M, shadow, spec) {
+    const pr = typeof Gear !== 'undefined' ? clamp(Gear.pressure || 0, 0, 1) : 0, K = spec || KNUCKLE_TUBES;
     // (the thumb is on -x: the index knuckle is the -x one). The axis runs from the knuckle toward the wrist
     // (-z), tipped up out of the back of the hand by K.lift
     const L = K.L, R = K.R, PIT = -(Math.PI / 2 - K.lift), sp = Math.sin(PIT), cp = Math.cos(PIT);

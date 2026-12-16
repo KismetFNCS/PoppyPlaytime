@@ -80,6 +80,9 @@ const MODEL_DEFS = {
   samuel_toy: { rot: 'flip', h: 0.78, anchor: 'ground', rough: 1, rig: 'pup', joints: {
     body: [0, -0.9, 0], neck: [0, -0.3, 0.02], hat: [0.03, 0.42, 0.06], ears: [[0.44, 0.25, 0.07], [-0.44, 0.25, 0.07]],
     legs: [[0.15, -0.48, 0.17], [-0.15, -0.48, 0.17]], hips: [[0.36, -0.66, -0.1], [-0.36, -0.66, -0.1]], tail: [0.3, -0.84, -0.36] } },
+  // Oliver's real form: the jester toy he crawls out of the Jester Mech as (the player's own model, made in Meshy:
+  // a patchwork red, blue and yellow jester doll in a T-pose, facing +z in its GLB)
+  oliver: { rot: 'flip', h: 1.25, anchor: 'ground', rough: 1 },
   // Harlan's own computer (his face on its screen)
   gaze: { rot: 'none', h: 0.85, anchor: 'ground', screen: { face: 1, y0: 0.4, y1: 0.98, x0: -0.62, x1: 0.4, pick: 'litGlass', glow: 0.55 } },
 };
@@ -102,7 +105,7 @@ const Models = {
     if (this.loading || this.booted || typeof document === 'undefined') return;
     this.loading = true;
     // Harlan's computer first, the big bodies last
-    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1 };
+    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1, oliver: 1 };
     const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];

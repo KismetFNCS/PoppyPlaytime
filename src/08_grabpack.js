@@ -53,15 +53,15 @@ const GrabPack = {
   updateMuzzles(cam) {
     for (let s = 0; s < 2; s++) {
       // the launchers sit out wide and low, pushed out in front of you, so both GrabPack arms show in view
-      // (VM_HAND: across, up, forward - measured against the player's reference shot)
-      const x = VM_HAND[s][0], y = VM_HAND[s][1];
+      // (VM_HAND: across, up, forward - the first layout's spots)
+      const x = VM_HAND[s].x, y = VM_HAND[s].y;
       const m = this.muzzle[s];
       V3.copy(m, cam.eye);
       // crawling: both hands drop toward the floor and pull back, reaching forward in turn with each shuffle
       const cr = Player.crawl || 0, reach = cr * Math.sin(Player.bobPhase + s * Math.PI) * Math.min(1, Player.bobAmp * 20);
       V3.addScaled(m, m, Renderer.camRight, x * (1 + 0.12 * cr));
       V3.addScaled(m, m, Renderer.camUp, y - 0.2 * cr + Math.max(0, reach) * 0.04);
-      V3.addScaled(m, m, Renderer.camFwd, VM_HAND[s][2] - 0.12 * cr + reach * 0.06);
+      V3.addScaled(m, m, Renderer.camFwd, VM_HAND[s].z - 0.12 * cr + reach * 0.06);
       // the walk and jump bob of the GrabPack itself (Player.updateCamera)
       V3.addScaled(m, m, Renderer.camRight, Player.vmBobX || 0); V3.addScaled(m, m, Renderer.camUp, Player.vmBobY || 0);
     }
