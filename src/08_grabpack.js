@@ -220,7 +220,7 @@ const GrabPack = {
     // glass, vent covers and cracked boards; the heavy green-marked crates
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
     const pressureHit = Gear.pressOn(h.side);
-    // a plug of Poppy gel in a doorway: soft, it swallows the hit; frozen by the CONDUIT's ICE it is brittle,
+    // a plug of rose gel in a doorway: soft, it swallows the hit; frozen by the CONDUIT's ICE it is brittle,
     // and the PRESSURE hand can clamp on and blast it apart (below) before it thaws
     if (brk && brk.kind === 'gel' && !(brk.frozenT > 0 && pressureHit)) {
       ElementKit.gelHit(brk, h.pos);

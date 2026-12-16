@@ -6,7 +6,7 @@
 // two steel closets built against its walls, each shut by what one of those elements undoes:
 //   FIRE  - double doors whose two handles are tied together with a big rope bow: burn it and it goes up in
 //           flames, burns away, and the doors swing open
-//   ICE   - a doorway plugged with Poppy gel: freeze it with ICE and for GEL_FREEZE seconds it is brittle -
+//   ICE   - a doorway plugged with rose gel: freeze it with ICE and for GEL_FREEZE seconds it is brittle -
 //           swap to the PRESSURE hand, clamp on and blast it apart before it thaws soft again
 //   ELECTRIC - a steel roller shutter with an ELECTRIC SCANNER beside it (the player's hand scanner model): fire
 //           the charged CONDUIT into it, it reads the jolt, smiles, and the shutter rolls up
@@ -256,7 +256,7 @@ const ElementKit = {
   tell(C) {
     const k = 'k' + C.el; if (this.said[k]) return; this.said[k] = true;
     const line = C.el === 'FIRE' ? 'Somebody tied those doors shut with a great big bow. Rope burns, bud - find the beacon with the flame on it.'
-      : C.el === 'ICE' ? 'That\'s Poppy gel, plugging the whole doorway. Freeze it with the snowflake beacon, then smash it with the PRESSURE hand before it goes soft.'
+      : C.el === 'ICE' ? 'That\'s rose gel, plugging the whole doorway. Freeze it with the snowflake beacon, then smash it with the PRESSURE hand before it goes soft.'
         : C.el === 'CELL' ? 'A shutter on a power terminal, and the terminal\'s slot is empty. There\'s a power cell lying about on this floor somewhere, bud - Starby can sniff it out.'
           : 'A shutter with a scanner on it. The beacon with the green lightning bolt - charge up and let the scanner read the jolt.';
     Dialogue.say('THIMBLE', line, DLG_BARK);
@@ -436,7 +436,7 @@ const ElementKit = {
       if (f) { f.tint[0] = 1; f.tint[1] = 0.55; f.tint[2] = 0.15; f.emis[0] = 4.5; f.emis[1] = 1.6 + fl; f.emis[2] = 0.2; }
     }
   },
-  // ICE: the gel plug - a lumpy mound of pink-orange Poppy gel filling the doorway, glossy and slowly
+  // ICE: the gel plug - a lumpy mound of pink-orange rose gel filling the doorway, glossy and slowly
   // breathing; frozen it goes pale blue and still, and flickers back to pink in its last seconds
   drawGel(C, bx) {
     const R = RenderQueue, sp = C.sp, K = EK, t = Game.time, g = C.gel, fz = g.frozenT > 0;

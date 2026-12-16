@@ -30,7 +30,7 @@ const HAND_TYPES = [
   //   CONDUIT   the grey blank-stare hand: fire it into a BEACON (flame, green bolt or snowflake - see
   //             ElementKit) or a live node and it holds that element for 20 s
   //   ANCHOR    (retired - see RETIRED_HANDS) the old harpoon hand
-  { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes Poppy gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
+  { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes rose gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across
@@ -824,7 +824,7 @@ const Gear = {
     Particles.burst(pos, 16, el === 'ICE' ? 'steam' : 'spark');
     GrabPack.showHint(el === 'SHOCK' ? 'CONDUIT: ELECTRIC (20 s) - fire it into a CHARGE SOCKET'
       : el === 'FIRE' ? 'CONDUIT: FIRE (20 s) - fire it at a rope bow to burn it away (or at boards, a monster)'
-      : 'CONDUIT: ICE (20 s) - fire it at Poppy gel to freeze it, then break it with the PRESSURE hand (or freeze a steam vent)');
+      : 'CONDUIT: ICE (20 s) - fire it at rose gel to freeze it, then break it with the PRESSURE hand (or freeze a steam vent)');
   },
   // a FIRE or ICE CONDUIT hand landing: it lets the whole charge go at once
   elementBurst(pos) {

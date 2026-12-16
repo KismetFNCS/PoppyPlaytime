@@ -57,7 +57,7 @@ const Level = {
   // one hit from the PRESSURE hand with this much charge (0..1), landing at 'at'
   hitBreakable(b, charge, at) {
     if (b.broken) return;
-    // Poppy gel: soft, it swallows any blast; frozen solid (the CONDUIT's ICE) a PRESSURE blast shatters it
+    // rose gel: soft, it swallows any blast; frozen solid (the CONDUIT's ICE) a PRESSURE blast shatters it
     if (b.kind === 'gel') {
       if (b.frozenT > 0 && charge >= 0.3) this.breakPanel(b);
       else if (b.frozenT > 0) { sfx('glassCrack', at || b.c); GrabPack.showHint('IT CRACKS - hold longer, more pressure'); }
