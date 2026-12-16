@@ -1103,78 +1103,43 @@ const Gear = {
       }
       return;
     }
-    // STARBY's casing: a thick, soft five-pointed star turned "sideways" - one point straight down and two up
-    // (his face stays level). It is built in two layers: a cream-white back shell a little bigger and set lower,
-    // so its rounded side shows as a pale 3D band along his bottom edges, and the yellow front over it. Each
-    // layer is a thick centre with five wide points (flattened cones overlapping at their bases) and a soft
-    // bulb at each tip.
-    const star = (back, grow, drop, tint) => {
-      const g = grow * S, paint = (it) => { if (it) { it.tint[0] = tint[0]; it.tint[1] = tint[1]; it.tint[2] = tint[2]; } return it; };
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, -drop * S);
-      V3.addScaled(_gear.a, _gear.c, toCam, (back - 0.024) * S); V3.addScaled(_gear.b, _gear.c, toCam, (back + 0.008) * S);
-      paint(R.seg('cyl', MAT.plastic, _gear.a, _gear.b, 0.046 * g, false));
-      for (let k = 0; k < 5; k++) {
-        const an = -Math.PI / 2 + k * Math.PI * 2 / 5;
-        V3.scale(_gear.d, up, Math.sin(an)); V3.addScaled(_gear.d, _gear.d, right, Math.cos(an));   // out along the point
-        V3.cross(_gear.u2, _gear.d, toCam);                             // across the point
-        V3.addScaled(this.tmp, _gear.c, _gear.d, 0.018 * g); V3.addScaled(this.tmp, this.tmp, toCam, (back - 0.004) * S);
-        const it = R.push('cone', MAT.plastic, false);
-        if (it) { basisMatrix(it.model, this.tmp, _gear.u2, _gear.d, toCam, 0.074 * g, 0.084 * g, (back ? 0.024 : 0.017) * S); paint(it); }
-        V3.addScaled(this.tmp, _gear.c, _gear.d, 0.093 * g); V3.addScaled(this.tmp, this.tmp, toCam, (back - 0.004) * S);
-        const tip = R.push('sphereLow', MAT.plastic, false);
-        if (tip) { basisMatrix(tip.model, this.tmp, _gear.u2, _gear.d, toCam, 0.011 * g, 0.01 * g, (back ? 0.013 : 0.009) * S); paint(tip); }
+    // GLOWBY (Starby), after the player's model sheets (sculptGlowby): the yellow front half, the cream back half and
+    // the silver trim, one point straight up; his face on the round black glass sunk into his front
+    if (Sculpt.ready('glowby_front')) {
+      const Gw = GLOWBY, M = this.m;
+      basisMatrix(M, pos, right, up, toCam, S, S, S);
+      const front = R.push('glowby_front', MAT.plastic, false); if (front) { front.model.set(M); col(front); }
+      const back = R.push('glowby_back', MAT.plastic, false); if (back) { back.model.set(M); back.tint[0] = 1.0; back.tint[1] = 0.93; back.tint[2] = 0.76; }
+      const trim = R.push('glowby_trim', MAT.plastic, false); if (trim) { trim.model.set(M); trim.tint[0] = 0.7; trim.tint[1] = 0.71; trim.tint[2] = 0.74; }
+      // the face: on the glass at the bottom of the screen's well, level as you look at him
+      if (this.pipAsset) {
+        at(0, 0, Gw.front - Gw.sink + 0.0008, _gear.c);
+        V3.scale(_gear.d, right, -1); V3.scale(this.tmp, toCam, -1);
+        basisMatrix(M, _gear.c, _gear.d, up, this.tmp, Gw.screen * 2 * S, Gw.screen * 2 * S, 1);
+        const q = AssetQueue.push(this.pipAsset, M, false);
+        if (q) { q.tint[0] = q.tint[1] = q.tint[2] = Pip.current === 'harlan' ? 0.8 : 0.55; q.tint[3] = 0; }   // dark glass: only the lit dots show
       }
-    };
-    star(-0.013, 1.045, 0.007, [1.0, 0.96, 0.86]);   // the pale back shell
-    star(0, 1, 0, Y);                                 // the yellow front
-    // the speaker grille: a little triangle of holes on the bottom point, just left of its tip
-    for (let i = 0; i < 3; i++) for (let j = 0; j <= i; j++) {
-      const a = Math.PI * 1.42, d = (0.058 + i * 0.008) * S, o = (j - i / 2) * 0.008 * S;
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, Math.sin(a) * d); V3.addScaled(_gear.c, _gear.c, right, Math.cos(a) * d);
-      V3.addScaled(_gear.c, _gear.c, up, Math.cos(a) * o); V3.addScaled(_gear.c, _gear.c, right, -Math.sin(a) * o); V3.addScaled(_gear.c, _gear.c, toCam, 0.007 * S);
-      R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0028 * S, 0.0028 * S, 0.0028 * S, false);
+      // the speaker grille's holes: four short rows in a triangle
+      const g = Gw.grille, cg = Math.cos(g[2]), sg = Math.sin(g[2]);
+      for (let row = 0; row < 4; row++) for (let k = 0; k <= row; k++) {
+        const lx = (k - row / 2) * 0.0058, ly = 0.0085 - row * 0.0052, x = g[0] + lx * cg - ly * sg, y = g[1] + lx * sg + ly * cg;
+        at(x, y, Gw.front + 0.0027, _gear.c);
+        R.trs('sphereLow', MAT.rubber, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0017 * S, 0.0017 * S, 0.0017 * S, false);
+      }
+      // the two side buttons on his right point: a little blue one, and a bigger red one with a play sign
+      for (const [b, c] of [[Gw.blue, [0.2, 0.55, 1.0]], [Gw.red, [1.0, 0.22, 0.26]]]) {
+        at(b[0], b[1], Gw.front - 0.0006, _gear.c);
+        const it = R.push('cyl', MAT.plastic, false);
+        V3.scale(_gear.b, up, -1);   // (right, out of his face, down: a right-handed frame for the button's drum)
+        if (it) { basisMatrix(it.model, _gear.c, right, toCam, _gear.b, b[2] * S, 0.0026 * S, b[2] * S); it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
+        at(b[0], b[1], Gw.front + 0.0018, _gear.c);
+        const cap = R.push('sphereLow', MAT.plastic, false);
+        if (cap) { basisMatrix(cap.model, _gear.c, right, up, toCam, b[2] * 0.92 * S, b[2] * 0.92 * S, 0.0017 * S); cap.tint[0] = c[0]; cap.tint[1] = c[1]; cap.tint[2] = c[2]; }
+      }
+      at(Gw.red[0] + 0.0008, Gw.red[1], Gw.front + 0.0036, _gear.c);
+      const play = R.push('cone', MAT.rubber, false);
+      if (play) { V3.scale(_gear.b, toCam, -1); basisMatrix(play.model, _gear.c, up, right, _gear.b, 0.0042 * S, 0.0046 * S, 0.0004 * S); play.tint[0] = play.tint[1] = play.tint[2] = 0.3; }
     }
-    // the screen: a big round black glass face over most of his middle, ringed by a slim pale-grey bezel
-    const SR = 0.05;   // screen radius
-    V3.addScaled(_gear.c, pos, toCam, 0.0205 * S);
-    let it = R.push('cyl', MAT.rubber, false);   // a black backing disc so no yellow shows round the glass
-    if (it) { V3.addScaled(this.tmp, pos, toCam, 0.014 * S); basisMatrix(it.model, this.tmp, up, toCam, right, SR * S, 0.006 * S, SR * S); it.tint[0] = it.tint[1] = it.tint[2] = 0.25; }
-    if (this.pipAsset) {
-      V3.addScaled(_gear.c, pos, toCam, 0.021 * S);
-      // the face is turned a little to the left (anticlockwise as you look at it) on the glass
-      const fr = 0.44, cr = Math.cos(fr), sr = Math.sin(fr);
-      V3.scale(_gear.d, right, -cr); V3.addScaled(_gear.d, _gear.d, up, -sr);                   // -(right turned toward up)
-      V3.scale(_gear.b, up, cr); V3.addScaled(_gear.b, _gear.b, right, -sr);                    // up turned the same way
-      V3.scale(this.tmp, toCam, -1);   // right-handed basis, quad (-z) facing you
-      basisMatrix(this.m, _gear.c, _gear.d, _gear.b, this.tmp, SR * 2 * S, SR * 2 * S, 1);
-      const q = AssetQueue.push(this.pipAsset, this.m, false);
-      if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.55; q.tint[3] = 0; }   // dark glass: only the lit dots show
-    }
-    // a slim pale-grey bezel hugging the edge of the glass (built from short rounded pieces, so it stays thin)
-    const NB = 28, BR = (SR + 0.0012) * S;
-    for (let k = 0; k < NB; k++) {
-      const a0 = k / NB * Math.PI * 2, a1 = (k + 1.15) / NB * Math.PI * 2;
-      V3.copy(_gear.a, pos); V3.addScaled(_gear.a, _gear.a, right, Math.cos(a0) * BR); V3.addScaled(_gear.a, _gear.a, up, Math.sin(a0) * BR); V3.addScaled(_gear.a, _gear.a, toCam, 0.021 * S);
-      V3.copy(_gear.b, pos); V3.addScaled(_gear.b, _gear.b, right, Math.cos(a1) * BR); V3.addScaled(_gear.b, _gear.b, up, Math.sin(a1) * BR); V3.addScaled(_gear.b, _gear.b, toCam, 0.021 * S);
-      it = R.seg('cylLow', MAT.plastic, _gear.a, _gear.b, 0.0032 * S, false);
-      if (it) { it.tint[0] = 0.86; it.tint[1] = 0.86; it.tint[2] = 0.84; }
-    }
-    // two round buttons side by side on the upper-right point, rose and teal, just outside the ring
-    for (const [ang, rad, c] of [[1.12, 0.066, [1.0, 0.36, 0.44]], [0.84, 0.071, [0.12, 0.78, 0.72]]]) {
-      V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, right, Math.cos(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, up, Math.sin(ang) * rad * S); V3.addScaled(_gear.c, _gear.c, toCam, 0.008 * S);
-      it = R.trs('sphereLow', MAT.plastic, _gear.c[0], _gear.c[1], _gear.c[2], 0, 0, 0, 0.0076 * S, 0.0076 * S, 0.0055 * S, false);
-      if (it) { it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
-    }
-    // his antenna: a short, fairly thick rod in a paler shade of his body colour, standing up out of the top
-    // between his two upper points and leaning back a little, with a rounded end
-    V3.copy(_gear.c, pos); V3.addScaled(_gear.c, _gear.c, up, 0.05 * S); V3.addScaled(_gear.c, _gear.c, right, -0.008 * S); V3.addScaled(_gear.c, _gear.c, toCam, -0.004 * S);
-    V3.copy(_gear.d, _gear.c); V3.addScaled(_gear.d, _gear.d, up, 0.056 * S); V3.addScaled(_gear.d, _gear.d, right, -0.005 * S); V3.addScaled(_gear.d, _gear.d, toCam, -0.008 * S);
-    const AC = [0.95, 0.7, 0.36];
-    it = R.seg('cylLow', MAT.plastic, _gear.c, _gear.d, 0.0068 * S, false); if (it) { it.tint[0] = AC[0]; it.tint[1] = AC[1]; it.tint[2] = AC[2]; }
-    // a white tip on top
-    V3.copy(_gear.a, _gear.d); V3.addScaled(_gear.a, _gear.a, up, 0.01 * S); V3.addScaled(_gear.a, _gear.a, right, -0.001 * S); V3.addScaled(_gear.a, _gear.a, toCam, -0.0015 * S);
-    it = R.seg('cylLow', MAT.plastic, _gear.d, _gear.a, 0.0072 * S, false); if (it) { it.tint[0] = 1.0; it.tint[1] = 0.99; it.tint[2] = 0.96; }
-    it = R.trs('sphereLow', MAT.plastic, _gear.a[0], _gear.a[1], _gear.a[2], 0, 0, 0, 0.0074 * S, 0.0074 * S, 0.0074 * S, false); if (it) { it.tint[0] = 1.0; it.tint[1] = 0.99; it.tint[2] = 0.96; }
   }
 };
 // FLARES: where a FLARE pellet (or the FLARE hand itself) lands it bursts into a little fire that burns for 7 s -

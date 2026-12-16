@@ -46,7 +46,7 @@ const SDF = {
       } else {
         n.bc = n.c;
         n.br = pad + (n.t === 'sph' ? n.r : n.t === 'ell' ? Math.max(n.r[0], n.r[1], n.r[2]) : n.t === 'box' ? Math.hypot(n.h[0], n.h[1], n.h[2])
-          : n.t === 'tor' ? n.R + n.r : Math.hypot(n.r, n.h));
+          : n.t === 'tor' ? n.R + n.r : n.t === 'star' ? Math.hypot(n.R, n.h) : Math.hypot(n.r, n.h));
       }
     }
     return nodes;
@@ -82,6 +82,35 @@ const SDF = {
       case 'tor': {
         const q = Math.sqrt(px * px + pz * pz) - n.R;
         return Math.sqrt(q * q + py * py) - n.r;
+      }
+      case 'star': {
+        // a soft five-pointed star in the x-y plane (one point up, +y), extruded along z with rounded edges: five
+        // spokes, each a tapering strip from the middle (half width wb) out to its tip (half width wt), grown by rt
+        // so every tip is round, blended together (sk) so the valleys between the points are rounded too.
+        // R: tip to middle; h: half the thickness; rr: the rounding of the front and back edges
+        let d2 = 1e9;
+        const L = n.R - n.rt, he = L / 2, k2x = n.wt - n.wb, k2y = 2 * he, k2l = k2x * k2x + k2y * k2y;
+        for (let i = 0; i < 5; i++) {
+          const an = Math.PI / 2 + i * Math.PI * 2 / 5, ca = Math.cos(an), sa = Math.sin(an);
+          const X = Math.abs(-px * sa + py * ca), Y = px * ca + py * sa - he;
+          const cax = X - Math.min(X, Y < 0 ? n.wb : n.wt), cay = Math.abs(Y) - he;
+          const t = clamp(((n.wt - X) * k2x + (he - Y) * k2y) / k2l, 0, 1);
+          const cbx = X - n.wt + k2x * t, cby = Y - he + k2y * t;
+          const ds = (cbx < 0 && cay < 0 ? -1 : 1) * Math.sqrt(Math.min(cax * cax + cay * cay, cbx * cbx + cby * cby)) - n.rt;
+          d2 = this.smin(d2, ds, n.sk || 0);
+        }
+        const rr = n.rr || 0, wx = d2 + rr, wy = Math.abs(pz) - n.h + rr;
+        return Math.min(Math.max(wx, wy), 0) + Math.hypot(Math.max(wx, 0), Math.max(wy, 0)) - rr;
+      }
+      case 'tri': {
+        // an equilateral triangle in the x-y plane (side 2r, a point toward +y), extruded along z (half depth h),
+        // its corners and edges rounded by rr
+        const rr = n.rr || 0, r = n.r - rr * 1.7320508, k = 1.7320508;
+        let x = Math.abs(px) - r, y = py + r / k;
+        if (x + k * y > 0) { const tx = (x - k * y) / 2, ty = (-k * x - y) / 2; x = tx; y = ty; }
+        x -= clamp(x, -2 * r, 0);
+        const d2 = -Math.hypot(x, y) * Math.sign(y) - rr, wy = Math.abs(pz) - n.h + rr * 0.5;
+        return Math.min(Math.max(d2, wy), 0) + Math.hypot(Math.max(d2, 0), Math.max(wy, 0)) - rr * 0.5;
       }
       case 'cyl': {
         const rr = n.rr || 0;
@@ -271,6 +300,40 @@ function sculptGlove(mirror, grip, steel) {
   }
   if (steel) return SDF.mesh(st, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
   return SDF.mesh(n, [-0.18, -0.15, -0.15], [0.18, 0.09, 0.26], 100);
+}
+
+// GLOWBY (Starby), after the player's model sheets: a chunky toy star, one point straight up, soft and rounded all
+// over. Its front half is yellow and its back half cream, meeting at a thin seam round the sides; a big round black
+// screen (sunk a little into the front) is ringed by a thick polished silver bezel; a raised triangular speaker
+// grille sits on the lower-left point; a yellow antenna with a light grey cap stands up out of the back shell,
+// just right of the top point. (x across, +x his right as you look at him; y up; z out of his face toward you;
+// his outer radius is GLOWBY.R.) part: 'front' (yellow, with the antenna rod), 'back' (cream) or 'trim' (the
+// bezel and the antenna cap)
+const GLOWBY = { R: 0.104, front: 0.024, back: 0.028, screen: 0.049, sink: 0.0035, ant: [0.044, -0.013], antTop: 0.104,
+  grille: [-0.05, -0.06, 0.2], blue: [0.058, 0.037, 0.0047], red: [0.0676, 0.0235, 0.0064] };
+function sculptGlowby(part) {
+  const G = -1, K = MAT.rubber, Gw = GLOWBY, R = Gw.R, half = (z0, z1) => ({ t: 'star', c: [0, 0, (z0 + z1) / 2], R, wb: 0.048, wt: 0.005, rt: 0.015, sk: 0.014, h: (z1 - z0) / 2, rr: 0.0055, m: G });
+  const n = [];
+  if (part === 'front') {
+    n.push(half(0, Gw.front));
+    // the screen's well, sunk into the face (dark: the glass sits in it)
+    n.push({ t: 'cyl', c: [0, 0, Gw.front], r: Gw.screen, h: Gw.sink, rr: 0.0012, rot: [0, Math.PI / 2, 0], op: 's', k: 0.0015, sm: K });
+    // the speaker grille: a raised, rounded triangle on the lower-left point
+    n.push({ t: 'tri', c: [Gw.grille[0], Gw.grille[1], Gw.front], r: 0.0155, h: 0.0028, rr: 0.004, rot: [0, 0, Gw.grille[2]], m: G, k: 0.002 });
+    // the antenna rod, standing up out of the back shell
+    n.push({ t: 'cap', a: [Gw.ant[0], 0.03, Gw.ant[1]], b: [Gw.ant[0], Gw.antTop, Gw.ant[1]], r: 0.006, m: G });
+    return SDF.mesh(n, [-0.12, -0.11, -0.022], [0.12, 0.13, 0.035], 110);
+  }
+  if (part === 'back') {
+    n.push(half(-Gw.back, 0));
+    // the socket the antenna stands in, a ring proud of the shell's top edge
+    n.push({ t: 'cyl', c: [Gw.ant[0], 0.052, Gw.ant[1]], r: 0.0085, h: 0.006, rr: 0.003, m: G, k: 0.004 });
+    return SDF.mesh(n, [-0.12, -0.11, -0.04], [0.12, 0.13, 0.005], 110);
+  }
+  // the bezel: a thick rounded ring round the glass, standing proud of the face; and the antenna's rounded cap
+  n.push({ t: 'tor', c: [0, 0, Gw.front + 0.0008], R: Gw.screen + 0.0042, r: 0.0047, rot: [0, Math.PI / 2, 0], m: G });
+  n.push({ t: 'cyl', c: [Gw.ant[0], Gw.antTop + 0.0045, Gw.ant[1]], r: 0.0074, h: 0.0066, rr: 0.0038, m: G });
+  return SDF.mesh(n, [-0.065, -0.065, -0.022], [0.065, 0.125, 0.035], 130);
 }
 
 // FLARE hand: a "finger gun". The index and middle fingers are fused into two stacked flare barrels pointing
@@ -681,6 +744,9 @@ const SCULPTS = {
   glove_L_grip_st: () => sculptGlove(-1, 0.95, true),
   flare_gun: () => sculptFlareGun(-1),
   flare_pad: () => sculptFlarePad(-1),
+  glowby_front: () => sculptGlowby('front'),
+  glowby_back: () => sculptGlowby('back'),
+  glowby_trim: () => sculptGlowby('trim'),
   // the Epxirtype's hand: a grimy, shield-shaped steel back plate pointed toward the wrist, with bolts, wire
   // slots and a knuckle bar across the front that the finger rods hinge from (x lateral, y back, z to fingers)
   sp_palm: () => {
