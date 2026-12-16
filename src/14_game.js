@@ -11,19 +11,14 @@ const STATE = {
 // Protocol aliases: MENU / PLAYING / PAUSED / GAME_OVER
 STATE.MENU = STATE.MAIN_MENU; STATE.PLAYING = STATE.GAMEPLAY_ACTIVE; STATE.GAME_OVER = STATE.FAILURE_STATE;
 
+// one per level (the Ward updates its own as you go)
 const OBJECTIVES = [
-  'The intake gate has two scanners: fire your BLUE (left) hand at the blue one and your RED (right) hand at the red one.',
-  'Restore power to the hall door: latch a hand on the power node, loop the cable around both amber relays, then fire your other hand into the door receptacle.',
-  'Cross the Pressure Gallery quietly. Shut the steam (high lever, east wall), find a FUSE for the gate\'s empty fuse box, and power the gallery gate (west wall).',
-  'RUN. Reach the freight lift at the end of the Spool Foundry.',
-  'Defeat the Epxirtype: latch a hand onto a live power node, then strike it with your other hand (each node burns out after one shock). When it cuts the power, wrench BOTH breakers by the lift gate. Stay off the shuttle rails.',
-  // ---- Act II: the Deep Works ----
-  'STATION YARD. FIND POSIE - she is calling for help from across the chasm, from A BETTER PLACE. Take the cable car from the east platform. The yard gate\'s fuse box is empty: the fuse is in the locked records office, and the office key is at the end of the crawl duct. Then power the gate. Mind the shunter.',
-  'FABRICATION LINE. Samuel took the LINE POWER fuse into THE BELFRY (the door in the west wall). Free the little doll in the glass case by the west wall - she says she knows the way in. Then carry the cable across the moving belts (stay clear of the end stampers): node on the west wall, loop both relays, plug LINE POWER. Then hit the piston override in the hall.',
-  'DRAINAGE CATACOMBS. Watch your footing on the gel. Fire a hand at each lock terminal so Posie can override it, then wrench the exit ladder down (latch the ring, drag your view down) and climb.',
-  'SORTING HUB. When the intercom calls a colour, every container of that colour moves. Find the open gaps through the three bands, then time your run past the crushing walls.',
-  'CORE VAULT. Phase 1: lure the Epxirtype onto a track, then hit the TRACK SWITCH (west wall) - Morsel sends the next train down that line. Dodge the trains. Phase 2: latch each exposed core and drag it out.',
-  'The Epxirtype is contained. The Deep Works are quiet.'
+  'THE WARD. Find a way out of the hospital wing. Harlan said to take what is in the prep-room vault, through the east door of the trauma ward.',
+  'A BETTER PLACE. Cross the lounge to the freight lift at the far end.',
+  'THE PRODUCTION FLOOR. Get across the conveyor halls to the freight lift on the far side.',
+  'THE LOWER LAB CORRIDORS. Find your way through the sub-basement to the freight lift.',
+  'THE CORE REACTOR. Climb to the upper scaffolding.',
+  'SUNNYSIDE HOME.'
 ];
 // [headline, speaker, line] shown on the death screen
 const DEATH_LINES = {
@@ -34,12 +29,13 @@ const DEATH_LINES = {
     ['GET BACK UP', 'THIMBLE', 'You\'re not allowed to break. I already lost enough friends down here.']
   ],
   CRUSHED: [['GET BACK UP', 'THIMBLE', 'Ow ow OW. Okay - timing. It\'s all timing. Try again!']],
-  'HIT BY A TRAIN': [['KEEP GOING', 'THIMBLE', 'New rule: we do NOT stand on the tracks!']],
   SCALDED: [['GET BACK UP', 'MARIGOLD', 'The steam comes in rhythm. Listen for it this time.']]
 };
+// where each level starts (and its checkpoint puts you): the trauma ward floor where you wake, facing the
+// monitor wall, then each level's arrival lift (Chapter builds the cars)
 const CHECKPOINT_POSES = [
-  { pos: [0, 0, 5.5], yaw: 0 }, { pos: [0, 0, -1.6], yaw: 0 }, { pos: [0, 0, -22.2], yaw: 0 }, { pos: [0, 0, -46.2], yaw: 0 }, { pos: [0, 0, -108.4], yaw: 0 },
-  { pos: [0, 0, -142.6], yaw: 0 }, { pos: [0, 0, -177.6], yaw: 0 }, { pos: [0, 0, -217.6], yaw: 0 }, { pos: [0, 0, -257.6], yaw: 0 }, { pos: [0, 0, -293.8], yaw: 0 }
+  { pos: [24.1, 0, -230.6], yaw: Math.PI }, { pos: [0, 0, -1.3], yaw: 0 }, { pos: [0, 0, -53.3], yaw: 0 },
+  { pos: [0, 0, -123.3], yaw: 0 }, { pos: [-16, 0, -263.3], yaw: 0 }, { pos: [-15, 0, -341.3], yaw: 0 }
 ];
 
 let state = null;
@@ -172,32 +168,23 @@ const Game = {
 
   refreshContinue() {
     const cp = loadJSON('checkpoint');
-    this.hasSave = !!(cp && typeof cp.stage === 'number' && cp.stage >= 0 && cp.stage < 10);
+    this.hasSave = !!(cp && typeof cp.stage === 'number' && cp.stage >= 0 && cp.stage < CHECKPOINT_POSES.length);
     UI.el.btnContinue.disabled = !this.hasSave;
   },
 
   // ---------- UI actions ----------
-  // LEVEL SELECT: jump straight to any area or boss fight, with every hand you would have by then
+  // LEVEL SELECT: jump straight to any level, with what you would be carrying by then
   startAtStage(st) {
     document.getElementById('levelPanel').classList.remove('on');
     this.resetGame();
-    if (st === -1) { Prologue.start(); setState(STATE.GAMEPLAY_ACTIVE); return; }   // the prologue: the control room, then the hospital
-    if (st === 5) { DeepWorks.startOpening(); setState(STATE.GAMEPLAY_ACTIVE); return; }
-    Gear.handsLost = false;
-    // hands you have to FIND: owned by the stage after the one they are in (none now - the NEGATION is gone)
-    const byStage = {};
-    const order = [5, 0, 1, 2, 3, 4, 6, 7, 8, 9, 10, 11, 12], rank = x => order.indexOf(x);
-    for (let i = 0; i < HAND_COUNT; i++) { const need = byStage[HAND_TYPES[i].id]; if (need !== undefined && rank(st) >= rank(need)) Gear.owned[i] = 1; }
-    for (const p of Gear.pickups) { if (p.kind === 'mask' || p.restore || p.kind === 'lefthand') p.taken = true; if (p.kind === 'hand' && Gear.owned[p.type]) p.taken = true; }
-    Gear.hasMask = true;
-    // keys and fuses you would have picked up by then (in story order: yard 5, then 0-4, then 6 on)
-    const keys = { FUSE_Y: 0, FUSE_G: 3, OFFICE: 6, FUSE_F: 7 };
-    for (const p of Gear.pickups) if (p.kind === 'key' && keys[p.key] !== undefined && rank(st) >= rank(keys[p.key])) p.taken = true;
+    st = clamp(st | 0, 0, CHECKPOINT_POSES.length - 1);
+    Gear.handsLost = false; Gear.hasMask = true;
+    // the levels before this one are behind you: their fuses and keys are in your pocket
+    for (const p of Gear.pickups) if (p.kind === 'key' && p.sector < st) p.taken = true;
     this.stage = st;
-    // jumping past the Intake: you know who you are by then
-    if (st !== 0) { this.nameKnown = true; save('nameKnown', true); }
     this.saveCheckpoint(st);
     this.restoreCheckpoint();
+    if (st === 0) Ward.wakeUp(); else UI.showAreaTitle(CHAPTER_LEVELS[st].name);
     setState(STATE.GAMEPLAY_ACTIVE);
   },
   uiAction(act) {
@@ -256,15 +243,16 @@ const Game = {
 
   startNewGame() {
     this.resetGame(); Inventory.forget();
-    Prologue.start();   // the story opens in the mainframe control room (the station yard comes after the hospital)
+    // the chapter opens on the trauma ward floor: you come round to Harlan on twenty screens
+    this.saveCheckpoint(0);
+    Ward.wakeUp();
     VHS.play(0, () => { setState(STATE.GAMEPLAY_ACTIVE); });
     setState(STATE.CINEMATIC_VHS);
   },
   continueGame() {
-    const cp = loadJSON('checkpoint'), nk = load('nameKnown', null);
+    const cp = loadJSON('checkpoint');
     this.resetGame();
     if (cp) this.applySerialized(cp);
-    this.nameKnown = nk === 'true' || (this.stage !== 5 && this.stage !== 0); save('nameKnown', this.nameKnown);
     this.restoreCheckpoint();
     setState(STATE.GAMEPLAY_ACTIVE);
   },
@@ -289,10 +277,10 @@ const Game = {
     Pip.react('stars', 2.5);
   },
   resetGame() {
-    this.nameKnown = false; save('nameKnown', false);
-    if (typeof Lovey !== 'undefined') { Lovey.met = false; Lovey.found = false; }
+    // (Harlan has your name from the first scene: it is never hidden in this chapter)
+    this.nameKnown = true; save('nameKnown', true);
     if (this.tv) { this.tv = null; if (VHS.tape) VHS.halt(); }
-    this.stage = 0; this.time = 0; this.threat = 0; this.chaseActive = false; this.victoryTimer = -1; this.invulnerable = false; this.liftTimer = 0;
+    this.stage = 0; this.time = 0; this.threat = 0; this.chaseActive = false; this.victoryTimer = -1; this.invulnerable = false;
     Boss.reset();
     this.fracture[0] = 0; this.fracture[1] = -100; this.fracture[2] = 0; this.fracture[3] = 0; this.fractureAmt = 0;
     this.failTimer = 0; this.jumpTimer = 0; this.fadeIn = 1;
@@ -305,8 +293,8 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandVaults.reset(); HandWork.reset(); ElementKit.reset(); JumpPads.reset(); Annex.reset(); if (typeof Ward !== 'undefined') Ward.reset(); if (typeof Collapse !== 'undefined') Collapse.reset(); if (typeof Prologue !== 'undefined') Prologue.reset(); if (typeof SideQuests !== 'undefined') SideQuests.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Watchers.reset(); CableCar.reset(); Phones.reset(); Chum.reset(); Banter.reset(); Puzzles.reset(); Dread.reset();
-    DeepWorks.reset(); Act3.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset(); Redemption.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); JumpPads.reset(); Ward.reset(); Chapter.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
     for (const L of Level.lightEntities) { L.pulse = 0; L.enabled = true; }
@@ -337,14 +325,9 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) cp.tapes[i] = Level.tapes[i].collected ? 1 : 0;
     for (let i = 0; i < Level.triggers.length; i++) cp.triggers[i] = Level.triggers[i].fired ? 1 : 0;
     for (let i = 0; i < Gear.pickups.length; i++) cp.pickups[i] = Gear.pickups[i].taken ? 1 : 0;
-    cp.belfry = stage === 6 && typeof Belfry !== 'undefined' && Belfry.won;
-    // sprung Clara's trap (and not won yet): a reload puts you back inside the Belfry, the door locked
-    cp.belfryTrap = stage === 6 && typeof Belfry !== 'undefined' && Belfry.trapped && !Belfry.won;
-    if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
-    cp.pro = stage === 5 && typeof Prologue !== 'undefined' ? Prologue.part : 0;
-    if (cp.pro) { const P = Prologue.pose(cp.pro); V3.set(cp.pos, P[0], 0, P[1]); cp.yaw = P[2]; }
     cp.steamActive = Level.steam.length && Level.steam[0].active ? 1 : 0;
-    cp.monsterMode = stage === 4 ? 2 : Monster.active && !Monster.scripted && stage === 2 ? 1 : 0;
+    // (nothing stalks you from a checkpoint yet: the levels that set a stalker on you will say so here)
+    cp.monsterMode = 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
     save('checkpoint', JSON.stringify(this.serialize()));
   },
@@ -355,8 +338,7 @@ const Game = {
       receptacles: Array.from(cp.receptacles.subarray(0, Level.receptacles.length)), levers: Array.from(cp.levers.subarray(0, Level.levers.length)),
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
-      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)),
-      belfry: cp.belfry ? 1 : 0, belfryTrap: cp.belfryTrap ? 1 : 0, pro: cp.pro || 0
+      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length))
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -364,7 +346,7 @@ const Game = {
     const cp = this.checkpoint;
     const num = (v, lo, hi, d) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, lo, hi) : d);
     const arr = (src, dst, n, hi) => { for (let i = 0; i < n; i++) dst[i] = Array.isArray(src) ? num(src[i], 0, hi, 0) : 0; };
-    cp.stage = Math.round(num(o.stage, 0, 9, 0));
+    cp.stage = Math.round(num(o.stage, 0, CHECKPOINT_POSES.length - 1, 0));
     const pose = CHECKPOINT_POSES[cp.stage];
     V3.set(cp.pos, pose.pos[0], pose.pos[1], pose.pos[2]); cp.yaw = pose.yaw;
     arr(o.doors, cp.doors, Level.doors.length, 1); arr(o.doorLocked, cp.doorLocked, Level.doors.length, 1);
@@ -373,10 +355,6 @@ const Game = {
     arr(o.triggers, cp.triggers, Level.triggers.length, 1);
     arr(o.pickups, cp.pickups, Gear.pickups.length, 1);
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
-    cp.belfry = cp.stage === 6 && num(o.belfry, 0, 1, 0) === 1; cp.belfryTrap = cp.stage === 6 && !cp.belfry && num(o.belfryTrap, 0, 1, 0) === 1;
-    if (cp.belfryTrap) { V3.set(cp.pos, -17.2, 0, -195.4); cp.yaw = Math.PI / 2; }
-    cp.pro = cp.stage === 5 ? Math.round(num(o.pro, 0, 3, 0)) : 0;
-    if (cp.pro && typeof Prologue !== 'undefined') { const P = Prologue.pose(cp.pro); V3.set(cp.pos, P[0], 0, P[1]); cp.yaw = P[2]; }
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -389,7 +367,7 @@ const Game = {
     Monster.reset();
     Cast.reset();
     EventBus.clear();
-    this.chaseActive = false; this.invulnerable = false; this.victoryTimer = -1; this.threat = 0; this.liftTimer = 0;
+    this.chaseActive = false; this.invulnerable = false; this.victoryTimer = -1; this.threat = 0;
     this.stage = cp.stage;
     for (let i = 0; i < Level.doors.length; i++) {
       const d = Level.doors[i];
@@ -402,14 +380,14 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandVaults.sync(); HandWork.sync(); ElementKit.sync(); if (typeof SideQuests !== 'undefined') SideQuests.sync();
+    Gear.syncFromPickups(); HandWork.sync(); ElementKit.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
     for (const L of Level.lightEntities) L.pulse = 0;
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
-    Boss.reset(); ProtoSounds.reset(); Models.reset(); HarlanBody.reset(); Redemption.reset();
+    Boss.reset(); ProtoSounds.reset(); Models.reset(); Chapter.reset(); Flares.reset();
     if (cp.monsterMode === 1) Monster.activateStalker(2);
     if (cp.monsterMode === 2) Boss.arm(1.6);
     UI.setObjective(OBJECTIVES[Math.min(cp.stage, OBJECTIVES.length - 1)]);
@@ -417,88 +395,16 @@ const Game = {
     this.fadeIn = 1;
     this.fractureAmt = 0;
     Level.resetBreakables();
-    DeepWorks.restore(); Act3.restore();
-    if (typeof Prologue !== 'undefined') Prologue.restore(cp.pro || 0);
+    Ward.restore();
     LeftHand.sync(); Squeeze.reset();
-    // the Belfry again, now the checkpoint's stage and doors are back (Cast.reset ran before they were)
-    if (typeof Belfry !== 'undefined') Belfry.reset();
     sfxLog.push('restore');
   },
 
   // ---------- level actions (from receptacles, levers, triggers) ----------
+  // each level's module answers its own (the Ward's blast doors, the Chapter levels' gates and lifts)
   action(id) {
     if (typeof id === 'string' && id.indexOf('EKIT:') === 0) { ElementKit.action(id.slice(5)); return; }
-    switch (id) {
-      case 'D0': case 'D0B': {
-        // the intake gate takes BOTH scanners: blue hand on the blue one, red hand on the red one
-        const a = Level.receptacles.find(r => r.action === 'D0'), b = Level.receptacles.find(r => r.action === 'D0B');
-        if (!(a && a.powered && b && b.powered)) { GrabPack.showHint('ONE SCANNER ACCEPTED - now the other one, with your other hand'); Pip.react('wink', 1.2); break; }
-        Doors.setOpen('D0', true);
-        this.stage = 1; UI.setObjective(OBJECTIVES[1]); this.saveCheckpoint(1);
-        break;
-      }
-      case 'R1':
-        Dialogue.say('MARIGOLD', 'There. You see? You are good at fixing things.');
-        Doors.setOpen('D1', true);
-        this.stage = 2; UI.setObjective(OBJECTIVES[2]); this.saveCheckpoint(2);
-        break;
-      case 'enterGallery':
-        // only a warning for now: something rattles through the ducts overhead (it shows itself in the foundry)
-        this.pulseLightsNear(0, 3, -36, -0.9);
-        sfx('ventClick', Level.vents[0].pos);
-        sfx('ventEnter', Level.vents[2].pos);
-        GrabPack.showHint('Something just crawled through the ducts overhead...');
-        Dialogue.say('MARIGOLD', 'The dolls use the ducts in this gallery to watch you. They only watch. Keep going.');
-        Pip.react('spooked', 2.5);
-        break;
-      case 'L1':
-        Steam.setAll(false);
-        GrabPack.showHint('STEAM VALVES SHUT');
-        EventBus.emit(EV.STEAM, 0, 0, 0, 0, 0);
-        break;
-      case 'LOOM_BREAKER': Boss.breaker(); break;
-      case 'R2':
-        Dialogue.say('MARIGOLD', 'The foundry is where he was stitched together. Once you are in, do not stop running.');
-        Doors.setOpen('D2', true);
-        Monster.reset();
-        this.stage = 3; UI.setObjective(OBJECTIVES[3]); this.saveCheckpoint(3);
-        break;
-      case 'foundryCreep':
-        // the reveal: it stands at the far end of the foundry; every time you look away it is closer
-        Monster.startCreep();
-        GrabPack.showHint('Something is standing at the far end... don\'t look away from it.');
-        if (Cast.plush.mode === 'FOLLOW') Dialogue.say('THIMBLE', '(whispering) Don\'t... look away from it. Every time you do, it gets closer.');
-        break;
-      case 'startChase': {
-        const d2 = Level.doorById('D2');
-        Doors.setOpen('D2', false, true); d2.locked = true;
-        let v = 0;
-        for (let i = 0; i < Level.vents.length; i++) if (Level.vents[i].sector === 3) v = i;
-        if (Monster.creeping) Monster.creepToChase(); else Monster.startScriptedChase(v);
-        this.chaseActive = true;
-        V3.set(_g.v, Level.vents[v].pos[0], Level.vents[v].pos[1], Level.vents[v].pos[2]);
-        this.fracture[0] = _g.v[0]; this.fracture[1] = _g.v[1]; this.fracture[2] = _g.v[2]; this.fracture[3] = 4.5; this.fractureAmt = 1;
-        Player.addTrauma(0.8);
-        Ambush.start();
-        UI.setObjective(OBJECTIVES[3]);
-        break;
-      }
-      case 'L2': {
-        const ds = Level.doorById('DS');
-        ds.speed = 1.6;
-        Doors.setOpen('DS', true);
-        break;
-      }
-      case 'reachLift':
-        // the gate slams on the Spoolwright and the freight lift drops into the Loom
-        Doors.setOpen('D3', false, true);
-        this.invulnerable = true;
-        this.liftTimer = 3.2;
-        sfx('doorSlam', Player.body.pos);
-        break;
-      default:
-        if (!DeepWorks.action(id) && !(typeof Ward !== 'undefined' && Ward.action(id))) Act3.action(id);
-    }
+    if (!Ward.action(id)) Chapter.action(id);
   },
 
   pulseLightsNear(x, y, z, amount) {
@@ -539,21 +445,12 @@ const Game = {
     if (Input.justPressed.has('KeyF') || Input.padJust(3)) { Player.flashOn = !Player.flashOn; sfx('flashlight'); }
     const usePressed = Input.justPressed.has('KeyE') || Input.padJust(2);
     const wasHidden = !!Player.hidden;
-    // cutscenes and dialogue play out in full: there is no skipping
-    const broadcast = DeepWorks.broadcastLocked();
     // context-locked dialogue: while Harlan Smithers is speaking from a screen (and nothing is hunting you)
     // you can look around but not move or fire until he has finished
     const dc = Dialogue.current;
-    this.talkLock = this.dialogueLock !== false && !broadcast && !!dc && dc.speaker === 'USHER' && state === STATE.GAMEPLAY_ACTIVE && this.threat < 0.3 && !Boss.active && !this.chaseActive;
-    if (broadcast) {
-      // the Usher's broadcast: you can't move, look away or skip it; the view settles on his screen
-      Player.yaw = Player.yaw + wrapAngle(0 - Player.yaw) * Math.min(1, dt * 2);
-      Player.pitch = damp(Player.pitch, DeepWorks.toIntake > 0 ? 0 : this.stage === 0 ? 0.28 : -0.08, 2, dt);
-      V3.set(Player.body.vel, 0, 0, 0);
-    } else if (!Cine.holding()) Player.handleLook(dt);
-    if (broadcast) {
-      // held in place
-    } else if (Player.hidden) {
+    this.talkLock = this.dialogueLock !== false && !!dc && dc.speaker === 'USHER' && state === STATE.GAMEPLAY_ACTIVE && this.threat < 0.3 && !Boss.active && !this.chaseActive;
+    if (!Cine.holding() && !Ward.holding()) Player.handleLook(dt);
+    if (Player.hidden) {
       // inside a locker: no movement, view limited to the slats
       const L = Player.hidden;
       Player.yaw = L.yaw + clamp(wrapAngle(Player.yaw - L.yaw), -0.65, 0.65);
@@ -566,8 +463,8 @@ const Game = {
     } else if (Ambush.active) {
       // pinned in place while the Spoolwright and Thimble have words
       V3.copy(Player.body.pos, Ambush.pin); V3.set(Player.body.vel, 0, 0, 0);
-    } else if (Cine.holding()) {
-      // a scripted camera shot: you stand still while it plays
+    } else if (Cine.holding() || Chapter.riding() || Ward.holding()) {
+      // a scripted camera shot, the lift ride, waking up: you stand still while it plays
       V3.set(Player.body.vel, 0, 0, 0); Player.sprinting = false;
     } else if (this.talkLock) {
       Player.body.vel[0] = 0; Player.body.vel[2] = 0; Player.sprinting = false;
@@ -578,24 +475,17 @@ const Game = {
     Cine.update(dt);
     this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
     Player.updateFlashlight(dt);
-    if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) Dressing.updatePress(usePressed && !Player.interactTarget, dt);
-    Watchers.update(dt);
-    CableCar.update(usePressed && !Player.interactTarget, dt);
-    Puzzles.update(dt, usePressed && !Player.interactTarget && !CableCar.target);
+    Puzzles.update(dt, usePressed && !Player.interactTarget);
     Dread.update(dt);
-    if (typeof Ward !== 'undefined') Ward.use(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active, dt);
-    Squeeze.use(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active && !(typeof Ward !== 'undefined' && Ward.target));
-    Phones.update(usePressed && !Player.interactTarget && !CableCar.target && !Puzzles.target && !Puzzles.active && !(typeof Ward !== 'undefined' && Ward.target), dt);
-    Chum.update(dt);
+    Ward.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active, dt);
+    Squeeze.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target);
+    Chapter.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target && !Squeeze.target);
     Level.updatePushables(dt);
-    Banter.update(dt);
-    if (!Player.hidden && !wasHidden && !Ambush.active && !broadcast && !this.talkLock) {
+    if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock) {
       let f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       let f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
       // (the PRESSURE hand fires like any other: its palm clamps onto a green-marked target, and only then does
       // holding fire build the pressure and bring up the meter - see GrabPack.pressLatched)
-      // (while a hand has Clara's key hooked in the Belfry, fire is the tug of war instead)
-      if (typeof Belfry !== 'undefined' && Belfry.tugInput(f0, f1)) { f0 = f1 = false; }
       if (f0) GrabPack.fire(0, Player.cam); if (f1) GrabPack.fire(1, Player.cam);
       // keyed doors: walk up and press [E]; with the right key it unlocks and rolls up
       if (usePressed) for (const d of Level.doors) {
@@ -615,7 +505,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); HandVaults.update(dt); HandWork.update(dt); ElementKit.update(dt); JumpPads.update(dt); Annex.update(dt); if (typeof Ward !== 'undefined') Ward.update(dt); if (typeof Collapse !== 'undefined') Collapse.update(dt); if (typeof Prologue !== 'undefined') Prologue.update(dt); if (typeof SideQuests !== 'undefined') SideQuests.update(dt); LeftHand.update(dt); Squeeze.update(dt); Belfry.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); JumpPads.update(dt); Ward.update(dt); Chapter.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -628,10 +518,8 @@ const Game = {
     if (!this.isGameplay()) return;   // the monster or a hazard handed control to an override state
     Cast.update(dt);
     Boss.update(dt);
-    DeepWorks.update(dt);
-    Act3.update(dt);
     ProtoSounds.update(dt);
-    Models.update(dt); HarlanBody.update(dt); Redemption.update(dt);
+    Models.update(dt);
     if (!this.isGameplay()) return;   // the monster or a hazard handed control to an override state
     Streaming.update(Player.body.pos);
     Lights.update(dt, this.time, Streaming.visible);
@@ -639,12 +527,6 @@ const Game = {
     this.updateAim();
     this.updateThreat(dt);
     this.updatePuzzleVisuals(dt);
-    if (this.liftTimer > 0) {
-      this.liftTimer -= dt;
-      Player.addTrauma(dt * 0.6);
-      Renderer.post.fade = this.fadeIn = clamp((3.2 - this.liftTimer) / 1.6, 0, 1);
-      if (this.liftTimer <= 0) this.arriveAtLoom();
-    }
     if (this.victoryTimer > 0) {
       this.victoryTimer -= dt;
       if (this.victoryTimer <= 0) { Monster.reset(); VHS.play(2, () => setState(STATE.VICTORY)); setState(STATE.CINEMATIC_VHS); return; }
@@ -722,41 +604,14 @@ const Game = {
     }
   },
 
-  arriveAtLoom() {
-    Monster.reset();
-    this.chaseActive = false; this.invulnerable = false;
-    this.stage = 4; UI.setObjective(OBJECTIVES[4]);
-    const pose = CHECKPOINT_POSES[4];
-    V3.set(_g.v, pose.pos[0], pose.pos[1], pose.pos[2]);
-    Player.reset(_g.v, pose.yaw);
-    this.fadeIn = 1;
-    this.saveCheckpoint(4);
-    Boss.arm(2.2);
-    Dialogue.say('MARIGOLD', 'This is where he was made. He will not let you leave... unless you unmake him.');
-    GrabPack.showHint('THE WALL NODES ARE LIVE - grab one, then zap it with your other hand'); Pip.react('stars', 2);
-  },
-  onBossDefeated() {
-    this.invulnerable = true;
-    this.chaseActive = false;
-    // not over: it drags itself down the drain, and the freight lift follows it into the Deep Works
-    DeepWorks.beginDescent();
-  },
-
-  // scripted scenes that hold the player: the opening broadcast, the ambush, the drop into the Deep Works
-  // and the ride down the freight lift
+  // scripted scenes that hold the player: waking up in the ward, a lift ride, a camera shot, the ambush, a squeeze
   cutsceneActive() {
-    return DeepWorks.broadcastLocked() || Ambush.active || Cine.holding() || DeepWorks.descent > 1.7 || DeepWorks.toIntake > 1.7 || !!(typeof Chum !== 'undefined' && Chum.scene && Chum.scene.t < 38) || !!(typeof Collapse !== 'undefined' && Collapse.holding()) || !!(typeof Prologue !== 'undefined' && Prologue.holding()) || Squeeze.holding();
+    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding();
   },
   skipCutscene() {
     sfx('uiClick');
-    if (DeepWorks.broadcastLocked()) { Cast.monitor.said = true; Dialogue.clear(); }
     if (Ambush.active) Ambush.skip();
-    if (DeepWorks.descent > 1.7) { DeepWorks.descent = 1.6; Dialogue.clear(); }
-    if (DeepWorks.toIntake > 1.7) { DeepWorks.toIntake = 1.6; Dialogue.clear(); }
-    if (typeof Chum !== 'undefined' && Chum.scene) Chum.skip();
-    if (typeof Rescue !== 'undefined' && Rescue.scene) Rescue.skip();
-    if (typeof Collapse !== 'undefined' && Collapse.holding()) Collapse.skip();
-    else if (Cine.holding()) Act3.skipScene();
+    if (Chapter.riding()) Chapter.skip();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -886,7 +741,7 @@ const Game = {
     V3.set(this.menuEye, C.pos[0] + Math.sin(t * 0.21) * 0.08, C.pos[1] + Math.sin(t * 0.33) * 0.04, C.pos[2]);
     this.applyCamera(this.menuEye, C.yaw + Math.sin(t * 0.17) * 0.02, C.pitch + Math.sin(t * 0.23) * 0.01, 0);
     Monster.update(dt);
-    Streaming.visible.fill(0); Streaming.visible[3] = 1; Streaming.visible[4] = 1;
+    Streaming.visible.fill(0); Streaming.visible[3] = 1;
     Lights.threatLevel = 0;
     Lights.update(dt, this.time + t, Streaming.visible);
     Particles.update(dt, this.menuEye);
@@ -976,7 +831,7 @@ const Game = {
     const vis = Streaming.visible;
     Doors.submit(vis);
     Assets.submitProps(vis);
-    Models.submit(vis); HarlanBody.submit(vis);
+    Models.submit(vis);
     this.submitLockers(vis);
     Lights.submitFixtures(vis);
     this.submitPuzzles(vis);
@@ -984,15 +839,8 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); HandVaults.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Annex.submit(vis); if (typeof Ward !== 'undefined') Ward.submit(vis); if (typeof Collapse !== 'undefined') Collapse.submit(vis); if (typeof Prologue !== 'undefined') Prologue.submit(vis); if (typeof SideQuests !== 'undefined') SideQuests.submit(vis); Squeeze.submit(vis); Belfry.submit(vis);
-    DeepWorks.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Ward.submit(vis); Chapter.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
-    Act3.submit(vis);
-    Dressing.submit(vis);
-    Watchers.submit(vis);
-    CableCar.submit(vis);
-    Phones.submit(vis);
-    Chum.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
     if (overMenu && UI.menuPage === 'title') TitleScene.submit();
@@ -1232,14 +1080,7 @@ const Game = {
           if (at(1.85)) sfx('lockerClose', _g.p1); if (at(2.35)) { sfx('lever', _g.p1); sfx('fuseHum', _g.p1); }
         }
         const open = fit < 0 ? 0 : fit < 0.5 ? fit / 0.5 : fit < 1.85 ? 1 : fit < 2.3 ? 1 - (fit - 1.85) / 0.45 : 0;
-        if (typeof Prologue !== 'undefined') Prologue.drawPanel(R, _g.p1, n, open, fit < 0.5 ? 0 : (fit - 0.5) / 0.8, fit >= 2.3, fit < 2.3 ? 0 : Math.min(1, (fit - 2.3) / 0.15), t);
-        else {
-        V3.set(_g.p1, p[0] + fr[0] * 0.75 + n[0] * 0.07, p[1] - 0.05, p[2] + fr[2] * 0.75 + n[2] * 0.07);
-        const bx = R.push('box', MAT.steel); if (bx) { basisMatrix(bx.model, _g.p1, fr, _g.u, n, 0.34, 0.5, 0.14); bx.tint[0] = bx.tint[1] = bx.tint[2] = 0.7; }
-        V3.set(_g.p2, _g.p1[0] + n[0] * 0.075, _g.p1[1], _g.p1[2] + n[2] * 0.075);
-        const gl = R.push('box', MAT.screen, false); if (gl) { basisMatrix(gl.model, _g.p2, fr, _g.u, n, 0.24, 0.36, 0.01); const k = has ? 0.6 + 0.3 * Math.sin(t * 4) : 0.05; gl.emis[0] = (has ? 0.3 : 0.8) * k; gl.emis[1] = (has ? 0.9 : 0.1) * k; gl.emis[2] = 0.1 * k; }
-        if (has) { V3.set(_g.p2, _g.p1[0] + n[0] * 0.05, _g.p1[1], _g.p1[2] + n[2] * 0.05); const fz = R.push('cyl', MAT.porcelain, false); if (fz) basisMatrix(fz.model, _g.p2, fr, _g.u, n, 0.035, 0.24, 0.035); }
-        }
+        FuseBox.drawPanel(R, _g.p1, n, open, fit < 0.5 ? 0 : (fit - 0.5) / 0.8, fit >= 2.3, fit < 2.3 ? 0 : Math.min(1, (fit - 2.3) / 0.15), t);
       }
       // the backing: only the stores' POWER TERMINALS are sockets - the player's green terminal (terminal_neon) or
       // their blue switch (switch_electric), every other one, each taking the blue POWER CELL. Every other
@@ -1323,7 +1164,7 @@ const Game = {
       } else R.trs('torus', MAT.steel, p.x, 1.0, p.z, 0, 0, 0, p.radius + 0.03, 0.5, p.radius + 0.03);
     }
     for (const l of Level.levers) {
-      if (!vis[l.sector] || l.style) continue;   // ladders and cores draw themselves (DeepWorks)
+      if (!vis[l.sector] || l.style) continue;   // (a lever with a style draws itself)
       const p = l.pos, n = l.n, yaw = Math.atan2(n[0], n[2]);
       // while a hand is clamped on it the handle follows the wrench; otherwise it springs back or stays thrown
       const target = LEVER_UP + (LEVER_DOWN - LEVER_UP) * (l.pulled ? 1 : l.wrench);
@@ -1437,7 +1278,7 @@ const Game = {
   submitHands() {
     const R = RenderQueue, cam = Player.cam, right = Renderer.camRight, up = Renderer.camUp, fwd = Renderer.camFwd;
     for (let s = 0; s < 2; s++) {
-      const lost = Gear.handsLost;   // torn off in the collapse (Collapse): the bare launcher pipes, nothing on them
+      const lost = Gear.handsLost;   // (no hands on the rails: the bare launcher pipes, nothing on them)
       const h = GrabPack.hands[s];
       // (where this side's arm, Starby and docked hand start in the draw queues: vmPull shrinks them toward
       // your eye if a wall is close)
@@ -1682,10 +1523,8 @@ const Game = {
   },
   // the GrabPack arm you are wearing: the 3.0's launchers, until you put the PACK 4.0 on in the ward (then its
   // own); either one until the other has loaded
-  armModel(s) {
-    const a3 = Models.get('gp3_arm' + s), a4 = Models.get('gp_arm' + s);
-    return (typeof LeftHand !== 'undefined' && LeftHand.pack40) ? a4 || a3 : a3 || a4;
-  },
+  // the GRABPACK 3.0's launchers, all chapter
+  armModel(s) { return Models.get('gp3_arm' + s); },
   drawGlbArm(asset, W, a, s, h) {
     const up = Renderer.camUp, A = _arm;
     V3.addScaled(A.u, up, a, -V3.dot(up, a)); if (V3.len(A.u) < 1e-3) V3.copy(A.u, Renderer.camFwd); V3.normalize(A.u, A.u);
@@ -2273,7 +2112,6 @@ const Loader = {
         Assets.uploadPending();
         Monster.init();
         Cast.init();
-        Enemies.init();
         Gear.init();
         if (Audio.ctx && !Audio.emittersBuilt) Audio.buildEmitters();
         this.phase = 3;

@@ -14,6 +14,9 @@
 //   LED scared #b98cff, LED love #ff6aa8, antenna tip #ff3b2e
 //   Source: [ASSUMED] original character colours chosen to differ from the reference characters
 //   (teal-green iris instead of blue, cog casing instead of a star, green/violet LED moods).
+// Lovey's fur: a touch of light on her own magenta fur material (MAT.furMagenta); the Prototype wears one of
+// her arms, and she is back in Sunnyside Home at the end
+const LOVEY_TINT = [1.15, 1.0, 1.12];
 const CAST_COLORS = {
   screenBg: '#04121a', sclera: '#e8eef2', iris: '#3fd4a8', pupil: '#050608', static: '#c8d2dc', vein: '#a3172a',
   pipCase: '#d9a63a', pipShade: '#8a6420', pipScreen: '#07090c', led: '#f2f4f0', ledHappy: '#7dff6a',
@@ -94,15 +97,8 @@ const Cast = {
     const T = this.plush;
     T.headYaw = 0; T.eyeGlow = 0.5; T.eyePulse = 0; T.talked = false; T.plugState = 0; T.plugTimer = 0; T.plug = 0; T.wave = 0;
     T.cheered = false; T.talking = false; T.hidden = false; T.walk = 0; T.ground = 0; T.groundIdle = 0; T.overload = 0;
-    // where he is depends on how far the story has got (checkpoint restarts)
-    const st = Game.stage;
-    if (st >= 5) { T.mode = 'FOLLOW'; V3.copy(T.pos, Player.body.pos); T.sector = Level.sectorAt(T.pos[0], T.pos[2]); if (this.plushCollider) this.plushCollider.enabled = false; if (typeof Companion !== 'undefined') Companion.reset(); return; }
-    // he already knows you and rides down with you: following from the very start
-    const spot = st >= 4 ? this.PLUSH_LOOM : null;
-    T.mode = st >= 4 ? 'LOOM' : 'FOLLOW';
-    if (spot) { V3.set(T.pos, spot[0], 0, spot[1]); T.yaw = spot[2]; }
-    else { const b = Player.body.pos; V3.set(T.pos, b[0] + 1.2, 0, b[2] + 1.6); T.yaw = Math.PI; T.talked = true; }
-    T.sector = Level.sectorAt(T.pos[0], T.pos[2]);
+    // (Mr. Morsel is not in the new chapter's levels: he stays out of sight, and his companion brain idles)
+    T.hidden = true; T.mode = 'WAIT'; T.sector = -1; V3.set(T.pos, 0, -50, 0);
     if (this.plushCollider) this.plushCollider.enabled = false;
     if (typeof Companion !== 'undefined') Companion.reset();
   },
@@ -117,32 +113,23 @@ const Cast = {
     const seat = MARIGOLD_SEATS[Math.min(Game.stage, MARIGOLD_SEATS.length - 1)];
     V3.set(D.pos, seat[0], seat[1], seat[2]); D.yaw = seat[3]; D.sector = Level.sectorAt(seat[0], seat[2]);
     this.resetPlush();
-    Lovey.reset();
-    if (Enemies.cherubs.length) Enemies.reset();
     Dialogue.reset();
     Pip.reset();
-    this.vaultScreensOn = Game.stage >= 10;
-    // the Usher's monitor: above the intake gate at the start, on a pole in the station yard in Act II
-    const MO = this.monitor, yard = Game.stage === 5 && !(typeof Prologue !== 'undefined' && Prologue.on());
-    MO.active = Game.stage === 0 || yard; MO.said = false; MO.t = 0; MO.stage = Game.stage;
-    // the Intake's screen is dark when you arrive: it flicks on once you walk in off the lift
-    MO.on = yard; MO.onT = yard ? 1 : 0;
-    MO.x = 0; MO.y = yard ? 1.36 : 2.92; MO.z = yard ? -145.62 : 0.85; MO.sector = yard ? 6 : 0; MO.sc = yard ? 0.42 : 0.78; MO.computer = yard;
+    // (the old intake monitor on its pole: not in chapter 6 - Harlan has the Ward's screens instead)
+    const MO = this.monitor;
+    MO.active = false; MO.said = false; MO.t = 0; MO.stage = Game.stage; MO.on = false; MO.onT = 0; MO.sector = -1;
   },
 
   update(dt) {
     this.updateUsher(dt);
-    Lovey.update(dt);
     this.updateDoll(dt);
-    this.updatePlush(dt);
-    Companion.update(dt);
-    Enemies.update(dt);
+    if (!this.plush.hidden) { this.updatePlush(dt); Companion.update(dt); }
     this.updateMonitor(dt);
     this.updateHarlanLook(dt);
     // CRT face animation at ~15 fps
     this.screenTimer -= dt;
-    const hsOn = this.harlanScreens.some(S => Streaming.visible[S.sector]) || (typeof HarlanBody !== 'undefined' && HarlanBody.ready() && HarlanBody.visible());
-    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || (Streaming.visible[10] && this.vaultScreensOn) || (typeof Pip !== 'undefined' && Pip.current === 'harlan'))) {
+    const hsOn = this.harlanScreens.some(S => Streaming.visible[S.sector]);
+    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || (typeof Pip !== 'undefined' && Pip.current === 'harlan'))) {
       this.screenTimer = 1 / 15;
       this.drawScreen(Game.time);
       const gl = Renderer.gl;
@@ -154,7 +141,7 @@ const Cast = {
 
   updateUsher(dt) {
     const U = this.usher;
-    const stagePerch = Game.stage === 1 ? 0 : Game.stage === 2 ? 1 : Game.stage === 3 ? 2 : -1;
+    const stagePerch = -1;   // (his old perches were in Act I: none in chapter 6 yet)
     if (U.state === 'HIDDEN' && stagePerch >= 0 && !U.used[stagePerch]) {
       const P = this.PERCHES[stagePerch];
       const sector = Level.sectorAt(P[0], P[1]);
@@ -198,25 +185,6 @@ const Cast = {
 
   updateDoll(dt) {
     const D = this.doll;
-    // the station yard: in the Prototype's fist until you free her (A BETTER PLACE), then at your side
-    if (typeof Rescue !== 'undefined' && Rescue.ownsDoll(dt)) return;
-    // in the Deep Works Posie rides on Lovey's shoulders
-    if (Lovey.carrying()) {
-      Lovey.seat(D.pos); D.yaw = Lovey.yaw; D.sector = Lovey.sector;
-      D.headYaw = damp(D.headYaw, clamp(wrapAngle(Math.atan2(-(Player.eyePos[0] - D.pos[0]), -(Player.eyePos[2] - D.pos[2])) - D.yaw), -1.2, 1.2), 3, dt);
-      D.headPitch = damp(D.headPitch, -0.2, 3, dt);
-      D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * 0.12) D.blink = 1;
-      return;
-    }
-    // in the Epxirtype's fist (he draws her there), or just dropped in A BETTER PLACE (the scene moves her)
-    if (typeof Act3 !== 'undefined' && (Act3.posieTaken || Act3.den)) {
-      if (Act3.posieTaken) D.sector = -1;
-      D.headYaw = damp(D.headYaw, 0, 4, dt); D.headPitch = damp(D.headPitch, 0.1, 4, dt);
-      D.blink = Math.max(0, D.blink - dt * 5); if (gameRng() < dt * 0.3) D.blink = 1;
-      return;
-    }
-    // off Lovey's shoulder in a fight (Act3 moves her): she looks where she is going and blinks
-    if (Lovey.active && Act3.posie) { D.headYaw = damp(D.headYaw, 0, 4, dt); D.headPitch = damp(D.headPitch, 0, 4, dt); D.blink = Math.max(0, D.blink - dt * 5); return; }
     // relocate to the seat for the current stage while nobody can see her
     const seat = MARIGOLD_SEATS[Math.min(Game.stage, MARIGOLD_SEATS.length - 1)];
     const sector = Level.sectorAt(seat[0], seat[2]);
@@ -403,7 +371,7 @@ const Cast = {
       M.said = true;
       // at the Intake he says your name, if you have not learned it yet
       if (M.stage === 0 && !Game.nameKnown) { for (const line of USHER_NAME_LINES) Dialogue.say('USHER', line); Game.revealName('usher'); }
-      for (const line of M.stage === 5 ? USHER_YARD_LINES : USHER_MONITOR_LINES) Dialogue.say('USHER', line);
+      for (const line of USHER_MONITOR_LINES) Dialogue.say('USHER', line);
     }
     // its eye follows you around the lift; the picture tears now and then
     if (U.state === 'HIDDEN') {
@@ -497,12 +465,8 @@ const Cast = {
       if (!(y > 2.8)) y = 2.8;
       this.harlanScreens.push({ sector: S, x, y, z, sc });
     }
-    // the three big Core Vault screens are drawn with the vault, but the view turns to them all the same
-    for (const [x, y, z] of [[-15.6, 6.2, -311], [15.6, 6.2, -311], [0, 4.6, -292.5]]) this.harlanScreens.push({ sector: 10, x, y, z, sc: 1, noDraw: true });
-    // the monolithic monitor in the mainframe control room (drawn by Prologue)
-    if (typeof CONTROL !== 'undefined') this.harlanScreens.push({ sector: 8, x: CONTROL.screen.x + 0.1, y: CONTROL.screen.y, z: CONTROL.screen.z, sc: 1, noDraw: true });
     // the live set in the trauma ward's monitor wall (drawn by Ward)
-    if (typeof WARD !== 'undefined') { const M = WARD.monitors, c = M.live % M.cols, r = (M.live / M.cols) | 0; this.harlanScreens.push({ sector: 8, x: M.x + (c - (M.cols - 1) / 2) * M.dx, y: M.y0 + r * M.dy, z: M.z - 0.1, sc: 1, noDraw: true }); }
+    if (typeof WARD !== 'undefined') { const M = WARD.monitors, c = M.live % M.cols, r = (M.live / M.cols) | 0; this.harlanScreens.push({ sector: 0, x: M.x + (c - (M.cols - 1) / 2) * M.dx, y: M.y0 + r * M.dy, z: M.z - 0.1, sc: 1, noDraw: true }); }
   },
   // the screen to turn to: the nearest one in a sector you can see (the Intake / yard monitor too), preferring
   // one with a clear line to it
@@ -517,7 +481,7 @@ const Cast = {
       const score = d + (S.sector === Streaming.current ? 0 : 6) + (Physics.lineOfSight(e, tmp, LAYER.SIGHT) ? 0 : 22);
       if (score < bs) { bs = score; best = S; }
     };
-    for (const S of this.harlanScreens) if (S.sector !== 10 || this.vaultScreensOn) consider(S);
+    for (const S of this.harlanScreens) consider(S);
     if (this.monitor.active && this.monitor.on) consider(this.monitor);
     return best;
   },
@@ -532,7 +496,7 @@ const Cast = {
     // chase, a phone, a cutscene), the turn waits and happens as soon as you are free, while he is still talking
     if (c && c.speaker === 'USHER' && c !== this.lastUsherLine) {
       const free = Game.isGameplay() && state === STATE.GAMEPLAY_ACTIVE && !Game.chaseActive && !(Monster.active && Monster.seesPlayer) &&
-        !(typeof Phones !== 'undefined' && Phones.target) && !Game.cutsceneActive() && !Player.hidden;
+        !Game.cutsceneActive() && !Player.hidden;
       if (free) {
         this.lastUsherLine = c;
         const S = this.nearestHarlanScreen();
@@ -605,29 +569,9 @@ const Cast = {
   submit(vis) {
     // (Harlan Smithers has no body - he lives in the screens)
     if (vis[this.doll.sector]) this.submitDoll();
-    Lovey.submit(vis);
     if (this.monitor.active && vis[this.monitor.sector] && this.screen) this.submitMonitor();
     this.submitHarlanScreens(vis);
-    // three big CRT screens high on the Core Vault walls: Harlan watches the whole fight
-    if (vis[10] && this.screen) {
-      const R = RenderQueue;
-      // dark until Harlan cuts in (his first words in the vault, or the betrayal) - then all three flicker on
-      const c = Dialogue.current, talking = c && c.speaker === 'USHER';
-      if (talking || Act3.betrayal >= 0) this.vaultScreensOn = true;
-      // one on each side wall, one above the door you came in by
-      for (const [x, y, z, yaw] of [[-15.75, 6.2, -311, -Math.PI / 2], [15.75, 6.2, -311, Math.PI / 2], [0, 4.6, -292.35, 0]]) {
-        const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-        R.trs('box', MAT.steel, x - fx * 0.25, y, z - fz * 0.25, yaw, 0, 0, 3.4, 2.6, 0.5);
-        R.trs('box', MAT.rubber, x - fx * 0.02, y, z - fz * 0.02, yaw, 0, 0, 3.0, 2.25, 0.06, false);
-        R.trs('cylLow', MAT.cable, x - fx * 0.3, y + 1.3, z - fz * 0.3, 0, 0, 0, 0.05, 4.5, 0.05, false);
-        if (this.vaultScreensOn) { M4.compose(this.monM, x + fx * 0.02, y, z + fz * 0.02, yaw, 0, 0, 2.7, 2.0, 1); AssetQueue.push(this.screen, this.monM, false); }
-        else R.trs('box', MAT.screen, x + fx * 0.01, y, z + fz * 0.01, yaw, 0, 0, 2.7, 2.0, 0.02, false);   // a dead, dark screen
-      }
-    }
-    if (vis[3]) this.submitSocket();
     if (!this.plush.hidden && vis[this.plush.sector]) this.submitPlush();
-    Enemies.submit(vis);
-    if (typeof Redemption !== 'undefined') Redemption.submit();
   },
 
   // local (x right, y up, z back) -> world for a root at p with yaw
@@ -1362,11 +1306,8 @@ const Dialogue = {
   }
 };
 
-// Marigold's seat per story stage (she is moved only while out of sight)
-const MARIGOLD_SEATS = [[10.6, 1.0, -6.6, Math.PI / 2], [10.6, 1.0, -6.6, Math.PI / 2], [5.0, 2.4, -44.0, Math.PI / 2], [1.7, 0, -96.9, 0.3], [1.7, 0, -107.0, 0.2],
-  // Act II: the yard (where he drops her in A BETTER PLACE; she follows you from there), fabrication walkway,
-  // catacomb console, sorting-hub booth, vault console
-  [11.6, 0.35, -170.6, 2.3], [12.6, 4.5, -187.0, Math.PI / 2], [-11.0, 0.9, -253.0, -Math.PI / 2], [8.0, 3.0, -288.8, Math.PI], [12.8, 1.0, -296.5, Math.PI / 2], [12.8, 1.0, -296.5, Math.PI / 2]];
+// Posie's (Marigold's) seat per story stage, moved only while out of sight: off the map until the ending puts her in Sunnyside Home (Stage D)
+const MARIGOLD_SEATS = [[200, 0, 200, 0]];
 const USHER_LINES = [
   'You were not scheduled for this floor.',
   'Every toy returns to the line. Eventually.',
@@ -1432,9 +1373,6 @@ const Pip = {
     this.lastHp = Player.health;
     if (this.lastState === STATE.CHASE_SEQUENCE && state === STATE.GAMEPLAY_ACTIVE) { this.mood = 'cool'; this.moodTimer = 3; }
     this.lastState = state;
-    const hackedNow = typeof Watchers !== 'undefined' && Watchers.hack > 0.5;
-    if (this.wasHacked && !hackedNow) { this.mood = 'angry'; this.moodTimer = 2.5; }
-    this.wasHacked = hackedNow;
     let mood = this.moodTimer > 0 ? this.mood : 'smile';
     // flashlight just switched on: the sun face for a moment
     if (Player.flashOn !== this.lastFlash) { if (Player.flashOn && this.lastFlash !== undefined && this.moodTimer <= 0) { this.mood = 'sunny'; this.moodTimer = 1.4; mood = 'sunny'; } this.lastFlash = Player.flashOn; }
@@ -1443,9 +1381,7 @@ const Pip = {
     if (this.harlanLine && !harlanOn) { this.harlanLine = null; this.mood = 'angry'; this.moodTimer = 1.8; sfx('staticBurst'); }
     if (state === STATE.JUMPSCARE || state === STATE.FAILURE_STATE) mood = 'panic';
     else if (harlanOn) mood = 'harlan';
-    else if (typeof Watchers !== 'undefined' && Watchers.hack > 0.5) mood = 'hacked';
     else if (state === STATE.CHASE_SEQUENCE) mood = 'panic';
-    else if (this.moodTimer <= 0 && Enemies.cherubs.length && Enemies.danger()) mood = 'spooked';
     else if (this.moodTimer <= 0 && Game.threat > 0.55) mood = 'grimace';
     else if (state === STATE.VICTORY) mood = 'love';
     else if (this.moodTimer <= 0 && typeof Gear !== 'undefined' && Gear.blacklight) mood = 'uv';
@@ -1486,7 +1422,6 @@ const Pip = {
     this.lostT = (this.lostT || 0) + dt;
     let tp = null;
     if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && !p.carried); if (f) tp = f.pos; }
-    if (!tp && typeof SideQuests !== 'undefined') tp = SideQuests.arrow();   // a side quest's things to find
     if (!tp && this.lostT > 60 && (this.lostT % 14) < 6 && typeof Buddy !== 'undefined') tp = Buddy.goal();
     if (!tp) return false;
     const b = Player.body.pos, dx = tp[0] - b[0], dz = tp[2] - b[2], d = Math.hypot(dx, dz);

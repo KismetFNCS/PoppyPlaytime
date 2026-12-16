@@ -152,7 +152,7 @@ const Audio = {
   updateChase(on) {
     if (!this.ctx) return;
     const ctx = this.ctx, S = this.score, k = 1 / 60;
-    const boss = Boss.active || (DeepWorks.vault && DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE'), puzzle = !on && state === STATE.INTERACTIVE_PUZZLE, end = Game.stage >= 12 && !boss;
+    const boss = Boss.active, puzzle = !on && state === STATE.INTERACTIVE_PUZZLE, end = Game.stage >= 5 && !boss;
     const calm = !on && !boss && !puzzle && !end && Game.isGameplay();
     this.chaseOn = damp(this.chaseOn, on && !boss ? 1 : 0, on ? 6 : 1.5, k);
     S.calm = damp(S.calm, calm ? 1 : 0, 0.7, k); S.puzzle = damp(S.puzzle, puzzle ? 1 : 0, 1.2, k);
@@ -213,14 +213,13 @@ const Audio = {
   //   foundry    "Spool and Anvil"      heavy slow anvil pulse, brass swells, muted plucks   (Spool Foundry)
   //   catacombs  "The Guts"             drips, a deep drone, a far-off choir, a slow heartbeat (Drainage Catacombs)
   //   hub        "Sorting Song"         a clockwork ostinato, woodblock, a bassoon-like tune  (Sorting Hub)
-  //   ride       "Over the Tracks"      a gentle music-box waltz while you ride the cable car
+  //   ride       "Over the Tracks"      a gentle music-box waltz while you ride a lift
+  // (the names above are the old areas they were written for; chapter 6 lends them out by level:)
+  //   THE WARD the drips and the far-off choir; A BETTER PLACE the watch tick and music box; THE PRODUCTION FLOOR
+  //   the anvil; THE LOWER LAB CORRIDORS the machinery ostinato; THE CORE REACTOR the hymn; SUNNYSIDE HOME the pulse
   areaTheme() {
-    const s = Streaming.current;
-    if (typeof CableCar !== 'undefined' && CableCar.cars.some(c => c.moving && CableCar.inside(c))) return 'ride';
-    if (s === 2) return 'gallery'; if (s === 3) return 'foundry'; if (s === 8) return 'catacombs'; if (s === 9) return 'hub';
-    if (s <= 3) return 'factory'; if (s === 6) return 'yard'; if (s === 10) return 'vault';
-    if (s >= 7 && s <= 9) return 'works'; if (s >= 17) return 'heart';
-    return 'factory';
+    if (typeof Chapter !== 'undefined' && Chapter.riding()) return 'ride';
+    return ['catacombs', 'gallery', 'foundry', 'works', 'vault', 'heart'][Streaming.current] || 'factory';
   },
   themeStep(t, i, bar, v) {
     const th = this.areaTheme(), warp = Math.sin(bar * 0.7) * 12;

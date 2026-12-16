@@ -175,7 +175,7 @@ const Player = {
   // where the body was before the last physics step (the camera is drawn between the two: smooth at any frame
   // rate), and the GrabPack's own bob in your view (GrabPack.updateMuzzles)
   prevPos: V3.create(), vmBobX: 0, vmBobY: 0, vmAir: 0, breathPh: 0, winded: 0, breathV: 0,
-  coyote: 0, jumpBuffer: 0, wasGrounded: true, airTime: 0, lastStepPhase: 0, health: 100, hurtTimer: 0, scaldCool: 0, traction: 1, speedMul: 1, climb: 0,
+  coyote: 0, jumpBuffer: 0, wasGrounded: true, airTime: 0, lastStepPhase: 0, health: 100, hurtTimer: 0, hurtCool: 0, scaldCool: 0, traction: 1, speedMul: 1, climb: 0,
   flashDir: V3.create(0, 0, -1), flashPos: V3.create(), swayX: 0, swayY: 0, lockTarget: null, lockAmt: 0,
   acc: 0, wish: V3.create(), tmp: V3.create(), interactTarget: null,
 
@@ -186,7 +186,7 @@ const Player = {
     this.bobPhase = 0; this.bobAmp = 0; this.landDip = 0; this.landVel = 0; this.trauma = 0; this.chaseShake = 0;
     this.vmBobX = 0; this.vmBobY = 0; this.vmAir = 0; this.breathPh = 0; this.winded = 0; this.breathV = 0;
     this.recoilPitch = 0; this.recoilRoll = 0; this.coyote = 0; this.jumpBuffer = 0; this.wasGrounded = true; this.airTime = 0;
-    this.health = 100; this.hurtTimer = 0; this.scaldCool = 0; this.traction = 1; this.speedMul = 1; this.climb = 0; this.lockAmt = 0; this.lockTarget = null; this.acc = 0;
+    this.health = 100; this.hurtTimer = 0; this.hurtCool = 0; this.scaldCool = 0; this.traction = 1; this.speedMul = 1; this.climb = 0; this.lockAmt = 0; this.lockTarget = null; this.acc = 0;
     if (this.hidden) this.hidden.occupied = false;
     this.hidden = null; this.lockerTarget = null;
     this.body.grounded = true;
@@ -202,6 +202,18 @@ const Player = {
     const g = Input.padRef, v = Settings.values.vibration;
     if (g && v > 0 && t > 0.08 && g.vibrationActuator && g.vibrationActuator.playEffect) { try { g.vibrationActuator.playEffect('dual-rumble', { duration: 120 + t * 300, strongMagnitude: Math.min(1, t * 1.4 * v), weakMagnitude: Math.min(1, t * v) }); } catch (e) { /* no rumble */ } }
   },
+
+  // damage from any source: a short cooldown keeps the hurt sound, flash and tether snap from repeating every frame
+  hurt(amount, reason, src, noSnap) {
+    if (Admin.god || Game.invulnerable || !Game.isGameplay()) return;
+    if (this.hurtCool <= 0) {
+      sfx('hurt'); this.hurtCool = 0.4; if (!noSnap) this.snapTether();
+      const P = Renderer.post; P.flash = 0.3; P.flashTint[0] = 1; P.flashTint[1] = 0.35; P.flashTint[2] = 0.3;
+    }
+    this.health -= amount; this.hurtTimer = 2.2; this.addTrauma(Math.min(0.6, amount * 0.02));
+    if (this.health <= 0) Game.onPlayerDied(reason);
+  },
+  kill(reason) { if (Game.invulnerable || Admin.god || !Game.isGameplay()) return; this.addTrauma(1); Renderer.post.redWave = 0.8; Game.onPlayerDied(reason); },
 
   // any hit knocks the blue hand off its power node: the tether snaps
   snapTether() {
@@ -307,6 +319,7 @@ const Player = {
       if (this.crouch > 0.5 && typeof Level !== 'undefined') for (const d of Level.ducts) if (bp[0] > d.x0 - 0.25 && bp[0] < d.x1 + 0.25 && bp[2] > d.z0 - 0.25 && bp[2] < d.z1 + 0.25 && bp[1] < d.y0 + 0.7) { inD = true; break; }
       this.inDuct = inD; this.crawl = damp(this.crawl || 0, inD ? 1 : 0, 6, dt); }
     this.scaldCool -= dt;
+    if (this.hurtCool > 0) this.hurtCool -= dt;
     if (this.hurtTimer > 0) this.hurtTimer -= dt; else this.health = Math.min(100, this.health + 12 * dt);
     this.updateHeart(dt);
     if (!V3.finite(this.body.pos)) { V3.copy(this.body.pos, Game.checkpoint.pos); V3.set(this.body.vel, 0, 0, 0); }

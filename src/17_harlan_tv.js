@@ -164,17 +164,9 @@ const HarlanTV = {
     if (LOUD_LINE.test(text)) for (const s of segs) if (s.tone === 'calm' || s.tone === 'soft') s.tone = 'angry';
     return segs;
   },
-  // which face he wants right now: his body's state first, then the line he is saying, then his resting face
+  // which face he wants right now: the line he is saying, then his resting face
   mood(dt) {
     this.quick = false; this.talking = false;
-    const HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
-    if (HB) {
-      if (HB.phase === 'DOWN' || (HB.defeated && Game.stage >= 11)) return 'off';
-      if (HB.phase === 'HUNT') return HB.grabT > 0 || HB.sub === 'CHASE' ? 'hunger' : HB.sub === 'STUN' ? 'shock' : HB.grace > 0 ? 'rage' : (Game.time % 14 < 7 ? 'slit' : 'many');
-      if (HB.phase === 'WATCH') return Game.time % 12 < 4 ? 'slit' : 'many';
-      // sly while he takes the power; rage the moment the thing he hates tears itself free
-      if (HB.phase === 'BETRAY') return typeof Act3 !== 'undefined' && Act3.betrayal > BETRAY_T.cradle ? 'rage' : 'sly';
-    }
     const c = typeof Dialogue !== 'undefined' ? Dialogue.current : null;
     if (c && (c.speaker === 'USHER' || c.speaker === 'HARLAN')) {
       // talking: the phrase he is on decides the tone, and the faces keep flicking through that tone's set
@@ -186,8 +178,8 @@ const HarlanTV = {
       return T.faces[Math.floor(this.talkT / T.every) % T.faces.length];
     }
     this.tone = 'calm';
-    // between lines: his resting face, with a look now and then (after the betrayal he stops pretending)
-    const late = Game.stage >= 10 || (HB && HB.betrayed);
+    // between lines: his resting face, with a look now and then (deep in the factory he stops pretending)
+    const late = Game.stage >= 3;
     this.idleT -= dt;
     if (this.idleT <= 0) {
       this.idleT = 9 + gameRng() * 9; this.glance = 2 + gameRng() * 1.6;
@@ -269,8 +261,8 @@ const HarlanTV = {
       else { this.cur = m; this.sw = -1; }
     }
     // angry: the whole set bleeds red
-    const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm, HB = typeof HarlanBody !== 'undefined' ? HarlanBody : null;
-    const redWant = Math.max(T.red, this.cur === 'rage' || this.cur === 'hunger' ? 0.6 : 0, HB && HB.phase === 'HUNT' && (HB.sub === 'CHASE' || HB.grabT > 0) ? 1 : 0);
+    const T = HARLAN_TONES[this.tone] || HARLAN_TONES.calm;
+    const redWant = Math.max(T.red, this.cur === 'rage' || this.cur === 'hunger' ? 0.6 : 0);
     this.redK += (redWant - this.redK) * Math.min(1, dt * 5);
     if (this.sw >= 0) {
       this.sw += dt;

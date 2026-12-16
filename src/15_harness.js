@@ -196,8 +196,7 @@ function showReport(text) {
 async function runAll() {
   const T = window.__TEST__, F = window.__TEST_FIDELITY__;
   const results = [];
-  // Clara (the cherub) and Samuel (the seraph) are tested in their own section; keep them out of the walkthrough
-  Enemies.disabled = true; Gear.gasDisabled = true;
+  Gear.gasDisabled = true;
   Game.dialogueLock = false;   // the walkthrough moves through Harlan's lines (the lock has its own test)
   const voicesWas = Settings.values.voices; Settings.values.voices = false;
   const check = (name, pass, detail) => {
@@ -245,7 +244,7 @@ async function runAll() {
     check('boot: no runtime error', T.getLastError() === null, T.getLastError());
     check('boot: WebGL2 deferred pipeline online', Renderer.ok && !!Renderer.targets, 'hdr ' + (Renderer.hdrFloat ? 'float' : 'rgba8'));
     check('boot: BVH built over static colliders', Physics.bvh && Physics.bvh.nodeCount > 10, Physics.bvh && Physics.bvh.nodeCount);
-    check('boot: 15 streaming sectors (Act I + the Deep Works + the title factory + the Heart + the Belfry)', Level.sectors.filter(Boolean).length === 15, Level.sectors.filter(Boolean).length);
+    check('boot: 7 streaming sectors (the six levels + the title factory)', Level.sectors.filter(Boolean).length === 7, Level.sectors.filter(Boolean).length);
     T.setAutoRun(true);
     const f0 = T.getFrameCount();
     await sleep(300);
@@ -326,111 +325,58 @@ async function runAll() {
     check('vhs: cutscene tapes cannot be skipped', T.getState() === 'CINEMATIC_VHS', T.getState());
     VHS.finish(); T.step(DT, 2);
     check('vhs: when the tape ends you are in the game', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
-    // ---------------- the prologue: the mainframe control room ----------------
-    check('prologue: a new game opens in the mainframe control room, not the yard', Game.stage === 5 && Streaming.current === 8 && Prologue.part === 1 && !Cast.monitor.active, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' part ' + Prologue.part);
-    check('prologue: the catacombs door is locked while it runs', Level.doorById('WW').locked, '');
-    // (the collapse and the hospital come next; the freight lift then takes you up to the yard)
-    Prologue.part = 0; DeepWorks.startOpening(); T.step(DT, 2);
-    // ---------------- the opening: station yard under the main office ----------------
-    const DWo = DeepWorks;
-    check('opening: a new game starts in the station yard, facing Harlan Smithers\'s computer (stage 5)', Game.stage === 5 && Streaming.current === 6 && Cast.monitor.computer && Cast.monitor.stage === 5, 'stage ' + Game.stage + ' sector ' + Streaming.current);
-    check('opening: you arrive with the GrabPack on (no pack crate)', !Gear.handsLost && !Gear.pickups.some(p => p.restore), '');
-    check('opening: Morsel is already with you (an old friend)', Cast.plush.mode === 'FOLLOW', Cast.plush.mode);
-    T.step(DT, 90);
-    check('opening: Harlan Smithers\'s broadcast locks you in place', DWo.broadcastLocked() && Cast.monitor.said, '');
-    const lockZ = Player.body.pos[2]; T.simulateKey('KeyW', true); T.step(DT, 30); T.simulateKey('KeyW', false);
-    check('opening: you cannot walk away while he speaks', Math.abs(Player.body.pos[2] - lockZ) < 0.01, (Player.body.pos[2] - lockZ).toFixed(3));
-    tap('Enter'); tap('Space'); T.step(DT, 2);
-    check('cutscene: the broadcast cannot be skipped', DWo.broadcastLocked(), '');
-    Dialogue.reset(); T.step(DT, 2);
-    Dialogue.reset(); Dialogue.say('THIMBLE', 'First line of a long chat between friends.'); Dialogue.say('USHER', 'Second line.'); Dialogue.say('MARIGOLD', 'Third line.'); T.step(DT, 3);
-    tap('Enter'); tap('Enter'); T.step(DT, 1);
-    check('dialogue: lines play out in full (no skipping)', Dialogue.current && Dialogue.current.speaker === 'THIMBLE' && Dialogue.queue.length === 2, Dialogue.current ? Dialogue.current.speaker : 'none');
-    Dialogue.reset();
-    check('opening: when he finishes you are free to move', !DWo.broadcastLocked(), '');
-    // exploration: crawl through the duct for the office key, unlock the records office, watch its tape
-    T.setPlayerPose(-12.0, 0, -152.9, Math.PI / 2, 0); T.simulateKey('KeyC', true); T.step(DT, 12);
-    T.walkTo(-13.3, -152.9); T.walkTo(-13.3, -157.6); T.step(DT, 4);
-    check('explore: crouched, you crawl down the duct', Player.body.pos[2] < -157 && Player.body.pos[0] < -12.8, Player.body.pos[0].toFixed(2) + ',' + Player.body.pos[2].toFixed(2));
-    T.aimAt(-13.3, 0.25, -158.2); T.step(DT, 2); tap('KeyE'); T.step(DT, 4);
-    check('explore: the OFFICE KEY is at the end of the duct', Gear.hasKey('OFFICE'), GrabPack.hint);
-    T.simulateKey('KeyC', false);
-    const off = Level.doorById('DY_OFF');
-    Gear.pickups.find(p => p.key === 'OFFICE').taken = false;
-    T.setPlayerPose(7.9, 0, -143.8, -Math.PI / 2, 0); T.step(DT, 3); tap('KeyE'); T.step(DT, 3);
-    check('explore: the records office is locked without its key (handle rattles: "It\'s locked.")', off.target === 0 && /locked/i.test(GrabPack.hint) && T.getSfxLog().includes('doorLocked'), GrabPack.hint);
-    Gear.pickups.find(p => p.key === 'OFFICE').taken = true;
-    tap('KeyE'); T.step(DT, 200);
-    check('explore: the key unlocks the records office', off.target === 1 && off.open > 0.9, off.open.toFixed(2));
-    T.setPlayerPose(11.2, 0, -145.0, -Math.PI / 2, 0); T.step(DT, 3); T.aimAt(12.1, 1.0, -145.6); T.step(DT, 2); tap('KeyE'); T.step(DT, 2);
-    check('explore: the office tape plays on the CRT beside it (you stay in the room)', T.getState() === 'GAMEPLAY_ACTIVE' && Game.tv && Game.tv.tp.tapeId === 4 && VHS.tapeId === 4, T.getState());
-    VHS.finish(); T.step(DT, 2);
-    check('explore: Harlan Smithers hijacks the tape as it ends', Dialogue.busy() && (Dialogue.current.speaker === 'USHER' || Dialogue.queue.some(q => q.speaker === 'USHER')), '');
-    Dialogue.reset();
-    const shX0 = DWo.shunter.x; T.step(DT, 60);
-    check('opening: the shunter car patrols the second line', DWo.shunter.x !== shX0 || DWo.shunter.wait > 0, shX0 + ' -> ' + DWo.shunter.x);
-    // A BETTER PLACE: Posie is locked in a cage across the chasm; the red/yellow/blue cable car takes you over
-    check('rescue: Posie is caged across the chasm in A BETTER PLACE until you find her', Rescue.posie === 'HELD' && Cast.doll.sector === 20 && !DWo.met, Rescue.posie + ' ' + Cast.doll.sector);
-    const car = CableCar.cars[0];
-    check('cable car: the tri-chassis train waits at the yard platform (red lead, yellow, blue trail)', !!car && car.t === 0 && Math.abs(car.pos[0] - 12.4) < 0.2, car ? car.pos.map(v => v.toFixed(1)).join(',') : 'none');
-    T.setPlayerPose(car.pos[0], car.pos[1] + 0.05, car.pos[2], -Math.PI / 2, 0); T.step(DT, 4); tap('KeyE'); T.step(DT, 4);
-    check('cable car: [E] at the lever starts it', car.moving, String(CableCar.target && 1));
-    let lowY = 99; for (let i = 0; i < 2200 && car.moving; i++) { T.step(DT, 1); lowY = Math.min(lowY, Player.body.pos[1]); }
-    T.step(DT, 10);
-    check('cable car: it carries you over the chasm to the far landing (dipping between the pylons)', !car.moving && car.t === 1 && Player.body.pos[0] > 84 && Player.body.pos[1] > -1 && lowY < -1.5, Player.body.pos.map(v => v.toFixed(1)).join(',') + ' low ' + lowY.toFixed(1));
-    T.setPlayerPose(88, 0.1, -166.5, -Math.PI / 2, 0); T.step(DT, 10);
-    check('better place: the crevice gate objective (two winches together)', UI.objective === BP_GATE_OBJECTIVE && Rescue.gateSaid, String(UI.objective).slice(0, 40));
-    Rescue.winches[0].pulled = true; Game.action('BP_WINCH'); T.step(DT, 2);
-    check('better place: one winch alone does not drop the drawbridge', !Rescue.gateOpen() && Rescue.bridge < 0.05, Rescue.bridge.toFixed(2));
-    Rescue.winches[1].pulled = true; Game.action('BP_WINCH'); for (let i = 0; i < 600 && Rescue.bridge < 1; i++) T.step(DT, 1);
-    T.setPlayerPose(94.6, 0.1, -170, -Math.PI / 2, 0); T.step(DT, 3); T.walkTo(105, -170);
-    check('better place: both winches drop the drawbridge and you can walk across the crevice', Rescue.bridge >= 1 && Player.body.pos[0] > 102.5 && Player.body.pos[1] > -0.5, Player.body.pos.map(v => v.toFixed(1)).join(','));
-    Dialogue.reset();
-    T.setPlayerPose(124, 0, -158, Math.PI, 0); T.step(DT, 6);
-    check('better place: she sees you through the nursery window (still caged)', Rescue.met && Rescue.posie === 'HELD' && !DWo.met, String(Rescue.met));
-    const nd = Level.doorById('BP_NURSE');
-    check('better place: the nursery door is shut until the fuse box has current', !!nd && nd.target === 0, nd ? String(nd.target) : 'none');
-    Dialogue.reset();
-    Gear.pickups.find(p => p.key === 'FUSE_BP').taken = true; Rescue.box.powered = true; Game.action('BP_NURSERY');
-    for (let i = 0; i < 600 && Rescue.scene; i++) T.step(DT, 1);
-    check('better place: the circuit lifts the cage, opens the door, lights the carousel; Posie follows', DWo.met && Rescue.done && Rescue.posie === 'FOLLOW' && nd.target === 1 && Cast.doll.sector === 20, Rescue.posie + ' ' + Cast.doll.sector);
-    Dialogue.reset();
-    T.walkTo(113, -155); T.step(DT, 120);
-    check('rescue: Posie follows you round A Better Place', Math.hypot(Cast.doll.pos[0] - Player.body.pos[0], Cast.doll.pos[2] - Player.body.pos[2]) < 8, Cast.doll.pos[0].toFixed(1) + ',' + Cast.doll.pos[2].toFixed(1));
-    Dialogue.reset();
-    T.setPlayerPose(-10, 0, -165, Math.PI / 2, 0); T.step(DT, 2);
-    T.aimAt(-12.45, 1.5, -165); click(0); T.step(DT, 20);
-    check('yard: hand latches the signal-box node', GrabPack.hands[0].tethered, JSON.stringify(T.hands()[0]));
-    for (const wp of [[-5, -164.5], [-3, -168.5], [5.5, -168], [6.8, -172.5], [6.5, -173.6]]) T.walkTo(wp[0], wp[1]);
-    Gear.pickups.find(p => p.key === 'FUSE_Y').taken = true;
-    T.aimAt(6.5, 1.6, -175.85); click(1); T.step(DT, 25);
-    check('yard: looped circuit powers the gate to the freight lift', DWo.receptacleBy('Y_GATE').powered && DWo.toIntake > 0, GrabPack.hint + ' ' + JSON.stringify(T.hands()[0].wraps));
-    for (let i = 0; i < 400 && Game.stage !== 0; i++) T.step(DT, 1);
+    // ---------------- the opening: the Ward ----------------
+    check('ward: a new game opens on the trauma ward floor (stage 0, sector 0)', Game.stage === 0 && Streaming.current === 0, 'stage ' + Game.stage + ' sector ' + Streaming.current);
+    check('ward: you come round first (the view is held)', Ward.holding(), Ward.wakeT);
+    for (let i = 0; i < 400 && Ward.holding(); i++) T.step(DT, 1);
+    check('ward: the wake-up ends in play', !Ward.holding() && Game.isGameplay(), T.getState());
     T.step(DT, 4);
-    check('yard: the lift takes you down into the Intake (stage 0, hands on)', Game.stage === 0 && Streaming.current === 0 && !Gear.handsLost && Game.checkpoint.stage === 0, 'stage ' + Game.stage + ' sector ' + Streaming.current);
+    check('ward: Harlan talks over the intercom as you come round', Ward.scene >= 0, 'scene ' + Ward.scene);
     Dialogue.reset();
-    checkUI('GAMEPLAY_ACTIVE');
-    check('start: stage 0', T.getScore() === 0, T.getScore());
+    const wfuse = Gear.pickups.find(p => p.key === 'FUSE_W');
+    check('ward: the grid fuse waits locked in the vault', !!wfuse && Gear.locked(wfuse) && !wfuse.taken);
+    check('ward: the blast-door grid has an empty fuse box', Ward.socket.needKey === 'FUSE_W' && !Gear.hasKey('FUSE_W'));
+    T.setPlayerPose(40.3, 0, -225.8, Math.PI / 2, 0); T.aimAt(39.55, 0.62, -225.8); T.step(DT, 2);
+    check('ward: the coolant hatch offers itself', /COOLANT HATCH/.test(Ward.prompt), Ward.prompt);
+    tap('KeyE'); T.step(DT, 2); tap('KeyE');
+    for (let i = 0; i < 300 && !Ward.flags.vault; i++) T.step(DT, 1);
+    T.step(DT, 120);
+    check('ward: venting the nitrogen freezes the lock and the vault lifts', Ward.flags.vault && Ward.cage.kp.open && Ward.cage.lift > 0.8, Ward.cage.lift.toFixed(2));
+    check('ward: the fuse can be taken now', !Gear.locked(wfuse));
+    Gear.take(wfuse); T.step(DT, 2);
+    check('ward: taking the fuse wakes the grid (and the Surgeon)', Ward.flags.fuse && Gear.hasKey('FUSE_W'), JSON.stringify(Ward.flags));
+    Dialogue.reset();
+    Ward.socket.powered = true; Game.action('WARD_BLAST');
+    for (let i = 0; i < 300 && Level.doorById('WB').open < 0.9; i++) T.step(DT, 1);
+    check('ward: the blast doors grind open in three stages', Ward.pins === 3 && Level.doorById('WB').open > 0.9, 'pins ' + Ward.pins);
+    const wcar = Chapter.carOf(0, 'exit');
+    T.setPlayerPose((wcar.box[0] + wcar.box[2]) / 2, 0, (wcar.box[1] + wcar.box[3]) / 2, Math.PI / 2, 0); T.step(DT, 2);
+    check('lift: the ward store car offers the ride up', /FREIGHT LIFT/.test(Chapter.prompt), Chapter.prompt);
+    tap('KeyE');
+    check('lift: the ride holds you', Chapter.riding() && Game.cutsceneActive());
+    for (let i = 0; i < 400 && Chapter.riding(); i++) T.step(DT, 1);
+    check('lift: the ride carries you to A Better Place and saves there', Game.stage === 1 && Streaming.current === 1 && Game.checkpoint.stage === 1 && !Chapter.riding(), 'stage ' + Game.stage + ' sector ' + Streaming.current);
+    Dialogue.reset();
     T.step(DT, 30);
-    check('player: grounded at spawn', Player.body.grounded, Player.body.pos[1].toFixed(3));
+    check('player: grounded at the arrival lift', Player.body.grounded, Player.body.pos[1].toFixed(3));
 
     await breathe();
-    // ---------------- movement & feel ----------------
-    T.setPlayerPose(0, 0, 5.5, 0, 0);
+    // ---------------- movement & feel (A Better Place: an open room, x -18..18, z -40..0) ----------------
+    T.setPlayerPose(0, 0, -10, 0, 0);
     const p0 = T.getPlayerPos();
     hold('KeyW', 30);
     const p1 = T.getPlayerPos();
     check('move: W moves forward (-z)', p1.z < p0.z - 0.5, p0.z.toFixed(2) + ' -> ' + p1.z.toFixed(2));
     hold('KeyD', 20);
     check('move: D strafes right (+x)', T.getPlayerPos().x > p1.x + 0.2, p1.x.toFixed(2) + ' -> ' + T.getPlayerPos().x.toFixed(2));
-    T.setPlayerPose(0, 0, 5.5, 0, 0); T.step(DT, 5);
+    T.setPlayerPose(0, 0, -8, 0, 0); T.step(DT, 5);
     T.simulateKey('KeyW', true); T.step(DT, 60);
     const vWalk = Player.horizontalSpeed();
     check('feel: walk top speed ' + FEEL.walkSpeed + ' m/s', Math.abs(vWalk - FEEL.walkSpeed) < 0.15, vWalk.toFixed(2));
     T.simulateKey('KeyW', false);
     let stopFrames = 0; while (Player.horizontalSpeed() > 0.05 && stopFrames < 60) { T.step(DT, 1); stopFrames++; }
     check('feel: decel to rest <= ' + (FEEL.decelTime + 0.05).toFixed(2) + ' s', stopFrames * DT <= FEEL.decelTime + 0.05, (stopFrames * DT).toFixed(3) + ' s');
-    T.setPlayerPose(0, 0, 6, 0, 0); T.step(DT, 5);
+    T.setPlayerPose(0, 0, -12, 0, 0); T.step(DT, 5);
     const y0 = Player.body.pos[1];
     let apex = y0, tApex = 0;
     T.simulateKey('Space', true); T.step(DT, 1); T.simulateKey('Space', false);
@@ -439,95 +385,46 @@ async function runAll() {
     check('feel: time to apex ' + FEEL.timeToApex + ' s (+/-15%)', Math.abs(tApex - FEEL.timeToApex) <= FEEL.timeToApex * 0.15, tApex.toFixed(3));
     check('feel: lands back on the floor', Player.body.grounded && Math.abs(Player.body.pos[1] - y0) < 0.01, Player.body.pos[1].toFixed(3));
     check('sound: landing fired', T.getSfxLog().includes('land'), '');
-    T.setPlayerPose(0, 0, 3, -Math.PI / 2, 0);
+    T.setPlayerPose(-14, 0, -20, Math.PI / 2, 0);
     T.simulateKey('KeyW', true); T.step(DT, 120); T.simulateKey('KeyW', false);
-    check('collision: wall stops the player at the room edge', Player.body.pos[0] <= 4 - SCALE.playerRadius + 0.01, Player.body.pos[0].toFixed(3));
-    T.simulateKey('ShiftLeft', true); T.setPlayerPose(0, 0, 7, 0, 0);
+    check('collision: wall stops the player at the room edge', Player.body.pos[0] >= -18 + SCALE.playerRadius - 0.01, Player.body.pos[0].toFixed(3));
+    T.simulateKey('ShiftLeft', true); T.setPlayerPose(0, 0, -6, 0, 0);
     T.simulateKey('KeyW', true); T.step(DT, 40);
-    check('feel: sprint speed ' + FEEL.sprintSpeed + ' m/s', Math.abs(Player.horizontalSpeed() - FEEL.sprintSpeed) < 0.25 || Player.body.pos[2] < 0.6, Player.horizontalSpeed().toFixed(2));
+    check('feel: sprint speed ' + FEEL.sprintSpeed + ' m/s', Math.abs(Player.horizontalSpeed() - FEEL.sprintSpeed) < 0.25, Player.horizontalSpeed().toFixed(2));
     check('sound: footsteps fire while moving', T.getSfxLog().includes('footstep'), '');
     T.simulateKey('KeyW', false); T.simulateKey('ShiftLeft', false); T.step(DT, 10);
     check('feel: eye height ' + SCALE.eyeHeight + ' m', Math.abs(anchorEyeHeight() - SCALE.eyeHeight) < 0.05, anchorEyeHeight().toFixed(3));
 
     await breathe();
     // ---------------- LIFELINE: fire, flight, recall ----------------
-    T.setPlayerPose(0, 0, 4, -Math.PI / 2, 0); T.step(DT, 2);
+    T.setPlayerPose(-14, 0, -20, Math.PI / 2, 0); T.step(DT, 2);
     T.clearSfxLog();
     click(0);
-    check('hand: left click fires TEAL hand', GrabPack.hands[0].state === HAND.FLYING || GrabPack.hands[0].state === HAND.LATCHED, GrabPack.hands[0].state);
+    check('hand: left click fires the BLUE hand', GrabPack.hands[0].state === HAND.FLYING || GrabPack.hands[0].state === HAND.LATCHED, GrabPack.hands[0].state);
     check('sound: hand fire', T.getSfxLog().includes('handFire'), T.getSfxLog().join(','));
     T.step(DT, 20);
     check('hand: impacts the wall and latches', GrabPack.hands[0].state !== HAND.FLYING, GrabPack.hands[0].state);
     check('sound: hand impact', T.getSfxLog().includes('handHit'), T.getSfxLog().join(','));
     T.step(DT, 60);
     check('hand: recalls and docks', GrabPack.hands[0].state === HAND.DOCKED, GrabPack.hands[0].state);
-    T.aimAt(0, 4.4, -20); click(1); T.step(DT, 2);
-    check('hand: right click fires ROSE hand', GrabPack.hands[1].state !== HAND.DOCKED, GrabPack.hands[1].state);
+    Game.startAtStage(2); T.step(DT, 4);
+    T.setPlayerPose(0, 0, -56, 0, 0); T.aimAt(0, 4.4, -106); click(1); T.step(DT, 2);
+    check('hand: right click fires the RED hand', GrabPack.hands[1].state !== HAND.DOCKED, GrabPack.hands[1].state);
     check('cable: Verlet nodes finite while flying', Array.from(GrabPack.hands[1].nodes).every(Number.isFinite));
     T.step(DT, 90);
     check('hand: reach limit returns the hand', GrabPack.hands[1].state === HAND.DOCKED, GrabPack.hands[1].state);
+    check('left hand: the BLUE hand\'s tubes hold no formula before the last fight', LeftHand.formula === 0, LeftHand.formula);
 
     await breathe();
-    // ---------------- hand scanner -> D0 ----------------
-    T.setPlayerPose(-2.6, 0, 2.2, 0, 0); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
-    check('aim: crosshair stays plain on a receptacle (the green lock is only for PRESSURE targets)', !Game.aimHot, '');
-    click(1); T.step(DT, 80);
-    check('scanner: the blue scanner refuses your red hand', Level.doorById('D0').target !== 1 && /BLUE SCANNER/.test(GrabPack.hint), GrabPack.hint);
-    GrabPack.reset(); T.step(DT, 10); T.aimAt(-2.6, 1.45, 0.05); T.step(DT, 1);
-    click(0); T.step(DT, 80);
-    check('scanner: one scanner is not enough - the gate wants both', Level.doorById('D0').target !== 1 && /ONE SCANNER/.test(GrabPack.hint), GrabPack.hint);
-    GrabPack.reset(); T.step(DT, 10); T.aimAt(2.6, 1.45, 0.05); T.step(DT, 1); click(1); T.step(DT, 80);
-    check('scanner: hand opens the intake gate', Level.doorById('D0').target === 1 && T.getScore() === 1, JSON.stringify(T.doors()[0]));
-    check('checkpoint: saved on stage 1', Game.checkpoint.stage === 1 && T.getSfxLog().includes('checkpoint'), Game.checkpoint.stage);
-    T.step(DT, 400);
-    check('door: D0 fully open and passable', Level.doorById('D0').open >= 0.99 && !Level.doorById('D0').collider.enabled, Level.doorById('D0').open);
-    T.setPlayerPose(0, 0, 1.5, 0, 0); T.step(DT, 2);
-    check('streaming: hall visible through the open gate', Streaming.visible[1] === 1 && Streaming.visible[2] === 0, Array.from(Streaming.visible.subarray(0, 5)).join(''));
-
-    await breathe();
-    // ---------------- circuit puzzle 1 ----------------
-    T.step(DT, 30);
-    T.setPlayerPose(-9.6, 0, -6, Math.PI / 2, 0); T.step(DT, 2);
-    T.aimAt(-11.85, 1.5, -6); click(0); T.step(DT, 20);
-    check('puzzle: hand latches the power node (tether live)', GrabPack.hands[0].tethered, JSON.stringify(T.hands()[0]));
-    check('state: INTERACTIVE_PUZZLE while tethered', T.getState() === 'INTERACTIVE_PUZZLE', T.getState());
-    check('sound: tether', T.getSfxLog().includes('tether'), '');
-    // premature receptacle attempt is refused with feedback
-    T.walkTo(-8, -4); T.walkTo(-5, -20.5);
-    T.aimAt(-6.5, 1.6, -23.85); click(1); T.step(DT, 25);
-    check('puzzle: receptacle refuses an open circuit', !Level.receptacles.find(r => r.action === 'R1').powered && T.getSfxLog().includes('deny'), GrabPack.hint);
-    T.step(DT, 60);
-    T.walkTo(-8, -4);
-    check('puzzle: walking back unwraps the cable', GrabPack.hands[0].wrapCount === 0, JSON.stringify(T.hands()[0].wraps));
-    for (const wp of [[0, -4], [6, -4], [10, -6], [10, -10], [10, -13], [9, -16], [6, -20], [0, -21], [-4, -21.5], [-6, -21.5]]) T.walkTo(wp[0], wp[1]);
-    const wraps = T.hands()[0].wraps;
-    check('puzzle: cable wrapped relay A', wraps.indexOf(1) >= 0, JSON.stringify(wraps));
-    check('puzzle: cable wrapped the fence post', wraps.indexOf(0) >= 0, JSON.stringify(wraps));
-    check('puzzle: cable wrapped relay B', wraps.indexOf(2) >= 0, JSON.stringify(wraps));
-    check('puzzle: relays lit as linked', Level.pegs[1].linked && Level.pegs[2].linked);
-    check('cable: length under the max', GrabPack.hands[0].cableLen < FEEL.cableMax, GrabPack.hands[0].cableLen.toFixed(2));
-    check('cable: pinned to wrap anchors (finite nodes)', Array.from(GrabPack.hands[0].nodes).every(Number.isFinite));
-    T.clearSfxLog();
-    T.aimAt(-6.5, 1.6, -23.85); click(1); T.step(DT, 25);
-    check('puzzle: closed circuit powers the receptacle', Level.receptacles.find(r => r.action === 'R1').powered, GrabPack.hint);
-    check('puzzle: hall door D1 opens', Level.doorById('D1').target === 1, JSON.stringify(T.doors()[1]));
-    check('sound: power on', T.getSfxLog().includes('power'), T.getSfxLog().join(','));
-    check('checkpoint: saved on stage 2', Game.checkpoint.stage === 2, Game.checkpoint.stage);
-    T.step(DT, 60);
-    check('puzzle: tether released after success', !GrabPack.hands[0].tethered && T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
-
-    await breathe();
-    // ---------------- tape pickup ----------------
-    { const tp0 = Level.tapes[0], M = Level.mountTv(tp0); T.setPlayerPose(tp0.pos[0] + M.nx * 1.7, 0, tp0.pos[2] + M.nz * 1.7, 0, 0); T.aimAt(tp0.pos[0], tp0.pos[1], tp0.pos[2]); T.step(DT, 2);
-      check('tape: its TV hangs on a wall, big, with the VCR and tape beside it', M.wall && M.sc >= 1.4 && Math.hypot(tp0.pos[0] - M.vcr[0], tp0.pos[2] - M.vcr[2]) < 0.05, JSON.stringify([M.wall, M.sc])); }
-    check('tape: interact prompt appears', Player.interactTarget === Level.tapes[0], '');
-    tap('KeyE');
-    check('tape: E plays the found tape on the TV beside it', T.getState() === 'GAMEPLAY_ACTIVE' && Game.tv && VHS.tapeId === 1, T.getState());
-    T.step(DT, 30);
-    check('tape: the tape keeps playing while you move about', !!VHS.tape && VHS.chars > 0, VHS.chars);
-    tap('Enter');
-    check('tape: the tape cannot be skipped', !!VHS.tape && T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
-    Game.stopTv(); Dialogue.reset();
+    // ---------------- level select: every level loads where it should ----------------
+    for (let st = 0; st < CHECKPOINT_POSES.length; st++) {
+      Game.startAtStage(st); T.step(DT, 4);
+      if (Ward.holding()) for (let i = 0; i < 400 && Ward.holding(); i++) T.step(DT, 1);
+      Dialogue.reset(); T.step(DT, 20);
+      check('level select: ' + SECTOR_NAMES[st] + ' (stage ' + st + ')', Game.stage === st && Streaming.current === st && Player.body.grounded && Game.isGameplay() && T.getLastError() === null, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' ' + T.getLastError());
+    }
+    Game.startAtStage(1); T.step(DT, 4); Dialogue.reset();
+    T.setPlayerPose(0, 0, -10, 0, 0); T.step(DT, 2);
 
     await breathe();
     // ---------------- pause ----------------
@@ -541,411 +438,6 @@ async function runAll() {
     check('pause: Escape resumes', Game.isGameplay(), T.getState());
     for (let i = 0; i < 20; i++) tap('Escape');
     check('pause: 20 rapid toggles end in gameplay', Game.isGameplay() && T.getLastError() === null, T.getState());
-
-    await breathe();
-    // ---------------- stalker AI ----------------
-    T.step(DT, 300);
-    T.setPlayerPose(0, 0, -26, 0, 0); T.step(DT, 3);
-    check('gallery: only rattles in the ducts - the Epxirtype stays hidden until the foundry', !Monster.active && !Monster.visible && T.getSfxLog().includes('ventEnter'), Monster.state);
-    // the stalker behaviours are still exercised directly
-    Monster.activateStalker(2); T.step(DT, 3);
-    check('ai: stalker wakes in the vents', Monster.active && Monster.inVent && Monster.state === MSTATE.VENT_PATROL, Monster.state);
-    T.step(DT, 120);
-    check('ai: vent patrol travels between vents', Monster.inVent && Number.isFinite(Monster.pos[0]), JSON.stringify(T.monster()));
-    // loud noise next to a vent draws it out
-    const v0 = Level.vents[0];
-    EventBus.emit(EV.NOISE, v0.exit[0], 0, v0.exit[2], 30, 0);
-    let emerged = false;
-    for (let i = 0; i < 600 && !emerged; i++) { T.step(DT, 1); emerged = !Monster.inVent; }
-    check('ai: hearing a noise makes it emerge (STALK)', emerged, JSON.stringify(T.monster()));
-    check('sound: wet clicking emitted', T.getSfxLog().some(s => s === 'click' || s === 'ventClick'), '');
-    T.setPlayerPose(0.2, 0, -26.5, 0, 0);
-    T.spawnMonsterNear(9);
-    T.aimAt(Monster.pos[0], 1.8, Monster.pos[2]);
-    T.step(DT, 10);
-    check('ai: line of sight -> LINE_OF_SIGHT_CHASE', Monster.state === MSTATE.LINE_OF_SIGHT_CHASE, Monster.state);
-    check('state: CHASE_SEQUENCE while chased', T.getState() === 'CHASE_SEQUENCE', T.getState());
-    const dBefore = V3.distXZ(Monster.pos, Player.body.pos);
-    T.step(DT, 40);
-    check('ai: pathfinding closes distance', V3.distXZ(Monster.pos, Player.body.pos) < dBefore - 1, dBefore.toFixed(2) + ' -> ' + V3.distXZ(Monster.pos, Player.body.pos).toFixed(2));
-    T.clearSfxLog();
-    check('ai: catch triggers JUMPSCARE override', untilState('JUMPSCARE', 240), T.getState());
-    check('kill: it grabs you (un-attenuated bus)', T.getSfxLog().includes('grab') && Monster.kill.on, T.getSfxLog().join(','));
-    T.step(DT, 20);
-    check('jumpscare: view locked toward the creature', Player.lockAmt > 0.9, Player.lockAmt.toFixed(2));
-    check('jumpscare: hands pulled back instantly', GrabPack.hands.every(h => h.state === HAND.DOCKED));
-    T.step(DT, 70);
-    check('kill: it walks up, its bony hand grabs you, then it laughs', Monster.kill.grab > 0.95 && T.getSfxLog().includes('laugh'), Monster.kill.grab.toFixed(2));
-    T.step(DT, 72);
-    check('kill: laughing, it winds the claw back and pinches the needles into a spike', Monster.kill.join > 0.95 && Monster.kill.wind > 0.9 && Monster.kill.stab === 0, Monster.kill.join.toFixed(2) + ' ' + Monster.kill.wind.toFixed(2));
-    T.step(DT, 21);
-    check('kill: it stabs - red crack and wave', T.getSfxLog().includes('stab') && Monster.kill.stab > 0.9 && Renderer.post.redWave > 0.5, Monster.kill.stab.toFixed(2));
-    check('failure: FAILURE_STATE after the lock', untilState('FAILURE_STATE', 120), T.getState());
-    check('kill: pose cleared afterwards', !Monster.kill.on, '');
-    check('sound: game over', T.getSfxLog().includes('gameover'), '');
-    T.step(DT, 1);
-    tap('Enter');
-    check('failure: card ignores Enter during its 0.4 s guard', T.getState() === 'FAILURE_STATE', T.getState());
-    T.step(DT, 30);
-    tap('Enter');
-    check('checkpoint: rewind returns to gameplay', Game.isGameplay(), T.getState());
-    const cp = Game.checkpoint;
-    check('checkpoint: player at stage-2 checkpoint', Math.abs(Player.body.pos[2] - cp.pos[2]) < 0.2 && Game.stage === 2, Player.body.pos[2].toFixed(2));
-    check('checkpoint: puzzle progress kept (R1 powered, D1 open)', Level.receptacles.find(r => r.action === 'R1').powered && Level.doorById('D1').open === 1);
-    check('checkpoint: the Epxirtype is not back in the gallery (revealed later)', !Monster.active && !Monster.visible, Monster.state);
-    check('checkpoint: no hands out, particles cleared', T.getCounts().handsOut === 0, JSON.stringify(T.getCounts()));
-
-    await breathe();
-    // ---------------- steam lever + gallery gate ----------------
-    T.setPlayerPose(-6, 0, -36, 0, 0); T.step(DT, 120);
-    let scalded = false;
-    for (let i = 0; i < 3 && !scalded; i++) { T.setPlayerPose(-5.6, 0, -38.5, 0, 0); T.step(DT, 80); scalded = Player.health < 100 || T.getSfxLog().includes('hurt'); }
-    check('steam: jets scald and knock back', scalded, Player.health.toFixed(1));
-    Monster.reset();
-    T.setPlayerPose(6, 0, -44, -Math.PI / 2, 0); T.aimAt(9.85 - 0.3, 3.05, -44); T.step(DT, 1);
-    T.simulateMouse(1, true); T.step(DT, 14);
-    check('clamp: hand clamps onto the lever (fingers shut, clink)', Level.levers[0].grab === GrabPack.hands[1] && GrabPack.hands[1].grip > 0.8 && T.getSfxLog().includes('clamp'), 'grip ' + GrabPack.hands[1].grip.toFixed(2));
-    check('lever: not thrown by the clamp alone', !Level.levers[0].pulled, Level.levers[0].wrench.toFixed(2));
-    // let go early: the grip is lost and the handle springs back
-    T.simulateMouse(1, false); T.step(DT, 70);
-    check('lever: letting go early loses the grip', !Level.levers[0].grab && !Level.levers[0].pulled && GrabPack.hands[1].state !== HAND.LATCHED, GrabPack.hands[1].state);
-    T.step(DT, 40);
-    // clamp again, hold and drag the view down to wrench it
-    T.aimAt(9.85 - 0.3, 3.05, -44); T.step(DT, 1);
-    T.simulateMouse(1, true);
-    for (let i = 0; i < 40 && !Level.levers[0].pulled; i++) { T.step(DT, 1); if (Level.levers[0].grab) Player.pitch -= 0.02; }
-    T.simulateMouse(1, false); T.step(DT, 4);
-    check('lever: hold + drag down wrenches the steam lever', Level.levers[0].pulled && !Level.steam[0].active, Level.levers[0].wrench.toFixed(2));
-    // gallery gate via scripted tether
-    T.setPlayerPose(8, 0, -29, -Math.PI / 2, 0); T.aimAt(9.85, 1.5, -29); click(0); T.step(DT, 20);
-    check('puzzle 2: tether on the gallery node', GrabPack.hands[0].tethered, JSON.stringify(T.hands()[0]));
-    for (const wp of [[3, -30], [-1, -31], [-1, -36], [0, -40], [-2, -43], [-6, -43], [-7, -44]]) T.walkTo(wp[0], wp[1]);
-    T.aimAt(-9.85, 1.6, -44.5); click(1); T.step(DT, 25);
-    check('puzzle 2: the gate\'s fuse box is empty - no fuse, no power', !Level.receptacles.find(r => r.action === 'R2').powered && /FUSE BOX EMPTY/.test(GrabPack.hint), GrabPack.hint);
-    Gear.pickups.find(p => p.key === 'FUSE_G').taken = true; GrabPack.reset(); T.step(DT, 10);
-    T.setPlayerPose(8, 0, -29, -Math.PI / 2, 0); T.aimAt(9.85, 1.5, -29); click(0); T.step(DT, 20);
-    for (const wp of [[3, -30], [-1, -31], [-1, -36], [0, -40], [-2, -43], [-6, -43], [-7, -44]]) T.walkTo(wp[0], wp[1]);
-    T.aimAt(-9.85, 1.6, -44.5); click(1); T.step(DT, 25);
-    check('puzzle 2: gallery gate powered (relays C + D)', Level.receptacles.find(r => r.action === 'R2').powered, JSON.stringify(T.hands()[0]) + ' ' + GrabPack.hint);
-    check('checkpoint: saved on stage 3', Game.checkpoint.stage === 3, Game.checkpoint.stage);
-    T.step(DT, 400);
-
-    await breathe();
-    // ---------------- scripted chase ----------------
-    T.setPlayerPose(0, 0, -49.5, 0, 0); T.step(DT, 3);
-    check('reveal: the Epxirtype stands frozen at the far end of the foundry', Monster.creeping && Monster.visible && !Monster.scripted, JSON.stringify(T.monster()));
-    const cz0 = Monster.pos[2];
-    for (let i = 0; i < 60; i++) { T.aimAt(Monster.head[0], Monster.head[1], Monster.head[2]); T.step(DT, 1); }
-    check('reveal: it does not move while you watch it', Monster.pos[2] === cz0, Monster.pos[2].toFixed(2));
-    T.clearSfxLog(); T.aimAt(0, 1.6, -40); T.step(DT, 40);
-    check('reveal: look away and it jerks closer in a new pose, bells jingling', Monster.pos[2] > cz0 + 1 && T.getSfxLog().includes('bells'), Monster.pos[2].toFixed(2));
-    for (let i = 0; i < 14 && !Ambush.active; i++) { T.aimAt(0, 1.6, -40); T.step(DT, 40); }
-    check('chase: trigger slams D2 and spawns the Epxirtype', Monster.scripted && Level.doorById('D2').target === 0 && Level.doorById('D2').locked, JSON.stringify(T.monster()));
-    check('state: CHASE_SEQUENCE during the scripted chase', T.getState() === 'CHASE_SEQUENCE', T.getState());
-    T.step(DT, 30);
-    check('chase: camera shake engaged', Player.chaseShake > 0.3, Player.chaseShake.toFixed(2));
-    check('chase: fracture map driven by the burst', Game.fractureAmt > 0.3, Game.fractureAmt.toFixed(2));
-    check('ambush: you are pinned and the view locks while they talk', Ambush.active && Player.lockAmt > 0.3 && Dialogue.busy() && ['SPOOLWRIGHT', 'THIMBLE'].includes(Dialogue.current.speaker), Dialogue.current ? Dialogue.current.speaker : 'none');
-    T.step(DT, 60);
-    check('ambush: the Epxirtype holds still for the scene', Monster.bossHold || Monster.state === MSTATE.EMERGE, Monster.state);
-    Ambush.skip(); T.step(DT, 3);
-    check('ambush: Morsel\'s purple blast stuns it and frees you', !Ambush.active && Monster.stunTimer > 0 && !Monster.bossHold && Cast.plush.mode === 'SHUTTER' && Player.lockAmt === 0, Monster.stunTimer.toFixed(2));
-    Game.invulnerable = true;
-    T.setPlayerPose(3, 0, -67, 0, 0); T.aimAt(5.85 - 0.3, 3.45, -69); T.step(DT, 1);
-    T.simulateMouse(0, true); for (let i = 0; i < 150 && !Level.levers[1].pulled; i++) T.step(DT, 1);
-    T.simulateMouse(0, false); T.step(DT, 4);
-    check('chase: lever raises the shutter', Level.doorById('DS').target === 1, JSON.stringify(T.doors()));
-    T.step(DT, 160);
-    T.setPlayerPose(0, 0, -95, 0, 0); T.step(DT, 5);
-    check('chase: reaching the lift closes the gate', Level.doorById('D3').target === 0, JSON.stringify(T.doors()));
-    T.step(DT, 220);
-    check('boss: the freight lift descends into the Loom', Streaming.current === 5 && Game.stage === 4, 'sector ' + Streaming.current + ' stage ' + Game.stage);
-    check('checkpoint: saved at the boss arena', Game.checkpoint.stage === 4 && Game.checkpoint.monsterMode === 2, Game.checkpoint.stage);
-    T.step(DT, 200);
-    check('boss: the Epxirtype drops in', Boss.active && Monster.boss && Monster.active, Boss.mode + ' ' + Monster.state);
-    T.step(DT, 80);
-    Game.invulnerable = true;
-    // real shock: latch a wall node, then hit the creature with the other hand
-    const node = Level.bossNodes[0];
-    T.setPlayerPose(node.pos[0] + 1.6, 0, node.pos[2], Math.PI / 2, 0); T.aimAt(node.pos[0], node.pos[1], node.pos[2]); click(0); T.step(DT, 12);
-    check('boss: hand latches a live wall node', GrabPack.hands[0].tethered, JSON.stringify(T.hands()[0]));
-    V3.set(Monster.pos, node.pos[0] + 6.5, 0, node.pos[2]); Monster.targetSpeed = 0; Monster.speed = 0; Monster.snapLegs();
-    T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(1); T.step(DT, 12);
-    check('boss: shocking it costs health and stuns it', Boss.hp === 8 && Monster.stunTimer > 0, 'hp ' + Boss.hp + ' stun ' + Monster.stunTimer.toFixed(2));
-    check('boss: the used node burns out', node.burnt && !GrabPack.hands[0].tethered, '');
-    check('sound: shock', T.getSfxLog().includes('shock'), '');
-    T.step(DT, 60);
-    T.aimAt(node.pos[0], node.pos[1], node.pos[2]); click(0); T.step(DT, 12);
-    check('boss: burnt node refuses a second tether', !GrabPack.hands[0].tethered, GrabPack.hint);
-    check('ui: boss health bar shows 8 of 9', document.getElementById('hudBoss').style.display === 'block' && document.querySelectorAll('#hudBossSegs i.gone').length === 1);
-    T.step(DT, 90);
-    Boss.debugShock(); T.step(DT, 60); Boss.debugShock(); T.step(DT, 120);
-    check('boss: three shocks end phase 1 (retreat into the ducts)', Boss.phase === 1 && (Boss.mode === 'RETREAT' || Boss.mode === 'FIGHT'), Boss.mode + ' phase ' + Boss.phase);
-    check('boss: nodes come back live for the next phase', Level.bossNodes.every(n => !n.burnt));
-    T.step(DT, 300);
-    check('boss: it drops back in from another vent', Boss.mode === 'FIGHT' && !Monster.inVent, Boss.mode);
-    // phase 2: it cuts the power - every node is dead until BOTH breakers are wrenched
-    check('boss: phase 2 cuts the power (nodes dead, lights down)', !Boss.power && Level.bossNodes.every(n => n.dead), 'power ' + Boss.power);
-    { const n0 = Level.bossNodes[0]; T.setPlayerPose(n0.pos[0] + 1.6, 0, n0.pos[2], Math.PI / 2, 0); T.aimAt(n0.pos[0], n0.pos[1], n0.pos[2]); click(0); T.step(DT, 12);
-      check('boss: a dead node will not take a tether', !GrabPack.hands[0].tethered, GrabPack.hint); }
-    Level.loomBreakers[0].pulled = true; Game.action('LOOM_BREAKER');
-    check('boss: one breaker is not enough', !Boss.power, '');
-    Level.loomBreakers[1].pulled = true; Game.action('LOOM_BREAKER');
-    check('boss: both breakers bring the nodes back', Boss.power && Level.bossNodes.every(n => !n.dead), '');
-    Boss.debugShock(); T.step(DT, 60); Boss.debugShock(); T.step(DT, 60); Boss.debugShock(); T.step(DT, 400);
-    check('boss: phase 3 reached', Boss.phase === 2 && Boss.mode === 'FIGHT', Boss.mode + ' phase ' + Boss.phase);
-    for (const l of Level.loomBreakers) l.pulled = true; Game.action('LOOM_BREAKER');
-    check('boss: phase 3 - only one node holds current at a time', Level.bossNodes.filter(n => !n.dead && !n.burnt).length === 1, Level.bossNodes.map(n => n.dead ? 'd' : 'L').join(''));
-    Boss.shuttle.cd = 0; Boss.shuttle.state = 'IDLE'; T.step(DT, 2);
-    check('boss: the loom shuttle warns before it runs', Boss.shuttle.state === 'WARN' && T.getSfxLog().includes('klaxon'), Boss.shuttle.state);
-    T.step(DT, 140);
-    check('boss: the shuttle sweeps the lane', Boss.shuttle.state === 'IDLE' || Boss.shuttle.state === 'RUN', Boss.shuttle.state);
-    Boss.shuttle.state = 'IDLE'; Boss.shuttle.cd = 99;
-    Boss.leapCd = 0; V3.set(Monster.pos, Player.body.pos[0] + 6, 0, Player.body.pos[2]); Monster.setState(MSTATE.LINE_OF_SIGHT_CHASE); Monster.stunTimer = 0;
-    T.aimAt(Monster.pos[0], 1.6, Monster.pos[2]); Monster.yaw = Math.atan2(-(Player.body.pos[0] - Monster.pos[0]), -(Player.body.pos[2] - Monster.pos[2]));
-    let leapt = false;
-    for (let i = 0; i < 90 && !leapt; i++) { T.step(DT, 1); leapt = Boss.mode === 'WINDUP' || Boss.mode === 'LEAP'; }
-    check('boss: phase 3 telegraphs a pounce', leapt, Boss.mode);
-    T.step(DT, 120);
-    Boss.mode = 'FIGHT'; Monster.bossHold = false; Monster.airborne = false;
-    Boss.debugShock(); T.step(DT, 30); Boss.debugShock(); T.step(DT, 30); Boss.debugShock();
-    check('boss: final shock defeats it', Boss.hp === 0 && Boss.mode === 'DEFEATED', 'hp ' + Boss.hp + ' ' + Boss.mode);
-
-    await breathe();
-    // ---------------- ACT II: the Deep Works ----------------
-    const DWk = DeepWorks, V = DWk.vault;
-    let arrived = false;
-    for (let i = 0; i < 1000 && !arrived; i++) { T.step(DT, 1); arrived = Game.stage === 6; }
-    T.step(DT, 2);
-    check('act2: the Loom is not the end - the freight lift drops into the fabrication line', arrived && Streaming.current === 7, 'stage ' + Game.stage + ' sector ' + Streaming.current);
-    check('act2: checkpoint saved at the fabrication line', Game.checkpoint.stage === 6, Game.checkpoint.stage);
-    check('lovey: she is missing when you reach the fabrication line', !Lovey.found && !Lovey.active, '');
-    Game.invulnerable = true; T.setPlayerPose(LOVEY_HIDE[0] + 2.5, 0, LOVEY_HIDE[1] + 1, 0, 0); T.step(DT, 4);
-    check('lovey: you find her hiding, scared, on the line - and she joins you (silent)', Lovey.found && Lovey.active && !Dialogue.queue.some(q => q.speaker === 'LOVEY'), '');
-    T.step(DT, 4);
-    check('lovey: Posie rides on her shoulders', V3.dist(Cast.doll.pos, Lovey.seat(V3.create())) < 0.05, V3.dist(Cast.doll.pos, Lovey.seat(V3.create())).toFixed(2));
-    {
-      const c0 = Enemies.cherubs[0];
-      if (c0) {
-        const was = { sector: c0.sector, dead: c0.dead, state: c0.state }, pv = Streaming.visible[c0.sector];
-        V3.set(c0.pos, Lovey.pos[0] + 2, 0, Lovey.pos[2]); c0.dead = false; c0.state = 'SIT'; c0.sector = Lovey.sector; Lovey.cool = 0; Lovey.mode = 'FOLLOW';
-        // drive her on her own (the Act I cherub logic would otherwise pack this one away)
-        Streaming.visible[c0.sector] = 1;
-        for (let i = 0; i < 90 && !c0.dead; i++) Lovey.update(DT);
-        check('lovey: she charges and swats a cherub to pieces', c0.dead, Lovey.mode);
-        c0.sector = was.sector; c0.dead = was.dead; c0.state = was.state;
-      }
-    }
-    Game.invulnerable = true; T.step(DT, 60);
-
-    // fabrication line: belts carry you, the cable crosses them
-    T.setPlayerPose(0, 0.25, -182.5, 0, 0); T.step(DT, 4);
-    const bx0 = Player.body.pos[0]; T.step(DT, 30);
-    check('fab: standing on a belt carries you along the line', Player.body.pos[0] - bx0 > 0.6, (Player.body.pos[0] - bx0).toFixed(2));
-    T.setPlayerPose(-12, 0, -179.5, Math.PI / 2, 0); T.step(DT, 2);
-    T.aimAt(-13.85, 1.5, -179.5); click(0); T.step(DT, 20);
-    check('fab: hand latches the line node', GrabPack.hands[0].tethered, '');
-    for (const wp of [[-4, -183.6], [-1.5, -188.5], [4, -188.6], [6.5, -193.0], [10, -195.2]]) T.walkTo(wp[0], wp[1]);
-    Gear.pickups.find(p => p.key === 'FUSE_F').taken = true;
-    T.aimAt(10, 1.6, -196.05); click(1); T.step(DT, 25);
-    check('fab: circuit across the moving lines opens the piston hall', DWk.receptacleBy('F_CIRCUIT').powered && Level.doorById('DF').target === 1, GrabPack.hint + ' ' + JSON.stringify(T.hands()[0].wraps));
-    GrabPack.reset(); T.step(DT, 300);
-    let slam = false; for (let i = 0; i < 200 && !slam; i++) { T.step(DT, 1); slam = DWk.pistons.some(p => p.down); }
-    check('fab: the pistons slam down in turn', slam && T.getSfxLog().includes('piston'), '');
-    Game.invulnerable = false; Player.health = 100;
-    T.setPlayerPose(0, 0, FAB_PISTONS[1], 0, 0);
-    for (let i = 0; i < 200 && T.getState() !== 'FAILURE_STATE'; i++) T.step(DT, 1);
-    check('fab: standing under a piston crushes you', T.getState() === 'FAILURE_STATE' && Game.failReason === 'CRUSHED', T.getState() + ' ' + Game.failReason);
-    setState(STATE.GAMEPLAY_ACTIVE); Game.invulnerable = true; Player.health = 100;
-    T.setPlayerPose(0, 0, -199.0, Math.PI / 2, 0); T.step(DT, 2);
-    T.aimAt(-2.35, 1.6, -199.6); click(scanHand('F_PATH')); T.step(DT, 10);
-    check('fab: piston override sends Morsel into the machinery', DWk.thimbleTask && DWk.thimbleTask.kind === 'JAM', '');
-    let jammed = false; for (let i = 0; i < 700 && !jammed; i++) { T.step(DT, 1); jammed = DWk.jam.on; }
-    T.step(DT, 90);
-    check('fab: Morsel jams the pistons (raised) and the exit opens', jammed && DWk.pistons.every(p => p.y > 3) && Level.doorById('D7').target === 1, DWk.pistons.map(p => p.y.toFixed(1)).join(','));
-    check('fab: stage 7 checkpoint', Game.checkpoint.stage === 7, Game.checkpoint.stage);
-    T.step(DT, 250);
-    check('fab: Morsel climbs back out and follows', Cast.plush.mode === 'FOLLOW' && !Cast.plush.hidden, Cast.plush.mode);
-    // checkpoint restore keeps Act II progress
-    Game.restoreCheckpoint(); setState(STATE.GAMEPLAY_ACTIVE); Game.invulnerable = true; T.step(DT, 4);
-    check('checkpoint: restoring in the catacombs keeps the pistons jammed and Morsel with you', Game.stage === 7 && Streaming.current === 8 && DWk.jam.on && Level.doorById('D7').open === 1 && Cast.plush.mode === 'FOLLOW', 'stage ' + Game.stage + ' sector ' + Streaming.current);
-
-    await breathe();
-    // drainage catacombs
-    T.setPlayerPose(0, 0, -220, 0, 0); T.step(DT, 2);
-    check('catacombs: the gel floor has almost no traction', Player.traction < 0.2, Player.traction);
-    Game.invulnerable = false; Player.health = 100;
-    T.setPlayerPose(5.5, 0, -221, 0, 0); T.step(DT, 10);
-    check('catacombs: the live cables shock you', Player.health < 90 && T.getSfxLog().includes('shock'), Player.health.toFixed(0));
-    Game.invulnerable = true; Player.health = 100;
-    T.setPlayerPose(3, 0, -223.5, 0, 0); T.step(DT, 2); T.aimAt(3, 1.6, -225.85); click(scanHand('C_TERM1')); T.step(DT, 10);
-    check('catacombs: terminal hands the lock to Posie', DWk.overrides.length === 1, '');
-    T.step(DT, 300);
-    check('catacombs: Posie overrides the lock', Level.doorById('DC1').target === 1, '');
-    T.step(DT, 300);
-    for (const wp of [[0, -228.8], [-8.8, -228.8], [-8.8, -234.8], [0, -234.8]]) T.walkTo(wp[0], wp[1]);
-    T.step(DT, 60);
-    check('catacombs: a pipe collapses behind you and blocks the way back', DWk.pipe.fallen && DWk.pipe.c.enabled, '');
-    T.setPlayerPose(7.8, 0.37, -239.0, 0, 0); T.step(DT, 2);
-    T.simulateKey('KeyW', true); for (let i = 0; i < 240 && Player.body.pos[2] > -245.2; i++) T.step(DT, 1); T.step(DT, 30); T.simulateKey('KeyW', false);
-    check('catacombs: the shaky catwalk drops once you are across', DWk.catwalk.fallen && !DWk.catwalk.c.enabled && Player.body.pos[2] < -244, Player.body.pos[2].toFixed(2));
-    T.setPlayerPose(4, 0, -246.4, 0, 0); T.step(DT, 2); T.aimAt(4, 2.4, -247.72);
-    const lad = DWk.leverBy('C_LADDER');
-    T.simulateMouse(0, true); for (let i = 0; i < 120 && !lad.pulled; i++) { T.step(DT, 1); if (lad.grab) Player.pitch -= 0.02; } T.simulateMouse(0, false);
-    T.step(DT, 60);
-    check('catacombs: latch the ring and drag - the exit ladder comes down', lad.pulled && DWk.ladder.down > 0.9, 'wrench ' + lad.wrench.toFixed(2));
-    GrabPack.reset();
-    T.setPlayerPose(4, 0, -247.5, 0, 0); T.step(DT, 2);
-    T.simulateKey('KeyW', true); for (let i = 0; i < 200 && Player.body.pos[2] > -248.3; i++) T.step(DT, 1); T.simulateKey('KeyW', false); T.step(DT, 40);
-    check('catacombs: climb the ladder over the retaining wall', Player.body.pos[2] < -248.2, Player.body.pos[1].toFixed(2) + ' ' + Player.body.pos[2].toFixed(2));
-    T.setPlayerPose(-4, 0, -251, Math.PI, 0); T.step(DT, 2); T.aimAt(-4, 1.6, -249.15); click(scanHand('C_TERM2')); T.step(DT, 320);
-    check('catacombs: the last terminal opens the drain gate (stage 8)', Level.doorById('D8').target === 1 && Game.stage === 8 && Game.checkpoint.stage === 8, Game.stage);
-    T.step(DT, 300);
-    // the old hospital ward off the catacombs' east wall
-    if (typeof Ward !== 'undefined') {
-      const wp = new Float32Array(400), wn = NavGrid.findPath(10, -246.6, 24, -229, wp, 200);
-      check('ward: the catacombs door leads into the hospital ward (walkable)', Level.sectorAt(24, -229) === 8 && wn > 1 && Math.hypot(wp[(wn - 1) * 2] - 24, wp[(wn - 1) * 2 + 1] + 229) < 1.5, wn);
-      Dialogue.clear(); T.setPlayerPose(24, 0, -229, 0, 0); T.step(DT, 4);
-      check('ward: twenty screens and Harlan on the intercom; Rich answers him', Ward.scene >= 0 && Dialogue.queue.some(q => q.speaker === 'RICH' && /talk too much/.test(q.text)), Ward.scene);
-      check('ward: the blast doors refuse the old pack', Ward.socket && Ward.socket.gate && !Ward.socket.gate(), '');
-      Ward.flags.hatch = true; Ward.vent = 0; T.step(DT, 140);
-      check('ward: venting the nitrogen freezes the lock and the vault lifts', Ward.flags.vault && Ward.cage.kp.open && Ward.cage.lift > 0.8, Ward.cage.lift.toFixed(2));
-      Ward.flags.pack = true;
-      check('ward: with the PACK 4.0 the emergency grid will hold', Ward.socket.gate(), '');
-      Game.action('WARD_BLAST'); T.step(DT, 400);
-      check('ward: closing the circuit grinds the blast doors open', Level.doorById('WB').target === 1 && Level.doorById('WB').open > 0.5, Level.doorById('WB').open.toFixed(2));
-      Ward.reset(); Dialogue.clear();
-    }
-
-    await breathe();
-    // sorting hub
-    T.setPlayerPose(0, 0, -258, 0, 0); T.step(DT, 2);
-    const bandOk = () => HUB_BANDS.every((b, bi) => DWk.containers.some(ct => ct.band === bi && Math.abs(ct.x - ct.xPocket) < 0.05));
-    check('hub: every band starts with an open gap', bandOk(), '');
-    T.clearSfxLog();
-    const before = Array.from(DWk.colorState).join('');
-    for (let i = 0; i < HUB_CYCLE * 60 + 100; i++) T.step(DT, 1);
-    check('hub: the intercom calls a colour (klaxon) and those containers shift', Array.from(DWk.colorState).join('') !== before && T.getSfxLog().includes('klaxon'), before + ' -> ' + Array.from(DWk.colorState).join(''));
-    let alwaysOpen = true;
-    for (let k = 0; k < 4; k++) { for (let i = 0; i < HUB_CYCLE * 60; i++) T.step(DT, 1); alwaysOpen = alwaysOpen && bandOk(); }
-    check('hub: after every shuffle each band still has a way through', alwaysOpen, Array.from(DWk.colorState).join(''));
-    // stand in a gap that is about to close: you are shoved out of it
-    const nextCol = DWk.hub.next % 4;
-    const ct = DWk.containers.find(c => c.g.c === nextCol && Math.abs(c.x - c.xPocket) < 0.05);
-    if (ct) {
-      T.setPlayerPose(ct.xGap, 0, ct.z, 0, 0); for (let i = 0; i < HUB_CYCLE * 60 && !(ct.t >= 1 && Math.abs(ct.x - ct.xGap) < 0.05); i++) T.step(DT, 1); T.step(DT, 5);
-      check('hub: a closing container shoves you out of its gap', Math.abs(Player.body.pos[2] - ct.z) >= HUB_DEPTH / 2, (Player.body.pos[2] - ct.z).toFixed(2));
-    } else check('hub: a closing container shoves you out of its gap', false, 'no container to test');
-    Game.invulnerable = false; Player.health = 100;
-    const CR = DWk.crushers[0];
-    T.setPlayerPose(clamp(CR.x + CR.dir * 1.6, -13, 13), 0, -285.2, 0, 0);
-    for (let i = 0; i < 120 && T.getState() !== 'FAILURE_STATE'; i++) T.step(DT, 1);
-    check('hub: the sweeping wall crushes you', T.getState() === 'FAILURE_STATE' && /CRUSHED/.test(Game.failReason), T.getState() + ' ' + Game.failReason);
-    setState(STATE.GAMEPLAY_ACTIVE); Game.invulnerable = true; Player.health = 100;
-    T.setPlayerPose(0, 0, -289.5, 0, 0); T.step(DT, 4);
-    check('hub: reaching the exit opens the vault gate (stage 9)', Level.doorById('D9').target === 1 && Game.checkpoint.stage === 9, Game.stage);
-    T.step(DT, 300);
-
-    await breathe();
-    // the core vault
-    T.setPlayerPose(0, 0, -297.8, 0, 0); T.step(DT, 4);
-    check('vault: entering wakes the fight', V.active && Game.chaseActive, V.mode);
-    for (let i = 0; i < 400 && V.mode !== 'P1'; i++) T.step(DT, 1);
-    T.step(DT, 120);
-    check('vault: the Epxirtype descends (phase 1)', V.mode === 'P1' && Monster.active && Monster.boss, V.mode + ' ' + Monster.state);
-    check('ui: boss bar shows the vault health', document.getElementById('hudBoss').style.display === 'block', '');
-    V.trainCd = 0; let trainSeen = false;
-    for (let i = 0; i < 200 && !trainSeen; i++) { T.step(DT, 1); trainSeen = DWk.trains.length > 0; }
-    check('vault: automated trains run through the vault', trainSeen && T.getSfxLog().includes('klaxon'), '');
-    for (let i = 0; i < 400 && DWk.trains.length; i++) T.step(DT, 1);
-    const pad = DWk.pads[0]; let rose = false; for (let i = 0; i < 700 && !rose; i++) { T.step(DT, 1); rose = pad.y > 1.2; }
-    check('vault: the shifting platforms rise and sink', rose, pad.y.toFixed(2));
-    // lure it onto the near line and throw the switch
-    Monster.bossHold = true; V3.set(Monster.pos, 4, 0, VAULT_TRACKS[0]); Monster.stunTimer = 0; Monster.inVent = false;
-    T.setPlayerPose(-13.6, 0, -310, Math.PI / 2, 0); T.step(DT, 2);
-    T.aimAt(-15.25, 1.6, -310); click(scanHand('V_SWITCH'));
-    for (let i = 0; i < 400 && V.hp === 6; i++) T.step(DT, 1);
-    Monster.bossHold = false;
-    check('vault: Morsel throws the switch - the train hits the Epxirtype', V.hp === 5 && Monster.stunTimer > 0, 'hp ' + V.hp);
-    GrabPack.reset();
-    DWk.trainHit({ z: VAULT_TRACKS[0], dir: 1 }); DWk.trainHit({ z: VAULT_TRACKS[0], dir: 1 }); T.step(DT, 30);
-    check('vault: three hits - Posie overloads the generators (phase 2)', V.mode === 'P2' && DWk.cores.every(c => c.collider.enabled), V.mode);
-    T.step(DT, 120);
-    const core = DWk.cores[1];
-    T.setPlayerPose(0, 0, -325.6, 0, 0); T.step(DT, 2); T.aimAt(0, 1.5, -327.75);
-    T.simulateMouse(0, true); for (let i = 0; i < 120 && !core.pulled; i++) { T.step(DT, 1); if (core.grab) Player.pitch -= 0.02; } T.simulateMouse(0, false);
-    T.step(DT, 10);
-    check('vault: latch a core and drag it out', core.pulled && V.coreN === 1, 'wrench ' + core.wrench.toFixed(2));
-    GrabPack.reset();
-    DWk.coreOut(); DWk.coreOut();
-    check('vault: three cores out - containment begins', V.mode === 'CONTAIN', V.mode);
-    for (let i = 0; i < 800 && V.mode !== 'DONE'; i++) T.step(DT, 1);
-    check('vault: the Epxirtype is contained (stage 10)', V.mode === 'DONE' && Game.stage === 10, V.mode + ' ' + Game.stage);
-    check('betrayal: Harlan Smithers takes the cradle\'s power for himself', Act3.betrayal >= 0 && (Dialogue.busy()), '');
-    for (let i = 0; i < 2000 && Act3.betrayal >= 0; i++) T.step(DT, 1);
-    check('betrayal: the Epxirtype escapes through the far door into the Heart', Act3.betrayal < 0 && Level.doorById('D10').target === 1 && Game.checkpoint.stage === 10, '');
-    check('betrayal: Harlan went for it and was flung aside (he never helps it)', !HarlanBody.ready() || HarlanBody.thrown === true, String(HarlanBody.thrown));
-    check('betrayal: Posie stays with Lovey (he only runs)', !Act3.posieTaken && !Act3.den, String(Lovey.carrying()));
-    Dialogue.reset();
-    // ---------------- Act III: the Heart (straight through the Core Vault's far door) ----------------
-    const A3t = Act3, goA3 = st => { if (T.getState() !== 'GAMEPLAY_ACTIVE') setState(STATE.GAMEPLAY_ACTIVE); Game.stage = st; Game.saveCheckpoint(st); Game.restoreCheckpoint(); Dialogue.reset(); Game.invulnerable = false; T.step(DT, 3); };
-    goA3(10);
-    check('act3: the Heart lies straight through the vault\'s far door', Streaming.current === 17 && Game.stage === 10, 'sector ' + Streaming.current);
-    check('act3: the ANCHOR hand is gone (retired) - no pickup for it anywhere', !Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('ANCHOR')) && WHEEL_SLOTS.indexOf(handIdx('ANCHOR')) < 0, '');
-    Game.invulnerable = true;
-    { GrabPack.reset(); Gear.cur = handIdx('FLARE'); Gear.swapT = 0; T.step(DT, 2); const nF = A3t.flares.length; T.aimAt(Player.body.pos[0], 0, Player.body.pos[2] - 6); click(1); T.step(DT, 2);
-      check('flare: the FLARE hand fires a burning pellet and stays on your wrist', Gear.pellets.length === 1 && GrabPack.hands[1].state === HAND.DOCKED, Gear.pellets.length + ' ' + GrabPack.hands[1].state);
-      for (let i = 0; i < 120 && Gear.pellets.length; i++) T.step(DT, 1);
-      check('flare: where the pellet lands it starts a fire', A3t.flares.length > nF, A3t.flares.length + ' vs ' + nF); Gear.cur = 0; }
-    // the admin panel: god mode, unlock everything, the hideable button
-    { check('admin: the ADMIN button is on screen', document.getElementById('adminBtn') && document.getElementById('adminBtn').style.display !== 'none', '');
-      Admin.set('god', true); Game.invulnerable = false; T.step(DT, 1); DeepWorks.kill('TEST'); T.step(DT, 1);
-      check('admin: god mode - nothing can kill you', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
-      Admin.set('god', false);
-      Admin.action('unlock'); check('admin: unlock gives every hand still in the chapter (none of the retired ones)', Gear.ownedCount() === WHEEL_SLOTS.length && !Gear.owned[handIdx('LANTERN')] && !Gear.owned[handIdx('STITCHER')] && Gear.hasMask, Gear.ownedCount());
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 hides the button', document.getElementById('adminBtn').style.display === 'none', '');
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'F9' })); check('admin: F9 brings it back', document.getElementById('adminBtn').style.display === 'block', '');
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' hides the button (Chromebook)", document.getElementById('adminBtn').style.display === 'none', '');
-      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Quote', key: "'" })); check("admin: ' brings it back (Chromebook)", document.getElementById('adminBtn').style.display === 'block', '');
-      { const s = Settings.schema.find(x => x.key === 'adminBtn'); s.action(); const off = document.getElementById('adminBtn').style.display === 'none'; s.action();
-        check('admin: Settings > Interface > ADMIN BUTTON hides and shows it (phones)', off && document.getElementById('adminBtn').style.display === 'block', ''); }
-      check('admin: ADMIN BUTTON is the first row of the INTERFACE tab (no scrolling on a phone)', Settings.schema.filter(x => x.tab === 'INTERFACE')[0].key === 'adminBtn', '');
-      { const sc = document.querySelector('#settings .sscroll'); check('settings: the list catches the finger and the wheel (scrolls on a phone)', sc && getComputedStyle(sc).pointerEvents === 'auto', sc ? getComputedStyle(sc).pointerEvents : 'none'); }
-      check('dialogue: a (screaming) line really screams', SCREAM_LINE.test('(screaming) Sam!') && SCREAM_LINE.test('AAAAH!') && !SCREAM_LINE.test('(quietly) hey') && typeof SFX.voiceScream === 'function', '');
-      check('companion: Mr. Morsel keeps saying "I told you, I\'m not a her..."', COMPANION_LINES.notHer.every(l => l.includes("I told you, I'm not a her...")), '');
-      { const lines = ['You talk too much.', '(quietly) ...There you are.', '(hoarse, barely above a whisper) You talk too much.', '(quietly) ...Hey. You.'];
-        check('dialogue: Rich talks in short lines (5 words or fewer)', lines.every(l => l.replace(/\([^)]*\)/g, '').trim().split(/\s+/).length <= 5), ''); }
-      Game.invulnerable = true; }
-    goA3(10);
-    T.setPlayerPose(0, 0, -336, 0, 0);
-    for (let i = 0; i < 400 && A3t.heart.mode !== 'FIGHT'; i++) T.step(DT, 1);
-    check('showdown: the Epxirtype drops into the Heart', A3t.heart.mode === 'FIGHT' && Monster.active, A3t.heart.mode);
-    Game.invulnerable = true; A3t.action('H_CLAMP'); A3t.action('H_CLAMP'); A3t.action('H_CLAMP');
-    check('showdown: three clamps wake the toys - they pour out of the vents and swarm it', A3t.heart.mode === 'SWARM' && A3t.crawlers && A3t.crawlers.length >= 20, A3t.heart.mode);
-    for (let i = 0; i < 700 && A3t.heart.mode === 'SWARM'; i++) T.step(DT, 1);
-    check('showdown: buried in toys, it is pinned for the final blow', A3t.heart.mode === 'TAKEDOWN' && A3t.crawlers.some(c => c.on), A3t.heart.mode);
-    A3t.takedownHit(0); A3t.takedownHit(1); T.step(DT, 2);
-    check('takedown: both hands into its core finish it', A3t.heart.mode === 'DYING' || A3t.heart.mode === 'DONE', A3t.heart.mode);
-    for (let i = 0; i < 300 && A3t.heart.mode !== 'DONE'; i++) T.step(DT, 1);
-    check('self-destruct: the reactor goes critical and the lift door opens', !!A3t.escape && Game.stage === 11 && Level.doorById('D11').target === 1, '');
-    // (Harlan's body held back while Clara and the hounds turn: this checks them, not the chase)
-    for (let i = 0; i < 8 * 60 && !Redemption.said; i++) { HarlanBody.grace = Math.max(HarlanBody.grace, 1); T.step(DT, 1); }
-    T.step(DT, 30);
-    check('escape: Clara slows the core and the three hounds come back as toy pups (Samuel, Silas, Sadie)', Redemption.said && (!Redemption.toy() || Redemption.pups.map(P => P.def.name).join() === 'SAMUEL,SILAS,SADIE'), Redemption.said + ' ' + Redemption.pups.length);
-    T.setPlayerPose(0, 0, -383, 0, 0); T.step(DT, 3);
-    check('escape: you reach the freight lift', !!A3t.ending && Game.stage === 12, '');
-    T.step(DT, 30);
-    check('ending: Posie names Oliver (the prototype) and you (Rich Loveitz) at the lift', Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => /Supervisor Oliver/.test(q.text)) && Dialogue.queue.some(q => /Loveitz/.test(q.text)), A3t.ending.phase);
-    for (let i = 0; i < 4000 && A3t.ending.phase === 'betray'; i++) T.step(DT, 1);
-    check('ending: she pulls the brake - the lift leaves without you', A3t.ending.phase !== 'betray' && !Lovey.active, A3t.ending.phase);
-    check('victory: ending tape plays', untilState('CINEMATIC_VHS', 2400) && VHS.tapeId === 2, T.getState());
-    tap('Escape');
-    check('victory: the ending tape cannot be skipped', T.getState() === 'CINEMATIC_VHS', T.getState());
-    VHS.finish(); T.step(DT, 2);
-    check('victory: VICTORY screen', T.getState() === 'VICTORY', T.getState());
-    check('post-credits: Harlan\'s mainframe upload - going global', /going global/.test(document.getElementById('win').textContent), '');
-    tap('Enter');
-    check('victory: returns to the menu', T.getState() === 'MAIN_MENU', T.getState());
 
     await breathe();
     // ---------------- restart cycles & soak ----------------
@@ -1003,302 +495,6 @@ async function runAll() {
     check('save: corrupt checkpoint data is ignored safely', Game.hasSave === false && T.getLastError() === null);
 
     await breathe();
-    // ---------------- supporting cast + PIP ----------------
-    {
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
-      Doors.setOpen('D0', true); Level.doorById('D0').open = 1; Game.stage = 1;
-      T.setPlayerPose(6, 0, -14, 0, 0); T.step(DT, 4);
-      check('harlan: speaks over the PA from the hall without ever showing a body', Cast.usher.state === 'HIDDEN' && Cast.usher.used[0] === 1 && (Dialogue.busy()), Cast.usher.state);
-      check('sound: harlan\'s signal glitch', T.getSfxLog().includes('tapeGlitch'), '');
-      Dialogue.reset();
-      // doll: look away, then back -> its head has turned to face you
-      T.setPlayerPose(7.5, 0, -4.5, 0, 0); T.aimAt(10.6, 1.6, -6.6); T.step(DT, 3);
-      Cast.doll.tickCool = 0; Cast.doll.snapped = false; Cast.doll.headYaw = 0.59;
-      const yaw0 = Cast.doll.headYaw = 0.59;
-      T.setPlayerPose(9.6, 0, -9.5, 0, 0); T.aimAt(9.6, 1.6, -20); T.step(DT, 3);
-      check('doll: head snaps toward you while unobserved', Math.abs(Cast.doll.headYaw - yaw0) > 0.3 && Cast.doll.snapped, yaw0.toFixed(2) + ' -> ' + Cast.doll.headYaw.toFixed(2));
-      T.aimAt(10.6, 1.6, -6.6); T.step(DT, 3);
-      check('doll: porcelain tick when you catch it', T.getSfxLog().includes('dollTick') && !Cast.doll.snapped, '');
-      // PIP expressions follow events
-      EventBus.emit(EV.POWER_ON, 0, 0, 0, 0, 0); T.step(DT, 2);
-      check('pip: soft smile on POWER_ON', Pip.current === 'soft', Pip.current);
-      { const keep = Player.flashOn; Pip.moodTimer = 0; Player.flashOn = !keep; T.step(DT, 1); Player.flashOn = true; Pip.lastFlash = false; Pip.moodTimer = 0; T.step(DT, 2);
-        check('pip: the sun face when the flashlight goes on', Pip.current === 'sunny', Pip.current); Player.flashOn = keep; Pip.lastFlash = keep; Pip.moodTimer = 0; }
-      EventBus.emit(EV.DENY, 0, 0, 0, 0, 0); T.step(DT, 2);
-      check('pip: sad on a refused circuit', Pip.current === 'sad', Pip.current);
-      Pip.moodTimer = 0; GrabPack.showHint('Test hint for the companion'); T.step(DT, 2);
-      check('pip: talks while a hint is shown', Pip.current === 'talk', Pip.current);
-      check('pip: LED matrix lit', Pip.grid.some(v => v === 1));
-      check('marigold: introduces herself when you approach', Cast.doll.met && (Dialogue.busy() || true) && T.getSfxLog().includes('voiceBlip') || Cast.doll.met, String(Cast.doll.met));
-      Dialogue.reset(); Companion.cool = 999; for (const k in Companion.lineCool) Companion.lineCool[k] = 999;
-      Dialogue.say('MARIGOLD', 'Test line.'); T.step(DT, 20);
-      check('dialogue: speaker label + typewriter text shown', document.getElementById('hudDialogName').textContent === 'POSIE' && document.getElementById('hudDialogText').textContent.length > 0, document.getElementById('hudDialogText').textContent);
-      T.step(DT, 300);
-      check('dialogue: line clears after its hold time', !Dialogue.busy() && document.getElementById('hudDialog').style.display === 'none');
-      for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      // Mister Thimble: he arrives with you and follows from the start
-      Dialogue.reset(); Game.stage = 2; Monster.reset(); Cast.resetPlush(); Steam.setAll(false); Player.health = 100;
-      for (const tr of Level.triggers) if (tr.action === 'enterGallery') tr.fired = true;
-      T.setPlayerPose(1.6, 0, -24.9, 0, 0); T.step(DT, 4);
-      check('thimble: already with you - an old friend, no introduction', Cast.plush.mode === 'FOLLOW' && !Cast.plush.hidden, Cast.plush.mode);
-      while (Dialogue.current && Dialogue.current.speaker !== 'THIMBLE' && Dialogue.busy()) { Dialogue.current = null; T.step(DT, 1); }
-      Dialogue.reset(); Dialogue.say('THIMBLE', 'Stay close. I mean it this time - stay close.');
-      check('thimble: no lunge / scare on meeting', Player.trauma < 0.3, String(Player.trauma));
-      let opened = 0;
-      for (let i = 0; i < 20; i++) { T.step(DT, 1); if (Cast.plush.talking) opened++; }
-      check('thimble: mouth opens while he talks', opened > 3 && Sculpt.ready('th_head_talk'), opened + '/20 frames');
-      Dialogue.reset(); T.step(DT, 2);
-      check('thimble: closed smile when quiet', !Cast.plush.talking, '');
-      const tp0 = V3.clone ? V3.clone(Cast.plush.pos) : V3.create(Cast.plush.pos[0], 0, Cast.plush.pos[2]);
-      for (const wp of [[0, -30], [-3, -34], [-3, -39]]) T.walkTo(wp[0], wp[1], 0.06);
-      T.step(DT, 60);
-      const tdist = Math.hypot(Cast.plush.pos[0] - Player.body.pos[0], Cast.plush.pos[2] - Player.body.pos[2]);
-      check('thimble: follows you along your trail', tdist < 4.5 && Math.hypot(Cast.plush.pos[0] - tp0[0], Cast.plush.pos[2] - tp0[2]) > 6, 'gap ' + tdist.toFixed(2));
-      Dialogue.reset(); Companion.cool = 0; Player.flashOn = false; T.step(DT, 100);
-      check('thimble: lights the way when your flashlight is off (quietly - no remark)', Lights.thimbleGlow.current > 0 && !(Dialogue.current && Dialogue.current.speaker === 'THIMBLE'), Lights.thimbleGlow.current.toFixed(2));
-      Player.flashOn = true; Dialogue.reset();
-      Companion.cool = 0; Companion.stageTime = 130; Companion.lineCool.hint = 0; T.step(DT, 2);
-      check('thimble: hints at the puzzle when you are stuck', Dialogue.busy() && Dialogue.current.speaker === 'THIMBLE' && /lever|gate/.test(Dialogue.current.text), Dialogue.current ? Dialogue.current.text : '');
-      Dialogue.reset(); Companion.cool = 0; Companion.lineCool.threat = 0;
-      Game.invulnerable = true; T.spawnMonsterNear(9); Monster.targetSpeed = 0; T.step(DT, 3);
-      check('thimble: warns you and hides when the Epxirtype is near', Cast.plush.mode === 'HIDE' && Cast.plush.hidden && Dialogue.current.speaker === 'THIMBLE', Cast.plush.mode);
-      Monster.reset(); T.step(DT, 300);
-      check('thimble: comes back once it is gone', Cast.plush.mode === 'FOLLOW' && !Cast.plush.hidden, Cast.plush.mode);
-      // fighting back outside the boss fight: a plain hit staggers it, a charged hit shocks it into the vents
-      GrabPack.reset(); T.setPlayerPose(0, 0, -36, 0, 0); T.spawnMonsterNear(5); Monster.targetSpeed = 0; Monster.stunImmune = 0; T.step(DT, 2);
-      T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(0); T.step(DT, 12);
-      check('fight back: a plain hand hit staggers it', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 0.5 && Monster.active, Monster.state + ' ' + Monster.stunTimer.toFixed(2));
-      T.step(DT, 90); GrabPack.reset();
-      { const h0 = GrabPack.hands[0]; h0.state = HAND.LATCHED; h0.tethered = true; h0.latchKind = 'source'; }
-      Monster.stunTimer = 0; Monster.setState(MSTATE.LINE_OF_SIGHT_CHASE); Monster.targetSpeed = 0;
-      T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(1); T.step(DT, 12);
-      check('fight back: a charged hand shocks it for a long stun', Monster.stunTimer > 2.5 && Monster.retreatAfterStun && !GrabPack.hands[0].tethered, Monster.stunTimer.toFixed(2));
-      T.step(DT, 230);
-      check('fight back: once the shock wears off a stalker slinks back to the vents (not killed)', Monster.state === MSTATE.RETURN_TO_VENT || Monster.inVent, Monster.state);
-      Monster.reset(); GrabPack.reset();
-      Game.invulnerable = false; Steam.setAll(true);
-      // foundry shutter: he plugs his staff in, the surge overloads, you clamp his staff and ground it
-      { const ds = Level.doorById('DS'); ds.open = 0; ds.target = 0; ds.collider.enabled = true; }
-      { const s = Cast.PLUSH_SHUTTER; Cast.plush.mode = 'SHUTTER'; V3.set(Cast.plush.pos, s[0], 0, s[1]); Cast.plush.yaw = s[2]; }
-      Game.chaseActive = true; Cast.plush.plugState = 0; Dialogue.reset();
-      T.setPlayerPose(-2.4, 0, -67.6, 0, 0); T.step(DT, 70);
-      check('thimble: plugs his staff into the socket during the chase', Cast.plush.plugState === 2, 'state ' + Cast.plush.plugState);
-      check('thimble: staff tip lands in the socket', V3.dist(Cast.staff.tip, Cast.plushSocket) < 0.05, V3.dist(Cast.staff.tip, Cast.plushSocket).toFixed(3));
-      check('thimble: the surge overloads - shutter still shut', Level.doorById('DS').target === 0 && Cast.plushCollider.enabled, '');
-      { const c = Cast.plushCollider; T.aimAt((c.min[0] + c.max[0]) / 2, (c.min[1] + c.max[1]) / 2, (c.min[2] + c.max[2]) / 2); } T.step(DT, 1);
-      T.simulateMouse(0, true); T.step(DT, 130); T.simulateMouse(0, false); T.step(DT, 4);
-      check('thimble: clamping his staff and holding grounds the surge, shutter rises', Cast.plush.plugState === 4 && Level.doorById('DS').target === 1, 'state ' + Cast.plush.plugState + ' ground ' + Cast.plush.ground.toFixed(2));
-      check('thimble: purple eye pulses with power', Cast.plush.eyeGlow > 0.8, Cast.plush.eyeGlow.toFixed(2));
-      Game.chaseActive = false;
-      Game.stage = 3; T.setPlayerPose(0, 0, -60, -Math.PI / 2, 0); T.step(DT, 3);
-      check('marigold: relocates to the freight lift for the ending', Math.abs(Cast.doll.pos[2] - (-96.9)) < 0.01, Cast.doll.pos[2]);
-      Game.stage = 1; Dialogue.reset();
-      T.setStepRender(true); T.setPlayerPose(-2.6, 0, -66.6, 0, 0);
-      for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      T.aimAt(-3.6, 1.2, -70.9); T.step(DT, 2);
-      check('cast: plush + gauntlets render without errors', T.getLastError() === null && RenderQueue.count > 100, RenderQueue.count + ' items');
-      T.setStepRender(false);
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
-    }
-
-    // ---------------- THE BELFRY: Clara, Samuel and the trap ----------------
-    {
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE); Enemies.disabled = false;
-      Game.stage = 6; Enemies.reset(); Enemies.reveal.done = true; Belfry.reset();
-      Monster.reset(); Player.health = 100; Cast.plush.hidden = true; Cast.plush.mode = 'WAIT'; Dialogue.reset();
-      const c = Enemies.cherubs[0], S = Enemies.seraph, B = Belfry, at = V3.create(), DB = Level.doorById('DB');
-      const said = who => Dialogue.queue.concat(Dialogue.current ? [Dialogue.current] : []).some(q => q.speaker === who);
-      check('belfry: the room exists (sector 19) with its door in the fabrication line\'s west wall', Level.sectors[19] && Level.sectors[19].name === 'THE BELFRY' && !!DB, '');
-      check('belfry: one doll (Clara) and the pack of three hounds (Samuel, Silas, Sadie) - nobody else', Enemies.cherubs.length === 1 && Enemies.seraphs.length === 3, Enemies.cherubs.length + '/' + Enemies.seraphs.length);
-      check('clara: crying in her glass case on the fabrication line', c.state === 'CASE' && c.sector === 7, c.state + ' ' + c.sector);
-      check('samuel: waiting in the Belfry', S.sector === 19 && S.state !== 'TAKEN_GONE', S.state + ' ' + S.sector);
-      // freed and run down: a plain slap does nothing, a charged hit winds her key
-      c.state = 'RUNDOWN'; c.timer = 0; c.sector = 7; c.pos[1] = 0;
-      { const h0 = GrabPack.hands[0], h1 = GrabPack.hands[1]; GrabPack.reset(); h0.state = HAND.LATCHED; h0.tethered = true; h0.latchKind = 'source';
-        const test = (p, r) => V3.dist(p, V3.set(at, c.pos[0], c.pos[1] + 0.5 * (c.scale || 1), c.pos[2])) < r + 0.3;
-        Streaming.visible[7] = true; B.handHit(h1, null, null, 0, 'ROSE', false, h0, test);
-        check('clara: a plain hit does not wind her key', c.state === 'RUNDOWN', c.state);
-        B.handHit(h1, null, null, 0, 'ROSE', true, h0, test); GrabPack.reset();
-        check('clara: a charged hit winds her key - she is friendly now', c.state === 'WOUND' && c.friendly, c.state); }
-      // skip the walk and the transom: she leads you down the aisle to the plate
-      c.state = 'LEAD'; c.sector = 19; c.timer = 0; V3.set(c.pos, BELFRY.plate[0] - 3, 0, BELFRY.plate[1]);
-      DB.locked = false; Doors.setOpen('DB', true); B.doorOpen = true; Dialogue.reset();
-      T.setPlayerPose(BELFRY.plate[0], 0, BELFRY.plate[1], Math.PI / 2, 0); T.step(DT, 3);
-      check('trap: step on the plate - the door slams and locks, the lights go crimson', B.trapped && DB.target === 0 && DB.locked && B.crimson > 0, B.trapped + ' ' + DB.target);
-      check('trap: Clara drops the act - the cold voice', c.state === 'TRAP' && said('CHERUB_COLD'), c.state);
-      for (let i = 0; i < 400 && c.state !== 'BOOTH'; i++) T.step(DT, 1);
-      check('trap: she flies up into the glass booth on the north wall', c.state === 'BOOTH', c.state);
-      Dialogue.reset(); B.trapT = 41; T.step(DT, 2);
-      check('phase 1: Samuel wakes and hunts', B.phase === 1 && B.fightOn && S.active, B.phase + ' ' + S.state);
-      check('phase 1: the fight saved a checkpoint at the trap', Game.checkpoint && Game.checkpoint.belfryTrap, '');
-      // the amplifiers: too far does nothing but noise, close enough and he thrashes blind at a pillar
-      Game.invulnerable = true;
-      { const a = B.amps[0]; S.state = 'CHASE'; S.pos[1] = 0; V3.set(S.pos, a.x + 20, 0, a.z); a.cool = 0;
-        B.blastAmp(a, GrabPack.hands[0]);
-        check('amp: from too far away it only makes noise', S.state !== 'THRASH' && a.cool === 8, S.state);
-        a.cool = 0; S.state = 'CHASE'; V3.set(S.pos, a.x + (a.x < -28 ? 4 : -4), 0, a.z);
-        B.blastAmp(a, GrabPack.hands[0]);
-        check('amp: within 14 m the blast overloads his chest sensor - he THRASHES', S.state === 'THRASH', S.state);
-        B.blastAmp(a, GrabPack.hands[0]);
-        check('amp: then it needs 8 s to recharge', a.cool > 7, a.cool.toFixed(1)); }
-      // three pillars down and the roof gives
-      { let n = 0; for (let i = 0; i < B.pillars.length && n < 3; i++) { if (B.pillars[i].hp <= 0) continue; while (B.pillars[i].hp > 0) B.smashPillar(i, S); n++; } }
-      check('pillars: three down - the roof tears open and the booth comes off the wall (phase 2)', B.phase === 2 && B.holeOpen && c.state === 'FALL', B.phase + ' ' + c.state);
-      for (let i = 0; i < 300 && c.state === 'FALL'; i++) T.step(DT, 1);
-      check('phase 2: she lands in the wreck', c.state !== 'FALL', c.state);
-      // three shocks and her key overwinds
-      for (let k = 0; k < 3; k++) { c.state = 'DAZED'; c.timer = 0; V3.set(at, c.pos[0], 0.7, c.pos[2]); B.shock(c, at); T.step(DT, 100); }
-      check('shocks: every shock she shrieks (your head rings)', B.shocks === 3 && T.getSfxLog().includes('cherubShriek'), B.shocks);
-      for (let i = 0; i < 900 && B.phase !== 3; i++) T.step(DT, 1);
-      check('shocks: three and her key overwinds - she bursts apart (phase 3)', B.phase === 3 && c.state === 'BROKEN', B.phase + ' ' + c.state);
-      // the finale: he pounces into the spinning gears
-      S.state = 'CHASE'; S.pos[1] = 0; V3.set(S.pos, -41.0, 0, (BELFRY.gearZ[0] + BELFRY.gearZ[1]) / 2); B.gears.spin = 0;
-      check('finale: a pounce into still gears just bangs off them', !B.pounceLanded(S) && S.state !== 'PINNED', S.state);
-      B.gears.spin = 10;
-      check('finale: with the clutch pulled the gears catch him - PINNED, and the fuse falls from his jaws', B.pounceLanded(S) && S.state === 'PINNED' && !S.fuse, S.state);
-      for (let i = 0; i < 1500 && !B.won; i++) T.step(DT, 1);
-      check('finale: the long arm comes down through the roof - takes Samuel, then Clara - and the door opens', B.won && S.state === 'TAKEN_GONE' && c.state === 'GONE' && DB.target === 1, B.won + ' ' + S.state + ' ' + c.state);
-      const fuse = Gear.pickups.find(p => p.key === 'FUSE_F');
-      check('belfry: the fuse is yours', !fuse || !Gear.locked(fuse), fuse ? fuse.sector : 'none');
-      Game.restoreCheckpoint(); setState(STATE.GAMEPLAY_ACTIVE); T.step(DT, 2);
-      check('belfry: the win is saved - after a reload the Belfry stays quiet', B.won && DB.target === 1 && S.state === 'TAKEN_GONE' && c.state === 'GONE', B.won + ' ' + S.state);
-      Game.invulnerable = false; GrabPack.reset(); Enemies.disabled = true; Cast.plush.hidden = false;
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
-    }
-    // ---------------- gear: hands, gas mask, blacklight, VHS icon ----------------
-    {
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
-      for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      check('gear: you start with your old hands (ROSE, PRESSURE, CONDUIT, SPRING, FLARE) and the gas mask - the ANCHOR is retired', Gear.cur === 0 && Gear.ownedCount() === 5 && !!Gear.owned[handIdx('THUMPER')] && !Gear.owned[handIdx('ANCHOR')] && !Gear.owned[handIdx('MAGNET')] && !Gear.owned[handIdx('STITCHER')] && !Gear.owned[handIdx('LANTERN')] && Gear.hasMask);
-      check('gear: there is no gas mask pickup (you carry it from the start)', !Gear.pickups.some(p => p.kind === 'mask'), '');
-      tap('KeyG'); T.step(DT, 10);
-      check('gear: while the mask comes down only its 3D inside shows (no lens overlay yet)', Gear.maskOn && Gear.maskT < 0.93 && document.getElementById('maskOverlay').style.display === 'none', Gear.maskT.toFixed(2));
-      T.step(DT, 50);
-      check('gear: [G] puts the mask on (lens overlay)', Gear.maskOn && Gear.maskT > 0.93 && document.getElementById('maskOverlay').style.display === 'block', Gear.maskT.toFixed(2));
-      tap('KeyG'); T.step(DT, 30);
-      check('gear: [G] takes it off', !Gear.maskOn && document.getElementById('maskOverlay').style.display === 'none');
-      check('gear: the STITCHER and LANTERN are out of the chapter (no pickups)', ![2, 3].some(k => Gear.pickups.some(p => p.kind === 'hand' && p.type === k)), '');
-      check('gear: the MAGNET is out of the chapter too (no pickup, not on the wheel)', !Gear.pickups.some(p => p.kind === 'hand' && p.type === handIdx('MAGNET')) && !WHEEL_SLOTS.includes(handIdx('MAGNET')), '');
-      // the CONDUIT's beacons and their closets (ElementKit): six floors, two elements each
-      { const fl = {}; for (const o of Level.elements) if (o.kit) (fl[o.sector] = fl[o.sector] || new Set()).add(o.el);
-        const fk = Object.keys(fl);
-        check('beacons: six floors each have exactly two kinds of CONDUIT beacon (flame / bolt / snowflake)', fk.length === 6 && fk.every(k => fl[k].size === 2), fk.map(k => k + ':' + [...fl[k]].join('+')).join(' '));
-        check('beacons: every floor has its two closets, the first holding its second beacon, the second a note', ElementKit.closets.length === 12 && ElementKit.closets.every(c => c.beacon || c.note >= 0), ElementKit.closets.length);
-        const gc = ElementKit.closets.find(c => c.el === 'ICE'), g = gc && gc.gel;
-        if (g) {
-          Level.hitBreakable(g, 1, g.c);
-          check('gel: soft Poppy gel swallows even a full PRESSURE blast', !g.broken, '');
-          Gear.element = 'ICE'; Gear.charge = 20; Gear.elementBurst(ElementKit.local(gc.sp, 0, EK.D + 0.1, 1.1));
-          check('gel: the CONDUIT\'s ICE freezes it (for a while)', g.frozenT > 10, g.frozenT.toFixed(1));
-          T.step(DT, 30);
-          Level.hitBreakable(g, 1, g.c);
-          check('gel: frozen, a PRESSURE blast shatters it and the closet is open', g.broken && ElementKit.isOpen(gc.id), '');
-        }
-        const fc = ElementKit.closets.find(c => c.el === 'FIRE');
-        if (fc) {
-          Gear.element = 'FIRE'; Gear.charge = 20; Gear.elementBurst(ElementKit.local(fc.sp, 0, EK.D + 0.1, 1.1));
-          check('rope: CONDUIT FIRE sets the rope bow on the door handles alight', fc.burnT >= 0 && fc.blocker.enabled, '');
-          T.step(DT, 220);
-          check('rope: it burns away and the doors swing open', fc.open >= 1 && !fc.blocker.enabled, fc.open.toFixed(2));
-        }
-        const sc = ElementKit.closets.find(c => c.el === 'SHOCK');
-        if (sc) { Game.action('EKIT:' + sc.id); T.step(DT, 120); check('shutter: powering its charge socket rolls the shutter up', sc.open >= 1 && !sc.blocker.enabled, sc.open.toFixed(2)); }
-        ElementKit.reset(); Level.resetBreakables(); Gear.element = null; Gear.charge = 0; }
-      Gear.cur = handIdx('FLARE');
-      tap('KeyX'); T.step(DT, 30);
-      check('gear: [X] cycles back round to ROSE (the left hand never swaps)', Gear.cur === 0, Gear.cur);
-      T.simulateKey('Tab', true); T.step(DT, 3);
-      check('gear: holding [Tab] opens the hand wheel (camera holds still)', Gear.wheelOpen && document.getElementById('handWheel').style.display === 'block', '');
-      const yaw0 = Player.yaw; Input.lookDX = 80; T.step(DT, 1); Input.lookDX = 0;
-      check('gear: aiming the wheel picks another hand (camera holds still)', Gear.wheelSel !== Gear.cur && Gear.owned[Gear.wheelSel] && Player.yaw === yaw0, 'sel ' + Gear.wheelSel);
-      const wsel = Gear.wheelSel;
-      T.simulateKey('Tab', false); T.step(DT, 2);
-      check('gear: releasing the wheel starts the spin-swap', !Gear.wheelOpen && Gear.swapT > 0 && Gear.swapTo === wsel, Gear.swapT.toFixed(2));
-      T.step(DT, 50);
-      check('gear: the new hand rises into place', Gear.cur === wsel && Gear.swapT <= 0, Gear.cur);
-      Gear.cur = 1;
-      tap('KeyX'); T.step(DT, 50);
-      tap('KeyX'); T.step(DT, 50);
-      // the GEAR hand (left, on the PACK 4.0) stuns the Spoolwright longer than the ROSE hand, and knocks it back
-      Gear.cur = 0; Gear.swapT = 0; LeftHand.onPack(); LeftHand.swapT = 0;
-      Game.invulnerable = true; Game.stage = 1;
-      T.setPlayerPose(0, 0, -13.5, 0, 0); T.spawnMonsterNear(5); Monster.targetSpeed = 0; Monster.stunImmune = 0; T.step(DT, 2);
-      T.aimAt(Monster.pos[0], 1.5, Monster.pos[2]); click(0); T.step(DT, 12);
-      check('gear: a GEAR hand hit stuns for longer (2.2 s) and knocks it back', Monster.state === MSTATE.STUNNED && Monster.stunTimer > 1.6, Monster.stunTimer.toFixed(2));
-      Monster.reset(); GrabPack.reset(); T.step(DT, 30);
-      // the Act II hands
-      Gear.cur = 0; Gear.swapT = 0; LeftHand.onPack(); LeftHand.takeBlue(true); LeftHand.swapT = 0; LeftHand.cur = LeftHand.swapTo = 'BLUE'; Level.resetBreakables(); Game.stage = 8;
-      const hubPanel = Level.breakables.find(b => b.sector === 9), ph = GrabPack.hands[0];
-      // holding fire with the hand still on your arm (aimed at a plain wall) builds nothing and shows no meter
-      T.setPlayerPose(-9.5, 0, -259.6, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-9.5, 1.4, -263); T.simulateMouse(0, true); T.step(DT, 40);
-      check('hands: BLUE-hand pressure - holding fire off a green mark builds no pressure and shows no meter', !Gear.pressureHeld && Gear.pressure === 0 && !document.getElementById('pressArc').classList.contains('on'), Gear.pressure.toFixed(2));
-      T.simulateMouse(0, false); GrabPack.reset(); T.step(DT, 30);
-      // fire it onto the panel's green mark and keep holding: the palm clamps on, and only then does it build
-      T.aimAt(-11.5, 1.4, -259.6); T.step(DT, 1);
-      check('hands: BLUE-hand pressure - the reticle locks green on the cracked panel', Game.aimHot, '');
-      T.simulateMouse(0, true); T.step(DT, 12);
-      check('hands: BLUE-hand pressure - the hand clamps flat onto the green mark, then holding builds pressure (meter up)', ph.state === HAND.LATCHED && ph.latchKind === 'press' && Gear.pressureHeld && document.getElementById('pressArc').classList.contains('on'), ph.state + '/' + ph.latchKind);
-      T.step(DT, 110);
-      check('hands: BLUE-hand pressure - held on, the needle climbs into the red', Gear.pressure > 0.85, Gear.pressure.toFixed(2));
-      T.simulateMouse(0, false); T.step(DT, 20);
-      check('hands: a full BLUE-hand pressure hit shatters the cracked panel sealing the closet', hubPanel.broken && !hubPanel.collider.enabled, '');
-      check('hands: BLUE-hand pressure - letting go blasts and the hand comes home; the meter is gone', ph.state !== HAND.LATCHED && !Gear.pressureHeld && !document.getElementById('pressArc').classList.contains('on'), ph.state);
-      GrabPack.reset(); Gear.cur = 4; T.step(DT, 60); Game.stage = 9;
-      T.setPlayerPose(-14, 0, -294.2, Math.PI / 2, 0); T.step(DT, 3); T.aimAt(-15.85, 1.5, -294.2); click(1); T.step(DT, 20);
-      check('hands: CONDUIT stores the charge of a live node', Gear.charge > 15 && !GrabPack.hands[1].tethered, Gear.charge.toFixed(1));
-      Monster.reset(); GrabPack.reset(); Gear.cur = 0; T.step(DT, 30);
-      // the gas: without the mask it chokes you, with it you breathe
-      Gear.gasDisabled = false; Game.invulnerable = false; Player.health = 100; Game.stage = 2;
-      const z = GAS_ZONES[0];
-      T.setPlayerPose((z.x0 + z.x1) / 2, 0, (z.z0 + z.z1) / 2, 0, 0); T.step(DT, 150);
-      check('gear: toxic smog chokes you without the mask', Player.health < 90 && T.getSfxLog().includes('cough'), Player.health.toFixed(1));
-      Player.health = 100; tap('KeyG'); T.step(DT, 150);
-      check('gear: with the mask on you can breathe in it', Player.health > 99 && T.getSfxLog().includes('maskBreath'), Player.health.toFixed(1));
-      tap('KeyG'); Gear.gasDisabled = true;
-      // the blacklight reveals hidden ink
-      const sc = UV_SECRETS[0];
-      Game.stage = 1; Player.flashOn = true;
-      T.setPlayerPose(sc.pos[0] + 4, 0, sc.pos[2], Math.PI / 2, 0); T.aimAt(sc.pos[0], sc.pos[1], sc.pos[2]); T.step(DT, 20);
-      check('gear: the ink stays invisible in plain light', Gear.secrets[0].reveal < 0.05);
-      tap('KeyB'); for (let i = 0; i < 40; i++) { T.aimAt(sc.pos[0], sc.pos[1], sc.pos[2]); T.step(DT, 1); }
-      check('gear: [B] blacklight reveals the hidden message (secret found, starry eyes)', Gear.secrets[0].reveal > 0.8 && Gear.secretsFound[0] === 1 && Pip.current === 'stars', Gear.secrets[0].reveal.toFixed(2) + ' ' + Pip.current);
-      tap('KeyB');
-      // VHS icon on save
-      Game.saveCheckpoint(1); T.step(DT, 2);
-      check('gear: VHS cassette icon while saving', document.getElementById('hudVhs').classList.contains('on') && document.getElementById('hudVhsText').textContent === 'SAVING');
-      T.setStepRender(true); T.setPlayerPose(0, 0, -10, 0, 0); T.step(DT, 2);
-      check('gear: STARBY on the teal glove renders (face texture)', T.getLastError() === null && Renderer.stats.assetDraws > 0, Renderer.stats.assetDraws);
-      T.setStepRender(false);
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
-    }
-
-    // ---------------- hide lockers ----------------
-    {
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
-      for (const d of Level.doors) { d.open = 1; d.target = 1; d.collider.enabled = false; }
-      Game.stage = 2;
-      const L = Level.lockers.find(l => l.sector === 2);
-      T.setPlayerPose(L.front[0], 0, L.front[2], L.yaw, 0); T.step(DT, 2);
-      check('locker: HIDE prompt in front of a locker', Player.lockerTarget === L && document.getElementById('hudPrompt').textContent === '[E] HIDE', document.getElementById('hudPrompt').textContent);
-      tap('KeyE');
-      check('locker: E hides the player inside', Player.hidden === L && L.occupied, '');
-      check('sound: locker door', T.getSfxLog().includes('lockerClose'), '');
-      T.spawnMonsterNear(5); Monster.sawHide = false; T.step(DT, 120);
-      check('locker: creature cannot see or catch a hidden player', !Monster.seesPlayer && T.getState() !== 'JUMPSCARE', Monster.state + ' / ' + T.getState());
-      tap('KeyE');
-      check('locker: E leaves the locker in front of it', !Player.hidden && Math.hypot(Player.body.pos[0] - L.front[0], Player.body.pos[2] - L.front[2]) < 0.05, '');
-      Monster.reset();
-      T.setPlayerPose(L.front[0], 0, L.front[2], L.yaw, 0); T.step(DT, 2);
-      T.spawnMonsterNear(7); T.aimAt(Monster.pos[0], 1.8, Monster.pos[2]); T.step(DT, 6);
-      const seen = Monster.seesPlayer;
-      tap('KeyE');
-      check('locker: hiding in plain sight is remembered', seen && Monster.sawHide && Player.hidden === L, 'seen ' + seen + ' sawHide ' + Monster.sawHide);
-      check('locker: the creature rips the door open (JUMPSCARE)', untilState('JUMPSCARE', 600), T.getState());
-      untilState('FAILURE_STATE', 320); T.step(DT, 30); tap('Enter');
-      check('locker: rewind clears the hiding state', !Player.hidden && Game.isGameplay(), T.getState());
-      Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
-    }
-
     // ---------------- custom .glb assets ----------------
     {
       const isTest = n => /^harness_/.test(n);

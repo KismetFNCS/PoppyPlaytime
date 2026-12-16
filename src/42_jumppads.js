@@ -7,29 +7,12 @@
 //   - the Pressure Gallery has one on each side, throwing you across to the ledge on the far wall
 // Each ledge has a rail along its open edge with a gap where you land, so you can't walk off by accident.
 // =====================================================================================
-const JUMP_PADS = [
-  // id, sector, pad x/z, ledge: wall x, side (+1 east wall, -1 west), z0..z1, y; land = where you come down
-  { id: 'galW', sector: 2, pad: [3.0, -41.6], ledge: { x: -10, side: -1, z0: -44.4, z1: -38.8, y: 3.2 }, land: [-9.2, -41.6] },
-  { id: 'galE', sector: 2, pad: [-3.0, -31.6], ledge: { x: 10, side: 1, z0: -36.0, z1: -30.0, y: 3.2 }, land: [9.2, -33.0] },
-  { id: 'hall', sector: 1, pad: [-0.6, -10.4], ledge: { x: -12, side: -1, z0: -6.6, z1: -1.2, y: 3.6 }, land: [-11.2, -3.9] }
-];
+const JUMP_PADS = [];   // (the old floors' pads are gone with them: the new levels list their own)
 const PAD_DEPTH = 1.6;
-// the rewards up on the ledges (picked up like any other: [E])
-PICKUP_SPOTS.push(
-  { kind: 'collect', c: 27, label: 'BOUNCY BALL', sector: 2, pos: [-9.45, 3.24, -43.7] },
-  { kind: 'collect', c: 28, label: 'WIND-UP FROG', sector: 2, pos: [9.45, 3.24, -30.7] },
-  { kind: 'collect', c: 29, label: 'TOY TRUMPET', sector: 1, pos: [-11.45, 3.64, -1.9] },
-  { kind: 'note', note: 8, sector: 2, pos: [9.86, 4.1, -35.1], wall: [-1, 0] }
-);
+// (the old ledge rewards went with the old floors; the tints and the note stay so the
+//  collectible and note numbering the save uses does not shift)
 COLLECT_TINT.push([1.5, 0.35, 0.55], [0.45, 1.25, 0.4], [1.5, 1.25, 0.35]);
 NOTES.push({ title: 'MAINTENANCE: SPRING PADS', stamp: 'OUT OF SERVICE', text: 'The old launch pads on every floor are still live. Nobody can reach the stock ledges without them, so the night crew keep "losing" things up there.\n\nTo use one: stand on the pad, put on the purple SPRING hand and fire it straight down into the plate. The painted hand on the pad points where it throws you.\n\nDo NOT use them while the jester is on the floor. It watches where you land.\n\n- Floor Maintenance' });
-// hidden ink up on the ledges (a blacklight or a LANTERN flash shows it)
-UV_SECRETS.push(
-  { sector: 2, pos: [-9.98, 4.25, -40.0], yaw: -Math.PI / 2, lines: ['>>> THE PURPLE HANDS POINT', 'WHERE THE PADS THROW YOU'] },
-  { sector: 2, pos: [9.98, 4.3, -31.8], yaw: Math.PI / 2, lines: ['THE GATE FUSE IS IN', 'THE CRATE BY THE SHELF  <<<'] },
-  { sector: 1, pos: [-11.98, 4.6, -4.6], yaw: -Math.PI / 2, lines: ['EVERY FLOOR HAS A PAD.', 'LOOK FOR THE PURPLE HAND.'] }
-);
-
 const JumpPads = {
   pads: [], tmp: V3.create(), tmp2: V3.create(), u: V3.create(), f: V3.create(), saidAny: false,
   build(L) {

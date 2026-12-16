@@ -103,11 +103,11 @@ const Companion = {
 
   update(dt) {
     const P = Cast.plush;
-    if (Act3.ending || (Act3.heart && Act3.heart.mode === 'DYING')) return;   // nobody chatters through the finale
+    if (Boss.mode === 'DEFEATED') return;   // nobody chatters through the finale
     Ambush.update(dt);
     if (Game.stage !== this.lastStage) { this.lastStage = Game.stage; this.stageTime = 0; }
     this.stageTime += dt;
-    if (P.mode === 'REUNION') return;   // shut out on the far side of the ward's link door (Collapse): not a word
+    if (P.mode === 'REUNION') return;   // shut out behind a door: not a word
     this.cool -= dt;
     for (const k in this.lineCool) this.lineCool[k] -= dt;
     this.record(false);
@@ -121,26 +121,14 @@ const Companion = {
     const b = Player.body.pos;
     // the Spoolwright is close: warn, then hide in the vents
     const M = Monster;
-    // (not while he stands holding Posie in A BETTER PLACE - Morsel stays out to watch that with you)
-    const threat = M.active && M.visible && !M.inVent && !M.creeping && !Game.chaseActive && !(typeof Rescue !== 'undefined' && Rescue.scene) && V3.dist(M.pos, b) < 14;
+    const threat = M.active && M.visible && !M.inVent && !M.creeping && !Game.chaseActive && V3.dist(M.pos, b) < 14;
     if (threat && this.lineCool.threat <= 0) {
       this.lineCool.threat = 30; Dialogue.clear(); this.sayLines('THIMBLE', COMPANION_LINES.threat, DLG_NONE);
       P.mode = 'HIDE'; P.hidden = true; this.hideTimer = 0;
       Particles.burst(P.pos, 8, 'debris');
       return;
     }
-    // the seraph - Scythe-Hound Samuel, the one and only - dropping on you, or prowling close by (his ticking)
-    const S = (Enemies.seraphs && Enemies.seraphs.find(q => q.active && q.state === 'DROP')) || Enemies.seraph;
-    if (S && S.active && S.state === 'DROP' && this.lineCool.seraph <= 0) {
-      this.lineCool.seraph = 25; this.sayLines('THIMBLE', COMPANION_LINES.seraph, DLG_CUT);
-      P.mode = 'HIDE'; P.hidden = true; this.hideTimer = 0;
-      return;
-    }
-    const sam = (Enemies.seraphs && Enemies.seraphs.find(q => q.active && !q.broken)) || Enemies.seraph;
-    if (this.lineCool.hound <= 0 && sam && sam.active && !sam.broken && sam.pos && Streaming.current !== 19 && Math.hypot(sam.pos[0] - b[0], sam.pos[2] - b[2]) < 12) {
-      if (this.sayLines('THIMBLE', COMPANION_LINES.hound)) this.lineCool.hound = 90;
-    }
-    this.calm = threat || Enemies.danger() ? 0 : this.calm + dt;
+    this.calm = threat ? 0 : this.calm + dt;
     this.tauntTimer -= dt;
     this.herT -= dt;
     if (!this.ready()) return;
@@ -166,8 +154,7 @@ const Companion = {
 
   updateHide(dt) {
     const P = Cast.plush, M = Monster;
-    const seraphOut = (Enemies.seraphs || [Enemies.seraph]).some(q => q && q.active && !q.broken && (q.state === 'CHASE' || q.state === 'DROP'));
-    const gone = (!M.active || M.inVent || V3.dist(M.pos, Player.body.pos) > 22) && !seraphOut;
+    const gone = !M.active || M.inVent || V3.dist(M.pos, Player.body.pos) > 22;
     this.hideTimer = gone ? this.hideTimer + dt : 0;
     if (this.hideTimer > 4 && !Player.hidden) {
       const back = this.trailPoint(3, this.tmp);

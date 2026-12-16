@@ -19,17 +19,11 @@ const ProtoSounds = {
 
   // 0 calm .. 1 enraged, from whichever fight is running
   rage() {
-    const H = Act3.heart, V = DeepWorks.vault;
     if (Boss.active) return Boss.phase / Math.max(1, BOSS_PHASES.length - 1);
-    if (V && V.active) return V.mode === 'P2' || V.mode === 'CONTAIN' ? 0.75 : 0.35;
-    if (H && (H.mode === 'SWARM' || H.mode === 'TAKEDOWN')) return 1;
-    if (H && H.mode === 'FIGHT') return Math.min(0.8, 0.3 + H.clamps * 0.17);
     return 0;
   },
   fighting() {
-    const H = Act3.heart, V = DeepWorks.vault;
-    return (Boss.active && Boss.mode !== 'DEFEATED' && Boss.mode !== 'IDLE') || (V && V.active && (V.mode === 'P1' || V.mode === 'P2')) ||
-      (H && (H.mode === 'FIGHT' || H.mode === 'SWARM'));
+    return Boss.active && Boss.mode !== 'DEFEATED' && Boss.mode !== 'IDLE';
   },
   // call fn(now, before) when a watched value changes (not on the first sighting)
   edge(key, v, fn) { const p = this.last[key]; if (p === v) return; this.last[key] = v; if (p !== undefined) fn(v, p); },
@@ -79,16 +73,6 @@ const ProtoSounds = {
       else if (m === 'RETREAT') this.alarm();                               // a new phase
       else if (m === 'FIGHT' && p !== 'LEAP') this.play('protoStartup');    // dropping in from the vents
     });
-    const V = DeepWorks.vault;
-    if (V && V.active) {
-      this.edge('vault', V.mode, (m) => { if (m === 'P1') this.play('protoChime'); else if (m === 'P2') this.alarm(); });
-      this.edge('trains', DeepWorks.trains.length > 0, (on) => { if (on) this.play('protoStartup'); });
-    }
-    const H = Act3.heart;
-    if (H && H.mode !== 'WAIT') {
-      this.edge('heart', H.mode, (m) => { if (m === 'FIGHT') this.play('protoChime'); else if (m === 'SWARM') this.alarm(); });
-      this.edge('surge', !!H.warned, (w) => { if (w) this.play('protoStartup'); });
-    }
 
     const fight = this.fighting(), d = V3.distXZ(M.pos, Player.body.pos);
     // the grab: as he closes in, the PA chime plays out of his chest

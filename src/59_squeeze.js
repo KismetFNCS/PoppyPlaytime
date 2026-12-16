@@ -10,9 +10,8 @@
 //   Colours: the slit is the near-black rubber, the broken edges and the rubble plain concrete, tinted.
 // =====================================================================================
 const SQUEEZE_SPOTS = [
-  // the morgue's north wall into the trauma ward: the tiles split where the ceiling came down (once you
-  // carry the 4.0 - before that the wing keeps you in the ward)
-  { id: 'morgue', sector: 8, a: [18.7, -235.35], b: [18.7, -233.15], gate: () => !(typeof Prologue !== 'undefined' && Prologue.on() && Prologue.part < 3) }
+  // the morgue's south wall into the trauma ward: the tiles split where the ceiling came down
+  { id: 'morgue', sector: 0, a: [18.7, -235.35], b: [18.7, -233.15] }
 ];
 const SQUEEZE_TIME = 3.4;
 

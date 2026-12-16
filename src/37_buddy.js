@@ -26,7 +26,7 @@ const Buddy = {
   reset() { this.idleT = 0; this.sectorT = 0; this.cool = 25; this.item = null; this.door = null; this.lastSector = -1; this.ventCool = 80; this.helped = {}; this.said = {}; this.foe = null; this.lever = null; },
   calm() {
     return Game.isGameplay() && state === STATE.GAMEPLAY_ACTIVE && !Game.chaseActive && Game.threat < 0.25 && !Boss.active && !Player.hidden &&
-      !(Monster.active && Monster.seesPlayer) && !(typeof DeepWorks !== 'undefined' && DeepWorks.broadcastLocked());
+      !(Monster.active && Monster.seesPlayer);
   },
   // true when it moved him this frame (otherwise he just follows you)
   update(dt, P) {
@@ -36,14 +36,6 @@ const Buddy = {
     this.sectorT += dt; this.cool -= dt;
     const dp = Math.hypot(b[0] - P.pos[0], b[2] - P.pos[2]);
     this.ventCool -= dt;
-    // riding a cable car with you: he hops in too and rides along
-    const car = typeof CableCar !== 'undefined' && CableCar.cars && CableCar.cars.find(c => c.moving && CableCar.inside(c));
-    if (car) {
-      if (this.owns(P.mode)) this.end(P, true);
-      if (!P.riding) P.riding = true;
-      V3.set(P.pos, car.pos[0] + 0.45, car.pos[1], car.pos[2] + 0.4); P.hidden = false; P.walk = damp(P.walk, 0, 8, dt);
-      return true;
-    }
     P.riding = false;
     // a fight he can take on with his staff (not the Prototype - that is far too big for him)
     const brawl = Game.isGameplay() && !Game.chaseActive && !Boss.active && !Player.hidden;
@@ -75,10 +67,6 @@ const Buddy = {
   goal() {
     const sec = Streaming.current;
     if (Gear.fuseHunt) { const f = Gear.pickups.find(p => p.kind === 'key' && p.key === Gear.fuseHunt && !p.taken && p.sector === sec); if (f) return f.pos; }
-    if (Game.stage === 5 && typeof DeepWorks !== 'undefined') {
-      if (DeepWorks.liftLive) return V3.set(this.tmp2, 0, 0, -145.4);
-      if (!DeepWorks.met && !Rescue.scene) return Rescue.leadPoint(this.tmp2);   // the cable car, the gate, then the nursery
-    }
     for (const r of Level.receptacles) {
       if (r.sector !== sec || r.powered) continue;
       if (r.needKey && !Gear.hasKey(r.needKey)) continue;
@@ -110,7 +98,7 @@ const Buddy = {
     if (this.idleT > 9 || (this.sectorT > 80 && this.idleT > 3)) {
       const g = this.goal();
       if (g && Math.hypot(g[0] - b[0], g[2] - b[2]) > 4 && this.reachable(P, g)) {
-        this.start(P, 'LEAD', g, Game.stage === 5 && DeepWorks.liftLive ? 'lift' : Game.stage === 5 && !DeepWorks.met ? 'posie' : 'lead');
+        this.start(P, 'LEAD', g, 'lead');
         return;
       }
     }
@@ -124,17 +112,8 @@ const Buddy = {
       this.cool = 6;
     }
   },
-  // something small near you he can whack with his staff: Clara on the loose (outside the Belfry), a rafter doll that has come down,
-  // a scrapling - close to you, and not too far from him
-  findFoe(P) {
-    const b = Player.body.pos, near = (q, r) => Math.hypot(q[0] - b[0], q[2] - b[2]) < r && Math.hypot(q[0] - P.pos[0], q[2] - P.pos[2]) < 11;
-    for (const c of Enemies.cherubs) if (!c.dead && !c.friendly && c.state !== 'CASE' && c.state !== 'GONE' && c.sector !== 19 && Streaming.visible[c.sector] && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'cherub', c, pos: c.pos };
-    if (typeof Act3 !== 'undefined') {
-      for (const c of Act3.cherubs || []) if (!c.dead && c.pos[1] < 2.2 && near(c.pos, 7)) return { kind: 'a3cherub', c, pos: c.pos };
-      for (const c of Act3.scraps || []) if (!c.dead && near(c.pos, 6)) return { kind: 'scrap', c, pos: c.pos };
-    }
-    return null;
-  },
+  // something small near you he can whack with his staff (nothing that small hunts you in this chapter yet)
+  findFoe(P) { return null; },
   // walk toward the target; false once there
   walk(dt, P, speed) {
     const dx = this.target[0] - P.pos[0], dz = this.target[2] - P.pos[2], dist = Math.hypot(dx, dz);
@@ -202,7 +181,7 @@ const Buddy = {
         if (P.swingT <= 0 && !this.swung) { P.swingT = 0.5; this.swung = true; sfx('handSwap', P.pos); }
         if (this.swung && P.swingT < 0.22) {
           V3.set(this.tmp, F.pos[0], Math.max(0.6, F.pos[1]), F.pos[2]);
-          if (F.kind === 'a3cherub') Act3.breakCherub(F.c); else F.c.dead = true;
+          F.c.dead = true;
           Particles.burst(this.tmp, 24, 'debris'); sfx('shatter', this.tmp); sfx('thump', this.tmp); Player.addTrauma(0.08);
           this.swung = false; this.end(P); this.cool = 6;
         }

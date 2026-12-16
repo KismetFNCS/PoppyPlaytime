@@ -10,11 +10,12 @@
 //   Colours: the smoke uses the existing smog colour; valve wheel and button red #c8281e, switch box grey
 //   #6a6e72, keypad lamp green #3cd25a when it opens, red #dc3a2a for a wrong code.
 // =====================================================================================
-const SMOKE_SECTORS = [1, 7, 8];
+// (the old floors' smoke rooms and keypad rooms are gone with them: the new levels list their own)
+const SMOKE_SECTORS = [];
 // the keypad puzzle:
 //   CIPHER   (Fabrication Line) a glow-ink key, A=1 B=2 ... I=9, and a word scrawled under it: spell the word
 //            in numbers. HIDE = 8 9 4 5
-const KEYPAD_ROOMS = [[7, 'cipher', '8945', 14, 'TIN WHISTLE']];
+const KEYPAD_ROOMS = [];
 const KEYPAD_TIPS = {
   cipher: ['A is one, B is two... Somebody wrote a word under that letter key in glow-ink. Turn it into numbers, bud!', 'WRONG CODE - letters are numbers here: A=1, B=2... find the glow-ink word with the blacklight [B]']
 };

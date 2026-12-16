@@ -18,16 +18,9 @@
 // cell slides into the slot, the terminal lights up and the shutter rolls up on another note. Placement is automatic: stretches of bare outer wall on that floor, checked clear of
 // props, doors and other wall fixtures, kept close together so the puzzle reads as one corner of the room.
 // =====================================================================================
-const ELEMENT_FLOORS = [
-  { sector: 1, els: ['ICE', 'FIRE'] },
-  { sector: 2, els: ['SHOCK', 'ICE'] },
-  { sector: 6, els: ['FIRE', 'SHOCK'] },
-  { sector: 7, els: ['FIRE', 'ICE'] },
-  { sector: 10, els: ['SHOCK', 'FIRE'] },
-  { sector: 20, els: ['ICE', 'SHOCK'] },
-];
+const ELEMENT_FLOORS = [];   // (none yet: the new levels list their own)
 // the power-terminal floors (a store, its green terminal, and the power cell somewhere else on the floor)
-const CELL_FLOORS = [1, 3, 7, 9];
+const CELL_FLOORS = [];
 // how long frozen gel stays brittle before it goes soft again (seconds)
 const GEL_FREEZE = 14;
 // the closet: half its width, its depth out from the wall, height, the doorway's half-width and height

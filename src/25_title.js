@@ -135,7 +135,7 @@ const TitleScene = {
     L.light(S, 0, 4.5, 68.5, '#ffd27a', 34, 18, 0, 'none', 0);
     // the dusk light on the facade
     L.light(S, 0, 16, 74, '#f2b84a', 28, 48, 0, 'none', 0);
-    L.light(S, 0, 8, 66, '#f2b84a', 10, 14, 0, 'none', 0);   // floodlight up onto the P emblem
+    L.light(S, 0, 8, 66, '#f2b84a', 10, 14, 0, 'none', 0);   // floodlight up onto the M emblem
     L.light(S, -26, 10, 66, '#e2a03e', 14, 34, 0, 'none', 0); L.light(S, 26, 10, 66, '#e2a03e', 14, 34, 0, 'none', 0);
     L.light(S, -46, 10, 64, '#d6784a', 12, 30, 0, 'none', 0);
     L.light(S, 46, 10, 64, '#962e46', 12, 30, 0, 'none', 0);
@@ -339,13 +339,13 @@ const TitleScene = {
     for (let y = 0; y < 38; y += 4) { P('cyl', 0, y, 34, 3.25, 2, 3.25, [1.3, 0.3, 0.24]); P('cyl', 0, y + 2, 34, 3.25, 2, 3.25, [1.35, 1.1, 0.34]); }
     // a gold finial on the dome's lantern
     P('sphere', 0, 20.9, 50.5, 0.42, 0.42, 0.42, [1.5, 1.1, 0.4]);
-    // the P emblem on the drum: a cream badge (with a boss behind it, so it sits on the drum), a gold rim and a
-    // bold red P (for Posie Playwright)
+    // the Merriweather Works emblem on the drum: a cream badge (with a boss behind it, so it sits on the drum),
+    // a gold rim and a bold red M
     const ex = 0, ey = 10.1, ez = 58.2, sc = 0.58;
     P('cyl', ex, ey, ez - 0.9, 3.4 * sc, 0.9, 3.4 * sc, TITLE_COLORS.trim, Math.PI / 2);
     P('cyl', ex, ey, ez, 3.7 * sc, 0.25, 3.7 * sc, [1.2, 1.12, 0.95], Math.PI / 2);
     P('torus', ex, ey, ez + 0.1, 3.75 * sc, 1.2 * sc, 3.75 * sc, [1.5, 1.15, 0.42], Math.PI / 2);
-    const Mk = [[-1.7, -2.0, -1.7, 2.1], [-1.7, 2.1, 0.8, 2.1], [0.8, 2.1, 1.85, 1.35], [1.85, 1.35, 1.85, 0.55], [1.85, 0.55, 0.8, -0.15], [0.8, -0.15, -1.7, -0.15]];
+    const Mk = [[-1.75, -1.9, -1.75, 2.0], [-1.75, 2.0, 0, 0.2], [0, 0.2, 1.75, 2.0], [1.75, 2.0, 1.75, -1.9]];
     for (const [x0, y0, x1, y1] of Mk) {
       V3.set(this.tmp, ex + x0 * sc, ey + y0 * sc, ez + 0.35); V3.set(this.tmp2, ex + x1 * sc, ey + y1 * sc, ez + 0.35);
       const it = R.seg('cyl', MAT.plastic, this.tmp, this.tmp2, 0.5 * sc);
@@ -372,7 +372,7 @@ const CARD_SHOTS = [
   { eye: [0, 1.44, 133.75], sec: [11], at: [0, 1.42, 135.6], tint: [1.15, 0.6, 1.7], aim: true },
   { eye: [6.1, 1.25, 134.25], sec: [11], at: [6, 1.4, 135.6], tint: [1.2, 1.1, 1.0], aim: true },
   { eye: [12.05, 1.45, 134.4], sec: [11], at: [12.1, 1.55, 135.3], tint: [1.6, 0.25, 0.2], aim: true },
-  { eye: [0.85, 2.3, -79.6], sec: [3, 4], at: [0.95, 2.75, -84.6], tint: [1, 1, 1], aim: true }
+  { eye: [0.85, 2.3, -146.0], sec: [3], at: [0.95, 2.75, -151.0], tint: [1, 1, 1], aim: true }
 ];
 const ChapterCards = {
   k: 0, canvases: null, saved: null, tmp: V3.create(), active: -1,

@@ -123,6 +123,14 @@ const Physics = {
   },
 
   // Raycast against static BVH + dynamic colliders. Fills `hit` (preallocated) and returns true on hit.
+  // nothing solid between a and b (characters seeing each other, or you seeing them): a ray on the hand layer
+  // that stops 0.3 m short of b, so the thing being looked at doesn't block its own line
+  clearLine(a, b) {
+    const d = this._clDir || (this._clDir = V3.create()), h = this._clHit || (this._clHit = makeHit());
+    V3.sub(d, b, a); const l = V3.len(d); if (l < 1e-3) return true;
+    V3.scale(d, d, 1 / l);
+    return !this.raycast(a, d, l - 0.3, LAYER.HAND, h);
+  },
   raycast(origin, dir, maxDist, mask, hit) {
     const ox = origin[0], oy = origin[1], oz = origin[2];
     const idx = 1 / (dir[0] || 1e-12), idy = 1 / (dir[1] || 1e-12), idz = 1 / (dir[2] || 1e-12);

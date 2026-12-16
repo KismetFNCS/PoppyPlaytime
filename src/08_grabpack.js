@@ -164,8 +164,7 @@ const GrabPack = {
       // monster hitbox (sphere) first
       if (Monster.visible && Monster.hitTest(h.prev, this.tmp, len + 0.1)) {
         V3.copy(h.pos, Monster.hitPoint);
-        if (Act3.takedownHit(h.side)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
-        if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos);
+        if (h.side === 1 && Gear.handIs('FLARE')) Flares.at(h.pos);
         if (Boss.active && Boss.tryShock(h)) { h.state = HAND.RETRACTING; return; }
         if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos);
         if (!Boss.active) Monster.fightBack(h); else { Monster.flinch(h.side); if (h.side === 1 && Gear.cur > 0) Monster.stunTimer = Math.max(Monster.stunTimer, HAND_TYPES[Gear.cur].stun * 0.35); }
@@ -175,11 +174,6 @@ const GrabPack = {
         h.state = HAND.RETRACTING; h.retractT = 0;
         return;
       }
-      // the Epxirtype's monitors (a hand smashes a screen), then the cherub and the seraph
-      if (Watchers.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
-      if (Enemies.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Gear.cur === 3) Gear.lanternBurst(h.pos); if (h.side === 1 && Gear.cur === 4) Gear.elementBurst(h.pos); if (!h.hold) h.state = HAND.RETRACTING; return; }
-      if (HarlanBody.handHit(h, h.prev, this.tmp, len + 0.1)) { h.state = HAND.RETRACTING; h.retractT = 0; return; }
-      if (Act3.handHit(h, h.prev, this.tmp, len + 0.1)) { if (h.side === 1 && Act3.handIs('FLARE')) Act3.flareAt(h.pos); h.state = HAND.RETRACTING; h.retractT = 0; return; }
       if (Physics.raycast(h.prev, this.tmp, len + 0.05, LAYER.HAND, this.hit)) {
         V3.copy(h.pos, this.hit.point);
         V3.copy(h.latchNormal, this.hit.normal);
@@ -251,8 +245,8 @@ const GrabPack = {
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
     }
-    // SPRING pads and the FLARE hand (Act III)
-    if (Act3.handImpact(h, kind)) return;
+    // the FLARE hand: every impact bursts into a burning flare
+    if (Flares.handImpact(h)) return;
     // CONDUIT: touching a live node stores its charge in the hand instead of running a cable
     if (kind === 'source' && h.side === 1 && Gear.cur === 4) {
       Gear.absorb('SHOCK', h.pos);
@@ -418,7 +412,7 @@ const GrabPack = {
       if (h.wrenchIdle > 0.9) { this.release(h, true); this.showHint('GRIP LOST - hold the button while you pull'); return; }
     }
     // a paired lever (a spring-loaded brake) stops a third of the way down unless its twin is being pulled too
-    if (lv.pair) { const mate = lv.mate || HandVaults.mate(lv); if (mate && !mate.pulled && !mate.grab && lv.wrench > 0.34) { lv.wrench = 0.34; if (lv.capHint) lv.capHint(); else HandVaults.capHint(); } }
+    if (lv.pair) { const mate = lv.mate; if (mate && !mate.pulled && !mate.grab && lv.wrench > 0.34) { lv.wrench = 0.34; if (lv.capHint) lv.capHint(); else this.showHint('SPRING-LOADED - clamp BOTH levers, one with each hand, and pull them down together'); } }
     if (Math.floor(before * 4) !== Math.floor(lv.wrench * 4)) sfx('wrap', lv.pos);
     lv.angle = LEVER_UP + (LEVER_DOWN - LEVER_UP) * lv.wrench;
     Level.leverKnob(lv, h.pos);

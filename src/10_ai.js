@@ -342,7 +342,7 @@ const Monster = {
     }
     if (this.stunImmune <= 0) {
       // the stun depends on the hand: ROSE 1.3 s, the GEAR hand (left, on the PACK 4.0) 2.2 s and a knock-back
-      const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : LeftHand.gear && LeftHand.cur === 'GEAR' ? 'GEAR' : 'ROSE', st = Gear.stunFor(h.side);
+      const type = h.side === 1 ? HAND_TYPES[Gear.cur].id : 'ROSE', st = Gear.stunFor(h.side);
       this.stunTimer = st; this.flinchAmt = 1; this.stunImmune = st + 2.5;
       this.setState(MSTATE.STUNNED);
       sfx('monsterHurt', this.pos);
@@ -550,7 +550,7 @@ const Monster = {
     this.bodyPoint(this.head, 0, 3.33 + this.rise(), -0.74);
     V3.sub(this.tmp, this.head, eye);
     const l = V3.len(this.tmp) || 1;
-    const seen = V3.dot(this.tmp, Renderer.camFwd) / l > 0.6 && Enemies.clearLine(eye, this.head);
+    const seen = V3.dot(this.tmp, Renderer.camFwd) / l > 0.6 && Physics.clearLine(eye, this.head);
     this.unseenT = seen ? 0 : this.unseenT + dt;
     this.creepCool -= dt;
     const b = Player.body.pos, d = V3.distXZ(this.pos, b);

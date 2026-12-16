@@ -20,11 +20,11 @@ const Dread = {
   reset() { this.level = 0; this.nextT = 40; this.last = ''; this.ghost = null; this.steps = 0; this.lightsT = 0; },
   quiet() {
     return Game.isGameplay() && state === STATE.GAMEPLAY_ACTIVE && !Game.chaseActive && Game.threat < 0.15 && !Boss.active && !Player.hidden && !Dialogue.busy() &&
-      !(Monster.active && Monster.visible) && !(typeof DeepWorks !== 'undefined' && DeepWorks.vault && DeepWorks.vault.active) && !Game.cutsceneActive();
+      !(Monster.active && Monster.visible) && !Game.cutsceneActive();
   },
   update(dt) {
     const b = Player.body.pos;
-    const P = Cast.plush, friend = (P && !P.hidden && Math.hypot(P.pos[0] - b[0], P.pos[2] - b[2]) < 7) || (Lovey.active && Math.hypot(Lovey.pos[0] - b[0], Lovey.pos[2] - b[2]) < 8);
+    const P = Cast.plush, friend = P && !P.hidden && Math.hypot(P.pos[0] - b[0], P.pos[2] - b[2]) < 7;
     if (this.quiet()) this.level = Math.min(1, this.level + dt * (0.006 + (Player.flashOn ? 0 : 0.012) + (friend ? 0 : 0.008)));
     else this.level = Math.max(0, this.level - dt * 0.05);
     if (friend) this.level = Math.max(0, this.level - dt * 0.002);

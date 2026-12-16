@@ -1,7 +1,7 @@
 // =====================================================================================
-// LEVEL: "Posie Playwright, Sector 06" (Chapter 6: A Better Place) - original layout.
-//   S0 Intake Lift  ->  S1 Salvage Hall (circuit puzzle 1)  ->  S2 Pressure Gallery
-//   (stalker + circuit puzzle 2 + steam lever)  ->  S3 Spool Foundry (chase)  ->  S4 Freight Lift
+// LEVEL: "Posie Playwright" Chapter 6: A Better Place - the builders every level is made with, and the build.
+//   S0 The Ward -> S1 A Better Place -> S2 The Production Floor -> S3 The Lower Lab Corridors
+//   -> S4 The Core Reactor -> S5 Sunnyside Home  (Ward and Chapter build them; freight lifts join them)
 // Geometry is batched per sector (streaming unit); colliders feed the BVH; gameplay objects
 // are ECS entities.
 // =====================================================================================
@@ -14,16 +14,16 @@ const SOCKET_FACE = 0.08, NODE_BACK = -0.11;
 // the power poles - the relay posts you wrap the blue cable round - are your lamp post: this tall, its pole
 // thickened by POLE_W so the cable sits on it
 const POLE_H = 2.1, POLE_W = 1.35;
-const SECTOR_NAMES = ['INTAKE LIFT', 'SALVAGE HALL', 'PRESSURE GALLERY', 'SPOOL FOUNDRY', 'FREIGHT LIFT', 'THE LOOM',
-  'STATION YARD', 'FABRICATION LINE', 'DRAINAGE CATACOMBS', 'SORTING HUB', 'CORE VAULT'];
+const SECTOR_NAMES = ['THE WARD', 'A BETTER PLACE', 'THE PRODUCTION FLOOR', 'THE LOWER LAB CORRIDORS', 'THE CORE REACTOR', 'SUNNYSIDE HOME'];
 
 const Level = {
   sectors: [], doors: [], batches: [], builders: [], portals: [],
   pegs: [], sources: [], receptacles: [], levers: [], tapes: [], steam: [], vents: [], triggers: [], lockers: [],
   lightEntities: [], fixtures: [], decor: [], breakables: [], namedPanels: {}, cages: [], ducts: [], screens: [],
   spawn: { pos: V3.create(0, 0, 5.5), yaw: 0 },
-  menuCam: { pos: V3.create(-1.1, 1.2, -79.6), yaw: -0.02, pitch: 0.12 },
-  menuMonster: { pos: V3.create(0.9, 0, -84.6), yaw: 0 },
+  // the menu backdrop: the Epxirtype standing in the Lower Lab Corridors
+  menuCam: { pos: V3.create(-1.1, 1.2, -146), yaw: -0.02, pitch: 0.12 },
+  menuMonster: { pos: V3.create(0.9, 0, -151), yaw: 0 },
   nav: null,
 
   reset() {
@@ -497,194 +497,16 @@ const Level = {
   },
 
   // ---------- build the whole level ----------
+  // the six levels of the chapter (the Ward is sector 0, the rest are Chapter's), the factory exterior for the
+  // title screen (sector 11), then the things that sit on top of the levels
   build() {
     this.reset();
-    // sectors
-    this.sector(0, SECTOR_NAMES[0], -4, 0, 4, 8, 4.2);
-    this.sector(1, SECTOR_NAMES[1], -12, -24, 12, 0, 7.0);
-    this.sector(2, SECTOR_NAMES[2], -10, -48, 10, -24, 6.0);
-    this.sector(3, SECTOR_NAMES[3], -6, -92, 6, -48, 7.5);
-    this.sector(4, SECTOR_NAMES[4], -2.5, -98, 2.5, -92, 4.0);
-    this.sector(5, SECTOR_NAMES[5], -12, -132, 12, -106, 9.0);
-
-    const DW = 1.3, DH = SCALE.doorHeight;
-    this.room(0, -4, 0, 4, 8, 4.2, MAT.concrete, MAT.paint, MAT.concrete, { n: [[-DW, DW, DH]] }, SURFACE.CONCRETE);
-    this.room(1, -12, -24, 12, 0, 7.0, MAT.grating, MAT.concrete, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], e: [[ANNEX_OPEN.lanes.z0, ANNEX_OPEN.lanes.z1, DH]] }, SURFACE.METAL);
-    this.room(2, -10, -48, 10, -24, 6.0, MAT.concrete, MAT.rustIron, MAT.concrete, { s: [[-DW, DW, DH]], n: [[-DW, DW, DH]], w: [[ANNEX_OPEN.vats.z0, ANNEX_OPEN.vats.z1, DH]] }, SURFACE.CONCRETE);
-    this.room(3, -6, -92, 6, -48, 7.5, MAT.grating, MAT.concrete, MAT.steel, { s: [[-DW, DW, DH]], n: [[-1.5, 1.5, DH]], w: [[ANNEX_OPEN.store.z0, ANNEX_OPEN.store.z1, DH]] }, SURFACE.METAL);
-    this.room(4, -2.5, -98, 2.5, -92, 4.0, MAT.grating, MAT.steel, MAT.steel, { s: [[-1.5, 1.5, DH]] }, SURFACE.METAL);
-    this.room(5, -12, -132, 12, -106, 9.0, MAT.grating, MAT.concrete, MAT.steel, {}, SURFACE.METAL);
-
-    // doors (shutters)
-    this.door('D0', 0, 1, 'z', 0, -DW, DW, DH, false);
-    this.door('D1', 1, 2, 'z', -24, -DW, DW, DH, false);
-    this.door('D2', 2, 3, 'z', -48, -DW, DW, DH, false);
-    this.door('D3', 3, 4, 'z', -92, -1.5, 1.5, DH, true);
-
-    // ---------- S0: intake lift ----------
-    this.geom(0, -3.9, 0, 7.6, 3.9, 0.12, 7.9, MAT.grating);            // lift floor plate
-    for (let x = -3.6; x <= 3.6; x += 1.2) this.geom(0, x - 0.04, 0, 7.75, x + 0.04, 4.2, 7.85, MAT.steel); // cage bars
-    this.geom(0, -3.95, 0.1, 0.4, -3.85, 4.1, 7.6, MAT.grating);
-    this.crate(0, 2.8, 6.4, 0.9, 2);
-    // the intake gate wants both hands: the blue scanner on the LEFT of the gate, the red one on the RIGHT
-    this.receptacle(0, -2.6, 1.45, 0.02, 0, 1, false, [], 'D0', 'HAND SCANNER').scanCol = 'blue';
-    this.receptacle(0, 2.6, 1.45, 0.02, 0, 1, false, [], 'D0B', 'HAND SCANNER').scanCol = 'red';
-    this.tube(0, 0, 4.15, 3.5, true, 1);
-    this.emergency(0, -3.7, 3.4, 6.5);
-    this.hazardLamp(0, 2.6, 2.3, 0.3);
-    this.pipeY(0, 3.7, 0.3, 0, 4.2, 0.12);
-    this.pipeX(0, -4, 4, 3.8, 0.35, 0.1, MAT.copper);
-
-    // ---------- S1: salvage hall (circuit puzzle 1) ----------
-    // dividing fence (grating) with a gap at the east end
-    this.solid(1, -12, 0, -12.15, 7.6, 3.2, -11.85, MAT.grating, SURFACE.METAL);
-    this.geom(1, -12, 3.2, -12.2, 7.6, 3.35, -11.8, MAT.hazard);
-    this.peg(1, 7.85, -12.0, false, 'FENCE POST');
-    this.powerSource(1, -11.85, 1.5, -6, 1, 0);
-    const P1 = this.peg(1, 3.0, -8.2, true, 'RELAY A');
-    const P2 = this.peg(1, 1.5, -17.0, true, 'RELAY B');
-    this.receptacle(1, -6.5, 1.6, -23.85, 0, 1, true, [P1.id, P2.id], 'R1', 'DOOR CIRCUIT');
-    this.tape(1, 9.2, 1.0, -3.1, 1);
-    // the GrabPack catalogue reel on a desk behind the fence, under the MAGNET hoist
-    this.desk(1, -7.2, -17.2, true); this.tape(1, -7.2, 1.0, -17.2, 6);
-    this.locker(1, 11.55, -10.6, Math.PI / 2);
-    this.desk(1, 9.2, -3.1, true);
-    this.conveyor(1, -10.5, -3.2, -2.5, -2.2);
-    this.conveyor(1, -9, -20.5, -1, -19.5);
-    this.crate(1, 10.5, -8, 1.1, 2); this.crate(1, 10.6, -6.6, 1.0, 1); this.crate(1, -10.2, -15.5, 1.2, 3);
-    this.crate(1, 6, -21.8, 1.1, 2);
-    this.shelf(1, -11.8, -10.8, -10.9, -7.5, 3.4);
-    this.shelf(1, 10.9, -22, 11.8, -16, 4.4);
-    this.spoolMachine(1, -5.5, -6.5);
-    this.tank(1, 9.5, -14.5, 0.9, 3.6);
-    this.pipeX(1, -12, 12, 6.2, -1.0, 0.18);
-    this.pipeX(1, -12, 12, 5.9, -23.4, 0.14, MAT.copper);
-    this.pipeZ(1, -24, 0, 6.4, 11.4, 0.2);
-    this.pipeZ(1, -24, 0, 6.0, -11.5, 0.12, MAT.copper);
-    for (let z = -2; z >= -22; z -= 5) { this.tube(1, -5, 6.98, z, true, z === -12 ? 2 : 1); this.tube(1, 5, 6.98, z, true, z === -17 ? 2 : 0); }
-    this.emergency(1, -11.6, 5.0, -1.0); this.emergency(1, 11.6, 5.0, -23); this.emergency(1, 0, 4.2, -23.6);
-    this.hazardLamp(1, -11.4, 2.5, -6); this.hazardLamp(1, -6.5, 2.6, -23.5);
-
-    // ---------- S2: pressure gallery (stalker + circuit puzzle 2 + steam lever) ----------
-    this.powerSource(2, 9.85, 1.5, -29, -1, 0);
-    const P3 = this.peg(2, 3.0, -33.5, true, 'RELAY C');
-    const P4 = this.peg(2, -4.0, -41.0, true, 'RELAY D');
-    this.receptacle(2, -9.85, 1.6, -44.5, 1, 0, true, [P3.id, P4.id], 'R2', 'GALLERY GATE').needKey = 'FUSE_G';
-    this.lever(2, 9.85, 3.0, -44.0, -1, 0, 'L1');
-    for (let x = -9.2; x <= -2.0; x += 1.2) this.steamVent(2, x, -38.5, 2.6, 0.5, (x + 10) * 0.21);
-    this.pipeX(2, -10, -1.5, 0.35, -38.0, 0.22);
-    this.tank(2, 7.5, -38, 1.1, 4.5); this.tank(2, 7.5, -25.8, 0.8, 3.2); this.tank(2, -7.5, -27, 1.0, 4.0);
-    this.crate(2, -2, -30, 1.1, 2); this.crate(2, -6.5, -33, 1.0, 1); this.crate(2, 5, -44, 1.2, 2); this.crate(2, -1, -45.5, 1.0, 1);
-    this.shelf(2, -9.9, -36.5, -9.0, -30.5, 3.4);
-    this.pipeZ(2, -48, -24, 5.4, 9.5, 0.25); this.pipeZ(2, -48, -24, 5.0, -9.5, 0.18, MAT.copper);
-    this.pipeX(2, -10, 10, 5.6, -36, 0.16);
-    this.vent(2, -9.9, 2.4, -28.5, 1, 0); this.vent(2, 9.9, 2.4, -35.0, -1, 0); this.vent(2, 0, 5.94, -41.0, 0, 0);
-    this.vent(2, -9.9, 2.4, -46.5, 1, 0); this.vent(2, 4.5, 5.94, -27.0, 0, 0);
-    for (let z = -27; z >= -46; z -= 6) { this.tube(2, -4, 5.98, z, false, 2); this.tube(2, 4, 5.98, z, false, z === -39 ? 3 : 1); }
-    this.emergency(2, 0, 4.5, -47.6); this.emergency(2, -9.6, 4.0, -38); this.emergency(2, 9.6, 4.0, -26);
-    this.hazardLamp(2, 9.4, 2.5, -29); this.hazardLamp(2, -9.4, 2.6, -44.5); this.hazardLamp(2, 9.4, 3.9, -44);
-
-    // ---------- S3: spool foundry (chase) ----------
-    this.spoolMachine(3, -3.6, -58); this.spoolMachine(3, 3.4, -63.5);
-    this.crate(3, -4.5, -66, 1.2, 2);
-    this.conveyor(3, -5.6, -77.4, -1.8, -76.4);
-    this.spoolMachine(3, -3.5, -84);
-    // inner shutter wall at z = -72 with a 4 m shutter
-    this.solid(3, -6, 0, -72.2, -2, 7.5, -71.8, MAT.rustIron, SURFACE.METAL);
-    this.solid(3, 2, 0, -72.2, 6, 7.5, -71.8, MAT.rustIron, SURFACE.METAL);
-    this.solid(3, -2, DH, -72.2, 2, 7.5, -71.8, MAT.rustIron, SURFACE.METAL);
-    this.door('DS', 3, 3, 'z', -72, -2, 2, DH, false);
-    this.lever(3, 5.85, 3.4, -69.0, -1, 0, 'L2');
-    this.pipeZ(3, -92, -48, 6.8, 5.4, 0.3); this.pipeZ(3, -92, -48, 6.4, -5.4, 0.22, MAT.copper);
-    this.pipeY(3, -5.6, -75, 0, 7.5, 0.18); this.pipeY(3, 5.6, -86, 0, 7.5, 0.18);
-    this.vent(3, 0, 7.44, -51.5, 0, 0);
-    for (let z = -52; z >= -90; z -= 6) this.tube(3, 0, 7.48, z, false, z === -58 || z === -76 ? 2 : 1);
-    this.emergency(3, -5.6, 5, -50); this.emergency(3, 5.6, 5, -64); this.emergency(3, -5.6, 5, -78); this.emergency(3, 5.6, 4.2, -88.5);
-    this.emergency(3, 1.6, 2.6, -88.2);
-    this.hazardLamp(3, 5.5, 4.2, -69); this.hazardLamp(3, 0, DH + 0.5, -71.6);
-    this.light(3, -3.0, 5.8, -91.4, LIGHTING.fillColor, 5.0, 10, 0, 'tubeX', 0.6); // cold blue backlight for the hero shot
-
-    // ---------- S4: freight lift ----------
-    for (let x = -2.2; x <= 2.2; x += 0.55) this.geom(4, x - 0.03, 0, -97.95, x + 0.03, 4.0, -97.85, MAT.steel);
-    this.tube(4, 0, 3.98, -95, true, 0);
-    this.hazardLamp(4, 2.2, 2.4, -92.4);
-
-    // hide lockers and a second audio log in the gallery
-    this.locker(2, -9.6, -41.8, -Math.PI / 2); this.locker(2, 9.6, -32.6, Math.PI / 2); this.locker(2, 4.2, -47.65, Math.PI);
-    this.desk(2, -4.5, -25.4, true);
-    this.tape(2, -4.5, 1.0, -25.4, 3);
-    this.locker(3, 5.6, -78.2, Math.PI / 2); this.locker(3, -5.6, -60.4, -Math.PI / 2);
-    // the hand vault: the MAGNET hoist
-    HandVaults.build();
-
-    // ---------- S5: THE LOOM (boss arena, reached by the freight lift) ----------
-    for (const px of [-5.5, 5.5]) for (const pz of [-114, -125]) {
-      this.solid(5, px - 0.7, 0, pz - 0.7, px + 0.7, 9, pz + 0.7, MAT.rustIron, SURFACE.METAL);
-      this.geom(5, px - 0.78, 0, pz - 0.78, px + 0.78, 0.6, pz + 0.78, MAT.hazard);
-    }
-    this.spoolMachine(5, -7.5, -130.6); this.spoolMachine(5, 7.5, -130.6);
-    // the loom: a towering frame of warp threads along the north wall
-    this.geom(5, -4.5, 0, -131.8, -4.2, 8.6, -131.4, MAT.steel); this.geom(5, 4.2, 0, -131.8, 4.5, 8.6, -131.4, MAT.steel);
-    this.geom(5, -4.5, 8.2, -131.8, 4.5, 8.6, -131.4, MAT.steel);
-    for (let x = -4.0; x <= 4.0; x += 0.25) this.geom(5, x - 0.012, 0.4, -131.62, x + 0.012, 8.2, -131.58, x % 1 === 0 ? MAT.furViolet : MAT.furBlue);
-    // the freight-lift door you arrived through (south wall): a heavy riveted steel door in a hazard frame,
-    // shut behind you, with a small wired window
-    this.geom(5, -1.6, 0, -106.24, 1.6, 3.4, -106.02, MAT.steel);
-    for (const x of [-1.78, 1.78]) this.geom(5, x - 0.18, 0, -106.3, x + 0.18, 3.75, -105.98, MAT.hazard);
-    this.geom(5, -1.96, 3.4, -106.3, 1.96, 3.75, -105.98, MAT.hazard);
-    this.geom(5, -0.02, 0, -106.28, 0.02, 3.4, -106.2, MAT.rubber);   // the seam between the two leaves
-    for (const y of [0.6, 1.7, 2.8]) this.geom(5, -1.55, y - 0.05, -106.3, 1.55, y + 0.05, -106.22, MAT.rustIron);
-    for (const x of [-0.9, 0.9]) { this.geom(5, x - 0.32, 2.05, -106.27, x + 0.32, 2.55, -106.22, MAT.screen); this.geom(5, x - 0.36, 2.0, -106.29, x + 0.36, 2.04, -106.23, MAT.steel); }
-    for (const x of [-1.1, 1.1]) this.geom(5, x - 0.06, 1.05, -106.32, x + 0.06, 1.45, -106.22, MAT.copper);   // handles
-    this.bossNodes = [
-      this.powerSource(5, -11.85, 1.5, -113, 1, 0), this.powerSource(5, -11.85, 1.5, -125, 1, 0),
-      this.powerSource(5, 11.85, 1.5, -113, -1, 0), this.powerSource(5, 11.85, 1.5, -125, -1, 0)
-    ];
-    this.vent(5, 0, 8.94, -119.5, 0, 0); this.vent(5, -7.5, 8.94, -110.5, 0, 0); this.vent(5, 7.5, 8.94, -128.0, 0, 0);
-    for (let z = -109; z >= -129; z -= 6) { this.tube(5, -6, 8.98, z, true, 1); this.tube(5, 6, 8.98, z, true, z === -121 ? 2 : 1); }
-    this.emergency(5, -11.6, 6, -107); this.emergency(5, 11.6, 6, -131); this.emergency(5, 0, 7, -131.6);
-    for (const s of this.bossNodes) this.hazardLamp(5, s.pos[0] + s.n[0] * 0.4, 2.6, s.pos[2]);
-    // the breaker panel either side of the lift gate: two levers that bring the nodes back after a power cut
-    this.loomBreakers = [this.lever(5, -8.5, 1.5, -106.15, 0, -1, 'LOOM_BREAKER'), this.lever(5, 8.5, 1.5, -106.15, 0, -1, 'LOOM_BREAKER')];
-    for (const bx of [-8.5, 8.5]) {
-      this.geom(5, bx - 0.75, 0.4, -106.12, bx + 0.75, 2.6, -106.0, MAT.steel);
-      this.geom(5, bx - 0.8, 2.6, -106.15, bx + 0.8, 2.72, -105.98, MAT.hazard);
-      this.hazardLamp(5, bx, 2.95, -106.3);
-      this.pipeY(5, bx + 0.55, -106.1, 2.6, 9, 0.07);
-    }
-    // the loom shuttle's floor rails: two lanes across the arena, red lamps at each end
-    this.loomLaneLights = [];
-    for (const lz of [-110, -119.5]) {
-      for (const dz of [-0.42, 0.42]) this.geom(5, -12, 0, lz + dz - 0.05, 12, 0.07, lz + dz + 0.05, MAT.steel);
-      this.geom(5, -12, 0, lz - 0.55, 12, 0.02, lz - 0.48, MAT.hazard); this.geom(5, -12, 0, lz + 0.48, 12, 0.02, lz + 0.55, MAT.hazard);
-      for (const ex of [-11.7, 11.7]) {
-        this.geom(5, ex - 0.18, 0, lz - 0.7, ex + 0.18, 1.3, lz + 0.7, MAT.rustIron);
-        this.loomLaneLights.push(this.light(5, ex * 0.97, 1.5, lz, LIGHTING.hazardColor, 0, 6, 0, 'bulb', 0.45));
-      }
-    }
-
-    // ---------- triggers ----------
-    this.trigger(-10, -30, 10, -24.6, 'enterGallery');
-    this.trigger(-6, -50.4, 6, -48.6, 'foundryCreep');
-    this.trigger(-6, -62, 6, -58.5, 'startChase');
-    this.trigger(-2.4, -97.5, 2.4, -93.2, 'reachLift');
-
-    // ---------- ACT II: the Deep Works (sectors 6-10) ----------
-    DeepWorks.build(this);
-    // the factory exterior for the title screen (sector 11)
+    Ward.build(this);
+    Chapter.build(this);
     TitleScene.build(this);
-    Act3.build(this);
     HandWork.build(this);
     JumpPads.build(this);
-    Annex.build(this);
-    if (typeof Ward !== 'undefined') Ward.build(this);
-    if (typeof Prologue !== 'undefined') Prologue.build(this); Squeeze.build(this);
-    Belfry.build(this);
-    Dressing.build(this);
-    Watchers.build(this);
-    CableCar.build(this);
-    Phones.build(this);
-    Chum.build(this);
+    Squeeze.build(this);
     Models.build(this);
 
     this.finishBatches();

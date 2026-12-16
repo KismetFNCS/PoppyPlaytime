@@ -61,54 +61,12 @@ const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGAT
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
-// the records-office roof (reached along the station-yard catwalk)
-const CW_ROOF = 3.38;
-const PICKUP_SPOTS = [
-  // the floor boss's brass needle case, sealed in the sorting hub's supply closet behind a cracked panel only a
-  // charged PRESSURE hand breaks
-  { kind: 'collect', c: 13, label: 'BRASS NEEDLE CASE', sector: 9, pos: [-12.8, 0.96, -259.6], lockIf: 'panel:conduitCloset' },
-  // Act II: your GrabPack, torn off in the drop to the station yard
-  { kind: 'key', key: 'OFFICE', label: 'OFFICE KEY', sector: 6, pos: [-13.3, 0.25, -158.2] },
-  // fuses: three gate fuse boxes stand empty until you find a fuse somewhere on that floor
-  { kind: 'key', key: 'FUSE_G', label: 'FUSE', sector: 2, pos: [-6.5, 1.08, -33] },
-  { kind: 'key', key: 'FUSE_Y', label: 'FUSE', sector: 6, pos: [13.4, 1.0, -141.6] },
-  { kind: 'key', key: 'FUSE_F', label: 'FUSE', sector: 7, pos: [12.5, 1.08, -179.5] },
-  // readable notes (see NOTES in the inventory module): flat paper sheets on walls, desks and floors
-  { kind: 'note', note: 0, sector: 2, pos: [-9.86, 1.55, -38.4], wall: [1, 0] },
-  { kind: 'note', note: 1, sector: 1, pos: [-6.6, 0.97, -16.9] },
-  { kind: 'note', note: 2, sector: 7, pos: [-4.6, 0.03, -177.4] },
-  { kind: 'note', note: 3, sector: 10, pos: [2.2, 0.03, -294.2] },
-  { kind: 'note', note: 4, sector: 17, pos: [-8.85, 0.97, -330.85] },   // on the Epxirtype's workbench in the Heart
-  { kind: 'note', note: 5, sector: 6, pos: [11.4, CW_ROOF, -143.6] },
-  { kind: 'note', note: 6, sector: 6, pos: [13.35, 0.03, -165.3] },
-  // your own personnel file, on the records-office desk
-  { kind: 'note', note: 7, sector: 6, pos: [11.85, 0.98, -145.75] },
-  // COLLECTIBLES: lost toys hidden round the factory (they live in their own inventory tab)
-  { kind: 'collect', c: 0, label: 'TIN ROBOT', sector: 0, pos: [3.1, 0.05, 7.0] },
-  { kind: 'collect', c: 1, label: 'RUBBER DUCK', sector: 1, pos: [10.8, 0.05, -22.6], lockIf: 'push:crateA' },
-  { kind: 'collect', c: 2, label: 'SPINNING TOP', sector: 2, pos: [8.6, 0.1, -25.4], lockIf: 'panel:caseA' },
-  { kind: 'collect', c: 3, label: 'BAG OF MARBLES', sector: 3, pos: [-4.9, 0.05, -64.0] },
-  { kind: 'collect', c: 4, label: 'TOY TRAIN CAR', sector: 5, pos: [10.6, 0.05, -108.0], lockIf: 'push:crateB' },
-  { kind: 'collect', c: 5, label: 'MUSIC BOX KEY', sector: 6, pos: [-12.6, 0.05, -143.0] },
-  { kind: 'collect', c: 6, label: 'PAPER CROWN', sector: 7, pos: [12.6, 0.05, -214.5] },
-  { kind: 'collect', c: 7, label: 'WIND-UP MOUSE', sector: 8, pos: [-9.6, 0.95, -220.5] },
-  { kind: 'collect', c: 8, label: 'YO-YO', sector: 9, pos: [-12.6, 0.05, -289.5] }
-];
+// keys, fuses, notes and lost toys lying in the levels: each level's module pushes its own while it builds
+const PICKUP_SPOTS = [];
 const COLLECT_TINT = [[0.6, 0.62, 0.68], [1.6, 1.3, 0.2], [1.2, 0.25, 0.25], [0.3, 0.6, 1.3], [0.3, 0.9, 0.4], [1.3, 1.0, 0.45], [1.5, 1.3, 0.4], [0.7, 0.7, 0.72], [1.2, 0.3, 0.9], [1.6, 1.4, 0.3], [0.2, 0.2, 0.22], [0.3, 0.5, 1.4], [1.3, 0.75, 0.85], [1.4, 1.05, 0.45], [0.8, 0.82, 0.86], [0.5, 0.8, 1.3], [1.4, 1.2, 0.9]];
-const GAS_ZONES = [{ sector: 2, x0: -10, z0: -48, x1: -4.6, z1: -39.2 }];
-const UV_SECRETS = [
-  { sector: 1, pos: [-11.82, 2.0, -4.2], yaw: -Math.PI / 2, lines: ['THE HOUND HEARS EVERYTHING.', 'WALK. DON\'T RUN.'] },
-  { sector: 2, pos: [9.82, 2.1, -28.4], yaw: Math.PI / 2, lines: ['IT IS BLIND WHILE IT', 'HIDES ITS FACE. MOVE THEN.'] },
-  { sector: 2, pos: [9.82, 2.2, -42.2], yaw: Math.PI / 2, lines: ['DON\'T TRUST THE', 'SMILING SCREENS.'] },
-  { sector: 3, pos: [5.82, 2.2, -60.5], yaw: Math.PI / 2, lines: ['6-06 KEEPS EVERYTHING', 'IT TAKES. EVEN ARMS.'] },
-  // further down: one hidden message on every floor for the people who keep their blacklight on
-  { sector: 6, pos: [13.82, 2.0, -160], yaw: Math.PI / 2, lines: ['THE OFFICE KEY IS', 'WHERE NOBODY CRAWLS.'] },
-  { sector: 7, pos: [-13.82, 2.2, -186], yaw: -Math.PI / 2, lines: ['LOVEY HID HERE.', 'SHE NEVER LEFT.'] },
-  { sector: 8, pos: [13.82, 2.0, -232], yaw: Math.PI / 2, lines: ['THE GEL REMEMBERS', 'EVERY TOY IT ATE.'] },
-  { sector: 9, pos: [-13.82, 2.4, -270], yaw: -Math.PI / 2, lines: ['LISTEN TO THE INTERCOM.', 'NEVER STAND IN A GAP.'] },
-  { sector: 10, pos: [15.82, 2.4, -300], yaw: Math.PI / 2, lines: ['HARLAN LIES.', 'THE CRADLE IS A DOOR.'] },
-  { sector: 17, pos: [15.82, 2.4, -347.5], yaw: Math.PI / 2, lines: ['WHAT YOU THROW AWAY', 'LEARNS TO WALK.'] }
-];
+const GAS_ZONES = [];
+// the blacklight's hidden messages: each level's module pushes its own
+const UV_SECRETS = [];
 
 const Gear = {
   owned: new Uint8Array(HAND_COUNT), cur: 0, charge: 0, swapT: 0, swapTo: 0, handsLost: false, fuseHunt: null, fuseHuntT: 0, fuseT: 0,
@@ -119,8 +77,7 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
-    // (only the four side-quest figurines are collectibles now: the old little lost toys are left out)
-    this.pickups = PICKUP_SPOTS.filter(p => (p.kind !== 'collect' || (p.lockIf && p.lockIf.indexOf('quest:') === 0)) && !(p.kind === 'hand' && !p.restore && RETIRED_HANDS.has(HAND_TYPES[p.type || 0].id))).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    this.pickups = PICKUP_SPOTS.filter(p => !(p.kind === 'hand' && !p.restore && RETIRED_HANDS.has(HAND_TYPES[p.type || 0].id))).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
     if (this.secretsFound.length !== UV_SECRETS.length) this.secretsFound = new Uint8Array(UV_SECRETS.length);
@@ -184,6 +141,15 @@ const Gear = {
   // can this hand clamp onto a green mark and build pressure? the left BLUE hand once it has its pressure
   // upgrade, the right PRESSURE hand always
   pressOn(side) { return side === 0 ? LeftHand.pressing() : (!this.handsLost && HAND_TYPES[this.cur].id === 'THUMPER' && !(this.swapT > 0)); },
+  // is this point in the flashlight's cone (the blacklight shows hidden ink only where it shines)?
+  inBeam(p) {
+    if (!Player.flashOn) return false;
+    const f = Player.flashPos, d = Player.flashDir;
+    const dx = p[0] - f[0], dy = p[1] - f[1], dz = p[2] - f[2], l = Math.hypot(dx, dy, dz);
+    if (l > 14 || l < 1e-3) return false;
+    return (dx * d[0] + dy * d[1] + dz * d[2]) / l > Math.cos((LIGHTING.flashOuterDeg + 4) * DEG);
+  },
+  handIs(id) { return !!HAND_TYPES[this.cur] && HAND_TYPES[this.cur].id === id; },
   starters() { this.owned.fill(0); for (let i = 0; i < HAND_COUNT; i++) if (STARTER_HANDS.includes(HAND_TYPES[i].id)) this.owned[i] = 1; },
   // after a checkpoint restore: what you own follows from which pickups are gone
   syncFromPickups() {
@@ -534,8 +500,8 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf && p.lockIf.indexOf('quest:') === 0) return !SideQuests.isDone(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('annex:') === 0) return !Annex.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('ekit:') === 0) return !ElementKit.isOpen(p.lockIf.slice(5));
-    if (p.lockIf && p.lockIf.indexOf('belfry:') === 0) return !(typeof Belfry !== 'undefined' && Belfry.isOpen(p.lockIf.slice(7))); if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('vault:') === 0) return !HandVaults.isOpen(p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
+  locked(p) { if (p.lockIf && p.lockIf.indexOf('ward:') === 0) return !Ward.flags[p.lockIf.slice(5)]; if (p.lockIf && p.lockIf.indexOf('ekit:') === 0) return !ElementKit.isOpen(p.lockIf.slice(5));
+    if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
     for (const p of this.pickups) {
@@ -549,10 +515,9 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'lefthand' ? '[E] TAKE YOUR OLD BLUE HAND' : p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
+  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
   take(p) {
     p.taken = true;
-    if (p.kind === 'lefthand') { sfx('pickup'); LeftHand.takeBlue(); return; }
     if (p.kind === 'note') { Inventory.readNote(p.note); if (p.note === 7) Game.revealName('file'); return; }
     if (p.kind === 'collect') {
       sfx('pickup'); Pip.react('stars', 2);
@@ -712,12 +677,10 @@ const Gear = {
         const px = M.hitPoint[0] - o[0], py = M.hitPoint[1] - o[1], pz = M.hitPoint[2] - o[2], t = clamp(px * d[0] + py * d[1] + pz * d[2], 0, step);
         if (Math.hypot(px - d[0] * t, py - d[1] * t, pz - d[2] * t) < 0.9) { V3.addScaled(fake.pos, o, d, t); M.stunTimer = Math.max(M.stunTimer, 2.4); M.flinchAmt = 1; sfx('monsterHurt', M.pos); hit = true; }
       }
-      if (!hit && Enemies.handHit(fake, o, d, step + 0.05)) hit = true;
-      if (!hit && Act3.handHit(fake, o, d, step + 0.05)) hit = true;
       if (!hit && Physics.raycast(o, d, step + 0.05, LAYER.HAND, GrabPack.hit)) { V3.copy(fake.pos, GrabPack.hit.point); hit = true; }
       if (hit || P.t > 3) {
         const at = hit ? fake.pos : P.pos;
-        Act3.flareAt(at);
+        Flares.at(at);
         Particles.burst(at, 30, 'ember'); Particles.burst(at, 10, 'spark');
         this.pellets.splice(i, 1);
         continue;
@@ -765,7 +728,7 @@ const Gear = {
       const S = this.secrets[i], p = S.s.pos;
       // the blacklight beam on it - or a LANTERN flash close by in the last few seconds
       if (S.flashT > 0) S.flashT -= dt;
-      const lit = (S.flashT > 0 && Streaming.visible[S.s.sector]) || (this.blacklight && Player.flashOn && Streaming.visible[S.s.sector] && Enemies.inBeam && Enemies.inBeam(V3.set(this.tmp, p[0], p[1], p[2])));
+      const lit = (S.flashT > 0 && Streaming.visible[S.s.sector]) || (this.blacklight && Player.flashOn && Streaming.visible[S.s.sector] && this.inBeam(V3.set(this.tmp, p[0], p[1], p[2])));
       S.reveal = damp(S.reveal, lit ? 1 : 0, 5, dt);
       if (S.reveal > 0.8 && !this.secretsFound[i] && V3.dist(this.tmp, Player.eyePos) < 7) {
         this.secretsFound[i] = 1;
@@ -847,7 +810,6 @@ const Gear = {
       const dx = Monster.pos[0] - Player.body.pos[0], dz = Monster.pos[2] - Player.body.pos[2], d = Math.hypot(dx, dz) || 1;
       Monster.pos[0] += dx / d * 1.4; Monster.pos[2] += dz / d * 1.4; Monster.stunTimer = Math.max(Monster.stunTimer, 1.8); Monster.flinchAmt = 1;
     }
-    Enemies.burst(pos);
   },
   // ---------- the CONDUIT's elements ----------
   // it drinks in whatever it touches: a live node (SHOCK - the only thing a charge socket takes), a burner (FIRE)
@@ -872,7 +834,6 @@ const Gear = {
     const kit = ElementKit.burst(el, pos); let hit = kit;
     if (el === 'FIRE') {
       sfx('flameBurst', pos); Particles.burst(pos, 34, 'spark'); Particles.burst(pos, 12, 'steam'); Lights.pulse(pos, 1.0, 0.45, 0.1, 7, 5, 0.7, 0);
-      for (const g of Dressing.gels) if (!g.burnt && near(g.x, g.z, 2.4 + g.r * 0.5)) { g.burnt = true; hit++; }
       for (const b of Level.breakables) {
         if (b.broken || b.kind !== 'panel') continue;
         const dx = Math.max(0, Math.abs(pos[0] - b.c[0]) - b.h[0]), dy = Math.max(0, Math.abs(pos[1] - b.c[1]) - b.h[1]), dz = Math.max(0, Math.abs(pos[2] - b.c[2]) - b.h[2]);
@@ -882,11 +843,9 @@ const Gear = {
     } else {
       sfx('iceBurst', pos); Particles.burst(pos, 26, 'steam'); Particles.burst(pos, 14, 'spark'); Lights.pulse(pos, 0.45, 0.85, 1.0, 6, 5, 0.7, 0);
       for (const v of Level.steam) if (near(v.pos[0], v.pos[2], 3.2)) { v.frozenT = 15; hit++; }
-      for (const g of Dressing.gels) if (!g.burnt && near(g.x, g.z, 2.4 + g.r * 0.5)) { g.frozenT = 30; hit++; }
       if (hit && !kit) GrabPack.showHint('FROZEN SOLID - for now');
     }
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 3.6) { Monster.stunTimer = Math.max(Monster.stunTimer, el === 'ICE' ? 3.2 : 2.2); Monster.flinchAmt = 1; }
-    Enemies.burst(pos);
     return true;
   },
   // the screen: a rounded panel in the element's colour with its sign and a little face; plain grey with a
@@ -934,7 +893,6 @@ const Gear = {
     const P = Renderer.post; P.flash = 0.25; P.flashTint[0] = 0.8; P.flashTint[1] = 0.65; P.flashTint[2] = 1.0;
     if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 7 && !Boss.active) { Monster.stunTimer = Math.max(Monster.stunTimer, 2.6); Monster.setState(MSTATE.STUNNED); }
     else if (Boss.active && V3.dist(Monster.pos, pos) < 7) Monster.stunTimer = Math.max(Monster.stunTimer, 1.2);
-    Enemies.burst(pos);
   },
 
   // ---------- rendering ----------
@@ -972,22 +930,7 @@ const Gear = {
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {
         // a real cartridge fuse (not the power cell), turning slowly and bobbing, half as big again so you can
         // see it from across the room; its filament glows brighter while you are hunting it
-        if (typeof Prologue !== 'undefined') { Prologue.drawFuse(R, V3.set(this.tmp, p.pos[0], p.pos[1] + 0.14 + bob, p.pos[2]), t * 1.2, 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0), 1.5); continue; }
-        // a heavy industrial cartridge fuse: a ribbed ceramic body with an amber glass window running along
-        // it (the filament inside glows), knurled brass end caps, flat contact blades and a red rating band
-        const ky = t * 1.2, y = p.pos[1] + 0.12 + bob, ax = Math.cos(ky), az = -Math.sin(ky);
-        const P0 = this.tmp, P1 = this.tmp2 || (this.tmp2 = V3.create()), at = (k, o, dy) => V3.set(o, p.pos[0] + ax * k, y + (dy || 0), p.pos[2] + az * k);
-        const glow = 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0);
-        at(-0.085, P0); at(0.085, P1); const body = R.seg('cyl', MAT.porcelain, P0, P1, 0.036); if (body) { body.tint[0] = 0.92; body.tint[1] = 0.88; body.tint[2] = 0.8; }
-        for (const k of [-0.06, 0.06]) { at(k - 0.004, P0); at(k + 0.004, P1); R.seg('cyl', MAT.porcelain, P0, P1, 0.0385); }
-        at(-0.015, P0); at(0.015, P1); const band = R.seg('cyl', MAT.lining, P0, P1, 0.0375); if (band) { band.tint[0] = 1.3; band.tint[1] = 0.25; band.tint[2] = 0.2; }
-        at(0, P0, 0.034); const win = R.trs('box', MAT.screen, P0[0], P0[1], P0[2], ky, 0, 0, 0.12, 0.008, 0.018, false);
-        if (win) { win.emis[0] = 2.2 * glow; win.emis[1] = 1.2 * glow; win.emis[2] = 0.25 * glow; }
-        for (const k of [-1, 1]) {
-          at(k * 0.085, P0); at(k * 0.112, P1); const c = R.seg('cyl', MAT.copper, P0, P1, 0.042); if (c) { c.tint[0] = 1.5; c.tint[1] = 1.1; c.tint[2] = 0.5; }
-          for (const kk of [0.093, 0.104]) { at(k * kk, P0); const kn = R.push('torus', MAT.copper, false); if (kn) { V3.set(P1, ax * k, 0, az * k); ringMatrix(kn.model, P0, P1, 0.043); kn.model[4] *= 0.4; kn.model[5] *= 0.4; kn.model[6] *= 0.4; } }
-          at(k * 0.13, P0); const bl = R.trs('box', MAT.copper, P0[0], P0[1], P0[2], ky, 0, 0, 0.04, 0.032, 0.007); if (bl) { bl.tint[0] = 1.5; bl.tint[1] = 1.1; bl.tint[2] = 0.5; }
-        }
+        FuseBox.drawFuse(R, V3.set(this.tmp, p.pos[0], p.pos[1] + 0.14 + bob, p.pos[2]), t * 1.2, 0.75 + 0.25 * Math.sin(t * 7) + (Gear.fuseHunt === p.key ? 0.35 : 0), 1.5);
       } else if (p.kind === 'key') {
         // an old brass key on a loop of string with a paper tag, turning slowly
         const ky = t * 1.2;
@@ -995,16 +938,12 @@ const Gear = {
         if (it) { it.tint[0] = 1.45; it.tint[1] = 1.12; it.tint[2] = 0.5; }
         Cast.pt(this.tmp, p.pos, ky, -0.06, 0.1 + bob, 0);
         const tg = R.trs('box', MAT.porcelain, this.tmp[0], this.tmp[1] - 0.04, this.tmp[2], ky, 0, 0.3, 0.07, 0.045, 0.004); if (tg) { tg.tint[0] = 1.1; tg.tint[1] = 1.0; tg.tint[2] = 0.8; }
-      } else if (p.kind === 'collect' && p.fig) {
-        // a side-quest figurine: half a metre tall on its plinth, gold or painted, turning slowly
-        SideQuests.drawFigurine(R, p.fig, p.gold, p.pos[0], p.pos[1], p.pos[2], t * 0.9, t);
       } else if (p.kind === 'collect') {
         // a small lost toy turning slowly on the floor, its colour its own
         const tc = COLLECT_TINT[p.c % COLLECT_TINT.length], ky = t * 1.1, y = p.pos[1] + 0.08 + bob;
         const a = R.trs(p.c % 3 === 0 ? 'box' : 'sphere', MAT.plastic, p.pos[0], y, p.pos[2], ky, 0, 0, 0.07, p.c % 3 === 0 ? 0.09 : 0.06, 0.07); if (a) { a.tint[0] = tc[0]; a.tint[1] = tc[1]; a.tint[2] = tc[2]; }
         const b = R.trs(p.c % 2 ? 'cone' : 'sphereLow', MAT.plastic, p.pos[0], y + 0.07, p.pos[2], ky, 0, 0, 0.035, 0.04, 0.035); if (b) { b.tint[0] = tc[0] * 0.7; b.tint[1] = tc[1] * 0.7; b.tint[2] = tc[2] * 0.7; }
-      } else if (p.kind === 'lefthand') { LeftHand.drawPickup(R, p, bob, t); }
-      else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
+      } else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
       else if (p.kind === 'hand') {
         // the same model you wear when it is on your arm (glove, steel linkage, its own fittings), standing on
         // its wrist with the fingers up and turning slowly so you see the back of it
@@ -1238,4 +1177,38 @@ const Gear = {
     it = R.trs('sphereLow', MAT.plastic, _gear.a[0], _gear.a[1], _gear.a[2], 0, 0, 0, 0.0074 * S, 0.0074 * S, 0.0074 * S, false); if (it) { it.tint[0] = 1.0; it.tint[1] = 0.99; it.tint[2] = 0.96; }
   }
 };
+// FLARES: where a FLARE pellet (or the FLARE hand itself) lands it bursts into a little fire that burns for 7 s -
+// a cluster of flickering flame tongues that grow, burn and die down. The Prototype hates fire: caught near the
+// flames he recoils.
+const Flares = {
+  list: [],
+  reset() { this.list.length = 0; },
+  at(pos) {
+    this.list.push({ pos: V3.create(pos[0], pos[1], pos[2]), t: 7 });
+    sfx('lanternBurst', pos); Particles.burst(pos, 26, 'ember');
+    Lights.pulse(pos, 1.0, 0.45, 0.15, 7, 6, 7, 2);
+    if (Monster.active && Monster.visible && V3.dist(Monster.pos, pos) < 3) { Monster.stunTimer = Math.max(Monster.stunTimer, 1.5); Monster.flinchAmt = 1; }
+  },
+  // the FLARE hand: any impact bursts into a flare and the hand comes straight back
+  handImpact(h) {
+    if (h.side !== 1 || !Gear.handIs('FLARE')) return false;
+    this.at(h.pos); h.state = HAND.RETRACTING; h.retractT = 0;
+    return true;
+  },
+  update(dt) {
+    for (let i = this.list.length - 1; i >= 0; i--) { const f = this.list[i]; f.t -= dt; if (gameRng() < dt * 12) Particles.burst(f.pos, 2, 'ember'); if (f.t <= 0) this.list.splice(i, 1); }
+  },
+  submit() {
+    const R = RenderQueue, t = Game.time;
+    for (const f of this.list) {
+      const life = Math.min(1, f.t / 2) * Math.min(1, (7 - f.t) * 3 + 0.3);
+      for (let k = 0; k < 5; k++) {
+        const a = k * 1.256 + f.pos[0], fl = 0.7 + 0.3 * Math.sin(t * (13 + k * 3) + k), h = (0.35 + (k === 0 ? 0.25 : 0)) * fl * life;
+        const it = R.trs('sphereLow', MAT.screen, f.pos[0] + Math.cos(a) * 0.12 * (k ? 1 : 0), f.pos[1] + h * 0.5, f.pos[2] + Math.sin(a) * 0.12 * (k ? 1 : 0), 0, 0, 0, 0.09 * life + 0.02, h * 0.6 + 0.02, 0.09 * life + 0.02, false);
+        if (it) { const g = 3.2 * fl; it.emis[0] = g; it.emis[1] = g * (k ? 0.38 : 0.6); it.emis[2] = g * 0.08; }
+      }
+    }
+  }
+};
+
 const _gear = { n: V3.create(), r: V3.create(), u: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), u2: V3.create() };

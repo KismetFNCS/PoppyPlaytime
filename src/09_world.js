@@ -130,10 +130,6 @@ const Lights = {
     L.radius = radius; L.base = intensity; L.dur = dur; L.t = 0; L.flicker = flicker || 0; L.alive = true;
     L.sector = Level.sectorAt(pos[0], pos[2]);
   },
-  // Samuel's red eye glow (linear RGB, deep red)
-  seraphGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.06, 0.04]), current: 0, base: 1.6, radius: 3.5, scatter: 0.4, fixture: 'none', sector: 2 },
-  // the red glow inside the toxic lint smog (linear RGB, deep red)
-  gasGlow: { pos: V3.create(-7.3, 1.6, -43.6), color: new Float32Array([0.95, 0.08, 0.05]), current: 0, base: 2.2, radius: 6.5, scatter: 0.6, fixture: 'none', sector: 2 },
   // Posie's glowing teal left eye (linear RGB, teal)
   dollGlow: { pos: V3.create(), color: new Float32Array([0.1, 0.85, 0.8]), current: 0, base: 0.7, radius: 2.4, scatter: 0.3, fixture: 'none', sector: 0 },
   monsterGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.07, 0.04]), current: 0, base: 1.8, radius: 2.8, scatter: 0.25, fixture: 'none', sector: 0 },
@@ -178,15 +174,6 @@ const Lights = {
       if (list.count >= list.items.length) list.items.push(null);
       list.items[list.count++] = L;
     }
-    const SG = this.seraphGlow; let SE = null, sbd = 1e9;
-    for (const S of Enemies.seraphs) { if (!S.active || S.broken || !sectorVisible[S.sector]) continue; const d = V3.dist(S.pos, Player.body.pos); if (d < sbd) { sbd = d; SE = S; } }
-    if (SE && Game.isGameplay()) {
-      V3.copy(SG.pos, SE.eye); SG.pos[1] -= 0.05; SG.sector = SE.sector;
-      SG.current = SG.base * SE.eyeGlow;
-      if (list.count >= list.items.length) list.items.push(null);
-      list.items[list.count++] = SG;
-    }
-    if (sectorVisible[2]) { const GG = this.gasGlow; GG.current = GG.base * (0.85 + 0.15 * Math.sin(time * 0.9)); if (list.count >= list.items.length) list.items.push(null); list.items[list.count++] = GG; }
     const DG = this.dollGlow, DD = Cast.doll;
     if (false && DD.eyePos && sectorVisible[DD.sector] && (Game.isGameplay() || state === STATE.PAUSED)) {   // Posie's eye no longer glows
       V3.copy(DG.pos, DD.eyePos); DG.pos[2] += 0; DG.sector = DD.sector;
@@ -373,8 +360,6 @@ const Triggers = {
 const Streaming = {
   visible: new Uint8Array(24), current: 0,
   update(pos) {
-    // the ending: the camera is outside on the road, looking at the factory
-    if (typeof Act3 !== 'undefined' && Act3.ending && Act3.ending.outside) { this.visible.fill(0); this.visible[11] = 1; this.current = 11; return; }
     const s = Level.sectorAt(pos[0], pos[2]);
     if (s >= 0) this.current = s;
     this.visible.fill(0);

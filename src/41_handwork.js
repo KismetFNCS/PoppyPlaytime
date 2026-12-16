@@ -10,9 +10,7 @@
 // =====================================================================================
 const HW_SPOTS = [
   // a grab plate over a ledge. x = the wall's face, side = which way the wall is (+1 east, -1 west), y = ledge
-  { id: 'mFoundry', kind: 'ledge', sector: 3, x: 6, side: 1, z: -84, y: 3.6, c: 14, label: 'CLOCKWORK BIRD' },
-  { id: 'mFab', kind: 'ledge', sector: 7, x: -14, side: -1, z: -188, y: 4.2, c: 15, label: 'TIN SOLDIER' },
-  { id: 'mCore', kind: 'ledge', sector: 10, x: 16, side: 1, z: -318, y: 4.6, c: 16, label: 'TOY COMPASS' },
+  // (none yet: the new levels add theirs)
 ];
 // where each spot's toy sits (n = the way out of the wall)
 const hwToyPos = s => [s.x - s.side * 0.5, s.y + 0.02, s.z - 0.85];

@@ -12,9 +12,8 @@
 //   section #9b8bb8, title #c9a8ff, button text #e9d7ff.
 // =====================================================================================
 const ADMIN_LEVELS = [
-  [5, 'Station Yard (opening)'], [0, 'Intake Lift'], [1, 'Salvage Hall'], [2, 'Pressure Gallery'], [3, 'Spool Foundry (chase)'],
-  [4, 'THE LOOM (boss)'], [6, 'Fabrication Line'], [7, 'Drainage Catacombs'], [8, 'Sorting Hub'], [9, 'CORE VAULT (boss)'],
-  [10, 'THE HEART (final boss)'], [11, 'Self-destruct escape']
+  [0, 'The Ward (opening)'], [1, 'A Better Place'], [2, 'The Production Floor'], [3, 'The Lower Lab Corridors'],
+  [4, 'The Core Reactor'], [5, 'Sunnyside Home']
 ];
 const Admin = {
   god: false, noclip: false, speed: false, slow: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false,
@@ -103,11 +102,8 @@ const Admin = {
     if (k === 'slow') this.timeScale = on ? 0.5 : 1;
     if (k === 'infCable') FEEL.cableMax = on ? 9999 : this.base.cable;
     if (k === 'freeze') {
-      // passive enemies while FREEZE is on; put things back the way they were when it is off. (God mode only
-      // keeps you from harm: the bosses still fight, so you can still hit them and win)
-      const passive = this.freeze;
-      if (passive && this.prevEnemies === undefined) this.prevEnemies = Enemies.disabled;
-      if (passive) Enemies.disabled = true; else if (this.prevEnemies !== undefined) { Enemies.disabled = this.prevEnemies; this.prevEnemies = undefined; }
+      // passive enemies while FREEZE is on (the Epxirtype reads Admin.freeze itself). (God mode
+      // only keeps you from harm: the bosses still fight, so you can still hit them and win)
     }
     if (k === 'hideHud') { const h = document.getElementById('hud'); if (h) h.style.visibility = on ? 'hidden' : 'visible'; }
     if (k === 'noclip') { this.vy = 0; Player.body.vel[1] = 0; }
@@ -133,15 +129,13 @@ const Admin = {
         const sec = Streaming.current; let n = 0;
         for (const p of Gear.pickups) if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) p.taken = true;
         for (const r of Level.receptacles) if (r.sector === sec && !r.powered) { r.powered = true; n++; try { Game.action(r.action); } catch (e) { /* keep going */ } }
-        for (const l of Level.levers) if (l.sector === sec && !l.pulled && l.action !== 'LOOM_BREAKER') { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; n++; try { Game.action(l.action); } catch (e) { /* keep going */ } }
+        for (const l of Level.levers) if (l.sector === sec && !l.pulled) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; n++; try { Game.action(l.action); } catch (e) { /* keep going */ } }
         for (const b of Level.breakables) if (b.sector === sec && !b.broken) Level.breakPanel(b);
         toast('Solved ' + n + ' puzzle pieces here'); break;
       }
       case 'stun': Monster.stunTimer = 30; Monster.flinchAmt = 1; toast('The Epxirtype is stunned for 30 s'); break;
       case 'boss':
-        if (Boss.active && Boss.mode !== 'DEFEATED') { Boss.hp = 0; Boss.defeat(); toast('Loom boss defeated'); }
-        else if (DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE') { const V = DeepWorks.vault; V.mode = 'CONTAIN'; V.t = 0; toast('Vault: containment started'); }
-        else if (Act3.heart && (Act3.heart.mode === 'FIGHT' || Act3.heart.mode === 'SWARM' || Act3.heart.mode === 'TAKEDOWN')) { Act3.heart.mode = 'TAKEDOWN'; Act3.heart.hits[0] = Act3.heart.hits[1] = true; toast('Heart: finished'); }
+        if (Boss.active && Boss.mode !== 'DEFEATED') { Boss.hp = 0; Boss.defeat(); toast('Boss fight finished'); }
         else toast('No boss fight running here');
         break;
       case 'go': { const st = +document.getElementById('adminLevel').value; this.close(); Game.startAtStage(st); toast('Jumped to ' + ADMIN_LEVELS.find(l => l[0] === st)[1]); break; }

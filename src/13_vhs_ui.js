@@ -1343,22 +1343,19 @@ const UI = {
     }
     const tape = Player.interactTarget;
     const pzp = Puzzles.prompt();
-    const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Dressing.pressTarget ? '[E] PRESS HERE' : (typeof CableCar !== 'undefined' && CableCar.target) ? '[E] RIDE THE CABLE CAR' : (typeof Ward !== 'undefined' && Ward.prompt) ? Ward.prompt : (typeof Squeeze !== 'undefined' && Squeeze.prompt) ? Squeeze.prompt : (typeof Phones !== 'undefined' && Phones.target) ? '[E] ANSWER THE PHONE' : '';
+    const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Chapter.prompt ? Chapter.prompt : Ward.prompt ? Ward.prompt : Squeeze.prompt ? Squeeze.prompt : '';
     if (H.prompt !== prompt || H.touch !== Input.touchActive) { H.prompt = prompt; E.hudPrompt.textContent = this.devText(prompt); E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub || H.touch !== Input.touchActive) { H.sub = sub; E.hudSub.textContent = this.devText(sub); }
     H.touch = Input.touchActive;
     Renderer.post.slats = Player.hidden && !Player.hidden.chum ? 1 : 0;
-    const AH = Act3.heart, heartOn = AH && (AH.mode === 'FIGHT' || AH.mode === 'SWARM' || AH.mode === 'TAKEDOWN');
-    let bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : DeepWorks.vault.active && DeepWorks.vault.mode !== 'DONE' && DeepWorks.vault.mode !== 'CONTAIN' ? DeepWorks.vault.hp : heartOn ? AH.hp : -1;
-    let bossLeft = bossKey, bossWant = Boss.active ? Boss.maxHp : 6, bossName = 'THE EPXIRTYPE';
-    if (bossKey < 0 && typeof Belfry !== 'undefined') { const bf = Belfry.barInfo(); if (bf) { bossKey = 1000 + bf.key * 100 + bf.n; bossLeft = bf.n; bossWant = bf.max; bossName = bf.name; } }
+    const bossKey = Boss.active && Boss.mode !== 'DEFEATED' ? Boss.hp : -1;
+    const bossLeft = bossKey, bossWant = Boss.maxHp, bossName = 'THE EPXIRTYPE';
     if (H.boss !== bossKey) {
       H.boss = bossKey;
       document.getElementById('hudBoss').style.display = bossKey >= 0 ? 'block' : 'none';
       const bt = document.querySelector('#hudBoss b'); if (bt && bt.textContent !== bossName) bt.textContent = bossName;
-      // one segment per point of health: 9 in the Loom, 6 in the vault; in the Belfry one per pillar still standing,
-      // then one per shock Clara has left, then a single one for Samuel
+      // one segment per dose he still has to take
       const segBox = document.getElementById('hudBossSegs'), want = bossWant;
       while (segBox.children.length < want) segBox.appendChild(document.createElement('i'));
       while (segBox.children.length > want) segBox.removeChild(segBox.lastChild);

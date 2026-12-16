@@ -1,23 +1,22 @@
 // =====================================================================================
-// THE WARD: the old hospital wing off the east wall of the Drainage Catacombs (through the door past the sludge
-// channel). Everything is inside the catacombs' sector 8, which is widened east to take it.
-//   CORRIDOR: tiled, flooded, glass underfoot. At the end, the BLAST DOORS: fused shut on the emergency grid.
-//     Harlan, over the radio: your old pack can't carry that load. This is the cable tutorial: latch a hand on
-//     the power node, walk the line round both relays (it turns neon blue and pulses while it is looped), then
-//     fire the other hand into the BLAST DOOR GRID. A snap, both hands let go, the doors grind open in three stages.
-//   TRAUMA WARD (up the short hall): twenty CRT monitors stacked on the far wall, every one of them one of the
-//     player's face pictures; one his live
-//     eye. Walk in and he talks over the intercom; the screens all snap to his eye; and Rich speaks for the first
-//     time ("You talk too much."). Harlan laughs.
-//   PREP ROOM (east of the ward): a glass containment vault holds the PACK 4.0 in its cradle, locked from the
-//     console. Open the coolant hatch on the back of the console and vent the liquid nitrogen into its circuits:
-//     the lock dies and the vault lifts. Take the pack: it can carry the emergency grid.
-//   MORGUE (off the corridor): cold drawers, a sheeted gurney, and Harlan's old valve radio. Tune it in.
-//   WARD STORE (behind the blast doors): what he kept back there.
-// Once you have the PACK 4.0, the Surgeon walks his rounds in the ward instead of the catacombs.
+// THE WARD (level 0, sector 0): the hospital wing where the chapter opens. You wake on the trauma ward floor.
+//   TRAUMA WARD: twenty CRT monitors stacked on the far wall, every one of them one of the player's face
+//     pictures, one his live eye. As you come round he talks over the intercom; the screens all snap to his eye;
+//     and Rich speaks for the first time ("You talk too much."). Harlan laughs.
+//   PREP ROOM (east of the ward): a glass containment vault, locked from the console. Inside, on its cradle, the
+//     GRID FUSE. Open the coolant hatch on the back of the console and vent the liquid nitrogen into its
+//     circuits: the lock dies and the vault lifts. Take the fuse.
+//   CORRIDOR (up the short hall): at its end the BLAST DOORS, dead on the emergency grid. Their fuse box is
+//     empty until you bring the fuse. Then the cable tutorial: latch a hand on the power node, walk the line
+//     round both relays (it turns neon blue and pulses while it is looped), then fire the other hand into the
+//     BLAST DOOR GRID. A snap, both hands let go, the doors grind open in three stages.
+//   MORGUE (off the corridor, and through a crack from the ward): cold drawers, a sheeted gurney, and Harlan's
+//     old valve radio. Tune it in.
+//   WARD STORE (behind the blast doors): what he kept back there, and the FREIGHT LIFT up to A Better Place
+//     (Chapter builds the car and runs the ride).
+// Once you have the fuse, the Surgeon walks his rounds in the ward. Before that he is not here.
 // =====================================================================================
 const WARD = {
-  door: [-247.6, -245.6],                       // catacombs east wall (x 14) -> the corridor
   hall: [14.5, -249, 34, -244.6, 3.6],          // x0, z0, x1, z1, height
   link: [22, -244.1, 24.4, -234.5, 3.2],
   ward: [16, -234, 32, -218, 5.0],
@@ -26,36 +25,35 @@ const WARD = {
   store: [34.5, -252, 44, -240, 4.0],
   blast: [-248.6, -246.6],                      // the blast doors, on the corridor's east wall (x 34.25)
   monitors: { x: 24, z: -219.0, cols: 5, rows: 4, dx: 1.18, dy: 0.86, y0: 0.78, live: 12, dead: 3 },
-  pack: [42.3, 1.02, -226.0],                   // the PACK 4.0 on its cradle in the vault
+  fuse: [42.3, 1.02, -226.0],                   // the grid fuse on its cradle in the vault
   hatch: [39.55, 0.62, -225.8],                 // the coolant hatch on the back of the console
   radio: [20.3, 1.0, -236.0],
   route: [[24.0, -246.8], [30.5, -246.2], [23.2, -238.5], [19.5, -229.5], [28.5, -222], [24.2, -231.5], [37, -221], [37.5, -231]]
 };
 PICKUP_SPOTS.push(
-  { kind: 'note', note: NOTES.length, sector: 8, pos: [36.4, 1.02, -250.9], lock: 'WARD_BLAST' },
-  { kind: 'collect', c: 37, label: 'SURGEON\'S PENLIGHT', sector: 8, pos: [42.6, 1.02, -250.6], lock: 'WARD_BLAST' }
+  { kind: 'key', key: 'FUSE_W', label: 'FUSE', sector: 0, pos: WARD.fuse, lockIf: 'ward:vault' },
+  { kind: 'note', note: NOTES.length, sector: 0, pos: [36.4, 1.02, -250.9], lock: 'WARD_BLAST' },
+  { kind: 'collect', c: 37, label: 'SURGEON\'S PENLIGHT', sector: 0, pos: [42.6, 1.02, -250.6], lock: 'WARD_BLAST' }
 );
 while (COLLECT_TINT.length < 37) COLLECT_TINT.push([1.0, 1.0, 1.0]);
 COLLECT_TINT.push([0.85, 0.95, 1.3]);
-NOTES.push({ title: 'WARD 9 - NIGHT SISTER\'S BOOK', stamp: 'SEALED', text: 'The trauma ward was closed after the flood. The monitors were NOT switched off.\nThey are not on the mains. Nobody knows what they run on.\n\nThe 4.0 frame in the prep room is Mr. Smithers\'s. Do not touch it. He says it is "for a friend".\n\nThe blast doors take more current than any pack we have. He says that is the point.\n\nThe tall one still does his rounds at night. Stay off the corridor after lights out.\n\n- Sister M.' });
+NOTES.push({ title: 'WARD 9 - NIGHT SISTER\'S BOOK', stamp: 'SEALED', text: 'The trauma ward was closed after the flood. The monitors were NOT switched off.\nThey are not on the mains. Nobody knows what they run on.\n\nThe spare grid fuse is locked in the prep-room vault. Mr. Smithers keeps it there. He says it is "for a friend".\n\nThe blast doors run on the emergency grid. Without that fuse nothing opens them. He says that is the point.\n\nThe tall one still does his rounds at night. Stay off the corridor after lights out.\n\n- Sister M.' });
 UV_SECRETS.push(
-  { sector: 8, pos: [33.74, 2.3, -244.9], yaw: Math.PI / 2, lines: ['ROUND BOTH RELAYS.', 'THE OLD PACK CAN\'T HOLD IT.'] },
-  { sector: 8, pos: [16.26, 2.6, -226.0], yaw: -Math.PI / 2, lines: ['HE IS EVERY SCREEN.', 'DON\'T ANSWER HIM.'] }
+  { sector: 0, pos: [33.74, 2.3, -244.9], yaw: Math.PI / 2, lines: ['ROUND BOTH RELAYS.', 'SEAT THE FUSE FIRST.'] },
+  { sector: 0, pos: [16.26, 2.6, -226.0], yaw: -Math.PI / 2, lines: ['HE IS EVERY SCREEN.', 'DON\'T ANSWER HIM.'] }
 );
 
 const Ward = {
   tmp: V3.create(), tmp2: V3.create(), m: M4.create(), m2: M4.create(),
   flags: {}, said: {}, cage: null, prompt: '', target: null, hatchOpen: 0, vent: -1, scene: -1, sync: 0, blastT: -1,
   build(L) {
-    const S = 8, DH = SCALE.doorHeight, T = WARD;
-    // widen the catacombs to take the wing (the catacombs' own props keep the hall's box: s.core)
-    const s = L.sectors[S];
-    if (s) { if (!s.core) s.core = { min: V3.create(s.min[0], s.min[1], s.min[2]), max: V3.create(s.max[0], s.max[1], s.max[2]) }; s.max[0] = Math.max(s.max[0], 44.5); }
+    const S = 0, DH = SCALE.doorHeight, T = WARD;
+    L.sector(S, 'THE WARD', 14.25, -252.25, 44.25, -217.75, 5.0);
     const tile = MAT.porcelain, floor = MAT.concrete, ceil = MAT.concrete;
     // ---------------------------------------------------------------- the corridor
     {
       const [x0, z0, x1, z1, h] = T.hall;
-      L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { w: [[T.door[0], T.door[1], DH]], s: [[16, 17.8, DH], [22, 24.4, DH]], e: [[T.blast[0], T.blast[1], DH]] }, SURFACE.CONCRETE);
+      L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { s: [[16, 17.8, DH], [22, 24.4, DH]], e: [[T.blast[0], T.blast[1], DH]] }, SURFACE.CONCRETE);
       // stagnant water down the middle, broken vials, a toppled wheelchair, a dado rail of green tile
       for (const [a, b] of [[15.2, 20.5], [21.5, 27.0], [28.4, 33.4]]) L.geom(S, a, 0, -248.2, b, 0.012, -245.4, MAT.screen);
       L.geom(S, x0, 1.05, z0, x1, 1.12, z0 + 0.03, MAT.clothTeal); L.geom(S, x0, 1.05, z1 - 0.03, x1, 1.12, z1, MAT.clothTeal);
@@ -63,11 +61,11 @@ const Ward = {
       L.solid(S, 20.4, 0, -248.9, 21.3, 0.55, -248.1, MAT.steel, SURFACE.METAL);
       L.builders[S].cylinder(20.85, -248.5, 0.25, 0.27, 0.36, 10, MAT.rubber);
       // the emergency grid: its power node on the north wall, two relays to loop the line round, the door's socket
+      // with its breaker panel beside it (empty until you bring the fuse from the vault)
       this.src = L.powerSource(S, 26.6, 1.5, -248.95, 0, 1);
       const R1 = L.peg(S, 29.0, -245.3, true, 'RELAY W1'), R2 = L.peg(S, 31.4, -248.3, true, 'RELAY W2');
-      this.socket = L.receptacle(S, 33.95, 1.6, -245.35, -1, 0, true, [R1.id, R2.id], 'WARD_BLAST', 'BLAST DOOR GRID');
-      this.socket.gate = () => this.flags.pack;
-      this.socket.gateMsg = 'THE OLD PACK CAN\'T HOLD THE EMERGENCY GRID - it threw your hand off. You need more pressure';
+      this.socket = L.receptacle(S, 33.95, 1.6, -245.95, -1, 0, true, [R1.id, R2.id], 'WARD_BLAST', 'BLAST DOOR GRID');
+      this.socket.needKey = 'FUSE_W';
       // the blast doors: heavy, striped, their locking pins fused into the frame
       this.blast = L.door('WB', S, S, 'x', 34.25, T.blast[0], T.blast[1], DH, false);
       this.blast.locked = true; this.blast.speed = 0.22;
@@ -82,7 +80,7 @@ const Ward = {
       const [x0, z0, x1, z1, h] = T.link;
       L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { n: [[x0, x1, DH]], s: [[x0, x1, DH]] }, SURFACE.CONCRETE);
       L.geom(S, 22.5, 0, -243.6, 23.9, 0.012, -236.0, MAT.screen);
-      // the heavy door at the hall end of the link: open, until Harlan slams it on Mr. Morsel (Collapse)
+      // the heavy door at the hall end of the link (it stands open)
       this.link = L.door('WL', S, S, 'z', -244.35, x0, x1, DH, true);
       L.light(S, 23.2, 3.0, -239.5, [0.62, 0.85, 0.78], 1.2, 5, 3, 'none', 0.3);
     }
@@ -133,7 +131,7 @@ const Ward = {
       L.light(S, 36.0, 3.6, -222.0, [0.62, 0.85, 0.78], 1.4, 7, 2, 'none', 0.3);
       L.light(S, 36.6, 2.6, -226.0, [0.85, 0.9, 1.0], 1.6, 5, 0, 'none', 0.2);
       L.hazardLamp(S, 43.8, 2.8, -227.8);
-      // two big sets on stands either side of the vault, watching over the PACK 4.0
+      // two big sets on stands either side of the vault, watching over the fuse
       this.bigTVs = [];
       for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6); this.bigTVs.push({ x: 43.45, y: 0.8, z, yaw: Math.PI / 2, sc: 1.6, ch: z < -225 ? 1 : 4 }); }
       // THE EYES (built to the player's reference): a tilted heap of big beige monitors against the west wall -
@@ -200,7 +198,7 @@ const Ward = {
       L.room(S, x0, z0, x1, z1, h, floor, MAT.concrete, ceil, { w: [[T.blast[0], T.blast[1], DH]] }, SURFACE.CONCRETE);
       L.solid(S, 35.6, 0, -251.6, 37.4, 0.98, -250.4, MAT.wood, SURFACE.WOOD);
       L.solid(S, 41.8, 0, -251.6, 43.6, 0.98, -250.2, MAT.steel, SURFACE.METAL);
-      L.shelf(S, 43.4, -248.0, 43.9, -241.0, 2.4);
+      // (the east wall is the freight lift's car: Chapter builds it)
       L.shelf(S, 38.0, -240.6, 42.0, -240.1, 2.4);
       L.crate(S, 36.2, -241.4, 0.9, 1);
       L.light(S, 39.0, 3.6, -246.0, LIGHTING.fillColor, 2.0, 8, 0, 'cage', 0.4);
@@ -209,16 +207,28 @@ const Ward = {
   },
 
   reset() {
-    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.broken = false;
+    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.wakeT = -1;
     if (this.link) { this.link.target = this.link.open = 1; this.link.locked = false; this.link.slam = false; }
     if (this.cage) this.cage.kp.open = false;
     if (this.blast) { this.blast.target = 0; this.blast.open = 0; this.blast.locked = true; }
-    const C = this.surgeon();
-    if (C && C.route === WARD.route) { C.route = SURGEON_ROUTE; C.wp = 1; V3.set(C.pos, SURGEON_ROUTE[0][0], 0, SURGEON_ROUTE[0][1]); }
   },
+  // back from a checkpoint: what the save says you had done (the vault and the doors come back with it)
+  restore() {
+    this.flags.fuse = Gear.hasKey('FUSE_W');
+    this.flags.vault = this.flags.fuse;
+    if (this.cage) { this.cage.kp.open = this.flags.vault; this.cage.lift = this.flags.vault ? 1 : 0; }
+    const r = this.socket;
+    if (r && r.powered) { this.flags.blast = true; this.pins = 3; if (this.blast) this.blast.locked = false; }
+    // past the opening: no wake-up, and he has already had his say
+    if (Game.stage > 0 || this.flags.fuse) { this.scene = 2; this.said.enter = true; }
+    const C = this.surgeon();
+    if (C) C.gone = this.flags.fuse ? 6 : 1;
+  },
+  // a new game: you come round on the ward floor, looking up at the lamp
+  wakeUp() { this.wakeT = 0; },
+  holding() { return this.wakeT >= 0; },
   say(id, who, line) { if (this.said[id]) return; this.said[id] = true; Dialogue.say(who, line); },
   surgeon() { return typeof Models !== 'undefined' && Models.creatures ? Models.creatures.find(c => c.name === 'surgeon') : null; },
-  inWing(b) { return b[0] > 14.3 && b[2] < -217.8 && b[2] > -252.2; },
   inRoom(b, R) { return b[0] > R[0] && b[0] < R[2] && b[2] > R[1] && b[2] < R[3]; },
 
   // the blast-door socket closes the circuit: the doors grind open in three stages
@@ -226,24 +236,31 @@ const Ward = {
     if (id !== 'WARD_BLAST') return false;
     this.blastT = 0; this.flags.blast = true;
     Dialogue.say('RADIO', '(a burst of static) Listen to it scream. Told you that heap would hold together. Mostly.');
+    UI.setObjective('THE WARD. The blast doors are open. Take the freight lift in the ward store up to A Better Place.');
     return true;
   },
 
   update(dt) {
     const b = Player.body.pos, cur = Streaming.current;
-    if (cur !== 8 || !Game.isGameplay()) { this.prompt = ''; this.target = null; }
-    const inWing = cur === 8 && this.inWing(b);
-    // the corridor: Harlan on the radio about the doors
-    // (back in the corridor with the new pack: before the collapse he never gets the chance)
-    if (inWing && this.flags.pack && this.inRoom(b, WARD.hall) && b[0] > 15) this.say('enter', 'RADIO', '(radio static bursts) Don\'t bother with the security panel. Those blast doors are on the emergency grid, and the release levers rusted out years ago.');
-    if (inWing && b[0] > 27 && this.inRoom(b, WARD.hall) && !this.flags.pack && !this.said.doorTry) { this.said.doorTry = true; GrabPack.showHint('BLAST DOORS: fused shut on the emergency grid - find a high-pressure pack'); }
-    if (inWing && this.flags.pack && this.inRoom(b, WARD.hall) && b[0] > 24 && !this.said.tut) {
+    if (cur !== 0 || !Game.isGameplay()) { this.prompt = ''; this.target = null; }
+    const here = cur === 0 && Game.isGameplay();
+    // waking up: the dark, then the ward light swimming into view as you sit up off the floor
+    if (this.wakeT >= 0) {
+      this.wakeT += dt;
+      const t = this.wakeT;
+      Game.fadeIn = Math.max(Game.fadeIn, 1 - smoothstep(0.4, 2.8, t));
+      Player.pitch = 0.62 * (1 - smoothstep(1.0, 3.2, t)); Player.roll = 0.12 * (1 - smoothstep(1.4, 3.2, t));
+      if (t < 0.05) sfx('hurt', b);
+      if (t > 3.3) { this.wakeT = -1; Player.roll = 0; }
+    }
+    // the corridor: Harlan on the radio about the doors; the tutorial once you have the fuse
+    if (here && this.inRoom(b, WARD.hall) && b[0] > 15) this.say('enter', 'RADIO', '(radio static bursts) Don\'t bother with the security panel. Those blast doors are on the emergency grid, and the release levers rusted out years ago.');
+    if (here && this.flags.fuse && !this.flags.blast && this.inRoom(b, WARD.hall) && b[0] > 24 && !this.said.tut) {
       this.said.tut = true;
       GrabPack.showHint('LATCH a hand on the POWER NODE, walk the line round BOTH RELAYS (it glows), then fire the other hand at the BLAST DOOR GRID');
     }
     // the trauma ward: the intercom, the twenty screens, and the first thing you say
-    // (only if you somehow walked in without the collapse: normally Collapse plays the ward and its wake-up instead)
-    if (inWing && this.scene < 0 && (typeof Collapse === 'undefined' || Collapse.phase === '') && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
+    if (here && this.scene < 0 && this.wakeT < 0 && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
       this.scene = 0;
       Dialogue.clear();
       Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
@@ -267,10 +284,18 @@ const Ward = {
         this.flags.vault = true; this.cage.kp.open = true;
         sfx('shock', V3.set(this.tmp, 38.9, 1.2, -225.8)); Particles.burst(this.tmp, 30, 'spark'); sfx('doorStart', V3.set(this.tmp2, 42.3, 1.2, -226));
         GrabPack.showHint('THE LOCK FROZE AND FAILED - the vault is open');
-        if (Cast.plush && Cast.plush.mode === 'REUNION') Dialogue.say('USHER', '(over the intercom) Frozen solid. Listen to that glass go up. Go on, Mr. Loveitz. It is yours.');
-        else Dialogue.say('THIMBLE', 'It FROZE! Bud, the glass is going up - that\'s a pack in there. A really... ugly pack.');
+        Dialogue.say('USHER', '(over the intercom) Frozen solid. Listen to that glass go up. Go on, Mr. Loveitz. It is yours.');
       }
       if (this.vent > 3.2) this.vent = -1;
+    }
+    // the fuse out of the vault: the grid's whole problem, in one glass cartridge
+    if (!this.flags.fuse && Gear.hasKey('FUSE_W')) {
+      this.flags.fuse = true; sfx('fuseHum', Player.body.pos);
+      Dialogue.clear();
+      Dialogue.say('RADIO', 'A fuse. That is all it ever was, Mr. Loveitz. One little glass cartridge between you and the rest of my building.');
+      Dialogue.say('RADIO', 'The blast doors are on the emergency grid. Seat it in their fuse box, loop the line round both relays, and give them everything that old pack has.');
+      UI.setObjective('THE WARD. Take the fuse to the BLAST DOORS at the end of the corridor. Seat it in their fuse box, then latch a hand on the power node, loop the line round both relays and fire your other hand into the BLAST DOOR GRID.');
+      const C = this.surgeon(); if (C) C.gone = 8;
     }
     // the blast doors: three heavy stages, then open
     if (this.blastT >= 0) {
@@ -280,28 +305,24 @@ const Ward = {
       if (t0 < 2.6 && this.blastT >= 2.6) { this.blast.locked = false; Doors.setOpen('WB', true); sfx('doorStart', P); }
       if (this.blastT > 3) this.blastT = -1;
     }
-    // the Surgeon: once you carry the 4.0, he does his rounds here while you are in the wing
+    if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The freight lift goes up to the lounge. Go on. Somebody up there has been waiting a very long time to meet you.');
+    // the Surgeon: not here until the fuse is out of the vault, then he walks his rounds
     const C = this.surgeon();
-    if (C) {
-      const want = inWing && this.flags.pack ? WARD.route : SURGEON_ROUTE;
-      if (C.route !== want && (C.gone > 0 || V3.dist(C.pos, b) > 14) && !(C.mode === 'WATCH' || C.mode === 'LUNGE')) {
-        C.route = want; C.wp = 1; V3.set(C.pos, want[0][0], 0, want[0][1]); C.mode = 'PATROL'; C.gone = want === WARD.route ? 6 : 0; C.pathLen = 0;
-      }
+    if (C && !this.flags.fuse) C.gone = Math.max(C.gone, 1);
+    if (here && this.flags.fuse && !this.said.surgeon && C && C.gone <= 0 && Models.seen(C)) {
+      this.say('surgeon', 'RADIO', '(very quietly) Ah. You have met my night porter. Don\'t run at him, Mr. Loveitz. And don\'t let him get close.');
     }
-    if (this.flags.pack && inWing && !this.said.surgeon && C && C.route === WARD.route && C.gone <= 0 && Models.seen(C)) this.say('surgeon', 'THIMBLE', 'Bud... the tall one followed us up here. Don\'t run at him. Don\'t let him get close, either.');
   },
 
-  // [E] things: the coolant hatch, the nitrogen valve, the pack in the cradle, the radio
+  // [E] things: the coolant hatch, the nitrogen valve, the radio
   use(use, dt) {
     this.hatchOpen = damp(this.hatchOpen, this.flags.hatch ? 1 : 0, 4, dt);
     this.prompt = ''; this.target = null;
-    if (typeof Prologue !== 'undefined' && Prologue.use(use, this)) return;
-    if (Streaming.current !== 8 || !Game.isGameplay() || Player.body.pos[0] < 14.3) return;
+    if (Streaming.current !== 0 || !Game.isGameplay() || this.wakeT >= 0) return;
     const eye = Player.eyePos, f = Renderer.camFwd;
     const near = (p, r) => { V3.set(this.tmp, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); const d = V3.len(this.tmp); return d < r && (this.tmp[0] * f[0] + this.tmp[1] * f[1] + this.tmp[2] * f[2]) / (d || 1) > 0.6; };
     let act = null;
     if (!this.flags.vault && near(WARD.hatch, 2.0)) act = this.flags.hatch ? (this.vent < 0 ? ['[E] VENT THE LIQUID NITROGEN', 'vent'] : null) : ['[E] OPEN THE COOLANT HATCH', 'hatch'];
-    else if (this.flags.vault && !this.flags.pack && this.cage.lift > 0.8 && near(WARD.pack, 2.2)) act = ['[E] TAKE THE PACK 4.0', 'pack'];
     else if (!this.flags.radio && near(WARD.radio, 2.2)) act = ['[E] TUNE THE RADIO', 'radio'];
     if (!act) return;
     this.prompt = act[0]; this.target = act[1];
@@ -313,27 +334,6 @@ const Ward = {
         break;
       case 'vent':
         this.vent = 0; sfx('steamBurst', V3.set(this.tmp, ...WARD.hatch)); sfx('ventBurst', this.tmp); Player.addTrauma(0.15);
-        break;
-      case 'pack':
-        this.flags.pack = true; sfx('clamp', Player.body.pos); sfx('power', Player.body.pos); Player.addTrauma(0.3);
-        // your hands back: the 4.0 knows them (the collapse tore the old ones off the rails)
-        if (Gear.handsLost) { Gear.handsLost = false; Gear.packShowT = 1.2; for (const h of GrabPack.hands) GrabPack.dock(h); sfx('dock', Player.body.pos); }
-        LeftHand.onPack(); sfx('gearRatchet', Player.body.pos);
-        GrabPack.showHint('GRABPACK REINITIALIZED: PACK 4.0 - RED HAND RE-EQUIPPED, SCRAP GEAR HAND ON THE LEFT RAIL (it can carry the emergency grid)');
-        Dialogue.clear();
-        Dialogue.say('RADIO', 'There. I call it the 4.0. Honestly? It\'s whatever scrap and hose I could tear out of the maintenance closets before the lower floors flooded.');
-        Dialogue.say('RADIO', 'Half a roll of electrical tape is holding the frame together, so don\'t look too closely. It still knows your hands. And it pushes more pressure than that old rig ever did.');
-        Dialogue.say('RADIO', 'Now go back to those blast doors. Loop the line round both relays and give them everything it\'s got.');
-        Dialogue.say('RICH', '(quietly) ...There you are.');
-        // the link door grinds back up, and Mr. Morsel comes through it
-        if (this.link) { this.link.locked = false; Doors.setOpen('WL', true); }
-        { const P = Cast.plush;
-          if (P && P.mode === 'REUNION') {
-            P.hidden = false; P.mode = 'FOLLOW'; V3.set(P.pos, 23.2, 0, -242.6); P.sector = 8; P.wave = 1;
-            Dialogue.say('THIMBLE', '(running in, out of breath) BUD! Bud, I heard the door go up, I - are you okay? I banged on that thing till my stitches came loose!');
-            Dialogue.say('THIMBLE', '(quieter) Your hands... He took your hands. That\'s - okay. Okay. That thing on your back looks like a toaster had a bad day, but it works. We keep going.');
-          } }
-        if (typeof Prologue !== 'undefined' && Prologue.on()) { Prologue.saveHere(3); Prologue.objective(); }
         break;
       case 'radio':
         this.flags.radio = true; sfx('staticBurst', V3.set(this.tmp, ...WARD.radio)); sfx('click', this.tmp);
@@ -493,8 +493,9 @@ const Ward = {
     }
   },
   submit(vis) {
-    if (vis[8]) { if (Player.body.pos[0] > 10) this.updateChans(Game.time); this.submitEyes(RenderQueue, Game.time); }
-    if (!vis[8]) return;
+    if (!vis[0]) return;
+    if (Player.body.pos[0] > 10) this.updateChans(Game.time);
+    this.submitEyes(RenderQueue, Game.time);
     const R = RenderQueue, t = Game.time, b = Player.body.pos, near = b[0] > 10;
     // the twenty sets: snow, his eye, one dead; all twenty of him while he talks to you
     if (near) {
@@ -506,9 +507,8 @@ const Ward = {
       const M = WARD.monitors, live = typeof Cast !== 'undefined' && Cast.screen;
       for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
         const i = r * M.cols + c, x = M.x + (c - (M.cols - 1) / 2) * M.dx, y = M.y0 + r * M.dy, z = M.z - 0.105;
-        // the dead set: dark from the start, unless the collapse is playing - then it's alive until the tray goes through it
-        const collapsing = typeof Collapse !== 'undefined' && Collapse.phase !== '';
-        if (i === M.dead && (collapsing ? this.broken : !this.sync)) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
+        // the dead set: dark, except while all twenty of him are talking to you
+        if (i === M.dead && !this.sync) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
         const asset = (this.sync || i === M.live) && live ? Cast.screen : HarlanTV.chanAsset(i * 5) || this.snow;
         if (asset) this.quad(asset, x, y, z, 0.84, 0.62);
       }
@@ -540,8 +540,6 @@ const Ward = {
       const it = R.trs('box', MAT.rustIron, 33.72, 0.5 + k * 0.8, WARD.blast[1] + 0.35 - len / 2, 0, 0, 0, 0.22, 0.14, len);
       if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.8;
     }
-    // the PACK 4.0 in its cradle (your Steamhand model), until you take it
-    if (!this.flags.pack && typeof Models !== 'undefined') Models.wall('grabpack', V3.set(this.tmp, WARD.pack[0], WARD.pack[1] - 0.12, WARD.pack[2]), V3.set(this.tmp2, -1, 0, 0), 0, 1);
     // the morgue radio: a walnut valve set, its dial glowing; the dial flickers once it is tuned in
     {
       const q = WARD.radio;

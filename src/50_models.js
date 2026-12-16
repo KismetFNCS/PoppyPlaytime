@@ -123,22 +123,8 @@ const ARM_CUTS = {
 };
 // where the furniture stands: [model, sector, x, y, z, yaw, box]. yaw turns the model's front (+z) to
 // (sin yaw, 0, cos yaw); box: collider half-width / height / half-depth
-const MODEL_PLACES = [
-  // the station yard: lamps along the tracks, crates and the camera cart against the walls
-  // (clear of the boxcar on the first line, and the cart up on the raised platform, not sunk into it)
-  ['lamppost', 6, -13.3, 0, -154.5, 0, [0.25, 3.3, 0.25]],
-  ['lamppost', 6, 12.6, 0, -166, 0, [0.25, 3.3, 0.25]],
-  ['crate_neon', 6, -12.8, 0, -170.5, 0.3, [0.55, 1.0, 0.55]],
-  ['crate_neon', 6, -12.7, 0, -168.9, -0.2, [0.55, 1.0, 0.55]],
-  ['camera_cart', 6, 12.9, 0.35, -172.5, -Math.PI / 2, [0.5, 1.7, 0.5]]
-  // (the Gaze is Harlan's own computer: it is drawn by Cast on the main-office desk where you wake up, see
-  // Models.computer)
-  // (the PACK 4.0 is not placed: it is the pack you find in the hospital ward once your hands are gone - it
-  // waits, loaded, for the ward level in docs/PLAN.md)
-];
+const MODEL_PLACES = [];   // (none yet: each new level places its own furniture)
 
-// the Surgeon's rounds in the catacombs (Harlan's body has its own module: HarlanBody)
-const SURGEON_ROUTE = [[-9, -222], [9, -224], [10, -240], [-2, -246], [-10, -252], [-9, -236]];
 
 const Models = {
   ready: Object.create(null), loading: false, booted: false, errors: [],
@@ -754,7 +740,8 @@ const Models = {
       if (box) Physics.addBox(x - box[0], y, z - box[2], x + box[0], y + box[1], z + box[2], LAYER.WORLD_STATIC, SURFACE.METAL, -1, false, sector);
       this.places.push(P);
     }
-    this.creatures = [this.makeCreature('surgeon', 8, SURGEON_ROUTE)];
+    // the Surgeon walks his rounds in the Ward (Ward keeps him away until you have the fuse)
+    this.creatures = [this.makeCreature('surgeon', 0, WARD.route)];
   },
   makeCreature(name, sector, route) {
     const [x, z] = route[0];
@@ -796,7 +783,7 @@ const Models = {
     V3.set(this.tmp, C.pos[0], C.pos[1] + 1.6, C.pos[2]);
     const dx = this.tmp[0] - e[0], dy = this.tmp[1] - e[1], dz = this.tmp[2] - e[2], l = Math.hypot(dx, dy, dz) || 1;
     if ((dx * f[0] + dy * f[1] + dz * f[2]) / l < 0.82 || l > 30) return false;
-    return Enemies.clearLine(e, this.tmp);
+    return Physics.clearLine(e, this.tmp);
   },
   updateCreature(C, dt) {
     const b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
@@ -835,7 +822,7 @@ const Models = {
           C.lunge = Math.min(1, C.t / 0.25); C.speed = 0; headTo(10);
           if (C.t > 0.25 && C.t - dt <= 0.25) {
             Player.addTrauma(0.8); const P = Renderer.post; P.redWave = Math.max(P.redWave, 0.6); P.fear = Math.max(P.fear, 0.9);
-            if (!(typeof Admin !== 'undefined' && Admin.god) && !Game.invulnerable) DeepWorks.hurt(20, 'THE SURGEON');
+            if (!(typeof Admin !== 'undefined' && Admin.god) && !Game.invulnerable) Player.hurt(20, 'THE SURGEON');
           }
           if (C.t > 0.9) { C.mode = 'FLEE'; C.t = 0; C.lunge = 0; C.wp = (C.wp + 3) % C.route.length; sfx('surgeonSkitter', C.pos); }
           break;
