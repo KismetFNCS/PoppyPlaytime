@@ -1822,7 +1822,7 @@ const Game = {
   drawLooseHand(type, pos, u, f, s, shadow) {
     const HT = HAND_TYPES[type]; if (!HT) return;
     // the player's own glove for this hand, if there is one (a CONDUIT pickup holds no element yet)
-    const own = HT.id === 'CONDUIT' ? Models.get('glove_robotic') : Models.glove(HT.id, 0.1);
+    const own = Models.glove(HT.id, 0.1);
     if (own) {
       const r = V3.cross(_g.lr || (_g.lr = V3.create()), u, f); V3.normalize(r, r);
       basisMatrix(_g.m, pos, r, u, f, s, s, s); AssetQueue.push(own, _g.m, shadow); return;

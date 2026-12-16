@@ -229,7 +229,7 @@ const ElementKit = {
   gelHit(b, pos) {
     sfx('handHitFlesh', pos); Particles.burst(pos, 6, 'debris');
     GrabPack.showHint(b.frozenT > 0 ? 'FROZEN SOLID - swap to the PRESSURE hand, clamp on and blast it before it thaws'
-      : 'POPPY GEL - it just swallows the hit. Freeze it with the CONDUIT (ICE beacon, the snowflake) first');
+      : 'ROSE GEL - it just swallows the hit. Freeze it with the CONDUIT (ICE beacon, the snowflake) first');
     if (b.kit) this.tell(b.kit);
   },
   // the CONDUIT let its element go at pos (Gear.elementBurst): FIRE lights rope bows, ICE freezes gel plugs

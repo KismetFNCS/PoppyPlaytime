@@ -33,17 +33,9 @@
 // 'back' (its back face at z 0, to hang on a wall facing +z), 'wrist' (a glove: its wrist end at z -0.13).
 // size: its height ('h') or longest side ('ext')
 const MODEL_DEFS = {
-  // the gloves: the wrist end where the sculpted glove's cuff is (z -0.13), so they plug into the launcher pipe
-  glove_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'THUMPER' },
-  gauntlet_arcane: { rot: 'glove', ext: 0.29, anchor: 'wrist', rig: 'glove', hand: 'NEGATION' },
-  glove_robotic: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'NONE' },
-  hand_cyber: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'SPRING' },
-  glove_complete: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'ICE' },
-  // the old GrabPack's own two hands (before the PACK 4.0): the worn blue left hand and the red right hand
-  glove_blue: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'BLUE', left: true },
-  glove_red: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'ROSE' },
-  gauntlet_mech: { rot: 'glove', ext: 0.28, anchor: 'wrist', rig: 'glove', hand: 'CONDUIT', el: 'FIRE' },
-  // the cast: the Surgeon, Harlan Smithers in the flesh (the screen-headed wanderer), and Glimmer the star
+  // (the player's glove, GrabPack, Starby, puzzle-piece and prop models were taken out at the player's call: the
+  // game's own built-in versions are drawn in their place)
+  // the cast: the Surgeon and Harlan Smithers in the flesh (the screen-headed wanderer)
   // (limbs: his long arms hang down past his legs with their claws curled in at the thighs, so a cut by width
   // would give half of each leg to an arm: instead each part is found by how it joins the rest through the mesh,
   // from seed regions that can only be arm (out wide, or the upper arm beside the chest), leg (low and narrow)
@@ -53,7 +45,6 @@ const MODEL_DEFS = {
   // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
   wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
-  hand_blue: { rot: 'flip', h: 0.5, anchor: 'center' },
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
   // every vertex (rig 'skin'). Her overalls and tan pieces (bound at the wrong scale in the export) are re-fitted
@@ -89,38 +80,12 @@ const MODEL_DEFS = {
   samuel_toy: { rot: 'flip', h: 0.78, anchor: 'ground', rough: 1, rig: 'pup', joints: {
     body: [0, -0.9, 0], neck: [0, -0.3, 0.02], hat: [0.03, 0.42, 0.06], ears: [[0.44, 0.25, 0.07], [-0.44, 0.25, 0.07]],
     legs: [[0.15, -0.48, 0.17], [-0.15, -0.48, 0.17]], hips: [[0.36, -0.66, -0.1], [-0.36, -0.66, -0.1]], tail: [0.3, -0.84, -0.36] } },
-  // the puzzle pieces (each replaces the old blocky version where it is drawn)
-  scanner_blue: { rot: 'none', h: 0.72, anchor: 'back' },
-  scanner_device: { rot: 'none', h: 0.72, anchor: 'back' },
-  terminal_neon: { rot: 'none', h: 1.25, anchor: 'back' },
-  switch_electric: { rot: 'none', h: 1.25, anchor: 'back' },
-  reactor_arc: { rot: 'none', h: 1.4, anchor: 'back' },
-  button_rusty: { rot: 'none', h: 0.36, anchor: 'back' },
-  beacon: { rot: 'none', h: 0.5, anchor: 'back' },
-  // the POWER CELL (the blue battery pack) goes into the blue sockets and the green power terminals; the BATTERY
-  // (the yellow-and-black box with the bolt) is kept for props
-  battery: { rot: 'none', h: 0.3, anchor: 'ground' },
-  powercell: { rot: 'none', h: 0.32, anchor: 'ground' },
-  // the furniture: yard lamps, crates and the camera cart; Harlan's own computer; the PACK 4.0 (the hospital
-  // ward's pack, found once your hands are gone)
-  camera_cart: { rot: 'none', h: 1.7, anchor: 'ground' },
-  lamppost: { rot: 'none', h: 3.3, anchor: 'ground' },
-  crate_neon: { rot: 'none', h: 1.0, anchor: 'ground' },
+  // Harlan's own computer (his face on its screen)
   gaze: { rot: 'none', h: 0.85, anchor: 'ground', screen: { face: 1, y0: 0.4, y1: 0.98, x0: -0.62, x1: 0.4, pick: 'litGlass', glow: 0.55 } },
-  grabpack: { rot: 'none', h: 0.42, anchor: 'ground' },
-  // the GRABPACK 3.0 (sized so its launcher muzzles match the 4.0's wrist cuffs: the same gloves fit both)
-  grabpack3: { rot: 'none', h: 0.34, anchor: 'ground' }
 };
 // where each pack's forearm launchers are, in the GLB's own units: its bounds (min corner, width), the middle of
 // each launcher's wrist end (the +x one; the -x one mirrors it), and which triangles are the arm (by their middle)
-const ARM_CUTS = {
-  // the PACK 4.0 (bounds as measured: x -0.951..0.950, y -0.457..0.442, z -0.930..0.925): from just past the
-  // shoulder strap to the wrist cuff (z > 0.70 is the model's own hand, left off)
-  grabpack: { pre: 'gp_arm', min: [-0.951352, -0.456732, -0.930272], w: 1.90105, cuff: [0.779, -0.097, 0.70], keep: (x, y, z) => x >= 0.6 && z >= -0.5 && z <= 0.7 },
-  // the GRABPACK 3.0 (x -0.801..0.800, y -0.372..0.372, z -0.951..0.951): each launcher from a little way down
-  // its hose to the round muzzle at its front (z 0.951), without the stand legs under it
-  grabpack3: { pre: 'gp3_arm', min: [-0.800687, -0.37207, -0.951241], w: 1.601095, cuff: [0.654, -0.029, 0.951], keep: (x, y, z) => x >= 0.5 && z >= -0.3 && y > -0.15 }
-};
+const ARM_CUTS = {};   // (no GrabPack model now: the built-in launcher pipes stand in)
 // where the furniture stands: [model, sector, x, y, z, yaw, box]. yaw turns the model's front (+z) to
 // (sin yaw, 0, cos yaw); box: collider half-width / height / half-depth
 const MODEL_PLACES = [];   // (none yet: each new level places its own furniture)
@@ -136,9 +101,8 @@ const Models = {
   async boot() {
     if (this.loading || this.booted || typeof document === 'undefined') return;
     this.loading = true;
-    // Starby, your gloves and the puzzle parts first (you see them straight away), the big bodies and the
-    // ward's PACK 4.0 last
-    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1, lamppost: 1, crate_neon: 1, grabpack: 2 };
+    // Harlan's computer first, the big bodies last
+    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1 };
     const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];
@@ -714,8 +678,7 @@ const Models = {
   glove(id, curl) {
     if (!this.booted && !this.loading) return null;
     let name = null;
-    if (id === 'CONDUIT') { const el = Gear.charge > 0 ? Gear.element : null; name = el === 'FIRE' ? 'gauntlet_mech' : el === 'ICE' ? 'glove_complete' : 'glove_robotic'; }
-    else for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
+    for (const k in MODEL_DEFS) if (MODEL_DEFS[k].hand === id && !MODEL_DEFS[k].el) { name = k; break; }
     const A = name ? this.get(name) : null;
     if (!A || !A.rig) return A;
     const c = Math.max(0, Math.min(1, curl || 0)), key = c.toFixed(2);
