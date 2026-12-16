@@ -505,7 +505,6 @@ const Level = {
     Chapter.build(this);
     TitleScene.build(this);
     HandWork.build(this);
-    JumpPads.build(this);
     Squeeze.build(this);
     Models.build(this);
 

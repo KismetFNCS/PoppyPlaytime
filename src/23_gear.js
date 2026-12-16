@@ -33,8 +33,8 @@ const HAND_TYPES = [
   { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes rose gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
-  //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across
-  //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
+  //   SPRING  (retired with the spring pads - see RETIRED_HANDS) the old coiled-piston jump hand
+  //   FLARE   (retired - see RETIRED_HANDS) the old flare-launcher hand
   //           and stuns lurkers
   { id: 'SPRING', mat: MAT.paintMetal, tint: [0.38, 0.1, 0.78], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.82, 0.82, 0.85], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
@@ -48,16 +48,16 @@ const HAND_TYPES = [
 const HAND_COUNT = HAND_TYPES.length;
 // a hand's slot by its id ('SPRING' -> 6)
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
-// the hands you still have from the chapters before: the red hand, the PRESSURE hand (glass, vent covers, heavy
-// crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE.
-const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+// the hands you still have from the chapters before, on the right arm: the red hand, the PRESSURE hand (glass, vent
+// covers, heavy crates) and the CONDUIT. With the BLUE hand on the left, that is the whole GrabPack 3.0.
+const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
 // (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
 // BLUE hand's pressure upgrade does)
 // (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
 // (the ANCHOR too: the NEGATION is the Heart's boss-fight hand now)
 // (and the NEGATION, at the player's call: its formula fills the blue hand's three tubes, green, only in the final fight)
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION']);
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION', 'SPRING', 'FLARE']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;

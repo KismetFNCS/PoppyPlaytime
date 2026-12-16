@@ -3954,7 +3954,6 @@ const Level = {
     Chapter.build(this);
     TitleScene.build(this);
     HandWork.build(this);
-    JumpPads.build(this);
     Squeeze.build(this);
     Models.build(this);
 
@@ -4341,8 +4340,7 @@ const GrabPack = {
       this.showHint(h.latchRef.burnt ? 'NODE BURNT OUT - find another live node' : 'NODE DEAD - no current in it right now');
       return;
     }
-    // a SPRING pad; a GRAB PLATE (HandWork): either hand clamps its handle and the pack reels you up
-    if (kind === 'pad') { JumpPads.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // a GRAB PLATE (HandWork): either hand clamps its handle and the pack reels you up
     if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a CONDUIT beacon (its face says which: FIRE, ELECTRIC or ICE); only the CONDUIT can draw from it
     if (kind === 'element') {
@@ -8352,13 +8350,11 @@ TAPES.push({
 // the second catalogue reel: the line hands you carry from the start (Sorting Hub entry hall). Hands only
 TAPES.push({
   title: 'GRABPACK CATALOGUE II', label: 'R&D - LINE HANDS', presenter: 'portrait', voice: 'VARGA',
-  people: ['hand:RACK2', 'hand:ROSE', 'hand:CONDUIT', 'hand:SPRING', 'hand:FLARE', 'hand:SOCKET'], pitch: 200,
+  people: ['hand:RACK2', 'hand:ROSE', 'hand:CONDUIT', 'hand:SOCKET'], pitch: 200,
   lines: [
     'Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.',
     'The standard hand, red. Fire it and it flies out on its cable, grips whatever it hits, and reels back in. Latch it to a live node and it carries the power with it to a socket.',
     'The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current for twenty seconds. Spend it at a charge socket. A burner gives it fire. A coolant tank gives it ice.',
-    'The SPRING, purple, with a coiled piston in the wrist. Fire it at a spring pad and the pad throws you up and across.',
-    'And the FLARE, for the ones who prefer to keep their distance. Two fingers on the trigger, five shots in the drum. Whatever it hits, burns. Mind the ceiling.',
     'All hands come off the same wrist socket. Click them on, click them off. Do not put your fingers in the socket.'
   ]
 });
@@ -8615,7 +8611,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     step = a < 0.12 ? 0 : a < 0.7 ? 1 : a < 0.88 ? 2 : 3;
   } else if (id === 'SOCKET') {
     // the wrist socket close up: each hand in turn slides on, twists, clicks home, and pops off for the next
-    const order = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'], Q = 2.2;
+    const order = ['ROSE', 'THUMPER', 'CONDUIT'], Q = 2.2;
     const hid = order[Math.floor(t / Q) % order.length], b = (t % Q) / Q, S = s * 1.35, sx = x + 74, sy = y + h * 0.48;
     c.fillStyle = 'rgb(70,72,78)'; c.fillRect(x, sy - 16, sx - x - 6, 32); c.fillStyle = 'rgb(20,20,22)'; for (let k = 0; k < 3; k++) c.fillRect(x + 10 + k * 18, sy - 16, 5, 32);
     c.fillStyle = 'rgb(176,120,60)'; c.beginPath(); c.ellipse(sx, sy, 10, 24, 0, 0, Math.PI * 2); c.fill();
@@ -8629,7 +8625,7 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     label = 'WRIST SOCKET: ' + (hid === 'THUMPER' ? 'PRESSURE' : hid); step = b < 0.3 ? 0 : b < 0.42 ? 1 : b < 0.82 ? 2 : 3;
   } else if (id === 'RACK' || id === 'RACK2') {
     // the R&D pegboard: the hands side by side in their colours (the vault hands each under a padlock)
-    const list = id === 'RACK' ? ['CONDUIT'] : ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+    const list = id === 'RACK' ? ['CONDUIT'] : ['ROSE', 'THUMPER', 'CONDUIT'];
     c.fillStyle = 'rgb(104,80,58)'; c.fillRect(x + 8, y + 30, w - 16, fy - y - 34);
     c.fillStyle = 'rgb(60,44,30)'; for (let gx = x + 16; gx < x + w - 10; gx += 12) for (let gy = y + 38; gy < fy - 6; gy += 12) c.fillRect(gx, gy, 2, 2);
     const S = s * (list.length > 3 ? 0.78 : 1);
@@ -9987,7 +9983,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); JumpPads.reset(); Ward.reset(); Chapter.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Chapter.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -10199,7 +10195,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); JumpPads.update(dt); Ward.update(dt); Chapter.update(dt); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Chapter.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -10533,7 +10529,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); JumpPads.submit(vis); Ward.submit(vis); Chapter.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Chapter.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
@@ -16941,8 +16937,8 @@ const HAND_TYPES = [
   { id: 'CONDUIT', mat: MAT.paintMetal, tint: [0.6, 0.48, 0.15], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes rose gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
-  //   SPRING  coiled-piston hand: fire it at a spring pad and it launches you up and across
-  //   FLARE   flare-launcher hand: every impact bursts into a burning flare that scares small creatures off
+  //   SPRING  (retired with the spring pads - see RETIRED_HANDS) the old coiled-piston jump hand
+  //   FLARE   (retired - see RETIRED_HANDS) the old flare-launcher hand
   //           and stuns lurkers
   { id: 'SPRING', mat: MAT.paintMetal, tint: [0.38, 0.1, 0.78], glow: null, stun: 1.2, cool: 0.6, desc: 'fire it at a spring pad to launch yourself up and across' },
   { id: 'MAGNET', mat: MAT.paintMetal, tint: [0.82, 0.82, 0.85], glow: null, stun: 1.2, cool: 0.6, desc: 'locks onto magnet plates and zips you across gaps' },
@@ -16956,16 +16952,16 @@ const HAND_TYPES = [
 const HAND_COUNT = HAND_TYPES.length;
 // a hand's slot by its id ('SPRING' -> 6)
 const handIdx = id => HAND_TYPES.findIndex(h => h.id === id);
-// the hands you still have from the chapters before: the red hand, the PRESSURE hand (glass, vent covers, heavy
-// crates - the BLUE left hand's upgrade on the PACK 4.0 does the same job), the CONDUIT, the SPRING and the FLARE.
-const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT', 'SPRING', 'FLARE'];
+// the hands you still have from the chapters before, on the right arm: the red hand, the PRESSURE hand (glass, vent
+// covers, heavy crates) and the CONDUIT. With the BLUE hand on the left, that is the whole GrabPack 3.0.
+const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
 // (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
 // BLUE hand's pressure upgrade does)
 // (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
 // (the ANCHOR too: the NEGATION is the Heart's boss-fight hand now)
 // (and the NEGATION, at the player's call: its formula fills the blue hand's three tubes, green, only in the final fight)
-const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION']);
+const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION', 'SPRING', 'FLARE']);
 // (they stay in HAND_TYPES - slots are looked up by index - but the wheel only lays out the rest, evenly round it)
 const WHEEL_SLOTS = HAND_TYPES.map((h, i) => i).filter(i => !RETIRED_HANDS.has(HAND_TYPES[i].id));
 const wheelAng = k => Math.max(0, WHEEL_SLOTS.indexOf(k)) / WHEEL_SLOTS.length * Math.PI * 2;
@@ -20037,165 +20033,6 @@ const HandWork = {
       paint(R.seg('cyl', MAT.rubber, this.tmp, this.tmp2, 0.04, false), [0.16, 0.16, 0.17]);
       const blink = 0.5 + 0.5 * Math.sin(t * 4 + z);
       paint(R.trs('sphereLow', MAT.screen, x + n * 0.0, y + 0.36, z, 0, 0, 0, 0.035, 0.035, 0.035, false), [1.0, 0.65, 0.15], 1.2 + blink * 1.5 + g * 3);
-    }
-  }
-};
-
-// ===== module: 42_jumppads.js =====
-// =====================================================================================
-// JUMP PADS: old spring launch pads on the factory floors, each stamped with a big purple hand that points the
-// way it throws you. Stand on one and fire the purple SPRING hand down into it: the pad punches you up and
-// across the room onto a ledge you could never reach on foot - with a lost toy, a note or hidden ink up there.
-//   - they need no power
-//   - the purple hand on the pad points at where you land; chevrons on the floor point the same way
-//   - the Pressure Gallery has one on each side, throwing you across to the ledge on the far wall
-// Each ledge has a rail along its open edge with a gap where you land, so you can't walk off by accident.
-// =====================================================================================
-const JUMP_PADS = [];   // (the old floors' pads are gone with them: the new levels list their own)
-const PAD_DEPTH = 1.6;
-// (the old ledge rewards went with the old floors; the tints and the note stay so the
-//  collectible and note numbering the save uses does not shift)
-COLLECT_TINT.push([1.5, 0.35, 0.55], [0.45, 1.25, 0.4], [1.5, 1.25, 0.35]);
-NOTES.push({ title: 'MAINTENANCE: SPRING PADS', stamp: 'OUT OF SERVICE', text: 'The old launch pads on every floor are still live. Nobody can reach the stock ledges without them, so the night crew keep "losing" things up there.\n\nTo use one: stand on the pad, put on the purple SPRING hand and fire it straight down into the plate. The painted hand on the pad points where it throws you.\n\nDo NOT use them while the jester is on the floor. It watches where you land.\n\n- Floor Maintenance' });
-const JumpPads = {
-  pads: [], tmp: V3.create(), tmp2: V3.create(), u: V3.create(), f: V3.create(), saidAny: false,
-  build(L) {
-    this.pads = JUMP_PADS.map(s => {
-      const S = s.sector, [px, pz] = s.pad, lg = s.ledge, n = -lg.side, w = lg.x, y = lg.y;
-      const p = { s, sector: S, pos: V3.create(px, 0.12, pz), to: V3.create(s.land[0], y + 0.05, s.land[1]), squash: 0, glow: 0, said: false };
-      // the pad: a low steel drum you can stand on (the plate itself is the hand's target)
-      L.solid(S, px - 0.5, 0, pz - 0.5, px + 0.5, 0.12, pz + 0.5, MAT.steel, SURFACE.METAL, LAYER.SOLID, true);
-      const c = Physics.addBox(px - 0.62, 0.0, pz - 0.62, px + 0.62, 0.2, pz + 0.62, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, false, S);
-      c.kind = 'pad'; c.ref = p; p.col = c;
-      // the ledge out from the wall: grating deck, braces, a rail along the open edge with a gap where you land
-      const xa = Math.min(w, w + n * PAD_DEPTH), xb = Math.max(w, w + n * PAD_DEPTH), edge = w + n * PAD_DEPTH;
-      L.catwalk(S, xa, lg.z0, xb, lg.z1, y);
-      const box = (o0, o1, y0, y1, z0, z1, mat) => L.geom(S, Math.min(w + n * o0, w + n * o1), y0, z0, Math.max(w + n * o0, w + n * o1), y1, z1, mat);
-      for (let bz = lg.z0 + 0.4; bz <= lg.z1 - 0.3; bz += 1.8) for (let k = 0; k < 6; k++) { const t0 = k / 6, t1 = (k + 1) / 6; box(0.02 + t0 * 1.4, 0.02 + t1 * 1.4 + 0.06, y - 0.24 - (1 - t0) * 1.3, y - 0.24 - (1 - t1) * 1.3 + 0.08, bz - 0.04, bz + 0.04, MAT.steel); }
-      const gap0 = s.land[1] - 1.2, gap1 = s.land[1] + 1.2;
-      for (const [z0, z1] of [[lg.z0, gap0], [gap1, lg.z1]]) {
-        if (z1 - z0 < 0.1) continue;
-        L.solid(S, Math.min(edge, edge - n * 0.06), y, z0, Math.max(edge, edge - n * 0.06), y + 1.05, z1, MAT.hazard, SURFACE.METAL);
-        L.geom(S, Math.min(edge, edge - n * 0.08), y + 0.98, z0, Math.max(edge, edge - n * 0.08), y + 1.06, z1, MAT.steel);
-      }
-      // gap posts with hazard caps, so the landing gap reads from the floor
-      for (const gz of [gap0, gap1]) { L.geom(S, Math.min(edge, edge - n * 0.1), y, gz - 0.05, Math.max(edge, edge - n * 0.1), y + 1.3, gz + 0.05, MAT.steel); L.geom(S, Math.min(edge, edge - n * 0.12), y + 1.3, gz - 0.07, Math.max(edge, edge - n * 0.12), y + 1.42, gz + 0.07, MAT.hazard); }
-      // the narrow ends: invisible walls so you don't step off sideways
-      L.solid(S, xa, y, lg.z0 - 0.05, xb, y + 1.05, lg.z0, MAT.steel, SURFACE.METAL, LAYER.PLAYER_ONLY, true);
-      L.solid(S, xa, y, lg.z1, xb, y + 1.05, lg.z1 + 0.05, MAT.steel, SURFACE.METAL, LAYER.PLAYER_ONLY, true);
-      // crates and a lamp up there, a pipe running along the wall over it
-      box(0.05, 0.8, y, y + 0.7, lg.z1 - 1.0, lg.z1 - 0.15, MAT.wood);
-      box(0.1, 0.6, y + 0.7, y + 1.1, lg.z1 - 0.9, lg.z1 - 0.4, MAT.wood);
-      L.light(S, w + n * 0.6, y + 2.0, (lg.z0 + lg.z1) / 2, [0.75, 0.45, 1.0], 2.2, 5.5, 0, 'cage', 0.4);
-      L.pipeZ(S, lg.z0, lg.z1, y + 2.3, w + n * 0.12, 0.06, MAT.copper);
-      return p;
-    });
-  },
-  reset() { for (const p of this.pads) { p.squash = 0; p.said = false; } this.saidAny = false; },
-  // the SPRING hand hits a pad: you have to be on it (or right beside it) to be thrown
-  handHit(h, p) {
-    if (!p) return false;
-    const b = Player.body.pos, d = Math.hypot(b[0] - p.pos[0], b[2] - p.pos[2]);
-    if (!(HAND_TYPES[Gear.cur] && HAND_TYPES[Gear.cur].id === 'SPRING') || h.side !== 1) {
-      sfx('handHit', h.pos, SURFACE.METAL);
-      GrabPack.showHint('SPRING PAD - put on the purple SPRING hand, stand on the pad and fire it into the plate');
-      return true;
-    }
-    if (d > 1.7 || b[1] > 0.9) {
-      sfx('deny', h.pos);
-      GrabPack.showHint('Stand ON the pad first, then fire the SPRING hand down into it');
-      return true;
-    }
-    p.squash = 1;
-    sfx('steamBurst', p.pos);
-    V3.set(b, p.pos[0], Math.max(b[1], 0.13), p.pos[2]);
-    this.launch(p.to);
-    Particles.burst(p.pos, 18, 'steam');
-    return true;
-  },
-  // an exact throw onto the target: up at the player's own gravity to an apex just under the ceiling's reach,
-  // then down at the faster falling gravity, with the sideways speed that covers the distance in that time
-  launch(to) {
-    const b = Player.body, g = FEEL.gravity, gf = FEEL.gravity * FEEL.fallMult;
-    const apex = Math.max(b.pos[1], to[1]) + 0.7, up = apex - b.pos[1], down = apex - to[1];
-    const vy = Math.sqrt(2 * g * up), T = vy / g + Math.sqrt(2 * down / gf);
-    b.vel[0] = (to[0] - b.pos[0]) / T; b.vel[2] = (to[2] - b.pos[2]) / T; b.vel[1] = vy; b.grounded = false;
-    Player.launchT = T; sfx('blast', b.pos); Player.addTrauma(0.3);
-  },
-  update(dt) {
-    const b = Player.body.pos, spring = HAND_TYPES[Gear.cur] && HAND_TYPES[Gear.cur].id === 'SPRING';
-    for (const p of this.pads) {
-      p.squash = Math.max(0, p.squash - dt * 2.2);
-      p.glow = damp(p.glow, spring ? 1 : 0.25, 4, dt);
-      if (!p.said && Streaming.current === p.sector && Math.hypot(b[0] - p.pos[0], b[2] - p.pos[2]) < 4.5 && !Dialogue.busy()) {
-        p.said = true;
-        if (spring) Dialogue.say('THIMBLE', 'A spring pad! See the purple hand on it? Stand on it and fire your SPRING hand down - it points where you\'ll land!');
-        else Dialogue.say('THIMBLE', 'That\'s an old spring pad - the purple hand means the SPRING hand. Switch to it and fire it into the plate while you stand on it.');
-      }
-    }
-  },
-  // the purple handprint painted on every pad: a flat decal, fingers to the top of the canvas
-  print: null,
-  printQuad() {
-    if (this.print) return this.print;
-    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const c = cv.getContext('2d');
-    c.clearRect(0, 0, 256, 256);
-    const col = 'rgb(150,42,215)';
-    c.fillStyle = col; c.strokeStyle = col; c.lineCap = 'round';
-    // palm
-    c.beginPath(); c.ellipse(132, 170, 58, 62, 0, 0, Math.PI * 2); c.fill();
-    c.fillRect(80, 150, 104, 60);
-    // four fingers and the thumb, slightly splayed
-    for (const [x0, y0, x1, y1, w] of [[92, 140, 70, 56, 27], [118, 128, 112, 30, 29], [146, 128, 152, 34, 28], [172, 140, 190, 70, 25], [78, 190, 30, 140, 28]]) { c.lineWidth = w; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
-    // worn paint: knock specks out of it and scuff the edges
-    c.globalCompositeOperation = 'destination-out';
-    for (let i = 0; i < 260; i++) { const x = Math.random() * 256, y = Math.random() * 256, r = Math.random() < 0.85 ? 0.8 + Math.random() * 1.6 : 3 + Math.random() * 4; c.globalAlpha = 0.4 + Math.random() * 0.6; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill(); }
-    c.globalAlpha = 1; c.globalCompositeOperation = 'source-over';
-    this.print = Gear.canvasQuad(cv, 'pad-handprint', 0.06, true);
-    return this.print;
-  },
-  // a square spring pad: a worn teal steel frame with rivets and side hinges round a dark mesh plate, the purple
-  // handprint on it pointing where you fly, chevrons on the floor pointing the same way
-  submit(vis) {
-    const R = RenderQueue, t = Game.time, PQ = Gear.canvasQuad ? this.printQuad() : null;
-    const TEAL = [0.12, 0.46, 0.48], DARK = [0.2, 0.2, 0.22];
-    for (const p of this.pads) {
-      if (!vis[p.sector]) continue;
-      const x = p.pos[0], z = p.pos[2], sq = p.squash, top = 0.12 - sq * 0.06 + Math.sin(Math.min(1, sq * 1.4) * Math.PI) * 0.09;
-      const dx = p.to[0] - x, dz = p.to[2] - z, dl = Math.hypot(dx, dz) || 1, fx = dx / dl, fz = dz / dl, yaw = Math.atan2(fx, fz);
-      const at = (lx, lz) => { this.tmp2[0] = x + fz * lx + fx * lz; this.tmp2[2] = z - fx * lx + fz * lz; return this.tmp2; };
-      // the base it sits in, and the springs showing under the plate when it fires
-      R.trs('box', MAT.steel, x, 0.03, z, yaw, 0, 0, 1.42, 0.06, 1.42);
-      if (sq > 0.02) for (const [lx, lz] of [[-0.45, -0.45], [0.45, -0.45], [-0.45, 0.45], [0.45, 0.45]]) { const q = at(lx, lz); for (let k = 0; k < 3; k++) R.trs('torus', MAT.steel, q[0], 0.06 + (top - 0.08) * (k + 0.5) / 3, q[2], 0, 0, 0, 0.09, 0.4, 0.09); }
-      // the dark plate (mesh) and the frame round it: four bars, rivets, hinge brackets on two sides
-      const pl = R.trs('box', MAT.grating, x, top - 0.035, z, yaw, 0, 0, 1.2, 0.05, 1.2); if (pl) { pl.tint[0] = DARK[0]; pl.tint[1] = DARK[1]; pl.tint[2] = DARK[2]; }
-      for (const [lx, lz, sx, sz] of [[0, 0.65, 1.4, 0.12], [0, -0.65, 1.4, 0.12], [0.65, 0, 0.12, 1.2], [-0.65, 0, 0.12, 1.2]]) {
-        const q = at(lx, lz), b = R.trs('box', MAT.paintMetal, q[0], top - 0.02, q[2], yaw, 0, 0, sx, 0.075, sz); if (b) { b.tint[0] = TEAL[0]; b.tint[1] = TEAL[1]; b.tint[2] = TEAL[2]; }
-      }
-      for (const [lx, lz] of [[-0.65, -0.65], [0.65, -0.65], [-0.65, 0.65], [0.65, 0.65], [0, 0.65], [0, -0.65], [0.65, 0], [-0.65, 0]]) { const q = at(lx, lz); R.trs('sphereLow', MAT.steel, q[0], top + 0.02, q[2], 0, 0, 0, 0.018, 0.012, 0.018); }
-      for (const sd of [-1, 1]) for (const lz of [-0.35, 0.35]) { const q = at(sd * 0.74, lz); const b = R.trs('box', MAT.steel, q[0], top - 0.03, q[2], yaw, 0, 0, 0.08, 0.05, 0.16); if (b) { b.tint[0] = 0.3; b.tint[1] = 0.3; b.tint[2] = 0.32; } }
-      // the handprint
-      if (PQ) {
-        V3.set(this.tmp, x, top + 0.002, z);
-        V3.set(this.u, fz, 0, -fx); V3.set(this.f, fx, 0, fz); V3.set(this.tmp2, 0, -1, 0);
-        basisMatrix(Gear.m, this.tmp, this.u, this.f, this.tmp2, 1.0, 1.0, 1);
-        const q = AssetQueue.push(PQ, Gear.m, false);
-        if (q && q.emis) { const k = p.glow * (0.6 + 0.4 * Math.sin(t * 4)); q.emis[0] = 0.35 * k; q.emis[1] = 0.08 * k; q.emis[2] = 0.55 * k; }
-      }
-      // little purple lamps in the corners light up while you have the SPRING hand on
-      for (const [lx, lz] of [[-0.56, -0.56], [0.56, -0.56], [-0.56, 0.56], [0.56, 0.56]]) {
-        const q = at(lx, lz), g = R.trs('sphereLow', MAT.screen, q[0], top + 0.01, q[2], 0, 0, 0, 0.028, 0.018, 0.028, false);
-        if (g) { const k = p.glow * (0.7 + 0.3 * Math.sin(t * 5)); g.emis[0] = 1.1 * k; g.emis[1] = 0.3 * k; g.emis[2] = 2.0 * k; g.tint[0] = 0.4; g.tint[1] = 0.2; g.tint[2] = 0.6; }
-      }
-      // chevrons painted on the floor in front of it, pointing the same way
-      for (let k = 0; k < 3; k++) {
-        const d = 1.15 + k * 0.45;
-        for (const sd of [-1, 1]) {
-          const cx = x + fx * d + fz * sd * 0.13, cz = z + fz * d - fx * sd * 0.13;
-          const ch = R.trs('box', MAT.paint, cx, 0.012, cz, yaw + sd * 0.7, 0, 0, 0.06, 0.006, 0.34, false);
-          if (ch) { ch.tint[0] = 0.55; ch.tint[1] = 0.25; ch.tint[2] = 0.8; }
-        }
-      }
     }
   }
 };

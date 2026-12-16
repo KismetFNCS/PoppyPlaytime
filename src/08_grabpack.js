@@ -205,8 +205,7 @@ const GrabPack = {
       this.showHint(h.latchRef.burnt ? 'NODE BURNT OUT - find another live node' : 'NODE DEAD - no current in it right now');
       return;
     }
-    // a SPRING pad; a GRAB PLATE (HandWork): either hand clamps its handle and the pack reels you up
-    if (kind === 'pad') { JumpPads.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // a GRAB PLATE (HandWork): either hand clamps its handle and the pack reels you up
     if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a CONDUIT beacon (its face says which: FIRE, ELECTRIC or ICE); only the CONDUIT can draw from it
     if (kind === 'element') {
