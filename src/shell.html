@@ -134,23 +134,26 @@
   /* ---------- touch controls ---------- */
   #touch { position: absolute; inset: 0; display: none; }
   #touch.on { display: block; }
+  /* the right-hand cluster sits on a grid (--u a step, --m the margin) and the small top-row buttons on --s, so the
+     buttons never touch each other on a phone, where the 56px / 44px minimum sizes kick in */
+  #touch { --u: max(17vmin, 68px); --m: max(5vmin, 16px); --s: max(12vmin, 52px); }
   #touch .stick { position: absolute; left: 5vw; bottom: 8vh; width: 22vmin; height: 22vmin; min-width: 110px; min-height: 110px; border-radius: 50%; border: 2px solid var(--btnBorder); background: var(--panelFill); pointer-events: auto; touch-action: none; }
   #touch .knob { position: absolute; left: 50%; top: 50%; width: 40%; height: 40%; margin: -20% 0 0 -20%; border-radius: 50%; background: var(--btnBorder); opacity: 0.7; }
   #touch .tb { position: absolute; width: 13vmin; height: 13vmin; min-width: 56px; min-height: 56px; border-radius: 50%; border: 2px solid currentColor; background: var(--panelFill); font: inherit; font-size: clamp(14px, 2vmin, 18px); pointer-events: auto; touch-action: none; }
-  #touch .tl { right: 22vmin; bottom: 22vmin; color: var(--handL); }
-  #touch .tr { right: 6vmin; bottom: 30vmin; color: var(--handR); }
-  #touch .tj { right: 6vmin; bottom: 12vmin; color: var(--hudText); }
-  #touch .te { right: 22vmin; bottom: 6vmin; color: var(--hudText); }
-  #touch .ts { left: 5vw; bottom: calc(8vh + 24vmin); color: var(--hudText); }
+  #touch .tl { right: calc(var(--m) + var(--u)); bottom: calc(var(--m) + var(--u)); color: var(--handL); }
+  #touch .tr { right: var(--m); bottom: calc(var(--m) + 1.5 * var(--u)); color: var(--handR); }
+  #touch .tj { right: var(--m); bottom: calc(var(--m) + 0.4 * var(--u)); color: var(--hudText); }
+  #touch .te { right: calc(var(--m) + var(--u)); bottom: var(--m); color: var(--hudText); }
+  #touch .ts { left: 5vw; bottom: calc(8vh + max(22vmin, 110px) + 14px); color: var(--hudText); }
   #touch .tp { left: 2vmin; top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; color: var(--hudText); }
   /* the rest of the keyboard's actions: crouch, the hand wheel, a quick hand swap, flashlight, blacklight, gas mask */
-  #touch .tc { right: 38vmin; bottom: 6vmin; color: var(--hudText); }
-  #touch .tw { right: 22vmin; bottom: 38vmin; color: var(--handR); }
-  #touch .tx { right: 6vmin; bottom: 46vmin; color: var(--handR); }
-  #touch .tz { right: 38vmin; bottom: 22vmin; color: var(--handL); display: none; }
+  #touch .tc { right: calc(var(--m) + 2 * var(--u)); bottom: var(--m); color: var(--hudText); }
+  #touch .tw { right: calc(var(--m) + var(--u)); bottom: calc(var(--m) + 2 * var(--u)); color: var(--handR); }
+  #touch .tx { right: var(--m); bottom: calc(var(--m) + 2.5 * var(--u)); color: var(--handR); }
+  #touch .tz { right: calc(var(--m) + 2 * var(--u)); bottom: calc(var(--m) + var(--u)); color: var(--handL); display: none; }
   #touch .tz.have { display: block; }
   #touch .tsm { top: 2vmin; width: 10vmin; height: 10vmin; min-width: 44px; min-height: 44px; font-size: clamp(10px, 1.6vmin, 14px); color: var(--hudText); }
-  #touch .tf { left: 14vmin; } #touch .tu { left: 26vmin; } #touch .tg { left: 38vmin; display: none; }
+  #touch .tf { left: calc(2vmin + var(--s)); } #touch .tu { left: calc(2vmin + 2 * var(--s)); } #touch .tg { left: calc(2vmin + 3 * var(--s)); display: none; }
   #touch .tb.on { box-shadow: inset 0 0 0 4px currentColor; }
   #touch .tg.have { display: block; }
   /* the phone / tablet layout: bigger prompt, hint and dialogue text, a bigger hand wheel; the reticle sits a

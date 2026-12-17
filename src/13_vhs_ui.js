@@ -1317,14 +1317,24 @@ const UI = {
     if (E.hudObjective.style.opacity !== op) E.hudObjective.style.opacity = op;
     for (let s = 0; s < 2; s++) {
       const h = GrabPack.hands[s];
-      const code = h.state * 2 + (h.tethered ? 1 : 0) + (s === 1 ? Gear.cur * 16 : 0);
+      const leftName = typeof LeftHand !== 'undefined' && LeftHand.cur ? LeftHand.cur : 'BLUE';
+      const code = h.state * 2 + (h.tethered ? 1 : 0) + (s === 1 ? Gear.cur * 16 : leftName === 'BLUE' ? 0 : 16) + (Input.touchActive ? 1024 : 0);
       const key = s === 0 ? 'l' : 'r';
       if (H[key] !== code) {
         H[key] = code;
         const el = s === 0 ? E.hudHandL : E.hudHandR;
         const stateTxt = h.tethered ? 'LIVE' : h.state === HAND.DOCKED ? 'READY' : h.state === HAND.FLYING ? 'FIRED' : h.state === HAND.LATCHED ? 'GRIP' : 'RECALL';
-        el.textContent = (s === 0 ? 'L · BLUE ' : 'R · ' + (HAND_TYPES[Gear.cur].name || HAND_TYPES[Gear.cur].id) + ' ') + stateTxt;
+        const HT = HAND_TYPES[Gear.cur], name = s === 0 ? leftName : (HT.name || HT.id);
+        el.textContent = (s === 0 ? 'L · ' : 'R · ') + name + ' ' + stateTxt;
         el.classList.toggle('away', h.state !== HAND.DOCKED && !h.tethered);
+        // the touch fire buttons carry the fitted hand's letter (B blue, R rose, P pressure, C conduit, F flare)
+        // and its colour, so a phone player can see which hand each one fires
+        const tb = document.getElementById(s === 0 ? 'touchL' : 'touchR');
+        if (tb) {
+          tb.textContent = name.charAt(0);
+          const c = s === 0 ? (leftName === 'BLUE' ? [0.35, 0.5, 1] : [0.75, 0.75, 0.7]) : HT.tint, k = 1 / Math.max(0.35, c[0], c[1], c[2]);
+          tb.style.color = 'rgb(' + Math.round(Math.min(1, c[0] * k) * 255) + ',' + Math.round(Math.min(1, c[1] * k) * 255) + ',' + Math.round(Math.min(1, c[2] * k) * 255) + ')';
+        }
       }
     }
     const t = GrabPack.tetheredHand();

@@ -232,40 +232,52 @@ const SN_EDGES = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7,
 // (glove space: x across - the thumb on -x for mirror 1 - y out of the back of the hand, z toward the fingers;
 // the bottom edge of the palm, where it plugs onto the launcher, at z -0.114; the knuckle line at GLOVE.zk; the
 // back of the plate at about y 0.038 so the fittings sit on it)
+// (the player's side-by-side with their reference: the fingers fanned out with a gap between each, round
+// and plump like a real hand's, the thumb set lower and swung further out, the heel more rounded off)
 const GLOVE = {
-  zb: -0.132, zk: 0.018, hw: 0.073, fy: 0.012, splay: 0.06,
+  zb: -0.132, zk: 0.018, hw: 0.073, fy: 0.012, splay: 0.17,
   // per finger (index, middle, ring, little): centre across the hand (thumb side negative), width, thickness
-  fx: [-0.0385, -0.002, 0.033, 0.063], fw: [0.033, 0.035, 0.03, 0.025], fth: [0.029, 0.03, 0.027, 0.024],
+  fx: [-0.041, -0.003, 0.034, 0.066], fw: [0.034, 0.036, 0.032, 0.027], fth: [0.031, 0.032, 0.029, 0.026],
   // the thumb: where it leaves the palm, which way it runs (open), its two segments' lengths, width, thickness
-  tA: [-0.057, 0.01, -0.03], tD: [-0.62, -0.03, 0.78], tL: [0.043, 0.04], tw: 0.033, tth: 0.03,
+  tA: [-0.058, 0.01, -0.042], tD: [-0.8, -0.05, 0.6], tL: [0.044, 0.042], tw: 0.035, tth: 0.032,
   // the heel dome and its socket (toward the little-finger side), the two screws
-  dome: [0.023, -0.097], screws: [[-0.04, -0.111], [0.068, -0.111]]
+  dome: [0.023, -0.097], screws: [[-0.03, -0.104], [0.036, -0.104]]
 };
 function sculptGlove(mirror, grip, steel) {
   const G = -1, B = MAT.rubber, S = MAT.steel, st = [], Gv = GLOVE, m = mirror;
-  // the palm's outline: thumb-side edge (low down, across the ball of the thumb), little-finger edge, and the
-  // radius of the heel's two rounded corners
-  const PL = -0.073, PX = 0.01 + Gv.hw - 0.008, PR = 0.03;
+  // a cut that trims the outline of the hand along the line from (x0, z0) to (x1, z1), taking off whatever lies on
+  // its outer side (a big box laid along the line just outside it, its edge softened)
+  const trim = (x0, z0, x1, z1) => {
+    const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+    let nx = uz, nz = -ux;
+    if (nx * (x0 + x1) < 0) { nx = -nx; nz = -nz; }   // (outward: away from the middle of the hand)
+    const c = [((x0 + x1) / 2 + nx * 0.05) * m, Gv.fy, (z0 + z1) / 2 + nz * 0.05];
+    // (the sculptor turns a shape by the inverse of its angles: this lays the box's x along the outward normal)
+    return { t: 'box', c, h: [0.05, 0.06, 0.12], rot: [Math.atan2(nz, nx) * m, 0, 0], op: 's', k: 0.012, sm: G };
+  };
   const n = [
-    // the palm plate (thick, softly rounded edges): from the index finger's edge across to the little finger's,
-    // the thumb side swelling out wider below the thumb, and the heel rounded off at both corners
-    { t: 'box', c: [0.01 * m, Gv.fy, (Gv.zb + PR + Gv.zk) / 2], h: [Gv.hw - 0.008, 0.026, (Gv.zk - Gv.zb - PR) / 2], rr: 0.018, m: G },
-    { t: 'box', c: [-0.052 * m, Gv.fy, (Gv.zb + PR - 0.03) / 2], h: [0.021, 0.026, (-0.03 - Gv.zb - PR) / 2], rr: 0.018, m: G, k: 0.02 },
-    { t: 'box', c: [(PL + PX) / 2 * m, Gv.fy, Gv.zb + (PR + 0.01) / 2], h: [(PX - PL) / 2 - PR, 0.026, (PR + 0.01) / 2], rr: 0.018, m: G, k: 0.004 },
-    { t: 'cyl', c: [(PL + PR) * m, Gv.fy, Gv.zb + PR], r: PR, h: 0.026, rr: 0.018, m: G, k: 0.004 },
-    { t: 'cyl', c: [(PX - PR) * m, Gv.fy, Gv.zb + PR], r: PR, h: 0.026, rr: 0.018, m: G, k: 0.004 },
+    // the back of the hand, shaped like a hand rather than a plate: full width across the knuckles, then the
+    // little-finger side curving in to a narrower wrist, the ball of the thumb swelling out low on the other side
+    // and rounding off under it, and a short wrist below that plugs into the arm's cuff. The back stays flat on
+    // top (y 0.038) so the hands' fittings sit on it
+    { t: 'box', c: [0.01 * m, Gv.fy, (Gv.zk + Gv.zb) / 2], h: [Gv.hw - 0.008, 0.026, (Gv.zk - Gv.zb) / 2], rr: 0.018, m: G },
+    { t: 'box', c: [-0.052 * m, Gv.fy, -0.0775], h: [0.021, 0.026, 0.0475], rr: 0.018, m: G, k: 0.02 },
+    trim(0.075, -0.035, 0.045, -0.136),
+    trim(-0.073, -0.1, -0.03, -0.14),
+    { t: 'box', c: [0.012 * m, Gv.fy, Gv.zb + 0.006], h: [0.036, 0.022, 0.02], rr: 0.017, m: G, k: 0.02 },
     // the heel dome, the socket's raised ring on top of it and the dark hole in the middle
-    { t: 'ell', c: [Gv.dome[0] * m, 0.034, Gv.dome[1]], r: [0.04, 0.0155, 0.028], m: G, k: 0.005 },
+    { t: 'ell', c: [Gv.dome[0] * m, 0.034, Gv.dome[1]], r: [0.034, 0.0155, 0.028], m: G, k: 0.005 },
     { t: 'tor', c: [(Gv.dome[0] + 0.002) * m, 0.0475, Gv.dome[1] - 0.006], R: 0.0098, r: 0.0037, m: G, k: 0.002 },
     { t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.049, Gv.dome[1] - 0.006], r: 0.0066, h: 0.012, op: 's', k: 0.001, sm: B }
   ];
   // a screw in each bottom corner: a little dark domed head in a shallow recess
   for (const [x, z] of Gv.screws) {
-    n.push({ t: 'cyl', c: [x * m, 0.0385, z], r: 0.0062, h: 0.0022, op: 's', k: 0.0006, sm: B });
-    n.push({ t: 'ell', c: [x * m, 0.0368, z], r: [0.0048, 0.0021, 0.0048], m: B });
+    const ys = 0.038;
+    n.push({ t: 'cyl', c: [x * m, ys + 0.0005, z], r: 0.0062, h: 0.0022, op: 's', k: 0.0006, sm: B });
+    n.push({ t: 'ell', c: [x * m, ys - 0.0012, z], r: [0.0048, 0.0021, 0.0048], m: B });
     // its cross slot
-    n.push({ t: 'box', c: [x * m, 0.039, z], h: [0.0034, 0.0006, 0.0006], op: 's', sm: B });
-    n.push({ t: 'box', c: [x * m, 0.039, z], h: [0.0006, 0.0006, 0.0034], op: 's', sm: B });
+    n.push({ t: 'box', c: [x * m, ys + 0.001, z], h: [0.0034, 0.0006, 0.0006], op: 's', sm: B });
+    n.push({ t: 'box', c: [x * m, ys + 0.001, z], h: [0.0006, 0.0006, 0.0034], op: 's', sm: B });
   }
   // a steel sleeve lining the socket's hole
   st.push({ t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.044, Gv.dome[1] - 0.006], r: 0.0068, h: 0.0045, m: S }, { t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.045, Gv.dome[1] - 0.006], r: 0.0054, h: 0.008, op: 's' });
@@ -283,7 +295,7 @@ function sculptGlove(mirror, grip, steel) {
   const seam = (p, d, w, t) => seams.push(p, d, w, t);
   const cutSeams = () => {
     for (let k = 0; k < seams.length; k += 4) { const [p, d, w, t] = seams.slice(k, k + 4); n.push({ t: 'box', c: p, h: [w / 2 + 0.0008, t / 2 + 0.002, 0.0008], rot: rotTo(d[0], d[1], d[2]), op: 's', sm: B }); }
-    for (let k = 0; k < seams.length; k += 4) { const [p, d, w, t] = seams.slice(k, k + 4); n.push({ t: 'box', c: p, h: [w / 2 - 0.0016, t / 2 - 0.0016, 0.0012], rr: 0.006, rot: rotTo(d[0], d[1], d[2]), m: B }); }
+    for (let k = 0; k < seams.length; k += 4) { const [p, d, w, t] = seams.slice(k, k + 4); n.push({ t: 'box', c: p, h: [w / 2 - 0.0016, t / 2 - 0.0016, 0.0012], rr: Math.min(w, t) / 2 - 0.0024, rot: rotTo(d[0], d[1], d[2]), m: B }); }
     seams.length = 0;
   };
   // a digit from a, three (or two) segments of lengths L along dirs; the last domed
@@ -293,11 +305,13 @@ function sculptGlove(mirror, grip, steel) {
       const d = dirs[j], last = j === L.length - 1, q = [p[0] + d[0] * L[j], p[1] + d[1] * L[j], p[2] + d[2] * L[j]];
       const ww = w * (1 - j * 0.04), tt = th * (1 - j * 0.04);
       seam(p, d, ww, tt);
-      if (!last) seg([p[0] - d[0] * 0.004, p[1] - d[1] * 0.004, p[2] - d[2] * 0.004], [q[0] + d[0] * 0.004, q[1] + d[1] * 0.004, q[2] + d[2] * 0.004], ww, tt, 0.0105);
+      // (rounded right off, nearly round in section, so the fingers read as plump fingers, not blocks)
+      const rr = Math.min(ww, tt) * 0.47;
+      if (!last) seg([p[0] - d[0] * 0.004, p[1] - d[1] * 0.004, p[2] - d[2] * 0.004], [q[0] + d[0] * 0.004, q[1] + d[1] * 0.004, q[2] + d[2] * 0.004], ww, tt, rr);
       else {
-        // the tip: square at the joint, a round dome at the end
+        // the tip: a round dome at the end
         const r = Math.min(ww, tt) / 2;
-        seg([p[0] - d[0] * 0.004, p[1] - d[1] * 0.004, p[2] - d[2] * 0.004], [q[0] - d[0] * r * 0.9, q[1] - d[1] * r * 0.9, q[2] - d[2] * r * 0.9], ww, tt, 0.0105);
+        seg([p[0] - d[0] * 0.004, p[1] - d[1] * 0.004, p[2] - d[2] * 0.004], [q[0] - d[0] * r * 0.9, q[1] - d[1] * r * 0.9, q[2] - d[2] * r * 0.9], ww, tt, rr);
         n.push({ t: 'cap', a: [p[0] + d[0] * r, p[1] + d[1] * r, p[2] + d[2] * r], b: [q[0] - d[0] * r, q[1] - d[1] * r, q[2] - d[2] * r], r: r * 1.02, m: G, k: 0.004 });
       }
       p = q;
