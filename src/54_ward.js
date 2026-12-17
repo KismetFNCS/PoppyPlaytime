@@ -1,8 +1,8 @@
 // =====================================================================================
 // THE WARD (level 0, sector 0): the hospital wing where the chapter opens. You wake on the trauma ward floor.
-//   TRAUMA WARD: twenty CRT monitors stacked on the far wall, every one of them one of the player's face
-//     pictures, one his live eye. As you come round he talks over the intercom; the screens all snap to his eye;
-//     and Rich speaks for the first time ("You talk too much."). Harlan laughs.
+//   TRAUMA WARD: twenty CRT monitors in two heaps, on the far wall and the west wall, every one of them one of
+//     the player's face pictures, one his own live face. As you come round he talks over the intercom; the
+//     screens all snap to his face; and Rich speaks for the first time ("You talk too much."). Harlan laughs.
 //   PREP ROOM (east of the ward): a glass containment vault, locked from the console. Inside, on its cradle, the
 //     GRID FUSE. Open the coolant hatch on the back of the console and vent the liquid nitrogen into its
 //     circuits: the lock dies and the vault lifts. Take the fuse.
@@ -27,12 +27,65 @@ const WARD = {
   morgue: [14.5, -244.1, 21.5, -234.5, 3.2],
   store: [34.5, -252, 44, -240, 4.0],
   blast: [-248.6, -246.6],                      // the blast doors, on the corridor's east wall (x 34.25)
-  monitors: { x: 24, z: -219.0, cols: 5, rows: 4, dx: 1.18, dy: 0.86, y0: 0.78, live: 12, dead: 3 },
+  // the heaps of monitors (EYE_HEAP's layout). Each stands against a wall: o, the point on the wall behind the
+  // middle of its rack; n, the way that wall faces into the room; mirror, the layout the other way round; pick,
+  // which sets of the layout it has (all of them if none); rw, its rack's half-width; room, the room it watches
+  // you in (x0, z0, x1, z1); harlan, his screens (every one of them him while he talks to you); live, the set his
+  // own face stays on; lamp, the surgical lamp hung beside it. Twenty sets in the trauma ward, as he says.
+  heaps: [
+    { o: [24, -218.05], n: [0, -1], rw: 2.3, room: [16, -234, 32, -218], harlan: true, live: 3 },
+    { o: [16.05, -226.5], n: [1, 0], mirror: true, pick: [1, 2, 3, 4, 6, 7, 8], rw: 1.45, room: [16, -234, 32, -218], harlan: true },
+    { o: [32.55, -221.9], n: [1, 0], rw: 2.3, room: [32.5, -234, 44, -218], lamp: true }
+  ],
   fuse: [42.3, 1.02, -226.0],                   // the grid fuse on its cradle in the vault
   hatch: [39.55, 0.62, -225.8],                 // the coolant hatch on the back of the console
   radio: [20.3, 1.0, -236.0],
   route: [[24.0, -246.8], [30.5, -246.2], [23.2, -238.5], [19.5, -229.5], [28.5, -222], [24.2, -231.5], [37, -221], [37.5, -231]]
 };
+// THE EYES (built to the player's reference picture): a tilted heap of big beige monitors on a dark rack against
+// a wall - some on a white cart with a cream drive box, one on a steel cabinet, the rest held up on arms off the
+// rack - every lit screen one of the player's own face pictures, each zoomed and cropped its own way, each looking
+// its own way (and following you). In the rack's own frame: d out from the wall, y up, lat along the wall.
+// [d, y, lat, screen width, turn, pitch, roll, eye zoom (-1: a dead set), eye pan x, pan y, look bias x, y, arm]
+const EYE_HEAP = [
+  [1.05, 2.144, 1.837, 0.806, 0.38, -0.05, 0.04, 1.45, -0.12, 0.02, 0.5, 0, 1],
+  [0.95, 2.738, 0.325, 0.806, 0.05, -0.3, -0.07, 2.3, -0.06, 0.12, 0.4, 0.5, 1],
+  [0.78, 2.626, -0.5, 0.598, -0.05, -0.18, 0, 0.95, 0, 0, -0.2, 0.1, 1],
+  [1.15, 1.965, 0.437, 0.65, 0.42, -0.08, -0.05, 2.1, 0.12, 0, 0.6, 0, 1],
+  [0.85, 1.887, -0.212, 0.598, 0.05, -0.05, 0.02, 1.9, -0.22, 0.04, -0.6, 0.1, 1],
+  [1, 1.988, -1.163, 0.702, -0.18, -0.28, 0.13, 1.7, 0.04, 0.34, 0.1, 0.6, 1],
+  [1.3, 0.85, 0.625, 0.858, 0.32, 0.06, 0.06, 1.25, -0.04, 0.02, 0.3, -0.1, 0],
+  [1.25, 1.02, -0.35, 0.78, 0.02, 0.1, -0.02, 2.9, 0.02, 0, 0, 0, 0],
+  [0.9, 1.349, -0.962, 0.494, -0.3, 0, 0.04, 2.2, -0.2, -0.18, 0.5, 0.4, 1],
+  [1.2, 1.405, -1.825, 0.494, -0.3, -0.05, -0.05, 0.95, 0, 0, -0.4, -0.1, 1],
+  [0.7, 2.828, 1.6, 0.65, 0.25, -0.2, 0.05, 1.6, 0.1, -0.05, 0.3, 0.3, 1],
+  [0.68, 1.394, 1.925, 0.65, 0.2, 0.02, -0.04, -1, 0, 0, 0, 0, 1],
+  [0.65, 1.674, -0.625, 0.52, 2.6, 0, 0.03, -1, 0, 0, 0, 0, 1]];
+// every set of every heap, placed in the world (worked out once): its matrix E (screen centre at the origin,
+// glass facing -z), and its heap H, whose frame (at: rack frame to world) the furniture is laid out in
+function wardHeapSets() {
+  if (WARD.sets) return WARD.sets;
+  const out = [];
+  for (const H of WARD.heaps) {
+    const [ox, oz] = H.o, [nx, nz] = H.n, m = H.mirror ? -1 : 1, tx = -nz * m, tz = nx * m;
+    H.m = m; H.yaw0 = Math.atan2(-nx, -nz);
+    H.at = (d, lat, o) => { o = o || [0, 0]; o[0] = ox + nx * d + tx * lat; o[1] = oz + nz * d + tz * lat; return o; };
+    EYE_HEAP.forEach((s, i) => {
+      if (H.pick && H.pick.indexOf(i) < 0) return;
+      const [d, y, lat, W, turn, pitch, roll, Z, px, py, bx, by, arm] = s, p = H.at(d, lat);
+      const e = { H, d, lat, x: p[0], y, z: p[1], W, yaw: H.yaw0 + turn * m, pitch, roll: roll * m, Z, px: px * m, py, bx: bx * m, by, arm, live: H.live === i, ch: -1, E: M4.create() };
+      M4.compose(e.E, e.x, e.y, e.z, e.yaw, e.pitch, e.roll, 1, 1, 1);
+      out.push(e);
+    });
+  }
+  return (WARD.sets = out);
+}
+// the set Harlan's own face stays on, for turning your view to him (just clear of its heap's front)
+function wardLiveScreen() {
+  const e = wardHeapSets().find(s => s.live); if (!e) return null;
+  const p = e.H.at(1.7, e.lat);
+  return { x: p[0], y: e.y, z: p[1] };
+}
 PICKUP_SPOTS.push(
   { kind: 'key', key: 'FUSE_W', label: 'FUSE', sector: 0, pos: WARD.fuse, lockIf: 'ward:vault' },
   { kind: 'note', note: NOTES.length, sector: 0, pos: [36.4, 1.02, -250.9], lock: 'WARD_BLAST' },
@@ -43,7 +96,7 @@ COLLECT_TINT.push([0.85, 0.95, 1.3]);
 NOTES.push({ title: 'WARD 9 - NIGHT SISTER\'S BOOK', stamp: 'SEALED', text: 'The trauma ward was closed after the flood. The monitors were NOT switched off.\nThey are not on the mains. Nobody knows what they run on.\n\nThe spare grid fuse is locked in the prep-room vault. Mr. Smithers keeps it there. He says it is "for a friend".\n\nThe blast doors run on the emergency grid. Without that fuse nothing opens them. He says that is the point.\n\nThe tall one still does his rounds at night. Stay off the corridor after lights out.\n\n- Sister M.' });
 UV_SECRETS.push(
   { sector: 0, pos: [33.74, 2.3, -244.9], yaw: Math.PI / 2, lines: ['ROUND BOTH RELAYS.', 'SEAT THE FUSE FIRST.'] },
-  { sector: 0, pos: [16.26, 2.6, -226.0], yaw: -Math.PI / 2, lines: ['HE IS EVERY SCREEN.', 'DON\'T ANSWER HIM.'] }
+  { sector: 0, pos: [16.26, 3.95, -226.5], yaw: -Math.PI / 2, lines: ['HE IS EVERY SCREEN.', 'DON\'T ANSWER HIM.'] }   // (over the heap's rack)
 );
 
 const Ward = {
@@ -66,8 +119,8 @@ const Ward = {
       // the emergency grid: its power node on the north wall, two relays to loop the line round, the door's socket
       // with its breaker panel beside it (empty until you bring the fuse from the vault)
       this.src = L.powerSource(S, 26.6, 1.5, -248.95, 0, 1);
-      // (both well out from the walls, so you can walk the line right round them)
-      const R1 = L.peg(S, 28.6, -245.9, true, 'RELAY W1'), R2 = L.peg(S, 31.2, -247.7, true, 'RELAY W2');
+      // (both well out from the walls - at least 1.6 m clear on every side - so you can walk the line right round them)
+      const R1 = L.peg(S, 28.4, -246.3, true, 'RELAY W1'), R2 = L.peg(S, 31.0, -247.35, true, 'RELAY W2');
       this.socket = L.receptacle(S, 33.95, 1.6, -245.95, -1, 0, true, [R1.id, R2.id], 'WARD_BLAST', 'BLAST DOOR GRID');
       this.socket.needKey = 'FUSE_W';
       // the blast doors: heavy, striped, their locking pins fused into the frame
@@ -90,16 +143,10 @@ const Ward = {
     }
     // ---------------------------------------------------------------- the trauma ward
     {
-      const [x0, z0, x1, z1, h] = T.ward, M = T.monitors;
+      const [x0, z0, x1, z1, h] = T.ward;
       L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { n: [[22, 24.4, DH]], e: [[-227, -225, DH]] }, SURFACE.CONCRETE);
-      // the monitor wall: a steel rack of twenty sets, five across and four high
-      const w = M.cols * M.dx + 0.3;
-      L.solid(S, M.x - w / 2, 0, M.z, M.x + w / 2, M.y0 + M.rows * M.dy, z1, MAT.steel, SURFACE.METAL);
-      for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
-        const x = M.x + (c - (M.cols - 1) / 2) * M.dx, y = M.y0 + r * M.dy;
-        L.geom(S, x - 0.52, y - 0.39, M.z - 0.1, x + 0.52, y + 0.39, M.z, MAT.rubber);              // the set's bezel
-        L.geom(S, x + 0.34, y - 0.33, M.z - 0.11, x + 0.4, y - 0.29, M.z - 0.1, MAT.steel);           // its knob
-      }
+      // (his twenty screens are two heaps of monitors, on the far wall and the west wall: built with the prep
+      // room's below)
       // the operating table you would have woken on, its lamp, a tray, a drip stand, gurneys on their sides
       L.solid(S, 23.6, 0, -228.2, 24.6, 0.86, -225.8, MAT.paintMetal, SURFACE.METAL);
       L.geom(S, 23.55, 0.86, -228.0, 24.65, 0.92, -226.0, MAT.clothCream);
@@ -138,45 +185,32 @@ const Ward = {
       // two big sets on stands either side of the vault, watching over the fuse
       this.bigTVs = [];
       for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6); this.bigTVs.push({ x: 43.45, y: 0.8, z, yaw: Math.PI / 2, sc: 1.6, ch: z < -225 ? 1 : 4 }); }
-      // THE EYES (built to the player's reference): a tilted heap of big beige monitors against the west wall -
-      // some on a white cart with a cream drive box, one on a steel cabinet, the rest held up on arms off a dark
-      // rack - every screen one of the player's own face pictures, each zoomed and cropped its own way, each
-      // looking its own way (and following you); a surgical lamp hangs to the right of them
-      L.solid(S, 33.0, 0, -223.0, 33.95, 0.62, -221.55, MAT.paintMetal, SURFACE.METAL);              // the cart
-      for (const y of [0.2, 0.41]) L.geom(S, 33.95, y, -222.95, 33.962, y + 0.012, -221.6, MAT.rubber);   // its drawer seams
-      L.solid(S, 33.05, 0, -221.5, 33.95, 0.47, -220.9, MAT.steel, SURFACE.METAL);                  // a steel cabinet
-      for (const z of [-224.1, -221.95, -219.75]) L.geom(S, 32.55, 0, z - 0.04, 32.63, 3.3, z + 0.04, MAT.steel);   // the rack's posts
-      for (const y of [1.1, 2.1, 3.1]) L.geom(S, 32.55, y, -224.14, 32.65, y + 0.05, -219.71, MAT.steel);         // and its rails
-      this.eyes = [];
-      // [x, y, z (screen centre), screen width, turn, pitch, roll, eye zoom, eye pan x, pan y, look bias x, y, arm]
-      const heap = [
-        [33.35, 1.87, -220.43, 0.62, 0.38, -0.05, 0.04, 1.45, -0.12, 0.02, 0.5, 0.0, 1],
-        [33.25, 2.40, -221.64, 0.62, 0.05, -0.30, -0.07, 2.3, -0.06, 0.12, 0.4, 0.5, 1],
-        [33.08, 2.30, -222.30, 0.46, -0.05, -0.18, 0.0, 0.95, 0.0, 0.0, -0.2, 0.1, 1],
-        [33.45, 1.71, -221.55, 0.50, 0.42, -0.08, -0.05, 2.1, 0.12, 0.0, 0.6, 0.0, 1],
-        [33.15, 1.64, -222.07, 0.46, 0.05, -0.05, 0.02, 1.9, -0.22, 0.04, -0.6, 0.1, 1],
-        [33.30, 1.73, -222.83, 0.54, -0.18, -0.28, 0.13, 1.7, 0.04, 0.34, 0.1, 0.6, 1],
-        [33.60, 0.80, -221.40, 0.66, 0.32, 0.06, 0.06, 1.25, -0.04, 0.02, 0.3, -0.1, 0],
-        [33.55, 0.97, -222.18, 0.60, 0.02, 0.10, -0.02, 2.9, 0.02, 0.0, 0.0, 0.0, 0],
-        [33.20, 1.16, -222.67, 0.38, -0.30, 0.0, 0.04, 2.2, -0.2, -0.18, 0.5, 0.4, 1],
-        [33.50, 1.21, -223.36, 0.38, -0.30, -0.05, -0.05, 0.95, 0.0, 0.0, -0.4, -0.1, 1],
-        [33.00, 2.48, -220.62, 0.50, 0.25, -0.20, 0.05, 1.6, 0.1, -0.05, 0.3, 0.3, 1],
-        [32.98, 1.20, -220.36, 0.50, 0.20, 0.02, -0.04, -1, 0, 0, 0, 0, 1],
-        [32.95, 1.45, -222.40, 0.40, 2.6, 0.0, 0.03, -1, 0, 0, 0, 0, 1]];
+      // THE EYES (EYE_HEAP): the heap against this room's west wall, and his two in the trauma ward. Each: the
+      // cart and its drawer seams, a steel cabinet, the rack's posts and rails on a dark board, and a surgical
+      // lamp beside the one in here
       const KEYS = ['calm', 'sly', 'shock', 'many', 'calm', 'hunger', 'rage', 'calm', 'sly', 'shock', 'many'];
+      this.eyes = wardHeapSets();
       let n = 0;
-      for (const [x0, y0, z0, W0, turn, pitch, roll, Z, px, py, bx, by, arm] of heap) {
-        // (laid out at 1:1 from the reference, then everything 30% bigger)
-        const W = W0 * 1.3, x = x0 + 0.25, z = -221.9 + (z0 + 221.9) * 1.25, y = arm ? y0 * 1.12 + 0.05 : y0 + 0.05;
-        const e = { x, y, z, W, yaw: -Math.PI / 2 + turn, pitch, roll, Z, px, py, bx, by, arm, ch: Z > 0 ? n++ : -1, E: M4.create() };
-        if (e.ch >= 0) e.k = KEYS[e.ch % KEYS.length];
-        M4.compose(e.E, x, y, z, e.yaw, pitch, roll, 1, 1, 1);
-        this.eyes.push(e);
-      }
+      for (const e of this.eyes) { e.ch = e.Z > 0 ? n++ : -1; if (e.ch >= 0) e.k = KEYS[e.ch % KEYS.length]; }
       this.eyeCount = n;
-      L.geom(S, 32.52, 0, -224.2, 32.55, 3.3, -219.6, MAT.rubber);                                   // the dark board behind the rack
-      Physics.addBox(32.5, 0, -224.2, 34.15, 3.2, -219.6, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
-      L.light(S, 34.1, 1.65, -224.55, [0.85, 0.9, 1.0], 0.7, 4, 0, 'none', 0.15);                    // the surgical lamp
+      for (const H of WARD.heaps) {
+        const a = [0, 0], b = [0, 0], rw = H.rw;
+        // a box between two corners in the rack's frame (d, lat), y0 to y1: solid, or just to look at
+        const box = (d0, l0, d1, l1, y0, y1, mat, solid) => {
+          H.at(d0, l0, a); H.at(d1, l1, b);
+          const X0 = Math.min(a[0], b[0]), X1 = Math.max(a[0], b[0]), Z0 = Math.min(a[1], b[1]), Z1 = Math.max(a[1], b[1]);
+          if (solid) L.solid(S, X0, y0, Z0, X1, y1, Z1, mat, SURFACE.METAL); else L.geom(S, X0, y0, Z0, X1, y1, Z1, mat);
+        };
+        box(0.45, -1.1, 1.4, 0.35, 0, 0.62, MAT.paintMetal, true);                                    // the cart
+        for (const y of [0.2, 0.41]) box(1.4, -1.05, 1.412, 0.3, y, y + 0.012, MAT.rubber);           // its drawer seams
+        box(0.5, 0.4, 1.4, 1.0, 0, 0.47, MAT.steel, true);                                            // a steel cabinet
+        for (const l of [-rw + 0.1, -0.05, rw - 0.15]) box(0, l - 0.04, 0.08, l + 0.04, 0, 3.3, MAT.steel);   // the rack's posts
+        for (const y of [1.1, 2.1, 3.1]) box(0, -rw + 0.06, 0.1, rw - 0.11, y, y + 0.05, MAT.steel);         // and its rails
+        box(-0.03, -rw, 0, rw, 0, 3.3, MAT.rubber);                                                    // the dark board behind
+        H.at(-0.05, -rw, a); H.at(1.6, rw, b);
+        Physics.addBox(Math.min(a[0], b[0]), 0, Math.min(a[1], b[1]), Math.max(a[0], b[0]), 3.2, Math.max(a[1], b[1]), LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
+        if (H.lamp) { H.at(1.55, -2.65, a); L.light(S, a[0], 1.65, a[1], [0.85, 0.9, 1.0], 0.7, 4, 0, 'none', 0.15); }   // the surgical lamp
+      }
     }
     // ---------------------------------------------------------------- the morgue
     {
@@ -416,45 +450,11 @@ const Ward = {
     }
   },
 
-  // the static on the nineteen screens: a little canvas of snow, refreshed a dozen times a second
-  initStatic() {
-    if (this.snow || typeof Renderer === 'undefined' || !Renderer.gl) return;
-    const cv = document.createElement('canvas'); cv.width = 64; cv.height = 48;
-    this.snowCv = cv; this.snowCtx = cv.getContext('2d'); this.snowImg = this.snowCtx.createImageData(64, 48);
-    const gl = Renderer.gl, tex = gl.createTexture();
-    gl.bindTexture(gl.TEXTURE_2D, tex);
-    this.drawSnow();
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, cv);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    const v = new Float32Array([-0.5, -0.5, 0, 0, 0, -1, 1, 1, 0.5, -0.5, 0, 0, 0, -1, 0, 1, 0.5, 0.5, 0, 0, 0, -1, 0, 0, -0.5, 0.5, 0, 0, 0, -1, 1, 0]);
-    const mat = { baseColor: new Float32Array([1, 1, 1, 1]), image: null, tex, rough: 0.2, metal: 0, emissive: new Float32Array(3), cutoff: -1, doubleSided: true, texEmissive: 0.55 };
-    const asset = { name: 'ward-static', prims: [{ vertices: v, indices: new Uint16Array([0, 2, 1, 0, 3, 2]), node: M4.create(), material: mat, gpu: null, tris: 2 }], materials: [mat], fit: M4.create(), ready: true, size: V3.create(1, 1, 0) };
-    Assets.upload(asset); mat.tex = tex;
-    this.snow = asset; this.snowT = 0;
-  },
-  drawSnow() {
-    const d = this.snowImg.data;
-    // plain grey snow with one brighter rolling band (no red or blue)
-    const roll = (Game.time * 30) | 0;
-    for (let i = 0; i < d.length; i += 4) {
-      const row = ((i >> 2) / 64) | 0, v = Math.min(255, ((Math.random() * 200) | 0) + ((row + roll) % 48 < 3 ? 40 : 0));
-      d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
-    }
-    this.snowCtx.putImageData(this.snowImg, 0, 0);
-  },
-  // a flat picture on the wall at (x, y, z) facing -z (toward the room), w x h
-  quad(asset, x, y, z, w, h) {
-    const m = this.m; V3.set(this.tmp, x, y, z);
-    basisMatrix(m, this.tmp, [1, 0, 0], [0, 1, 0], [0, 0, 1], w, h, 1);
-    return AssetQueue.push(asset, m, false);
-  },
-
-  // HIS EYES: one little live channel per lit set in the heap, each one of the player's own face pictures
+  // HIS EYES: one little live channel per lit set in the heaps, each one of the player's own face pictures
   // (HarlanTV's calm, sly, rage, shock, many and hunger - nothing painted by us), alive the way HarlanTV
   // animates it, zoomed and cropped the way that set's screen crops it, its eye drifting after you (and
-  // glancing off, and blinking), under a light snow and scan lines. The rest of the monitors in the ward show
-  // HarlanTV's shared channels of the same pictures.
+  // glancing off, and blinking), under a light snow and scan lines. The big sets by the vault show HarlanTV's
+  // shared channels of the same pictures.
   eyeChannels() {
     if (this.chans) return this.chans;
     if (typeof HarlanTV === 'undefined' || !HarlanTV.ready || typeof Gear === 'undefined' || !Gear.canvasQuad || !Renderer.gl || !this.eyes) return null;
@@ -481,11 +481,14 @@ const Ward = {
   updateChans(t) {
     const C = this.eyeChannels(); if (!C) return;
     const dt = clamp(t - this.chanLast, 0, 0.1); this.chanLast = t;
-    const P = Player.eyePos, inPrep = P[0] > 32.4;
+    // (only the heaps in the room you are in are kept alive: their eyes follow you, three repainted a frame)
+    const P = Player.eyePos, act = this.chanAct || (this.chanAct = []); act.length = 0;
     for (const ch of C) {
-      const e = ch.e, X = e.E, dx = P[0] - e.x, dy = P[1] - e.y, dz = P[2] - e.z, d = Math.hypot(dx, dy, dz) || 1;
+      const e = ch.e; if (!this.inRoom(P, e.H.room)) continue;
+      act.push(ch);
+      const X = e.E, dx = P[0] - e.x, dy = P[1] - e.y, dz = P[2] - e.z, d = Math.hypot(dx, dy, dz) || 1;
       const lat = -(dx * X[0] + dy * X[1] + dz * X[2]) / d, up = (dx * X[4] + dy * X[5] + dz * X[6]) / d;
-      let wx = inPrep ? e.bx * 0.45 + clamp(lat * 1.8, -1, 1) * 0.7 : e.bx, wy = inPrep ? e.by * 0.45 + clamp(-up * 1.8, -1, 1) * 0.7 : e.by;
+      let wx = e.bx * 0.45 + clamp(lat * 1.8, -1, 1) * 0.7, wy = e.by * 0.45 + clamp(-up * 1.8, -1, 1) * 0.7;
       ch.glanceT -= dt;
       if (ch.glanceT <= 0) { ch.glanceT = 4 + gameRng() * 6; ch.glanceUntil = t + 0.7 + gameRng() * 0.9; ch.tx = (gameRng() - 0.5) * 2; ch.ty = (gameRng() - 0.5) * 1.4; }
       if (t < ch.glanceUntil) { wx = ch.tx; wy = ch.ty; }
@@ -496,8 +499,8 @@ const Ward = {
       if (ch.blinkP >= 0) { ch.blinkP += dt / 0.28; ch.blink = Math.sin(Math.min(1, ch.blinkP) * Math.PI); if (ch.blinkP >= 1) { ch.blinkP = -1; ch.blink = 0; } }
     }
     const gl = Renderer.gl;
-    for (let n = 0; n < 3; n++) {
-      const ch = C[this.chanI]; this.chanI = (this.chanI + 1) % C.length;
+    for (let n = 0; n < Math.min(3, act.length); n++) {
+      this.chanI = (this.chanI + 1) % act.length; const ch = act[this.chanI];
       this.paintChan(ch, t);
       gl.bindTexture(gl.TEXTURE_2D, ch.asset.materials[0].tex);
       gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, ch.cv);
@@ -521,8 +524,11 @@ const Ward = {
   },
   submitEyes(R, t) {
     const C = this.chans, live = typeof Cast !== 'undefined' && Cast.screen, talk = live && typeof HarlanTV !== 'undefined' && HarlanTV.talking;
-    const SHELL = [0.62, 0.6, 0.52], BODY = [0.52, 0.5, 0.44], TAIL = [0.42, 0.4, 0.36];
+    const SHELL = [0.62, 0.6, 0.52], BODY = [0.52, 0.5, 0.44], TAIL = [0.42, 0.4, 0.36], cam = Renderer.camPos, c = this.tmpA || (this.tmpA = [0, 0]);
+    // (a heap more than 18 m off is not drawn: from the corridor, the walls hide them all)
+    for (const H of WARD.heaps) { H.at(0.8, 0, c); H.far = Math.hypot(c[0] - cam[0], c[1] - cam[2]) > 18; }
     for (const e of this.eyes || []) {
+      const HP = e.H; if (HP.far) continue;
       const W = e.W, H = W * 0.75, k = W / 0.56;
       // the beige case: a thin front bezel, the deep tube housing and its tapered tail
       this.mpart(e, 'box', MAT.paintMetal, 0, 0, 0.06 * k, W + 0.07 * k, H + 0.07 * k, 0.12 * k, SHELL);
@@ -531,59 +537,53 @@ const Ward = {
       this.mpart(e, 'box', MAT.rubber, -(W / 2 - 0.02 * k), -(H / 2 + 0.018 * k), -0.002, 0.03 * k, 0.01 * k, 0.006, null);
       const led = this.mpart(e, 'box', MAT.screen, -(W / 2 - 0.06 * k), -(H / 2 + 0.018 * k), -0.002, 0.008 * k, 0.008 * k, 0.006, null);
       if (led) { led.emis[1] = e.ch >= 0 ? 1.4 : 0.1; led.emis[0] = 0.2; }
-      // the glass's dark rim, then the picture (or a dead grey tube)
+      // the glass's dark rim, then the picture: his own face on his live set, and on every one of his while he
+      // talks to you; its eye channel on a lit set; a dead grey tube
       const rim = this.mpart(e, 'box', MAT.screen, 0, 0, -0.002, W + 0.012, H + 0.012, 0.004, null);
-      if (e.ch < 0) { if (rim) { const n = 0.05 + 0.03 * noise1(t * 20 + e.z); rim.emis[0] = n; rim.emis[1] = n; rim.emis[2] = n * 1.2; } }
-      else if (C && C[e.ch]) {
+      const pic = HP.harlan && live && (this.sync || e.live) ? Cast.screen : e.ch >= 0 && C && C[e.ch] ? C[e.ch].asset : null;
+      if (pic) {
         M4.compose(this.m2, 0, 0, -0.006, 0, 0, 0, W, H, 1); M4.multiply(this.m, e.E, this.m2);
-        const q = AssetQueue.push(C[e.ch].asset, this.m, false); if (q) q.tint[3] = 0.12;
-      }
-      // the arm it hangs on, back to the rack
+        const q = AssetQueue.push(pic, this.m, false); if (q) q.tint[3] = 0.12;
+      } else if (rim) { const n = 0.05 + 0.03 * noise1(t * 20 + e.z); rim.emis[0] = n; rim.emis[1] = n; rim.emis[2] = n * 1.2; }
+      // the arm it hangs on, straight back to the rack
       if (e.arm) {
         V3.set(this.tmp, 0, 0, 0.45 * k); M4.transformPoint(this.tmp, e.E, this.tmp);
-        V3.set(this.tmp2, 32.62, this.tmp[1] + 0.06, this.tmp[2]);
+        const [nx, nz] = HP.n, dd = (this.tmp[0] - HP.o[0]) * nx + (this.tmp[2] - HP.o[1]) * nz - 0.07;
+        V3.set(this.tmp2, this.tmp[0] - nx * dd, this.tmp[1] + 0.06, this.tmp[2] - nz * dd);
         R.segBox(MAT.steel, this.tmp, this.tmp2, 0.045);
       }
     }
     for (const e of this.bigTVs || []) { const a = talk ? Cast.screen : HarlanTV.chanAsset(e.ch); if (a) this.setQuad(e, a, 0.12); }
-    // the cream drive box on the cart beside the big set, its slot and its lamp
-    { const b = R.trs('box', MAT.paintMetal, 33.62, 0.74, -222.72, -Math.PI / 2 - 0.04, 0, 0, 0.36, 0.24, 0.5); if (b) { b.tint[0] = 0.74; b.tint[1] = 0.71; b.tint[2] = 0.6; } }
-    R.trs('box', MAT.rubber, 33.875, 0.78, -222.72, -Math.PI / 2 - 0.04, 0, 0, 0.22, 0.02, 0.01, false);
-    { const l = R.trs('box', MAT.screen, 33.875, 0.68, -222.6, -Math.PI / 2, 0, 0, 0.02, 0.012, 0.006, false); if (l) { l.emis[1] = 1.2; l.emis[0] = 0.25; } }
-    // the surgical lamp: a round head in its housing on a jointed arm down from the ceiling, a cross brace over the glass
-    {
-      const lx = 34.1, ly = 1.65, lz = -224.55, yw = -Math.PI / 2 + 0.5;
-      const h = R.trs('cyl', MAT.paintMetal, lx, ly, lz, yw, Math.PI / 2, 0, 0.27, 0.12, 0.27); if (h) { h.tint[0] = h.tint[1] = h.tint[2] = 0.42; }
-      const fx = -Math.sin(yw), fz = -Math.cos(yw);
-      const g = R.trs('cyl', MAT.screen, lx + fx * 0.062, ly, lz + fz * 0.062, yw, Math.PI / 2, 0, 0.21, 0.004, 0.21, false);
-      if (g) { const f = 0.85 + 0.15 * noise1(t * 3); g.emis[0] = 0.75 * f; g.emis[1] = 0.8 * f; g.emis[2] = 0.85 * f; }
-      for (const r of [0.78, -0.78]) R.trs('box', MAT.rubber, lx + fx * 0.07, ly, lz + fz * 0.07, yw, 0, r, 0.5, 0.02, 0.012, false);
-      V3.set(this.tmp, lx - fx * 0.08, ly + 0.05, lz - fz * 0.08); V3.set(this.tmp2, lx - fx * 0.5, ly + 0.9, lz - fz * 0.5);
-      R.segBox(MAT.steel, this.tmp, this.tmp2, 0.04);
-      V3.set(this.tmp, this.tmp2[0], 4.2, this.tmp2[2]); R.seg('cyl', MAT.steel, this.tmp2, this.tmp, 0.03);
+    for (const H of WARD.heaps) {
+      if (H.far) continue;
+      const m = H.m;
+      // the cream drive box on each cart, beside the big set, its slot and its lamp
+      H.at(1.07, -0.82, c);
+      { const b = R.trs('box', MAT.paintMetal, c[0], 0.74, c[1], H.yaw0 - 0.04 * m, 0, 0, 0.36, 0.24, 0.5); if (b) { b.tint[0] = 0.74; b.tint[1] = 0.71; b.tint[2] = 0.6; } }
+      H.at(1.325, -0.82, c); R.trs('box', MAT.rubber, c[0], 0.78, c[1], H.yaw0 - 0.04 * m, 0, 0, 0.22, 0.02, 0.01, false);
+      H.at(1.325, -0.7, c);
+      { const l = R.trs('box', MAT.screen, c[0], 0.68, c[1], H.yaw0, 0, 0, 0.02, 0.012, 0.006, false); if (l) { l.emis[1] = 1.2; l.emis[0] = 0.25; } }
+      // the surgical lamp: a round head in its housing on a jointed arm down from the (prep room's) ceiling, a
+      // cross brace over the glass
+      if (H.lamp) {
+        H.at(1.55, -2.65, c);
+        const lx = c[0], ly = 1.65, lz = c[1], yw = H.yaw0 + 0.5 * m;
+        const h = R.trs('cyl', MAT.paintMetal, lx, ly, lz, yw, Math.PI / 2, 0, 0.27, 0.12, 0.27); if (h) { h.tint[0] = h.tint[1] = h.tint[2] = 0.42; }
+        const fx = -Math.sin(yw), fz = -Math.cos(yw);
+        const g = R.trs('cyl', MAT.screen, lx + fx * 0.062, ly, lz + fz * 0.062, yw, Math.PI / 2, 0, 0.21, 0.004, 0.21, false);
+        if (g) { const f = 0.85 + 0.15 * noise1(t * 3); g.emis[0] = 0.75 * f; g.emis[1] = 0.8 * f; g.emis[2] = 0.85 * f; }
+        for (const r of [0.78, -0.78]) R.trs('box', MAT.rubber, lx + fx * 0.07, ly, lz + fz * 0.07, yw, 0, r, 0.5, 0.02, 0.012, false);
+        V3.set(this.tmp, lx - fx * 0.08, ly + 0.05, lz - fz * 0.08); V3.set(this.tmp2, lx - fx * 0.5, ly + 0.9, lz - fz * 0.5);
+        R.segBox(MAT.steel, this.tmp, this.tmp2, 0.04);
+        V3.set(this.tmp, this.tmp2[0], 4.2, this.tmp2[2]); R.seg('cyl', MAT.steel, this.tmp2, this.tmp, 0.03);
+      }
     }
   },
   submit(vis) {
     if (!vis[0]) return;
     if (Player.body.pos[0] > 10) this.updateChans(Game.time);
     this.submitEyes(RenderQueue, Game.time);
-    const R = RenderQueue, t = Game.time, b = Player.body.pos, near = b[0] > 10;
-    // the twenty sets: snow, his eye, one dead; all twenty of him while he talks to you
-    if (near) {
-      this.initStatic();
-      if (this.snow) {
-        this.snowT = (this.snowT || 0) - 1 / 60;
-        if (this.snowT <= 0) { this.snowT = 1 / 12; this.drawSnow(); const gl = Renderer.gl; gl.bindTexture(gl.TEXTURE_2D, this.snow.materials[0].tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.SRGB8_ALPHA8, gl.RGBA, gl.UNSIGNED_BYTE, this.snowCv); }
-      }
-      const M = WARD.monitors, live = typeof Cast !== 'undefined' && Cast.screen;
-      for (let r = 0; r < M.rows; r++) for (let c = 0; c < M.cols; c++) {
-        const i = r * M.cols + c, x = M.x + (c - (M.cols - 1) / 2) * M.dx, y = M.y0 + r * M.dy, z = M.z - 0.105;
-        // the dead set: dark, except while all twenty of him are talking to you
-        if (i === M.dead && !this.sync) { const it = R.trs('box', MAT.screen, x, y, z + 0.004, 0, 0, 0, 0.84, 0.62, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 0.4; continue; }
-        const asset = (this.sync || i === M.live) && live ? Cast.screen : HarlanTV.chanAsset(i * 5) || this.snow;
-        if (asset) this.quad(asset, x, y, z, 0.84, 0.62);
-      }
-    }
+    const R = RenderQueue, t = Game.time, b = Player.body.pos;
     // Harlan's set on the prep-room console: your Gaze model, his face on its glass
     const G = typeof Models !== 'undefined' && Models.get('gaze');
     if (G && b[0] > 24) {

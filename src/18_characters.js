@@ -465,8 +465,8 @@ const Cast = {
       if (!(y > 2.8)) y = 2.8;
       this.harlanScreens.push({ sector: S, x, y, z, sc });
     }
-    // the live set in the trauma ward's monitor wall (drawn by Ward)
-    if (typeof WARD !== 'undefined') { const M = WARD.monitors, c = M.live % M.cols, r = (M.live / M.cols) | 0; this.harlanScreens.push({ sector: 0, x: M.x + (c - (M.cols - 1) / 2) * M.dx, y: M.y0 + r * M.dy, z: M.z - 0.1, sc: 1, noDraw: true }); }
+    // the live set in the trauma ward's heap of monitors (drawn by Ward)
+    if (typeof wardLiveScreen === 'function') { const L = wardLiveScreen(); if (L) this.harlanScreens.push({ sector: 0, x: L.x, y: L.y, z: L.z, sc: 1, noDraw: true }); }
   },
   // the screen to turn to: the nearest one in a sector you can see (the Intake / yard monitor too), preferring
   // one with a clear line to it

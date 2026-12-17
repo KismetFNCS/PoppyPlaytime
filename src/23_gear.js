@@ -975,7 +975,7 @@ const Gear = {
     if (!Sculpt.ready('gasmask')) return;
     const it = R.push('gasmask', MAT.handRose);
     if (!it) return;
-    it.tint[0] = 1.0; it.tint[1] = 0.42; it.tint[2] = 0.4;   // brick-red rubber
+    it.tint[0] = it.tint[1] = it.tint[2] = 1;   // (its colours are its own: brick-red rubber, blue snout, ochre canisters)
     if (basis) it.model.set(basis); else M4.compose(it.model, x, y, z, yaw, 0, 0, sc, sc, sc);
     // CLEAR lenses: the lens holes stay open (you see straight through to the strap at the back, like real glass);
     // only a thin dark metal edge just inside each rim. Nothing on the mask glows
@@ -1055,7 +1055,7 @@ const Gear = {
     const r = V3.cross(this.tmp2 || (this.tmp2 = V3.create()), u, f);
     if (show) {
       // held out at arm's length, lenses toward you
-      V3.copy(this.tmp, eye); V3.addScaled(this.tmp, this.tmp, f, 0.42); V3.addScaled(this.tmp, this.tmp, u, -0.06 + Math.sin(Game.time * 2) * 0.01);
+      V3.copy(this.tmp, eye); V3.addScaled(this.tmp, this.tmp, f, 0.58); V3.addScaled(this.tmp, this.tmp, u, -0.05 + Math.sin(Game.time * 2) * 0.01);
       // local z along your view, so the lens side (-z) faces you; (r, u, f) is right-handed
       basisMatrix(this.m, this.tmp, r, u, f, 1.15, 1.15, 1.15);
       this.drawMask(0, 0, 0, 0, 1, this.m);

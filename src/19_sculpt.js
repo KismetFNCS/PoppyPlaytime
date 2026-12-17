@@ -787,6 +787,42 @@ function sculptCRT(part) {
 const SCULPTS = {
   crt_case: () => sculptCRT('case'),
   crt_front: () => sculptCRT('front'),
+  gasmask: () => {
+    // a worn old-style respirator: a bulbous brick-red rubber hood, two
+    // big round CLEAR lenses in thick raised rims (open right through: the dark band you see in them is the strap), a ribbed blue rubber snout ending in a round blue valve
+    // ring, and two fat yellow filter canisters angled forward and out beside the snout, each capped in blue
+    // with concentric grooves; black straps round the back. (x across, y up, -z out of the face) Nothing on it
+    // glows: the canisters are a worn ochre paint
+    const RB = MAT.rubberRed, BL = MAT.rubberBlue, Y = MAT.paint, K = MAT.rubber, X = Math.PI / 2, n = [
+      { t: 'ell', c: [0, 0.01, 0], r: [0.118, 0.155, 0.11], m: RB, n: [0.0007, 22] },
+      { t: 'ell', c: [0, -0.07, -0.035], r: [0.082, 0.09, 0.085], m: RB, k: 0.045, n: [0.0007, 22] },
+      { t: 'ell', c: [0, 0.015, 0.045], r: [0.1, 0.132, 0.088], op: 's', k: 0.01, sm: K },          // hollow back (walls ~2 cm thick)
+      // thick raised lens rims and the lens holes
+      { t: 'tor', c: [-0.054, 0.04, -0.097], R: 0.046, r: 0.0145, rot: [0, X, 0], m: RB, k: 0.012 },
+      { t: 'tor', c: [0.054, 0.04, -0.097], R: 0.046, r: 0.0145, rot: [0, X, 0], m: RB, k: 0.012 },
+      // the lens openings go right through the shell: the glass is clear, so you see out of (and into) the mask;
+      // their walls are the hood's own rubber (the dark edge is drawMask's steel ring)
+      { t: 'cyl', c: [-0.054, 0.04, -0.075], r: 0.039, h: 0.06, rot: [0, X, 0], op: 's', k: 0.003, sm: RB },
+      { t: 'cyl', c: [0.054, 0.04, -0.075], r: 0.039, h: 0.06, rot: [0, X, 0], op: 's', k: 0.003, sm: RB },
+      // the blue snout: a collar out of the chin, ribs stepping down toward a fat round valve ring
+      { t: 'cyl', c: [0, -0.08, -0.112], r: 0.047, h: 0.026, rot: [0, X, 0], rr: 0.01, m: BL, k: 0.02 },
+      { t: 'cyl', c: [0, -0.08, -0.172], r: 0.017, h: 0.02, rot: [0, X, 0], op: 's', k: 0.004, sm: K },
+      // black straps round the back of the head and under the jaw
+      { t: 'tor', c: [0, 0.03, 0.02], R: 0.119, r: 0.009, rot: [0.25, 0, 0], m: K, k: 0.002 },
+      { t: 'tor', c: [0, -0.06, 0.03], R: 0.1, r: 0.008, rot: [-0.35, 0, 0], m: K, k: 0.002 }
+    ];
+    for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: [0, -0.08, -0.125 - i * 0.011], R: 0.044 - i * 0.0035, r: 0.0078, rot: [0, X, 0], m: BL, k: 0.003 });
+    n.push({ t: 'tor', c: [0, -0.08, -0.172], R: 0.024, r: 0.0095, rot: [0, X, 0], m: BL, k: 0.004 });
+    // the two yellow canisters, set low beside the snout and turned forward-and-out, blue grooved caps
+    for (const sx of [-1, 1]) {
+      const ax = sx * 0.78, az = -0.62, cx = sx * 0.112, cy = -0.1, cz = -0.1, yaw = Math.atan2(ax, az);
+      const at = k => [cx + ax * k, cy, cz + az * k];
+      n.push({ t: 'cyl', c: at(0), r: 0.056, h: 0.042, rr: 0.008, rot: [yaw, X, 0], m: Y, k: 0.006, n: [0.0008, 40] });   // a tight seam, so the red/yellow edge stays clean
+      n.push({ t: 'cyl', c: at(0.047), r: 0.057, h: 0.008, rr: 0.004, rot: [yaw, X, 0], m: BL, k: 0.003 });
+      for (let i = 0; i < 4; i++) n.push({ t: 'tor', c: at(0.056), R: 0.011 + i * 0.011, r: 0.0026, rot: [yaw, X, 0], op: 's', sm: K });
+    }
+    return SDF.mesh(n, [-0.22, -0.21, -0.22], [0.22, 0.18, 0.17], 112);
+  },
   glove_R_open: () => sculptGlove(1, 0.04),
   glove_R_grip: () => sculptGlove(1, 0.95),
   glove_L_open: () => sculptGlove(-1, 0.04),

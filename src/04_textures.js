@@ -402,7 +402,7 @@ const TexSynth = {
     ['paint', 2.5], ['copper', 2.0], ['lens', 1.0], ['rubber', 1.5],
     ['furShag', 5.0], ['clothRot', 3.5], ['glass', 0.5], ['furMatted', 5.0], ['furMatted', 4.5], ['clothRot', 3.5], ['lining', 3.0], ['clothRot', 3.0], ['clothRot', 3.0], ['gelBlobs', 4.0], ['furMatted', 4.5], ['clothRot', 3.0], ['furShag', 6.0],
     ['paintedMetal', 1.2], ['plastic', 0.6], ['clothRot', 2.5], ['furMatted', 3.5], ['paintedMetal', 1.0],
-    ['concrete', 5.0]
+    ['concrete', 5.0], ['rubber', 0.5]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.
