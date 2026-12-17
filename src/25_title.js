@@ -442,7 +442,7 @@ const ChapterCards = {
     if (d) { d.model[0] *= sq; d.model[5] /= sq; d.model[10] *= sq; }
     // 5: the needle claw flexes; a red ember glows in the palm
     x = CARD_ACTOR_X[4];
-    put('card_claw', x + 0.1, base + 0.2, Math.sin(t * 0.8) * 0.1, 0.9, 0, 0, 0, -CARD_LEAN * 2.4, 0);   // reaching down into the lens
+    put('card_claw', x + 0.1, base + 0.2, Math.sin(t * 0.8) * 0.1, 0.9, 0.62, 0.6, 0.58, -CARD_LEAN * 2.4, 0);   // reaching down into the lens (gunmetal grey)
     const ge = R.trs('sphereLow', MAT.screen, x + 0.1, base + 0.95 * 0.9, z - 0.06, 0, 0, 0, 0.04, 0.04, 0.02, false); if (ge) { ge.emis[0] = 2.5 * (0.7 + 0.3 * Math.sin(t * 4)); ge.emis[1] = 0.2; ge.emis[2] = 0.1; }
   },
   // a key light from the upper left onto the actor

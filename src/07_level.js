@@ -14,7 +14,7 @@ const SOCKET_FACE = 0.08, NODE_BACK = -0.11;
 // the power poles - the relay posts you wrap the blue cable round - are your lamp post: this tall, its pole
 // thickened by POLE_W so the cable sits on it
 const POLE_H = 2.1, POLE_W = 1.35;
-const SECTOR_NAMES = ['THE WARD', 'A BETTER PLACE', 'THE PRODUCTION FLOOR', 'THE LOWER LAB CORRIDORS', 'THE CORE REACTOR', 'SUNNYSIDE HOME'];
+const SECTOR_NAMES = ['THE WARD', 'A BETTER PLACE', 'THE PRODUCTION FLOOR', 'THE LOWER LAB CORRIDORS', 'THE CORE REACTOR', 'SUNNYSIDE HOME', 'THE CHASM'];
 
 const Level = {
   sectors: [], doors: [], batches: [], builders: [], portals: [],

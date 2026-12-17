@@ -12,7 +12,8 @@
 //     BLAST DOOR GRID. A snap, both hands let go, the doors grind open in three stages.
 //   MORGUE (off the corridor, and through a crack from the ward): cold drawers, a sheeted gurney, and Harlan's
 //     old valve radio. Tune it in.
-//   WARD STORE (behind the blast doors): what he kept back there, and the FREIGHT LIFT up to A Better Place
+//   WARD STORE (behind the blast doors): what he kept back there, and the doorway out onto the CABLE CAR landing
+//     (33_cablecar.js: the car carries you over the chasm to A Better Place)
 //     (Chapter builds the car and runs the ride).
 // The Surgeon: when the vault's lock freezes he is standing in the doorway behind the console, watching (look
 // at him and he is gone). Once you have the fuse he walks his rounds; if he sees you he watches, then comes for
@@ -233,10 +234,10 @@ const Ward = {
     // ---------------------------------------------------------------- the ward store, behind the blast doors
     {
       const [x0, z0, x1, z1, h] = T.store;
-      L.room(S, x0, z0, x1, z1, h, floor, MAT.concrete, ceil, { w: [[T.blast[0], T.blast[1], DH]] }, SURFACE.CONCRETE);
+      L.room(S, x0, z0, x1, z1, h, floor, MAT.concrete, ceil, { w: [[T.blast[0], T.blast[1], DH]], e: [[-243.5, -241.3, 2.7]] }, SURFACE.CONCRETE);
       L.solid(S, 35.6, 0, -251.6, 37.4, 0.98, -250.4, MAT.wood, SURFACE.WOOD);
       L.solid(S, 41.8, 0, -251.6, 43.6, 0.98, -250.2, MAT.steel, SURFACE.METAL);
-      // (the east wall is the freight lift's car: Chapter builds it)
+      // (the doorway in the east wall opens onto the cable car's landing: 33_cablecar.js builds it)
       L.shelf(S, 38.0, -240.6, 42.0, -240.1, 2.4);
       L.crate(S, 36.2, -241.4, 0.9, 1);
       L.light(S, 39.0, 3.6, -246.0, LIGHTING.fillColor, 2.0, 8, 0, 'cage', 0.4);
@@ -337,7 +338,7 @@ const Ward = {
     if (id !== 'WARD_BLAST') return false;
     this.blastT = 0; this.flags.blast = true;
     Dialogue.say('RADIO', '(a burst of static) Listen to it scream. Told you that heap would hold together. Mostly.');
-    UI.setObjective('THE WARD. The blast doors are open. Take the freight lift in the ward store up to A Better Place.');
+    UI.setObjective('THE WARD. The blast doors are open. Take the cable car from the ward store across to A Better Place.');
     return true;
   },
 
@@ -410,7 +411,7 @@ const Ward = {
       if (t0 < 2.6 && this.blastT >= 2.6) { this.blast.locked = false; Doors.setOpen('WB', true); sfx('doorStart', P); }
       if (this.blastT > 3) this.blastT = -1;
     }
-    if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The freight lift goes up to the lounge. Go on. Somebody up there has been waiting a very long time to meet you.');
+    if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The cable car runs across to the lounge. Go on. Somebody over there has been waiting a very long time to meet you.');
     // the Surgeon: not here until the fuse is out of the vault, then he walks his rounds
     const C = this.surgeon();
     if (C && !this.flags.fuse && C.mode !== 'GLIMPSE' && !C.glimpsed) C.gone = Math.max(C.gone, 1);

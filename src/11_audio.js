@@ -218,7 +218,7 @@ const Audio = {
   //   THE WARD the drips and the far-off choir; A BETTER PLACE the watch tick and music box; THE PRODUCTION FLOOR
   //   the anvil; THE LOWER LAB CORRIDORS the machinery ostinato; THE CORE REACTOR the hymn; SUNNYSIDE HOME the pulse
   areaTheme() {
-    if (typeof Chapter !== 'undefined' && Chapter.riding()) return 'ride';
+    if (typeof Chapter !== 'undefined' && (Chapter.riding() || CableCar.riding())) return 'ride';
     return ['catacombs', 'gallery', 'foundry', 'works', 'vault', 'heart'][Streaming.current] || 'factory';
   },
   themeStep(t, i, bar, v) {

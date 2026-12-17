@@ -6,20 +6,23 @@
 //   3 THE LOWER LAB CORRIDORS   the reinforced sub-basement (the menu backdrop stands in it)
 //   4 THE CORE REACTOR          the last fight starts up on its scaffolding (Phases I-II)
 //   5 SUNNYSIDE HOME            the playhouse under the glass dome (Phases III-V)
-// Each level is one sector and none of them touch. A freight lift at the end of one carries you to the arrival
-// lift of the next: step into the car, [E], the gate concertinas shut, the car rides up in the dark, and the next
-// level's gate opens. The level you are on is Game.stage; every arrival saves a checkpoint.
+// Each level is one sector. A freight lift at the end of one carries you to the arrival lift of the next: step
+// into the car, [E], the gate concertinas shut, the car rides up in the dark, and the next level's gate opens.
+// The one exception is the first: the Ward's way out is the cable car over THE CHASM (33_cablecar.js, sector 6),
+// and its far landing opens straight into A BETTER PLACE, which stands just east of it - walking in through
+// that doorway is the arrival. The level you are on is Game.stage; every arrival saves a checkpoint.
 // Also here: FuseBox, the cartridge fuse and the breaker panel that every fuse socket is drawn with.
 // =====================================================================================
 // the lift car: its height, its gate's height, its wall thickness
 const CAR_H = 3.4, CAR_GATE = 3.0, CAR_W = 0.1;
 // per level: its sector box [x0, z0, x1, z1, height]; the arrival car and the exit car as [x0, z0, x1, z1] with
 // the side their gate is on (n = -z, s = +z, w = -x, e = +x). Where you stand when you arrive is the level's
-// CHECKPOINT_POSES entry. (the Ward builds its own sector, and has no arrival car: you wake up there)
+// CHECKPOINT_POSES entry. (the Ward builds its own sector, and has no arrival car: you wake up there; A Better
+// Place has none either - you walk in off the cable car, through the doorway 'openings' cuts in its west wall)
 const CHAPTER_LEVELS = [
-  { name: 'THE WARD', arrive: null, exit: { car: [41.4, -247.6, 44, -244.4], gate: 'w' } },
-  { name: 'A BETTER PLACE', box: [-18, -40, 18, 0, 6],
-    arrive: { car: [-1.5, -2.6, 1.5, 0], gate: 'n' }, exit: { car: [-1.5, -40, 1.5, -37.4], gate: 's' } },
+  { name: 'THE WARD', arrive: null, exit: null },
+  { name: 'A BETTER PLACE', box: [120.5, -250, 156.5, -210, 6], openings: { w: [[-243.5, -241.3, 2.7]] },
+    arrive: null, exit: { car: [137, -250, 140, -247.4], gate: 's' } },
   { name: 'THE PRODUCTION FLOOR', box: [-26, -110, 26, -52, 12],
     arrive: { car: [-1.5, -54.6, 1.5, -52], gate: 'n' }, exit: { car: [-1.5, -110, 1.5, -107.4], gate: 's' } },
   { name: 'THE LOWER LAB CORRIDORS', box: [-16, -170, 16, -122, 4.5],
@@ -175,6 +178,7 @@ const Chapter = {
       if (lv.arrive) this.car(L, i, lv.arrive, 'arrive');
       if (lv.exit) this.car(L, i, lv.exit, 'exit');
     });
+    CableCar.build(L);
   },
   // each level's room, its lights and a vent for anything that crawls (the levels' own content goes on top)
   shell(L, S, lv) {
@@ -192,7 +196,7 @@ const Chapter = {
       // SUNNYSIDE HOME: boards and painted walls under the dome
       [MAT.wood, MAT.paint, MAT.steel, SURFACE.WOOD, [1.0, 0.9, 0.75]]
     ][S];
-    L.room(S, x0, z0, x1, z1, h, look[0], look[1], look[2], {}, look[3]);
+    L.room(S, x0, z0, x1, z1, h, look[0], look[1], look[2], lv.openings || {}, look[3]);
     // the lights: a grid of them across the ceiling, hung a little below it
     const nx = Math.max(1, Math.round((x1 - x0) / 14)), nz = Math.max(1, Math.round((z1 - z0) / 14)), ly = Math.min(h - 0.4, 7);
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
@@ -249,6 +253,7 @@ const Chapter = {
   use(use) {
     this.prompt = '';
     if (this.ride || !Game.isGameplay()) return;
+    if (CableCar.use(use)) return;
     const c = this.carOf(Game.stage, 'exit');
     if (!c || Streaming.current !== c.sector || !this.inCar(c, Player.body.pos)) return;
     this.prompt = '[E] TAKE THE FREIGHT LIFT UP';
@@ -263,6 +268,9 @@ const Chapter = {
   gateMid(c, o) { return V3.set(o, (c.a[0] + c.b[0]) / 2, 1.5, (c.a[2] + c.b[2]) / 2); },
   update(dt) {
     for (const c of this.cars) c.open = damp(c.open, c.target, 2.6, dt);
+    CableCar.update(dt);
+    // off the cable car and in through the doorway: that is the arrival at A Better Place
+    if (Game.stage === 0 && Game.isGameplay() && Streaming.current === 1) this.walkIn(1);
     const R = this.ride;
     if (!R) return;
     const t0 = R.t; R.t += dt;
@@ -289,6 +297,14 @@ const Chapter = {
     UI.setObjective(OBJECTIVES[st]); Game.saveCheckpoint(st);
     UI.showAreaTitle(lv.name);
   },
+  // arriving on foot (no ride, no teleport): the checkpoint, the objective, the level's name across the screen
+  walkIn(st) {
+    const lv = CHAPTER_LEVELS[st];
+    if (!lv) return;
+    Game.stage = st;
+    UI.setObjective(OBJECTIVES[st]); Game.saveCheckpoint(st);
+    UI.showAreaTitle(lv.name);
+  },
   // skipping the ride: straight out on the next level
   skip() {
     const R = this.ride; if (!R) return;
@@ -296,12 +312,13 @@ const Chapter = {
     const c = this.carOf(R.to, 'arrive'); if (c) c.target = 1;
     this.ride = null; Game.fadeIn = 1;
   },
-  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } },
+  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } CableCar.reset(); },
   // a level's own actions (its gates, panels and lifts): none yet
   action(id) { return false; },
 
   // ---------------------------------------------------------------- drawing: the gates and the call panels
   submit(vis) {
+    CableCar.submit(vis);
     const R = RenderQueue, t = Game.time, e = Player.eyePos;
     for (const c of this.cars) {
       if (!vis[c.sector] || Math.hypot(c.lamp[0] - e[0], c.lamp[2] - e[2]) > 30) continue;

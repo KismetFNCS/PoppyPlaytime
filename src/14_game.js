@@ -14,7 +14,7 @@ STATE.MENU = STATE.MAIN_MENU; STATE.PLAYING = STATE.GAMEPLAY_ACTIVE; STATE.GAME_
 // one per level (the Ward updates its own as you go)
 const OBJECTIVES = [
   'THE WARD. Find a way out of the hospital wing. Harlan said to take what is in the prep-room vault, through the east door of the trauma ward.',
-  'A BETTER PLACE. Cross the lounge to the freight lift at the far end.',
+  'A BETTER PLACE. Cross the lounge to the freight lift in the north wall.',
   'THE PRODUCTION FLOOR. Get across the conveyor halls to the freight lift on the far side.',
   'THE LOWER LAB CORRIDORS. Find your way through the sub-basement to the freight lift.',
   'THE CORE REACTOR. Climb to the upper scaffolding.',
@@ -78,7 +78,7 @@ const FailTape = {
 // where each level starts (and its checkpoint puts you): the trauma ward floor where you wake, facing the
 // monitor wall, then each level's arrival lift (Chapter builds the cars)
 const CHECKPOINT_POSES = [
-  { pos: [24.1, 0, -230.6], yaw: Math.PI }, { pos: [0, 0, -1.3], yaw: 0 }, { pos: [0, 0, -53.3], yaw: 0 },
+  { pos: [24.1, 0, -230.6], yaw: Math.PI }, { pos: [122.4, 0, -242.4], yaw: -Math.PI / 2 }, { pos: [0, 0, -53.3], yaw: 0 },
   { pos: [0, 0, -123.3], yaw: 0 }, { pos: [-16, 0, -263.3], yaw: 0 }, { pos: [-15, 0, -341.3], yaw: 0 }
 ];
 

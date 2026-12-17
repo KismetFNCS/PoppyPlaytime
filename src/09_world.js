@@ -136,8 +136,12 @@ const Lights = {
   update(dt, time, sectorVisible) {
     const list = this.visible;
     list.count = 0;
-    for (let i = 0; i < Level.lightEntities.length; i++) {
-      const L = Level.lightEntities[i];
+    // two passes: the lamps of the sector you are standing in first, then the ones seen through its doorways (the
+    // renderer stops at the quality preset's light budget, so a busy neighbour must not crowd out the room you're in)
+    const here = Streaming.current, NL = Level.lightEntities.length;
+    for (let j = 0; j < NL * 2; j++) {
+      const L = Level.lightEntities[j % NL];
+      if ((j < NL) !== (L.sector === here)) continue;
       let f = 1;
       switch (L.flicker) {
         case 1: f = noise1(time * 9 + L.phase) > 0.93 ? 0.25 : 0.96 + 0.04 * noise1(time * 60 + L.phase); break;

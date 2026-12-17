@@ -349,34 +349,41 @@ async function runAll() {
     Ward.socket.powered = true; Game.action('WARD_BLAST');
     for (let i = 0; i < 300 && Level.doorById('WB').open < 0.9; i++) T.step(DT, 1);
     check('ward: the blast doors grind open in three stages', Ward.pins === 3 && Level.doorById('WB').open > 0.9, 'pins ' + Ward.pins);
-    const wcar = Chapter.carOf(0, 'exit');
-    T.setPlayerPose((wcar.box[0] + wcar.box[2]) / 2, 0, (wcar.box[1] + wcar.box[3]) / 2, Math.PI / 2, 0); T.step(DT, 2);
-    check('lift: the ward store car offers the ride up', /FREIGHT LIFT/.test(Chapter.prompt), Chapter.prompt);
-    tap('KeyE');
-    check('lift: the ride holds you', Chapter.riding() && Game.cutsceneActive());
-    for (let i = 0; i < 400 && Chapter.riding(); i++) T.step(DT, 1);
-    check('lift: the ride carries you to A Better Place and saves there', Game.stage === 1 && Streaming.current === 1 && Game.checkpoint.stage === 1 && !Chapter.riding(), 'stage ' + Game.stage + ' sector ' + Streaming.current);
+    // ---------------- the cable car: out of the ward store, over the chasm, in through A Better Place's door
+    const cc = CableCar.cars[0];
+    check('cable car: waiting at the Ward landing', cc && cc.t === 0 && !cc.moving && CableCar.docked(0));
+    T.setPlayerPose(cc.pos[0], cc.pos[1] + 0.05, cc.pos[2] + 0.2, Math.PI / 2, 0); T.step(DT, 2);
+    check('cable car: the lever offers the ride across', /RIDE THE CABLE CAR ACROSS/.test(Chapter.prompt), Chapter.prompt);
+    tap('KeyE'); T.step(DT, 2);
+    check('cable car: the ride carries you', !!CableCar.riding(), 't ' + cc.t.toFixed(3));
+    let ccLow = 0;
+    for (let i = 0; i < 2400 && cc.moving; i++) { T.step(DT, 1); ccLow = Math.min(ccLow, Player.body.pos[1]); if (i % 300 === 299) await breathe(); }
+    check('cable car: arrives at the far landing with you still aboard', cc.t === 1 && !cc.moving && CableCar.inside(cc) && CableCar.docked(1), 't ' + cc.t.toFixed(3) + ' y ' + Player.body.pos[1].toFixed(2) + ' low ' + ccLow.toFixed(2));
+    check('cable car: you ride the dip (and never fall out of it)', ccLow < -2 && ccLow > -4.5, ccLow.toFixed(2));
+    T.setPlayerPose(119.0, 0, -242.4, -Math.PI / 2, 0); T.step(DT, 2);
+    hold('KeyW', 70);
+    check('cable car: walking in through the door arrives at A Better Place and saves there', Game.stage === 1 && Streaming.current === 1 && Game.checkpoint.stage === 1, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' x ' + Player.body.pos[0].toFixed(2));
     Dialogue.reset();
     T.step(DT, 30);
-    check('player: grounded at the arrival lift', Player.body.grounded, Player.body.pos[1].toFixed(3));
+    check('player: grounded inside A Better Place', Player.body.grounded, Player.body.pos[1].toFixed(3));
 
     await breathe();
-    // ---------------- movement & feel (A Better Place: an open room, x -18..18, z -40..0) ----------------
-    T.setPlayerPose(0, 0, -10, 0, 0);
+    // ---------------- movement & feel (A Better Place: an open room, x 120.5..156.5, z -250..-210) ----------------
+    T.setPlayerPose(138.5, 0, -220, 0, 0);
     const p0 = T.getPlayerPos();
     hold('KeyW', 30);
     const p1 = T.getPlayerPos();
     check('move: W moves forward (-z)', p1.z < p0.z - 0.5, p0.z.toFixed(2) + ' -> ' + p1.z.toFixed(2));
     hold('KeyD', 20);
     check('move: D strafes right (+x)', T.getPlayerPos().x > p1.x + 0.2, p1.x.toFixed(2) + ' -> ' + T.getPlayerPos().x.toFixed(2));
-    T.setPlayerPose(0, 0, -8, 0, 0); T.step(DT, 5);
+    T.setPlayerPose(138.5, 0, -218, 0, 0); T.step(DT, 5);
     T.simulateKey('KeyW', true); T.step(DT, 60);
     const vWalk = Player.horizontalSpeed();
     check('feel: walk top speed ' + FEEL.walkSpeed + ' m/s', Math.abs(vWalk - FEEL.walkSpeed) < 0.15, vWalk.toFixed(2));
     T.simulateKey('KeyW', false);
     let stopFrames = 0; while (Player.horizontalSpeed() > 0.05 && stopFrames < 60) { T.step(DT, 1); stopFrames++; }
     check('feel: decel to rest <= ' + (FEEL.decelTime + 0.05).toFixed(2) + ' s', stopFrames * DT <= FEEL.decelTime + 0.05, (stopFrames * DT).toFixed(3) + ' s');
-    T.setPlayerPose(0, 0, -12, 0, 0); T.step(DT, 5);
+    T.setPlayerPose(138.5, 0, -222, 0, 0); T.step(DT, 5);
     const y0 = Player.body.pos[1];
     let apex = y0, tApex = 0;
     T.simulateKey('Space', true); T.step(DT, 1); T.simulateKey('Space', false);
@@ -385,10 +392,10 @@ async function runAll() {
     check('feel: time to apex ' + FEEL.timeToApex + ' s (+/-15%)', Math.abs(tApex - FEEL.timeToApex) <= FEEL.timeToApex * 0.15, tApex.toFixed(3));
     check('feel: lands back on the floor', Player.body.grounded && Math.abs(Player.body.pos[1] - y0) < 0.01, Player.body.pos[1].toFixed(3));
     check('sound: landing fired', T.getSfxLog().includes('land'), '');
-    T.setPlayerPose(-14, 0, -20, Math.PI / 2, 0);
+    T.setPlayerPose(124.5, 0, -230, Math.PI / 2, 0);
     T.simulateKey('KeyW', true); T.step(DT, 120); T.simulateKey('KeyW', false);
-    check('collision: wall stops the player at the room edge', Player.body.pos[0] >= -18 + SCALE.playerRadius - 0.01, Player.body.pos[0].toFixed(3));
-    T.simulateKey('ShiftLeft', true); T.setPlayerPose(0, 0, -6, 0, 0);
+    check('collision: wall stops the player at the room edge', Player.body.pos[0] >= 120.5 + SCALE.playerRadius - 0.01, Player.body.pos[0].toFixed(3));
+    T.simulateKey('ShiftLeft', true); T.setPlayerPose(138.5, 0, -216, 0, 0);
     T.simulateKey('KeyW', true); T.step(DT, 40);
     check('feel: sprint speed ' + FEEL.sprintSpeed + ' m/s', Math.abs(Player.horizontalSpeed() - FEEL.sprintSpeed) < 0.25, Player.horizontalSpeed().toFixed(2));
     check('sound: footsteps fire while moving', T.getSfxLog().includes('footstep'), '');
@@ -397,7 +404,7 @@ async function runAll() {
 
     await breathe();
     // ---------------- LIFELINE: fire, flight, recall ----------------
-    T.setPlayerPose(-14, 0, -20, Math.PI / 2, 0); T.step(DT, 2);
+    T.setPlayerPose(124.5, 0, -230, Math.PI / 2, 0); T.step(DT, 2);
     T.clearSfxLog();
     click(0);
     check('hand: left click fires the BLUE hand', GrabPack.hands[0].state === HAND.FLYING || GrabPack.hands[0].state === HAND.LATCHED, GrabPack.hands[0].state);
@@ -424,7 +431,7 @@ async function runAll() {
       check('level select: ' + SECTOR_NAMES[st] + ' (stage ' + st + ')', Game.stage === st && Streaming.current === st && Player.body.grounded && Game.isGameplay() && T.getLastError() === null, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' ' + T.getLastError());
     }
     Game.startAtStage(1); T.step(DT, 4); Dialogue.reset();
-    T.setPlayerPose(0, 0, -10, 0, 0); T.step(DT, 2);
+    T.setPlayerPose(138.5, 0, -220, 0, 0); T.step(DT, 2);
 
     await breathe();
     // ---------------- pause ----------------
@@ -455,7 +462,7 @@ async function runAll() {
     check('restart: particle pool bounded', Particles.pool.count() <= PARTICLE_MAX, Particles.pool.count());
     const codes = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'KeyC'];
     let soakOk = true;
-    T.setPlayerPose(0, 0, -10, 0, 0);
+    T.setPlayerPose(138.5, 0, -220, 0, 0);
     for (let i = 0; i < 180 && soakOk; i++) {
       const code = codes[i % codes.length];
       T.simulateKey(code, true);
@@ -478,7 +485,7 @@ async function runAll() {
     const cv = document.getElementById('game');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     check('resize: backing store matches CSS size', Math.abs(cv.width - Math.floor(cv.clientWidth * dpr)) <= 1 && Math.abs(cv.height - Math.floor(cv.clientHeight * dpr)) <= 1, cv.width + 'x' + cv.height);
-    T.setPlayerPose(0, 0, -10, 0, 0); T.step(DT, 2);
+    T.setPlayerPose(138.5, 0, -220, 0, 0); T.step(DT, 2);
     const tz0 = Player.body.pos[2];
     T.simulatePointer('pointerdown', 15, 80); T.simulatePointer('pointermove', 15, 60);
     T.step(DT, 30);

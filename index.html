@@ -3471,7 +3471,7 @@ const SOCKET_FACE = 0.08, NODE_BACK = -0.11;
 // the power poles - the relay posts you wrap the blue cable round - are your lamp post: this tall, its pole
 // thickened by POLE_W so the cable sits on it
 const POLE_H = 2.1, POLE_W = 1.35;
-const SECTOR_NAMES = ['THE WARD', 'A BETTER PLACE', 'THE PRODUCTION FLOOR', 'THE LOWER LAB CORRIDORS', 'THE CORE REACTOR', 'SUNNYSIDE HOME'];
+const SECTOR_NAMES = ['THE WARD', 'A BETTER PLACE', 'THE PRODUCTION FLOOR', 'THE LOWER LAB CORRIDORS', 'THE CORE REACTOR', 'SUNNYSIDE HOME', 'THE CHASM'];
 
 const Level = {
   sectors: [], doors: [], batches: [], builders: [], portals: [],
@@ -5055,8 +5055,12 @@ const Lights = {
   update(dt, time, sectorVisible) {
     const list = this.visible;
     list.count = 0;
-    for (let i = 0; i < Level.lightEntities.length; i++) {
-      const L = Level.lightEntities[i];
+    // two passes: the lamps of the sector you are standing in first, then the ones seen through its doorways (the
+    // renderer stops at the quality preset's light budget, so a busy neighbour must not crowd out the room you're in)
+    const here = Streaming.current, NL = Level.lightEntities.length;
+    for (let j = 0; j < NL * 2; j++) {
+      const L = Level.lightEntities[j % NL];
+      if ((j < NL) !== (L.sector === here)) continue;
       let f = 1;
       switch (L.flicker) {
         case 1: f = noise1(time * 9 + L.phase) > 0.93 ? 0.25 : 0.96 + 0.04 * noise1(time * 60 + L.phase); break;
@@ -6734,7 +6738,7 @@ const Audio = {
   //   THE WARD the drips and the far-off choir; A BETTER PLACE the watch tick and music box; THE PRODUCTION FLOOR
   //   the anvil; THE LOWER LAB CORRIDORS the machinery ostinato; THE CORE REACTOR the hymn; SUNNYSIDE HOME the pulse
   areaTheme() {
-    if (typeof Chapter !== 'undefined' && Chapter.riding()) return 'ride';
+    if (typeof Chapter !== 'undefined' && (Chapter.riding() || CableCar.riding())) return 'ride';
     return ['catacombs', 'gallery', 'foundry', 'works', 'vault', 'heart'][Streaming.current] || 'factory';
   },
   themeStep(t, i, bar, v) {
@@ -9722,7 +9726,7 @@ STATE.MENU = STATE.MAIN_MENU; STATE.PLAYING = STATE.GAMEPLAY_ACTIVE; STATE.GAME_
 // one per level (the Ward updates its own as you go)
 const OBJECTIVES = [
   'THE WARD. Find a way out of the hospital wing. Harlan said to take what is in the prep-room vault, through the east door of the trauma ward.',
-  'A BETTER PLACE. Cross the lounge to the freight lift at the far end.',
+  'A BETTER PLACE. Cross the lounge to the freight lift in the north wall.',
   'THE PRODUCTION FLOOR. Get across the conveyor halls to the freight lift on the far side.',
   'THE LOWER LAB CORRIDORS. Find your way through the sub-basement to the freight lift.',
   'THE CORE REACTOR. Climb to the upper scaffolding.',
@@ -9786,7 +9790,7 @@ const FailTape = {
 // where each level starts (and its checkpoint puts you): the trauma ward floor where you wake, facing the
 // monitor wall, then each level's arrival lift (Chapter builds the cars)
 const CHECKPOINT_POSES = [
-  { pos: [24.1, 0, -230.6], yaw: Math.PI }, { pos: [0, 0, -1.3], yaw: 0 }, { pos: [0, 0, -53.3], yaw: 0 },
+  { pos: [24.1, 0, -230.6], yaw: Math.PI }, { pos: [122.4, 0, -242.4], yaw: -Math.PI / 2 }, { pos: [0, 0, -53.3], yaw: 0 },
   { pos: [0, 0, -123.3], yaw: 0 }, { pos: [-16, 0, -263.3], yaw: 0 }, { pos: [-15, 0, -341.3], yaw: 0 }
 ];
 
@@ -12256,34 +12260,41 @@ async function runAll() {
     Ward.socket.powered = true; Game.action('WARD_BLAST');
     for (let i = 0; i < 300 && Level.doorById('WB').open < 0.9; i++) T.step(DT, 1);
     check('ward: the blast doors grind open in three stages', Ward.pins === 3 && Level.doorById('WB').open > 0.9, 'pins ' + Ward.pins);
-    const wcar = Chapter.carOf(0, 'exit');
-    T.setPlayerPose((wcar.box[0] + wcar.box[2]) / 2, 0, (wcar.box[1] + wcar.box[3]) / 2, Math.PI / 2, 0); T.step(DT, 2);
-    check('lift: the ward store car offers the ride up', /FREIGHT LIFT/.test(Chapter.prompt), Chapter.prompt);
-    tap('KeyE');
-    check('lift: the ride holds you', Chapter.riding() && Game.cutsceneActive());
-    for (let i = 0; i < 400 && Chapter.riding(); i++) T.step(DT, 1);
-    check('lift: the ride carries you to A Better Place and saves there', Game.stage === 1 && Streaming.current === 1 && Game.checkpoint.stage === 1 && !Chapter.riding(), 'stage ' + Game.stage + ' sector ' + Streaming.current);
+    // ---------------- the cable car: out of the ward store, over the chasm, in through A Better Place's door
+    const cc = CableCar.cars[0];
+    check('cable car: waiting at the Ward landing', cc && cc.t === 0 && !cc.moving && CableCar.docked(0));
+    T.setPlayerPose(cc.pos[0], cc.pos[1] + 0.05, cc.pos[2] + 0.2, Math.PI / 2, 0); T.step(DT, 2);
+    check('cable car: the lever offers the ride across', /RIDE THE CABLE CAR ACROSS/.test(Chapter.prompt), Chapter.prompt);
+    tap('KeyE'); T.step(DT, 2);
+    check('cable car: the ride carries you', !!CableCar.riding(), 't ' + cc.t.toFixed(3));
+    let ccLow = 0;
+    for (let i = 0; i < 2400 && cc.moving; i++) { T.step(DT, 1); ccLow = Math.min(ccLow, Player.body.pos[1]); if (i % 300 === 299) await breathe(); }
+    check('cable car: arrives at the far landing with you still aboard', cc.t === 1 && !cc.moving && CableCar.inside(cc) && CableCar.docked(1), 't ' + cc.t.toFixed(3) + ' y ' + Player.body.pos[1].toFixed(2) + ' low ' + ccLow.toFixed(2));
+    check('cable car: you ride the dip (and never fall out of it)', ccLow < -2 && ccLow > -4.5, ccLow.toFixed(2));
+    T.setPlayerPose(119.0, 0, -242.4, -Math.PI / 2, 0); T.step(DT, 2);
+    hold('KeyW', 70);
+    check('cable car: walking in through the door arrives at A Better Place and saves there', Game.stage === 1 && Streaming.current === 1 && Game.checkpoint.stage === 1, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' x ' + Player.body.pos[0].toFixed(2));
     Dialogue.reset();
     T.step(DT, 30);
-    check('player: grounded at the arrival lift', Player.body.grounded, Player.body.pos[1].toFixed(3));
+    check('player: grounded inside A Better Place', Player.body.grounded, Player.body.pos[1].toFixed(3));
 
     await breathe();
-    // ---------------- movement & feel (A Better Place: an open room, x -18..18, z -40..0) ----------------
-    T.setPlayerPose(0, 0, -10, 0, 0);
+    // ---------------- movement & feel (A Better Place: an open room, x 120.5..156.5, z -250..-210) ----------------
+    T.setPlayerPose(138.5, 0, -220, 0, 0);
     const p0 = T.getPlayerPos();
     hold('KeyW', 30);
     const p1 = T.getPlayerPos();
     check('move: W moves forward (-z)', p1.z < p0.z - 0.5, p0.z.toFixed(2) + ' -> ' + p1.z.toFixed(2));
     hold('KeyD', 20);
     check('move: D strafes right (+x)', T.getPlayerPos().x > p1.x + 0.2, p1.x.toFixed(2) + ' -> ' + T.getPlayerPos().x.toFixed(2));
-    T.setPlayerPose(0, 0, -8, 0, 0); T.step(DT, 5);
+    T.setPlayerPose(138.5, 0, -218, 0, 0); T.step(DT, 5);
     T.simulateKey('KeyW', true); T.step(DT, 60);
     const vWalk = Player.horizontalSpeed();
     check('feel: walk top speed ' + FEEL.walkSpeed + ' m/s', Math.abs(vWalk - FEEL.walkSpeed) < 0.15, vWalk.toFixed(2));
     T.simulateKey('KeyW', false);
     let stopFrames = 0; while (Player.horizontalSpeed() > 0.05 && stopFrames < 60) { T.step(DT, 1); stopFrames++; }
     check('feel: decel to rest <= ' + (FEEL.decelTime + 0.05).toFixed(2) + ' s', stopFrames * DT <= FEEL.decelTime + 0.05, (stopFrames * DT).toFixed(3) + ' s');
-    T.setPlayerPose(0, 0, -12, 0, 0); T.step(DT, 5);
+    T.setPlayerPose(138.5, 0, -222, 0, 0); T.step(DT, 5);
     const y0 = Player.body.pos[1];
     let apex = y0, tApex = 0;
     T.simulateKey('Space', true); T.step(DT, 1); T.simulateKey('Space', false);
@@ -12292,10 +12303,10 @@ async function runAll() {
     check('feel: time to apex ' + FEEL.timeToApex + ' s (+/-15%)', Math.abs(tApex - FEEL.timeToApex) <= FEEL.timeToApex * 0.15, tApex.toFixed(3));
     check('feel: lands back on the floor', Player.body.grounded && Math.abs(Player.body.pos[1] - y0) < 0.01, Player.body.pos[1].toFixed(3));
     check('sound: landing fired', T.getSfxLog().includes('land'), '');
-    T.setPlayerPose(-14, 0, -20, Math.PI / 2, 0);
+    T.setPlayerPose(124.5, 0, -230, Math.PI / 2, 0);
     T.simulateKey('KeyW', true); T.step(DT, 120); T.simulateKey('KeyW', false);
-    check('collision: wall stops the player at the room edge', Player.body.pos[0] >= -18 + SCALE.playerRadius - 0.01, Player.body.pos[0].toFixed(3));
-    T.simulateKey('ShiftLeft', true); T.setPlayerPose(0, 0, -6, 0, 0);
+    check('collision: wall stops the player at the room edge', Player.body.pos[0] >= 120.5 + SCALE.playerRadius - 0.01, Player.body.pos[0].toFixed(3));
+    T.simulateKey('ShiftLeft', true); T.setPlayerPose(138.5, 0, -216, 0, 0);
     T.simulateKey('KeyW', true); T.step(DT, 40);
     check('feel: sprint speed ' + FEEL.sprintSpeed + ' m/s', Math.abs(Player.horizontalSpeed() - FEEL.sprintSpeed) < 0.25, Player.horizontalSpeed().toFixed(2));
     check('sound: footsteps fire while moving', T.getSfxLog().includes('footstep'), '');
@@ -12304,7 +12315,7 @@ async function runAll() {
 
     await breathe();
     // ---------------- LIFELINE: fire, flight, recall ----------------
-    T.setPlayerPose(-14, 0, -20, Math.PI / 2, 0); T.step(DT, 2);
+    T.setPlayerPose(124.5, 0, -230, Math.PI / 2, 0); T.step(DT, 2);
     T.clearSfxLog();
     click(0);
     check('hand: left click fires the BLUE hand', GrabPack.hands[0].state === HAND.FLYING || GrabPack.hands[0].state === HAND.LATCHED, GrabPack.hands[0].state);
@@ -12331,7 +12342,7 @@ async function runAll() {
       check('level select: ' + SECTOR_NAMES[st] + ' (stage ' + st + ')', Game.stage === st && Streaming.current === st && Player.body.grounded && Game.isGameplay() && T.getLastError() === null, 'stage ' + Game.stage + ' sector ' + Streaming.current + ' ' + T.getLastError());
     }
     Game.startAtStage(1); T.step(DT, 4); Dialogue.reset();
-    T.setPlayerPose(0, 0, -10, 0, 0); T.step(DT, 2);
+    T.setPlayerPose(138.5, 0, -220, 0, 0); T.step(DT, 2);
 
     await breathe();
     // ---------------- pause ----------------
@@ -12362,7 +12373,7 @@ async function runAll() {
     check('restart: particle pool bounded', Particles.pool.count() <= PARTICLE_MAX, Particles.pool.count());
     const codes = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'Space', 'ShiftLeft', 'KeyC'];
     let soakOk = true;
-    T.setPlayerPose(0, 0, -10, 0, 0);
+    T.setPlayerPose(138.5, 0, -220, 0, 0);
     for (let i = 0; i < 180 && soakOk; i++) {
       const code = codes[i % codes.length];
       T.simulateKey(code, true);
@@ -12385,7 +12396,7 @@ async function runAll() {
     const cv = document.getElementById('game');
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     check('resize: backing store matches CSS size', Math.abs(cv.width - Math.floor(cv.clientWidth * dpr)) <= 1 && Math.abs(cv.height - Math.floor(cv.clientHeight * dpr)) <= 1, cv.width + 'x' + cv.height);
-    T.setPlayerPose(0, 0, -10, 0, 0); T.step(DT, 2);
+    T.setPlayerPose(138.5, 0, -220, 0, 0); T.step(DT, 2);
     const tz0 = Player.body.pos[2];
     T.simulatePointer('pointerdown', 15, 80); T.simulatePointer('pointermove', 15, 60);
     T.step(DT, 30);
@@ -16021,6 +16032,224 @@ const SCULPTS = {
     }
     return SDF.mesh(n, [-0.22, -0.21, -0.22], [0.22, 0.18, 0.17], 112);
   },
+  // (restored: the chapter-select toys, the VHS tape, the VCR and the brass key had dropped out of this table)
+  card_rabbit: () => {
+    const T = MAT.handTeal, S = MAT.steel, P = MAT.porcelain, K = MAT.rubber, R = MAT.handRose, U = MAT.rustIron, n = [
+      { t: 'ell', c: [0, 0.82, 0], r: [0.3, 0.38, 0.26], m: T, n: [0.003, 30] },
+      { t: 'ell', c: [0, 0.78, -0.17], r: [0.2, 0.25, 0.12], m: P, k: 0.03 },                       // belly plate
+      { t: 'sph', c: [0.06, 0.7, -0.28], r: 0.05, op: 's', k: 0.02, sm: P },                           // a dent
+      { t: 'tor', c: [0, 1.1, 0], R: 0.22, r: 0.02, m: S, k: 0.01 },                                   // neck collar
+      { t: 'ell', c: [0, 1.4, -0.02], r: [0.26, 0.24, 0.24], m: T, k: 0.05, n: [0.003, 30] },
+      { t: 'ell', c: [0, 1.33, -0.2], r: [0.13, 0.09, 0.09], m: P, k: 0.04 },                        // muzzle
+      { t: 'sph', c: [0, 1.38, -0.29], r: 0.035, m: R, k: 0.01 },                                      // nose
+      { t: 'box', c: [-0.022, 1.26, -0.27], h: [0.018, 0.03, 0.01], rr: 0.005, m: P, k: 0.003 },       // buck teeth
+      { t: 'box', c: [0.022, 1.26, -0.27], h: [0.018, 0.03, 0.01], rr: 0.005, m: P, k: 0.003 },
+      { t: 'sph', c: [-0.105, 1.47, -0.18], r: 0.07, op: 's', k: 0.01, sm: K },
+      { t: 'sph', c: [0.105, 1.47, -0.18], r: 0.07, op: 's', k: 0.01, sm: K },
+      { t: 'sph', c: [-0.105, 1.47, -0.17], r: 0.06, m: K, k: 0.004 },                               // glossy button eyes
+      { t: 'sph', c: [0.105, 1.47, -0.17], r: 0.06, m: K, k: 0.004 },
+      { t: 'sph', c: [-0.125, 1.5, -0.225], r: 0.014, m: P },
+      { t: 'sph', c: [0.085, 1.5, -0.225], r: 0.014, m: P },
+      // ears: the left stands straight, the right is bent over halfway up
+      { t: 'cap', a: [-0.1, 1.56, 0], b: [-0.14, 2.06, 0.03], r: 0.075, r2: 0.05, m: T, k: 0.04 },
+      { t: 'ell', c: [-0.13, 1.82, -0.05], r: [0.035, 0.18, 0.02], m: R, k: 0.01 },
+      { t: 'cap', a: [0.1, 1.56, 0], b: [0.13, 1.82, 0.02], r: 0.075, r2: 0.06, m: T, k: 0.04 },
+      { t: 'cap', a: [0.13, 1.82, 0.02], b: [0.3, 1.86, -0.08], r: 0.06, r2: 0.045, m: T, k: 0.03 },
+      { t: 'ell', c: [0.12, 1.72, -0.055], r: [0.03, 0.1, 0.02], m: R, k: 0.01 },
+      // arms with mitten paws, stubby legs with big feet
+      { t: 'cap', a: [-0.28, 1.0, 0], b: [-0.36, 0.7, -0.1], r: 0.08, r2: 0.07, m: T, k: 0.04 },
+      { t: 'cap', a: [0.28, 1.0, 0], b: [0.38, 0.8, -0.16], r: 0.08, r2: 0.07, m: T, k: 0.04 },
+      { t: 'sph', c: [-0.37, 0.64, -0.12], r: 0.085, m: P, k: 0.02 },
+      { t: 'sph', c: [0.4, 0.76, -0.2], r: 0.085, m: P, k: 0.02 },
+      { t: 'cap', a: [-0.14, 0.5, 0], b: [-0.15, 0.16, -0.02], r: 0.1, m: T, k: 0.04 },
+      { t: 'cap', a: [0.14, 0.5, 0], b: [0.15, 0.16, -0.02], r: 0.1, m: T, k: 0.04 },
+      { t: 'ell', c: [-0.15, 0.08, -0.08], r: [0.11, 0.08, 0.18], m: P, k: 0.03 },
+      { t: 'ell', c: [0.15, 0.08, -0.08], r: [0.11, 0.08, 0.18], m: P, k: 0.03 },
+      { t: 'cyl', c: [0, 0.86, 0.27], r: 0.05, h: 0.03, rot: [0, Math.PI / 2, 0], m: S, k: 0.01 }   // key socket
+    ];
+    // rivets down the side seams and round the head
+    for (let i = 0; i < 9; i++) for (const sx of [-1, 1]) { const y = 0.5 + i * 0.07, ry = 1 - ((y - 0.82) / 0.38) ** 2; n.push({ t: 'sph', c: [sx * 0.3 * Math.sqrt(Math.max(0.05, ry)), y, 0], r: 0.014, m: S, k: 0.003 }); }
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; n.push({ t: 'sph', c: [Math.cos(a) * 0.255, 1.4, Math.sin(a) * 0.235 - 0.02], r: 0.012, m: S, k: 0.003 }); }
+    // flaking paint: rust patches showing through
+    for (const c of [[0.22, 0.95, -0.12], [-0.2, 0.62, -0.14], [0.17, 1.52, -0.12], [-0.25, 1.32, 0.05], [0.1, 0.3, -0.06]]) n.push({ t: 'ell', c, r: [0.05, 0.035, 0.05], m: U, k: 0.006, n: [0.012, 70] });
+    return SDF.mesh(n, [-0.46, -0.02, -0.36], [0.46, 2.14, 0.34], 84);
+  },
+  card_sally: () => {
+    const Pk = MAT.handRose, W = MAT.wood, K = MAT.rubber, L = MAT.lining, C = MAT.clothWine, P = MAT.porcelain, n = [
+      { t: 'ell', c: [0, 2.78, 0], r: [0.17, 0.21, 0.16], m: Pk, n: [0.002, 40] },
+      { t: 'ell', c: [-0.065, 2.8, -0.13], r: [0.05, 0.065, 0.03], m: K, k: 0.01 },
+      { t: 'ell', c: [0.065, 2.8, -0.13], r: [0.05, 0.065, 0.03], m: K, k: 0.01 },
+      { t: 'sph', c: [-0.08, 2.83, -0.155], r: 0.014, m: P },
+      { t: 'sph', c: [0.05, 2.83, -0.155], r: 0.014, m: P },
+      { t: 'ell', c: [-0.11, 2.7, -0.12], r: [0.04, 0.025, 0.02], m: L, k: 0.01 },
+      { t: 'ell', c: [0.11, 2.7, -0.12], r: [0.04, 0.025, 0.02], m: L, k: 0.01 },
+      { t: 'cap', a: [-0.07, 2.66, -0.145], b: [0.07, 2.66, -0.145], r: 0.012, op: 's', k: 0.01, sm: K },  // a thin painted smile
+      { t: 'cap', a: [0.02, 2.95, -0.13], b: [0.09, 2.72, -0.15], r: 0.004, op: 's', sm: K, n: [0.004, 90] }, // face crack
+      // a little top hat, knocked to one side
+      { t: 'cyl', c: [0.07, 3.0, 0.01], r: 0.15, h: 0.012, rot: [0, 0, -0.25], m: C, k: 0.01 },
+      { t: 'cyl', c: [0.09, 3.1, 0.01], r: 0.09, h: 0.1, rot: [0, 0, -0.25], m: C, k: 0.01 },
+      { t: 'cyl', c: [0.084, 3.06, 0.01], r: 0.093, h: 0.02, rot: [0, 0, -0.25], m: L, k: 0.004 },
+      // neck, corset bodice, hips, frilled skirt
+      { t: 'cap', a: [0, 2.6, 0], b: [0, 2.45, 0], r: 0.035, m: W },
+      { t: 'cap', a: [0, 2.4, 0], b: [0, 1.95, 0], r: 0.12, r2: 0.075, m: C, k: 0.04, n: [0.002, 50] },
+      { t: 'ell', c: [0, 1.88, 0], r: [0.13, 0.08, 0.11], m: Pk, k: 0.03 },
+      { t: 'tor', c: [0, 1.84, 0], R: 0.17, r: 0.05, m: L, k: 0.02, n: [0.02, 30] },
+      { t: 'tor', c: [0, 1.76, 0], R: 0.21, r: 0.045, m: Pk, k: 0.02, n: [0.02, 34] }
+    ];
+    for (let i = 0; i < 6; i++) n.push({ t: 'tor', c: [0, 1.98 + i * 0.07, 0], R: 0.1 + (i * 0.008), r: 0.006, m: P, k: 0.002 });   // corset laces
+    // arms: shoulder ball, long upper arm, elbow ball, long forearm, spindly hand
+    for (const sx of [-1, 1]) {
+      const sh = [sx * 0.16, 2.38, 0], el = [sx * 0.42, 1.95, -0.05], wr = [sx * 0.6, 1.5, -0.12];
+      n.push({ t: 'sph', c: sh, r: 0.05, m: W, k: 0.01 }, { t: 'cap', a: sh, b: el, r: 0.032, m: Pk, k: 0.01 }, { t: 'sph', c: el, r: 0.04, m: W, k: 0.01 },
+        { t: 'cap', a: el, b: wr, r: 0.028, m: Pk, k: 0.01 }, { t: 'sph', c: wr, r: 0.035, m: W, k: 0.01 });
+      for (let f = 0; f < 3; f++) n.push({ t: 'cap', a: wr, b: [wr[0] + sx * (0.02 + f * 0.025), wr[1] - 0.14, wr[2] - 0.02 + f * 0.02], r: 0.01, r2: 0.006, m: Pk, k: 0.006 });
+      // legs: hip ball, thigh, knee ball, shin, then the wooden stilt down to the floor
+      const hp = [sx * 0.08, 1.8, 0], kn = [sx * 0.1, 1.2, -0.03], an = [sx * 0.11, 0.72, 0];
+      n.push({ t: 'sph', c: hp, r: 0.045, m: W, k: 0.01 }, { t: 'cap', a: hp, b: kn, r: 0.04, r2: 0.032, m: Pk, k: 0.01 }, { t: 'sph', c: kn, r: 0.045, m: W, k: 0.01 },
+        { t: 'cap', a: kn, b: an, r: 0.03, r2: 0.025, m: Pk, k: 0.01 }, { t: 'ell', c: [an[0], an[1] - 0.04, an[2] - 0.04], r: [0.04, 0.035, 0.08], m: K, k: 0.01 },
+        { t: 'box', c: [sx * 0.11, 0.38, 0], h: [0.03, 0.36, 0.03], rr: 0.01, m: W, k: 0.005 }, { t: 'box', c: [sx * 0.11, 0.73, -0.01], h: [0.05, 0.02, 0.07], rr: 0.01, m: W, k: 0.005 });
+    }
+    return SDF.mesh(n, [-0.72, -0.02, -0.3], [0.72, 3.22, 0.3], 96);
+  },
+  card_owl: () => {
+    const V = MAT.furViolet, L = MAT.furLight, B = MAT.copper, K = MAT.rubber, C = MAT.canvas, n = [
+      { t: 'ell', c: [0, 0.82, 0], r: [0.5, 0.6, 0.45], m: V, n: [0.01, 40] },
+      { t: 'ell', c: [0, 1.25, -0.08], r: [0.42, 0.3, 0.36], m: V, k: 0.1, n: [0.01, 40] },
+      { t: 'ell', c: [0, 0.72, -0.3], r: [0.3, 0.38, 0.17], m: L, k: 0.05, n: [0.006, 55] },     // belly
+      { t: 'ell', c: [0, 1.24, -0.34], r: [0.33, 0.2, 0.1], m: L, k: 0.06 },                      // face disc
+      { t: 'cap', a: [0, 1.17, -0.43], b: [0, 1.06, -0.52], r: 0.05, r2: 0.012, m: B, k: 0.02 },   // beak
+      // tufted ears
+      { t: 'cap', a: [-0.24, 1.42, -0.05], b: [-0.38, 1.72, 0.0], r: 0.08, r2: 0.02, m: V, k: 0.05, n: [0.01, 40] },
+      { t: 'cap', a: [0.24, 1.42, -0.05], b: [0.38, 1.72, 0.0], r: 0.08, r2: 0.02, m: V, k: 0.05, n: [0.01, 40] },
+      // folded wings
+      { t: 'ell', c: [-0.46, 0.85, 0.04], r: [0.12, 0.42, 0.3], rot: [0, 0, -0.15], m: V, k: 0.05, n: [0.012, 35] },
+      { t: 'ell', c: [0.46, 0.85, 0.04], r: [0.12, 0.42, 0.3], rot: [0, 0, 0.15], m: V, k: 0.05, n: [0.012, 35] },
+      // a stitched canvas patch on the belly and a split seam with stuffing
+      { t: 'box', c: [0.12, 0.62, -0.44], h: [0.09, 0.08, 0.02], rr: 0.01, rot: [0, 0, 0.2], m: C, k: 0.01 },
+      { t: 'cap', a: [-0.32, 0.42, -0.25], b: [-0.2, 0.3, -0.33], r: 0.03, op: 's', k: 0.01, sm: L },
+      { t: 'sph', c: [-0.27, 0.36, -0.3], r: 0.04, m: MAT.porcelain, k: 0.01, n: [0.015, 80] }
+    ];
+    // brass lantern rims round the eyes (glass drawn separately)
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'tor', c: [sx * 0.15, 1.26, -0.42], R: 0.1, r: 0.022, rot: [0, Math.PI / 2, 0], m: B, k: 0.01 });
+      n.push({ t: 'sph', c: [sx * 0.15, 1.26, -0.4], r: 0.09, op: 's', k: 0.01, sm: K });
+      for (let i = 0; i < 3; i++) n.push({ t: 'cap', a: [sx * (0.12 + i * 0.05), 0.24, -0.25], b: [sx * (0.12 + i * 0.06), 0.02, -0.38], r: 0.022, r2: 0.01, m: B, k: 0.01 });
+    }
+    for (let i = 0; i < 8; i++) n.push({ t: 'cap', a: [0.04 + i * 0.022, 0.71, -0.462], b: [0.05 + i * 0.022, 0.53, -0.462], r: 0.004, m: K });   // stitches
+    return SDF.mesh(n, [-0.62, -0.02, -0.56], [0.62, 1.8, 0.48], 84);
+  },
+  card_dough: () => {
+    const D = MAT.furLight, H = MAT.porcelain, A = MAT.porcelain, K = MAT.rubber, W = MAT.wood, n = [
+      { t: 'ell', c: [0, 0.6, 0], r: [0.42, 0.5, 0.38], m: D, n: [0.018, 9] },
+      { t: 'ell', c: [-0.12, 0.95, -0.05], r: [0.3, 0.25, 0.28], m: D, k: 0.12, n: [0.016, 11] },
+      { t: 'ell', c: [0.04, 1.28, -0.03], r: [0.28, 0.25, 0.26], m: D, k: 0.1, n: [0.014, 12] },
+      { t: 'ell', c: [0.2, 1.18, -0.06], r: [0.12, 0.1, 0.12], m: D, k: 0.06 },
+      // knuckle-pressed dents all over the dough
+      { t: 'sph', c: [0.2, 0.55, -0.34], r: 0.05, op: 's', k: 0.03, sm: D }, { t: 'sph', c: [-0.25, 0.75, -0.28], r: 0.045, op: 's', k: 0.03, sm: D },
+      { t: 'sph', c: [0.32, 0.9, -0.12], r: 0.04, op: 's', k: 0.03, sm: D }, { t: 'sph', c: [-0.05, 1.42, -0.24], r: 0.035, op: 's', k: 0.02, sm: D },
+      // baker's hat: a band and a puffed, floury top
+      { t: 'cyl', c: [0.02, 1.5, -0.02], r: 0.2, h: 0.07, m: H, k: 0.02 },
+      { t: 'ell', c: [0.0, 1.66, -0.02], r: [0.27, 0.15, 0.25], m: H, k: 0.05, n: [0.02, 18] },
+      // a huge open black laughing mouth gouged into the dough
+      { t: 'ell', c: [0.05, 1.19, -0.25], r: [0.17, 0.1, 0.12], op: 's', k: 0.025, sm: MAT.rubber },
+      // apron
+      { t: 'ell', c: [0, 0.6, -0.33], r: [0.3, 0.38, 0.06], m: A, k: 0.02 },
+      { t: 'tor', c: [0, 0.96, 0], R: 0.36, r: 0.015, m: A, k: 0.01 },
+      // lumpy arms; the right one clamps a rolling pin
+      { t: 'cap', a: [-0.36, 0.9, 0], b: [-0.5, 0.55, -0.12], r: 0.11, r2: 0.09, m: D, k: 0.07, n: [0.015, 14] },
+      // the right hand comes up to the side of his face as he laughs
+      { t: 'cap', a: [0.36, 0.9, 0], b: [0.42, 1.12, -0.18], r: 0.11, r2: 0.09, m: D, k: 0.07, n: [0.015, 14] },
+      { t: 'ell', c: [0.36, 1.24, -0.24], r: [0.07, 0.11, 0.06], rot: [0, 0, -0.3], m: D, k: 0.04, n: [0.01, 16] },
+      // the rolling pin dropped at his feet
+      { t: 'cap', a: [-0.5, 0.05, -0.32], b: [0.1, 0.05, -0.42], r: 0.05, m: W, k: 0.005 },
+      // stubby feet
+      { t: 'ell', c: [-0.17, 0.08, -0.1], r: [0.13, 0.09, 0.17], m: D, k: 0.06 },
+      { t: 'ell', c: [0.17, 0.08, -0.1], r: [0.13, 0.09, 0.17], m: D, k: 0.06 }
+    ];
+    // black eyes squeezed shut in laughter: upturned crescents
+    for (const ex of [-0.06, 0.15]) for (let i = 0; i < 4; i++) {
+      const a0 = -1.1 + i * 0.55, a1 = a0 + 0.55;
+      n.push({ t: 'cap', a: [ex + Math.sin(a0) * 0.045, 1.37 + Math.cos(a0) * 0.03, -0.258], b: [ex + Math.sin(a1) * 0.045, 1.37 + Math.cos(a1) * 0.03, -0.258], r: 0.013, m: K, k: 0.004 });
+    }
+    return SDF.mesh(n, [-0.66, -0.02, -0.44], [0.82, 1.84, 0.42], 84);
+  },
+  card_claw: () => {
+    // (S is painted metal, not bare steel: the card's one key light has nothing else for bare steel to reflect)
+    const S = MAT.paintMetal, B = MAT.copper, R = MAT.lining, F = MAT.furBlue, n = [
+      { t: 'cap', a: [-0.04, 0, 0.05], b: [-0.03, 0.75, 0.02], r: 0.035, m: S, k: 0.01 },
+      { t: 'cap', a: [0.05, 0, 0.05], b: [0.04, 0.75, 0.02], r: 0.03, m: S, k: 0.01 },
+      { t: 'tor', c: [0, 0.3, 0.04], R: 0.1, r: 0.05, m: F, k: 0.02, n: [0.02, 40] },             // frayed cuff
+      { t: 'tor', c: [0, 0.38, 0.04], R: 0.09, r: 0.025, m: R, k: 0.01 },
+      { t: 'sph', c: [0, 0.8, 0.02], r: 0.06, m: B, k: 0.01 },                                      // wrist ball
+      { t: 'box', c: [0, 0.96, 0], h: [0.13, 0.13, 0.035], rr: 0.02, rot: [0.15, 0, 0], m: S, k: 0.02, n: [0.003, 40] }
+    ];
+    for (let i = 0; i < 6; i++) n.push({ t: 'sph', c: [(i % 3 - 1) * 0.08, 0.9 + (i >> 1 & 1) * 0.12, -0.045], r: 0.012, m: B, k: 0.003 });
+    for (let f = 0; f < 4; f++) {
+      const x = (f - 1.5) * 0.075, spread = (f - 1.5) * 0.05;
+      const k1 = [x, 1.1, -0.02], k2 = [x + spread, 1.3, -0.08], k3 = [x + spread * 1.6, 1.45, -0.18], tip = [x + spread * 3, 2.05, -0.42];
+      n.push({ t: 'sph', c: k1, r: 0.03, m: B, k: 0.005 }, { t: 'cap', a: k1, b: k2, r: 0.02, m: S, k: 0.005 }, { t: 'sph', c: k2, r: 0.025, m: B, k: 0.005 },
+        { t: 'cap', a: k2, b: k3, r: 0.017, m: S, k: 0.005 }, { t: 'sph', c: k3, r: 0.02, m: B, k: 0.005 }, { t: 'cap', a: k3, b: tip, r: 0.012, r2: 0.002, m: S, k: 0.003 });
+    }
+    n.push({ t: 'sph', c: [-0.15, 0.95, -0.02], r: 0.028, m: B }, { t: 'cap', a: [-0.15, 0.95, -0.02], b: [-0.3, 1.15, -0.15], r: 0.018, m: S, k: 0.005 }, { t: 'cap', a: [-0.3, 1.15, -0.15], b: [-0.48, 1.5, -0.35], r: 0.012, r2: 0.002, m: S });
+    // red cables winding up the forearm
+    for (let i = 0; i < 10; i++) { const a = i * 0.9, a2 = (i + 1) * 0.9; n.push({ t: 'cap', a: [Math.cos(a) * 0.05, 0.05 + i * 0.07, 0.03 + Math.sin(a) * 0.05], b: [Math.cos(a2) * 0.05, 0.12 + i * 0.07, 0.03 + Math.sin(a2) * 0.05], r: 0.009, m: R, k: 0.003 }); }
+    return SDF.mesh(n, [-0.6, -0.04, -0.52], [0.36, 2.1, 0.16], 96);
+  },
+  vhs_tape: () => {
+    const G = -1, n = [
+      { t: 'box', c: [0, 0.0125, 0], h: [0.095, 0.0125, 0.052], rr: 0.002, m: G, n: [0.0003, 90] },
+      { t: 'box', c: [0, 0.026, 0.008], h: [0.07, 0.003, 0.022], rr: 0.004, op: 's', k: 0.001, sm: MAT.rubber },
+      { t: 'box', c: [0, 0.0255, -0.033], h: [0.07, 0.0008, 0.014], m: MAT.porcelain },
+      { t: 'box', c: [0, 0.0125, -0.0525], h: [0.08, 0.009, 0.0008], m: MAT.porcelain },
+      { t: 'box', c: [0, 0.0125, 0.054], h: [0.06, 0.006, 0.003], op: 's', k: 0.001, sm: MAT.rubber }
+    ];
+    for (const sx of [-1, 1]) {
+      n.push({ t: 'cyl', c: [sx * 0.04, 0.019, 0.008], r: sx < 0 ? 0.021 : 0.014, h: 0.004, m: MAT.rubber });
+      n.push({ t: 'cyl', c: [sx * 0.04, 0.021, 0.008], r: 0.008, h: 0.004, m: MAT.porcelain });
+      for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; n.push({ t: 'box', c: [sx * 0.04 + Math.cos(a) * 0.006, 0.0235, 0.008 + Math.sin(a) * 0.006], h: [0.0015, 0.001, 0.0015], m: MAT.rubber }); }
+    }
+    return SDF.mesh(n, [-0.1, -0.002, -0.058], [0.1, 0.03, 0.058], 80);
+  },
+  vcr: () => {
+    const G = -1, S = MAT.steel, n = [
+      { t: 'box', c: [0, 0.05, 0], h: [0.23, 0.045, 0.17], rr: 0.008, m: G, n: [0.0006, 60] },
+      { t: 'box', c: [-0.05, 0.062, -0.17], h: [0.11, 0.012, 0.02], op: 's', k: 0.002, sm: MAT.rubber },
+      { t: 'box', c: [-0.05, 0.062, -0.158], h: [0.105, 0.01, 0.004], m: S },
+      { t: 'box', c: [0.14, 0.064, -0.168], h: [0.055, 0.016, 0.006], m: MAT.rubber, k: 0.002 },
+      { t: 'box', c: [0, 0.092, 0.0], h: [0.21, 0.002, 0.15], m: S, k: 0.002 }
+    ];
+    for (let i = 0; i < 6; i++) n.push({ t: 'box', c: [-0.17 + i * 0.04, 0.025, -0.171], h: [0.014, 0.008, 0.006], rr: 0.002, m: S });
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) n.push({ t: 'cyl', c: [sx * 0.2, 0.003, sz * 0.14], r: 0.015, h: 0.004, m: MAT.rubber });
+    return SDF.mesh(n, [-0.25, -0.005, -0.2], [0.25, 0.11, 0.19], 72);
+  },
+  key_brass: () => {
+    const B = -1, n = [
+      { t: 'tor', c: [0, 0, 0], R: 0.028, r: 0.007, rot: [0, 0, Math.PI / 2], m: B },
+      { t: 'tor', c: [-0.022, 0.016, 0], R: 0.014, r: 0.005, rot: [0, 0, Math.PI / 2], m: B },
+      { t: 'tor', c: [-0.022, -0.016, 0], R: 0.014, r: 0.005, rot: [0, 0, Math.PI / 2], m: B },
+      { t: 'cyl', c: [0.04, 0, 0], r: 0.009, h: 0.006, rot: [0, 0, Math.PI / 2], m: B },
+      { t: 'cap', a: [0.03, 0, 0], b: [0.15, 0, 0], r: 0.0055, m: B },
+      { t: 'box', c: [0.135, -0.012, 0], h: [0.014, 0.012, 0.003], m: B },
+      { t: 'box', c: [0.112, -0.009, 0], h: [0.006, 0.009, 0.003], m: B },
+      { t: 'box', c: [0.137, -0.022, 0], h: [0.004, 0.004, 0.0035], op: 's', sm: B },
+      { t: 'sph', c: [0.015, 0.012, 0.004], r: 0.006, m: MAT.burnt, k: 0.003, n: [0.001, 120] }
+    ];
+    return SDF.mesh(n, [-0.05, -0.05, -0.02], [0.17, 0.05, 0.02], 72);
+  },
+  // a craggy rock spire for the chasm (unit size: about 2 wide, 2 tall; the chasm stretches it into crags and
+  // the spires the pylons stand on): stacked lumps, each knocked about by noise, ledges stepping in up its side
+  chasm_rock: () => {
+    const K = MAT.rock, n = [
+      { t: 'ell', c: [0, 0.35, 0], r: [0.95, 0.5, 0.85], m: K, n: [0.07, 3.2] },
+      { t: 'ell', c: [0.12, 0.85, -0.05], r: [0.72, 0.45, 0.66], m: K, k: 0.12, n: [0.06, 4.1] },
+      { t: 'ell', c: [-0.08, 1.3, 0.06], r: [0.55, 0.42, 0.52], m: K, k: 0.1, n: [0.05, 5.3] },
+      { t: 'ell', c: [0.05, 1.72, -0.02], r: [0.36, 0.3, 0.34], m: K, k: 0.08, n: [0.04, 6.7] },
+      { t: 'ell', c: [0.62, 0.6, 0.3], r: [0.4, 0.5, 0.38], m: K, k: 0.1, n: [0.05, 5] },
+      { t: 'ell', c: [-0.55, 1.0, -0.35], r: [0.35, 0.4, 0.32], m: K, k: 0.1, n: [0.04, 6] },
+      { t: 'box', c: [0.4, 1.12, 0.1], h: [0.3, 0.05, 0.4], rot: [0.4, 0, 0.12], m: K, k: 0.06, n: [0.03, 7] }
+    ];
+    return SDF.mesh(n, [-1.15, -0.2, -1.05], [1.15, 2.1, 1.05], 64);
+  },
   glove_R_open: () => sculptGlove(1, 0.04),
   glove_R_grip: () => sculptGlove(1, 0.95),
   glove_L_open: () => sculptGlove(-1, 0.04),
@@ -18361,20 +18590,23 @@ const _gear = { n: V3.create(), r: V3.create(), u: V3.create(), a: V3.create(), 
 //   3 THE LOWER LAB CORRIDORS   the reinforced sub-basement (the menu backdrop stands in it)
 //   4 THE CORE REACTOR          the last fight starts up on its scaffolding (Phases I-II)
 //   5 SUNNYSIDE HOME            the playhouse under the glass dome (Phases III-V)
-// Each level is one sector and none of them touch. A freight lift at the end of one carries you to the arrival
-// lift of the next: step into the car, [E], the gate concertinas shut, the car rides up in the dark, and the next
-// level's gate opens. The level you are on is Game.stage; every arrival saves a checkpoint.
+// Each level is one sector. A freight lift at the end of one carries you to the arrival lift of the next: step
+// into the car, [E], the gate concertinas shut, the car rides up in the dark, and the next level's gate opens.
+// The one exception is the first: the Ward's way out is the cable car over THE CHASM (33_cablecar.js, sector 6),
+// and its far landing opens straight into A BETTER PLACE, which stands just east of it - walking in through
+// that doorway is the arrival. The level you are on is Game.stage; every arrival saves a checkpoint.
 // Also here: FuseBox, the cartridge fuse and the breaker panel that every fuse socket is drawn with.
 // =====================================================================================
 // the lift car: its height, its gate's height, its wall thickness
 const CAR_H = 3.4, CAR_GATE = 3.0, CAR_W = 0.1;
 // per level: its sector box [x0, z0, x1, z1, height]; the arrival car and the exit car as [x0, z0, x1, z1] with
 // the side their gate is on (n = -z, s = +z, w = -x, e = +x). Where you stand when you arrive is the level's
-// CHECKPOINT_POSES entry. (the Ward builds its own sector, and has no arrival car: you wake up there)
+// CHECKPOINT_POSES entry. (the Ward builds its own sector, and has no arrival car: you wake up there; A Better
+// Place has none either - you walk in off the cable car, through the doorway 'openings' cuts in its west wall)
 const CHAPTER_LEVELS = [
-  { name: 'THE WARD', arrive: null, exit: { car: [41.4, -247.6, 44, -244.4], gate: 'w' } },
-  { name: 'A BETTER PLACE', box: [-18, -40, 18, 0, 6],
-    arrive: { car: [-1.5, -2.6, 1.5, 0], gate: 'n' }, exit: { car: [-1.5, -40, 1.5, -37.4], gate: 's' } },
+  { name: 'THE WARD', arrive: null, exit: null },
+  { name: 'A BETTER PLACE', box: [120.5, -250, 156.5, -210, 6], openings: { w: [[-243.5, -241.3, 2.7]] },
+    arrive: null, exit: { car: [137, -250, 140, -247.4], gate: 's' } },
   { name: 'THE PRODUCTION FLOOR', box: [-26, -110, 26, -52, 12],
     arrive: { car: [-1.5, -54.6, 1.5, -52], gate: 'n' }, exit: { car: [-1.5, -110, 1.5, -107.4], gate: 's' } },
   { name: 'THE LOWER LAB CORRIDORS', box: [-16, -170, 16, -122, 4.5],
@@ -18530,6 +18762,7 @@ const Chapter = {
       if (lv.arrive) this.car(L, i, lv.arrive, 'arrive');
       if (lv.exit) this.car(L, i, lv.exit, 'exit');
     });
+    CableCar.build(L);
   },
   // each level's room, its lights and a vent for anything that crawls (the levels' own content goes on top)
   shell(L, S, lv) {
@@ -18547,7 +18780,7 @@ const Chapter = {
       // SUNNYSIDE HOME: boards and painted walls under the dome
       [MAT.wood, MAT.paint, MAT.steel, SURFACE.WOOD, [1.0, 0.9, 0.75]]
     ][S];
-    L.room(S, x0, z0, x1, z1, h, look[0], look[1], look[2], {}, look[3]);
+    L.room(S, x0, z0, x1, z1, h, look[0], look[1], look[2], lv.openings || {}, look[3]);
     // the lights: a grid of them across the ceiling, hung a little below it
     const nx = Math.max(1, Math.round((x1 - x0) / 14)), nz = Math.max(1, Math.round((z1 - z0) / 14)), ly = Math.min(h - 0.4, 7);
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
@@ -18604,6 +18837,7 @@ const Chapter = {
   use(use) {
     this.prompt = '';
     if (this.ride || !Game.isGameplay()) return;
+    if (CableCar.use(use)) return;
     const c = this.carOf(Game.stage, 'exit');
     if (!c || Streaming.current !== c.sector || !this.inCar(c, Player.body.pos)) return;
     this.prompt = '[E] TAKE THE FREIGHT LIFT UP';
@@ -18618,6 +18852,9 @@ const Chapter = {
   gateMid(c, o) { return V3.set(o, (c.a[0] + c.b[0]) / 2, 1.5, (c.a[2] + c.b[2]) / 2); },
   update(dt) {
     for (const c of this.cars) c.open = damp(c.open, c.target, 2.6, dt);
+    CableCar.update(dt);
+    // off the cable car and in through the doorway: that is the arrival at A Better Place
+    if (Game.stage === 0 && Game.isGameplay() && Streaming.current === 1) this.walkIn(1);
     const R = this.ride;
     if (!R) return;
     const t0 = R.t; R.t += dt;
@@ -18644,6 +18881,14 @@ const Chapter = {
     UI.setObjective(OBJECTIVES[st]); Game.saveCheckpoint(st);
     UI.showAreaTitle(lv.name);
   },
+  // arriving on foot (no ride, no teleport): the checkpoint, the objective, the level's name across the screen
+  walkIn(st) {
+    const lv = CHAPTER_LEVELS[st];
+    if (!lv) return;
+    Game.stage = st;
+    UI.setObjective(OBJECTIVES[st]); Game.saveCheckpoint(st);
+    UI.showAreaTitle(lv.name);
+  },
   // skipping the ride: straight out on the next level
   skip() {
     const R = this.ride; if (!R) return;
@@ -18651,12 +18896,13 @@ const Chapter = {
     const c = this.carOf(R.to, 'arrive'); if (c) c.target = 1;
     this.ride = null; Game.fadeIn = 1;
   },
-  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } },
+  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } CableCar.reset(); },
   // a level's own actions (its gates, panels and lifts): none yet
   action(id) { return false; },
 
   // ---------------------------------------------------------------- drawing: the gates and the call panels
   submit(vis) {
+    CableCar.submit(vis);
     const R = RenderQueue, t = Game.time, e = Player.eyePos;
     for (const c of this.cars) {
       if (!vis[c.sector] || Math.hypot(c.lamp[0] - e[0], c.lamp[2] - e[2]) > 30) continue;
@@ -19139,7 +19385,7 @@ const ChapterCards = {
     if (d) { d.model[0] *= sq; d.model[5] /= sq; d.model[10] *= sq; }
     // 5: the needle claw flexes; a red ember glows in the palm
     x = CARD_ACTOR_X[4];
-    put('card_claw', x + 0.1, base + 0.2, Math.sin(t * 0.8) * 0.1, 0.9, 0, 0, 0, -CARD_LEAN * 2.4, 0);   // reaching down into the lens
+    put('card_claw', x + 0.1, base + 0.2, Math.sin(t * 0.8) * 0.1, 0.9, 0.62, 0.6, 0.58, -CARD_LEAN * 2.4, 0);   // reaching down into the lens (gunmetal grey)
     const ge = R.trs('sphereLow', MAT.screen, x + 0.1, base + 0.95 * 0.9, z - 0.06, 0, 0, 0, 0.04, 0.04, 0.02, false); if (ge) { ge.emis[0] = 2.5 * (0.7 + 0.3 * Math.sin(t * 4)); ge.emis[1] = 0.2; ge.emis[2] = 0.1; }
   },
   // a key light from the upper left onto the actor
@@ -19492,6 +19738,399 @@ const Inventory = {
     }
   }
 };
+
+// ===== module: 33_cablecar.js =====
+// =====================================================================================
+// THE CHASM AND THE CABLE CAR: the way out of the Ward. A door in the east wall of the ward store opens onto a
+// station platform cut into the rock; below it the ground falls away forty metres into a chasm. A heavy
+// three-car train hangs from a steel haul cable, painted in the company's red, yellow and blue and filthy with
+// years of soot, rust and grease. It runs out over the chasm, past two lattice pylons standing on rock spires,
+// to the far landing - and the door there opens into A BETTER PLACE (24_chapter.js moves the stage on when you
+// step through it).
+//   RED   (lead, east end)   the drive car: motor housing, headlamp, grille and buffers
+//   YELLOW (middle)          the passenger car you ride in: open sides with waist panels, the drive lever
+//   BLUE  (trail, west end)  the power and brake car: the power cell pack, a brake drum, a red tail lamp
+// Step into the yellow car, press [E] at the lever and it rides the cable to the other station; at a platform
+// with no car, [E] at the boarding gate calls it over. Its floor carries you; while it moves its sides hold you
+// in. A safety bar closes each boarding gap whenever the car is not docked there. It dips low over the middle of
+// the chasm between the pylons and climbs back up to the far landing. Colours: red #b8241c, yellow #e8b417,
+// blue #1f4fb8 (tints over the white painted-metal material), grime in burnt and rust; the rock is MAT.rock.
+// =====================================================================================
+const CHASM_SECTOR = 6;
+// the cave: its box [x0, z0, x1, z1], the pit floor far below, the rock roof, where the line runs (z), and the
+// two station platforms [x0, x1] (each z PLAT_Z0..PLAT_Z1, top at y 0), the doorway at each end [z0, z1, height]
+const CHASM = { box: [44.25, -266, 120.25, -226], pit: -42, roof: 17, lineZ: -246, stA: [44.25, 58.6], stB: [105.9, 120.25], door: [-243.5, -241.3, 2.7] };
+const PLAT_Z0 = -244.75, PLAT_Z1 = -237.5;
+// the line: the yellow car's floor at station A (the Ward side) and station B (A Better Place), how far it dips,
+// how long a crossing takes
+const CABLE_LINES = [
+  { sector: CHASM_SECTOR, a: [53.6, 0.02, CHASM.lineZ], b: [111.0, 0.02, CHASM.lineZ], sag: 3.4, time: 22 }
+];
+// the cave's own air: a colder, slightly brighter ambient than the factory's (sky #161b21, ground #0b0d10) so
+// the rock reads as shapes out in the dark, eased in as you step through either doorway
+const CHASM_ATMOS = { fogColor: LIGHTING.fogColor, ambientSky: '#161b21', ambientGround: '#0b0d10', ambientIntensity: LIGHTING.ambientIntensity };
+const CC_W = 2.4, CC_L = 2.8, CC_H = 2.8, CC_PITCH = 3.3, CC_HANG = 1.25;
+// tints (linear-ish multipliers on the near-white painted metal)
+const CC_TINT = { red: [0.46, 0.045, 0.03], yellow: [0.4, 0.27, 0.025], blue: [0.05, 0.12, 0.44] };
+// how far down the line dips at progress t: level for the first and last stretch (in and out of the stations),
+// deepest halfway across
+const cableDip = (t) => { const u = clamp((t - 0.12) / 0.76, 0, 1), s = Math.sin(u * Math.PI); return s * s; };
+// a seeded random for the rock (the same cave every time)
+const chasmRand = (() => { let s = 90217; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
+
+const CableCar = {
+  cars: [], rocks: [], gates: [], target: null, callAt: null, tmp: V3.create(), rode: false,
+
+  // ---------------------------------------------------------------- the cave, the stations, the line
+  build(L) {
+    const S = CHASM_SECTOR, [X0, Z0, X1, Z1] = CHASM.box, P = CHASM.pit, Y1 = CHASM.roof, D = CHASM.door;
+    const sec = L.sector(S, 'THE CHASM', X0, Z0, X1, Z1, Y1);
+    sec.min[1] = P - 2;   // (the batch bounds reach down into the pit)
+    this.cars.length = 0; this.rocks.length = 0; this.gates.length = 0;
+    // the rock shell: roof, pit floor, the two long walls, and the end walls with a doorway at platform height
+    L.geom(S, X0, Y1, Z0, X1, Y1 + 1, Z1, MAT.rock);
+    L.solid(S, X0, P - 1, Z0, X1, P, Z1, MAT.rock, SURFACE.CONCRETE);
+    L.solid(S, X0, P, Z0, X1, Y1, Z0 + 0.5, MAT.rock, SURFACE.CONCRETE);
+    L.solid(S, X0, P, Z1 - 0.5, X1, Y1, Z1, MAT.rock, SURFACE.CONCRETE);
+    for (const [wx0, wx1] of [[X0, X0 + 0.5], [X1 - 0.5, X1]]) {
+      L.solid(S, wx0, P, Z0, wx1, Y1, D[0], MAT.rock, SURFACE.CONCRETE);
+      L.solid(S, wx0, P, D[1], wx1, Y1, Z1, MAT.rock, SURFACE.CONCRETE);
+      L.solid(S, wx0, D[2], D[0], wx1, Y1, D[1], MAT.rock, SURFACE.CONCRETE);
+      L.solid(S, wx0, P, D[0], wx1, 0, D[1], MAT.rock, SURFACE.CONCRETE);
+    }
+    // each station: a concrete platform on a rock shelf cut back into the north wall, a hazard edge, railings
+    // with a boarding gap opposite the yellow car, a steel roof on posts over the platform and the line, and
+    // warm lamps under it
+    const ln = CABLE_LINES[0];
+    for (const [k, st] of [[0, CHASM.stA], [1, CHASM.stB]]) {
+      const [sx0, sx1] = st, carX = k ? ln.b[0] : ln.a[0], g0 = carX - 1.2, g1 = carX + 1.2, inner = k ? sx0 : sx1;
+      L.solid(S, sx0, -1.4, PLAT_Z0, sx1, 0, PLAT_Z1, MAT.concrete, SURFACE.CONCRETE);
+      L.solid(S, sx0, P, PLAT_Z1, sx1, Y1, Z1, MAT.rock, SURFACE.CONCRETE);
+      L.geom(S, sx0, 0, PLAT_Z0, sx1, 0.012, PLAT_Z0 + 0.3, MAT.hazard);
+      // steel beams under the slab down into the rock face
+      for (let x = sx0 + 1.5; x < sx1 - 0.5; x += 3.2) L.geom(S, x - 0.12, -6, PLAT_Z0 + 0.2, x + 0.12, -1.4, PLAT_Z0 + 0.5, MAT.rustIron);
+      // the railing along the edge (posts and a top rail), broken by the boarding gap; one across the open end
+      const rail = (a, b) => {
+        if (b - a < 0.2) return;
+        L.solid(S, a, 1.0, PLAT_Z0 + 0.02, b, 1.08, PLAT_Z0 + 0.1, MAT.hazard, SURFACE.METAL);
+        L.geom(S, a, 0.5, PLAT_Z0 + 0.04, b, 0.55, PLAT_Z0 + 0.08, MAT.steel);
+        L.solid(S, a, 0, PLAT_Z0 + 0.02, b, 1.0, PLAT_Z0 + 0.1, MAT.steel, SURFACE.METAL, undefined, true);
+        for (let x = a; x <= b + 0.01; x += Math.max(0.5, (b - a) / Math.max(1, Math.round((b - a) / 1.5)))) L.geom(S, x - 0.04, 0, PLAT_Z0 + 0.02, x + 0.04, 1.0, PLAT_Z0 + 0.1, MAT.steel);
+      };
+      rail(sx0 + 0.5, g0); rail(g1, sx1 - 0.5);
+      // the railing across the open end of the platform (the chasm side): posts, a mid rail and a striped top rail
+      const ex = k ? sx0 + 0.05 : sx1 - 0.15;
+      L.solid(S, ex, 1.0, PLAT_Z0, ex + 0.1, 1.08, PLAT_Z1, MAT.hazard, SURFACE.METAL);
+      L.geom(S, ex + 0.02, 0.5, PLAT_Z0, ex + 0.08, 0.55, PLAT_Z1, MAT.steel);
+      L.solid(S, ex, 0, PLAT_Z0, ex + 0.1, 1.0, PLAT_Z1, MAT.steel, SURFACE.METAL, undefined, true);
+      for (let z = PLAT_Z0 + 0.05; z <= PLAT_Z1; z += 1.45) L.geom(S, ex + 0.01, 0, z - 0.04, ex + 0.09, 1.0, z + 0.04, MAT.steel);
+      // the roof and its posts (the posts stand at the back of the platform, clear of the cars)
+      L.geom(S, sx0, 6.0, CHASM.lineZ - 2.4, sx1, 6.3, PLAT_Z1, MAT.rustIron);
+      for (let x = sx0 + 1.2; x < sx1; x += 4.4) L.solid(S, x - 0.14, 0, PLAT_Z1 - 0.32, x + 0.14, 6.0, PLAT_Z1 - 0.04, MAT.steel, SURFACE.METAL);
+      for (let x = sx0 + 2.2; x < sx1 - 1; x += 4.4) L.light(S, x, 5.6, (PLAT_Z0 + PLAT_Z1) / 2, [1.0, 0.8, 0.52], 2.2, 9, x % 3 < 0.5 ? 2 : 0, 'cage', 0.4);
+      // the safety bar across the boarding gap (raised while the car is docked here)
+      const bar = Physics.addBox(g0, 0, PLAT_Z0 + 0.02, g1, 1.08, PLAT_Z0 + 0.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
+      this.gates.push({ k, x0: g0, x1: g1, col: bar, up: 0, pivot: inner });
+    }
+    // a cold glow far down in the pit, so you can tell how deep it goes
+    for (const x of [64, 82, 98]) L.light(S, x, P + 3, CHASM.lineZ + (x % 2 ? 4 : -5), [0.45, 0.62, 0.7], 2.4, 20, 0, 'none', 0.6);
+    // grey light off the rock faces either side of the line (the walls catch the station lamps and the pit glow)
+    for (const x of [66, 82, 98]) for (const z of [Z0 + 5, Z1 - 5]) L.light(S, x + (z > CHASM.lineZ ? 8 : 0), -5, z, [0.5, 0.56, 0.6], 1.5, 15, 0, 'none', 0.3);
+    // the crags: big lumps of rock stood along both walls and down in the pit (drawn as instances, below)
+    for (let x = X0 + 4; x < X1 - 2; x += 3.2 + chasmRand() * 2.6) {
+      for (const side of [-1, 1]) {
+        const atStation = (x < CHASM.stA[1] + 2 || x > CHASM.stB[0] - 2) && side > 0;
+        const z = side < 0 ? Z0 + 1.2 + chasmRand() * 2.2 : (atStation ? PLAT_Z1 + 1.5 : Z1 - 1.2 - chasmRand() * 2.2);
+        // (tall enough to stand from the pit floor up past the line, so the walls are all crag, never a flat face;
+        // under a landing they stay short, below the slab)
+        const h = atStation ? 10 + chasmRand() * 14 : 36 + chasmRand() * 22;
+        this.rocks.push([x, P - 2, z, chasmRand() * 6.28, 2.2 + chasmRand() * 2.4, h / 2, 2.0 + chasmRand() * 2]);
+        if (!atStation && chasmRand() < 0.6) this.rocks.push([x + 1.2, P - 2 + h * (0.5 + chasmRand() * 0.4), z + side * 0.6, chasmRand() * 6.28, 1.4 + chasmRand(), 4 + chasmRand() * 6, 1.4 + chasmRand()]);
+      }
+    }
+    // rock hanging from the roof over the line, and crags banked up under both landings against the end walls
+    for (let x = X0 + 9; x < X1 - 8; x += 5 + chasmRand() * 4) {
+      const z = CHASM.lineZ + (chasmRand() < 0.5 ? -1 : 1) * (6 + chasmRand() * 9);
+      this.rocks.push([x, Y1 + 0.5, z, chasmRand() * 6.28, 2 + chasmRand() * 2.5, 3 + chasmRand() * 5, 2 + chasmRand() * 2, Math.PI]);
+    }
+    for (const ex of [X0 + 2.5, X1 - 2.5]) for (let z = Z0 + 3; z < Z1 - 2; z += 4.5 + chasmRand() * 2) this.rocks.push([ex, P - 2, z, chasmRand() * 6.28, 2.6 + chasmRand() * 1.5, 18 + chasmRand() * 2, 2.4 + chasmRand() * 1.5]);
+    for (let i = 0; i < 9; i++) this.rocks.push([X0 + 10 + chasmRand() * (X1 - X0 - 20), P - 1, Z0 + 6 + chasmRand() * (Z1 - Z0 - 12), chasmRand() * 6.28, 1.5 + chasmRand() * 2, 1 + chasmRand() * 2.5, 1.5 + chasmRand() * 2]);
+    // the line itself
+    for (const ln of CABLE_LINES) {
+      const c = { sector: ln.sector, a: V3.create(ln.a[0], ln.a[1], ln.a[2]), b: V3.create(ln.b[0], ln.b[1], ln.b[2]), sag: ln.sag, time: ln.time,
+        t: 0, dir: 1, moving: false, lever: 0, hum: 0, pos: V3.create(ln.a[0], ln.a[1], ln.a[2]), roll: 0, rollV: 0, overP: false, empty: false };
+      // the yellow car's floor (it carries you) and four side walls (the door side is open at a station); the red
+      // and blue cars are solid boxes either end
+      c.floor = Physics.addBox(0, 0, 0, 0.1, 0.1, 0.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, ln.sector);
+      c.walls = [0, 1, 2, 3].map(() => Physics.addBox(0, 0, 0, 0.1, 0.1, 0.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, ln.sector));
+      c.ends = [0, 1].map(() => Physics.addBox(0, 0, 0, 0.1, 0.1, 0.1, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, ln.sector));
+      // the red car's headlamp: a pool of light that travels with the train over the gap (so you see the rock go by)
+      c.lamp = L.light(ln.sector, ln.a[0], ln.a[1] + 2, ln.a[2], LIGHTING.flashColor, 1.9, 13, 0, 'none', 0.45);
+      // and a dim bulb in the yellow car's roof, so the cab is never pitch black out over the gap
+      c.cab = L.light(ln.sector, ln.a[0], ln.a[1] + 2.4, ln.a[2], [1.0, 0.78, 0.5], 0.9, 4.5, 2, 'none', 0.2);
+      this.cars.push(c); this.place(c);
+      // the haul cable: a smooth curve from the station A bull wheel to the far one, the same dip as the car
+      c.cable = [];
+      const x0 = ln.a[0] - CC_PITCH - 2.0, x1 = ln.b[0] + CC_PITCH + 2.6, N = 40;
+      for (let i = 0; i <= N; i++) { const x = x0 + (x1 - x0) * i / N; c.cable.push(V3.create(x, this.yAt(c, x) + CC_H + CC_HANG, ln.a[2])); }
+      // the two pylons out in the chasm: steel lattice towers standing on rock spires, a saddle wheel on top
+      c.pylons = [];
+      for (const f of [0.34, 0.66]) {
+        const x = ln.a[0] + (ln.b[0] - ln.a[0]) * f, top = this.yAt(c, x) + CC_H + CC_HANG, z = ln.a[2], foot = -16;
+        c.pylons.push([x, top]);
+        this.rocks.push([x, P - 2, z, f * 9, 3.6, (foot - P + 3) / 2, 3.2], [x - 1.5, P - 2, z + 2, f * 5, 2.4, (foot - P - 4) / 2, 2.2]);
+        // legs splayed out at the foot, a cross brace every 3 m, a hazard band at the head
+        const span = top - foot;
+        for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+          for (let y = foot; y < top - 0.6; y += 3) {
+            const k0 = 1 - (y - foot) / span, k1 = 1 - (y + 3 - foot) / span;
+            const ax = x + dx * (0.7 + 1.6 * k0), az = z + dz * (1.9 + 1.6 * k0), bx = x + dx * (0.7 + 1.6 * k1), bz = z + dz * (1.9 + 1.6 * k1);
+            L.geom(S, Math.min(ax, bx) - 0.12, y, Math.min(az, bz) - 0.12, Math.max(ax, bx) + 0.12, Math.min(y + 3, top - 0.6), Math.max(az, bz) + 0.12, MAT.rustIron);
+          }
+        }
+        // (the braces across the track stop below the cars: the train passes between the legs)
+        const under = top - CC_H - CC_HANG - 0.8;
+        for (let y = foot + 3; y < top - 1; y += 3) {
+          const k = 1 - (y - foot) / span, hx = 0.7 + 1.6 * k, hz = 1.9 + 1.6 * k;
+          L.geom(S, x - hx, y, z - hz - 0.06, x + hx, y + 0.14, z - hz + 0.06, MAT.steel);
+          L.geom(S, x - hx, y, z + hz - 0.06, x + hx, y + 0.14, z + hz + 0.06, MAT.steel);
+          if (y + 1.64 > under) continue;
+          L.geom(S, x - hx - 0.06, y + 1.5, z - hz, x - hx + 0.06, y + 1.64, z + hz, MAT.steel);
+          L.geom(S, x + hx - 0.06, y + 1.5, z - hz, x + hx + 0.06, y + 1.64, z + hz, MAT.steel);
+        }
+        // the cross-arm the cable rides on, hung well clear of the cars to one side (the hangers pass under it)
+        L.geom(S, x - 0.9, top - 0.6, z - 2.2, x + 0.9, top - 0.35, z - 1.75, MAT.hazard);
+        L.geom(S, x - 0.9, top - 0.6, z + 1.75, x + 0.9, top - 0.35, z + 2.2, MAT.hazard);
+        L.geom(S, x - 0.25, top + 0.5, z - 2.2, x + 0.25, top + 0.7, z + 2.2, MAT.steel);
+        // a red warning lamp on the head of each pylon, and a work flood under the cross-arm lighting the line
+        L.light(S, x, top + 1.2, z, LIGHTING.emergencyColor, 2.4, 9, 0, 'none', 0.35);
+        L.light(S, x + 0.6, top - 1.0, z + 2.6, [1.0, 0.86, 0.62], 2.8, 16, 0, 'cage', 0.45);
+      }
+    }
+    // the two doorways count as open portals: the Ward sees into the chasm, the chasm into A Better Place
+    Level.portals.push({ sectorA: 0, sectorB: S, open: 1 }, { sectorA: S, sectorB: 1, open: 1 });
+  },
+  // the yellow car's floor height at track x (the line dips over the chasm)
+  yAt(c, x) {
+    const t = clamp((x - c.a[0]) / (c.b[0] - c.a[0]), 0, 1);
+    return c.a[1] + (c.b[1] - c.a[1]) * t - c.sag * cableDip(t);
+  },
+  setBox(col, cx, cy, cz, hx, hy, hz) { V3.set(col.min, cx - hx, cy - hy, cz - hz); V3.set(col.max, cx + hx, cy + hy, cz + hz); },
+  // which end it waits at: the Ward side until you have reached A Better Place
+  reset() {
+    const atB = typeof Game !== 'undefined' && Game.stage >= 1;
+    for (const c of this.cars) { c.t = atB ? 1 : 0; c.dir = atB ? -1 : 1; c.moving = false; c.empty = false; c.lever = 0; c.roll = 0; c.rollV = 0; this.place(c); }
+    for (const g of this.gates) g.up = this.docked(g.k) ? 1 : 0;
+    this.target = null; this.callAt = null;
+  },
+  docked(k) { const c = this.cars[0]; return !!c && !c.moving && (k ? c.t >= 1 : c.t <= 0); },
+  // the train's position for its progress t (0 = station A, 1 = station B)
+  place(c) {
+    c.pos[0] = c.a[0] + (c.b[0] - c.a[0]) * c.t; c.pos[2] = c.a[2]; c.pos[1] = this.yAt(c, c.pos[0]);
+    const p = c.pos, hx = CC_L / 2, hz = CC_W / 2;
+    if (c.lamp) V3.set(c.lamp.pos, p[0] + CC_PITCH + CC_L / 2 + 1.4, p[1] + 1.1, p[2]);
+    if (c.cab) V3.set(c.cab.pos, p[0], p[1] + 2.45, p[2]);
+    this.setBox(c.floor, p[0], p[1] - 0.12, p[2], hx, 0.12, hz);
+    const T = 0.06, on = c.moving;
+    this.setBox(c.walls[0], p[0] - hx, p[1] + CC_H / 2, p[2], T, CC_H / 2, hz); this.setBox(c.walls[1], p[0] + hx, p[1] + CC_H / 2, p[2], T, CC_H / 2, hz);
+    this.setBox(c.walls[2], p[0], p[1] + CC_H / 2, p[2] - hz, hx, CC_H / 2, T); this.setBox(c.walls[3], p[0], p[1] + CC_H / 2, p[2] + hz, hx, CC_H / 2, T);
+    // the door is the +z side (the platforms are on that side at both ends)
+    for (let i = 0; i < 4; i++) c.walls[i].enabled = on || i !== 3;
+    // the red and blue cars, at their own heights on the dip
+    for (let k = 0; k < 2; k++) {
+      const x = p[0] + (k ? CC_PITCH : -CC_PITCH), y = this.yAt(c, x);
+      this.setBox(c.ends[k], x, y + CC_H / 2, p[2], CC_L / 2, CC_H / 2, CC_W / 2);
+    }
+  },
+  inside(c) {
+    const b = Player.body.pos, p = c.pos;
+    return Math.abs(b[0] - p[0]) < CC_L / 2 && Math.abs(b[2] - p[2]) < CC_W / 2 && b[1] > p[1] - 0.4 && b[1] < p[1] + 1.2;
+  },
+  riding() { return this.cars.find(c => c.moving && this.inside(c)) || null; },
+  // the platform you are standing on, at its boarding gate (0 = station A, 1 = B), or -1
+  atGate() {
+    const b = Player.body.pos;
+    if (Streaming.current !== CHASM_SECTOR || b[1] < -0.3 || b[1] > 1.5 || b[2] < PLAT_Z0 || b[2] > PLAT_Z0 + 1.6) return -1;
+    for (const g of this.gates) if (b[0] > g.x0 - 0.4 && b[0] < g.x1 + 0.4) return g.k;
+    return -1;
+  },
+  depart(c, empty) {
+    // standing in the doorway when the lever goes: you are pulled in, clear of the door rail that closes behind you
+    // (otherwise it shoves you back onto the platform and the train leaves without you)
+    if (!empty) {
+      const P = Player.body.pos, r = SCALE.playerRadius + 0.08;
+      P[0] = clamp(P[0], c.pos[0] - CC_L / 2 + r, c.pos[0] + CC_L / 2 - r);
+      P[2] = clamp(P[2], c.pos[2] - CC_W / 2 + r, c.pos[2] + CC_W / 2 - r);
+    }
+    c.moving = true; c.empty = !!empty; this.place(c); c.rollV += 0.35;
+    sfx('lever', c.pos); sfx('cableStart', c.pos);
+    if (!empty) { Player.addTrauma(0.15); if (!this.rode) { this.rode = true; GrabPack.showHint('THE CABLE CAR - hold on, it sways over the gap'); } }
+  },
+  // [E]: the lever in the yellow car, or the call button at an empty platform (sets Chapter.prompt)
+  use(use) {
+    if (!Game.isGameplay()) return false;
+    const c = this.cars[0];
+    if (!c) return false;
+    if (!c.moving && this.inside(c)) {
+      Chapter.prompt = '[E] PULL THE LEVER - RIDE THE CABLE CAR ' + (c.t <= 0 ? 'ACROSS' : 'BACK');
+      if (use) this.depart(c, false);
+      return true;
+    }
+    const k = this.atGate();
+    if (k >= 0 && !c.moving && !this.docked(k)) {
+      Chapter.prompt = '[E] CALL THE CABLE CAR';
+      if (use) { this.depart(c, true); sfx('cableBell', Player.body.pos); }
+      return true;
+    }
+    return false;
+  },
+  update(dt) {
+    // the haze thins out in here (a big cold cave, not a stuffy room): eased in and out across the doorways
+    const inCave = Streaming.current === CHASM_SECTOR;
+    Game.scene.fogDensity = damp(Game.scene.fogDensity, inCave ? LIGHTING.fogDensity * 0.55 : LIGHTING.fogDensity, 1.5, dt);
+    const A = CHASM_ATMOS;
+    // (it fades back to the factory's level before the colour swaps back, so nothing pops at the door)
+    A.ambientIntensity = damp(A.ambientIntensity, LIGHTING.ambientIntensity * (inCave ? 1.5 : 1), 1.5, dt);
+    if (inCave) Game.scene.atmos = A;
+    else if (Game.scene.atmos === A && A.ambientIntensity < LIGHTING.ambientIntensity * 1.05) Game.scene.atmos = null;
+    for (const g of this.gates) {
+      g.up = damp(g.up, this.docked(g.k) ? 1 : 0, 4, dt);
+      g.col.enabled = !this.docked(g.k);
+    }
+    for (const c of this.cars) {
+      c.lever = damp(c.lever, c.moving ? 1 : 0, 6, dt);
+      // it swings on its hangers: a kick when it starts and stops, a slow sway as it goes, more over the gap
+      c.rollV += (-c.roll * 9 - c.rollV * 1.6) * dt; c.roll += c.rollV * dt;
+      if (!c.moving) continue;
+      const was = V3.copy(this.tmp, c.pos), carry = this.inside(c);
+      // eases out of the station, runs, eases in at the other end
+      const edge = Math.min(c.t, 1 - c.t), sp = 0.35 + 0.65 * clamp(edge / 0.06, 0, 1);
+      c.t = clamp(c.t + c.dir * dt / c.time * sp * (c.empty ? 1.6 : 1), 0, 1);
+      this.place(c);
+      c.rollV += Math.sin(Game.time * 1.3) * 0.05 * dt * (0.4 + cableDip(c.t));
+      if (carry) {
+        Player.body.pos[0] += c.pos[0] - was[0]; Player.body.pos[2] += c.pos[2] - was[2];
+        Player.body.pos[1] = Math.max(Player.body.pos[1] + c.pos[1] - was[1], c.pos[1]); Player.body.vel[1] = Math.max(0, Player.body.vel[1]);
+      }
+      c.hum -= dt; if (c.hum <= 0) { c.hum = 0.45; sfx('cableHum', c.pos); }
+      // rattling over each pylon's wheels
+      for (const [px] of c.pylons) {
+        if (Math.abs(c.pos[0] - px) < 0.12) { if (!c.overP) { c.overP = true; sfx('cableBell', c.pos); sfx('wrap', c.pos); c.rollV += 0.25; if (carry) Player.addTrauma(0.22); } }
+        else if (Math.abs(c.pos[0] - px) > 1) c.overP = false;
+      }
+      if (c.t <= 0 || c.t >= 1) { c.moving = false; c.empty = false; c.dir = -c.dir; this.place(c); c.rollV -= 0.3; sfx('cableBell', c.pos); sfx('doorSlam', c.pos); if (carry) Player.addTrauma(0.2); }
+    }
+  },
+
+  // ---------------------------------------------------------------- drawing
+  submit(vis) {
+    if (!vis[CHASM_SECTOR]) return;
+    const R = RenderQueue, t = Game.time;
+    // the crags
+    if (Sculpt.ready('chasm_rock')) for (const r of this.rocks) R.trs('chasm_rock', MAT.rock, r[0], r[1], r[2], r[3], r[7] || 0, 0, r[4], r[5], r[6], false);
+    // the safety bars: a striped bar on a pivot post at the inner end of each gap, swinging up when the car docks
+    for (const g of this.gates) {
+      const len = g.x1 - g.x0, a = g.up * 1.35, dir = g.pivot === g.x0 ? 1 : (g.pivot < g.x0 ? 1 : -1), px = dir > 0 ? g.x0 : g.x1, z = PLAT_Z0 + 0.06;
+      R.trs('box', MAT.steel, px, 0.55, z, 0, 0, 0, 0.12, 1.1, 0.12);
+      V3.set(_cc.a, px, 1.04, z); V3.set(_cc.b, px + dir * Math.cos(a) * len, 1.04 + Math.sin(a) * len, z);
+      R.segBox(MAT.hazard, _cc.a, _cc.b, 0.05);
+      const lm = R.trs('sphereLow', MAT.screen, px, 1.2, z, 0, 0, 0, 0.05, 0.05, 0.05, false);
+      if (lm) { const ok = g.up > 0.9; lm.emis[0] = ok ? 0.2 : (Math.sin(t * 5) > 0 ? 2.2 : 0.4); lm.emis[1] = ok ? 1.8 : 0.1; lm.emis[2] = 0.1; }
+    }
+    for (const c of this.cars) {
+      // the haul cable along its whole length, and the two bull wheels it turns round at each end
+      for (let i = 0; i < c.cable.length - 1; i++) R.seg('cylLow', MAT.steel, c.cable[i], c.cable[i + 1], 0.035);
+      for (const P of [c.cable[0], c.cable[c.cable.length - 1]]) {
+        R.trs('cyl', MAT.rustIron, P[0], P[1] - 0.06, P[2], c.moving ? t * 2 : 0, Math.PI / 2, 0, 0.9, 0.12, 0.9);
+        R.trs('cyl', MAT.steel, P[0], P[1] - 0.1, P[2], 0, Math.PI / 2, 0, 0.2, 0.2, 0.2);
+        R.trs('box', MAT.steel, P[0], P[1] + 0.55, P[2], 0, 0, 0, 0.5, 1.1, 0.5);
+      }
+      // pylon saddle wheels
+      for (const [px, top] of c.pylons) for (const dz of [-0.35, 0.35]) R.trs('cyl', MAT.steel, px, top + 0.1, c.a[2] + dz, 0, Math.PI / 2, 0, 0.3, 0.08, 0.3);
+      // the three cars: blue (trail, west), yellow (passengers), red (lead, east)
+      for (let k = -1; k <= 1; k++) this.drawCar(R, c, k, c.pos[0] + k * CC_PITCH, c.roll, t);
+      // couplings between the cars
+      for (const k of [-0.5, 0.5]) {
+        const x = c.pos[0] + k * CC_PITCH, y = this.yAt(c, x);
+        R.trs('box', MAT.steel, x, y + 0.55, c.pos[2], 0, 0, 0, CC_PITCH - CC_L + 0.3, 0.16, 0.22);
+        R.trs('cyl', MAT.rubber, x, y + 0.55, c.pos[2], 0, 0, Math.PI / 2, 0.14, 0.3, 0.14);
+      }
+    }
+  },
+  // one car of the train. k = -1 blue, 0 yellow, 1 red. roll = sway about the track (radians)
+  drawCar(R, c, k, x, roll, t) {
+    const y = this.yAt(c, x), z = c.pos[2], tint = k < 0 ? CC_TINT.blue : k > 0 ? CC_TINT.red : CC_TINT.yellow;
+    const cr = Math.cos(roll), sr = Math.sin(roll), hx = CC_L / 2, hz = CC_W / 2;
+    // body point (lx along the track, ly up, lz across), swung about the hanger's pivot at the roof
+    const P = (lx, ly, lz, o) => { const dy = ly - (CC_H + CC_HANG), oy = dy * cr - lz * sr, oz = dy * sr + lz * cr; o[0] = x + lx; o[1] = y + CC_H + CC_HANG + oy; o[2] = z + oz; return o; };
+    const box = (mat, lx, ly, lz, sx, sy, sz, tn, castShadow) => { P(lx, ly, lz, _cc.a); const it = R.trs('box', mat, _cc.a[0], _cc.a[1], _cc.a[2], 0, roll, 0, sx, sy, sz, castShadow); if (it && tn) { it.tint[0] = tn[0]; it.tint[1] = tn[1]; it.tint[2] = tn[2]; } return it; };
+    const paint = (lx, ly, lz, sx, sy, sz) => box(MAT.paintMetal, lx, ly, lz, sx, sy, sz, tint);
+    const grime = [tint[0] * 0.45 + 0.03, tint[1] * 0.45 + 0.03, tint[2] * 0.45 + 0.03];
+    // underframe, floor and roof (heavy, with a dark grease line)
+    box(MAT.steel, 0, -0.1, 0, CC_L + 0.1, 0.22, CC_W + 0.1);
+    box(MAT.rubber, 0, -0.24, 0, CC_L - 0.3, 0.08, CC_W - 0.5);
+    paint(0, CC_H, 0, CC_L + 0.22, 0.18, CC_W + 0.22);
+    box(MAT.paintMetal, 0, CC_H + 0.11, 0, CC_L - 0.2, 0.05, CC_W - 0.2, grime);
+    // corner posts
+    for (const [px, pz] of [[-hx, -hz], [hx, -hz], [-hx, hz], [hx, hz]]) paint(px, CC_H / 2, pz, 0.14, CC_H, 0.14);
+    if (k === 0) {
+      // YELLOW: waist-high panels all round with a dark trim (none on the door side at a station), bars above
+      for (const [lx, lz, sx, sz, side] of [[-hx, 0, 0.06, CC_W, 0], [hx, 0, 0.06, CC_W, 1], [0, -hz, CC_L, 0.06, 2], [0, hz, CC_L, 0.06, 3]]) {
+        if (!c.moving && side === 3) continue;
+        paint(lx, 0.55, lz, sx + 0.01, 1.1, sz + 0.01);
+        box(MAT.steel, lx, 1.12, lz, sx + 0.05, 0.07, sz + 0.05);
+        for (let j = 1; j < 5; j++) { const f = j / 5 - 0.5; box(MAT.steel, lx + (sx > 0.1 ? f * CC_L : 0), 1.95, lz + (sz > 0.1 ? f * CC_W : 0), 0.035, 1.6, 0.035); }
+        // soot and rust streaks running down the panels
+        for (let j = 0; j < 3; j++) { const f = (j - 1) * 0.3; box(MAT.burnt, lx + (sx > 0.1 ? f * CC_L : (lx > 0 ? 0.035 : -0.035)), 0.35 + j * 0.07, lz + (sz > 0.1 ? f * CC_W : 0) + (sz > 0.1 ? (lz > 0 ? 0.035 : -0.035) : 0), sx > 0.1 ? 0.12 : 0.015, 0.6, sz > 0.1 ? 0.12 : 0.015); }
+        box(MAT.rustIron, lx + (sx > 0.1 ? 0.6 : 0), 0.1, lz, sx > 0.1 ? 0.5 : 0.07, 0.2, sz > 0.1 ? 0.5 : 0.07);
+      }
+      // the drive lever on its pedestal by the back wall, a bench, a crate of cargo, a roof lamp
+      box(MAT.steel, hx - 0.35, 0.5, -hz + 0.35, 0.24, 1.0, 0.2);
+      P(hx - 0.35, 1.0, -hz + 0.35, _cc.a); P(hx - 0.35 - 0.3 * (c.lever - 0.5), 1.4, -hz + 0.35, _cc.b);
+      R.seg('cyl', MAT.hazard, _cc.a, _cc.b, 0.03);
+      R.trs('sphereLow', MAT.rubber, _cc.b[0], _cc.b[1], _cc.b[2], 0, 0, 0, 0.06, 0.06, 0.06);
+      box(MAT.wood, -hx + 0.3, 0.45, 0, 0.4, 0.08, CC_W - 0.5);
+      box(MAT.wood, -hx + 0.55, 0.3, -hz + 0.45, 0.5, 0.6, 0.5);
+      P(0, CC_H - 0.12, 0, _cc.a);
+      const lm = R.trs('sphereLow', MAT.screen, _cc.a[0], _cc.a[1], _cc.a[2], 0, 0, 0, 0.12, 0.06, 0.12, false);
+      if (lm) { const f = c.moving ? 0.8 + 0.2 * Math.sin(t * 9) : 0.5; lm.emis[0] = 1.1 * f; lm.emis[1] = 0.8 * f; lm.emis[2] = 0.35 * f; }
+    } else {
+      // RED / BLUE: closed bodies with a window band, rivet seams, soot and rust
+      for (const [lx, lz, sx, sz] of [[-hx, 0, 0.08, CC_W], [hx, 0, 0.08, CC_W], [0, -hz, CC_L, 0.08], [0, hz, CC_L, 0.08]]) {
+        paint(lx, 0.75, lz, sx, 1.5, sz);
+        paint(lx, CC_H - 0.3, lz, sx, 0.6, sz);
+        { const w = box(MAT.screen, lx, 1.85, lz, sx * 0.6, 0.6, sz * 0.6); if (w) { w.emis[0] = 0.05; w.emis[1] = 0.045; w.emis[2] = 0.03; } }   // dirty glass, a dim cab light behind it
+        box(MAT.steel, lx, 1.52, lz, sx + 0.03, 0.06, sz + 0.03);
+        for (let j = 0; j < 4; j++) { const f = (j / 3 - 0.5) * 0.8; box(MAT.burnt, lx + (sx > 0.1 ? f * CC_L : (lx > 0 ? 0.045 : -0.045)), 0.5 + (j % 2) * 0.2, lz + (sz > 0.1 ? f * CC_W : 0) + (sz > 0.1 ? (lz > 0 ? 0.045 : -0.045) : 0), sx > 0.1 ? 0.1 : 0.01, 0.9, sz > 0.1 ? 0.1 : 0.01); }
+        box(MAT.rustIron, lx, 0.12, lz, sx > 0.1 ? CC_L * 0.9 : 0.1, 0.22, sz > 0.1 ? CC_W * 0.9 : 0.1);
+      }
+      const end = k > 0 ? 1 : -1;
+      if (k > 0) {
+        // RED drive car: the motor housing on the roof, a big headlamp and a grille on the nose
+        P(0, CC_H + 0.45, 0, _cc.a); const mh = R.trs('cyl', MAT.paintMetal, _cc.a[0], _cc.a[1], _cc.a[2], 0, roll, Math.PI / 2, 0.55, CC_L * 0.38, 0.55); if (mh) { mh.tint[0] = tint[0] * 0.8; mh.tint[1] = tint[1] * 0.8; mh.tint[2] = tint[2] * 0.8; }
+        for (let j = -3; j <= 3; j++) box(MAT.steel, j * 0.3, CC_H + 0.45, 0, 0.05, 1.15, 1.15);
+        for (let j = 0; j < 5; j++) box(MAT.steel, end * (hx + 0.06), 0.4 + j * 0.16, 0, 0.04, 0.06, CC_W * 0.6);
+        P(end * (hx + 0.1), 1.25, 0, _cc.a); const hl = R.trs('sphereLow', MAT.screen, _cc.a[0], _cc.a[1], _cc.a[2], 0, 0, 0, 0.16, 0.16, 0.16, false);
+        if (hl) { const f = c.moving ? 3.2 : 1.2; hl.emis[0] = 2.2 * f; hl.emis[1] = 1.9 * f; hl.emis[2] = 1.3 * f; }
+      } else {
+        // BLUE power and brake car: the power cell pack on the roof, a brake drum, a red tail lamp
+        for (const dz of [-0.55, 0, 0.55]) { P(0, CC_H + 0.42, dz, _cc.a); const pc = R.trs('cyl', MAT.paintMetal, _cc.a[0], _cc.a[1], _cc.a[2], 0, roll, 0, 0.22, 0.6, 0.22); if (pc) { pc.tint[0] = 0.12; pc.tint[1] = 0.45; pc.tint[2] = 0.9; pc.emis[2] = c.moving ? 0.25 : 0.08; } }
+        box(MAT.steel, 0, CC_H + 0.15, 0, 1.4, 0.12, 1.7);
+        P(end * (hx + 0.08), 0.6, 0, _cc.a); R.trs('cyl', MAT.rustIron, _cc.a[0], _cc.a[1], _cc.a[2], 0, Math.PI / 2, 0, 0.42, 0.16, 0.42);
+        P(end * (hx + 0.1), 1.25, 0.7, _cc.a); const tl = R.trs('sphereLow', MAT.screen, _cc.a[0], _cc.a[1], _cc.a[2], 0, 0, 0, 0.09, 0.09, 0.09, false);
+        if (tl) { const f = 0.7 + 0.5 * Math.max(0, Math.sin(t * 4)); tl.emis[0] = 3.5 * f; tl.emis[1] = 0.2 * f; tl.emis[2] = 0.15 * f; }
+      }
+      // spring buffers on the outer end
+      for (const dz of [-0.7, 0.7]) { P(end * (hx + 0.2), 0.45, dz, _cc.a); R.trs('cyl', MAT.steel, _cc.a[0], _cc.a[1], _cc.a[2], 0, roll, Math.PI / 2, 0.14, 0.4, 0.14); }
+    }
+    // the hanger up to its trolley on the cable, with two wheels riding it
+    P(0, CC_H + 0.1, 0, _cc.a); V3.set(_cc.b, x, y + CC_H + CC_HANG - 0.08, z);
+    R.segBox(MAT.steel, _cc.a, _cc.b, 0.08);
+    for (const dx of [-0.32, 0.32]) R.trs('cyl', MAT.rustIron, x + dx, _cc.b[1] + 0.1, z, 0, Math.PI / 2, 0, 0.15, 0.12, 0.15);
+    box(MAT.paintMetal, 0, CC_H + CC_HANG - 0.02, 0, 0.95, 0.2, 0.34, grime);
+  }
+};
+const _cc = { a: V3.create(), b: V3.create() };
 
 // ===== module: 37_buddy.js =====
 // =====================================================================================
@@ -22385,7 +23024,8 @@ const StarbyFace = {
 //     BLAST DOOR GRID. A snap, both hands let go, the doors grind open in three stages.
 //   MORGUE (off the corridor, and through a crack from the ward): cold drawers, a sheeted gurney, and Harlan's
 //     old valve radio. Tune it in.
-//   WARD STORE (behind the blast doors): what he kept back there, and the FREIGHT LIFT up to A Better Place
+//   WARD STORE (behind the blast doors): what he kept back there, and the doorway out onto the CABLE CAR landing
+//     (33_cablecar.js: the car carries you over the chasm to A Better Place)
 //     (Chapter builds the car and runs the ride).
 // The Surgeon: when the vault's lock freezes he is standing in the doorway behind the console, watching (look
 // at him and he is gone). Once you have the fuse he walks his rounds; if he sees you he watches, then comes for
@@ -22606,10 +23246,10 @@ const Ward = {
     // ---------------------------------------------------------------- the ward store, behind the blast doors
     {
       const [x0, z0, x1, z1, h] = T.store;
-      L.room(S, x0, z0, x1, z1, h, floor, MAT.concrete, ceil, { w: [[T.blast[0], T.blast[1], DH]] }, SURFACE.CONCRETE);
+      L.room(S, x0, z0, x1, z1, h, floor, MAT.concrete, ceil, { w: [[T.blast[0], T.blast[1], DH]], e: [[-243.5, -241.3, 2.7]] }, SURFACE.CONCRETE);
       L.solid(S, 35.6, 0, -251.6, 37.4, 0.98, -250.4, MAT.wood, SURFACE.WOOD);
       L.solid(S, 41.8, 0, -251.6, 43.6, 0.98, -250.2, MAT.steel, SURFACE.METAL);
-      // (the east wall is the freight lift's car: Chapter builds it)
+      // (the doorway in the east wall opens onto the cable car's landing: 33_cablecar.js builds it)
       L.shelf(S, 38.0, -240.6, 42.0, -240.1, 2.4);
       L.crate(S, 36.2, -241.4, 0.9, 1);
       L.light(S, 39.0, 3.6, -246.0, LIGHTING.fillColor, 2.0, 8, 0, 'cage', 0.4);
@@ -22710,7 +23350,7 @@ const Ward = {
     if (id !== 'WARD_BLAST') return false;
     this.blastT = 0; this.flags.blast = true;
     Dialogue.say('RADIO', '(a burst of static) Listen to it scream. Told you that heap would hold together. Mostly.');
-    UI.setObjective('THE WARD. The blast doors are open. Take the freight lift in the ward store up to A Better Place.');
+    UI.setObjective('THE WARD. The blast doors are open. Take the cable car from the ward store across to A Better Place.');
     return true;
   },
 
@@ -22783,7 +23423,7 @@ const Ward = {
       if (t0 < 2.6 && this.blastT >= 2.6) { this.blast.locked = false; Doors.setOpen('WB', true); sfx('doorStart', P); }
       if (this.blastT > 3) this.blastT = -1;
     }
-    if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The freight lift goes up to the lounge. Go on. Somebody up there has been waiting a very long time to meet you.');
+    if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The cable car runs across to the lounge. Go on. Somebody over there has been waiting a very long time to meet you.');
     // the Surgeon: not here until the fuse is out of the vault, then he walks his rounds
     const C = this.surgeon();
     if (C && !this.flags.fuse && C.mode !== 'GLIMPSE' && !C.glimpsed) C.gone = Math.max(C.gone, 1);
