@@ -62,6 +62,9 @@ const GrabPack = {
       V3.addScaled(m, m, Renderer.camRight, x * (1 + 0.12 * cr));
       V3.addScaled(m, m, Renderer.camUp, y - 0.2 * cr + Math.max(0, reach) * 0.04);
       V3.addScaled(m, m, Renderer.camFwd, VM_HAND[s].z - 0.12 * cr + reach * 0.06);
+      // squeezing through a crack: both hands drop down out of the view, and come back up once you are out
+      const sq = Squeeze.lowerK || 0;
+      if (sq > 0) { V3.addScaled(m, m, Renderer.camUp, -0.42 * sq); V3.addScaled(m, m, Renderer.camFwd, -0.12 * sq); }
       // the walk and jump bob of the GrabPack itself (Player.updateCamera)
       V3.addScaled(m, m, Renderer.camRight, Player.vmBobX || 0); V3.addScaled(m, m, Renderer.camUp, Player.vmBobY || 0);
     }

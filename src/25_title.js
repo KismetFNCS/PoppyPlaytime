@@ -6,7 +6,7 @@
 //   amber-to-rose sky with drifting chimney smoke.
 //   Sky colours (emissive bands): a golden sunset, gold #f2b84a fading up to amber #e2a03e, orange #d6784a and rose #962e46
 //   Card stage lights: blue #2a5fd0, pink #d04aa8, violet #8a3ad0, gold #c8a050, red #c0242a
-//   Floodlights #ffd27a. Emblem: a red M (#c8242c) on a cream (#efe3c4) badge with a gold rim, lit from below
+//   Floodlights #ffd27a. Emblem: a red P for Posie (#c8242c) on a cream (#efe3c4) badge with a gold rim, lit from below
 // =====================================================================================
 const TITLE_SECTOR = 11;
 // golden hour: warm haze #e0a84a, a bright honey sky light #c79a52 and a warm ground bounce #6a4a28
@@ -340,12 +340,17 @@ const TitleScene = {
     // a gold finial on the dome's lantern
     P('sphere', 0, 20.9, 50.5, 0.42, 0.42, 0.42, [1.5, 1.1, 0.4]);
     // the Merriweather Works emblem on the drum: a cream badge (with a boss behind it, so it sits on the drum),
-    // a gold rim and a bold red M
+    // a gold rim and a bold red P for Posie: a straight stem and a round bowl (the bowl is short straight runs
+    // round a half circle, with a ball at every joint so it reads as one smooth stroke)
     const ex = 0, ey = 10.1, ez = 58.2, sc = 0.58;
     P('cyl', ex, ey, ez - 0.9, 3.4 * sc, 0.9, 3.4 * sc, TITLE_COLORS.trim, Math.PI / 2);
     P('cyl', ex, ey, ez, 3.7 * sc, 0.25, 3.7 * sc, [1.2, 1.12, 0.95], Math.PI / 2);
     P('torus', ex, ey, ez + 0.1, 3.75 * sc, 1.2 * sc, 3.75 * sc, [1.5, 1.15, 0.42], Math.PI / 2);
-    const Mk = [[-1.75, -1.9, -1.75, 2.0], [-1.75, 2.0, 0, 0.2], [0, 0.2, 1.75, 2.0], [1.75, 2.0, 1.75, -1.9]];
+    const Mk = [[-1.1, -1.95, -1.1, 2.0], [-1.1, 2.0, 0.15, 2.0], [0.15, 0.1, -1.1, 0.1]];
+    for (let i = 0; i < 7; i++) {
+      const a0 = Math.PI / 2 - Math.PI * i / 7, a1 = Math.PI / 2 - Math.PI * (i + 1) / 7;
+      Mk.push([0.15 + 1.0 * Math.cos(a0), 1.05 + 0.95 * Math.sin(a0), 0.15 + 1.0 * Math.cos(a1), 1.05 + 0.95 * Math.sin(a1)]);
+    }
     for (const [x0, y0, x1, y1] of Mk) {
       V3.set(this.tmp, ex + x0 * sc, ey + y0 * sc, ez + 0.35); V3.set(this.tmp2, ex + x1 * sc, ey + y1 * sc, ez + 0.35);
       const it = R.seg('cyl', MAT.plastic, this.tmp, this.tmp2, 0.5 * sc);

@@ -799,6 +799,23 @@ function chasmRockNodes() {
   ];
 }
 
+// a broken slab of bedrock (about 1 wide, 2 tall, 0.6 deep): blocky, split along flat faces, the top sheared off
+// at an angle and chips knocked out of its edges, with a fine grain of noise - stone that has cracked, not
+// lumps that have been piled (the squeeze cracks are lined with it)
+function cragSlabNodes() {
+  const K = MAT.rock;
+  return [
+    { t: 'box', c: [0, 0.95, 0], h: [0.42, 0.95, 0.26], rr: 0.02, rot: [0.06, 0.04, 0.03], m: K, n: [0.018, 6.5] },
+    { t: 'box', c: [0.17, 0.52, 0.08], h: [0.3, 0.52, 0.24], rr: 0.02, rot: [0.3, 0.1, -0.08], m: K, k: 0.03, n: [0.016, 7.3] },
+    { t: 'box', c: [-0.12, 1.42, -0.04], h: [0.32, 0.5, 0.22], rr: 0.02, rot: [-0.25, -0.06, 0.12], m: K, k: 0.03, n: [0.016, 8.1] },
+    { t: 'box', c: [0.36, 2.06, 0], h: [0.5, 0.3, 0.6], rot: [0, 0, 0.55], op: 's', sm: K, k: 0.015 },
+    { t: 'box', c: [-0.46, 1.96, 0], h: [0.4, 0.25, 0.6], rot: [0, 0, -0.7], op: 's', sm: K, k: 0.015 },
+    { t: 'box', c: [0.43, 1.1, 0.3], h: [0.15, 0.4, 0.15], rot: [0.7, 0, 0.3], op: 's', sm: K, k: 0.015 },
+    { t: 'box', c: [-0.46, 0.62, 0.28], h: [0.12, 0.3, 0.14], rot: [-0.6, 0.2, 0], op: 's', sm: K, k: 0.015 },
+    { t: 'box', c: [0.05, 1.5, 0.33], h: [0.3, 0.12, 0.1], rot: [0.2, 0.5, 0.15], op: 's', sm: K, k: 0.015 }
+  ];
+}
+
 const SCULPTS = {
   crt_case: () => sculptCRT('case'),
   crt_front: () => sculptCRT('front'),
@@ -1050,6 +1067,7 @@ const SCULPTS = {
   // the same rock, coarse: for crags far enough off that the detail can't be seen (the fine one is tens of
   // thousands of triangles, and a cave wall is a hundred of them)
   chasm_rock_lo: () => SDF.mesh(chasmRockNodes(), [-1.15, -0.2, -1.05], [1.15, 2.1, 1.05], 22),
+  crag_slab: () => SDF.mesh(cragSlabNodes(), [-0.75, -0.05, -0.55], [0.75, 2.05, 0.55], 36),
   glove_R_open: () => sculptGlove(1, 0.04),
   glove_R_grip: () => sculptGlove(1, 0.95),
   glove_L_open: () => sculptGlove(-1, 0.04),

@@ -2113,16 +2113,19 @@ const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
 // (0: centred); his size
 // low on the outer side of the wrist, clear of the palm (the first layout's spot); face: how his face is aimed
 // (weights of up, toward your eye, right); roll: his top leaning left (radians; negative leans him right)
-const STARBY_AT = { back: 0.09, across: 0.012, up: -0.028, faceX: 0, size: 0.68, face: [0.5, 0.85, 0.25], roll: -0.3 };
+// (bigger and over the bottom of the blue glove, as in the player's reference 322)
+const STARBY_AT = { back: 0.09, across: 0.04, up: 0.004, faceX: 0, size: 0.92, face: [0.5, 0.85, 0.25], roll: -0.3 };
 // the GrabPack launchers and the docked hands, as on the first layout: each launcher's muzzle across, up and forward
 // of your eye (x, y, z); the hand's fingers up, tipped forward this much (fwd) and leaning in toward the middle of
 // the view this much (lean), the backs of the gloves toward you
 // the drawn launcher arm's line from the heel of the glove back toward you: how much it climbs (up) and how far
 // it swings out to the side over its run, against 1 forward - set so you see the side of the nozzle and cage
 const ARM_PD = [0.24, 0.4];
+// (closer, lower and a touch further in than the first layout: big in the bottom corners with the fingertips just
+// under the middle of the view, matched against the player's reference 322)
 const VM_HAND = [
-  { x: -0.32, y: -0.17, z: 0.64, fwd: 0.0, lean: 0.0 },   // the left (blue) hand
-  { x: 0.32, y: -0.17, z: 0.64, fwd: 0.0, lean: 0.0 }     // the right (red) hand
+  { x: -0.262, y: -0.228, z: 0.53, fwd: 0.0, lean: 0.0 },   // the left (blue) hand
+  { x: 0.262, y: -0.228, z: 0.53, fwd: 0.0, lean: 0.0 }     // the right (red) hand
 ];
 // the GrabPack arms run from the bottom corners of the view up and in to the hands at about 30 degrees on screen,
 // like the player's reference 304 (f, u, out: that direction; line: how far it is turned onto the glove's own
