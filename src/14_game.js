@@ -1975,8 +1975,9 @@ const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
 // Starby on the left launcher pipe, as on the first layout: how far back along the pipe from its port toward you,
 // across (toward the middle of the view) and up; how far his eyes and smile sit off the middle of his screen
 // (0: centred); his size
-// face: how his face is aimed (weights of up, toward your eye, right); roll: his top leaning left (radians)
-const STARBY_AT = { back: 0.08, across: 0.038, up: 0.012, faceX: 0, size: 0.74, face: [0.9, 0.55, -0.25], roll: 0.35 };
+// low on the outer side of the wrist, clear of the palm (the first layout's spot); face: how his face is aimed
+// (weights of up, toward your eye, right); roll: his top leaning left (radians)
+const STARBY_AT = { back: 0.09, across: 0.012, up: -0.028, faceX: 0, size: 0.68, face: [0.6, 0.8, 0.1], roll: 0.3 };
 // the GrabPack launchers and the docked hands, as on the first layout: each launcher's muzzle across, up and forward
 // of your eye (x, y, z); the hand's fingers up, tipped forward this much (fwd) and leaning in toward the middle of
 // the view this much (lean), the backs of the gloves toward you

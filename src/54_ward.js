@@ -63,7 +63,8 @@ const Ward = {
       // the emergency grid: its power node on the north wall, two relays to loop the line round, the door's socket
       // with its breaker panel beside it (empty until you bring the fuse from the vault)
       this.src = L.powerSource(S, 26.6, 1.5, -248.95, 0, 1);
-      const R1 = L.peg(S, 29.0, -245.3, true, 'RELAY W1'), R2 = L.peg(S, 31.4, -248.3, true, 'RELAY W2');
+      // (both well out from the walls, so you can walk the line right round them)
+      const R1 = L.peg(S, 28.6, -245.9, true, 'RELAY W1'), R2 = L.peg(S, 31.2, -247.7, true, 'RELAY W2');
       this.socket = L.receptacle(S, 33.95, 1.6, -245.95, -1, 0, true, [R1.id, R2.id], 'WARD_BLAST', 'BLAST DOOR GRID');
       this.socket.needKey = 'FUSE_W';
       // the blast doors: heavy, striped, their locking pins fused into the frame
