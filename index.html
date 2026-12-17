@@ -20405,9 +20405,9 @@ const BetterPlace = {
     block(KX - KS / 2, 0, KZ - KS / 2, KX + KS / 2, ky, KZ + KS / 2);
     { M4.compose(_bp.m, KX, ky, KZ, Math.PI / 4, 0, 0, 1, 1, 1); B.cone(0, 0, 0, 4.2, 2.6, 4, MAT.toyRed, _bp.m); }
     this.towerTop = [KX, ky + 4.2, KZ];
-    // ropes from its top down to stakes and up to the cave, like stays on a mast
+    // ropes from its top down to stakes and up to the cave, like stays on a mast (all on its own side of the path)
     const top = V3.create(KX, ky - 0.4, KZ);
-    for (const p of [[141, 0.2, -224], [139, 0.2, -244.5], [160, 0.2, -214], [150, 21, BP.z1 + 0.5]]) { rod(top, V3.create(p[0], p[1], p[2]), 0.035, MAT.cable, 5); if (p[1] < 1) g(p[0] - 0.12, 0, p[2] - 0.12, p[0] + 0.12, 0.5, p[2] + 0.12, MAT.wood); }
+    for (const p of [[141, 0.2, -224], [141.5, 0.2, -230], [160, 0.2, -214], [150, 21, BP.z1 + 0.5]]) { rod(top, V3.create(p[0], p[1], p[2]), 0.035, MAT.cable, 5); if (p[1] < 1) g(p[0] - 0.12, 0, p[2] - 0.12, p[0] + 0.12, 0.5, p[2] + 0.12, MAT.wood); }
     // its little balcony on the village side (the rooftops lead to it), with the toy someone left there
     g(KX + KS / 2, 3.25, KZ - 1.5, KX + KS / 2 + 1.4, 3.4, KZ + 1.5, MAT.wood); block(KX + KS / 2, 3.25, KZ - 1.5, KX + KS / 2 + 1.4, 3.4, KZ + 1.5);
     L.rail(S, KX + KS / 2 + 1.35, KZ - 1.5, KX + KS / 2 + 1.4, KZ + 1.5, 3.4);
