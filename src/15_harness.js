@@ -444,7 +444,7 @@ async function runAll() {
     T.clearSfxLog();
     T.forceGameOver(); T.step(DT, 1);
     check('over: forceGameOver reaches FAILURE_STATE', T.getState() === 'FAILURE_STATE', T.getState());
-    check('death screen: an ally tells you to get back up', /GET BACK UP|KEEP GOING|WE NEED YOU/.test(document.getElementById('failBig').textContent) && document.getElementById('failWho').textContent.length > 10, document.getElementById('failWho').textContent);
+    check('death screen: a line on the dead tape', document.getElementById('failBig').textContent.length > 4, document.getElementById('failBig').textContent);
     T.step(DT, 30);
     tap('Enter');
     check('restart: Enter rewinds to gameplay', Game.isGameplay(), T.getState());

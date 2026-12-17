@@ -877,7 +877,9 @@ const SPEAKERS = {
   // you: Rich Loveitz, who hardly ever says a word
   RICH: { name: 'RICH LOVEITZ', color: '#e8e4de', pitch: 140, wobble: 0.03 },
   // Harlan in the room with you (the stretcher, the trauma ward): no screen, no speaker
-  HARLAN: { name: 'HARLAN SMITHERS', color: '#3fd4a8', pitch: 100, wobble: 0.03 }
+  HARLAN: { name: 'HARLAN SMITHERS', color: '#3fd4a8', pitch: 100, wobble: 0.03 },
+  // the Surgeon (the Ward's night porter): a wet whisper through his ventilator, only when he has hold of you
+  SURGEON: { name: 'THE SURGEON', color: '#e8e4de', pitch: 80, wobble: 0.3, jitter: 1.2 }
 };
 // subtitles for damaged toys, old tapes and distorted radio jitter and pulse (the master doc: amplitude 1-3 px,
 // scale pulse 2-8 Hz); living voices stay clean
@@ -903,7 +905,8 @@ const VOICE_PROFILES = {
   SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
   RADIO: { pitch: 0.82, rate: 0.9, volume: 0.75, want: 'm', age: 'old' },
   RICH: { pitch: 0.92, rate: 0.86, volume: 0.8, want: 'm', age: 'young' },
-  HARLAN: { pitch: 0.8, rate: 0.88, volume: 0.95, want: 'm', age: 'old' }
+  HARLAN: { pitch: 0.8, rate: 0.88, volume: 0.95, want: 'm', age: 'old' },
+  SURGEON: { pitch: 0.55, rate: 0.78, volume: 0.7, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume
 const LOUD_LINE = /^\((roar|bellow|shout|scream)/i;

@@ -40,8 +40,12 @@ const MODEL_DEFS = {
   // would give half of each leg to an arm: instead each part is found by how it joins the rest through the mesh,
   // from seed regions that can only be arm (out wide, or the upper arm beside the chest), leg (low and narrow)
   // or torso (the middle of the chest) - see surfaceLabels; in fractions of his height)
+  // (head: his head hangs cocked far over to his left in the mesh, so a column up the middle would catch only half
+  // of it - the rest would stay on the chest and tear when he turns his head. Instead: everything above his
+  // collar inside this egg (c: centre, r: radii) is head, turning about piv, the top of his neck)
   surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped', limbs: {
-    arm: [[0.2245, 0.184, 0.49], [0.13, 0.49, 0.673]], leg: [0.033, 0.1225, 0, 0.327], torso: [0.049, 0.53, 0.735] } },
+    arm: [[0.2245, 0.184, 0.49], [0.13, 0.49, 0.673]], leg: [0.033, 0.1225, 0, 0.327], torso: [0.049, 0.53, 0.735] },
+    head: { c: [0.127, 0.898, -0.016], r: [0.13, 0.114, 0.11], piv: [0.098, 0.804, -0.008], y0: 0.788, y1: 0.832 } },
   // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
   wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
@@ -94,6 +98,17 @@ const ARM_CUTS = {};   // (no GrabPack model now: the built-in launcher pipes st
 const MODEL_PLACES = [];   // (none yet: each new level places its own furniture)
 
 
+// the Surgeon's face, in his model's rest space (he is cocked hard to one side in the mesh): his two eye sockets
+// (the doll mask's) and the middle of the wide mouth below them. In each socket a cluster of optic sensors - one
+// big, two medium, a scatter of tiny ones - each a little black metal barrel with a red lens and a black pupil
+// (dx, dy across the socket, r the lens radius)
+const SURGEON_FACE = { eyes: [[0.247, 2.244, -0.2145], [0.368, 2.16, -0.2109]], mouth: [0.23, 2.077, -0.2],
+  // each eye dish's outward facing (measured off the mesh: the face is domed, so the two look a little apart)
+  norm: [[-0.232, -0.021, -0.972], [-0.022, -0.136, -0.99]],
+  sensors: [
+    [[0, 0, 0.0115], [0.021, 0.013, 0.0072], [-0.019, -0.01, 0.0065], [-0.016, 0.018, 0.0034], [0.019, -0.016, 0.003], [0.002, -0.023, 0.0027], [0.027, -0.002, 0.0024]],
+    [[0, 0, 0.0105], [-0.018, 0.013, 0.0066], [0.016, -0.013, 0.006], [0.017, 0.015, 0.0032], [-0.02, -0.011, 0.0029], [0, 0.022, 0.0026], [-0.025, 0.002, 0.0023]]
+  ] };
 const Models = {
   ready: Object.create(null), loading: false, booted: false, errors: [],
   places: [], creatures: [], tmp: V3.create(), tmp2: V3.create(), m: M4.create(), frame: [0, 0, 0, 0, 0],
@@ -456,6 +471,8 @@ const Models = {
     const zc = (asset.min[2] + asset.max[2]) / 2;
     const piv = rig.piv = [];
     piv[0] = [0, hipY, zc]; piv[1] = [0, H * 0.6, zc]; piv[2] = [0, neckY, zc];
+    const hd = def && def.head;
+    if (hd) piv[2] = [hd.piv[0] * H, hd.piv[1] * H, hd.piv[2] * H];
     piv[3] = [legX[0], hipY, zc]; piv[4] = [legX[0], kneeY, zc]; piv[5] = [legX[1], hipY, zc]; piv[6] = [legX[1], kneeY, zc];
     for (let sd = 0; sd < 2; sd++) {
       const sx = sd ? -1 : 1, sh = [sx * tw * 0.92, shY, zc], t = tip[sd][1] < shY - H * 0.1 ? tip[sd] : [sx * tw * 1.6, H * 0.42, zc];
@@ -473,7 +490,8 @@ const Models = {
     let j = 0;
     for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
       const x = pr.vertices[i], y = pr.vertices[i + 1], z = pr.vertices[i + 2], sd = x > 0 ? 0 : 1, ax = Math.abs(x);
-      if (part ? part[j] === 0 : ax > armX && y < shY + H * 0.05 && y > rig['hand' + sd][1] - H * 0.06) {
+      if (hd && y > hd.y0 * H && ((x / H - hd.c[0]) / hd.r[0]) ** 2 + ((y / H - hd.c[1]) / hd.r[1]) ** 2 + ((z / H - hd.c[2]) / hd.r[2]) ** 2 < 1) set(j, 1, 2, sm(hd.y0 * H, hd.y1 * H, y));
+      else if (part ? part[j] === 0 : ax > armX && y < shY + H * 0.05 && y > rig['hand' + sd][1] - H * 0.06) {
         // an arm: along the line from the shoulder to the hand
         const s0 = piv[7 + sd * 2], h = rig['hand' + sd], dx = h[0] - s0[0], dy = h[1] - s0[1], dz = h[2] - s0[2], L2 = dx * dx + dy * dy + dz * dz || 1;
         const t = ((x - s0[0]) * dx + (y - s0[1]) * dy + (z - s0[2]) * dz) / L2;
@@ -718,6 +736,7 @@ const Models = {
     for (const C of this.creatures) {
       const [x, z] = C.route[0];
       V3.set(C.pos, x, 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = 0; C.watched = 0; C.lunge = 0; C.pathLen = 0;
+      C.eyes = 0; C.lock = 0; C.lift = 0; C.eat = 0;
     }
   },
 
@@ -761,44 +780,85 @@ const Models = {
     const headTo = (k) => { C.head = damp(C.head, Math.max(-1.1, Math.min(1.1, wrapAngle(toYaw - C.yaw))), k, dt); };
     if (C.name === 'surgeon') {
       // THE SURGEON: eight feet of him, stooped, the porcelain face cocked. He walks his rounds with a thud and
-      // a drag; when he sees you he stops dead and watches, his ventilator wheezing; walk at him and he scuttles
-      // off on all fours into the dark - get too close first and he lunges, scalpels out, then he is gone
-      if (C.sndT <= 0) { C.sndT = 3 + gameRng() * 3; C.breath = 1; sfx('surgeonWheeze', V3.set(this.tmp, C.pos[0], 2.1, C.pos[2])); }
+      // a drag; when he sees you (or you him) he stops dead and watches, his ventilator wheezing; then he comes
+      // for you - slowly while you keep your eyes on him, quicker the moment you look away. Break his line of
+      // sight long enough, or hide, and he loses you and goes back to his round. If he reaches you he takes
+      // hold of you (Ward.caught plays it out). Without a catch (god mode) he lunges and skitters off.
+      if (C.sndT <= 0) { C.sndT = (C.mode === 'STALK' ? 1.8 : 3) + gameRng() * 3; C.breath = 1; sfx('surgeonWheeze', V3.set(this.tmp, C.pos[0], 2.1, C.pos[2])); }
       C.breath = Math.max(0, (C.breath || 0) - dt * 0.55);
+      // can he see you? (from his head, a clear line, not hidden in a locker)
+      V3.set(this.tmp, C.pos[0], 2.0, C.pos[2]);
+      const sees = !Player.hidden && dP < 22 && Physics.clearLine(this.tmp, Player.eyePos);
+      const limp = () => {
+        // the limp: the dragged half of the stride takes longer than the long one
+        const dph = dt * C.speed * 2.4 * (Math.sin(C.ph) > 0 ? 1.3 : 0.72);
+        C.ph += dph;
+        if (Math.sin(C.ph) * Math.sin(C.ph - dph) < 0) sfx('surgeonStep', C.pos);
+      };
+      const grab = () => {
+        C.yaw = toYaw; C.t = 0;
+        if (typeof Ward !== 'undefined' && Ward.caught(C)) { C.mode = 'CATCH'; return; }
+        C.mode = 'LUNGE'; C.lunge = 0; sfx('surgeonShing', C.pos);
+      };
       switch (C.mode) {
         case 'PATROL': {
           const [tx, tz] = C.route[C.wp];
           if (this.walk(C, tx, tz, 1.05, dt) < 0.8) C.wp = (C.wp + 1) % C.route.length;
-          // the limp: the dragged half of the stride takes longer than the long one
-          const dph = dt * C.speed * 2.4 * (Math.sin(C.ph) > 0 ? 1.3 : 0.72);
-          C.ph += dph;
-          if (Math.sin(C.ph) * Math.sin(C.ph - dph) < 0) sfx('surgeonStep', C.pos);
+          limp();
           headTo(1.5); C.head *= dP < 16 ? 1 : 0.2;
-          if (seen && dP < 18) { C.mode = 'WATCH'; C.t = 0; sfx('surgeonShing', V3.set(this.tmp, C.pos[0], 1.4, C.pos[2])); C.twitch = 0.4; }
+          if ((seen && dP < 18) || (sees && dP < 9)) { C.mode = 'WATCH'; C.t = 0; sfx('surgeonShing', V3.set(this.tmp, C.pos[0], 1.4, C.pos[2])); C.twitch = 0.4; }
           break;
         }
         case 'WATCH':
           C.speed = damp(C.speed, 0, 6, dt); headTo(8);
           C.yaw += wrapAngle(toYaw - C.yaw) * Math.min(1, dt * 0.8);
           if (gameRng() < dt * 0.8) C.twitch = 0.25;
-          if (dP < 2.2 && !Player.hidden) { C.mode = 'LUNGE'; C.t = 0; C.lunge = 0; sfx('surgeonShing', C.pos); sfx('scream', C.pos); }
-          else if (dP < 6 || C.t > 6 || (!seen && C.t > 2.5)) { C.mode = 'FLEE'; C.t = 0; C.wp = (C.wp + 3) % C.route.length; sfx('surgeonSkitter', C.pos); }
+          if (dP < 1.9 && !Player.hidden) grab();
+          else if (!sees && C.t > 2.5) { C.mode = 'PATROL'; C.t = 0; }
+          else if (C.t > 1.8) { C.mode = 'STALK'; C.t = 0; C.lost = 0; sfx('surgeonShing', V3.set(this.tmp, C.pos[0], 1.4, C.pos[2])); if (typeof Ward !== 'undefined') Ward.hunted(); }
+          break;
+        case 'STALK': {
+          // slow while you watch him, quick when you don't
+          C.lost = sees ? 0 : (C.lost || 0) + dt;
+          this.walk(C, b[0], b[2], seen ? 1.2 : 2.5, dt);
+          limp(); headTo(8);
+          if (dP < 1.6 && !Player.hidden) grab();
+          else if (Player.hidden || C.lost > 4) { C.mode = 'PATROL'; C.t = 0; C.wp = (C.wp + 1) % C.route.length; sfx('surgeonSkitter', C.pos); }
+          else if (C.t > 28) { C.mode = 'FLEE'; C.t = 0; C.wp = (C.wp + 3) % C.route.length; sfx('surgeonSkitter', C.pos); }
+          break;
+        }
+        case 'CATCH':
+          // Ward.caught plays it out (his eyes, the line, the lift, the bite); he just holds still and turns to you
+          C.speed = 0; headTo(10);
           break;
         case 'LUNGE':
           C.lunge = Math.min(1, C.t / 0.25); C.speed = 0; headTo(10);
-          if (C.t > 0.25 && C.t - dt <= 0.25) {
-            Player.addTrauma(0.8); const P = Renderer.post; P.redWave = Math.max(P.redWave, 0.6); P.fear = Math.max(P.fear, 0.9);
-            if (!(typeof Admin !== 'undefined' && Admin.god) && !Game.invulnerable) Player.hurt(20, 'THE SURGEON');
-          }
           if (C.t > 0.9) { C.mode = 'FLEE'; C.t = 0; C.lunge = 0; C.wp = (C.wp + 3) % C.route.length; sfx('surgeonSkitter', C.pos); }
+          break;
+        case 'GLIMPSE':
+          // standing in a doorway, watching you (Ward sets this up); look at him and he is down on all fours and gone
+          C.speed = 0; headTo(6); C.yaw += wrapAngle(toYaw - C.yaw) * Math.min(1, dt * 2);
+          C.watched2 = seen ? (C.watched2 || 0) + dt : 0;
+          if (C.watched2 > 0.6 || C.t > 7) { C.mode = 'FLEE'; C.t = 0; C.twitch = 0.4; C.wp = 3; sfx('surgeonSkitter', C.pos); C.glimpsed = true; }
           break;
         case 'FLEE': {
           // down on all fours, skittering away to the far end of his round, then he is gone a while
           const [tx, tz] = C.route[C.wp];
           C.ph += dt * 9;
-          if (this.walk(C, tx, tz, 6.5, dt) < 1 || C.t > 5) { C.gone = 18 + gameRng() * 10; }
+          if (this.walk(C, tx, tz, 6.5, dt) < 1 || C.t > 5) { C.gone = C.glimpsed && typeof Ward !== 'undefined' && !Ward.flags.fuse ? 1 : 18 + gameRng() * 10; C.glimpsed = false; }
           break;
         }
+      }
+      // his optic sensors: dark on his rounds and when he runs; when he is on to you they light and hunt about,
+      // then snap onto you and stay there while he can see you (lose him and they go back to hunting)
+      if (C.mode !== 'CATCH') {
+        const on = C.mode === 'WATCH' || C.mode === 'STALK' || C.mode === 'GLIMPSE' || C.mode === 'LUNGE';
+        C.eyes = damp(C.eyes || 0, on ? 0.75 : 0, on ? 5 : 1.5, dt);
+        const lockOn = on && sees && !(C.mode === 'WATCH' && C.t < 0.8);
+        const was = C.lock || 0;
+        C.lock = lockOn ? Math.min(1, was + dt * 16) : Math.max(0, was - dt * 2.5);
+        if (lockOn && was < 0.05 && C.eyes > 0.2 && dP < 16) sfx('surgeonLock', V3.set(this.tmp, C.pos[0], 2.2, C.pos[2]));
+        if (C.mode === 'WATCH' && C.t - dt < 0.05 && C.t >= 0.05) sfx('surgeonOptic', V3.set(this.tmp, C.pos[0], 2.2, C.pos[2]));
       }
     }
   },
@@ -809,7 +869,8 @@ const Models = {
   // listening, and holds there. His chest heaves with each wheeze of the ventilator. Running he goes down on
   // all fours; lunging, both arms shoot out
   poseSurgeon(C, A) {
-    const rig = A.rig, t = Game.time, ph = C.ph, H = rig.H, flee = C.mode === 'FLEE', watch = C.mode === 'WATCH';
+    if (C.mode === 'CATCH') { this.poseSurgeonCatch(C, A); return; }
+    const rig = A.rig, t = Game.time, ph = C.ph, H = rig.H, flee = C.mode === 'FLEE', watch = C.mode === 'WATCH' || C.mode === 'GLIMPSE';
     const mv = Math.min(1, C.speed / 1.05), lunge = C.lunge, br = C.breath || 0;
     const tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0, sw = Math.sin(ph), long = sw > 0 ? 1 : 0;
     // the hip drops on the dragging side while that leg trails
@@ -845,6 +906,32 @@ const Models = {
       this.setBone(rig, 7 + sd * 2, 1, upper, 0, s * (0.04 + lunge * 0.3 - up * 0.16));
       this.setBone(rig, 8 + sd * 2, 7 + sd * 2, fore, 0, 0);
     }
+    this.skin(A);
+  },
+  // HOLDING YOU: his right hand has you by the collar, up at his face; he leans in, chest heaving with the
+  // ventilator, his head cocking in slow, curious jerks - until his eyes light (C.lock): then it snaps round and
+  // holds dead still on you. C.lift: both hands take you up over his face, his head tipping back to watch you
+  // go; C.eat: he straightens and his head lunges up at you, mouth first.
+  poseSurgeonCatch(C, A) {
+    const rig = A.rig, t = Game.time, br = C.breath || 0, lock = C.lock || 0, lift = C.lift || 0, eat = C.eat || 0;
+    const inhale = br > 0 ? Math.sin(Math.min(1, (1 - br) * 2.2) * Math.PI) * 0.06 : 0;
+    this.setBone(rig, 0, -1, 0, 0, 0, 0, 0, 0);
+    const chest = -0.5 + inhale * (1 - lift) + lift * 0.28 - eat * 0.12;
+    this.setBone(rig, 1, 0, chest, 0, 0);
+    // the head: a new cock every 0.7 s, snapped to and held; once locked on, square to you and still
+    const u = t / 0.7, k = Math.floor(u), f = (u - k) * 0.7, sn = Math.min(1, f / 0.07);
+    const rnd = n => { const x = Math.sin(n * 12.9898 + 4.1) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+    const cock = (rnd(k - 1) + (rnd(k) - rnd(k - 1)) * sn) * 0.5 * (1 - lock);
+    const look = -chest + 0.05 + lift * 0.62 + eat * 0.35 + Math.sin(t * 9) * 0.015 * (1 - lock);
+    this.setBone(rig, 2, 1, look, C.head * (1 - lock), (0.32 + cock) * (1 - lock * 0.7));
+    for (let sd = 0; sd < 2; sd++) { this.setBone(rig, 3 + sd * 2, 0, 0, 0, 0); this.setBone(rig, 4 + sd * 2, 3 + sd * 2, 0, 0, 0); }
+    // right hand (9/10): out in front at your collar, then up high with you
+    this.setBone(rig, 9, 1, 1.3 + lift * 1.15 - eat * 0.25, 0, -0.22 - lift * 0.1);
+    this.setBone(rig, 10, 9, 0.5 - lift * 0.25 + Math.sin(t * 19) * 0.02, 0, 0);
+    // left hand (7/8, the blades): hanging, twitching - then up under you too
+    const tw = Math.sin(t * 23) * Math.max(0, Math.sin(t * 1.3)) ** 4 * 0.08;
+    this.setBone(rig, 7, 1, 0.35 + lift * 1.85 - eat * 0.2, 0, 0.1 + lift * 0.18);
+    this.setBone(rig, 8, 7, 0.5 + tw + lift * 0.3, 0, 0);
     this.skin(A);
   },
   // the creature's pose this frame, then its skin
@@ -895,8 +982,66 @@ const Models = {
       const m = this.m, c = Math.cos(C.yaw), s = Math.sin(C.yaw);
       // Ry(yaw); the model already faces -z, so its forward is (-sin yaw, 0, -cos yaw) like the rest of the cast
       m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = C.pos[0]; m[13] = C.pos[1]; m[14] = C.pos[2]; m[15] = 1;
-      const it = AssetQueue.push(A, m, true);
-      if (it && C.name === 'surgeon' && C.mode !== 'PATROL') { it.emis[0] = 0.08; }
+      AssetQueue.push(A, m, true);
+      if (C.name === 'surgeon' && V3.dist(C.pos, Renderer.camPos) < 16) this.surgeonEyes(C, A);
+    }
+  },
+  // a point on the Surgeon's head (p: in the model's rest space, SURGEON_FACE) where his posed head carries it,
+  // in the world
+  surgeonAt(C, p, out) {
+    const A = this.get('surgeon');
+    if (!A || !A.rig) return V3.set(out, C.pos[0], 2.1, C.pos[2]);
+    this.bonePoint(out, A.rig, 2, p);
+    const c = Math.cos(C.yaw), s = Math.sin(C.yaw), x = out[0], z = out[2];
+    // Ry(yaw), as submit places him
+    out[0] = c * x + s * z + C.pos[0]; out[1] += C.pos[1]; out[2] = -s * x + c * z + C.pos[2];
+    return out;
+  },
+  // his optic sensors: the clusters in his eye sockets (SURGEON_FACE.sensors). C.eyes 0..1 how hot the red lenses
+  // burn (dead dark glass at 0); C.lock 0..1: at 0 every lens jerks about on its own, hunting, at 1 they have
+  // all snapped round onto you
+  surgeonEyes(C, A) {
+    const F = SURGEON_FACE, k = C.eyes || 0, lock = C.lock || 0, R = RenderQueue, t = Game.time;
+    const w = this.eyeW || (this.eyeW = { p: V3.create(), f: V3.create(), u: V3.create(), r: V3.create(), a: V3.create(), c: V3.create(), q: V3.create(), b: V3.create() });
+    const rig = A.rig, cy = Math.cos(C.yaw), sy = Math.sin(C.yaw);
+    const hash = n => { const x = Math.sin(n * 91.345 + 7.13) * 43758.5453; return (x - Math.floor(x)) * 2 - 1; };
+    // where each sensor sits in its dish (in the dish's own plane, a hair proud of it), worked out once
+    if (!F.pts) {
+      F.pts = [];
+      for (let si = 0; si < 2; si++) {
+        const c = F.eyes[si], n = F.norm[si], t1 = V3.normalize(V3.create(), V3.cross(V3.create(), n, [0, 1, 0])), t2 = V3.cross(V3.create(), t1, n);
+        for (const [dx, dy, r] of F.sensors[si]) F.pts.push({ si, r, p: [0, 1, 2].map(k => c[k] + (dx * t1[k] + dy * t2[k]) * 1.1 + n[k] * 0.002) });
+      }
+    }
+    // each dish's facing in the world this frame
+    const fw = w.fw || (w.fw = [V3.create(), V3.create()]);
+    for (let si = 0; si < 2; si++) { this.bonePoint(w.q, rig, 2, F.norm[si], true); V3.set(fw[si], cy * w.q[0] + sy * w.q[2], w.q[1], -sy * w.q[0] + cy * w.q[2]); V3.normalize(fw[si], fw[si]); }
+    let i = 0;
+    for (const P of F.pts) {
+      i++;
+      const r = P.r;
+      this.surgeonAt(C, P.p, w.p);
+      V3.copy(w.f, fw[P.si]); V3.set(w.u, 0, 1, 0); V3.cross(w.r, w.f, w.u); V3.normalize(w.r, w.r); V3.cross(w.u, w.r, w.f);
+      // hunting: a new heading every so often, snapped to in a few hundredths of a second (each lens its own)
+      const rate = 3.5 + (i % 5) * 1.3, u = t * rate + i * 3.7, kk = Math.floor(u), sn = Math.min(1, (u - kk) / 0.12);
+      const ay = (hash(kk * 2 + i) * (1 - sn) + hash((kk + 1) * 2 + i) * sn) * 0.8 * (1 - lock), ap = (hash(kk * 2 + i + 50) * (1 - sn) + hash((kk + 1) * 2 + i + 50) * sn) * 0.6 * (1 - lock);
+      V3.copy(w.a, w.f); V3.addScaled(w.a, w.a, w.r, Math.tan(ay)); V3.addScaled(w.a, w.a, w.u, Math.tan(ap)); V3.normalize(w.a, w.a);
+      // locked: straight at your eyes
+      if (lock > 0) { V3.sub(w.c, Renderer.camPos, w.p); V3.normalize(w.c, w.c); V3.lerp(w.a, w.a, w.c, lock); V3.normalize(w.a, w.a); }
+      // the barrel: black metal, set back into the socket, a bezel ring round its mouth
+      V3.addScaled(w.b, w.p, w.a, -r * 1.2); V3.addScaled(w.c, w.p, w.a, r * 0.3);
+      const hs = R.seg('cyl', MAT.steel, w.b, w.c, r * 1.32, false);
+      if (hs) { hs.tint[0] = hs.tint[1] = hs.tint[2] = 0.13; }
+      const bz = R.push('torus', MAT.steel, false);
+      if (bz) { ringMatrix(bz.model, w.c, w.a, r * 1.3); bz.tint[0] = bz.tint[1] = bz.tint[2] = 0.22; }
+      // the lens: red glass, burning when he is on
+      V3.addScaled(w.q, w.p, w.a, r * 0.2);
+      const ln = R.trs('sphere', MAT.screen, w.q[0], w.q[1], w.q[2], 0, 0, 0, r, r, r, false);
+      if (ln) { ln.tint[0] = 0.16 + 0.84 * k; ln.tint[1] = ln.tint[2] = 0.02 + 0.02 * k; ln.emis[0] = 3.6 * k; ln.emis[1] = 0.12 * k; ln.emis[2] = 0.05 * k; }
+      // the pupil: a black dot in the middle of the lens
+      V3.addScaled(w.q, w.q, w.a, r * 0.8);
+      const pr = r * 0.4, pu = R.trs('sphereLow', MAT.rubber, w.q[0], w.q[1], w.q[2], 0, 0, 0, pr, pr, pr, false);
+      if (pu) { pu.tint[0] = pu.tint[1] = pu.tint[2] = 0.02; }
     }
   },
   // Harlan's face on the television his body wears: the head bone carries the screen's centre, across, up and
@@ -1072,6 +1217,37 @@ Object.assign(SFX, {
     const out = Audio.dest(pos, 'sfx', 3, 0.8);
     Audio.ring(t, [Audio.vary(3800), Audio.vary(5600), Audio.vary(7900)], 0.7, 0.05, out);
     Audio.noise(t, 0.18, 0.09, 6500, 'highpass', out);
+  },
+  // his optic sensors coming on: relay clicks, then a thin electric whine climbing as the lenses heat
+  surgeonOptic(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.8);
+    for (let i = 0; i < 4; i++) Audio.noise(t + i * 0.07 + Math.random() * 0.03, 0.012, 0.14, 2600, 'bandpass', out, 6);
+    Audio.tone(t + 0.05, 'sawtooth', 160, 1500, 0.55, 0.05, out, 0.08);
+    Audio.tone(t + 0.05, 'sine', 3200, 4100, 0.6, 0.02, out, 0.2);
+    Audio.tone(t + 0.3, 'square', 60, 60, 0.35, 0.025, out, 0.02);
+    // the lenses hunting: a chatter of tiny servos, each jerk its own little whine
+    for (let i = 0; i < 14; i++) {
+      const s = t + 0.35 + i * 0.065 + Math.random() * 0.04, f = Audio.vary(1400 + Math.random() * 1600);
+      Audio.tone(s, 'square', f, f * (Math.random() < 0.5 ? 1.4 : 0.7), 0.04, 0.012, out, 0.004);
+      Audio.noise(s, 0.008, 0.06, 4200, 'bandpass', out, 8);
+    }
+  },
+  // every lens snaps onto you at once: one hard mechanical clack, the servos' whine cut dead, a low hum after
+  surgeonLock(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 3, 0.8);
+    Audio.noise(t, 0.02, 0.5, 3000, 'bandpass', out, 3);
+    Audio.noise(t + 0.004, 0.05, 0.3, 900, 'bandpass', out, 2);
+    Audio.tone(t, 'square', 2400, 600, 0.05, 0.05, out, 0.002);
+    Audio.tone(t + 0.02, 'sine', 55, 52, 0.9, 0.08, out, 0.05);
+    Audio.tone(t + 0.02, 'sawtooth', 110, 108, 0.7, 0.018, out, 0.08);
+  },
+  // the bite: a wet snap of the jaw, crunching, a heavy thud
+  surgeonBite(t, pos) {
+    const out = Audio.dest(pos, 'sfx', 2, 0.6);
+    Audio.tone(t, 'sine', 120, 38, 0.35, 0.5, out, 0.005);
+    Audio.noise(t, 0.09, 0.45, 1800, 'bandpass', out, 1.5);
+    for (let i = 0; i < 6; i++) Audio.noise(t + 0.04 + i * 0.045 + Math.random() * 0.02, 0.025, 0.3, Audio.vary(3500), 'highpass', out);
+    Audio.noise(t + 0.06, 0.5, 0.2, 420, 'bandpass', out, 4);
   },
   surgeonSkitter(t, pos) {
     const out = Audio.dest(pos, 'sfx', 3, 0.9);

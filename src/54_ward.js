@@ -14,7 +14,10 @@
 //     old valve radio. Tune it in.
 //   WARD STORE (behind the blast doors): what he kept back there, and the FREIGHT LIFT up to A Better Place
 //     (Chapter builds the car and runs the ride).
-// Once you have the fuse, the Surgeon walks his rounds in the ward. Before that he is not here.
+// The Surgeon: when the vault's lock freezes he is standing in the doorway behind the console, watching (look
+// at him and he is gone). Once you have the fuse he walks his rounds; if he sees you he watches, then comes for
+// you - slowly while you hold his eye, quickly when you look away - until you break his line of sight or hide.
+// If he reaches you he lifts you to his face, whispers, and that is that (Ward.caught).
 // =====================================================================================
 const WARD = {
   hall: [14.5, -249, 34, -244.6, 3.6],          // x0, z0, x1, z1, height
@@ -208,7 +211,8 @@ const Ward = {
   },
 
   reset() {
-    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.wakeT = -1;
+    if (this.catchK && typeof Cine !== 'undefined') Cine.stop();
+    this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.wakeT = -1; this.catchK = null;
     if (this.link) { this.link.target = this.link.open = 1; this.link.locked = false; this.link.slam = false; }
     if (this.cage) this.cage.kp.open = false;
     if (this.blast) { this.blast.target = 0; this.blast.open = 0; this.blast.locked = true; }
@@ -231,6 +235,68 @@ const Ward = {
   say(id, who, line) { if (this.said[id]) return; this.said[id] = true; Dialogue.say(who, line); },
   surgeon() { return typeof Models !== 'undefined' && Models.creatures ? Models.creatures.find(c => c.name === 'surgeon') : null; },
   inRoom(b, R) { return b[0] > R[0] && b[0] < R[2] && b[2] > R[1] && b[2] < R[3]; },
+  // the Surgeon has reached you: he takes hold, lifts you to his face, whispers, and brings the blade down.
+  // (Models.updateCreature calls this; false means no catch - god mode, a cutscene - and he just lunges)
+  caught(C) {
+    if (this.catchK || (typeof Admin !== 'undefined' && Admin.god) || Game.invulnerable || !Game.isGameplay() || Cine.holding()) return false;
+    this.catchN = (this.catchN || 0) + 1;
+    this.catchK = { C, t: 0, line: this.catchN % 3, said: false, liftT: -1, eatT: -1, eye: V3.create(), look: V3.create(), e: V3.create(), m: V3.create() };
+    C.eyes0 = C.eyes || 0; C.eyes = 0; C.lock = 0; C.lift = 0; C.eat = 0;
+    Dialogue.clear(); Player.snapTether(); Player.addTrauma(0.7);
+    sfx('surgeonShing', C.pos); sfx('hurt');
+    return true;
+  },
+  // he has started coming for you: Harlan tells you how to live through it, once
+  hunted() { this.say('hunted', 'RADIO', '(a hiss of static) He\'s coming for you. Keep your eyes on him and back away... or get out of his sight and hide.'); },
+  // CAUGHT: he has you by the collar, up in front of his face. His dead eye sockets stutter alight, a hard red
+  // (the optic sensors behind the doll mask); his head stops cocking and locks onto you; he whispers. Then both
+  // hands lift you up over his face, you dangling, him looking up at you with that wide doll grin - and he eats.
+  // The camera rides it all from your eyes.
+  updateCatch(dt) {
+    const K = this.catchK, C = K.C, t0 = K.t; K.t += dt; const t = K.t;
+    const fx = -Math.sin(C.yaw), fz = -Math.cos(C.yaw), F = SURGEON_FACE;
+    // where his face is this frame: between the two lenses, and the mouth
+    Models.surgeonAt(C, F.eyes[0], K.e); Models.surgeonAt(C, F.eyes[1], this.tmp);
+    V3.lerp(K.e, K.e, this.tmp, 0.5); Models.surgeonAt(C, F.mouth, K.m);
+    const fc = V3.lerp(this.tmp, K.e, K.m, 0.5);
+    // the optic sensors stutter on (a dying tube's flicker) and hunt about, every lens on its own, whirring - then
+    // all at once they snap round onto you, and his head stops cocking and holds
+    C.eyes = Math.max(C.eyes0 || 0, t < 0.6 ? 0 : t < 1.0 ? (Math.sin(t * 61) > 0.2 - (t - 0.6) * 2.5 ? 1 : 0.15) * smoothstep(0.6, 0.85, t) : 1);
+    if (t0 < 0.6 && t >= 0.6) { sfx('surgeonOptic', K.e); Player.addTrauma(0.25); }
+    C.lock = smoothstep(1.55, 1.6, t);
+    if (t0 < 1.55 && t >= 1.55) { sfx('surgeonLock', K.e); Player.addTrauma(0.4); }
+    if (t0 < 0.45 && t >= 0.45) { C.breath = 1; sfx('surgeonWheeze', K.e); }
+    if (!K.said && t > 1.9) {
+      K.said = true;
+      Dialogue.say('SURGEON', K.line === 0 ? '(whispering) Shhh. Out of bed again. We can\'t have that.' : K.line === 1 ? '(whispering) Hold still now. This won\'t take a moment.' : '(whispering) Visiting hours ended a long time ago.');
+    }
+    // once he has said his piece: up you go - then down his throat
+    const talking = Dialogue.current || Dialogue.queue.length;
+    if (K.liftT < 0 && K.said && ((!talking && t > 3.3) || t > 9)) { K.liftT = t; C.breath = 1; sfx('surgeonWheeze', K.e); sfx('surgeonSkitter', K.e); Player.addTrauma(0.35); }
+    C.lift = K.liftT >= 0 ? smoothstep(K.liftT, K.liftT + 0.85, t) : 0;
+    if (K.liftT >= 0 && K.eatT < 0 && t > K.liftT + 1.6) K.eatT = t;
+    const eat = K.eatT >= 0 ? smoothstep(K.eatT, K.eatT + 0.4, t) : 0;
+    C.eat = eat;
+    // the camera: held in front of his face; lifted over it, looking down into the grin; then dropped into it
+    const lift = C.lift, sway = Math.sin(t * 2.1) * 0.035 * lift;
+    const ex = fc[0] + fx * (0.6 - lift * 0.14) + fz * sway, ey = fc[1] - 0.05 + lift * 0.55, ez = fc[2] + fz * (0.6 - lift * 0.14) - fx * sway;
+    const plunge = eat * eat;
+    V3.set(this.tmp2, ex + (K.m[0] + fx * 0.07 - ex) * plunge, ey + (K.m[1] + 0.1 - ey) * plunge, ez + (K.m[2] + fz * 0.07 - ez) * plunge);
+    // (smoothed: his head jerks, your view shouldn't stutter with it)
+    if (t0 === 0) { V3.copy(K.eye, this.tmp2); V3.copy(K.look, fc); }
+    else {
+      const k = Math.min(1, dt * (eat > 0 ? 30 : 7)), L = V3.lerp(this.tmp, fc, K.m, lift * 0.6 + eat * 0.4);
+      L[1] -= eat * 0.25;
+      V3.lerp(K.eye, K.eye, this.tmp2, k); V3.lerp(K.look, K.look, L, k);
+    }
+    if (t0 === 0) Cine.rush(K.eye, K.look, 0.3);
+    else if (t > 0.3) { Cine.cut(K.eye, K.look); Cine.roll = sway * 2.2 + Math.sin(t * 17) * 0.01 * lift; if (lift > 0 && eat === 0) Cine.shake = Math.max(Cine.shake, 0.12); }
+    if (K.eatT >= 0) {
+      if (t0 < K.eatT + 0.26 && t >= K.eatT + 0.26) { sfx('surgeonBite', K.m); sfx('hurt'); Player.addTrauma(1); }
+      Game.fadeIn = Math.max(Game.fadeIn, smoothstep(K.eatT + 0.2, K.eatT + 0.36, t));
+      if (t > K.eatT + 1.1) { this.catchK = null; C.eyes = 0; Dialogue.clear(); Player.kill('THE SURGEON'); }
+    }
+  },
 
   // the blast-door socket closes the circuit: the doors grind open in three stages
   action(id) {
@@ -242,6 +308,7 @@ const Ward = {
   },
 
   update(dt) {
+    if (this.catchK) this.updateCatch(dt);
     const b = Player.body.pos, cur = Streaming.current;
     if (cur !== 0 || !Game.isGameplay()) { this.prompt = ''; this.target = null; }
     const here = cur === 0 && Game.isGameplay();
@@ -285,6 +352,9 @@ const Ward = {
         this.flags.vault = true; this.cage.kp.open = true;
         sfx('shock', V3.set(this.tmp, 38.9, 1.2, -225.8)); Particles.burst(this.tmp, 30, 'spark'); sfx('doorStart', V3.set(this.tmp2, 42.3, 1.2, -226));
         GrabPack.showHint('THE LOCK FROZE AND FAILED - the vault is open');
+        // and, through the doorway behind the console, someone has come to see what the noise was
+        const S = this.surgeon();
+        if (S && !this.flags.glimpse) { this.flags.glimpse = true; S.gone = 0; V3.set(S.pos, 31.0, 0, -226.0); S.yaw = -Math.PI / 2; S.mode = 'GLIMPSE'; S.t = 0; S.watched2 = 0; S.speed = 0; sfx('surgeonWheeze', V3.set(this.tmp2, 31.0, 2.1, -226.0)); }
         Dialogue.say('USHER', '(over the intercom) Frozen solid. Listen to that glass go up. Go on, Mr. Loveitz. It is yours.');
       }
       if (this.vent > 3.2) this.vent = -1;
@@ -309,9 +379,9 @@ const Ward = {
     if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The freight lift goes up to the lounge. Go on. Somebody up there has been waiting a very long time to meet you.');
     // the Surgeon: not here until the fuse is out of the vault, then he walks his rounds
     const C = this.surgeon();
-    if (C && !this.flags.fuse) C.gone = Math.max(C.gone, 1);
-    if (here && this.flags.fuse && !this.said.surgeon && C && C.gone <= 0 && Models.seen(C)) {
-      this.say('surgeon', 'RADIO', '(very quietly) Ah. You have met my night porter. Don\'t run at him, Mr. Loveitz. And don\'t let him get close.');
+    if (C && !this.flags.fuse && C.mode !== 'GLIMPSE' && !C.glimpsed) C.gone = Math.max(C.gone, 1);
+    if (here && !this.said.surgeon && C && C.gone <= 0 && Models.seen(C)) {
+      this.say('surgeon', 'RADIO', '(very quietly) Ah. You have met my night porter. He does his rounds when the lights go down. Don\'t let him get his hands on you.');
     }
   },
 

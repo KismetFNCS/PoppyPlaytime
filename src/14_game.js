@@ -20,16 +20,60 @@ const OBJECTIVES = [
   'THE CORE REACTOR. Climb to the upper scaffolding.',
   'SUNNYSIDE HOME.'
 ];
-// [headline, speaker, line] shown on the death screen
+// the death screen's line, white on the dead tape: sometimes your friends pulling you back up, sometimes
+// something colder that was watching you go down (per cause of death, and the general ones)
 const DEATH_LINES = {
   DEFAULT: [
-    ['GET BACK UP', 'THIMBLE', 'Hey! HEY! Get up - we need you! I can\'t do this part alone!'],
-    ['KEEP GOING', 'MARIGOLD', 'Not here. Not like this. Open your eyes... please.'],
-    ['WE NEED YOU', 'THIMBLE', 'Bud? BUD! Starby\'s beeping like crazy - that means you\'re alive! Get UP!'],
-    ['GET BACK UP', 'THIMBLE', 'You\'re not allowed to break. I already lost enough friends down here.']
+    'Get up.',
+    'Don\'t stay down. We need you.',
+    'Find the orphans. They\'re still waiting.',
+    'Not yet. Open your eyes.',
+    'Somebody has to bring them home.',
+    'Nobody leaves the Home. They just stop moving.',
+    'You were so close. They always are.',
+    'Merriweather Works thanks you for your contribution.',
+    'It saw you first.',
+    'Lie still. It\'s easier.',
+    'Your heart was so loud.',
+    'Another empty bed. Another name to forget.'
   ],
-  CRUSHED: [['GET BACK UP', 'THIMBLE', 'Ow ow OW. Okay - timing. It\'s all timing. Try again!']],
-  SCALDED: [['GET BACK UP', 'MARIGOLD', 'The steam comes in rhythm. Listen for it this time.']]
+  CRUSHED: ['Timing. It\'s all timing.', 'Flat as a paper doll.'],
+  SCALDED: ['The steam keeps its own rhythm.', 'Listen for the hiss next time.'],
+  'THE SURGEON': ['He saw you look away.', 'Visiting hours are over.', 'Lie still. Doctor\'s orders.', 'He only hunts what he can see.']
+};
+// the death screen: black, a dead tape - snow, scanlines, a tracking band rolling down through it and the odd
+// tear across it; the words shake with the picture
+const FailTape = {
+  cv: null, g: null, img: null, seed: 7,
+  draw(t, dt) {
+    if (!this.cv) { this.cv = document.getElementById('failCanvas'); if (!this.cv) return; this.g = this.cv.getContext('2d'); this.img = this.g.createImageData(this.cv.width, this.cv.height); }
+    const W = this.cv.width, H = this.cv.height, d = this.img.data;
+    const band = ((t * 0.42) % 1.4 - 0.2) * H, tear = Math.random() < 0.12 ? (Math.random() * H) | 0 : -999, tearH = 3 + (Math.random() * 9) | 0;
+    // the picture comes in out of nothing over the first half second
+    const k = clamp(t / 0.5, 0, 1);
+    let s = this.seed = (this.seed * 1103515245 + 12345) >>> 0 || 1;
+    for (let y = 0; y < H; y++) {
+      const db = Math.abs(y - band), inBand = db < 14 ? 1 - db / 14 : 0, scan = (y & 1) ? 0.5 : 1;
+      const torn = y >= tear && y < tear + tearH, streak = Math.random() < 0.015;
+      const lift = (torn ? 120 : 0) + (streak ? 50 : 0) + inBand * 70;
+      for (let x = 0; x < W; x++) {
+        s ^= s << 13; s ^= s >>> 17; s ^= s << 5;
+        const n = (s >>> 24) / 255, v = (n * n * 30 + (n > 0.35 ? lift : lift * 0.2)) * scan * k, i = (y * W + x) * 4;
+        d[i] = v; d[i + 1] = v * 0.94; d[i + 2] = v * 1.08; d[i + 3] = 255;
+      }
+    }
+    this.g.putImageData(this.img, 0, 0);
+    // the words jitter with the picture, and now and then jump
+    const jump = Math.random() < 0.05, j = jump ? 9 : 1.6;
+    const big = document.getElementById('failBig');
+    if (big) {
+      const dx = (Math.random() * 2 - 1) * j, dy = (Math.random() * 2 - 1) * j * 0.4, c = 1 + Math.random() * (jump ? 5 : 1.5);
+      big.style.transform = 'translate(calc(-50% + ' + dx.toFixed(1) + 'px), calc(-50% + ' + dy.toFixed(1) + 'px))';
+      big.style.textShadow = c.toFixed(1) + 'px 0 rgba(255,40,80,0.55), ' + (-c).toFixed(1) + 'px 0 rgba(40,220,255,0.55)';
+      big.style.opacity = (Math.random() < 0.04 ? 0.3 : 0.88 + Math.random() * 0.12) * clamp((t - 0.35) / 0.4, 0, 1);
+    }
+  },
+  start() { }
 };
 // where each level starts (and its checkpoint puts you): the trauma ward floor where you wake, facing the
 // monitor wall, then each level's arrival lift (Chapter builds the cars)
@@ -87,11 +131,12 @@ const HANDLERS = {
     }
   },
   FAILURE_STATE: {
-    enter() { UI.show('fail'); sfx('gameover'); Game.failTimer = 0; Input.exitLock(); Game.showGetUp(); },
+    enter() { UI.show('fail'); sfx('gameover'); sfx('deathTape'); Game.failTimer = 0; Input.exitLock(); Game.showGetUp(); FailTape.start(); },
     exit() { UI.hide('fail'); },
     update(dt) {
       Game.failTimer += dt;
-      Renderer.post.fade = clamp(1 - Game.failTimer * 0.6, 0.55, 1);
+      Renderer.post.fade = 1;
+      FailTape.draw(Game.failTimer, dt);
       Renderer.post.redWave = Math.max(0, Renderer.post.redWave - dt * 0.8);
       if (Game.failTimer > FEEL.failCard || ((Input.justPressed.has('Enter') || Input.justPressed.has('Space') || Input.padJust(0)) && Game.failTimer > 0.4)) Game.uiAction('rewind');
     }
@@ -124,6 +169,15 @@ function drawCRT(R, x, y, z, yaw, sc, tn) {
     if (it && tint) { it.tint[0] = tint[0]; it.tint[1] = tint[1]; it.tint[2] = tint[2]; }
     return it;
   };
+  // the sculpted set (sculptCRT) once it is built; the old block set until then
+  if (Sculpt.ready('crt_case') && Sculpt.ready('crt_front')) {
+    const wood = tn === _CRT_WOOD;
+    at('crt_case', wood ? MAT.wood : MAT.plastic, 0, 0, 0, 1, 1, 1, 0, 0, wood ? tn : [0.5, 0.48, 0.44]);
+    at('crt_front', MAT.rubber, 0, 0, 0, 1, 1, 1, 0, 0, [1, 1, 1]);
+    for (const k of [-1, 1]) at('cyl', MAT.steel, -0.05 + k * 0.1, 0.98, 0.18, 0.005, 0.32, 0.005, 0, -k * 0.5, null);
+    at('sphereLow', MAT.rubber, -0.05, 0.85, 0.18, 0.04, 0.025, 0.04, 0, 0, null);
+    return;
+  }
   at('box', MAT.wood, 0, 0.415, 0, 0.74, 0.81, 0.56, 0, 0, tn);
   at('box', MAT.wood, 0, 0.45, 0.4, 0.5, 0.52, 0.26, 0, 0, _CRT_DARK);
   at('box', MAT.rubber, -0.07, 0.41, -0.288, 0.58, 0.52, 0.016, 0, 0, null);
@@ -221,12 +275,9 @@ const Game = {
   },
   // death screen: your allies shout you back onto your feet, then the checkpoint reloads
   showGetUp() {
-    const lines = DEATH_LINES[this.failReason] || DEATH_LINES.DEFAULT;
-    const pick = lines[(Math.random() * lines.length) | 0];
-    document.getElementById('failBig').textContent = pick[0];
-    document.getElementById('failWho').innerHTML = '';
-    const b = document.createElement('b'); b.textContent = pick[1] + ': ';
-    document.getElementById('failWho').append(b, document.createTextNode('\u201c' + pick[2] + '\u201d'));
+    const own = DEATH_LINES[this.failReason], pool = own && Math.random() < 0.6 ? own : DEATH_LINES.DEFAULT;
+    document.getElementById('failBig').textContent = pool[(Math.random() * pool.length) | 0];
+    document.getElementById('failWho').textContent = '';
   },
   quit() {
     save('checkpoint', '');
@@ -388,6 +439,8 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
     Boss.reset(); ProtoSounds.reset(); Models.reset(); Chapter.reset(); Flares.reset();
+    // whatever scene had the camera when you died lets go of it (the Surgeon's hold on you, a cutscene)
+    Cine.stop(); Cine.roll = 0; Cine.shake = 0; Ward.catchK = null;
     if (cp.monsterMode === 1) Monster.activateStalker(2);
     if (cp.monsterMode === 2) Boss.arm(1.6);
     UI.setObjective(OBJECTIVES[Math.min(cp.stage, OBJECTIVES.length - 1)]);
@@ -1976,8 +2029,8 @@ const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
 // across (toward the middle of the view) and up; how far his eyes and smile sit off the middle of his screen
 // (0: centred); his size
 // low on the outer side of the wrist, clear of the palm (the first layout's spot); face: how his face is aimed
-// (weights of up, toward your eye, right); roll: his top leaning left (radians)
-const STARBY_AT = { back: 0.09, across: 0.012, up: -0.028, faceX: 0, size: 0.68, face: [0.6, 0.8, 0.1], roll: 0.3 };
+// (weights of up, toward your eye, right); roll: his top leaning left (radians; negative leans him right)
+const STARBY_AT = { back: 0.09, across: 0.012, up: -0.028, faceX: 0, size: 0.68, face: [0.5, 0.85, 0.25], roll: -0.3 };
 // the GrabPack launchers and the docked hands, as on the first layout: each launcher's muzzle across, up and forward
 // of your eye (x, y, z); the hand's fingers up, tipped forward this much (fwd) and leaning in toward the middle of
 // the view this much (lean), the backs of the gloves toward you
@@ -2014,27 +2067,28 @@ const _g = { aw: V3.create(), ad: V3.create(),
 // hand scanners: how long the sweep reads a hand before it accepts / refuses, and how long the red X stays up
 const SCAN_OK_TIME = 0.8, SCAN_DENY_TIME = 0.45, SCAN_DENY_HOLD = 1.5;
 // Finger phalanx lengths (index, middle, ring, little), metres at scale 1.
-const HAND_FINGERS = [[0.048, 0.035, 0.028], [0.053, 0.039, 0.03], [0.05, 0.036, 0.029], [0.041, 0.03, 0.024]];
+// (the base glove's, off the player's red and blue hand sheets: short and chunky - see GLOVE in 19_sculpt.js)
+const HAND_FINGERS = [[0.027, 0.026, 0.031], [0.0336, 0.0293, 0.0336], [0.028, 0.024, 0.028], [0.022, 0.0195, 0.024]];
 // where the fingers and thumb of the OPEN right glove (the 'glove_L_open' sculpt, mirror -1) run, in glove
 // space, worked out exactly as sculptGlove lays them: knuckle, two joints, tip (the thumb: base, joint, tip)
 let _fingerJoints = null;
 function fingerJoints() {
   if (_fingerJoints) return _fingerJoints;
-  const m = -1, grip = 0.04, fingers = [];
+  const m = -1, grip = 0.04, fingers = [], Gv = GLOVE;
   for (let i = 0; i < 4; i++) {
-    const L = HAND_FINGERS[i]; let x = (-0.0515 + i * 0.0343) * m, y = 0.012, z = 0.074, ang = 0;
-    const yaw = (i - 1.5) * 0.08 * (1 - grip) * m, pts = [[x, y, z]], dirs = [];
+    const L = HAND_FINGERS[i]; let x = Gv.fx[i] * m, y = Gv.fy, z = Gv.zk, ang = 0;
+    const yaw = (i - 1.5) * Gv.splay * (1 - grip) * m, pts = [[x, y, z]], dirs = [];
     for (let j = 0; j < 3; j++) {
       ang += grip * (j === 0 ? 1.1 : 1.25);
-      const len = L[j] * 1.32, dx = Math.sin(yaw) * Math.cos(ang), dy = -Math.sin(ang), dz = Math.cos(yaw) * Math.cos(ang);
+      const len = L[j], dx = Math.sin(yaw) * Math.cos(ang), dy = -Math.sin(ang), dz = Math.cos(yaw) * Math.cos(ang);
       x += dx * len; y += dy * len; z += dz * len; pts.push([x, y, z]); dirs.push([dx, dy, dz]);
     }
-    fingers.push({ pts, dirs, w: 0.0325 - (i === 3 ? 0.003 : 0), th: 0.031 - (i === 3 ? 0.002 : 0) });
+    fingers.push({ pts, dirs, w: Gv.fw[i], th: Gv.fth[i] });
   }
-  const tdx = (-0.66 + grip * 0.78) * m, tdz = 0.75 - grip * 0.12, tdy = -0.04 - grip * 0.5, tl = Math.hypot(tdx, tdy, tdz);
-  const d = [tdx / tl, tdy / tl, tdz / tl], a = [-0.07 * m, 0.01, -0.03];
-  const j1 = [a[0] + d[0] * 0.066, a[1] + d[1] * 0.066, a[2] + d[2] * 0.066], tip = [j1[0] + d[0] * 0.046, j1[1] + d[1] * 0.046, j1[2] + d[2] * 0.046];
-  const thumb = { pts: [[a[0] + d[0] * 0.02, a[1] + d[1] * 0.02, a[2] + d[2] * 0.02], j1, tip], dirs: [d, d], w: 0.036, th: 0.031 };
+  const tdx = (Gv.tD[0] + grip * 0.85) * m, tdz = Gv.tD[2] - grip * 0.12, tdy = Gv.tD[1] - grip * 0.5, tl = Math.hypot(tdx, tdy, tdz);
+  const d = [tdx / tl, tdy / tl, tdz / tl], a = [Gv.tA[0] * m, Gv.tA[1], Gv.tA[2]];
+  const j1 = [a[0] + d[0] * Gv.tL[0], a[1] + d[1] * Gv.tL[0], a[2] + d[2] * Gv.tL[0]], tip = [j1[0] + d[0] * Gv.tL[1], j1[1] + d[1] * Gv.tL[1], j1[2] + d[2] * Gv.tL[1]];
+  const thumb = { pts: [a, j1, tip], dirs: [d, d], w: Gv.tw, th: Gv.tth };
   _fingerJoints = { fingers, thumb };
   return _fingerJoints;
 }

@@ -1139,6 +1139,16 @@ const SFX = {
     Audio.noise(t + dur * 0.95, 0.35, 0.05, 900 * k, 'bandpass', out, 1.2);
   },
   gameover(t) { Audio.tone(t, 'sawtooth', 110, 30, 2.4, 0.3, Audio.buses.sfx, 0.05); Audio.noise(t, 2.0, 0.2, 400, 'lowpass', Audio.buses.sfx); },
+  // the death screen's tape: a hard clunk of the deck, the picture tearing into hiss, the tape's pitch sagging and
+  // then the whine of it rewinding
+  deathTape(t) {
+    const o = Audio.buses.ui;
+    Audio.noise(t, 0.06, 0.5, 700, 'lowpass', o); Audio.tone(t, 'square', 90, 40, 0.12, 0.15, o, 0.003);
+    Audio.noise(t + 0.05, 3.2, 0.09, 5200, 'highpass', o);
+    Audio.tone(t + 0.08, 'sawtooth', 220, 70, 1.3, 0.05, o, 0.05);
+    Audio.tone(t + 0.9, 'triangle', 900, 2400, 2.6, 0.025, o, 0.4);
+    Audio.tone(t + 0.9, 'sine', 60, 60, 2.6, 0.04, o, 0.3);
+  },
   checkpoint(t) { Audio.tone(t, 'sine', 523, 523, 0.18, 0.12, Audio.buses.ui); Audio.tone(t + 0.12, 'sine', 784, 784, 0.3, 0.1, Audio.buses.ui); },
   tapeInsert(t) { Audio.noise(t, 0.12, 0.3, 1500, 'bandpass', Audio.buses.ui, 2); Audio.ring(t + 0.1, [320, 760], 0.2, 0.15, Audio.buses.ui); Audio.tone(t + 0.3, 'sawtooth', 50, 60, 0.8, 0.08, Audio.buses.ui, 0.2); },
   lockerOpen(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.tone(t, 'sawtooth', 180, 120, 0.35, 0.05, out, 0.05); Audio.ring(t + 0.25, [310, 720, 1530], 0.4, 0.14, out); },

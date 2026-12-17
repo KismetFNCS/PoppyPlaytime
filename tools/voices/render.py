@@ -63,6 +63,10 @@ CAST = {
     # Harlan over the old valve radio in the morgue: narrow, crackling, drifting
     'RADIO': dict(v=[('bm_george', .75), ('am_michael', .25)], speed=0.95, semi=-1.5, formant='preserved',
                   fx='highpass=f=420,lowpass=f=2800,acrusher=bits=9:mix=0.25:mode=log,vibrato=f=0.6:d=0.02,asoftclip=type=tanh:param=1.8,acompressor=threshold=0.1:ratio=4'),
+    # the Surgeon: a slow, wet whisper pushed through a ventilator mask - low, close, a hiss on every word
+    'SURGEON': dict(v=[('am_onyx', .6), ('am_fenrir', .4)], speed=0.8, semi=-4, formant='shifted',
+                    fx='highpass=f=120,lowpass=f=4200,tremolo=f=6:d=0.35,aecho=0.7:0.5:18:0.2,acompressor=threshold=0.12:ratio=3',
+                    layer=dict(v=[('am_onyx', 1.0)], semi=-9, formant='shifted', gain=0.25, delay=0.03, fx='highpass=f=2500,lowpass=f=7000')),
     # Rich Loveitz: hurt, hoarse, flat - hardly ever says a word
     'RICH': dict(v=[('am_michael', .55), ('am_eric', .45)], speed=0.88, semi=-1, formant='preserved',
                  fx='highpass=f=90,lowpass=f=7000,acompressor=threshold=0.15:ratio=2.5'),

@@ -337,6 +337,10 @@
   #handWheel .slot.locked { opacity: 0.35; }
   #handWheel .desc { position: absolute; left: 50%; top: 50%; width: 26vh; transform: translate(-50%, -50%); text-align: center; color: rgb(236,222,200); font-size: clamp(11px, 1.55vh, 16px); line-height: 1.35; text-shadow: 0 1px 3px rgba(0,0,0,0.9); }
   /* ---- death screen ---- */
+  #fail { background: rgb(0,0,0); }
+  #failCanvas { position: absolute; inset: 0; width: 100%; height: 100%; filter: blur(0.6px) contrast(1.15); }
+  #fail .big { top: 50%; font-family: monospace; font-weight: 400; font-size: clamp(18px, 4.4vh, 46px); letter-spacing: 0.04em; color: rgb(218,218,214); white-space: normal; width: 86vw; text-align: center; }
+  #fail .small { top: auto; bottom: 6vh; font-family: monospace; font-size: clamp(11px, 1.7vh, 17px); opacity: 0.4; }
   #fail .who { position: absolute; left: 50%; top: 67%; transform: translateX(-50%); font-size: clamp(14px, 2.6vh, 28px); color: rgb(236,222,200); width: 80vw; text-align: center; font-style: italic; }
   #fail .who b { color: rgb(255,214,120); font-style: normal; letter-spacing: 0.1em; }
   @media (prefers-reduced-motion: reduce) { .screen.on { animation: none; } }
@@ -531,8 +535,9 @@
     </div>
   </div>
   <div id="fail" class="screen">
-    <div class="big" id="failBig">GET BACK UP</div>
-    <div class="small" id="failSmall">REWINDING TO YOUR LAST CHECKPOINT&hellip;<br>(press Enter or tap to get up now)</div>
+    <canvas id="failCanvas" width="480" height="270"></canvas>
+    <div class="big" id="failBig">Get up.</div>
+    <div class="small" id="failSmall">press Enter or tap to get up</div>
     <div class="who" id="failWho"></div>
   </div>
   <div id="win" class="screen">
