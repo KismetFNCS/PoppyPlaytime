@@ -233,27 +233,31 @@ const SN_EDGES = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7,
 // the bottom edge of the palm, where it plugs onto the launcher, at z -0.114; the knuckle line at GLOVE.zk; the
 // back of the plate at about y 0.038 so the fittings sit on it)
 const GLOVE = {
-  zb: -0.128, zk: 0.018, hw: 0.07, fy: 0.012, splay: 0.06,
+  zb: -0.132, zk: 0.018, hw: 0.073, fy: 0.012, splay: 0.06,
   // per finger (index, middle, ring, little): centre across the hand (thumb side negative), width, thickness
-  fx: [-0.037, -0.0035, 0.0285, 0.0585], fw: [0.031, 0.031, 0.028, 0.026], fth: [0.028, 0.028, 0.026, 0.025],
+  fx: [-0.0385, -0.002, 0.033, 0.063], fw: [0.033, 0.035, 0.03, 0.025], fth: [0.029, 0.03, 0.027, 0.024],
   // the thumb: where it leaves the palm, which way it runs (open), its two segments' lengths, width, thickness
-  tA: [-0.055, 0.01, -0.034], tD: [-0.62, -0.03, 0.78], tL: [0.037, 0.035], tw: 0.031, tth: 0.028,
+  tA: [-0.057, 0.01, -0.03], tD: [-0.62, -0.03, 0.78], tL: [0.043, 0.04], tw: 0.033, tth: 0.03,
   // the heel dome and its socket (toward the little-finger side), the two screws
-  dome: [0.02, -0.094], screws: [[-0.05, -0.115], [0.058, -0.115]]
+  dome: [0.023, -0.097], screws: [[-0.04, -0.111], [0.068, -0.111]]
 };
 function sculptGlove(mirror, grip, steel) {
   const G = -1, B = MAT.rubber, S = MAT.steel, st = [], Gv = GLOVE, m = mirror;
-  const zc = (Gv.zb + Gv.zk) / 2, hz = (Gv.zk - Gv.zb) / 2;
+  // the palm's outline: thumb-side edge (low down, across the ball of the thumb), little-finger edge, and the
+  // radius of the heel's two rounded corners
+  const PL = -0.073, PX = 0.01 + Gv.hw - 0.008, PR = 0.03;
   const n = [
     // the palm plate (thick, softly rounded edges): from the index finger's edge across to the little finger's,
-    // from the knuckles down to a round-cornered heel
-    { t: 'box', c: [0.01 * m, Gv.fy, zc], h: [Gv.hw - 0.008, 0.026, hz], rr: 0.018, m: G },
-    // the ball of the thumb: below the thumb the palm swells out wider on that side, down to the heel
-    { t: 'box', c: [-0.052 * m, Gv.fy, Gv.zb + 0.046], h: [0.021, 0.026, 0.046], rr: 0.018, m: G, k: 0.02 },
+    // the thumb side swelling out wider below the thumb, and the heel rounded off at both corners
+    { t: 'box', c: [0.01 * m, Gv.fy, (Gv.zb + PR + Gv.zk) / 2], h: [Gv.hw - 0.008, 0.026, (Gv.zk - Gv.zb - PR) / 2], rr: 0.018, m: G },
+    { t: 'box', c: [-0.052 * m, Gv.fy, (Gv.zb + PR - 0.03) / 2], h: [0.021, 0.026, (-0.03 - Gv.zb - PR) / 2], rr: 0.018, m: G, k: 0.02 },
+    { t: 'box', c: [(PL + PX) / 2 * m, Gv.fy, Gv.zb + (PR + 0.01) / 2], h: [(PX - PL) / 2 - PR, 0.026, (PR + 0.01) / 2], rr: 0.018, m: G, k: 0.004 },
+    { t: 'cyl', c: [(PL + PR) * m, Gv.fy, Gv.zb + PR], r: PR, h: 0.026, rr: 0.018, m: G, k: 0.004 },
+    { t: 'cyl', c: [(PX - PR) * m, Gv.fy, Gv.zb + PR], r: PR, h: 0.026, rr: 0.018, m: G, k: 0.004 },
     // the heel dome, the socket's raised ring on top of it and the dark hole in the middle
-    { t: 'ell', c: [Gv.dome[0] * m, 0.034, Gv.dome[1]], r: [0.05, 0.0155, 0.035], m: G, k: 0.005 },
-    { t: 'tor', c: [(Gv.dome[0] - 0.001) * m, 0.0475, Gv.dome[1] - 0.002], R: 0.0098, r: 0.0037, m: G, k: 0.002 },
-    { t: 'cyl', c: [(Gv.dome[0] - 0.001) * m, 0.049, Gv.dome[1] - 0.002], r: 0.0066, h: 0.012, op: 's', k: 0.001, sm: B }
+    { t: 'ell', c: [Gv.dome[0] * m, 0.034, Gv.dome[1]], r: [0.04, 0.0155, 0.028], m: G, k: 0.005 },
+    { t: 'tor', c: [(Gv.dome[0] + 0.002) * m, 0.0475, Gv.dome[1] - 0.006], R: 0.0098, r: 0.0037, m: G, k: 0.002 },
+    { t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.049, Gv.dome[1] - 0.006], r: 0.0066, h: 0.012, op: 's', k: 0.001, sm: B }
   ];
   // a screw in each bottom corner: a little dark domed head in a shallow recess
   for (const [x, z] of Gv.screws) {
@@ -264,7 +268,7 @@ function sculptGlove(mirror, grip, steel) {
     n.push({ t: 'box', c: [x * m, 0.039, z], h: [0.0006, 0.0006, 0.0034], op: 's', sm: B });
   }
   // a steel sleeve lining the socket's hole
-  st.push({ t: 'cyl', c: [(Gv.dome[0] - 0.001) * m, 0.044, Gv.dome[1] - 0.002], r: 0.0068, h: 0.0045, m: S }, { t: 'cyl', c: [(Gv.dome[0] - 0.001) * m, 0.045, Gv.dome[1] - 0.002], r: 0.0054, h: 0.008, op: 's' });
+  st.push({ t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.044, Gv.dome[1] - 0.006], r: 0.0068, h: 0.0045, m: S }, { t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.045, Gv.dome[1] - 0.006], r: 0.0054, h: 0.008, op: 's' });
   // a finger segment: a rounded block from a to b, oriented by the finger's splay and curl
   // (the sculptor turns a shape by the INVERSE of its rot angles, so the angles are worked out from the a->b
   // direction to land the block's long axis exactly along it - otherwise each block sits twisted off the line)
@@ -303,7 +307,7 @@ function sculptGlove(mirror, grip, steel) {
     const L = HAND_FINGERS[i], w = Gv.fw[i], th = Gv.fth[i], x = Gv.fx[i] * m;
     const yaw = (i - 1.5) * Gv.splay * (1 - grip) * m;
     // the palm's top edge swells up a little under the finger
-    n.push({ t: 'ell', c: [x, Gv.fy, Gv.zk - 0.003], r: [w * 0.46, 0.016, 0.009], m: G, k: 0.005 });
+    n.push({ t: 'ell', c: [x, Gv.fy, Gv.zk - 0.004], r: [w * 0.44, 0.0145, 0.008], m: G, k: 0.006 });
     const dirs = []; let ang = 0;
     for (let j = 0; j < 3; j++) { ang += grip * (j === 0 ? 1.1 : 1.25); dirs.push([Math.sin(yaw) * Math.cos(ang), -Math.sin(ang), Math.cos(yaw) * Math.cos(ang)]); }
     digit([x, Gv.fy, Gv.zk], dirs, L, w, th);

@@ -11405,52 +11405,81 @@ const Game = {
     // a dark rubber cap over the end of each finger and the thumb
     // (smooth moulded plastic: the rubber material's grain reads as fuzz at this size)
     const caps = (col) => { const c = col || [0.1, 0.1, 0.11]; for (const F of digits) { const n = F.pts.length - 1, d = F.dirs[n - 1]; rod('cyl', MAT.plastic, along(F, n - 1, 0.3, 0), F.pts[n], F.w * 0.57, c); ball(MAT.plastic, [F.pts[n][0] - d[0] * 0.004, F.pts[n][1] - d[1] * 0.004, F.pts[n][2] - d[2] * 0.004], F.w * 0.57, c); ring(MAT.steel, along(F, n - 1, 0.3, 0), d, F.w * 0.55, 0.5, [0.9, 0.9, 0.93]); } };
+    // (the new palm, in this mirrored glove space: the back at y 0.038, the knuckles at z 0.018, the heel at
+    // z -0.132; its middle at x -0.01, the little-finger edge at x -0.075, the thumb-side edge at x 0.073 down
+    // low; the heel dome and the port at x -0.025, z -0.1)
     if (id === 'THUMPER') {
-      // the PRESSURE hand: worn steel. Black ribbed rubber bellows over the first section of every finger and
-      // the thumb, a round steel knob on each middle joint, the round gauge in the middle of the back (green,
-      // yellow and red bands, its needle showing your charge), a big round steel plate over the wrist port
-      // and a little adjuster knob on each side of the palm
+      // the PRESSURE hand, off the player's render: weathered olive steel. Every finger sheathed in black ribbed
+      // bellows up to its bare steel tip (an arch engraved on the back of each), a steel ring plate with a domed
+      // bolt over the middle of each finger; the round gauge in the upper middle of the back (green, yellow and
+      // red, its needle on your charge) in a dark welded collar, a welded seam sweeping under it from the thumb,
+      // a big stepped steel disc over the heel with the port through its middle, and a knurled knob each side
+      const BL = [0.075, 0.075, 0.08], ST = [0.78, 0.8, 0.7], DK = [0.2, 0.2, 0.19];
       for (const F of digits) {
-        const d = F.dirs[0];
-        // a smooth black sleeve over the first section, held by two slim steel bands (they sit close, so the
-        // finger keeps its shape)
-        rod('cyl', MAT.plastic, along(F, 0, 0.16, 0), along(F, 0, 0.9, 0), F.w * 0.555, [0.09, 0.09, 0.1]);
-        for (let k = 0; k < 2; k++) ring(MAT.steel, along(F, 0, 0.3 + k * 0.42, 0), d, F.w * 0.54, 0.55, [0.95, 0.95, 0.98]);
-        if (F !== FJ.thumb) {
-          put('cyl', MAT.steel, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.001, F.pts[1][2], 0.0085, 0.0035, 0.0085, [0.95, 0.95, 0.98]);
-          put('cyl', MAT.plastic, F.pts[1][0], F.pts[1][1] + F.th / 2 + 0.0034, F.pts[1][2], 0.005, 0.0012, 0.005, [0.09, 0.09, 0.1]);
+        const n = F.pts.length - 1, thumb = F === FJ.thumb, top = F.th / 2;
+        // the bellows: a black sleeve over every segment but the tip, ribbed all along
+        for (let j = 0; j < n - 1; j++) {
+          const d = F.dirs[j], ribs = j === 0 ? 5 : 3;
+          rod('cyl', MAT.rubber, along(F, j, j === 0 ? 0.0 : 0.04, 0), along(F, j, 1.0, 0), F.w * 0.5, BL);
+          for (let k = 0; k < ribs; k++) ring(MAT.rubber, along(F, j, 0.1 + 0.8 * k / (ribs - 1), 0), d, F.w * 0.47, 0.8, BL);
+        }
+        // the arch engraved on the back of the steel tip
+        {
+          const d = F.dirs[n - 1], c = along(F, n - 1, 0.22, top + 0.0003), aw = F.w * 0.3, ah = 0.42 * Math.hypot(F.pts[n][0] - F.pts[n - 1][0], F.pts[n][1] - F.pts[n - 1][1], F.pts[n][2] - F.pts[n - 1][2]);
+          let prev = null;
+          for (let k = 0; k <= 6; k++) {
+            const t = k / 6 * Math.PI, q = [c[0] + Math.cos(t) * aw + d[0] * Math.sin(t) * ah, c[1] + d[1] * Math.sin(t) * ah, c[2] + d[2] * Math.sin(t) * ah];
+            if (prev) rod('cylLow', MAT.rubber, prev, q, 0.0009, [0.16, 0.12, 0.08]);
+            prev = q;
+          }
+        }
+        if (!thumb) {
+          // the ring plate on the back of the middle segment, a domed bolt in it
+          const c = along(F, 1, 0.45, 0), sy = F.w * 0.5 + 0.001;
+          put('cyl', MAT.paintMetal, c[0], c[1] + sy - 0.003, c[2], F.w * 0.4, 0.0042, F.w * 0.4, [0.5, 0.53, 0.43]);
+          put('torus', MAT.paintMetal, c[0], c[1] + sy + 0.0012, c[2], F.w * 0.36, 0.009, F.w * 0.36, ST);
+          put('sphere', MAT.paintMetal, c[0], c[1] + sy + 0.0012, c[2], F.w * 0.21, F.w * 0.14, F.w * 0.21, [0.62, 0.65, 0.55]);
         }
       }
-      // the gauge: a chrome bezel round a white face
-      put('cyl', MAT.steel, 0, 0.04, 0.012, 0.027, 0.012, 0.027, [0.62, 0.62, 0.65]);
-      put('torus', MAT.steel, 0, 0.0522, 0.012, 0.024, 0.0055, 0.024, [1.35, 1.35, 1.4]);
-      put('cyl', MAT.porcelain, 0, 0.0523, 0.012, 0.021, 0.0016, 0.021, [1.25, 1.25, 1.2]);
+      // the gauge: a dark welded collar, a steel housing, a bright bezel round a white face
+      const GX = -0.01, GZ = -0.024;
+      put('torus', MAT.paintMetal, GX, 0.0385, GZ, 0.032, 0.0045, 0.032, [0.32, 0.33, 0.29]);
+      put('cyl', MAT.paintMetal, GX, 0.035, GZ, 0.031, 0.012, 0.031, [0.5, 0.52, 0.44]);
+      put('torus', MAT.steel, GX, 0.047, GZ, 0.027, 0.0065, 0.027, [1.2, 1.22, 1.15]);
+      put('cyl', MAT.porcelain, GX, 0.0472, GZ, 0.024, 0.0016, 0.024, [1.25, 1.25, 1.2]);
       // its face: the live dial (Gear.drawPressDial) - the same green / yellow / red arc as the gauge over your
       // reticle, filled to the same pressure, its needle on it, upright as you look down at the back of the hand
       if (Gear.pressDial) {
         Gear.drawPressDial(Gear.pressure, Gear.pressureHeld);
         const V = _g.vs || VM_ONE;
-        V3.set(_g.fe, 0, 0.0546, 0.012); M4.transformPoint(_g.p2, model, _g.fe);
+        V3.set(_g.fe, GX, 0.0495, GZ); M4.transformPoint(_g.p2, model, _g.fe);
         V3.scale(_g.v, u, -1);
-        basisMatrix(_g.m, _g.p2, r, f, _g.v, 0.043 * s * V[0], 0.043 * s * V[2], 1);
+        basisMatrix(_g.m, _g.p2, r, f, _g.v, 0.045 * s * V[0], 0.045 * s * V[2], 1);
         const q = AssetQueue.push(Gear.pressDial, _g.m, false); if (q) q.tint[3] = lift;
       }
-      // the pneumatics: two chunky rams along the back of the hand, black barrels at the wrist driving bright
-      // steel rods up to the knuckles, each on a pair of lugs, and a rubber air line from the wrist into the gauge
-      for (const sx of [-1, 1]) {
-        const x = sx * 0.043;
-        rod('cyl', MAT.paintMetal, [x, 0.047, -0.07], [x, 0.047, -0.012], 0.0082, [0.08, 0.08, 0.09]);
-        rod('cyl', MAT.steel, [x, 0.047, -0.075], [x, 0.047, -0.068], 0.0095, [0.75, 0.75, 0.78]);
-        rod('cylLow', MAT.steel, [x, 0.047, -0.013], [x, 0.047, 0.036], 0.0036, [1.35, 1.35, 1.4]);
-        rod('cyl', MAT.steel, [x, 0.047, -0.016], [x, 0.047, -0.011], 0.0088, [0.6, 0.6, 0.63]);
-        for (const z of [-0.072, 0.036]) put('box', MAT.steel, x, 0.041, z, 0.012, 0.009, 0.008, [0.5, 0.5, 0.53]);
+      // the welded seam: a bead from the root of the thumb sweeping down under the gauge and out to the far edge
+      {
+        const P = [[0.052, -0.028], [0.034, -0.05], [0.012, -0.064], [-0.02, -0.066], [-0.05, -0.06], [-0.07, -0.056]];
+        for (let k = 0; k < P.length - 1; k++) {
+          const [x0, z0] = P[k], [x1, z1] = P[k + 1], L = Math.hypot(x1 - x0, z1 - z0), nb = Math.max(1, Math.round(L / 0.0042));
+          for (let b = 0; b < nb; b++) { const t = b / nb; put('sphereLow', MAT.paintMetal, x0 + (x1 - x0) * t, 0.0382, z0 + (z1 - z0) * t, 0.0024, 0.0013, 0.0024, [0.5, 0.52, 0.44]); }
+        }
       }
-      rod('cylLow', MAT.rubber, [0.014, 0.046, -0.066], [0.012, 0.052, -0.02], 0.0042, [0.16, 0.16, 0.17]);
-      // the wrist plate: a broad steel disc with a raised rim round the port
-      put('cyl', MAT.steel, 0, 0.038, -0.074, 0.036, 0.006, 0.036, [0.66, 0.64, 0.62]);
-      put('torus', MAT.steel, 0, 0.044, -0.074, 0.033, 0.006, 0.033, [0.8, 0.78, 0.76]);
-      put('torus', MAT.steel, 0, 0.045, -0.08, 0.021, 0.008, 0.021, [0.5, 0.5, 0.52]);
-      for (const sx of [-1, 1]) { rod('cyl', MAT.steel, [sx * 0.064, 0.016, -0.04], [sx * 0.08, 0.016, -0.04], 0.011, [0.7, 0.7, 0.72]); rod('cyl', MAT.steel, [sx * 0.08, 0.016, -0.04], [sx * 0.084, 0.016, -0.04], 0.007, [0.45, 0.45, 0.47]); }
+      // the heel disc: a broad steel disc in two steps over the dome, notched round its rim, the port through
+      // the middle of it
+      const DX = -0.025, DZ = -0.1;
+      put('cyl', MAT.paintMetal, DX, 0.036, DZ, 0.034, 0.016, 0.034, ST);
+      put('torus', MAT.paintMetal, DX, 0.052, DZ, 0.031, 0.0045, 0.031, [0.36, 0.37, 0.32]);
+      put('cyl', MAT.paintMetal, DX, 0.052, DZ, 0.026, 0.004, 0.026, [0.86, 0.88, 0.76]);
+      for (const [nx, nz] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) put('box', MAT.rubber, DX + nx * 0.0305, 0.0522, DZ + nz * 0.0305, nz ? 0.008 : 0.0035, 0.0025, nx ? 0.008 : 0.0035, DK);
+      put('torus', MAT.paintMetal, DX, 0.0562, DZ, 0.0125, 0.008, 0.0125, [0.66, 0.68, 0.58]);
+      put('cyl', MAT.rubber, DX, 0.0545, DZ, 0.011, 0.0022, 0.011, [0.04, 0.04, 0.04]);
+      // a knurled knob on each side: a short steel drum, ridged round its rim, a dark centre
+      for (const [x0, x1, z] of [[0.066, 0.083, -0.086], [-0.068, -0.085, -0.082]]) {
+        rod('cyl', MAT.paintMetal, [x0, 0.02, z], [x1, 0.02, z], 0.0115, ST);
+        for (const t of [0.45, 0.8]) ring(MAT.paintMetal, [x0 + (x1 - x0) * t, 0.02, z], [x1 - x0, 0, 0], 0.0118, 0.9, [0.45, 0.47, 0.4]);
+        rod('cyl', MAT.rubber, [x1, 0.02, z], [x1 + Math.sign(x1) * 0.0012, 0.02, z], 0.0048, DK);
+      }
     } else if (id === 'MAGNET') {
       // the MAGNET: white with a big red-and-blue horseshoe electromagnet across the back - a bolted steel yoke,
       // a red NORTH pole and a blue SOUTH pole wound with copper coils, white N and S letters, a polarity
@@ -11510,30 +11539,32 @@ const Game = {
       caps();
       for (const F of digits) {
         const top = F.th / 2 + 0.003, n = F.pts.length - 1, side = F === FJ.thumb ? 0 : 0.006;
-        const p0 = F === FJ.thumb ? along(F, 0, 0.1, top) : [F.pts[0][0] + side, F.pts[0][1] + top - 0.002, F.pts[0][2] - 0.026];
+        const p0 = F === FJ.thumb ? along(F, 0, 0.1, top) : [F.pts[0][0] + side, F.pts[0][1] + top - 0.002, F.pts[0][2] - (F === FJ.fingers[0] ? 0.034 : 0.003)];
         const p1 = along(F, n - 1, 0.32, top);
         p1[0] += side;
         rod('cylLow', el ? MAT.screen : MAT.plastic, p0, p1, 0.0045, el ? tcol : [0.5, 0.5, 0.52], tem);
         // a steel clamp over the tube at the first joint
         const c = along(F, 0, 0.98, top + 0.001); c[0] += side;
-        put('box', MAT.steel, c[0], c[1], c[2], 0.012, 0.0065, 0.008, [1.1, 1.1, 1.15]);
+        put('box', MAT.steel, c[0], c[1], c[2], 0.012, 0.0065, 0.008, [0.32, 0.32, 0.34]);
       }
       // the screen: a steel bezel with the sign on a canvas behind glass
-      put('box', MAT.steel, -0.01, 0.043, 0.012, 0.058, 0.008, 0.052, [1.0, 1.0, 1.04]);
-      put('box', MAT.plastic, -0.01, 0.0468, 0.012, 0.052, 0.0012, 0.047, [0.06, 0.06, 0.07]);
+      put('box', MAT.steel, -0.014, 0.041, -0.03, 0.058, 0.008, 0.05, [0.34, 0.36, 0.38]);
+      put('box', MAT.plastic, -0.014, 0.0452, -0.03, 0.052, 0.0012, 0.044, [0.06, 0.06, 0.07]);
       if (Gear.conduitAsset) {
         Gear.drawConduitScreen(el);
-        V3.set(_g.e, -0.01, 0.0478, 0.012); M4.transformPoint(W0, model, _g.e);
+        V3.set(_g.e, -0.014, 0.0462, -0.03); M4.transformPoint(W0, model, _g.e);
         V3.scale(WD, u, -1);
-        basisMatrix(_g.m, W0, r, f, WD, 0.05 * rs, 0.045 * rs, 1);
+        basisMatrix(_g.m, W0, r, f, WD, 0.05 * rs, 0.042 * rs, 1);
         const q = AssetQueue.push(Gear.conduitAsset, _g.m, false);
         if (q) { q.tint[3] = lift; }
       }
-      // the big round black port at the wrist
-      // (out at the lower outer corner of the hand, beside the pipe's coupling, so it shows)
-      put('cyl', MAT.rubber, -0.036, 0.034, -0.064, 0.03, 0.016, 0.03, [0.13, 0.13, 0.14]);
-      put('torus', MAT.rubber, -0.036, 0.05, -0.064, 0.022, 0.006, 0.022, [0.24, 0.24, 0.25]);
-      put('cyl', MAT.rubber, -0.036, 0.049, -0.064, 0.012, 0.002, 0.012, [0.08, 0.08, 0.09]);
+      // the big round black dial over the heel dome (the port), low on the little-finger side
+      put('cyl', MAT.rubber, -0.025, 0.036, -0.1, 0.032, 0.018, 0.032, [0.13, 0.13, 0.14]);
+      put('torus', MAT.rubber, -0.025, 0.054, -0.1, 0.024, 0.006, 0.024, [0.26, 0.26, 0.27]);
+      put('cyl', MAT.rubber, -0.025, 0.0535, -0.1, 0.017, 0.002, 0.017, [0.08, 0.08, 0.09]);
+      // a dark band down the thumb-side edge of the palm, three notched tabs set into the back beside it
+      put('box', MAT.rubber, 0.072, 0.012, -0.084, 0.005, 0.03, 0.086, [0.2, 0.21, 0.22]);
+      for (const z of [-0.058, -0.084, -0.11]) put('box', MAT.rubber, 0.062, 0.0385, z, 0.016, 0.004, 0.0055, [0.2, 0.21, 0.22]);
     } else if (id === 'SPRING') {
       // the SPRING: bright violet, its workings out in the open. A dark gunmetal plate covers the back of the
       // hand, bolted at the corners, with glowing pink circuit traces and solder pads; a black coil spring runs
@@ -11773,7 +11804,7 @@ const _g = { aw: V3.create(), ad: V3.create(),
 const SCAN_OK_TIME = 0.8, SCAN_DENY_TIME = 0.45, SCAN_DENY_HOLD = 1.5;
 // Finger phalanx lengths (index, middle, ring, little), metres at scale 1.
 // (the base glove's, off the player's red and blue hand sheets: short and chunky - see GLOVE in 19_sculpt.js)
-const HAND_FINGERS = [[0.027, 0.026, 0.031], [0.0336, 0.0293, 0.0336], [0.028, 0.024, 0.028], [0.022, 0.0195, 0.024]];
+const HAND_FINGERS = [[0.03, 0.028, 0.033], [0.036, 0.0313, 0.036], [0.03, 0.0257, 0.03], [0.0235, 0.021, 0.0257]];
 // where the fingers and thumb of the OPEN right glove (the 'glove_L_open' sculpt, mirror -1) run, in glove
 // space, worked out exactly as sculptGlove lays them: knuckle, two joints, tip (the thumb: base, joint, tip)
 let _fingerJoints = null;
@@ -15397,27 +15428,31 @@ const SN_EDGES = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7,
 // the bottom edge of the palm, where it plugs onto the launcher, at z -0.114; the knuckle line at GLOVE.zk; the
 // back of the plate at about y 0.038 so the fittings sit on it)
 const GLOVE = {
-  zb: -0.128, zk: 0.018, hw: 0.07, fy: 0.012, splay: 0.06,
+  zb: -0.132, zk: 0.018, hw: 0.073, fy: 0.012, splay: 0.06,
   // per finger (index, middle, ring, little): centre across the hand (thumb side negative), width, thickness
-  fx: [-0.037, -0.0035, 0.0285, 0.0585], fw: [0.031, 0.031, 0.028, 0.026], fth: [0.028, 0.028, 0.026, 0.025],
+  fx: [-0.0385, -0.002, 0.033, 0.063], fw: [0.033, 0.035, 0.03, 0.025], fth: [0.029, 0.03, 0.027, 0.024],
   // the thumb: where it leaves the palm, which way it runs (open), its two segments' lengths, width, thickness
-  tA: [-0.055, 0.01, -0.034], tD: [-0.62, -0.03, 0.78], tL: [0.037, 0.035], tw: 0.031, tth: 0.028,
+  tA: [-0.057, 0.01, -0.03], tD: [-0.62, -0.03, 0.78], tL: [0.043, 0.04], tw: 0.033, tth: 0.03,
   // the heel dome and its socket (toward the little-finger side), the two screws
-  dome: [0.02, -0.094], screws: [[-0.05, -0.115], [0.058, -0.115]]
+  dome: [0.023, -0.097], screws: [[-0.04, -0.111], [0.068, -0.111]]
 };
 function sculptGlove(mirror, grip, steel) {
   const G = -1, B = MAT.rubber, S = MAT.steel, st = [], Gv = GLOVE, m = mirror;
-  const zc = (Gv.zb + Gv.zk) / 2, hz = (Gv.zk - Gv.zb) / 2;
+  // the palm's outline: thumb-side edge (low down, across the ball of the thumb), little-finger edge, and the
+  // radius of the heel's two rounded corners
+  const PL = -0.073, PX = 0.01 + Gv.hw - 0.008, PR = 0.03;
   const n = [
     // the palm plate (thick, softly rounded edges): from the index finger's edge across to the little finger's,
-    // from the knuckles down to a round-cornered heel
-    { t: 'box', c: [0.01 * m, Gv.fy, zc], h: [Gv.hw - 0.008, 0.026, hz], rr: 0.018, m: G },
-    // the ball of the thumb: below the thumb the palm swells out wider on that side, down to the heel
-    { t: 'box', c: [-0.052 * m, Gv.fy, Gv.zb + 0.046], h: [0.021, 0.026, 0.046], rr: 0.018, m: G, k: 0.02 },
+    // the thumb side swelling out wider below the thumb, and the heel rounded off at both corners
+    { t: 'box', c: [0.01 * m, Gv.fy, (Gv.zb + PR + Gv.zk) / 2], h: [Gv.hw - 0.008, 0.026, (Gv.zk - Gv.zb - PR) / 2], rr: 0.018, m: G },
+    { t: 'box', c: [-0.052 * m, Gv.fy, (Gv.zb + PR - 0.03) / 2], h: [0.021, 0.026, (-0.03 - Gv.zb - PR) / 2], rr: 0.018, m: G, k: 0.02 },
+    { t: 'box', c: [(PL + PX) / 2 * m, Gv.fy, Gv.zb + (PR + 0.01) / 2], h: [(PX - PL) / 2 - PR, 0.026, (PR + 0.01) / 2], rr: 0.018, m: G, k: 0.004 },
+    { t: 'cyl', c: [(PL + PR) * m, Gv.fy, Gv.zb + PR], r: PR, h: 0.026, rr: 0.018, m: G, k: 0.004 },
+    { t: 'cyl', c: [(PX - PR) * m, Gv.fy, Gv.zb + PR], r: PR, h: 0.026, rr: 0.018, m: G, k: 0.004 },
     // the heel dome, the socket's raised ring on top of it and the dark hole in the middle
-    { t: 'ell', c: [Gv.dome[0] * m, 0.034, Gv.dome[1]], r: [0.05, 0.0155, 0.035], m: G, k: 0.005 },
-    { t: 'tor', c: [(Gv.dome[0] - 0.001) * m, 0.0475, Gv.dome[1] - 0.002], R: 0.0098, r: 0.0037, m: G, k: 0.002 },
-    { t: 'cyl', c: [(Gv.dome[0] - 0.001) * m, 0.049, Gv.dome[1] - 0.002], r: 0.0066, h: 0.012, op: 's', k: 0.001, sm: B }
+    { t: 'ell', c: [Gv.dome[0] * m, 0.034, Gv.dome[1]], r: [0.04, 0.0155, 0.028], m: G, k: 0.005 },
+    { t: 'tor', c: [(Gv.dome[0] + 0.002) * m, 0.0475, Gv.dome[1] - 0.006], R: 0.0098, r: 0.0037, m: G, k: 0.002 },
+    { t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.049, Gv.dome[1] - 0.006], r: 0.0066, h: 0.012, op: 's', k: 0.001, sm: B }
   ];
   // a screw in each bottom corner: a little dark domed head in a shallow recess
   for (const [x, z] of Gv.screws) {
@@ -15428,7 +15463,7 @@ function sculptGlove(mirror, grip, steel) {
     n.push({ t: 'box', c: [x * m, 0.039, z], h: [0.0006, 0.0006, 0.0034], op: 's', sm: B });
   }
   // a steel sleeve lining the socket's hole
-  st.push({ t: 'cyl', c: [(Gv.dome[0] - 0.001) * m, 0.044, Gv.dome[1] - 0.002], r: 0.0068, h: 0.0045, m: S }, { t: 'cyl', c: [(Gv.dome[0] - 0.001) * m, 0.045, Gv.dome[1] - 0.002], r: 0.0054, h: 0.008, op: 's' });
+  st.push({ t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.044, Gv.dome[1] - 0.006], r: 0.0068, h: 0.0045, m: S }, { t: 'cyl', c: [(Gv.dome[0] + 0.002) * m, 0.045, Gv.dome[1] - 0.006], r: 0.0054, h: 0.008, op: 's' });
   // a finger segment: a rounded block from a to b, oriented by the finger's splay and curl
   // (the sculptor turns a shape by the INVERSE of its rot angles, so the angles are worked out from the a->b
   // direction to land the block's long axis exactly along it - otherwise each block sits twisted off the line)
@@ -15467,7 +15502,7 @@ function sculptGlove(mirror, grip, steel) {
     const L = HAND_FINGERS[i], w = Gv.fw[i], th = Gv.fth[i], x = Gv.fx[i] * m;
     const yaw = (i - 1.5) * Gv.splay * (1 - grip) * m;
     // the palm's top edge swells up a little under the finger
-    n.push({ t: 'ell', c: [x, Gv.fy, Gv.zk - 0.003], r: [w * 0.46, 0.016, 0.009], m: G, k: 0.005 });
+    n.push({ t: 'ell', c: [x, Gv.fy, Gv.zk - 0.004], r: [w * 0.44, 0.0145, 0.008], m: G, k: 0.006 });
     const dirs = []; let ang = 0;
     for (let j = 0; j < 3; j++) { ang += grip * (j === 0 ? 1.1 : 1.25); dirs.push([Math.sin(yaw) * Math.cos(ang), -Math.sin(ang), Math.cos(yaw) * Math.cos(ang)]); }
     digit([x, Gv.fy, Gv.zk], dirs, L, w, th);
@@ -17123,7 +17158,7 @@ const HAND_TYPES = [
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; SPRING purple
-  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.plastic, tint: [0.2, 0.225, 0.27], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto anything with the green hand mark, then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass, cracked panels and FROZEN gel, shoves crates away (hold back to yank them toward you) and staggers anything close' },
+  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.44, 0.47, 0.38], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto anything with the green hand mark, then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass, cracked panels and FROZEN gel, shoves crates away (hold back to yank them toward you) and staggers anything close' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -22936,10 +22971,10 @@ const Ward = {
 // hand; z toward the fingertips): length, radius, how far they lift off the back, their knuckle ends (x, y, z) and
 // how much each fans out
 const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.04, -0.009, 0.022], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
-// the same tubes on the game's own sculpted blue glove (19_sculpt sculptGlove: its index, middle and ring fingers
-// stand at x -0.0515 / -0.0172 / 0.0171, the knuckle ridge runs across at z 0.066 and its top is at y 0.032), a
-// little slimmer so each one sits within its finger's width
-const SCULPT_TUBES = { L: 0.058, R: 0.0152, lift: 0.35, x: [-0.0515, -0.0172, 0.0171], y: 0.036, z: [0.064, 0.07, 0.066], fan: [0.1, 0, -0.1] };
+// the same tubes on the game's own sculpted blue glove (19_sculpt GLOVE: its index, middle and ring fingers
+// stand at x -0.0385 / -0.002 / 0.033, the knuckles run across at z 0.018 and the back of the hand is at y 0.038),
+// a little slimmer so each one sits within its finger's width
+const SCULPT_TUBES = { L: 0.058, R: 0.0152, lift: 0.35, x: [-0.0385, -0.002, 0.033], y: 0.04, z: [0.012, 0.016, 0.012], fan: [0.1, 0, -0.1] };
 const LeftHand = {
   blue: true, gear: false, cur: 'BLUE', swapT: 0, formula: 0, kick: 0,
   L: M4.create(), W: M4.create(), a: V3.create(), b: V3.create(), c: V3.create(), p: V3.create(), tmp: V3.create(),

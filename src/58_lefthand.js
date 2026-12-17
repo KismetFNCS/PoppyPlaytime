@@ -11,10 +11,10 @@
 // hand; z toward the fingertips): length, radius, how far they lift off the back, their knuckle ends (x, y, z) and
 // how much each fans out
 const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.04, -0.009, 0.022], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
-// the same tubes on the game's own sculpted blue glove (19_sculpt sculptGlove: its index, middle and ring fingers
-// stand at x -0.0515 / -0.0172 / 0.0171, the knuckle ridge runs across at z 0.066 and its top is at y 0.032), a
-// little slimmer so each one sits within its finger's width
-const SCULPT_TUBES = { L: 0.058, R: 0.0152, lift: 0.35, x: [-0.0515, -0.0172, 0.0171], y: 0.036, z: [0.064, 0.07, 0.066], fan: [0.1, 0, -0.1] };
+// the same tubes on the game's own sculpted blue glove (19_sculpt GLOVE: its index, middle and ring fingers
+// stand at x -0.0385 / -0.002 / 0.033, the knuckles run across at z 0.018 and the back of the hand is at y 0.038),
+// a little slimmer so each one sits within its finger's width
+const SCULPT_TUBES = { L: 0.058, R: 0.0152, lift: 0.35, x: [-0.0385, -0.002, 0.033], y: 0.04, z: [0.012, 0.016, 0.012], fan: [0.1, 0, -0.1] };
 const LeftHand = {
   blue: true, gear: false, cur: 'BLUE', swapT: 0, formula: 0, kick: 0,
   L: M4.create(), W: M4.create(), a: V3.create(), b: V3.create(), c: V3.create(), p: V3.create(), tmp: V3.create(),
