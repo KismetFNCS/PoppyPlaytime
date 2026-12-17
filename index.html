@@ -3933,12 +3933,14 @@ const Level = {
     }
   },
   // a guard rail along a walkway edge (solid, so you cannot walk off): posts, a top rail and a mid rail
-  rail(sector, x0, z0, x1, z1, y) {
-    this.solid(sector, x0 - 0.03, y, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
-    this.geom(sector, x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.06, z1 + 0.03, MAT.hazard);
-    this.geom(sector, x0 - 0.02, y + 0.5, z0 - 0.02, x1 + 0.02, y + 0.54, z1 + 0.02, MAT.steel);
+  // (look 'wood': a timber hand rail on square posts, for places that are not a factory)
+  rail(sector, x0, z0, x1, z1, y, look) {
+    const wood = look === 'wood', post = wood ? MAT.wood : MAT.steel, pw = wood ? 0.05 : 0.03;
+    this.solid(sector, x0 - 0.03, y, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, post, wood ? SURFACE.WOOD : SURFACE.METAL, LAYER.WORLD_STATIC, true);
+    this.geom(sector, x0 - (wood ? 0.06 : 0.03), y + 1.0, z0 - (wood ? 0.06 : 0.03), x1 + (wood ? 0.06 : 0.03), y + (wood ? 1.08 : 1.06), z1 + (wood ? 0.06 : 0.03), wood ? MAT.wood : MAT.hazard);
+    this.geom(sector, x0 - 0.02, y + 0.5, z0 - 0.02, x1 + 0.02, y + 0.54, z1 + 0.02, post);
     const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = along ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(len / 1.2));
-    for (let i = 0; i <= n; i++) { const t = i / n, px = along ? x0 + len * t : x0, pz = along ? z0 : z0 + len * t; this.geom(sector, px - 0.03, y, pz - 0.03, px + 0.03, y + 1.0, pz + 0.03, MAT.steel); }
+    for (let i = 0; i <= n; i++) { const t = i / n, px = along ? x0 + len * t : x0, pz = along ? z0 : z0 + len * t; this.geom(sector, px - pw, y, pz - pw, px + pw, y + 1.0, pz + pw, post); }
   },
   // a grating catwalk deck with its under-frame
   catwalk(sector, x0, z0, x1, z1, y) {
@@ -20386,9 +20388,15 @@ const BetterPlace = {
     B.torus(TX, TH + 1.3, TZ, 3.75, 0.05, 32, 6, MAT.wood);
     windowAt(TX - 3.15, TH + 1.35, TZ, -1, 0.9, 0.9, true);
     L.light(S, TX - 3.6, TH + 1.4, TZ, [1.0, 0.72, 0.4], 2.4, 7.5, 0, 'bulb', 0.45);
-    // the roof: a tall dark cone with a scalloped skirt, a flag on a pole at its tip
+    // the roof: a tall dark cone, a cloth valance hung round its eave with the hem cut in cream and red scallops
+    // (discs on edge, half hanging below the band), a flag on a pole at its tip
     B.cone(TX, TZ, TH + 2.4, TH + 7.6, 4.6, 16, MAT.wood);
-    for (let i = 0; i < 16; i++) { const a = (i + 0.5) / 16 * Math.PI * 2; B.sphere(TX + Math.cos(a) * 4.45, TH + 2.25, TZ + Math.sin(a) * 4.45, 0.42, 8, 6, MAT.canvas, 1, 0.55, 1); }
+    B.cylinder(TX, TZ, TH + 1.95, TH + 2.42, 4.52, 40, MAT.clothCream, null, false);
+    for (let i = 0; i < 26; i++) {
+      const a = (i + 0.5) / 26 * Math.PI * 2, c = Math.cos(a), sn = Math.sin(a);
+      M4.compose(_bp.m, TX + c * 4.55, TH + 1.98, TZ + sn * 4.55, Math.atan2(c, sn), Math.PI / 2, 0, 1, 1, 1);
+      B.cylinder(0, 0, -0.025, 0.025, 0.29, 12, i % 2 ? MAT.toyRed : MAT.clothCream, _bp.m);
+    }
     B.cylinder(TX, TZ, TH + 7.3, TH + 9.6, 0.05, 6, MAT.steel);
     rbox(TX, TH + 9.2, TZ + 0.5, 0.03, 0.6, 0.95, 0, 0, 0, MAT.toyRed);
     L.light(S, TX - 5, TH + 9, TZ + 1, [0.5, 0.58, 1.0], 1.6, 10, 0, 'none', 0.2);
@@ -20407,10 +20415,10 @@ const BetterPlace = {
     this.towerTop = [KX, ky + 4.2, KZ];
     // ropes from its top down to stakes and up to the cave, like stays on a mast (all on its own side of the path)
     const top = V3.create(KX, ky - 0.4, KZ);
-    for (const p of [[141, 0.2, -224], [141.5, 0.2, -230], [160, 0.2, -214], [150, 21, BP.z1 + 0.5]]) { rod(top, V3.create(p[0], p[1], p[2]), 0.035, MAT.cable, 5); if (p[1] < 1) g(p[0] - 0.12, 0, p[2] - 0.12, p[0] + 0.12, 0.5, p[2] + 0.12, MAT.wood); }
+    for (const p of [[141, 0.2, -224], [141.5, 0.2, -230], [163, 21, BP.z1 + 0.5], [150, 21, BP.z1 + 0.5]]) { rod(top, V3.create(p[0], p[1], p[2]), 0.035, MAT.cable, 5); if (p[1] < 1) g(p[0] - 0.12, 0, p[2] - 0.12, p[0] + 0.12, 0.5, p[2] + 0.12, MAT.wood); }
     // its little balcony on the village side (the rooftops lead to it), with the toy someone left there
     g(KX + KS / 2, 3.25, KZ - 1.5, KX + KS / 2 + 1.4, 3.4, KZ + 1.5, MAT.wood); block(KX + KS / 2, 3.25, KZ - 1.5, KX + KS / 2 + 1.4, 3.4, KZ + 1.5);
-    L.rail(S, KX + KS / 2 + 1.35, KZ - 1.5, KX + KS / 2 + 1.4, KZ + 1.5, 3.4);
+    L.rail(S, KX + KS / 2 + 1.35, KZ - 1.5, KX + KS / 2 + 1.4, KZ + 1.5, 3.4, 'wood');
     PICKUP_SPOTS.push({ kind: 'collect', c: 11, label: 'TIN SAILOR', sector: S, pos: [KX + KS / 2 + 0.45, 3.75, KZ + 0.9], lockIf: null });
 
     // ---- the gate: stone piers, an arch of dressed stones, a plank lunette over the doors, the doors themselves
@@ -20533,27 +20541,66 @@ const BetterPlace = {
     // inside: walnut panelling to dado height with a cream wall above, a wine carpet, a mid-century sofa set
     for (const [a, b, c, d] of [[LX0 + 0.25, LZ0 + 0.25, VX0, LZ0 + 0.3], [VX1, LZ0 + 0.25, LX1 - 0.25, LZ0 + 0.3], [LX0 + 0.25, LZ0 + 0.25, LX0 + 0.3, LZ1 - 0.25], [LX1 - 0.3, LZ0 + 0.25, LX1 - 0.25, LZ1 - 0.25]]) g(a, 0, b, c, 1.3, d, MAT.wood);
     g(LX0 + 0.25, 0, LZ0 + 0.25, LX1 - 0.25, 0.03, LZ1 - 0.25, MAT.clothWine);
+    // a mid-century sofa: a frame on four short brass legs, loose seat cushions with gaps between them, a row of
+    // back cushions against a firm back, and an arm at each end. Built in its own frame: u along it, v out from
+    // its back (back 'n' means its back is on its north side)
     const sofa = (x0, z0, x1, z1, back) => {
-      sol(x0, 0, z0, x1, 0.45, z1, MAT.clothTeal, SURFACE.WOOD);
-      if (back === 'n') g(x0, 0.45, z0, x1, 0.95, z0 + 0.25, MAT.clothTeal); if (back === 's') g(x0, 0.45, z1 - 0.25, x1, 0.95, z1, MAT.clothTeal);
-      if (back === 'w') g(x0, 0.45, z0, x0 + 0.25, 0.95, z1, MAT.clothTeal); if (back === 'e') g(x1 - 0.25, 0.45, z0, x1, 0.95, z1, MAT.clothTeal);
-      for (const [px, pz] of [[x0 + 0.08, z0 + 0.08], [x1 - 0.08, z0 + 0.08], [x0 + 0.08, z1 - 0.08], [x1 - 0.08, z1 - 0.08]]) g(px - 0.03, -0.01, pz - 0.03, px + 0.03, 0.05, pz + 0.03, MAT.copper);
+      block(x0, 0, z0, x1, 0.5, z1);
+      const ax = back === 'n' || back === 's', len = ax ? x1 - x0 : z1 - z0, dep = ax ? z1 - z0 : x1 - x0;
+      const put = (u0, u1, v0, v1, y0, y1, m) => {
+        if (back === 'n') g(x0 + u0, y0, z0 + v0, x0 + u1, y1, z0 + v1, m);
+        else if (back === 's') g(x0 + u0, y0, z1 - v0, x0 + u1, y1, z1 - v1, m);
+        else if (back === 'w') g(x0 + v0, y0, z0 + u0, x0 + v1, y1, z0 + u1, m);
+        else g(x1 - v0, y0, z0 + u0, x1 - v1, y1, z0 + u1, m);
+      };
+      for (const u of [0.12, len - 0.12]) for (const v of [0.12, dep - 0.12]) put(u - 0.03, u + 0.03, v - 0.03, v + 0.03, 0, 0.14, MAT.copper);
+      put(0, len, 0, dep, 0.14, 0.3, MAT.clothTeal);
+      put(0, 0.18, 0, dep, 0.3, 0.62, MAT.clothTeal); put(len - 0.18, len, 0, dep, 0.3, 0.62, MAT.clothTeal);
+      put(0, len, 0, 0.16, 0.3, 0.92, MAT.clothTeal);
+      const n = Math.max(1, Math.round((len - 0.36) / 0.85)), cw = (len - 0.36) / n;
+      for (let k = 0; k < n; k++) {
+        const u0 = 0.18 + k * cw + 0.015, u1 = 0.18 + (k + 1) * cw - 0.015;
+        put(u0, u1, 0.16, dep - 0.02, 0.3, 0.44, MAT.clothTeal);
+        put(u0 + 0.02, u1 - 0.02, 0.16, 0.3, 0.44, 0.86, MAT.clothTeal);
+      }
     };
     sofa(172.0, -264.4, 176.0, -263.4, 'n'); sofa(172.0, -259.4, 176.0, -258.4, 's'); sofa(171.0, -263.0, 172.0, -259.8, 'w');
-    sol(173.0, 0, -262.4, 175.2, 0.42, -260.4, MAT.wood); g(173.6, 0.42, -261.6, 174.0, 0.5, -261.2, MAT.porcelain);
+    // a cream rug with a red border under the low table; the table on four legs, an ashtray and two glasses on it
+    g(172.3, 0.03, -263.2, 175.9, 0.04, -259.6, MAT.clothCream); g(172.45, 0.04, -263.05, 175.75, 0.045, -259.75, MAT.toyRed); g(172.6, 0.045, -262.9, 175.6, 0.05, -259.9, MAT.clothCream);
+    block(173.0, 0, -262.4, 175.2, 0.42, -260.4); g(173.0, 0.36, -262.4, 175.2, 0.42, -260.4, MAT.wood);
+    for (const [x, z] of [[173.12, -262.28], [175.08, -262.28], [173.12, -260.52], [175.08, -260.52]]) g(x - 0.04, 0, z - 0.04, x + 0.04, 0.36, z + 0.04, MAT.wood);
+    g(173.6, 0.42, -261.6, 174.0, 0.47, -261.2, MAT.porcelain);
+    for (const [x, z] of [[174.5, -261.0], [174.75, -261.25]]) B.cylinder(x, z, 0.42, 0.53, 0.04, 10, MAT.screen);
     // the bar along the east wall, three stools, bottles on a shelf behind it
     sol(182.8, 0, -265.6, 183.6, 1.1, -256.6, MAT.wood); g(182.7, 1.1, -265.7, 183.8, 1.16, -256.5, MAT.porcelain);
+    for (let z = -265.2; z < -256.8; z += 0.6) g(182.76, 0.15, z, 182.8, 0.95, z + 0.5, MAT.wood);
+    rod(V3.create(182.55, 0.2, -265.4), V3.create(182.55, 0.2, -256.8), 0.025, MAT.copper, 8);
+    for (const z of [-265.0, -261.1, -257.2]) g(182.55, 0, z - 0.02, 182.8, 0.2, z + 0.02, MAT.copper);
     for (const z of [-263.8, -261.4, -259.0]) { L.pipeY(S, 181.9, z, 0, 0.72, 0.04, MAT.steel); B.cylinder(181.9, z, 0.72, 0.8, 0.22, 12, MAT.clothWine); }
-    g(185.5, 1.4, -265.2, 185.95, 1.45, -257.0, MAT.wood);
-    for (let z = -265; z < -257.2; z += 0.42) B.cylinder(185.72, z, 1.45, 1.45 + 0.24 + R() * 0.1, 0.06, 8, R() < 0.5 ? MAT.lens : MAT.screen);
+    g(185.9, 1.3, -265.3, 185.95, 2.55, -256.9, MAT.steel);
+    for (const y of [1.4, 2.0]) g(185.45, y, -265.2, 185.95, y + 0.05, -257.0, MAT.wood);
+    for (let z = -265, i = 0; z < -257.2; z += 0.42, i++) {
+      const h = 0.2 + R() * 0.1, rose = R() < 0.35;
+      for (const y of [1.45, 2.05]) {
+        if (y > 2 && i % 3 === 1) continue;
+        const bz = z + (y > 2 ? 0.2 : 0), m = rose ? MAT.gel : MAT.screen;
+        B.cylinder(185.68, bz, y, y + h, 0.055, 10, m); B.cone(185.68, bz, y + h, y + h + 0.06, 0.055, 10, m); B.cylinder(185.68, bz, y + h + 0.04, y + h + 0.13, 0.018, 6, m);
+        g(185.62, y + h * 0.3, bz - 0.04, 185.625, y + h * 0.7, bz + 0.04, MAT.clothCream);
+      }
+    }
+    L.light(S, 185.2, 1.35, -261.1, [1.0, 0.72, 0.42], 0.9, 3.2, 0, 'none', 0.2);
     // a TV on a low cabinet, the managers' desk with the rota on it, plants, two framed paintings
     sol(170.5, 0, -270.6, 171.2, 0.7, -267.6, MAT.wood); L.screen(S, 170.95, 1.2, -269.1, Math.PI / 2, 0.9);
     L.desk(S, 176.4, -270.6, false);
     PICKUP_SPOTS.push({ kind: 'note', note: BP_NOTE0 + 1, sector: S, pos: [176.95, 1.0, -270.35] });
     for (const [x, z] of [[170.9, -254.2], [179.9, -254.1], [176.2, -266.6]]) { B.cylinder(x, z, 0, 0.5, 0.28, 10, MAT.porcelain); B.sphere(x, 0.95, z, 0.45, 10, 8, MAT.clothGreen, 1, 1.1, 1); }
-    for (const [x, z] of [[173.4, LZ0 + 0.31], [177.6, LZ0 + 0.31]]) { g(x - 0.8, 1.7, z, x + 0.8, 2.8, z + 0.05, MAT.wood); g(x - 0.7, 1.8, z + 0.05, x + 0.7, 2.7, z + 0.07, MAT.toyBlue); }
-    L.light(S, 174, 3.6, -261.5, [1.0, 0.8, 0.55], 2.2, 9, 0, 'bulb', 0.35);
-    L.light(S, 182, 3.6, -261.0, [1.0, 0.78, 0.5], 1.8, 8, 0, 'bulb', 0.35);
+    this.paintings = [];
+    for (const [x, z, k] of [[173.4, LZ0 + 0.31, 0], [177.6, LZ0 + 0.31, 1]]) { g(x - 0.8, 1.7, z, x + 0.8, 2.8, z + 0.05, MAT.wood); this.paintings.push({ x, y: 2.25, z: z + 0.06, w: 1.4, h: 0.9, k }); }
+    for (const [x, z, k] of [[174, -261.5, 2.2], [182, -261.0, 1.8]]) {
+      L.light(S, x, 3.45, z, [1.0, 0.8, 0.55], k, 9, 0, 'none', 0.35);
+      rod(V3.create(x, 3.68, z), V3.create(x, LH, z), 0.012, MAT.cable, 4);
+      B.cone(x, z, 3.38, 3.72, 0.38, 18, MAT.copper); B.sphere(x, 3.42, z, 0.07, 8, 6, MAT.lens);
+    }
     // the back office (a partition across the north-east corner, a door gap in it): a filing cabinet, and the
     // vent cover at the foot of its north wall
     sol(179.6, 0, LZ0 + 0.25, 179.8, LH, -267.2, MAT.paint); sol(179.6, 0, -267.4, 182.0, LH, -267.2, MAT.paint); sol(183.4, 0, -267.4, LX1 - 0.25, LH, -267.2, MAT.paint); sol(182.0, 2.3, -267.4, 183.4, LH, -267.2, MAT.paint);
@@ -20576,18 +20623,41 @@ const BetterPlace = {
     L.ducts.push({ sector: S, x0: VX0, z0: QZ1, x1: VX1, z1: LZ0 + 0.4, y0: 0 });
     // the restraint chair: a steel frame, a padded seat and back, straps, the lamp right over it
     const CX = 175.6, CZ = -279.6;
-    sol(CX - 0.4, 0, CZ - 0.4, CX + 0.4, 0.5, CZ + 0.4, MAT.steel, SURFACE.METAL); g(CX - 0.42, 0.5, CZ - 0.42, CX + 0.42, 0.62, CZ + 0.42, MAT.rubber);
-    g(CX - 0.42, 0.62, CZ - 0.42, CX + 0.42, 1.6, CZ - 0.3, MAT.rubber);
-    for (const sx of [-1, 1]) { g(CX + sx * 0.42 - 0.05, 0.6, CZ - 0.4, CX + sx * 0.42 + 0.05, 0.85, CZ + 0.4, MAT.steel); g(CX + sx * 0.42 - 0.07, 0.8, CZ + 0.05, CX + sx * 0.42 + 0.07, 0.9, CZ + 0.2, MAT.burnt); }
-    g(CX - 0.44, 1.2, CZ - 0.33, CX + 0.44, 1.3, CZ - 0.26, MAT.burnt);
+    block(CX - 0.45, 0, CZ - 0.45, CX + 0.45, 0.62, CZ + 0.45);
+    g(CX - 0.32, 0, CZ - 0.32, CX + 0.32, 0.05, CZ + 0.32, MAT.steel); g(CX - 0.06, 0.05, CZ - 0.06, CX + 0.06, 0.48, CZ + 0.06, MAT.steel);
+    g(CX - 0.4, 0.48, CZ - 0.4, CX + 0.4, 0.52, CZ + 0.4, MAT.steel); g(CX - 0.38, 0.52, CZ - 0.38, CX + 0.38, 0.64, CZ + 0.38, MAT.burnt);
+    g(CX - 0.36, 0.64, CZ - 0.4, CX + 0.36, 1.7, CZ - 0.28, MAT.burnt); g(CX - 0.4, 0.6, CZ - 0.44, CX + 0.4, 1.75, CZ - 0.4, MAT.steel);
+    g(CX - 0.16, 1.72, CZ - 0.4, CX + 0.16, 1.95, CZ - 0.3, MAT.burnt);
+    for (const sx of [-1, 1]) {
+      g(CX + sx * 0.42 - 0.04, 0.52, CZ - 0.4, CX + sx * 0.42 + 0.04, 0.86, CZ + 0.36, MAT.steel); g(CX + sx * 0.42 - 0.06, 0.86, CZ - 0.38, CX + sx * 0.42 + 0.06, 0.92, CZ + 0.38, MAT.burnt);
+      g(CX + sx * 0.42 - 0.07, 0.88, CZ + 0.05, CX + sx * 0.42 + 0.07, 0.95, CZ + 0.18, MAT.rubber); g(CX + sx * 0.12 - 0.07, 0.08, CZ + 0.3, CX + sx * 0.12 + 0.07, 0.16, CZ + 0.44, MAT.rubber);
+    }
+    g(CX - 0.4, 1.25, CZ - 0.3, CX + 0.4, 1.33, CZ - 0.26, MAT.rubber); g(CX - 0.38, 0.66, CZ + 0.06, CX + 0.38, 0.7, CZ + 0.16, MAT.rubber);
     // the gurney and the tank
-    sol(179.0, 0, -283.6, 181.0, 0.85, -282.6, MAT.steel, SURFACE.METAL); g(179.05, 0.85, -283.55, 180.95, 0.95, -282.65, MAT.clothCream);
+    block(179.0, 0, -283.6, 181.0, 0.95, -282.6);
+    g(179.0, 0.72, -283.6, 181.0, 0.8, -282.6, MAT.steel); g(179.05, 0.8, -283.55, 180.95, 0.92, -282.65, MAT.clothCream); g(179.1, 0.92, -283.5, 179.5, 0.98, -282.7, MAT.clothCream);
+    g(179.1, 0.22, -283.5, 180.9, 0.25, -282.7, MAT.steel);
+    for (const [x, z] of [[179.08, -283.52], [180.92, -283.52], [179.08, -282.68], [180.92, -282.68]]) { g(x - 0.025, 0.1, z - 0.025, x + 0.025, 0.72, z + 0.025, MAT.steel); B.sphere(x, 0.06, z, 0.06, 8, 6, MAT.rubber); }
     B.cylinder(184.6, -278.0, 0, 0.3, 0.75, 16, MAT.steel); B.cylinder(184.6, -278.0, 0.3, 2.3, 0.62, 16, MAT.gel); B.cylinder(184.6, -278.0, 2.3, 2.55, 0.75, 16, MAT.steel);
     for (const y of [0.9, 1.6]) B.torus(184.6, y, -278.0, 0.66, 0.04, 16, 4, MAT.steel);
     block(183.85, 0, -278.75, 185.35, 2.55, -277.25);
-    sol(171.6, 0, -284.4, 172.4, 1.9, -281.0, MAT.steel, SURFACE.METAL); sol(171.6, 0, -280.6, 172.4, 1.9, -278.2, MAT.steel, SURFACE.METAL);
+    // two enamel medicine cabinets, glazed doors above (jars behind the glass) and steel drawers below
+    for (const [z0, z1] of [[-284.4, -281.0], [-280.6, -278.2]]) {
+      sol(171.6, 0, z0, 172.4, 1.9, z1, MAT.paintMetal, SURFACE.METAL); g(171.55, 1.9, z0 - 0.05, 172.45, 1.96, z1 + 0.05, MAT.paintMetal);
+      const nd = Math.round((z1 - z0) / 0.85), dw = (z1 - z0) / nd;
+      for (let k = 0; k < nd; k++) {
+        const a = z0 + k * dw + 0.05, b = z0 + (k + 1) * dw - 0.05;
+        g(172.4, 0.95, a, 172.42, 1.82, b, MAT.steel); g(172.42, 1.0, a + 0.05, 172.44, 1.77, b - 0.05, MAT.screen);
+        g(172.44, 1.3, b - 0.12, 172.47, 1.45, b - 0.08, MAT.steel);
+        for (const y of [0.1, 0.5]) { g(172.4, y, a, 172.43, y + 0.36, b, MAT.paintMetal); g(172.43, y + 0.15, (a + b) / 2 - 0.12, 172.46, y + 0.2, (a + b) / 2 + 0.12, MAT.steel); }
+        B.cylinder(172.1, (a + b) / 2, 1.22, 1.42, 0.07, 8, MAT.gel);
+      }
+    }
     // the instrument tray (the fuse sits on it) and the review notes on the gurney
-    sol(177.6, 0, -283.4, 178.6, 0.9, -282.6, MAT.steel, SURFACE.METAL);
+    block(177.6, 0, -283.4, 178.6, 0.9, -282.6);
+    for (const y of [0.3, 0.86]) g(177.6, y, -283.4, 178.6, y + 0.04, -282.6, MAT.steel);
+    for (const [x, z] of [[177.63, -283.37], [178.57, -283.37], [177.63, -282.63], [178.57, -282.63]]) g(x - 0.02, 0.05, z - 0.02, x + 0.02, 0.9, z + 0.02, MAT.steel);
+    for (const [x, z, l] of [[177.85, -283.15, 0.2], [178.0, -283.25, 0.16], [178.35, -282.85, 0.18]]) g(x - 0.01, 0.9, z - l / 2, x + 0.01, 0.915, z + l / 2, MAT.steel);
     PICKUP_SPOTS.push({ kind: 'key', key: 'FUSE_ABP', label: 'FUSE', sector: S, pos: [178.1, 1.0, -283.0] });
     PICKUP_SPOTS.push({ kind: 'note', note: BP_NOTE0 + 2, sector: S, pos: [180.0, 1.0, -283.1] });
     L.light(S, CX, 3.1, CZ, [0.8, 0.9, 1.0], 1.9, 6, 2, 'cage', 0.5);
@@ -20628,7 +20698,7 @@ const BetterPlace = {
     // the yard by a flight of stairs, along to the block tower's balcony
     L.catwalk(S, W1 + 0.2, SZ0, AX0, SZ1, 3.4); L.catwalk(S, AX1, SZ0, 186.0, SZ1, 3.4);
     g(AX0, 3.25, -228.8, AX1, 3.4, -227.2, MAT.wood); block(AX0, 3.25, -228.8, AX1, 3.4, -227.2);
-    L.rail(S, 156.2, SZ0, 186.0, SZ0 + 0.05, 3.4);
+    L.rail(S, 156.2, SZ0, 186.0, SZ0 + 0.05, 3.4, 'wood');
     L.stairs(S, 184.0, 186.0, -214.0, -224.2, 0, 3.4, MAT.wood);
     // (from the deck's west end, a plank run up the side of the block tower onto its balcony)
     g(W1 + 0.2, 3.25, -233.9, KX + KS / 2 + 1.4, 3.4, -231.8, MAT.wood); block(W1 + 0.2, 3.25, -233.9, KX + KS / 2 + 1.4, 3.4, -231.8);
@@ -20645,6 +20715,12 @@ const BetterPlace = {
     g(156.5, 0, -213.5, 160.5, 0.25, -209.5, MAT.wood); g(156.8, 0, -213.2, 160.2, 0.2, -209.8, MAT.paint);
     for (const x of [161, 180]) { g(x - 0.3, 2.9, -224.2, x + 0.3, 3.15, -223.8, MAT.steel); L.light(S, x, 2.8, -223.6, [1.0, 0.8, 0.55], 2.6, 14, 0, 'cage', 0.35); }
     for (const [x, z] of [[160, -219], [178, -219], [163.5, -202]]) { g(x - 0.07, 0, z - 0.07, x + 0.07, 3.4, z + 0.07, MAT.steel); L.light(S, x, 3.3, z, [1.0, 0.76, 0.46], 1.8, 10, 0, 'bulb', 0.3); }
+    // bulbs and pennants strung between the yard's lamps, and from them to the merry-go-round's crown
+    strand(V3.create(160, 3.3, -219), V3.create(178, 3.3, -219), 0.6, true, true);
+    strand(V3.create(160, 3.3, -219), V3.create(163.5, 3.3, -202), 0.6, true, true);
+    strand(V3.create(178, 3.3, -219), V3.create(163.5, 3.3, -202), 0.7, true, true);
+    for (const [x, z] of [[160, -219], [178, -219], [163.5, -202]]) strand(V3.create(x, 3.3, z), V3.create(MX, 3.35, MZ), 0.35, true, false);
+    L.light(S, 168, 3.0, -212, [1.0, 0.8, 0.52], 1.6, 12, 0, 'none', 0.3);
     // ---- the freight lift's breaker: a fuse box by the car on the street, the live node on the south row
     this.liftNode = L.powerSource(S, 176.6, 1.5, SZ0 - 0.02, 0, -1);
     this.lift = L.receptacle(S, BP.x1 - 0.05, 1.6, -248.6, -1, 0, true, [], 'ABP_LIFT', 'LIFT BREAKER');
@@ -20726,6 +20802,11 @@ const BetterPlace = {
       M4.compose(_bp.m, B.x, B.y + Math.sin(t * 0.6) * 0.03, B.z, Math.PI / 2, 0, Math.sin(t * 0.45) * 0.006, B.w, B.h, 1);
       AssetQueue.push(this.bannerAsset, _bp.m, true);
     }
+    if (!this.paintAssets && Gear.canvasQuad && this.paintings) this.paintAssets = [0, 1].map(k => Gear.canvasQuad(this.paintPicture(k), 'bp-painting' + k, 0.05, false));
+    if (this.paintAssets) for (const P of this.paintings) {
+      M4.compose(_bp.m, P.x, P.y, P.z, Math.PI, 0, 0, P.w, P.h, 1);
+      AssetQueue.push(this.paintAssets[P.k], _bp.m, false);
+    }
     if (this.signAsset) {
       const G = this.lodgeSign;
       M4.compose(_bp.m, G.x, G.y, G.z, Math.PI, 0, 0, G.w, G.h, 1);
@@ -20755,6 +20836,50 @@ const BetterPlace = {
       c.fillStyle = 'rgba(40,20,10,0.6)'; c.fillText(ch, -cw / 2 + 4, 5);
       c.fillStyle = cols[i % cols.length]; c.fillText(ch, -cw / 2, 0);
       c.restore(); x += cw + 6;
+    }
+    return cv;
+  },
+  // the lodge's two paintings: the village at night as a child would paint it (houses in toy colours, a moon
+  // with a face, everyone at the windows smiling), and a donor's portrait in oils, its face scraped off the canvas
+  paintPicture(k) {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 330;
+    const c = cv.getContext('2d');
+    if (k === 0) {
+      const sky = c.createLinearGradient(0, 0, 0, 330); sky.addColorStop(0, 'rgb(18,22,58)'); sky.addColorStop(1, 'rgb(60,40,92)');
+      c.fillStyle = sky; c.fillRect(0, 0, 512, 330);
+      for (let i = 0; i < 60; i++) { c.fillStyle = 'rgba(255,240,190,' + (0.4 + Math.random() * 0.6) + ')'; c.fillRect(Math.random() * 512, Math.random() * 170, 3, 3); }
+      c.fillStyle = 'rgb(246,226,150)'; c.beginPath(); c.arc(410, 70, 40, 0, 6.3); c.fill();
+      c.fillStyle = 'rgb(60,40,30)'; c.beginPath(); c.arc(398, 62, 5, 0, 6.3); c.arc(424, 62, 5, 0, 6.3); c.fill();
+      c.strokeStyle = 'rgb(60,40,30)'; c.lineWidth = 4; c.beginPath(); c.arc(411, 76, 16, 0.2, Math.PI - 0.2); c.stroke();
+      const cols = ['rgb(214,92,80)', 'rgb(236,196,70)', 'rgb(96,150,214)', 'rgb(120,196,164)', 'rgb(176,126,214)'];
+      let x = 14;
+      for (let i = 0; x < 500; i++) {
+        const w = 60 + (i * 37 % 30), h = 90 + (i * 53 % 70), y = 300 - h;
+        c.fillStyle = cols[i % cols.length]; c.fillRect(x, y, w, h);
+        c.fillStyle = 'rgb(70,40,30)'; c.beginPath(); c.moveTo(x - 6, y); c.lineTo(x + w / 2, y - 34); c.lineTo(x + w + 6, y); c.fill();
+        for (const wy of [y + 18, y + 56]) if (wy < 280) {
+          c.fillStyle = 'rgb(250,220,130)'; c.fillRect(x + w / 2 - 14, wy, 28, 24);
+          c.fillStyle = 'rgb(60,40,30)'; c.fillRect(x + w / 2 - 6, wy + 7, 3, 3); c.fillRect(x + w / 2 + 3, wy + 7, 3, 3); c.fillRect(x + w / 2 - 6, wy + 15, 12, 2);
+        }
+        x += w + 10;
+      }
+      c.fillStyle = 'rgb(70,52,40)'; c.fillRect(0, 300, 512, 30);
+      c.fillStyle = 'rgb(240,230,210)'; c.font = 'bold 22px Georgia, serif'; c.fillText('OUR HOME', 16, 324);
+    } else {
+      const bg = c.createRadialGradient(256, 140, 30, 256, 160, 300); bg.addColorStop(0, 'rgb(92,70,48)'); bg.addColorStop(1, 'rgb(26,18,14)');
+      c.fillStyle = bg; c.fillRect(0, 0, 512, 330);
+      c.fillStyle = 'rgb(24,24,30)'; c.beginPath(); c.moveTo(120, 330); c.quadraticCurveTo(140, 200, 256, 196); c.quadraticCurveTo(372, 200, 392, 330); c.fill();
+      c.fillStyle = 'rgb(232,226,214)'; c.beginPath(); c.moveTo(228, 200); c.lineTo(256, 262); c.lineTo(284, 200); c.fill();
+      c.fillStyle = 'rgb(120,28,30)'; c.beginPath(); c.moveTo(250, 206); c.lineTo(262, 206); c.lineTo(266, 270); c.lineTo(256, 286); c.lineTo(246, 270); c.fill();
+      c.fillStyle = 'rgb(206,168,136)'; c.beginPath(); c.ellipse(256, 130, 56, 70, 0, 0, 6.3); c.fill();
+      c.fillStyle = 'rgb(40,30,24)'; c.beginPath(); c.ellipse(256, 82, 60, 30, 0, Math.PI, 0); c.fill();
+      // scraped off down to the weave, in long angry strokes
+      for (let i = 0; i < 26; i++) {
+        c.strokeStyle = 'rgba(' + (190 + Math.random() * 40) + ',' + (176 + Math.random() * 30) + ',150,0.85)'; c.lineWidth = 3 + Math.random() * 6;
+        c.beginPath(); const y = 92 + Math.random() * 90; c.moveTo(206 + Math.random() * 20, y); c.lineTo(300 + Math.random() * 20, y + (Math.random() - 0.5) * 50); c.stroke();
+      }
+      c.fillStyle = 'rgb(150,120,64)'; c.fillRect(196, 300, 120, 20);
+      c.fillStyle = 'rgb(40,30,20)'; c.font = 'bold 12px Georgia, serif'; c.textAlign = 'center'; c.fillText('OUR GENEROUS FRIEND', 256, 314);
     }
     return cv;
   },

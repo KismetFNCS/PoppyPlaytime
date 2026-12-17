@@ -461,12 +461,14 @@ const Level = {
     }
   },
   // a guard rail along a walkway edge (solid, so you cannot walk off): posts, a top rail and a mid rail
-  rail(sector, x0, z0, x1, z1, y) {
-    this.solid(sector, x0 - 0.03, y, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
-    this.geom(sector, x0 - 0.03, y + 1.0, z0 - 0.03, x1 + 0.03, y + 1.06, z1 + 0.03, MAT.hazard);
-    this.geom(sector, x0 - 0.02, y + 0.5, z0 - 0.02, x1 + 0.02, y + 0.54, z1 + 0.02, MAT.steel);
+  // (look 'wood': a timber hand rail on square posts, for places that are not a factory)
+  rail(sector, x0, z0, x1, z1, y, look) {
+    const wood = look === 'wood', post = wood ? MAT.wood : MAT.steel, pw = wood ? 0.05 : 0.03;
+    this.solid(sector, x0 - 0.03, y, z0 - 0.03, x1 + 0.03, y + 1.05, z1 + 0.03, post, wood ? SURFACE.WOOD : SURFACE.METAL, LAYER.WORLD_STATIC, true);
+    this.geom(sector, x0 - (wood ? 0.06 : 0.03), y + 1.0, z0 - (wood ? 0.06 : 0.03), x1 + (wood ? 0.06 : 0.03), y + (wood ? 1.08 : 1.06), z1 + (wood ? 0.06 : 0.03), wood ? MAT.wood : MAT.hazard);
+    this.geom(sector, x0 - 0.02, y + 0.5, z0 - 0.02, x1 + 0.02, y + 0.54, z1 + 0.02, post);
     const along = Math.abs(x1 - x0) > Math.abs(z1 - z0), len = along ? x1 - x0 : z1 - z0, n = Math.max(1, Math.round(len / 1.2));
-    for (let i = 0; i <= n; i++) { const t = i / n, px = along ? x0 + len * t : x0, pz = along ? z0 : z0 + len * t; this.geom(sector, px - 0.03, y, pz - 0.03, px + 0.03, y + 1.0, pz + 0.03, MAT.steel); }
+    for (let i = 0; i <= n; i++) { const t = i / n, px = along ? x0 + len * t : x0, pz = along ? z0 : z0 + len * t; this.geom(sector, px - pw, y, pz - pw, px + pw, y + 1.0, pz + pw, post); }
   },
   // a grating catwalk deck with its under-frame
   catwalk(sector, x0, z0, x1, z1, y) {
