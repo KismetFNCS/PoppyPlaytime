@@ -159,6 +159,7 @@ const Lights = {
         list.items[list.count++] = L;
       }
     }
+    const nLevel = list.count;
     const F = this.viewFill;
     F.current = Game.isGameplay() || state === STATE.PAUSED ? F.base : 0;
     if (F.current > 0) {
@@ -204,6 +205,15 @@ const Lights = {
         list.items[list.count++] = G;
       }
     }
+    // nearest first: the renderer stops at the preset's light budget, so on a big floor the lamps round you must
+    // win over the far ones (the view fill, the glows and pulses always; the sector you are in ahead of what you
+    // see through its doorways). Distance is to the edge of each lamp's reach, so a lamp you stand inside leads
+    const it = list.items, E = Player.cam.eye;
+    for (let i = 0; i < list.count; i++) {
+      const L = it[i];
+      L.sortK = i >= nLevel ? -1 : (L.sector === here ? 0 : 1e4) + Math.max(0, Math.hypot(L.pos[0] - E[0], L.pos[1] - E[1], L.pos[2] - E[2]) - L.radius);
+    }
+    for (let i = 1; i < list.count; i++) { const L = it[i]; let j = i - 1; while (j >= 0 && it[j].sortK > L.sortK) { it[j + 1] = it[j]; j--; } it[j + 1] = L; }
   },
   haloCount() {
     let n = 0;

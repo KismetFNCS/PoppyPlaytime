@@ -18,9 +18,18 @@
 // cell slides into the slot, the terminal lights up and the shutter rolls up on another note. Placement is automatic: stretches of bare outer wall on that floor, checked clear of
 // props, doors and other wall fixtures, kept close together so the puzzle reads as one corner of the room.
 // =====================================================================================
-const ELEMENT_FLOORS = [];   // (none yet: the new levels list their own)
+// the CONDUIT floors: each level's two beacons and the stores they open (near: where on the floor to look for
+// wall first, else its first power node, else its middle). A Better Place's gate scanner already uses the bolt,
+// so its stores take flame and snowflake
+const ELEMENT_FLOORS = [
+  { sector: 1, els: ['FIRE', 'ICE'], near: [172, -202] },
+  { sector: 2, els: ['SHOCK', 'FIRE'] },
+  { sector: 3, els: ['ICE', 'SHOCK'] },
+  { sector: 4, els: ['SHOCK', 'ICE'] },
+  { sector: 5, els: ['FIRE', 'SHOCK'] }
+];
 // the power-terminal floors (a store, its green terminal, and the power cell somewhere else on the floor)
-const CELL_FLOORS = [];
+const CELL_FLOORS = [2, 4];
 // how long frozen gel stays brittle before it goes soft again (seconds)
 const GEL_FREEZE = 14;
 // the closet: half its width, its depth out from the wall, height, the doorway's half-width and height
@@ -28,19 +37,16 @@ const EK = { W: 0.85, D: 1.15, H: 2.5, DW: 0.5, DH: 2.1, th: 0.08, beacon: 1.5 }
 // the notes in the second closet on each floor
 const EK_NOTE0 = NOTES.length;
 NOTES.push(
-  { title: 'BEACON MAINTENANCE - SALVAGE HALL', stamp: 'ROUTINE', text: 'The ice beacon by the crane rail is for the gel. Freeze the plug, then hit it hard with the pressure hand before it goes soft.\n\nThe fire beacon is NOT for the gel. It only makes the gel angry.\n\nIt is for the rope. Somebody keeps tying the store doors shut.' },
-  { title: 'GALLERY ROTA', stamp: 'POSTED', text: 'Electric beacon: shutter sockets only.\nIce beacon: gel plugs only.\n\nWhoever keeps charging the hand off the ice beacon and then trying to open the shutter with it: the shutter will not open for snow, Gerald.' },
-  { title: 'STATION YARD - WHO TIES THESE?', stamp: 'UNANSWERED', text: 'Every morning the storeroom doors are tied shut with a big bow, like a present. Rope from the loading bay.\n\nWe burn it off with the fire beacon. Every night it is tied again.\n\nThe knots are very neat. Small hands, the night man says.' },
-  { title: 'FABRICATION LINE - GEL LOG', stamp: 'HAZARD', text: 'Gel has started to grow over the store doors on Line 7. It is warm and it moves when nobody looks at it.\n\nFreeze it. Break it. Do not touch it with bare skin.\n\nDo not let it hear you say the name of the plush it came from.' },
-  { title: 'CORE VAULT - BEACON WIRING', stamp: 'ENGINEERING', text: 'Three faces on the beacons: flame, bolt, snowflake. We were told there would only ever be two on a floor, "so the workers learn to think".\n\nThe director chose which two. He would not say why. He drew a little smile on every plan.' },
-  { title: 'A BETTER PLACE - LAST SUPPLY RUN', stamp: 'UNSENT', text: 'The village stores are sealed. Gel on one door, the shutter on the other.\n\nIf you are reading this you got the ice and the bolt in the right order. Good.\n\nThere is nothing better here. There never was. Keep going anyway.' }
+  { title: 'A BETTER PLACE - YARD STORES', stamp: 'UNSENT', text: 'Somebody ties the yard store shut every night with a great big bow. We burn it off with the flame beacon. In the morning it is tied again.\n\nThe other store has rose gel grown right over the door. Freeze it with the snowflake beacon, then hit it hard before it goes soft.\n\nThe residents watch us do it from their windows. They wave.' },
+  { title: 'PRODUCTION FLOOR - STORE ROTA', stamp: 'POSTED', text: 'Bolt beacon: shutter scanners only.\nFlame beacon: the rope on the tool store. NOT the moulds.\n\nWhoever keeps charging the hand off the flame beacon and then trying to open the shutter with it: the scanner does not want a fire, Gerald.' },
+  { title: 'LOWER LAB - GEL INCIDENT', stamp: 'HAZARD', text: 'Gel has grown over the sample store again. It is warm and it moves when the lights are off.\n\nFreeze it. Break it. Do not touch it with bare skin.\n\nThe shutter on the second store reads a charged hand only. Ask for the bolt beacon. Do not ask what it was built for.' },
+  { title: 'CORE REACTOR - BEACON WIRING', stamp: 'ENGINEERING', text: 'Three faces on the beacons: flame, bolt, snowflake. We were told there would only ever be two on a floor, "so the workers learn to think".\n\nThe director chose which two. He would not say why. He drew a little smile on every plan.' },
+  { title: 'SUNNYSIDE HOME - NIGHT NURSE', stamp: 'UNSIGNED', text: 'The children keep tying the cupboard doors shut with ribbon. Big neat bows.\n\nI burn them off with the flame beacon so the little ones do not see me cut them. The electric cupboard opens for the bolt.\n\nThey drew me a picture of the whole Home. In it the dome is open and you can see the sky.' }
 );
 const EK_CELL_NOTE0 = NOTES.length;
 NOTES.push(
-  { title: 'SALVAGE HALL - STORES', stamp: 'MEMO', text: 'The store terminals take one power cell each. ONE. Not two stacked, not a cell and a prayer.\n\nThe cells walk off. We find them under benches, behind crates, once inside the crane drum.\n\nIf you find one, put it back where it belongs. The terminal is the yellow box with the green bolt.' },
-  { title: 'SPOOL FOUNDRY - CELL COUNT', stamp: 'INVENTORY', text: 'Power cells issued to the foundry: 9.\nPower cells returned: 8.\n\nThe ninth was signed out at 3:14 a.m. by "a friend". The handwriting was very round and very small.' },
-  { title: 'FABRICATION LINE - NIGHT SHIFT', stamp: 'COMPLAINT', text: 'Somebody keeps taking the cell out of the store terminal and leaving it in the middle of the floor, standing up, like it is waiting for someone.\n\nI put it back. It was out again by morning.\n\nThe terminal hums when it is empty. I think it misses it.' },
-  { title: 'SORTING HUB - LAST ENTRY', stamp: 'UNSIGNED', text: 'Cell is in. Shutter is up. The supplies are gone - every shelf cleared, neat as you like.\n\nThere is a drawing on the back wall of the store in crayon. A long arm reaching down a corridor. A little figure running.\n\nThe little figure is smiling.' }
+  { title: 'PRODUCTION FLOOR - CELL COUNT', stamp: 'INVENTORY', text: 'The store terminals take one power cell each. ONE.\n\nPower cells issued to the floor: 9. Returned: 8.\n\nThe ninth was signed out at 3:14 a.m. by "a friend". The handwriting was very round and very small. If you find it, the terminal is the yellow box with the green bolt.' },
+  { title: 'CORE REACTOR - LAST ENTRY', stamp: 'UNSIGNED', text: 'Somebody keeps taking the cell out of the store terminal and leaving it out on the floor, standing up, like it is waiting for someone.\n\nI put it back. It was out again by morning.\n\nThe terminal hums when it is empty. I think it misses it.' }
 );
 
 const ElementKit = {
@@ -56,7 +62,7 @@ const ElementKit = {
       // seed: the spot nearest the floor's first power node (where you are already working); then the nearest
       // spots at least 3.8 m from everything picked
       const q = L.sources.find(s => s.sector === S), sec = L.sectors[S];
-      const sx = q ? q.pos[0] : (sec.min[0] + sec.max[0]) / 2, sz = q ? q.pos[2] : (sec.min[2] + sec.max[2]) / 2;
+      const sx = F.near ? F.near[0] : q ? q.pos[0] : (sec.min[0] + sec.max[0]) / 2, sz = F.near ? F.near[1] : q ? q.pos[2] : (sec.min[2] + sec.max[2]) / 2;
       spots.sort((a, b) => Math.hypot(a.w[0] - sx, a.w[2] - sz) - Math.hypot(b.w[0] - sx, b.w[2] - sz));
       const pick = [];
       for (const sp of spots) { if (pick.length >= 3) break; if (pick.every(o => Math.hypot(o.w[0] - sp.w[0], o.w[2] - sp.w[2]) > 3.8)) pick.push(sp); }
@@ -338,8 +344,25 @@ const ElementKit = {
       if (it) { it.emis[0] = col[0] * 0.04; it.emis[1] = col[1] * 0.04; it.emis[2] = col[2] * 0.04; }
       front = Models.depth('beacon') * k + 0.004;
     } else {
-      const q = R.trs('box', MAT.paint, P[0] + n[0] * 0.03, P[1], P[2] + n[2] * 0.03, Math.atan2(n[0], n[2]), 0, 0, 0.7, 0.7, 0.06);
-      if (q) { q.tint[0] = 1.4; q.tint[1] = 1.1; q.tint[2] = 0.2; }
+      // (no beacon model: a signal lamp of our own) a grey steel backplate bolted to the wall, a yellow-painted
+      // drum standing out of it, a steel bezel round a dark dial, the conduit that feeds it running down into the
+      // floor
+      const yaw = Math.atan2(n[0], n[2]), dn = V3.set(_ek.b, 0, -1, 0);
+      let q = R.trs('box', MAT.paintMetal, P[0] + n[0] * 0.025, P[1], P[2] + n[2] * 0.025, yaw, 0, 0, 0.66, 0.66, 0.05);
+      if (q) { q.tint[0] = 0.5; q.tint[1] = 0.52; q.tint[2] = 0.55; }
+      for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+        V3.addScaled(_ek.p, P, X, u * 0.27); _ek.p[1] += v * 0.27; V3.addScaled(_ek.p, _ek.p, n, 0.055);
+        R.trs('sphereLow', MAT.steel, _ek.p[0], _ek.p[1], _ek.p[2], 0, 0, 0, 0.02, 0.02, 0.02, false);
+      }
+      V3.addScaled(_ek.p, P, n, 0.05);
+      q = R.push('cyl', MAT.paint, true); if (q) { basisMatrix(q.model, _ek.p, X, n, dn, 0.25, 0.13, 0.25); q.tint[0] = 1.45; q.tint[1] = 1.12; q.tint[2] = 0.25; }
+      V3.addScaled(_ek.p, P, n, 0.175);
+      q = R.push('cyl', MAT.rubber, false); if (q) basisMatrix(q.model, _ek.p, X, n, dn, 0.19, 0.012, 0.19);
+      V3.addScaled(_ek.p, P, n, 0.18);
+      q = R.push('torus', MAT.paintMetal, false); if (q) { basisMatrix(q.model, _ek.p, X, n, dn, 0.215, 0.215, 0.215); q.tint[0] = 0.7; q.tint[1] = 0.72; q.tint[2] = 0.75; }
+      V3.addScaled(_ek.p, P, n, 0.03); _ek.p[1] -= 0.33; V3.copy(_ek.a, _ek.p); _ek.a[1] = 0;
+      R.seg('cylLow', MAT.rustIron, _ek.a, _ek.p, 0.035, false);
+      front = 0.195;
     }
     // the face over its dial, softly pulsing
     const F = this.face(o.el);

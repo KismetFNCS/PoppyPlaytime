@@ -21,8 +21,8 @@ const CAR_H = 3.4, CAR_GATE = 3.0, CAR_W = 0.1;
 // Place has none either - you walk in off the cable car, through the doorway 'openings' cuts in its west wall)
 const CHAPTER_LEVELS = [
   { name: 'THE WARD', arrive: null, exit: null },
-  { name: 'A BETTER PLACE', box: [120.5, -250, 156.5, -210, 6], openings: { w: [[-243.5, -241.3, 2.7]] },
-    arrive: null, exit: { car: [137, -250, 140, -247.4], gate: 's' } },
+  { name: 'A BETTER PLACE', box: [120.5, -286, 188.5, -198, 26], own: true,
+    arrive: null, exit: { car: [185.9, -244, 188.5, -241], gate: 'w' } },
   { name: 'THE PRODUCTION FLOOR', box: [-26, -110, 26, -52, 12],
     arrive: { car: [-1.5, -54.6, 1.5, -52], gate: 'n' }, exit: { car: [-1.5, -110, 1.5, -107.4], gate: 's' } },
   { name: 'THE LOWER LAB CORRIDORS', box: [-16, -170, 16, -122, 4.5],
@@ -173,7 +173,8 @@ const Chapter = {
       if (lv.box) {
         const [x0, z0, x1, z1, h] = lv.box;
         L.sector(i, lv.name, x0, z0, x1, z1, h);
-        this.shell(L, i, lv);
+        // (A Better Place builds its own cave and village; the rest get a plain room to build in)
+        if (i === BP_S) BetterPlace.build(L); else this.shell(L, i, lv);
       }
       if (lv.arrive) this.car(L, i, lv.arrive, 'arrive');
       if (lv.exit) this.car(L, i, lv.exit, 'exit');
@@ -256,6 +257,7 @@ const Chapter = {
     if (CableCar.use(use)) return;
     const c = this.carOf(Game.stage, 'exit');
     if (!c || Streaming.current !== c.sector || !this.inCar(c, Player.body.pos)) return;
+    if (c.sector === BP_S && !BetterPlace.liftReady()) { this.prompt = 'THE LIFT HAS NO POWER - ITS BREAKER IS EMPTY'; return; }
     this.prompt = '[E] TAKE THE FREIGHT LIFT UP';
     if (use) this.go(c);
   },
@@ -269,6 +271,7 @@ const Chapter = {
   update(dt) {
     for (const c of this.cars) c.open = damp(c.open, c.target, 2.6, dt);
     CableCar.update(dt);
+    BetterPlace.update(dt);
     // off the cable car and in through the doorway: that is the arrival at A Better Place
     if (Game.stage === 0 && Game.isGameplay() && Streaming.current === 1) this.walkIn(1);
     const R = this.ride;
@@ -312,13 +315,14 @@ const Chapter = {
     const c = this.carOf(R.to, 'arrive'); if (c) c.target = 1;
     this.ride = null; Game.fadeIn = 1;
   },
-  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } CableCar.reset(); },
-  // a level's own actions (its gates, panels and lifts): none yet
-  action(id) { return false; },
+  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } CableCar.reset(); BetterPlace.reset(); },
+  // a level's own actions (its gates, panels and lifts)
+  action(id) { return BetterPlace.action(id); },
 
   // ---------------------------------------------------------------- drawing: the gates and the call panels
   submit(vis) {
     CableCar.submit(vis);
+    BetterPlace.submit(vis);
     const R = RenderQueue, t = Game.time, e = Player.eyePos;
     for (const c of this.cars) {
       if (!vis[c.sector] || Math.hypot(c.lamp[0] - e[0], c.lamp[2] - e[2]) > 30) continue;

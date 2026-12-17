@@ -762,13 +762,13 @@ function plushShark(n, c, r, yaw) {
 // tube's rounded hump swelling out of the back, four stubby feet; and the front, a separate dark piece: a thick
 // rounded bezel standing proud round the glass, the curved glass itself, two knobs and a grille of raised slats
 // on the panel to the right of the screen.
-function sculptCRT(part) {
+function sculptCRT(part, lo) {
   const n = [], K = MAT.rubber;
   if (part === 'case') {
     n.push({ t: 'box', c: [0, 0.42, 0], h: [0.37, 0.39, 0.27], rr: 0.045, m: -1 });
     n.push({ t: 'box', c: [0, 0.45, 0.33], h: [0.27, 0.27, 0.12], rr: 0.08, m: -1, k: 0.06 });
     for (const fx of [-0.29, 0.29]) for (const fz of [-0.19, 0.19]) n.push({ t: 'cyl', c: [fx, 0.03, fz], r: 0.035, h: 0.03, rr: 0.01, m: K, k: 0.005 });
-    return SDF.mesh(n, [-0.42, -0.01, -0.33], [0.42, 0.86, 0.5], 130);
+    return SDF.mesh(n, [-0.42, -0.01, -0.33], [0.42, 0.86, 0.5], lo ? 56 : 130);
   }
   const SX = -0.07, SY = 0.41;
   // the bezel: a rounded frame, its opening exactly the picture's size
@@ -782,11 +782,28 @@ function sculptCRT(part) {
     n.push({ t: 'cyl', c: [0.27, ky, -0.297], r: 0.022, h: 0.008, rr: 0.004, rot: [0, Math.PI / 2, 0], m: K, k: 0.004 });
   }
   for (let k = 0; k < 6; k++) n.push({ t: 'box', c: [0.27, 0.16 + k * 0.034, -0.274], h: [0.065, 0.007, 0.007], rr: 0.004, m: K });
-  return SDF.mesh(n, [-0.4, 0.12, -0.33], [0.4, 0.7, -0.24], 150);
+  return SDF.mesh(n, [-0.4, 0.12, -0.33], [0.4, 0.7, -0.24], lo ? 80 : 150);
 }
+// the chasm's rock (and A Better Place's crags): stacked lumps, each knocked about by noise, a ledge stepping in
+// up its side
+function chasmRockNodes() {
+  const K = MAT.rock;
+  return [
+    { t: 'ell', c: [0, 0.35, 0], r: [0.95, 0.5, 0.85], m: K, n: [0.07, 3.2] },
+    { t: 'ell', c: [0.12, 0.85, -0.05], r: [0.72, 0.45, 0.66], m: K, k: 0.12, n: [0.06, 4.1] },
+    { t: 'ell', c: [-0.08, 1.3, 0.06], r: [0.55, 0.42, 0.52], m: K, k: 0.1, n: [0.05, 5.3] },
+    { t: 'ell', c: [0.05, 1.72, -0.02], r: [0.36, 0.3, 0.34], m: K, k: 0.08, n: [0.04, 6.7] },
+    { t: 'ell', c: [0.62, 0.6, 0.3], r: [0.4, 0.5, 0.38], m: K, k: 0.1, n: [0.05, 5] },
+    { t: 'ell', c: [-0.55, 1.0, -0.35], r: [0.35, 0.4, 0.32], m: K, k: 0.1, n: [0.04, 6] },
+    { t: 'box', c: [0.4, 1.12, 0.1], h: [0.3, 0.05, 0.4], rot: [0.4, 0, 0.12], m: K, k: 0.06, n: [0.03, 7] }
+  ];
+}
+
 const SCULPTS = {
   crt_case: () => sculptCRT('case'),
   crt_front: () => sculptCRT('front'),
+  crt_case_lo: () => sculptCRT('case', true),
+  crt_front_lo: () => sculptCRT('front', true),
   gasmask: () => {
     // a worn old-style respirator: a bulbous brick-red rubber hood, two
     // big round CLEAR lenses in thick raised rims (open right through: the dark band you see in them is the strap), a ribbed blue rubber snout ending in a round blue valve
@@ -1029,18 +1046,10 @@ const SCULPTS = {
   },
   // a craggy rock spire for the chasm (unit size: about 2 wide, 2 tall; the chasm stretches it into crags and
   // the spires the pylons stand on): stacked lumps, each knocked about by noise, ledges stepping in up its side
-  chasm_rock: () => {
-    const K = MAT.rock, n = [
-      { t: 'ell', c: [0, 0.35, 0], r: [0.95, 0.5, 0.85], m: K, n: [0.07, 3.2] },
-      { t: 'ell', c: [0.12, 0.85, -0.05], r: [0.72, 0.45, 0.66], m: K, k: 0.12, n: [0.06, 4.1] },
-      { t: 'ell', c: [-0.08, 1.3, 0.06], r: [0.55, 0.42, 0.52], m: K, k: 0.1, n: [0.05, 5.3] },
-      { t: 'ell', c: [0.05, 1.72, -0.02], r: [0.36, 0.3, 0.34], m: K, k: 0.08, n: [0.04, 6.7] },
-      { t: 'ell', c: [0.62, 0.6, 0.3], r: [0.4, 0.5, 0.38], m: K, k: 0.1, n: [0.05, 5] },
-      { t: 'ell', c: [-0.55, 1.0, -0.35], r: [0.35, 0.4, 0.32], m: K, k: 0.1, n: [0.04, 6] },
-      { t: 'box', c: [0.4, 1.12, 0.1], h: [0.3, 0.05, 0.4], rot: [0.4, 0, 0.12], m: K, k: 0.06, n: [0.03, 7] }
-    ];
-    return SDF.mesh(n, [-1.15, -0.2, -1.05], [1.15, 2.1, 1.05], 64);
-  },
+  chasm_rock: () => SDF.mesh(chasmRockNodes(), [-1.15, -0.2, -1.05], [1.15, 2.1, 1.05], 64),
+  // the same rock, coarse: for crags far enough off that the detail can't be seen (the fine one is tens of
+  // thousands of triangles, and a cave wall is a hundred of them)
+  chasm_rock_lo: () => SDF.mesh(chasmRockNodes(), [-1.15, -0.2, -1.05], [1.15, 2.1, 1.05], 22),
   glove_R_open: () => sculptGlove(1, 0.04),
   glove_R_grip: () => sculptGlove(1, 0.95),
   glove_L_open: () => sculptGlove(-1, 0.04),

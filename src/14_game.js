@@ -14,7 +14,7 @@ STATE.MENU = STATE.MAIN_MENU; STATE.PLAYING = STATE.GAMEPLAY_ACTIVE; STATE.GAME_
 // one per level (the Ward updates its own as you go)
 const OBJECTIVES = [
   'THE WARD. Find a way out of the hospital wing. Harlan said to take what is in the prep-room vault, through the east door of the trauma ward.',
-  'A BETTER PLACE. Cross the lounge to the freight lift in the north wall.',
+  'A BETTER PLACE. Get through the village gate. Its lock is an electric scanner - the beacon on the lookout tower still holds a bolt.',
   'THE PRODUCTION FLOOR. Get across the conveyor halls to the freight lift on the far side.',
   'THE LOWER LAB CORRIDORS. Find your way through the sub-basement to the freight lift.',
   'THE CORE REACTOR. Climb to the upper scaffolding.',
@@ -162,6 +162,9 @@ const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE
 // it, 0.5 x 0.44, centred 0.41 up): a deep cabinet, a dark bezel, the tube's hump at the back, two knobs and a
 // speaker grille on the right of the screen, and a pair of rabbit-ear aerials. Local axes: x right, z back.
 const _CRT_WOOD = [0.8, 0.68, 0.55], _CRT_GREY = [0.62, 0.6, 0.58], _CRT_DARK = [0.35, 0.33, 0.32];
+// a set is worth drawing only on screen and near enough to read: the Ward alone has dozens of them, and its sector
+// stays visible from the cable car and A Better Place
+function crtInView(p, r, eye) { return V3.dist(p, eye) < 42 && Renderer.sphereVisible(p, r); }
 function drawCRT(R, x, y, z, yaw, sc, tn) {
   const c = Math.cos(yaw), s = Math.sin(yaw);
   const at = (mesh, mat, lx, ly, lz, sx, sy, sz, pitch, roll, tint) => {
@@ -172,8 +175,10 @@ function drawCRT(R, x, y, z, yaw, sc, tn) {
   // the sculpted set (sculptCRT) once it is built; the old block set until then
   if (Sculpt.ready('crt_case') && Sculpt.ready('crt_front')) {
     const wood = tn === _CRT_WOOD;
-    at('crt_case', wood ? MAT.wood : MAT.plastic, 0, 0, 0, 1, 1, 1, 0, 0, wood ? tn : [0.5, 0.48, 0.44]);
-    at('crt_front', MAT.rubber, 0, 0, 0, 1, 1, 1, 0, 0, [1, 1, 1]);
+    // the coarse pair past a few metres (the fine case alone is ~140k triangles)
+    const e = Player.eyePos, lo = Math.hypot(x - e[0], y - e[1], z - e[2]) > 6 * sc && Sculpt.ready('crt_case_lo') && Sculpt.ready('crt_front_lo');
+    at(lo ? 'crt_case_lo' : 'crt_case', wood ? MAT.wood : MAT.plastic, 0, 0, 0, 1, 1, 1, 0, 0, wood ? tn : [0.5, 0.48, 0.44]);
+    at(lo ? 'crt_front_lo' : 'crt_front', MAT.rubber, 0, 0, 0, 1, 1, 1, 0, 0, [1, 1, 1]);
     for (const k of [-1, 1]) at('cyl', MAT.steel, -0.05 + k * 0.1, 0.98, 0.18, 0.005, 0.32, 0.005, 0, -k * 0.5, null);
     at('sphereLow', MAT.rubber, -0.05, 0.85, 0.18, 0.04, 0.025, 0.04, 0, 0, null);
     return;
@@ -1236,8 +1241,11 @@ const Game = {
     // every tape sits on a VCR next to a big wood-cased CRT (Harlan Smithers is wired into all of them).
     // A tape you play runs on that set's screen; the others show his faces (the player's own pictures).
     if (!this.tvAsset && VHS.canvas && Gear.canvasQuad) { this.tvAsset = Gear.canvasQuad(VHS.canvas, 'tv-screen', 1.5, false); this.tvAsset.materials[0].rough = 0.2; }
+    const eye = Player.eyePos;
     for (const tp of Level.tapes) {
       if (!vis[tp.sector]) continue;
+      Level.mountTv(tp);   // (also settles where the tape and its pickup sit, drawn or not)
+      if (!crtInView(tp.pos, 2.2, eye)) continue;
       // the set hangs on the wall on a heavy steel shelf-bracket; the VCR (and the tape, until you take it) sit
       // right beside it on the same shelf
       const M = Level.mountTv(tp), ty = M.yaw, SC = M.sc, nx = M.nx, nz = M.nz, rx = Math.cos(ty), rz = -Math.sin(ty), y = M.y;
@@ -1284,7 +1292,7 @@ const Game = {
     }
     // the extra monitors (the records office rack): Harlan's faces, or the same tape when one plays in their room
     for (const S of Level.screens) {
-      if (!vis[S.sector]) continue;
+      if (!vis[S.sector] || !crtInView(V3.set(_g.p3, S.x, S.y + 0.4 * S.sc, S.z), 0.8 * S.sc + 0.2, eye)) continue;
       const cy = Math.cos(S.yaw), syw = Math.sin(S.yaw), fx = -syw, fz = -cy;
       drawCRT(R, S.x, S.y, S.z, S.yaw, S.sc, _CRT_GREY);
       const px = S.x - cy * 0.07 * S.sc + fx * 0.3 * S.sc, pz = S.z + syw * 0.07 * S.sc + fz * 0.3 * S.sc;
@@ -2138,7 +2146,7 @@ const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e
 const _g = { aw: V3.create(), ad: V3.create(),
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
-  m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(),
+  m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(), p3: V3.create(),
   idle: hexToLinear(PALETTE.relayIdle), linked: hexToLinear(PALETTE.relayLinked), red: hexToLinear(PALETTE.receptacleIdle), scanBlue: hexToLinear(PALETTE.scannerBlue),
   relayOn: hexToLinear(PALETTE.sourceGlow)
 };

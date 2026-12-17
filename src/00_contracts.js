@@ -263,7 +263,15 @@ const MATERIALS = [
   { name: 'rock', base: '#5e554b', rough: 0.96, metal: 0.0, tile: 0.18, emis: '#000000', emisStr: 0 },
   // Source: [ASSUMED] rubberRed (#8a2a20, a worn brick-red moulded rubber for the gas mask's hood - smooth,
   // where hairRed carries a fur texture)
-  { name: 'rubberRed', base: '#8a2a20', rough: 0.55, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0 }
+  { name: 'rubberRed', base: '#8a2a20', rough: 0.55, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] the toy-block paints of A Better Place's houses, faded and chipped: toyYellow (#c9a23a,
+  // mustard), toyBlue (#3b5f9e, a dusty royal blue), toyPurple (#6a4a8c), toyRed (#a8423a, a brick red) and
+  // toyMint (#5f9e8a, an old mint green)
+  { name: 'toyYellow', base: '#c9a23a', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
+  { name: 'toyBlue', base: '#3b5f9e', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
+  { name: 'toyPurple', base: '#6a4a8c', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
+  { name: 'toyRed', base: '#a8423a', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
+  { name: 'toyMint', base: '#5f9e8a', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

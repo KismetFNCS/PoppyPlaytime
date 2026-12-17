@@ -36,6 +36,16 @@ const cableDip = (t) => { const u = clamp((t - 0.12) / 0.76, 0, 1), s = Math.sin
 // a seeded random for the rock (the same cave every time)
 const chasmRand = (() => { let s = 90217; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; })();
 
+// one rock for the frame: skipped when it is off screen, and the coarse mesh once it is far enough off that the
+// detail can't be seen (each fine one is tens of thousands of triangles; a cave wall is a hundred of them).
+// r: [x, y, z, yaw, sx, sy, sz, pitch (PI hangs it from a roof)]
+const _rock = V3.create();
+function drawRock(R, r, e) {
+  V3.set(_rock, r[0], r[1] + (r[7] ? -r[5] : r[5]), r[2]);
+  if (!Renderer.sphereVisible(_rock, r[4] + r[5] * 1.1 + r[6])) return null;
+  const d = V3.dist(_rock, e) - r[5];
+  return R.trs(d > 14 && Sculpt.ready('chasm_rock_lo') ? 'chasm_rock_lo' : 'chasm_rock', MAT.rock, r[0], r[1], r[2], r[3], r[7] || 0, 0, r[4], r[5], r[6], false);
+}
 const CableCar = {
   cars: [], rocks: [], gates: [], target: null, callAt: null, tmp: V3.create(), rode: false,
 
@@ -245,7 +255,8 @@ const CableCar = {
   update(dt) {
     // the haze thins out in here (a big cold cave, not a stuffy room): eased in and out across the doorways
     const inCave = Streaming.current === CHASM_SECTOR;
-    Game.scene.fogDensity = damp(Game.scene.fogDensity, inCave ? LIGHTING.fogDensity * 0.55 : LIGHTING.fogDensity, 1.5, dt);
+    // (A Better Place's cavern sets its own: BP_FOG_K)
+    Game.scene.fogDensity = damp(Game.scene.fogDensity, LIGHTING.fogDensity * (inCave ? 0.55 : Streaming.current === BP_S ? BP_FOG_K : 1), 1.5, dt);
     const A = CHASM_ATMOS;
     // (it fades back to the factory's level before the colour swaps back, so nothing pops at the door)
     A.ambientIntensity = damp(A.ambientIntensity, LIGHTING.ambientIntensity * (inCave ? 1.5 : 1), 1.5, dt);
@@ -285,7 +296,7 @@ const CableCar = {
     if (!vis[CHASM_SECTOR]) return;
     const R = RenderQueue, t = Game.time;
     // the crags
-    if (Sculpt.ready('chasm_rock')) for (const r of this.rocks) R.trs('chasm_rock', MAT.rock, r[0], r[1], r[2], r[3], r[7] || 0, 0, r[4], r[5], r[6], false);
+    if (Sculpt.ready('chasm_rock')) for (const r of this.rocks) drawRock(R, r, Player.eyePos);
     // the safety bars: a striped bar on a pivot post at the inner end of each gap, swinging up when the car docks
     for (const g of this.gates) {
       const len = g.x1 - g.x0, a = g.up * 1.35, dir = g.pivot === g.x0 ? 1 : (g.pivot < g.x0 ? 1 : -1), px = dir > 0 ? g.x0 : g.x1, z = PLAT_Z0 + 0.06;

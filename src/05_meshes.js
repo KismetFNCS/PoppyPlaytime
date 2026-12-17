@@ -90,14 +90,20 @@ function makeMeshBuilder() {
         this.tri(a, a + 1, b); this.tri(a + 1, b + 1, b);
       }
     },
-    // Cone along +Y (tip at y1).
-    cone(cx, cz, y0, y1, r, seg, mat) {
-      const base = this.vertCount(), h = y1 - y0, sl = Math.hypot(r, h) || 1;
+    // Cone along +Y (tip at y1). Optional transform matrix m, as for box and cylinder.
+    cone(cx, cz, y0, y1, r, seg, mat, m) {
+      const base = this.vertCount(), h = y1 - y0, sl = Math.hypot(r, h) || 1, p = _mb.p, n = _mb.n, tmp = _mb.q;
+      const put = (x, y, z, nx, ny, nz) => {
+        if (!m) { this.vert(x, y, z, nx, ny, nz, mat); return; }
+        V3.set(tmp, x, y, z); M4.transformPoint(p, m, tmp);
+        n[0] = m[0] * nx + m[4] * ny + m[8] * nz; n[1] = m[1] * nx + m[5] * ny + m[9] * nz; n[2] = m[2] * nx + m[6] * ny + m[10] * nz; V3.normalize(n, n);
+        this.vert(p[0], p[1], p[2], n[0], n[1], n[2], mat);
+      };
       for (let i = 0; i <= seg; i++) {
         const a = (i / seg) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a);
         const nx = ca * h / sl, ny = r / sl, nz = sa * h / sl;
-        this.vert(cx + ca * r, y0, cz + sa * r, nx, ny, nz, mat);
-        this.vert(cx, y1, cz, nx, ny, nz, mat);
+        put(cx + ca * r, y0, cz + sa * r, nx, ny, nz);
+        put(cx, y1, cz, nx, ny, nz);
       }
       for (let i = 0; i < seg; i++) { const a = base + i * 2; this.tri(a, a + 1, a + 2); }
     },
