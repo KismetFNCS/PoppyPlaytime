@@ -24,12 +24,12 @@ const CHAPTER_LEVELS = [
   { name: 'A BETTER PLACE', box: [120.5, -286, 188.5, -198, 26], own: true,
     arrive: null, exit: { car: [185.9, -244, 188.5, -241], gate: 'w' } },
   { name: 'THE PRODUCTION FLOOR', box: [-26, -110, 26, -52, 12],
-    arrive: { car: [-1.5, -54.6, 1.5, -52], gate: 'n' }, exit: { car: [-1.5, -110, 1.5, -107.4], gate: 's' }, fuse: 'FUSE_L2' },
+    arrive: { car: [-1.5, -54.6, 1.5, -52], gate: 'n' }, exit: { car: [-1.5, -110, 1.5, -107.4], gate: 's' }, fuse: 'FUSE_L2', fog: 0.75 },
   { name: 'THE LOWER LAB CORRIDORS', box: [-16, -170, 16, -122, 4.5],
     arrive: { car: [-1.5, -124.6, 1.5, -122], gate: 'n' }, exit: { car: [-1.5, -170, 1.5, -167.4], gate: 's' }, fuse: 'FUSE_L3' },
   { name: 'THE CORE REACTOR', box: [-40, -320, 8, -262, 30],
-    arrive: { car: [-17.5, -264.6, -14.5, -262], gate: 'n' }, exit: { car: [-17.5, -320, -14.5, -317.4], gate: 's' }, fuse: 'FUSE_L4' },
-  { name: 'SUNNYSIDE HOME', box: [-40, -390, 10, -340, 22],
+    arrive: { car: [-17.5, -264.6, -14.5, -262], gate: 'n' }, exit: { car: [-17.5, -320, -14.5, -317.4], gate: 's' }, fuse: 'FUSE_L4', lightY: 10, fog: 0.6 },
+  { name: 'SUNNYSIDE HOME', box: [-40, -390, 10, -340, 22], lights: false, fog: 0.5,
     arrive: { car: [-16.5, -342.6, -13.5, -340], gate: 'n' }, exit: null }
 ];
 
@@ -257,8 +257,8 @@ const Chapter = {
     ][S];
     L.room(S, x0, z0, x1, z1, h, look[0], look[1], look[2], lv.openings || {}, look[3]);
     // the lights: a grid of them across the ceiling, hung a little below it
-    const nx = Math.max(1, Math.round((x1 - x0) / 14)), nz = Math.max(1, Math.round((z1 - z0) / 14)), ly = Math.min(h - 0.4, 7);
-    for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
+    const nx = Math.max(1, Math.round((x1 - x0) / 14)), nz = Math.max(1, Math.round((z1 - z0) / 14)), ly = lv.lightY || Math.min(h - 0.4, 7);
+    if (lv.lights !== false) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
       const x = x0 + (x1 - x0) * (i + 0.5) / nx, z = z0 + (z1 - z0) * (k + 0.5) / nz;
       L.light(S, x, ly, z, look[4], 2.6, 12, 0, h > 8 ? 'cage' : 'none', 0.3);
     }

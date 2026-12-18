@@ -255,8 +255,9 @@ const CableCar = {
   update(dt) {
     // the haze thins out in here (a big cold cave, not a stuffy room): eased in and out across the doorways
     const inCave = Streaming.current === CHASM_SECTOR;
-    // (A Better Place's cavern sets its own: BP_FOG_K)
-    Game.scene.fogDensity = damp(Game.scene.fogDensity, LIGHTING.fogDensity * (inCave ? 0.55 : Streaming.current === BP_S ? BP_FOG_K : 1), 1.5, dt);
+    // (A Better Place's cavern sets its own: BP_FOG_K; the big halls of the later levels thin it too: their fog)
+    const lv = CHAPTER_LEVELS[Streaming.current], fk = inCave ? 0.55 : Streaming.current === BP_S ? BP_FOG_K : (lv && lv.fog) || 1;
+    Game.scene.fogDensity = damp(Game.scene.fogDensity, LIGHTING.fogDensity * fk, 1.5, dt);
     const A = CHASM_ATMOS;
     // (it fades back to the factory's level before the colour swaps back, so nothing pops at the door)
     A.ambientIntensity = damp(A.ambientIntensity, LIGHTING.ambientIntensity * (inCave ? 1.5 : 1), 1.5, dt);

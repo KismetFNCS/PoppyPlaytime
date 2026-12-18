@@ -25,14 +25,14 @@
 const ELEMENT_FLOORS = [
   { sector: 1, els: ['FIRE', 'ICE'], near: [172, -202] },
   { sector: 2, els: ['SHOCK', 'FIRE'], near: [24, -80] },
-  { sector: 3, els: ['ICE', 'SHOCK'] },
-  { sector: 4, els: ['SHOCK', 'ICE'] },
-  { sector: 5, els: ['FIRE', 'SHOCK'] }
+  { sector: 3, els: ['ICE', 'SHOCK'], near: [13.5, -148] },
+  { sector: 4, els: ['SHOCK', 'ICE'], near: [-37.5, -306] },
+  { sector: 5, els: ['FIRE', 'SHOCK'], near: [7.5, -378] }
 ];
 // the power-terminal floors (a store, its green terminal, and the power cell somewhere else on the floor)
 const CELL_FLOORS = [2, 4];
 // where on each of those floors to look for the terminal's wall first
-const CELL_NEAR = { 2: [-24, -100] };
+const CELL_NEAR = { 2: [-24, -100], 4: [5.5, -306] };
 // how long frozen gel stays brittle before it goes soft again (seconds)
 const GEL_FREEZE = 14;
 // the closet: half its width, its depth out from the wall, height, the doorway's half-width and height

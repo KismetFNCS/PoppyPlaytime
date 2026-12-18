@@ -271,7 +271,10 @@ const MATERIALS = [
   { name: 'toyBlue', base: '#3b5f9e', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
   { name: 'toyPurple', base: '#6a4a8c', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
   { name: 'toyRed', base: '#a8423a', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
-  { name: 'toyMint', base: '#5f9e8a', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 }
+  { name: 'toyMint', base: '#5f9e8a', rough: 0.72, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] coreGlow (#7fe8d0, the pale sea-green light of the Core Reactor's bands and the hatch ring on
+  // its top platform; it glows)
+  { name: 'coreGlow', base: '#7fe8d0', rough: 0.25, metal: 0.0, tile: 1.0, emis: '#7fe8d0', emisStr: 2.5 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;
