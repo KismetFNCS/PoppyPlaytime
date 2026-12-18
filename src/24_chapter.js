@@ -265,6 +265,7 @@ const Chapter = {
     L.vent(S, x1 - 0.02, 0.7, cz + 4, -1, 0);
     L.vent(S, x0 + 0.02, 0.7, cz - 4, 1, 0);
     L.emergency(S, cx, Math.min(h - 0.5, 3.6), z0 + 0.4);
+    Layouts.build(L, S);
   },
   // a freight lift car against a wall: three steel walls, a roof with its lamp, a grating floor, and the gate
   // side open (the gate itself is drawn: it concertinas shut for the ride)

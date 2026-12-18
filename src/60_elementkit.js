@@ -24,13 +24,15 @@
 // so its stores take flame and snowflake
 const ELEMENT_FLOORS = [
   { sector: 1, els: ['FIRE', 'ICE'], near: [172, -202] },
-  { sector: 2, els: ['SHOCK', 'FIRE'] },
+  { sector: 2, els: ['SHOCK', 'FIRE'], near: [24, -80] },
   { sector: 3, els: ['ICE', 'SHOCK'] },
   { sector: 4, els: ['SHOCK', 'ICE'] },
   { sector: 5, els: ['FIRE', 'SHOCK'] }
 ];
 // the power-terminal floors (a store, its green terminal, and the power cell somewhere else on the floor)
 const CELL_FLOORS = [2, 4];
+// where on each of those floors to look for the terminal's wall first
+const CELL_NEAR = { 2: [-24, -100] };
 // how long frozen gel stays brittle before it goes soft again (seconds)
 const GEL_FREEZE = 14;
 // the closet: half its width, its depth out from the wall, height, the doorway's half-width and height
@@ -89,7 +91,7 @@ const ElementKit = {
       const away = sp => this.closets.every(C => Math.hypot(C.sp.w[0] - sp.w[0], C.sp.w[2] - sp.w[2]) > 4.2);
       const wide = this.findSpots(L, S, 2.1).filter(away), all = this.findSpots(L, S).filter(away);
       const q = L.sources.find(s => s.sector === S), sec = L.sectors[S];
-      const sx = q ? q.pos[0] : (sec.min[0] + sec.max[0]) / 2, sz = q ? q.pos[2] : (sec.min[2] + sec.max[2]) / 2;
+      const nr = CELL_NEAR[S], sx = nr ? nr[0] : q ? q.pos[0] : (sec.min[0] + sec.max[0]) / 2, sz = nr ? nr[1] : q ? q.pos[2] : (sec.min[2] + sec.max[2]) / 2;
       wide.sort((a, b) => Math.hypot(a.w[0] - sx, a.w[2] - sz) - Math.hypot(b.w[0] - sx, b.w[2] - sz));
       const st = wide[0];
       const far = st && all.filter(sp => Math.hypot(sp.w[0] - st.w[0], sp.w[2] - st.w[2]) > 6).sort((a, b) => Math.abs(Math.hypot(a.w[0] - st.w[0], a.w[2] - st.w[2]) - 12) - Math.abs(Math.hypot(b.w[0] - st.w[0], b.w[2] - st.w[2]) - 12))[0];
