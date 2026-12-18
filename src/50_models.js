@@ -772,6 +772,8 @@ const Models = {
   },
   updateCreature(C, dt) {
     const b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
+    // a scene moving him by hand (Collapse: the Doctor wheeling your gurney)
+    if (C.puppet) { C.puppet(C, dt); return; }
     C.t += dt; C.sndT -= dt; C.twitch = Math.max(0, C.twitch - dt);
     if (C.gone > 0) { C.gone -= dt; if (C.gone <= 0) { const [x, z] = C.route[(C.wp + 2) % C.route.length]; V3.set(C.pos, x, 0, z); C.mode = 'PATROL'; } return; }
     const seen = this.seen(C);

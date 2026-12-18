@@ -247,6 +247,7 @@ const Ward = {
 
   reset() {
     if (this.catchK && typeof Cine !== 'undefined') Cine.stop();
+    this.after = false;
     this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.wakeT = -1; this.catchK = null;
     if (this.link) { this.link.target = this.link.open = 1; this.link.locked = false; this.link.slam = false; }
     if (this.cage) this.cage.kp.open = false;
@@ -363,10 +364,12 @@ const Ward = {
       GrabPack.showHint('LATCH a hand on the POWER NODE, walk the line round BOTH RELAYS (it glows), then fire the other hand at the BLAST DOOR GRID');
     }
     // the trauma ward: the intercom, the twenty screens, and the first thing you say
-    if (here && this.scene < 0 && this.wakeT < 0 && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
+    if (here && this.scene < 0 && this.wakeT < 0 && !Collapse.holding() && this.inRoom(b, [16.2, -232.6, 31.8, -218.2])) {
       this.scene = 0;
       Dialogue.clear();
-      Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
+      // (after the gurney and the questioning he has already had his first say: he picks up where he left off)
+      if (this.after) Dialogue.say('USHER', '(over the intercom) Up already? The Doctor is losing his touch. Or you are tougher than you look.');
+      else Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
       Dialogue.say('USHER', 'Twenty screens, Mr. Loveitz. Every one of them is me. You can\'t hide from a man who is the walls.');
       Dialogue.say('RICH', 'You talk too much.');
       Dialogue.say('USHER', '(a soft, honestly amused chuckle) ...There you are. I did wonder if there was anyone left in there.');
@@ -414,7 +417,7 @@ const Ward = {
     if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The cable car runs across to the lounge. Go on. Somebody over there has been waiting a very long time to meet you.');
     // the Surgeon: not here until the fuse is out of the vault, then he walks his rounds
     const C = this.surgeon();
-    if (C && !this.flags.fuse && C.mode !== 'GLIMPSE' && !C.glimpsed) C.gone = Math.max(C.gone, 1);
+    if (C && !this.flags.fuse && C.mode !== 'GLIMPSE' && !C.glimpsed && !C.puppet) C.gone = Math.max(C.gone, 1);
     if (here && !this.said.surgeon && C && C.gone <= 0 && Models.seen(C)) {
       this.say('surgeon', 'RADIO', '(very quietly) Ah. You have met my night porter. He does his rounds when the lights go down. Don\'t let him get his hands on you.');
     }
@@ -516,10 +519,10 @@ const Ward = {
     return q;
   },
   // a part of a heap monitor, in the monitor's own frame (screen centre at the origin, glass facing -z)
-  mpart(e, mesh, mat, x, y, z, sx, sy, sz, k) {
+  mpart(e, mesh, mat, x, y, z, sx, sy, sz, k, roll) {
     const it = RenderQueue.push(mesh, mat, false);
     if (!it) return null;
-    M4.compose(this.m2, x, y, z, 0, 0, 0, sx, sy, sz); M4.multiply(it.model, e.E, this.m2);
+    M4.compose(this.m2, x, y, z, 0, 0, roll || 0, sx, sy, sz); M4.multiply(it.model, e.E, this.m2);
     if (k) { it.tint[0] = k[0]; it.tint[1] = k[1]; it.tint[2] = k[2]; }
     return it;
   },
@@ -541,10 +544,19 @@ const Ward = {
       // the glass's dark rim, then the picture: his own face on his live set, and on every one of his while he
       // talks to you; its eye channel on a lit set; a dead grey tube
       const rim = this.mpart(e, 'box', MAT.screen, 0, 0, -0.002, W + 0.012, H + 0.012, 0.004, null);
-      const pic = HP.harlan && live && (this.sync || e.live) ? Cast.screen : e.ch >= 0 && C && C[e.ch] ? C[e.ch].asset : null;
+      // (the set the Doctor put the tray through in the questioning (Collapse) is dead glass from then on)
+      const pic = e.dead ? null : HP.harlan && live && (this.sync || e.live) ? Cast.screen : e.ch >= 0 && C && C[e.ch] ? C[e.ch].asset : null;
       if (pic) {
         M4.compose(this.m2, 0, 0, -0.006, 0, 0, 0, W, H, 1); M4.multiply(this.m, e.E, this.m2);
         const q = AssetQueue.push(pic, this.m, false); if (q) q.tint[3] = 0.12;
+      } else if (rim && e.dead) {
+        // dead: black glass, a hole punched in it off-centre and the cracks running out of it to the bezel
+        const hx = W * 0.12, hy = -H * 0.08;
+        this.mpart(e, 'sphereLow', MAT.rubber, hx, hy, -0.004, W * 0.11, H * 0.12, 0.004, [0.02, 0.02, 0.02]);
+        for (let i = 0; i < 7; i++) {
+          const a = i * 0.9 + 0.35, L = W * (0.18 + ((i * 37) % 5) * 0.05), c = Math.cos(a), s = Math.sin(a);
+          this.mpart(e, 'box', MAT.rubber, hx + c * L * 0.5, hy + s * L * 0.5, -0.005, L, 0.004 * k, 0.003, [0.55, 0.57, 0.6], a);
+        }
       } else if (rim) { const n = 0.05 + 0.03 * noise1(t * 20 + e.z); rim.emis[0] = n; rim.emis[1] = n; rim.emis[2] = n * 1.2; }
       // the arm it hangs on, straight back to the rack
       if (e.arm) {

@@ -243,7 +243,7 @@ const Game = {
     this.stage = st;
     this.saveCheckpoint(st);
     this.restoreCheckpoint();
-    if (st === 0) Ward.wakeUp(); else UI.showAreaTitle(CHAPTER_LEVELS[st].name);
+    if (st === 0) Collapse.start(); else UI.showAreaTitle(CHAPTER_LEVELS[st].name);
     setState(STATE.GAMEPLAY_ACTIVE);
   },
   uiAction(act) {
@@ -299,9 +299,9 @@ const Game = {
 
   startNewGame() {
     this.resetGame(); Inventory.forget();
-    // the chapter opens on the trauma ward floor: you come round to Harlan on twenty screens
+    // the chapter opens strapped to a gurney in the Ward's corridor (Collapse), then on the trauma ward floor
     this.saveCheckpoint(0);
-    Ward.wakeUp();
+    Collapse.start();
     VHS.play(0, () => { setState(STATE.GAMEPLAY_ACTIVE); });
     setState(STATE.CINEMATIC_VHS);
   },
@@ -349,7 +349,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Chapter.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -507,7 +507,7 @@ const Game = {
     // you can look around but not move or fire until he has finished
     const dc = Dialogue.current;
     this.talkLock = this.dialogueLock !== false && !!dc && dc.speaker === 'USHER' && state === STATE.GAMEPLAY_ACTIVE && this.threat < 0.3 && !Boss.active && !this.chaseActive;
-    if (!Cine.holding() && !Ward.holding()) Player.handleLook(dt);
+    if (!Cine.holding() && !Ward.holding() && !Collapse.holding()) Player.handleLook(dt);
     if (Player.hidden) {
       // inside a locker: no movement, view limited to the slats
       const L = Player.hidden;
@@ -521,7 +521,7 @@ const Game = {
     } else if (Ambush.active) {
       // pinned in place while the Spoolwright and Thimble have words
       V3.copy(Player.body.pos, Ambush.pin); V3.set(Player.body.vel, 0, 0, 0);
-    } else if (Cine.holding() || Chapter.riding() || Ward.holding()) {
+    } else if (Cine.holding() || Chapter.riding() || Ward.holding() || Collapse.holding()) {
       // a scripted camera shot, the lift ride, waking up: you stand still while it plays
       V3.set(Player.body.vel, 0, 0, 0); Player.sprinting = false;
     } else if (this.talkLock) {
@@ -563,7 +563,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Chapter.update(dt); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -664,12 +664,13 @@ const Game = {
 
   // scripted scenes that hold the player: waking up in the ward, a lift ride, a camera shot, the ambush, a squeeze
   cutsceneActive() {
-    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding();
+    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding();
   },
   skipCutscene() {
     sfx('uiClick');
     if (Ambush.active) Ambush.skip();
     if (Chapter.riding()) Chapter.skip();
+    if (Collapse.holding()) Collapse.skip();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -897,7 +898,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Chapter.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
@@ -1411,7 +1412,7 @@ const Game = {
         V3.addScaled(_g.port, _g.wrist, _g.hf, -0.014 * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, 0.012 * VM_SCALE[1]);
         V3.addScaled(_g.port, _g.port, _g.pd, -0.03);
         // (each arm joined a touch to the right of the glove's wrist, the way the player's reference sits)
-        V3.addScaled(_g.port, _g.port, right, ARM_SIZE[2]);
+        V3.addScaled(_g.port, _g.port, right, ARM_SIZE[2] + ARM_OFF[s][0]); V3.addScaled(_g.port, _g.port, up, ARM_OFF[s][1]);
       }
       // the arm itself: the player's own GrabPack arm, cut out of their grabpack.glb (Models.splitArms) - its
       // wrist cuff on the glove's wrist (on the FLARE, on the round port at the back of the gun), running back
@@ -1639,6 +1640,27 @@ const Game = {
       for (let j = 1; j <= 9; j++) { const t = j / 9; off(0.05 + 0.062 * t, a0 + t * Math.PI * 1.8, 0.042, A.b); paint(R.seg('cylLow', MAT.plastic, A.a, A.b, 0.0075 * gr, false), col); V3.copy(A.a, A.b); }
     }
     tube(0.044, 0.053, MAT.paintMetal, 0.048, CHROME); tube(0.11, 0.12, MAT.paintMetal, 0.048, CHROME);
+    // the drive ring behind the cuff: a dark toothed gear round the neck
+    ring(MAT.steel, 0.047, 0.05, 0.75, DARK);
+    for (let i = 0; i < 16; i++) {
+      const ang = i * Math.PI / 8, ca = Math.cos(ang), sa = Math.sin(ang);
+      off(0.047, ang, 0.056, A.e);
+      V3.scale(_armT[0], A.c, -sa); V3.addScaled(_armT[0], _armT[0], A.u, ca);   // round the ring
+      V3.scale(_armT[1], A.c, ca); V3.addScaled(_armT[1], _armT[1], A.u, sa);    // out from it
+      const q = R.push('box', MAT.steel, false); if (q) { basisMatrix(q.model, A.e, _armT[0], _armT[1], A.d, 0.0075 * gr, 0.009 * gr, 0.011 * g); paint(q, [0.36, 0.36, 0.39]); }
+    }
+    // two hydraulic rams along the top flanks, cuff to housing: a clevis bolted to the tube at each end, the
+    // dark barrel at the back with its chrome gland, the polished rod forward into the cuff's clevis
+    for (const sd of [-1, 1]) {
+      const T = 0.034, SD = 0.042 * sd;
+      lim(0.052, T * 0.84, SD * 0.84, A.e); paint(R.trs('sphereLow', MAT.steel, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.0095 * gr, 0.0095 * gr, 0.0095 * gr, false), DARK);
+      lim(0.262, T * 0.84, SD * 0.84, A.e); paint(R.trs('sphereLow', MAT.steel, A.e[0], A.e[1], A.e[2], 0, 0, 0, 0.0095 * gr, 0.0095 * gr, 0.0095 * gr, false), DARK);
+      lim(0.054, T, SD, A.a); lim(0.158, T, SD, A.b); paint(R.seg('cylLow', MAT.paintMetal, A.a, A.b, 0.0045 * gr, false), [0.86, 0.87, 0.9]);
+      lim(0.15, T, SD, A.a); lim(0.158, T, SD, A.b); paint(R.seg('cyl', MAT.paintMetal, A.a, A.b, 0.0108 * gr, false), CHROME);
+      lim(0.158, T, SD, A.a); lim(0.26, T, SD, A.b); paint(R.seg('cyl', MAT.steel, A.a, A.b, 0.0092 * gr, false), [0.2, 0.2, 0.22]);
+      // (its hose: a short black line from the barrel's back end into the housing)
+      lim(0.255, T * 1.08, SD * 1.08, A.a); lim(0.3, T * 1.3, SD * 1.2, A.b); paint(R.seg('cylLow', MAT.rubber, A.a, A.b, 0.0035 * gr, false), BLACK);
+    }
     // the ribbed chrome tube
     tube(0.12, 0.25, MAT.paintMetal, 0.044, CHROME);
     for (const k of [0.135, 0.155, 0.175, 0.195, 0.215, 0.235]) ring(MAT.steel, k, 0.044, 0.45, BLACK);
@@ -2122,7 +2144,9 @@ const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
 // the launcher arms' size: [length, thickness] (a little bigger than the first build of this design, then a
 // little thinner again at the player's call)
 const ARM_SIZE = [1.15, 1.0, 0.014];   // (and [2]: how far right of the wrist each arm joins)
-const STARBY_AT = { back: 0.07, across: 0.03, up: 0.01, faceX: 0, size: 0.8, face: [0.5, 0.85, 0.25], roll: 0.7 };
+// each arm's own nudge where it joins its glove, [right, up] (left arm, right arm)
+const ARM_OFF = [[0, 0], [0.014, 0.012]];   // (the right arm up a touch and further right: the player's pick)
+const STARBY_AT = { back: 0.07, across: 0.03, up: 0.025, faceX: 0, size: 0.8, face: [0.5, 0.85, 0.25], roll: 0.7 };
 // the GrabPack launchers and the docked hands, as on the first layout: each launcher's muzzle across, up and forward
 // of your eye (x, y, z); the hand's fingers up, tipped forward this much (fwd) and leaning in toward the middle of
 // the view this much (lean), the backs of the gloves toward you
@@ -2155,6 +2179,7 @@ const GP_ARM = { sc: 1.85, sink: 0.02, hs: 0.03, back: 0.018, x: 0.0, lift: 0.03
 // 0.15 radians for the right hand (flattens the palm toward the camera)
 const GLOVE_ROLL = [0.30, 0.15];
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
+const _armT = [V3.create(), V3.create()];
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create(), f: V3.create() };
 const _g = { aw: V3.create(), ad: V3.create(),
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
