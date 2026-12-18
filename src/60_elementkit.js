@@ -184,7 +184,7 @@ const ElementKit = {
         // CELL: the green power terminal, its slot waiting for the floor's power cell
         const p = this.local(sp, K.W + (el === 'CELL' ? 0.62 : 0.5), 0, 1.3);
         const r = L.receptacle(S, p[0], p[1], p[2], sp.n[0], sp.n[2], true, [], 'EKIT:' + id, el === 'CELL' ? 'POWER TERMINAL' : 'SHUTTER');
-        if (el === 'SHOCK') { r.charge = true; r.scanCol = 'blue'; }
+        if (el === 'SHOCK') { r.charge = true; r.scanCol = 'red'; }
         else { r.cellKey = 'CELL_' + id; r.cellT = -1; }
         if (!r.collider.dynamic) { r.collider.dynamic = true; Physics.dynamicIds.push(r.collider.id); }
         C.socket = r;

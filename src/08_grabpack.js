@@ -325,7 +325,8 @@ const GrabPack = {
         sfx('scanSweep', r.pos); sfx('cableArc', r.pos); Particles.burst(r.pos, 20, 'spark');
       } else {
         r.denyFlash = 1; sfx('deny', r.pos);
-        this.showHint('ELECTRIC SCANNER - it reads a charged CONDUIT: charge it at the ELECTRIC beacon (the green bolt) and fire it in, or run a live cable to it');
+        if (h.side === 0) this.showHint('RED SCANNER - that is your LEFT hand. It reads your RIGHT hand: a charged CONDUIT, or run a live cable to it');
+        else this.showHint('RED SCANNER - it reads a charged CONDUIT on your right hand: charge it at the ELECTRIC beacon (the green bolt) and fire it in, or run a live cable to it');
       }
       return;
     }

@@ -725,7 +725,9 @@ const Models = {
       this.places.push(P);
     }
     // the Surgeon walks his rounds in the Ward (Ward keeps him away until you have the fuse)
-    this.creatures = [this.makeCreature('surgeon', 0, WARD.route)];
+    // and Harlan in the flesh, the television on his shoulders: only ever out when a scene walks him (Collapse)
+    const H = this.makeCreature('wanderer', 0, [[30.5, -248.4]]); H.hold = true; H.gone = 1;
+    this.creatures = [this.makeCreature('surgeon', 0, WARD.route), H];
   },
   makeCreature(name, sector, route) {
     const [x, z] = route[0];
@@ -735,7 +737,7 @@ const Models = {
   reset() {
     for (const C of this.creatures) {
       const [x, z] = C.route[0];
-      V3.set(C.pos, x, 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = 0; C.watched = 0; C.lunge = 0; C.pathLen = 0;
+      V3.set(C.pos, x, 0, z); C.wp = 1; C.mode = 'PATROL'; C.t = 0; C.gone = C.hold ? 1 : 0; C.watched = 0; C.lunge = 0; C.pathLen = 0; C.puppet = null;
       C.eyes = 0; C.lock = 0; C.lift = 0; C.eat = 0;
     }
   },
@@ -774,6 +776,7 @@ const Models = {
     const b = Player.body.pos, dP = Math.hypot(b[0] - C.pos[0], b[2] - C.pos[2]);
     // a scene moving him by hand (Collapse: the Doctor wheeling your gurney)
     if (C.puppet) { C.puppet(C, dt); return; }
+    if (C.hold) { C.gone = 1; return; }
     C.t += dt; C.sndT -= dt; C.twitch = Math.max(0, C.twitch - dt);
     if (C.gone > 0) { C.gone -= dt; if (C.gone <= 0) { const [x, z] = C.route[(C.wp + 2) % C.route.length]; V3.set(C.pos, x, 0, z); C.mode = 'PATROL'; } return; }
     const seen = this.seen(C);
@@ -984,6 +987,7 @@ const Models = {
       const m = this.m, c = Math.cos(C.yaw), s = Math.sin(C.yaw);
       // Ry(yaw); the model already faces -z, so its forward is (-sin yaw, 0, -cos yaw) like the rest of the cast
       m[0] = c; m[1] = 0; m[2] = -s; m[3] = 0; m[4] = 0; m[5] = 1; m[6] = 0; m[7] = 0; m[8] = s; m[9] = 0; m[10] = c; m[11] = 0; m[12] = C.pos[0]; m[13] = C.pos[1]; m[14] = C.pos[2]; m[15] = 1;
+      if (C.name === 'wanderer') this.screenOn(A);
       AssetQueue.push(A, m, true);
       if (C.name === 'surgeon' && V3.dist(C.pos, Renderer.camPos) < 16) this.surgeonEyes(C, A);
     }
@@ -991,13 +995,19 @@ const Models = {
   // a point on the Surgeon's head (p: in the model's rest space, SURGEON_FACE) where his posed head carries it,
   // in the world
   surgeonAt(C, p, out) {
-    const A = this.get('surgeon');
+    const A = this.get(C.name);
     if (!A || !A.rig) return V3.set(out, C.pos[0], 2.1, C.pos[2]);
     this.bonePoint(out, A.rig, 2, p);
     const c = Math.cos(C.yaw), s = Math.sin(C.yaw), x = out[0], z = out[2];
     // Ry(yaw), as submit places him
     out[0] = c * x + s * z + C.pos[0]; out[1] += C.pos[1]; out[2] = -s * x + c * z + C.pos[2];
     return out;
+  },
+  // the middle of a creature's face in the world: the Surgeon's eyes, the glass of Harlan's television
+  faceAt(C, out) {
+    const A = this.get(C.name);
+    if (C.name === 'surgeon' || !A || !A.rig || !A.rig.face) return this.surgeonAt(C, SURGEON_FACE.eyes[0], out);
+    return this.surgeonAt(C, A.rig.face, out);
   },
   // his optic sensors: the clusters in his eye sockets (SURGEON_FACE.sensors). C.eyes 0..1 how hot the red lenses
   // burn (dead dark glass at 0); C.lock 0..1: at 0 every lens jerks about on its own, hunting, at 1 they have

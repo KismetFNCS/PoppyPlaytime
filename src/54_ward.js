@@ -368,16 +368,25 @@ const Ward = {
       this.scene = 0;
       Dialogue.clear();
       // (after the gurney and the questioning he has already had his first say: he picks up where he left off)
-      if (this.after) Dialogue.say('USHER', '(over the intercom) Up already? The Doctor is losing his touch. Or you are tougher than you look.');
-      else Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
-      Dialogue.say('USHER', 'Twenty screens, Mr. Loveitz. Every one of them is me. You can\'t hide from a man who is the walls.');
-      Dialogue.say('RICH', 'You talk too much.');
-      Dialogue.say('USHER', '(a soft, honestly amused chuckle) ...There you are. I did wonder if there was anyone left in there.');
-      Dialogue.say('USHER', 'The prep room is through the east door. Take what is in the vault. I will be watching. All twenty of me.');
+      if (this.after) {
+        // (after the gurney and the questioning: his first words when you come round, as they always were)
+        Dialogue.say('USHER', '(intercom static) You\'ve lost a litre of blood. Exhaustion, dehydration, contusions, two cracked ribs.');
+        Dialogue.say('USHER', 'Rest assured, you are in excellent hands. Twenty screens, Mr. Loveitz, and every one of them is me.');
+        Dialogue.say('USHER', 'But if you want to leave this room, it will cost you. Let\'s see how far you get before the dark notices you.');
+        Dialogue.say('RICH', '(hoarse, barely above a whisper) You talk too much.');
+        Dialogue.say('USHER', '(a soft, honestly amused chuckle) There it is. I was wondering how long the silence would last. Good. You\'ll need that. You\'ll need all of it.');
+        Dialogue.say('USHER', 'The prep room is through the east door. What\'s in the vault is yours, if you can get it open.');
+      } else {
+        Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
+        Dialogue.say('USHER', 'Twenty screens, Mr. Loveitz. Every one of them is me. You can\'t hide from a man who is the walls.');
+        Dialogue.say('RICH', 'You talk too much.');
+        Dialogue.say('USHER', '(a soft, honestly amused chuckle) ...There you are. I did wonder if there was anyone left in there.');
+        Dialogue.say('USHER', 'The prep room is through the east door. Take what is in the vault. I will be watching. All twenty of me.');
+      }
     }
     if (this.scene >= 0 && this.scene < 2) {
       const c = Dialogue.current;
-      if (this.scene === 0 && c && /^Twenty screens/.test(c.text)) { this.scene = 1; this.sync = 1; sfx('usherGlitch', V3.set(this.tmp, 24, 2.4, -219)); sfx('staticBurst', this.tmp); }
+      if (this.scene === 0 && c && /^(Twenty screens|Rest assured)/.test(c.text)) { this.scene = 1; this.sync = 1; sfx('usherGlitch', V3.set(this.tmp, 24, 2.4, -219)); sfx('staticBurst', this.tmp); }
       if (this.scene === 1 && !c && !Dialogue.queue.length) { this.scene = 2; this.syncT = 2.5; }
     }
     if (this.scene === 2 && this.syncT > 0) { this.syncT -= dt; if (this.syncT <= 0) { this.sync = 0; sfx('staticBurst', V3.set(this.tmp, 24, 2.4, -219)); } }

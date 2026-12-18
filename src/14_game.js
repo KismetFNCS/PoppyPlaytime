@@ -1174,8 +1174,8 @@ const Game = {
           if (ct && r.powered) { ct.emis[0] = 0.4; ct.emis[1] = 1.2; ct.emis[2] = 1.6; }
         }
       } else if (!sock) {
-        // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue (a power
-        // scanner reads a live hand: blue unless it says otherwise)
+        // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue. Red reads
+        // the right hand and blue the left; an electric scanner reads the charged CONDUIT, which is the right hand, so it is red
         const rr = frame(n), col = r.scanCol || 'blue';
         const S = Gear.scanAssets && Gear.scanAssets[col];
         const A = !S ? null : r.scanT >= 0 && r.scanPending ? S.scan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : r.scanT >= 0 ? S.deny : r.powered ? S.ok : S.idle;
