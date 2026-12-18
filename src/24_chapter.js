@@ -24,14 +24,72 @@ const CHAPTER_LEVELS = [
   { name: 'A BETTER PLACE', box: [120.5, -286, 188.5, -198, 26], own: true,
     arrive: null, exit: { car: [185.9, -244, 188.5, -241], gate: 'w' } },
   { name: 'THE PRODUCTION FLOOR', box: [-26, -110, 26, -52, 12],
-    arrive: { car: [-1.5, -54.6, 1.5, -52], gate: 'n' }, exit: { car: [-1.5, -110, 1.5, -107.4], gate: 's' } },
+    arrive: { car: [-1.5, -54.6, 1.5, -52], gate: 'n' }, exit: { car: [-1.5, -110, 1.5, -107.4], gate: 's' }, fuse: 'FUSE_L2' },
   { name: 'THE LOWER LAB CORRIDORS', box: [-16, -170, 16, -122, 4.5],
-    arrive: { car: [-1.5, -124.6, 1.5, -122], gate: 'n' }, exit: { car: [-1.5, -170, 1.5, -167.4], gate: 's' } },
+    arrive: { car: [-1.5, -124.6, 1.5, -122], gate: 'n' }, exit: { car: [-1.5, -170, 1.5, -167.4], gate: 's' }, fuse: 'FUSE_L3' },
   { name: 'THE CORE REACTOR', box: [-40, -320, 8, -262, 30],
-    arrive: { car: [-17.5, -264.6, -14.5, -262], gate: 'n' }, exit: { car: [-17.5, -320, -14.5, -317.4], gate: 's' } },
+    arrive: { car: [-17.5, -264.6, -14.5, -262], gate: 'n' }, exit: { car: [-17.5, -320, -14.5, -317.4], gate: 's' }, fuse: 'FUSE_L4' },
   { name: 'SUNNYSIDE HOME', box: [-40, -390, 10, -340, 22],
     arrive: { car: [-16.5, -342.6, -13.5, -340], gate: 'n' }, exit: null }
 ];
+
+// the POWER CELL: a heavy industrial cell about 0.4 m tall (s = 1). From its base up: a gunmetal foot, a yellow
+// hazard band, a steel collar, then the window section - a glowing blue core you see between four steel ribs and
+// two clamp bands - another collar, a black rubber top cap with its two contact posts (red +, black -), a carry
+// handle with a rubber grip, and a four-segment charge gauge on the upper collar (lit by glow). base: the middle of
+// its foot; ax: the way its top points (unit); spin turns it round that axis.
+const PC_UP = [0, 1, 0];
+const PowerCell = {
+  _p: [V3.create(), V3.create(), V3.create(), V3.create(), V3.create()],
+  draw(R, base, ax, spin, glow, s) {
+    s = s || 1;
+    const [P0, P1, U, W, Q] = this._p;
+    // a frame round the axis: U and W across it
+    if (Math.abs(ax[1]) < 0.9) V3.set(Q, 0, 1, 0); else V3.set(Q, 1, 0, 0);
+    V3.cross(U, ax, Q); V3.normalize(U, U); V3.cross(W, ax, U);
+    const c = Math.cos(spin || 0), sn = Math.sin(spin || 0);
+    for (let i = 0; i < 3; i++) { const u = U[i], w = W[i]; U[i] = u * c + w * sn; W[i] = w * c - u * sn; }
+    const at = (o, h, du, dw) => V3.set(o, base[0] + (ax[0] * h + U[0] * du + W[0] * dw) * s, base[1] + (ax[1] * h + U[1] * du + W[1] * dw) * s, base[2] + (ax[2] * h + U[2] * du + W[2] * dw) * s);
+    const tint = (it, r, g, b) => { if (it) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } return it; };
+    const ring = (mat, h0, h1, r, col) => { at(P0, h0, 0, 0); at(P1, h1, 0, 0); const it = R.seg('cyl', mat, P0, P1, r * s); if (col) tint(it, col[0], col[1], col[2]); return it; };
+    const g = Math.max(0, glow);
+    ring(MAT.paintMetal, 0, 0.03, 0.082, [0.3, 0.31, 0.33]);          // the foot
+    ring(MAT.paint, 0.03, 0.052, 0.078, [1.35, 1.05, 0.2]);           // the hazard band
+    ring(MAT.rubber, 0.052, 0.058, 0.079, [0.15, 0.15, 0.15]);
+    ring(MAT.steel, 0.058, 0.085, 0.077, [0.75, 0.76, 0.8]);          // the lower collar
+    // the glowing core, brighter with the charge
+    const core = ring(MAT.screen, 0.085, 0.29, 0.056, [0.35, 0.8, 1.0]);
+    if (core) { core.emis[0] = 0.15 + 0.35 * g; core.emis[1] = 0.6 + 1.5 * g; core.emis[2] = 0.9 + 2.0 * g; }
+    // an inner filament coil down the middle of it
+    const fil = ring(MAT.screen, 0.095, 0.28, 0.012, [1, 1, 1]);
+    if (fil) { fil.emis[0] = 0.6 + g; fil.emis[1] = 1.2 + 1.6 * g; fil.emis[2] = 1.6 + 1.6 * g; }
+    // four ribs and two clamp bands holding it
+    for (let k = 0; k < 4; k++) {
+      const a = k * Math.PI / 2 + Math.PI / 4, du = Math.cos(a) * 0.066, dw = Math.sin(a) * 0.066;
+      at(P0, 0.085, du, dw); at(P1, 0.29, du, dw);
+      tint(R.seg('cyl', MAT.steel, P0, P1, 0.011 * s), 0.6, 0.61, 0.65);
+    }
+    for (const h of [0.15, 0.225]) ring(MAT.steel, h, h + 0.012, 0.069, [0.55, 0.56, 0.6]);
+    ring(MAT.steel, 0.29, 0.318, 0.077, [0.75, 0.76, 0.8]);           // the upper collar
+    ring(MAT.rubber, 0.318, 0.336, 0.07, [0.12, 0.12, 0.13]);         // the top cap
+    // the contact posts: red + and black -
+    for (const [du, col] of [[0.032, [1.3, 0.18, 0.14]], [-0.032, [0.12, 0.12, 0.12]]]) {
+      at(P0, 0.336, du, 0.02); at(P1, 0.36, du, 0.02); tint(R.seg('cyl', MAT.copper, P0, P1, 0.011 * s), 1.4, 1.0, 0.5);
+      at(P0, 0.36, du, 0.02); at(P1, 0.368, du, 0.02); tint(R.seg('cyl', MAT.plastic, P0, P1, 0.014 * s), col[0], col[1], col[2]);
+    }
+    // the carry handle: two posts and a bar with a rubber grip
+    for (const du of [-0.05, 0.05]) { at(P0, 0.336, du, -0.03); at(P1, 0.395, du, -0.03); tint(R.seg('cyl', MAT.steel, P0, P1, 0.0065 * s), 0.7, 0.71, 0.75); }
+    at(P0, 0.395, -0.056, -0.03); at(P1, 0.395, 0.056, -0.03); tint(R.seg('cyl', MAT.steel, P0, P1, 0.0075 * s), 0.7, 0.71, 0.75);
+    at(P0, 0.395, -0.032, -0.03); at(P1, 0.395, 0.032, -0.03); tint(R.seg('cyl', MAT.rubber, P0, P1, 0.012 * s), 0.14, 0.14, 0.15);
+    // the charge gauge: four little lamps on the upper collar, as many lit as it holds
+    const lit = Math.round(Math.min(1, g) * 4);
+    for (let k = 0; k < 4; k++) {
+      at(P0, 0.304, -0.018 + k * 0.012, 0.077);
+      const l = R.trs('sphereLow', MAT.screen, P0[0], P0[1], P0[2], 0, 0, 0, 0.0042 * s, 0.0042 * s, 0.0042 * s, false);
+      if (l) { const on = k < lit; tint(l, 0.3, 0.9, 1.0); l.emis[0] = on ? 0.3 : 0.02; l.emis[1] = on ? 1.6 : 0.05; l.emis[2] = on ? 2.2 : 0.07; }
+    }
+  }
+};
 
 const FuseBox = {
   // a realistic cartridge fuse at p, its axis along (cos ky, 0, -sin ky): a ribbed ceramic body with an amber
@@ -177,7 +235,7 @@ const Chapter = {
         if (i === BP_S) BetterPlace.build(L); else this.shell(L, i, lv);
       }
       if (lv.arrive) this.car(L, i, lv.arrive, 'arrive');
-      if (lv.exit) this.car(L, i, lv.exit, 'exit');
+      if (lv.exit) { const c = this.car(L, i, lv.exit, 'exit'); if (lv.fuse) this.liftFuse(L, i, c, lv.fuse); }
     });
     CableCar.build(L);
   },
@@ -246,6 +304,14 @@ const Chapter = {
     this.cars.push(c);
     return c;
   },
+  // the lift's breaker: a fuse box on the end wall just past the car's flank, and a live power node further along
+  // the same wall. Empty until you bring the floor's lift fuse; then run a cable from the node to it.
+  liftFuse(L, S, c, key) {
+    const [x0, z0, x1] = c.box;
+    c.fuse = L.receptacle(S, x1 + 1.1, 1.5, z0 + 0.05, 0, 1, true, [], 'LIFT_FUSE:' + S, 'LIFT BREAKER');
+    c.fuse.needKey = key;
+    c.node = L.powerSource(S, x1 + 6, 1.5, z0 + 0.02, 0, 1);
+  },
   carOf(stage, kind) { return this.cars.find(c => c.sector === stage && c.kind === kind) || null; },
   inCar(c, p) { const B = c.box; return p[0] > B[0] + 0.2 && p[0] < B[2] - 0.2 && p[2] > B[1] + 0.2 && p[2] < B[3] - 0.2; },
 
@@ -257,7 +323,7 @@ const Chapter = {
     if (CableCar.use(use)) return;
     const c = this.carOf(Game.stage, 'exit');
     if (!c || Streaming.current !== c.sector || !this.inCar(c, Player.body.pos)) return;
-    if (c.sector === BP_S && !BetterPlace.liftReady()) { this.prompt = 'THE LIFT HAS NO POWER - ITS BREAKER IS EMPTY'; return; }
+    if ((c.sector === BP_S && !BetterPlace.liftReady()) || (c.fuse && !c.fuse.powered)) { this.prompt = 'THE LIFT HAS NO POWER - ITS BREAKER IS EMPTY'; return; }
     this.prompt = '[E] TAKE THE FREIGHT LIFT UP';
     if (use) this.go(c);
   },
@@ -317,7 +383,15 @@ const Chapter = {
   },
   reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } CableCar.reset(); BetterPlace.reset(); },
   // a level's own actions (its gates, panels and lifts)
-  action(id) { return BetterPlace.action(id); },
+  action(id) {
+    if (id.indexOf('LIFT_FUSE:') === 0) {
+      const S = +id.slice(10), lv = CHAPTER_LEVELS[S];
+      Dialogue.say('THIMBLE', ['Lights! The lift\'s got its juice back, bud. Let\'s get out of here.', 'That\'s the breaker! Hear it hum? Lift\'s live.', 'Power\'s on. Up we go, before something down here notices.'][(S - 2) % 3]);
+      UI.setObjective(lv.name + '. The lift has power. Ride it up.');
+      return true;
+    }
+    return BetterPlace.action(id);
+  },
 
   // ---------------------------------------------------------------- drawing: the gates and the call panels
   submit(vis) {

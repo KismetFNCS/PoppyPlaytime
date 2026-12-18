@@ -921,10 +921,9 @@ const Gear = {
         continue;
       }
       if (p.kind === 'key' && p.key.indexOf('CELL') === 0) {
-        // the blue POWER CELL standing on the floor, turning slowly, its glow brighter while you hunt it
-        if (Models.standing('powercell', p.pos, t * 0.5, 0.6 + 0.3 * Math.sin(t * 3) + (Gear.fuseHunt === p.key ? 0.5 : 0))) continue;
-        const it = R.trs('box', MAT.paintMetal, p.pos[0], p.pos[1] + 0.16, p.pos[2], t * 0.5, 0, 0, 0.15, 0.32, 0.14);
-        if (it) { it.tint[0] = 0.2; it.tint[1] = 0.6; it.tint[2] = 0.75; }
+        // the POWER CELL standing on its stand (in its glass case until that is cracked), its core pulsing - brighter
+        // while you are hunting it
+        PowerCell.draw(R, p.pos, PC_UP, 0.6, 0.75 + 0.25 * Math.sin(t * 3) + (Gear.fuseHunt === p.key ? 0.3 : 0), 1);
         continue;
       }
       if (p.kind === 'key' && p.key.indexOf('FUSE') === 0) {

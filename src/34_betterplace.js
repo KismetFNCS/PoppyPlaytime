@@ -8,12 +8,14 @@
 //   THE GATE      striped double doors, shut by an ELECTRIC SCANNER. The beacon on the lookout tower holds a
 //                 green bolt: charge the CONDUIT there and fire it into the scanner.
 //   THE STREET    the boardwalk runs straight from the gate to the freight lift in the east wall, past a dry
-//                 fountain in the square. The lift's breaker is empty: its fuse is in the lodge's secret room.
+//                 fountain in the square. The lift's breaker is empty: its fuse is in the yard's frozen store.
 //   THE LODGE     the managers' lounge on the north side (wood panels, sofas, a bar) - and behind its back office,
-//                 through a vent cover only the PRESSURE hand can burst, the room it was built to hide.
+//                 through a vent cover only the PRESSURE hand can burst, the room it was built to hide (and the
+//                 programme's review, one of the story's five notes).
 //   THE YARD      behind the south row, through an alley blocked by green-marked crates (PRESSURE shoves them):
-//                 a playground, the CONDUIT's FIRE and ICE stores (ElementKit), and the stairs up onto the
-//                 rooftops, which lead along to a little toy left on the block tower's balcony.
+//                 a playground, the CONDUIT's FIRE and ICE stores (ElementKit: the ICE store holds the lift's
+//                 fuse - burn the rope with FIRE for the ICE beacon, freeze the gel, burst it with PRESSURE), and
+//                 the stairs up onto the rooftops, which lead along to a little toy left on the block tower's balcony.
 // Colours: the atmosphere's fog #070a12, ambient sky #2a2a44 and ground #24140f (dusky blue over warm rock).
 // =====================================================================================
 const BP_S = 1;
@@ -23,11 +25,9 @@ const BP_ATMOS = { fogColor: '#070a12', ambientSky: '#2a2a44', ambientGround: '#
 const BP_FOG_K = 0.4;
 const bpRand = (() => { let s = 4441; const f = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; f.seed = v => { s = v; }; return f; })();
 const _bp = { m: M4.create(), a: V3.create(), b: V3.create(), c: V3.create(), x: V3.create(), y: V3.create(), z: V3.create(), p: V3.create() };
-// the lodge's notes, and the one in the cottage by the gate
+// the note in the lodge's secret room
 const BP_NOTE0 = NOTES.length;
 NOTES.push(
-  { title: 'A BETTER PLACE - HOUSE RULES', stamp: 'PINNED', text: 'Welcome home!\n\n1. Lights out at nine.\n2. Smile at the windows. Someone is always glad to see you.\n3. If you hear the lift at night, stay in bed.\n4. Good toys do not go to the lodge on their own.\n\nEverybody here is somebody\'s favourite.\n\n- The Management' },
-  { title: 'LODGE - WEEKEND ROTA', stamp: 'MANAGERS ONLY', text: 'Donors arrive Friday on the cable car. Keep the bar stocked and the fountain running (it does not run - just keep them away from it).\n\nEvaluation sessions in the back room as usual. Do NOT walk donors past the back office. The vent rattles when something is awake behind it.\n\nThe lift fuse stays in the back room with the rest of the equipment. Nobody leaves early.' },
   { title: 'SUBJECT REVIEW - BETTER PLACE PROGRAMME', stamp: 'CONFIDENTIAL', text: 'Week 31.\n\nThe village works. Placed among "neighbours", the subjects settle within days: they keep house, they wave, they wait to be chosen. Contentment readings at a record high.\n\nThe ones who stop smiling are brought here for review. If review fails they go down in the lift and do not come back up.\n\nRecommendation: more bunting. They respond to bunting.' }
 );
 
@@ -280,7 +280,6 @@ const BetterPlace = {
     // inside: a bed, a little table with the house rules on it, a rug, a lamp
     g(155.5, 0, -258.9, 157.5, 0.55, -256.6, MAT.wood); g(155.6, 0.55, -258.8, 157.4, 0.7, -256.7, MAT.clothCream); g(155.6, 0.7, -258.8, 156.2, 0.85, -257.4, MAT.clothCream);
     g(159.4, 0, -258.6, 160.8, 0.75, -257.6, MAT.wood); g(157.4, 0.04, -256.2, 159.6, 0.06, -254.4, MAT.clothWine);
-    PICKUP_SPOTS.push({ kind: 'note', note: BP_NOTE0, sector: S, pos: [160.1, 0.85, -258.1] });
     L.light(S, 158.3, 2.7, -256.2, [1.0, 0.72, 0.44], 1.2, 5.5, 0, 'bulb', 0.3);
     sol(162.2, 0, -259.4, 168.6, 3.4, -253.2, MAT.toyMint); g(162.2, 3.4, -259.0, 167.6, 6.0, -254.0, MAT.toyYellow);
     g(161.9, 6.0, -259.3, 167.9, 6.15, -253.7, MAT.wood); g(161.9, 3.25, -259.7, 168.9, 3.4, -252.9, MAT.wood);
@@ -351,7 +350,6 @@ const BetterPlace = {
     // a TV on a low cabinet, the managers' desk with the rota on it, plants, two framed paintings
     sol(170.5, 0, -270.6, 171.2, 0.7, -267.6, MAT.wood); L.screen(S, 170.95, 1.2, -269.1, Math.PI / 2, 0.9);
     L.desk(S, 176.4, -270.6, false);
-    PICKUP_SPOTS.push({ kind: 'note', note: BP_NOTE0 + 1, sector: S, pos: [176.95, 1.0, -270.35] });
     for (const [x, z] of [[170.9, -254.2], [179.9, -254.1], [176.2, -266.6]]) { B.cylinder(x, z, 0, 0.5, 0.28, 10, MAT.porcelain); B.sphere(x, 0.95, z, 0.45, 10, 8, MAT.clothGreen, 1, 1.1, 1); }
     this.paintings = [];
     for (const [x, z, k] of [[173.4, LZ0 + 0.31, 0], [177.6, LZ0 + 0.31, 1]]) { g(x - 0.8, 1.7, z, x + 0.8, 2.8, z + 0.05, MAT.wood); this.paintings.push({ x, y: 2.25, z: z + 0.06, w: 1.4, h: 0.9, k }); }
@@ -417,8 +415,7 @@ const BetterPlace = {
     for (const y of [0.3, 0.86]) g(177.6, y, -283.4, 178.6, y + 0.04, -282.6, MAT.steel);
     for (const [x, z] of [[177.63, -283.37], [178.57, -283.37], [177.63, -282.63], [178.57, -282.63]]) g(x - 0.02, 0.05, z - 0.02, x + 0.02, 0.9, z + 0.02, MAT.steel);
     for (const [x, z, l] of [[177.85, -283.15, 0.2], [178.0, -283.25, 0.16], [178.35, -282.85, 0.18]]) g(x - 0.01, 0.9, z - l / 2, x + 0.01, 0.915, z + l / 2, MAT.steel);
-    PICKUP_SPOTS.push({ kind: 'key', key: 'FUSE_ABP', label: 'FUSE', sector: S, pos: [178.1, 1.0, -283.0] });
-    PICKUP_SPOTS.push({ kind: 'note', note: BP_NOTE0 + 2, sector: S, pos: [180.0, 1.0, -283.1] });
+    PICKUP_SPOTS.push({ kind: 'note', note: BP_NOTE0, sector: S, pos: [179.4, 1.0, -283.1] });
     L.light(S, CX, 3.1, CZ, [0.8, 0.9, 1.0], 1.9, 6, 2, 'cage', 0.5);
     // the lamp's arm and dish over the chair; a drain in the floor under it
     g(CX - 0.03, 2.9, CZ - 0.03, CX + 0.03, QH, CZ + 0.03, MAT.steel); B.cylinder(CX, CZ, 2.78, 2.92, 0.42, 16, MAT.paintMetal);
@@ -517,7 +514,7 @@ const BetterPlace = {
     if (!here || !Game.isGameplay()) return;
     if (b[0] > 123) this.say('arrive', 'RADIO', '(static) There it is. A Better Place. They built a whole village down here for the toys that behaved. The gate was always locked. See the beacon on that tower? It still has a bolt in it.');
     if (b[0] > BP.wx + BP.wd + 1 && Math.abs(b[2] + 242.4) < 4 && b[0] > 180) {
-      if (!this.liftReady()) this.say('dead', 'RADIO', 'The lift is dead. Its breaker is empty. The managers kept the spares in the lodge - they liked to keep the keys to everything.');
+      if (!this.liftReady()) this.say('dead', 'RADIO', 'The lift is dead. Its breaker is empty. The spare fuses went out to the yard stores, behind the south row. Mind the crates in the alley.');
     }
     const S = this.secret;
     if (S && b[0] > S[0] && b[0] < S[2] && b[2] > S[1] && b[2] < S[3]) this.say('secret', 'RADIO', '...Ah. So that is what the lounge was for. I had hoped the rumours were only rumours.');

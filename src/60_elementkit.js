@@ -11,11 +11,12 @@
 //   ELECTRIC - a steel roller shutter with an ELECTRIC SCANNER beside it (the player's hand scanner model): fire
 //           the charged CONDUIT into it, it reads the jolt, smiles, and the shutter rolls up
 // The two closets chain: the first element's closet holds the floor's second beacon, and the second element's
-// closet holds a note.
-// POWER TERMINALS (four more floors): the same steel store with its roller shutter, worked by the player's
-// green terminal (terminal_neon) on the wall beside it. Its slot is empty: the floor's POWER CELL (the blue
-// battery pack, powercell.glb) is lying somewhere else on that floor. Find it, fire a hand into the terminal, the
-// cell slides into the slot, the terminal lights up and the shutter rolls up on another note. Placement is automatic: stretches of bare outer wall on that floor, checked clear of
+// closet holds what the floor is hiding (EK_STORE): a fuse you need to leave, or one of the story's notes.
+// POWER TERMINALS (two more floors): the same steel store with its roller shutter, worked by the green terminal
+// on the wall beside it. Its slot is empty: the floor's POWER CELL stands on a steel stand somewhere else on the
+// floor, sealed in a glass case only the PRESSURE hand can crack. Crack it, take the cell, fire a hand into the
+// terminal, the cell slides into the slot, the terminal lights up and the shutter rolls up on the floor's lift
+// fuse. Placement is automatic: stretches of bare outer wall on that floor, checked clear of
 // props, doors and other wall fixtures, kept close together so the puzzle reads as one corner of the room.
 // =====================================================================================
 // the CONDUIT floors: each level's two beacons and the stores they open (near: where on the floor to look for
@@ -34,20 +35,25 @@ const CELL_FLOORS = [2, 4];
 const GEL_FREEZE = 14;
 // the closet: half its width, its depth out from the wall, height, the doorway's half-width and height
 const EK = { W: 0.85, D: 1.15, H: 2.5, DW: 0.5, DH: 2.1, th: 0.08, beacon: 1.5 };
-// the notes in the second closet on each floor
+// the second store on each floor, and the power-terminal stores. There are only five notes in the whole game and
+// each one is a piece of the story: the night sister's book in the Ward, the programme review in A Better
+// Place's secret room, and these three. Every other store holds something you need to get on: a lift fuse.
 const EK_NOTE0 = NOTES.length;
 NOTES.push(
-  { title: 'A BETTER PLACE - YARD STORES', stamp: 'UNSENT', text: 'Somebody ties the yard store shut every night with a great big bow. We burn it off with the flame beacon. In the morning it is tied again.\n\nThe other store has rose gel grown right over the door. Freeze it with the snowflake beacon, then hit it hard before it goes soft.\n\nThe residents watch us do it from their windows. They wave.' },
-  { title: 'PRODUCTION FLOOR - STORE ROTA', stamp: 'POSTED', text: 'Bolt beacon: shutter scanners only.\nFlame beacon: the rope on the tool store. NOT the moulds.\n\nWhoever keeps charging the hand off the flame beacon and then trying to open the shutter with it: the scanner does not want a fire, Gerald.' },
-  { title: 'LOWER LAB - GEL INCIDENT', stamp: 'HAZARD', text: 'Gel has grown over the sample store again. It is warm and it moves when the lights are off.\n\nFreeze it. Break it. Do not touch it with bare skin.\n\nThe shutter on the second store reads a charged hand only. Ask for the bolt beacon. Do not ask what it was built for.' },
-  { title: 'CORE REACTOR - BEACON WIRING', stamp: 'ENGINEERING', text: 'Three faces on the beacons: flame, bolt, snowflake. We were told there would only ever be two on a floor, "so the workers learn to think".\n\nThe director chose which two. He would not say why. He drew a little smile on every plan.' },
-  { title: 'SUNNYSIDE HOME - NIGHT NURSE', stamp: 'UNSIGNED', text: 'The children keep tying the cupboard doors shut with ribbon. Big neat bows.\n\nI burn them off with the flame beacon so the little ones do not see me cut them. The electric cupboard opens for the bolt.\n\nThey drew me a picture of the whole Home. In it the dome is open and you can see the sky.' }
+  { title: 'PRODUCTION ORDER 06-OMNI', stamp: 'VOID', text: 'One unit only. Not for the line.\n\nThe Omni Hand takes every charge a beacon gives - flame, bolt and frost - and holds all three at once. Mr. Smithers wants it fitted to a pack and walking by the end of the month.\n\nFloor Supervisor Loveitz will not sign the coupling sheet. He says a hand that can hold everything will want to.\n\nORDER VOIDED after the night of the transfer. The unit went down to the containment wing in a sealed crate.\nIt is not to come back up.\nMr. Smithers is not to be told where it went.' },
+  { title: 'CORE REACTOR - CONTAINMENT LOG', stamp: 'BREACH', text: 'We sealed 1006 in the test capsule under the core and ran the reactor past the red line. The heat was meant to burn the compound out of him.\n\nIt burned the lab instead.\n\nThree days later he came up through the floor grating. Burned black down one side, still smiling. He asked the night crew for the children. By name. Every one of them.\n\nThe core has run hot ever since. He sits by it.\nHe says the warmth reminds him of being held.' },
+  { title: 'SUNNYSIDE HOME - ROLL CALL', stamp: 'FINAL', text: 'Fourteen beds. Fourteen names on the doors.\n\nThe transfer sheet says they went up to Sector 06 for "extended play testing". They did not come back to their beds.\n\nIf anyone ever comes for them: the children were told to wait under the dome, where it is warm, and to be good, and to keep quiet.\n\nThey are still waiting.\nThey have been very good.\n\nPlease. Somebody find them.' }
 );
-const EK_CELL_NOTE0 = NOTES.length;
-NOTES.push(
-  { title: 'PRODUCTION FLOOR - CELL COUNT', stamp: 'INVENTORY', text: 'The store terminals take one power cell each. ONE.\n\nPower cells issued to the floor: 9. Returned: 8.\n\nThe ninth was signed out at 3:14 a.m. by "a friend". The handwriting was very round and very small. If you find it, the terminal is the yellow box with the green bolt.' },
-  { title: 'CORE REACTOR - LAST ENTRY', stamp: 'UNSIGNED', text: 'Somebody keeps taking the cell out of the store terminal and leaving it out on the floor, standing up, like it is waiting for someone.\n\nI put it back. It was out again by morning.\n\nThe terminal hums when it is empty. I think it misses it.' }
-);
+// what the second store on each floor holds (ELEMENT_FLOORS order)
+const EK_STORE = [
+  { kind: 'key', key: 'FUSE_ABP', label: 'FUSE' },        // A Better Place: the freight lift's fuse
+  { kind: 'note', note: EK_NOTE0 },                        // the Production Floor: the Omni Hand's order
+  { kind: 'key', key: 'FUSE_L3', label: 'LIFT FUSE' },    // the Lower Lab: the freight lift's fuse
+  { kind: 'note', note: EK_NOTE0 + 1 },                    // the Core Reactor: 1006 and the capsule
+  { kind: 'note', note: EK_NOTE0 + 2 }                     // Sunnyside Home: the children
+];
+// what the power-terminal stores hold (CELL_FLOORS order): that floor's lift fuse
+const EK_CELL_STORE = [{ kind: 'key', key: 'FUSE_L2', label: 'LIFT FUSE' }, { kind: 'key', key: 'FUSE_L4', label: 'LIFT FUSE' }];
 
 const ElementKit = {
   closets: [], beacons: [], said: {}, faces: null, tmp: V3.create(), tmp2: V3.create(), hit: null,
@@ -74,9 +80,7 @@ const ElementKit = {
       const c1 = this.addCloset(L, S, pick[1], e1, fi * 2);
       this.beacons.push(c1.beacon = this.addBeacon(L, S, pick[1], e2, c1));
       const c2 = this.addCloset(L, S, pick[2], e2, fi * 2 + 1);
-      c2.note = EK_NOTE0 + fi;
-      const P = this.local(pick[2], 0, 0.32, 1.02);
-      PICKUP_SPOTS.push({ kind: 'note', note: c2.note, sector: S, pos: [P[0], P[1], P[2]], lockIf: 'ekit:' + c2.id });
+      this.stock(c2, EK_STORE[fi], this.local(pick[2], 0, 0.32, 1.02));
     });
     // the power terminals: the store (and its green terminal) near where you work, the cell 6+ m away on the
     // same floor, as near to 12 m off as the walls allow
@@ -91,14 +95,21 @@ const ElementKit = {
       const far = st && all.filter(sp => Math.hypot(sp.w[0] - st.w[0], sp.w[2] - st.w[2]) > 6).sort((a, b) => Math.abs(Math.hypot(a.w[0] - st.w[0], a.w[2] - st.w[2]) - 12) - Math.abs(Math.hypot(b.w[0] - st.w[0], b.w[2] - st.w[2]) - 12))[0];
       if (!st || !far) { console.warn('[elementkit] sector ' + S + ': no room for a power terminal'); return; }
       const C = this.addCloset(L, S, st, 'CELL', 100 + i);
-      C.note = EK_CELL_NOTE0 + i;
-      const P = this.local(st, 0, 0.32, 1.02);
-      PICKUP_SPOTS.push({ kind: 'note', note: C.note, sector: S, pos: [P[0], P[1], P[2]], lockIf: 'ekit:' + C.id });
-      // the cell stands on the floor a little out from its wall
-      const Q = this.local(far, 0, 0.5, 0);
-      PICKUP_SPOTS.push({ kind: 'key', key: C.socket.cellKey, label: 'POWER CELL', sector: S, pos: [Q[0], Q[1], Q[2]] });
+      this.stock(C, EK_CELL_STORE[i], this.local(st, 0, 0.32, 1.02));
+      // the cell stands on a steel stand a little out from its wall, sealed in a glass case: a PRESSURE job
+      const Q = this.local(far, 0, 0.62, 0), y0 = far.y0, CW = 0.24, ST = 0.86;
+      C.stand = { x: Q[0], y: y0, z: Q[2], h: ST, w: CW, yaw: Math.atan2(far.n[0], far.n[2]) };
+      Physics.addBox(Q[0] - 0.2, y0, Q[2] - 0.2, Q[0] + 0.2, y0 + ST, Q[2] + 0.2, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
+      const gc = L.breakable(S, Q[0] - CW, y0 + ST, Q[2] - CW, Q[0] + CW, y0 + ST + 0.52, Q[2] + CW, 'glass');
+      L.namedPanels['cellcase' + i] = gc; C.stand.glass = gc;
+      PICKUP_SPOTS.push({ kind: 'key', key: C.socket.cellKey, label: 'POWER CELL', sector: S, pos: [Q[0], y0 + ST + 0.02, Q[2]], lockIf: 'panel:cellcase' + i });
       C.cellAt = far;
     });
+  },
+  // put a store's contents on its little shelf (shut in until the store opens)
+  stock(C, item, P) {
+    C.item = item; if (item.kind === 'note') C.note = item.note;
+    PICKUP_SPOTS.push(Object.assign({ sector: C.sector, pos: [P[0], P[1], P[2]], lockIf: 'ekit:' + C.id }, item));
   },
   // the store a power cell opens, from its key
   cellStore(key) { return this.closets.find(C => C.socket && C.socket.cellKey === key) || null; },
@@ -163,7 +174,7 @@ const ElementKit = {
     return o;
   },
   addCloset(L, S, sp, el, id) {
-    const K = EK, C = { id, sector: S, sp, el, open: 0, opening: false, burnT: -1, rollT: 0, cols: [], blocker: null, gel: null, socket: null, beacon: null, note: -1 };
+    const K = EK, C = { id, sector: S, sp, el, open: 0, opening: false, burnT: -1, rollT: 0, cols: [], blocker: null, gel: null, socket: null, beacon: null, note: -1, item: null, stand: null };
     const solid = (u0, u1, v0, v1, y0, y1) => { const b = this.box(sp, u0, u1, v0, v1, y0, y1); const c = Physics.addBox(b[0], b[1], b[2], b[3], b[4], b[5], LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S); C.cols.push(c); return c; };
     solid(-K.W, -K.W + K.th, 0, K.D, 0, K.H); solid(K.W - K.th, K.W, 0, K.D, 0, K.H);       // the sides
     solid(-K.W, K.W, 0, K.D, K.H - 0.1, K.H);                                              // the roof
@@ -205,10 +216,10 @@ const ElementKit = {
     }
   },
   sync() {
-    // after a checkpoint load: a closet whose note is gone, or whose beacon has been used, stays open
+    // after a checkpoint load: a closet whose contents are gone, or whose beacon has been used, stays open
     for (const C of this.closets) {
       const opened = C.gel ? C.gel.broken : C.socket ? C.socket.powered : false;
-      const noteTaken = C.note >= 0 && Gear.pickups.some(p => p.kind === 'note' && p.note === C.note && p.taken);
+      const noteTaken = !!C.item && Gear.pickups.some(p => p.lockIf === 'ekit:' + C.id && p.taken);
       if (opened || noteTaken) { this.openNow(C); if (C.socket && C.socket.cellKey && C.socket.powered) C.socket.cellT = 9; }
     }
   },
@@ -378,10 +389,29 @@ const ElementKit = {
     if (o.el === 'FIRE' && gameRng() < 0.08) { V3.addScaled(_ek.p, P, n, front + 0.05); Particles.burst(_ek.p, 1, 'spark'); }
     if (o.el === 'ICE' && gameRng() < 0.05) { V3.addScaled(_ek.p, P, n, front + 0.05); _ek.p[1] -= 0.25; Particles.burst(_ek.p, 1, 'steam'); }
   },
+  // the power cell's stand: a weighted steel foot, a square column with a hazard collar, and a top plate with a
+  // rubber mat and a cradle ring the cell stands in; the glass case over it draws itself (a Level breakable).
+  // A little lamp on the column glows blue while the cell is still on it.
+  drawStand(R, S, t) {
+    const x = S.x, y = S.y, z = S.z, h = S.h, yw = S.yaw;
+    const box = (mat, cy, sx, sy, sz, col) => { const q = R.trs('box', mat, x, y + cy, z, yw, 0, 0, sx, sy, sz); if (q && col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } return q; };
+    box(MAT.paintMetal, 0.04, 0.5, 0.08, 0.5, [0.28, 0.29, 0.31]);
+    box(MAT.steel, h * 0.5, 0.28, h - 0.1, 0.28, [0.62, 0.63, 0.66]);
+    box(MAT.hazard, h * 0.72, 0.3, 0.07, 0.3);
+    box(MAT.steel, h - 0.02, 0.5, 0.04, 0.5, [0.7, 0.71, 0.75]);
+    box(MAT.rubber, h + 0.005, 0.42, 0.01, 0.42, [0.14, 0.14, 0.15]);
+    const ring = R.push('torus', MAT.steel, false);
+    if (ring) { ringMatrix(ring.model, V3.set(_ek.p, x, y + h + 0.02, z), PC_UP, 0.1); ring.tint[0] = 0.55; ring.tint[1] = 0.56; ring.tint[2] = 0.6; }
+    const has = S.glass && !Gear.pickups.some(p => p.taken && p.key && p.key.indexOf('CELL') === 0 && Math.abs(p.pos[0] - x) < 0.05 && Math.abs(p.pos[2] - z) < 0.05);
+    const c = Math.cos(yw), sn = Math.sin(yw);
+    const lamp = R.trs('sphereLow', MAT.screen, x + sn * 0.145, y + h * 0.45, z + c * 0.145, 0, 0, 0, 0.02, 0.02, 0.02, false);
+    if (lamp) { const k = has ? 1.2 + 0.5 * Math.sin(t * 3) : 0.05; lamp.tint[0] = 0.3; lamp.tint[1] = 0.8; lamp.tint[2] = 1.0; lamp.emis[0] = 0.2 * k; lamp.emis[1] = 1.0 * k; lamp.emis[2] = 1.5 * k; }
+  },
   submit(vis) {
     const R = RenderQueue, K = EK, t = Game.time;
     for (const C of this.closets) {
       if (!vis[C.sector]) continue;
+      if (C.stand) this.drawStand(R, C.stand, t);
       const sp = C.sp, yaw = Math.atan2(sp.n[0], sp.n[2]);
       // a box given in the closet's frame
       const bx = (mat, u0, u1, v0, v1, y0, y1, col, emis) => {
@@ -402,8 +432,8 @@ const ElementKit = {
       bx(MAT.steel, -K.W + K.th, K.W - K.th, 0, K.D - K.th, 0, 0.04, dark);                    // its floor plate
       const lc = { SHOCK: [0.36, 0.81, 0.33], FIRE: [0.89, 0.33, 0.16], ICE: [0.36, 0.78, 0.89], CELL: [0.85, 0.8, 0.2] }[C.el], on = C.open > 0 ? 0.3 : 1.2 + 0.4 * Math.sin(t * 3);
       bx(MAT.screen, -0.08, 0.08, K.D, K.D + 0.04, K.DH + 0.12, K.DH + 0.26, lc, [lc[0] * on, lc[1] * on, lc[2] * on]);
-      // the note's little shelf
-      if (C.note >= 0) bx(MAT.wood, -0.3, 0.3, 0.06, 0.45, 0.94, 0.98, [0.7, 0.55, 0.4]);
+      // the little shelf its contents sit on
+      if (C.item) bx(MAT.wood, -0.3, 0.3, 0.06, 0.45, 0.94, 0.98, [0.7, 0.55, 0.4]);
       if (C.el === 'FIRE') this.drawRopeDoors(C, bx);
       else if (C.el === 'SHOCK' || C.el === 'CELL') {
         // the roller shutter: slats that roll up into a drum under the header

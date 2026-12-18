@@ -1154,12 +1154,14 @@ const Game = {
         const lit = r.powered && (!cell || r.cellT >= 1.6);
         V3.set(_g.p2, p[0] + n[0] * back, p[1], p[2] + n[2] * back);
         own = Models.wall(sock, _g.p2, n, 0.26, lit ? 1.15 : 0.9, lit ? (cell ? 0.02 : 0.01) : 0, lit ? (cell ? 0.1 : 0.05) : 0, lit ? (cell ? 0.02 : 0.07) : 0);
-        // the blue POWER CELL seated in it: in the blue socket once it is powered, in a terminal as it slides in
-        // (out 0.45 m to home over 1.1 s)
-        if (own && r.powered) {
-          const k = cell ? Math.min(1, Math.max(0, r.cellT) / 1.1) : 1, e = k * k * (3 - 2 * k);
-          Models.seated('powercell', p, n, lit ? 0.6 + 0.4 * Math.sin(t * 2.2 + p[0]) : 0.15, (1 - e) * 0.45);
-        }
+      }
+      // the POWER CELL going into the terminal: lying in the socket with its top (handle and gauge) toward you, it
+      // slides in 0.45 m over 1.1 s and seats with its glowing window still standing proud of the wall, then its core
+      // wakes once the terminal takes it
+      if (sock && r.powered) {
+        const k = r.cellKey ? Math.min(1, Math.max(0, r.cellT) / 1.1) : 1, e = k * k * (3 - 2 * k), lit = !r.cellKey || r.cellT >= 1.6;
+        const dIn = 0.1 - (1 - e) * 0.45; V3.set(_g.p2, p[0] - n[0] * dIn, p[1], p[2] - n[2] * dIn);
+        PowerCell.draw(R, _g.p2, n, 0, lit ? 0.75 + 0.25 * Math.sin(t * 2.2 + p[0]) : 0.12, 1);
       }
       if (!own) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
       if (sock && !own) {
