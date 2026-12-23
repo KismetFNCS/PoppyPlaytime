@@ -11,7 +11,8 @@
 const TITLE_SECTOR = 11;
 // golden hour: warm haze #e0a84a, a bright honey sky light #c79a52 and a warm ground bounce #6a4a28
 const TITLE_ATMOS = { fogColor: '#e0a84a', fogDensity: 0.0012, ambientSky: '#c79a52', ambientGround: '#6a4a28', ambientIntensity: 1.7 };
-const TITLE_CAM = { pos: V3.create(0, 1.7, 118), yaw: 0, pitch: 0.16 };
+// (a still shot: the camera holds the framing the old slow push-in used to end on, and never moves)
+const TITLE_CAM = { pos: V3.create(0, 1.7, 112), yaw: 0, pitch: 0.16 };
 const CARD_ACTOR_X = [-12, -6, 0, 6, 12];
 const CARD_LEAN = 0.25;   // + tilts a model forward toward the camera (-z)
 
@@ -144,8 +145,8 @@ const TitleScene = {
   // camera, lights and smoke while the title page is showing
   update(dt, t) {
     const C = TITLE_CAM;
-    V3.set(this.tmp, C.pos[0] + Math.sin(t * 0.13) * 0.6, C.pos[1] + Math.sin(t * 0.21) * 0.08, C.pos[2] - Math.min(6, t * 0.4));
-    Game.applyCamera(this.tmp, C.yaw + Math.sin(t * 0.11) * 0.015, C.pitch, 0);
+    V3.copy(this.tmp, C.pos);
+    Game.applyCamera(this.tmp, C.yaw, C.pitch, 0);
     Streaming.visible.fill(0); Streaming.visible[TITLE_SECTOR] = 1;
     Lights.threatLevel = 0;
     // a clean picture for the postcard view: no chroma smear, colour fringe or heavy grain on the title
