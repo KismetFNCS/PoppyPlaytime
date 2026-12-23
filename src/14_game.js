@@ -18,7 +18,7 @@ const OBJECTIVES = [
   'THE PRODUCTION FLOOR. Get across the conveyor halls to the freight lift on the far side.',
   'THE LOWER LAB CORRIDORS. Find your way through the sub-basement to the freight lift.',
   'THE CORE REACTOR. Climb to the upper scaffolding.',
-  'SUNNYSIDE HOME.'
+  'SUNNYSIDE HOME. Harlan said Oliver has them caged under the dome. Find them.'
 ];
 // the death screen's line, white on the dead tape: sometimes your friends pulling you back up, sometimes
 // something colder that was watching you go down (per cause of death, and the general ones)
@@ -208,8 +208,9 @@ const Game = {
     valid: false, stage: 0, pos: V3.create(0, 0, 5.5), yaw: 0, doors: new Float32Array(48), doorLocked: new Uint8Array(48),
     receptacles: new Uint8Array(64), levers: new Uint8Array(64), pegsLocked: new Uint8Array(64), tapes: new Uint8Array(16), pickups: new Uint8Array(32),
     triggers: new Uint8Array(32), steamActive: 1, monsterMode: 0,
-    // morsel: Mr. Morsel was with you (he comes back with you); reactor: how far the transfer bay got (Reactor.flag)
-    flags: { morsel: 0, reactor: 0 }
+    // morsel: Mr. Morsel was with you (he comes back with you); reactor: how far the transfer bay got (Reactor.flag);
+    // cages: how far Sunnyside's cage scene got (Cages.flag)
+    flags: { morsel: 0, reactor: 0, cages: 0 }
   },
 
   init() {
@@ -353,7 +354,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -388,6 +389,7 @@ const Game = {
     cp.steamActive = Level.steam.length && Level.steam[0].active ? 1 : 0;
     { const P = typeof Cast !== 'undefined' && Cast.plush; cp.flags.morsel = stage > 0 && ((P && !P.hidden) || this.pickMorsel) ? 1 : 0; }
     cp.flags.reactor = stage === 4 && typeof Reactor !== 'undefined' ? Reactor.flag() : 0;
+    cp.flags.cages = stage === 5 && typeof Cages !== 'undefined' ? Cages.flag() : 0;
     // (nothing stalks you from a checkpoint yet: the levels that set a stalker on you will say so here)
     cp.monsterMode = 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -400,7 +402,7 @@ const Game = {
       receptacles: Array.from(cp.receptacles.subarray(0, Level.receptacles.length)), levers: Array.from(cp.levers.subarray(0, Level.levers.length)),
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
-      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)), flags: { morsel: cp.flags.morsel, reactor: cp.flags.reactor }
+      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)), flags: { morsel: cp.flags.morsel, reactor: cp.flags.reactor, cages: cp.flags.cages }
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -418,7 +420,7 @@ const Game = {
     arr(o.pickups, cp.pickups, Gear.pickups.length, 1);
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
     const fl = o.flags && typeof o.flags === 'object' ? o.flags : {};
-    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0));
+    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0)); cp.flags.cages = Math.round(num(fl.cages, 0, 2, 0));
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -452,7 +454,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
     Boss.reset(); ProtoSounds.reset(); Models.reset(); Chapter.reset(); Flares.reset();
-    Reactor.restore();
+    Reactor.restore(); Cages.restore();
     // Mr. Morsel comes back with you if he was with you (beside you, on your right)
     if (cp.flags.morsel && cp.stage > 0 && typeof Cast !== 'undefined') {
       const P = Cast.plush, rx = Math.cos(cp.yaw), rz = -Math.sin(cp.yaw);
@@ -579,7 +581,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); Cages.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -680,7 +682,7 @@ const Game = {
 
   // scripted scenes that hold the player: waking up in the ward, a lift ride, a camera shot, the ambush, a squeeze
   cutsceneActive() {
-    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || Reactor.holding();
+    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || Reactor.holding() || Cages.holding();
   },
   skipCutscene() {
     sfx('uiClick');
@@ -688,6 +690,7 @@ const Game = {
     if (Chapter.riding()) Chapter.skip();
     if (Collapse.holding()) Collapse.skip();
     if (Reactor.holding()) Reactor.skip();
+    if (Cages.holding()) Cages.skip();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -919,7 +922,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);

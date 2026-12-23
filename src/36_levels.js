@@ -544,9 +544,12 @@ const Layouts = {
     L.geom(S, -19.85, 4.6, -348.35, -10.15, 5.4, -347.65, MAT.toyYellow);
     L.geom(S, -18.6, 4.72, -348.42, -11.4, 5.28, -348.35, MAT.clothCream);
     for (let i = 0; i < 7; i++) L.geom(S, -18.3 + i * 1.0, 4.82, -348.45, -17.9 + i * 1.0, 5.18, -348.42, [MAT.toyRed, MAT.toyBlue, MAT.toyYellow, MAT.toyMint, MAT.toyPurple, MAT.toyRed, MAT.toyBlue][i]);
-    L.light(S, -15, 5.8, -346, [1.0, 0.82, 0.58], 2.0, 10, 0, 'bulb', 0.3);
-    L.light(S, -28, 3.5, -343.5, [1.0, 0.8, 0.55], 1.4, 7, 0, 'bulb', 0.3);
-    L.light(S, -4, 3.5, -343.5, [1.0, 0.8, 0.55], 1.4, 7, 1, 'bulb', 0.3);
+    // (the cages scene puts these out when Oliver comes for Mr. Morsel)
+    Cages.entry = [
+      L.light(S, -15, 5.8, -346, [1.0, 0.82, 0.58], 2.0, 10, 0, 'bulb', 0.3),
+      L.light(S, -28, 3.5, -343.5, [1.0, 0.8, 0.55], 1.4, 7, 0, 'bulb', 0.3),
+      L.light(S, -4, 3.5, -343.5, [1.0, 0.8, 0.55], 1.4, 7, 1, 'bulb', 0.3)
+    ];
 
     // THE COURTYARD: boards, the lawn, the plaza round the pillar
     B.cylinder(CX, CZ, 0, 0.012, CRAD, 48, MAT.wood);
@@ -702,5 +705,7 @@ const Layouts = {
     L.pipeX(S, WX0, -8, 1.6, -387.6, 0.12, MAT.copper); L.pipeY(S, -10.5, -389.6, 0, MH, 0.1, MAT.copper);
     B.cylinder(-6.75, -387.6, 1.5, 1.55, 0.16, 14, MAT.steel);
     L.light(S, -8, 2.8, -385, [1.0, 0.55, 0.25], 1.3, 6, 1, 'cage', 0.3);
+    // the cages under the dome (and the scene in them)
+    Cages.build(L, S);
   },
 };

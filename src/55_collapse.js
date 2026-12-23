@@ -260,7 +260,8 @@ const Collapse = {
   // the level select, a checkpoint - he is simply with you.
   afterwards() {
     if (this.joined || !Game.isGameplay() || typeof Cast === 'undefined' || !Cast.plush) return;
-    if (Game.stage > 0) { this.joinMorsel('quiet'); return; }
+    // (in Sunnyside, once Oliver has taken him, he does not come back)
+    if (Game.stage > 0) { if (typeof Cages !== 'undefined' && Cages.gone()) this.joined = true; else this.joinMorsel('quiet'); return; }
     if (Streaming.current !== 0 || Ward.holding()) return;
     if (!this.shut) {
       // (back into the Ward from a checkpoint, no scene: things stand as they would after it)

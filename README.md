@@ -272,6 +272,33 @@ you where Oliver took the others.
 - **The lift and checkpoints:** the freight lift out waits until the transfer is done. Checkpoints remember
   how far you got, and Mr. Morsel comes back with you after any checkpoint.
 
+## Sunnyside Home: the cages
+
+Harlan said Oliver hung the others in cages under the dome. He was right, and Mr. Morsel does not leave
+Sunnyside Home.
+
+- **The snatch:** you step off the lift and the entry lights die. Mr. Morsel stares past you into the dark
+  and whispers "Don't. Move." In the pops of the dying bulbs, a long bony arm reaches over your head, takes
+  him and lifts him up into the dark. When the lights come back, his staff is on the floor where he stood.
+- **The cages:** four bird cages hang on chains from the dome's ribs round the courtyard:
+  - Posie's is small and high.
+  - Hugsley's is big. He has lost an arm, like Lovey.
+  - Lovey's has been let down onto the lawn.
+  - Mr. Morsel's hangs low beside Lovey's.
+  - They swing when something hits them.
+- **The cutscene** (walk through the arch; skippable):
+  - Lovey tore the lock off Posie's cage trying to get her out, and Oliver caught her.
+  - Mr. Morsel bangs on his bars to draw Oliver off her. When that doesn't work, he says the one thing nobody
+    should ever say to Oliver.
+  - Oliver turns on him. We see it through Oliver's own eyes: the lunge, then the claw through the bars,
+    again and again, with stuffing everywhere.
+  - Then the view drops out of his head onto the lawn. The stabbing goes on above it until Mr. Morsel stops
+    moving, one arm hanging out between the bars.
+  - Oliver answers Posie in his own small voice, then walks away into the dark.
+- **Afterwards and checkpoints:** Mr. Morsel stays in his cage. Checkpoints remember whether he has been
+  taken and whether the scene has played (`flags.cages`).
+- **Admin > Scenes:** three entries jump to the lift arrival, the cage cutscene, and after it.
+
 ## Puzzles added across the levels
 
 - **Intake gate:** two scanners, blue and red. Each takes only its own hand.
@@ -387,6 +414,13 @@ All original designs, built to read like the genre without copying any existing 
   - At the start of the foundry chase the Epxirtype drops in front of you; you are pinned while it and Morsel trade words, until Morsel slams his needle into the floor and a purple blast stuns it. At the shutter he jams the needle into a broken socket; the surge overloads, and you clamp a hand on his staff and **hold** to ground it through your pack, which raises the shutter (the high lever still works too).
   - Down in the Loom he waits with Posie, and once the Epxirtype is beaten the two of them talk about the sky.
 - **Lovey (Lovey Girly)**: an original plush ally you find hiding on the fabrication line (follow the blood trail from where the Epxirtype stabbed her while she was with Hugsley). About 3.4 m tall, skinny and long-limbed in shaggy lavender-rose fur, with a broad head rising into two pointed tufts, big glossy black button eyes with lashes, a huge red sausage-lipped grin with sharp little teeth, a teal bow at her throat, and gold-orange felt hands and feet. She is badly hurt: her left arm is broken and strapped across her chest in a teal star-patterned sling over a wooden splint, the fur on that arm and the right half of her face is burnt black (that eye swollen shut), her shin is stitched, and her bandages are bloody. She never speaks - her voice box was pulled out - so Posie and Morsel speak for her. Gentle with friends: Posie rides on her shoulder, she follows a few steps behind and pats you if you stand beside her. Fierce with anything that comes for you: she charges and swats the cherub to pieces, knocks the seraph out of the air and slams the Epxirtype back for a long stun.
+- **Hugsley**: Lovey's big teal partner, an original plush. Tall and lanky, in shaggy, matted teal fur that hangs in clumps:
+  - Small round bear ears (the left one half torn off) and mismatched button eyes: a big black one, and a grey one hanging loose on its thread.
+  - The stitched mouth across his khaki felt muzzle has torn open into a wide, jagged grin of yellowed teeth.
+  - Long thin legs on flat khaki felt feet; one long arm with a big felt hand.
+  - His right arm was torn off at the shoulder (Oliver wears it). The stump is bandaged and spilling stuffing.
+  - A stitched chest gash, a torn belly patch, dirty off-white bandages, and what is left of his mustard scarf.
+  - Oliver keeps him in the biggest cage in Sunnyside Home.
 - **Chumley**: a big, silent, original plush in the Sorting Hub's entry hall: tall shaggy red fur, a tall head
   with two huge glossy eyes under heavy pink lids, long arms with yellow hands, yellow feet, and a belly that is
   a mouth - an oval maw with a pink gum rim and a ring of long fangs, normally covered by a yellow fur flap. He

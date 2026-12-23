@@ -87,6 +87,7 @@ const Monster = {
     this.kill.on = false; this.kill.grab = 0; this.kill.join = 0; this.kill.stab = 0; this.kill.wind = 0;
     this.boss = false; this.bossHold = false; this.airborne = false; this.bossSpeed = 0; this.stunImmune = 0; this.retreatAfterStun = false; this.retreatTimer = 0;
     this.jaw = 0; this.armReach = 0; this.lean = 0; this.time = 0; this.btTimer = 0; this.ventProgress = 0; this.roarCooldown = 0;
+    this.cine = null; this.lookAt = null; this.hideBody = false;
     V3.set(this.pos, 0, -50, 0); V3.set(this.vel, 0, 0, 0);
     for (const l of this.legs) { l.stepping = false; l.t = 1; }
   },
@@ -584,7 +585,8 @@ const Monster = {
   // the head does not turn smoothly: it holds still, then SNAPS to look straight at you, sometimes cocked
   // sideways; while it is talking it snaps far more often
   updateLook(dt) {
-    const eye = state === STATE.MAIN_MENU ? Game.menuEye : Player.cam.eye;
+    // (a cutscene can give it something else to stare at: Monster.lookAt, a world point)
+    const eye = state === STATE.MAIN_MENU ? Game.menuEye : this.lookAt || Player.cam.eye;
     const dx = eye[0] - this.head[0], dy = eye[1] - this.head[1], dz = eye[2] - this.head[2];
     const ty = clamp(wrapAngle(Math.atan2(-dx, -dz) - this.yaw), -1.5, 1.5);
     const tp = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.7, 0.7);
@@ -674,7 +676,8 @@ const Monster = {
     return this.riseNow;
   },
   submit(jumpscare) {
-    if (!this.visible) return;
+    // (hideBody: a cutscene is looking out through its eyes, so only its arm is drawn, by the scene)
+    if (!this.visible || this.hideBody) return;
     const yaw = this.yaw, lean = this.lean, R = RenderQueue;
     // a custom .glb in the "monster" slot replaces the whole procedural body
     const custom = Assets.slot('monster');
@@ -831,6 +834,14 @@ const Monster = {
     }
     // ---- arms: long thin machine arms ending in needle fingers ----
     if (this.kill.on) { this.submitKillArms(); return this.submitLegs(); }
+    // a cutscene posing its arms (Monster.cine): r = the claw [hand x, y, z, target x, y, z, join], l = the bony
+    // hand [hand x, y, z, target x, y, z, grab], all in its own body frame (see Cages.local)
+    if (this.cine) {
+      const r = this.cine.r, l = this.cine.l;
+      if (r) this.drawKillArm(1, r[0], r[1], r[2], r[3], r[4], r[5], r[6], false);
+      if (l) this.drawKillArm(-1, l[0], l[1], l[2], l[3], l[4], l[5], 0, true, l[6]);
+      return this.submitLegs();
+    }
     for (const side of [-1, 1]) {
       this.bodyPoint(B, side * 0.3, 2.39 + this.rise(), -0.47);
       const reach = this.armReach;
