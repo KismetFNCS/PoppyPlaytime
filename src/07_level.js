@@ -83,7 +83,8 @@ const Level = {
   elements: [],
   elementSource(sector, x, y, z, nx, nz, el) {
     const o = { sector, el, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz) };
-    o.collider = Physics.addBox(x - 0.36 + nx * 0.2, y - 0.45, z - 0.36 + nz * 0.2, x + 0.36 + nx * 0.2, y + 0.45, z + 0.36 + nz * 0.2, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, true, sector);
+    // (a flat hazard plate on the wall now: its box stands only as far out as the plate's core)
+    o.collider = Physics.addBox(x - 0.36 - nx * 0.22, y - 0.45, z - 0.36 - nz * 0.22, x + 0.36 - nx * 0.22, y + 0.45, z + 0.36 - nz * 0.22, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, -1, true, sector);
     o.collider.kind = 'element'; o.collider.ref = o;
     this.elements.push(o);
     return o;

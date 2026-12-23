@@ -1076,7 +1076,7 @@ const Game = {
     // charge sockets: a pulsing cyan ring round the socket
     for (const r of Level.receptacles) {
       // (the player's green charge socket shows its own state: no ring laid over it)
-      if (!r.charge || !vis[r.sector] || Models.get('scanner_blue')) continue;
+      if (!r.charge || !vis[r.sector] || Models.get('scanner_blue') || Props.ready) continue;
       const it = R.push('torus', MAT.rubber, false);
       if (it) { V3.set(_g.p0, r.pos[0] + r.n[0] * 0.05, r.pos[1], r.pos[2] + r.n[2] * 0.05); ringMatrix(it.model, _g.p0, r.n, 0.24); const k = r.powered ? 0.4 : 1.2 + 0.6 * Math.sin(t * 4); it.emis[0] = 0.2 * k; it.emis[1] = 1.4 * k; it.emis[2] = 2.0 * k; }
     }
@@ -1163,7 +1163,10 @@ const Game = {
         const dIn = 0.1 - (1 - e) * 0.45; V3.set(_g.p2, p[0] - n[0] * dIn, p[1], p[2] - n[2] * dIn);
         PowerCell.draw(R, _g.p2, n, 0, lit ? 0.75 + 0.25 * Math.sin(t * 2.2 + p[0]) : 0.12, 1);
       }
-      if (!own) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
+      // (the power terminal is the reference's hazard plate: pale cyan pads round a hazard ring and a red lamp that
+      // goes green once its cell is in)
+      if (sock && !own && Props.beacon(p, n, 'TERM', 0.66, t, r.powered && (!r.cellKey || r.cellT >= 1.6))) own = true;
+      if (!own && (sock || !Props.ready)) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
       if (sock && !own) {
         // (until the model loads) a round socket in a copper collar with three contacts inside
         V3.set(_g.p1, p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05);
@@ -1189,6 +1192,8 @@ const Game = {
         // refusal, the green smiley screen once it lets you through
         const FG = !S ? null : scanning ? S.glbScan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : denied ? S.glbDeny : r.powered ? S.glbOk : null;
         if (Models.scanner(col, p, n, sk, denied && Math.sin(t * 18) > -0.3, r.powered && !denied, FG, G)) own = true;
+        // the scanner to the reference: the grey cabinet with its LED header, dot-grid screen, straps and switch
+        else if (Props.scanner(p, n, col, scanning ? 'scan' : denied ? 'deny' : r.powered ? 'ok' : 'idle', scanning ? Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6) : 0, t)) own = true;
         else {
         V3.set(_g.p1, p[0] + n[0] * 0.03, p[1] + 0.02, p[2] + n[2] * 0.03);
         const box = R.push('box', MAT.steel); if (box) basisMatrix(box.model, _g.p1, rr, _g.u, n, 0.56, 0.68, 0.06);
@@ -1230,14 +1235,16 @@ const Game = {
       // while a hand is clamped on it the handle follows the wrench; otherwise it springs back or stays thrown
       const target = LEVER_UP + (LEVER_DOWN - LEVER_UP) * (l.pulled ? 1 : l.wrench);
       l.angle = l.grab ? target : damp(l.angle, target, 6, 1 / 60);
-      R.trs('box', MAT.steel, p[0] - n[0] * 0.04, p[1], p[2] - n[2] * 0.04, yaw, 0, 0, 0.5, 0.7, 0.12);
-      const it = R.push('cyl', MAT.hazard);
-      if (it) { M4.compose(it.model, p[0] + n[0] * 0.1, p[1], p[2] + n[2] * 0.1, yaw, l.angle, 0, 0.05, 0.5, 0.05); }
-      const hx = p[0] + n[0] * (0.1 + Math.sin(l.angle) * 0.5) , hy = p[1] + Math.cos(l.angle) * 0.5, hz = p[2] + n[2] * (0.1 + Math.sin(l.angle) * 0.5);
-      R.trs('sphere', MAT.rubber, hx, hy, hz, 0, 0, 0, 0.09, 0.09, 0.09);
+      // the lever to the reference: a red CLOSE drum between two cheeks, a bent steel U-frame and a ribbed red grip
+      // (its knob where Level.leverKnob puts it, so the hand clamps right onto the grip)
+      if (!Props.lever(V3.set(_g.p1, p[0] - n[0] * 0.02, p[1], p[2] - n[2] * 0.02), n, l.angle)) {
+        R.trs('box', MAT.steel, p[0] - n[0] * 0.04, p[1], p[2] - n[2] * 0.04, yaw, 0, 0, 0.5, 0.7, 0.12);
+        const hx = p[0] + n[0] * (0.1 + Math.sin(l.angle) * 0.5) , hy = p[1] + Math.cos(l.angle) * 0.5, hz = p[2] + n[2] * (0.1 + Math.sin(l.angle) * 0.5);
+        R.trs('sphere', MAT.rubber, hx, hy, hz, 0, 0, 0, 0.09, 0.09, 0.09);
+      }
       // progress gauge while it is being wrenched
-      if (l.grab && !l.pulled) { const g = R.trs('box', MAT.screen, p[0] + n[0] * 0.075, p[1] - 0.3, p[2] + n[2] * 0.075, yaw, 0, 0, 0.36 * l.wrench + 0.01, 0.035, 0.02, false); if (g) { g.emis[0] = 2.2 * (1 - l.wrench); g.emis[1] = 2.2 * l.wrench; g.emis[2] = 0.2; } }
-      const lamp = R.trs('sphereLow', MAT.rubber, p[0] + n[0] * 0.08, p[1] - 0.45, p[2] + n[2] * 0.08, 0, 0, 0, 0.05, 0.05, 0.05, false);
+      if (l.grab && !l.pulled) { const g = R.trs('box', MAT.screen, p[0] + n[0] * 0.03, p[1] - 0.29, p[2] + n[2] * 0.075, yaw, 0, 0, 0.36 * l.wrench + 0.01, 0.035, 0.02, false); if (g) { g.emis[0] = 2.2 * (1 - l.wrench); g.emis[1] = 2.2 * l.wrench; g.emis[2] = 0.2; } }
+      const lamp = R.trs('sphereLow', MAT.rubber, p[0] + n[0] * 0.03, p[1] - 0.33, p[2] + n[2] * 0.03, 0, 0, 0, 0.035, 0.035, 0.035, false);
       if (lamp) { if (l.pulled) { lamp.emis[1] = 2.5; } else { lamp.emis[0] = 2.5; lamp.emis[1] = 0.6 + Math.sin(t * 6) * 0.5; } }
     }
     const customTape = Assets.slot('tape');

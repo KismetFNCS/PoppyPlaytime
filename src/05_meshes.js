@@ -146,4 +146,43 @@ function buildPrimitives() {
   b.cylinder(0, 0, -0.58, -0.5, 1.0, 16, -1);
   b.cylinder(0, 0, 0.5, 0.58, 1.0, 16, -1);
   PRIM.spool = b.finish();
+  // the CONDUIT beacon's plate (the reference's chamfered hexagon: a narrow top edge, long sloping shoulders, a
+  // wide flat foot), one unit wide, its back at z 0 and its face at z 1
+  const plate = [[-0.19, 0.45], [-0.5, -0.12], [-0.5, -0.38], [-0.45, -0.45], [0.45, -0.45], [0.5, -0.38], [0.5, -0.12], [0.19, 0.45]];
+  const cham = [];
+  for (let i = 0; i < plate.length; i++) {
+    const [ax, ay] = plate[(i + plate.length - 1) % plate.length], [px, py] = plate[i], [bx, by] = plate[(i + 1) % plate.length];
+    const la = Math.hypot(ax - px, ay - py), lb = Math.hypot(bx - px, by - py), c = 0.035;
+    cham.push([px + (ax - px) / la * c, py + (ay - py) / la * c], [px + (bx - px) / lb * c, py + (by - py) / lb * c]);
+  }
+  b = makeMeshBuilder(); prismMesh(b, cham, 0, 1); PRIM.hexplate = b.finish();
+  // one of the beacon core's three pads: a 104-degree slice of a ring (inner radius 0.5, outer 1), centred on +y,
+  // its back at z 0 and its face at z 1
+  b = makeMeshBuilder(); arcPadMesh(b, 0.5, 1, (90 - 52) * Math.PI / 180, (90 + 52) * Math.PI / 180, 12); PRIM.arcpad = b.finish();
+}
+// an extruded convex polygon ([x, y] points counter-clockwise seen from +z) from z0 back to z1 front
+function prismMesh(b, pts, z0, z1) {
+  const n = pts.length, f0 = b.vertCount();
+  for (const [x, y] of pts) b.vert(x, y, z1, 0, 0, 1, -1);
+  for (let i = 1; i + 1 < n; i++) b.tri(f0, f0 + i, f0 + i + 1);
+  const k0 = b.vertCount();
+  for (const [x, y] of pts) b.vert(x, y, z0, 0, 0, -1, -1);
+  for (let i = 1; i + 1 < n; i++) b.tri(k0, k0 + i + 1, k0 + i);
+  for (let i = 0; i < n; i++) {
+    const [ax, ay] = pts[i], [bx, by] = pts[(i + 1) % n], l = Math.hypot(bx - ax, by - ay);
+    b.quad([ax, ay, z0], [bx, by, z0], [bx, by, z1], [ax, ay, z1], (by - ay) / l, -(bx - ax) / l, 0, -1);
+  }
+}
+// a slice of a flat ring between radii r0 and r1, angles a0..a1 (from +x, counter-clockwise), z 0..1
+function arcPadMesh(b, r0, r1, a0, a1, seg) {
+  const P = (r, a, z) => [Math.cos(a) * r, Math.sin(a) * r, z];
+  for (let i = 0; i < seg; i++) {
+    const a = a0 + (a1 - a0) * i / seg, c = a0 + (a1 - a0) * (i + 1) / seg, m = (a + c) / 2;
+    b.quad(P(r0, a, 1), P(r1, a, 1), P(r1, c, 1), P(r0, c, 1), 0, 0, 1, -1);
+    b.quad(P(r0, c, 0), P(r1, c, 0), P(r1, a, 0), P(r0, a, 0), 0, 0, -1, -1);
+    b.quad(P(r1, a, 0), P(r1, c, 0), P(r1, c, 1), P(r1, a, 1), Math.cos(m), Math.sin(m), 0, -1);
+    b.quad(P(r0, c, 0), P(r0, a, 0), P(r0, a, 1), P(r0, c, 1), -Math.cos(m), -Math.sin(m), 0, -1);
+  }
+  b.quad(P(r0, a0, 0), P(r1, a0, 0), P(r1, a0, 1), P(r0, a0, 1), Math.sin(a0), -Math.cos(a0), 0, -1);
+  b.quad(P(r1, a1, 0), P(r0, a1, 0), P(r0, a1, 1), P(r1, a1, 1), -Math.sin(a1), Math.cos(a1), 0, -1);
 }

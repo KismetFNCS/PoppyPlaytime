@@ -356,6 +356,9 @@ const ElementKit = {
       const it = AssetQueue.push(A, m, true);
       if (it) { it.emis[0] = col[0] * 0.04; it.emis[1] = col[1] * 0.04; it.emis[2] = col[2] * 0.04; }
       front = Models.depth('beacon') * k + 0.004;
+    } else if (Props.beacon(P, n, o.el, 0.7, t)) {
+      // (no beacon model: the reference's hazard plate - see Props.beacon - with its own emblem in the core)
+      front = -1;
     } else {
       // (no beacon model: a signal lamp of our own) a grey steel backplate bolted to the wall, a yellow-painted
       // drum standing out of it, a steel bezel round a dark dial, the conduit that feeds it running down into the
@@ -378,7 +381,7 @@ const ElementKit = {
       front = 0.195;
     }
     // the face over its dial, softly pulsing
-    const F = this.face(o.el);
+    const F = front < 0 ? null : this.face(o.el);
     if (F) {
       V3.addScaled(_ek.p, P, n, front); V3.scale(_ek.b, n, -1);
       const d = 0.175 * k;
@@ -388,8 +391,8 @@ const ElementKit = {
     }
     // the light it throws on the wall round it
     if (gameRng() < 0.5) { V3.addScaled(_ek.p, P, n, 0.5); Lights.pulse(_ek.p, col[0], col[1], col[2], 1.4, 2.6, 0.08, 0); }
-    if (o.el === 'FIRE' && gameRng() < 0.08) { V3.addScaled(_ek.p, P, n, front + 0.05); Particles.burst(_ek.p, 1, 'spark'); }
-    if (o.el === 'ICE' && gameRng() < 0.05) { V3.addScaled(_ek.p, P, n, front + 0.05); _ek.p[1] -= 0.25; Particles.burst(_ek.p, 1, 'steam'); }
+    if (o.el === 'FIRE' && gameRng() < 0.08) { V3.addScaled(_ek.p, P, n, Math.abs(front) + 0.05); Particles.burst(_ek.p, 1, 'spark'); }
+    if (o.el === 'ICE' && gameRng() < 0.05) { V3.addScaled(_ek.p, P, n, Math.abs(front) + 0.05); _ek.p[1] -= 0.25; Particles.burst(_ek.p, 1, 'steam'); }
   },
   // the power cell's stand: a weighted steel foot, a square column with a hazard collar, and a top plate with a
   // rubber mat and a cradle ring the cell stands in; the glass case over it draws itself (a Level breakable).
