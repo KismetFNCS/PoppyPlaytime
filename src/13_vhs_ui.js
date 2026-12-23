@@ -724,6 +724,8 @@ const VHS = {
   },
   update(dt) {
     if (!this.tape) return;
+    // (the admin panel's SKIP EVERY VHS TAPE: it ends the moment it starts, its ending still played out)
+    if (typeof Admin !== 'undefined' && Admin.skipTapes) { this.finish(); return; }
     this.time += dt;
     const text = this.tape.lines[this.line];
     if (this.voiceLine !== this.line) this.startLineVoice();

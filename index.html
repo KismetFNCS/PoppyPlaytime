@@ -9046,6 +9046,8 @@ const VHS = {
   },
   update(dt) {
     if (!this.tape) return;
+    // (the admin panel's SKIP EVERY VHS TAPE: it ends the moment it starts, its ending still played out)
+    if (typeof Admin !== 'undefined' && Admin.skipTapes) { this.finish(); return; }
     this.time += dt;
     const text = this.tape.lines[this.line];
     if (this.voiceLine !== this.line) this.startLineVoice();
@@ -20342,7 +20344,8 @@ const Props = {
 //   Ctrl+Shift+A at any time to bring it back - or to hide it again. On a phone: Settings > Interface > ADMIN
 //   BUTTON shows it again. Whether the button shows is remembered in this browser only.
 //   Toggles: god mode, noclip flying, super speed, slow motion, infinite cable, no hand cooldown, freeze every
-//   monster, hide the HUD, skip every cutscene. Buttons: skip the cutscene now, unlock every hand and item, heal,
+//   monster, hide the HUD, skip every cutscene, skip every VHS tape (that one is remembered in this browser).
+//   Buttons: skip the cutscene now, skip the VHS tape now, unlock every hand and item, heal,
 //   open every door, solve the puzzles in this
 //   area, stun the Epxirtype, beat the current boss, reveal every secret, and jump to any level or boss fight.
 //   Colours: panel #241838, hover #3a2660, border #5c3f99, active #6a2fd0, hint #8a7aa6, accent #9b6bff,
@@ -20353,11 +20356,12 @@ const ADMIN_LEVELS = [
   [4, 'The Core Reactor'], [5, 'Sunnyside Home']
 ];
 const Admin = {
-  god: false, noclip: false, speed: false, slow: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false,
+  god: false, noclip: false, speed: false, slow: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false, skipTapes: false,
   timeScale: 1, open: false, pausedByMe: false, btn: null, panel: null, base: null, vy: 0,
 
   init() {
     if (this.btn) return;
+    try { this.skipTapes = localStorage.getItem('adminSkipTapes') === '1'; } catch (e) { /* private mode */ }
     this.base = { walk: FEEL.walkSpeed, sprint: FEEL.sprintSpeed, crouch: FEEL.crouchSpeed, cable: FEEL.cableMax };
     const st = document.createElement('style');
     st.textContent = `
@@ -20389,6 +20393,8 @@ const Admin = {
       tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') + tog('hideHud', 'Hide the HUD') +
       '<div class="sec">CUTSCENES</div>' +
       act('skipNow', 'Skip the cutscene playing now') + tog('skipScenes', 'Skip every cutscene automatically') +
+      '<div class="sec">VHS TAPES</div>' +
+      act('skipTape', 'Skip the VHS tape playing now') + tog('skipTapes', 'Skip every VHS tape automatically (it still counts as watched; remembered in this browser)') +
       '<div class="sec">GIVE</div>' +
       act('unlock', 'Unlock everything (all hands, keys, fuses, mask)') + act('heal', 'Full health') + act('secrets', 'Reveal every hidden message') +
       '<div class="sec">WORLD</div>' +
@@ -20444,6 +20450,7 @@ const Admin = {
     }
     if (k === 'hideHud') { const h = document.getElementById('hud'); if (h) h.style.visibility = on ? 'hidden' : 'visible'; }
     if (k === 'noclip') { this.vy = 0; Player.body.vel[1] = 0; }
+    if (k === 'skipTapes') { try { localStorage.setItem('adminSkipTapes', on ? '1' : '0'); } catch (e) { /* private mode */ } if (on) this.skipTape(false); }
     toast((on ? 'ON: ' : 'OFF: ') + k.replace(/([A-Z])/g, ' $1').toUpperCase());
   },
   action(a) {
@@ -20477,11 +20484,20 @@ const Admin = {
         break;
       case 'go': { const st = +document.getElementById('adminLevel').value; this.close(); Game.startAtStage(st); toast('Jumped to ' + ADMIN_LEVELS.find(l => l[0] === st)[1]); break; }
       case 'skipNow': this.close(); this.skipScene(true); break;
+      case 'skipTape': this.close(); this.skipTape(true); break;
       case 'hideBtn': this.showButton(false); break;
       case 'close': this.close(); break;
     }
   },
 
+  // end the VHS tape that is playing - full screen, or on a TV beside you - as if it had played to its end (its
+  // ending still runs: back to the game, a face revealed, Harlan breaking into the screen)
+  skipTape(manual) {
+    let any = false;
+    if (state === STATE.CINEMATIC_VHS && VHS.tape) { VHS.finish(); any = true; }
+    else if (Game.tv && !Game.tv.hijack && VHS.tape) { Game.stopTv(); any = true; }
+    if (manual) toast(any ? 'VHS tape skipped' : 'No VHS tape playing');
+  },
   // end whatever scripted scene is holding you: the broadcast, the ambush, a lift ride, Harlan taking over a
   // screen, a tape on a TV - and the lines queued up for it
   skipScene(manual) {
