@@ -11,8 +11,10 @@
 //                  marks and screw holes, a dark recess, and in it the round core - three rounded pads in the
 //                  element's colour between steel spokes, a steel ring round the emblem (a smiling snowflake,
 //                  flame or bolt), and three stubby pipe nubs.
-//   POWER TERMINAL the same plate with pale cyan pads and a hazard-striped ring round a red lamp that turns
-//                  green once its cell is in.
+//   ELECTRIC SCANNER the same plate with pale cyan pads and a hazard-striped ring round a lamp: red at rest,
+//                  cyan while it reads, green once it opens (only the CONDUIT hand in ELECTRIC mode works it).
+//   POWER SOCKET   a grey steel plate in a painted frame (yellow for a live cable, blue for a power terminal),
+//                  a copper collar round a dark hole with three contacts, and a red lamp that goes green.
 //   LEVER          a steel housing with a red CLOSE sign and an up arrow on its drum, a bent steel U-frame and a
 //                  ribbed red rubber grip.
 // =====================================================================================
@@ -85,7 +87,7 @@ const Props = {
     this.label = Q(this.labelCanvas(), 'scan-label', 0, false);
     this.plate = Q(this.plateCanvas(), 'beacon-plate', 0, true);
     this.emblem = {};
-    for (const el of ['ICE', 'FIRE', 'SHOCK', 'TERM', 'TERMON']) this.emblem[el] = Q(this.emblemCanvas(el), 'emblem-' + el, el === 'TERM' || el === 'TERMON' ? 1.2 : 0.9, true);
+    for (const el of ['ICE', 'FIRE', 'SHOCK', 'TERM', 'TERMON', 'TERMSCAN']) this.emblem[el] = Q(this.emblemCanvas(el), 'emblem-' + el, el.indexOf('TERM') === 0 ? 1.2 : 0.9, true);
     this.close = Q(this.leverCanvas(), 'lever-close', 0, false);
     this.ready = true;
     return true;
@@ -245,15 +247,16 @@ const Props = {
     const cv = document.createElement('canvas'); cv.width = cv.height = 128;
     const c = cv.getContext('2d'), cx = 64, cy = 64;
     c.clearRect(0, 0, 128, 128);
-    if (el === 'TERM' || el === 'TERMON') {
-      // the power terminal: a yellow and black hazard ring round a lamp, red until the cell is in
+    if (el.indexOf('TERM') === 0) {
+      // the electric scanner: a yellow and black hazard ring round a lamp - red at rest, cyan while it reads, green
+      // once it has opened
       c.save(); c.beginPath(); c.arc(cx, cy, 62, 0, Math.PI * 2); c.arc(cx, cy, 34, 0, Math.PI * 2, true); c.clip();
       c.fillStyle = 'rgb(30,30,30)'; c.fillRect(0, 0, 128, 128);
       c.fillStyle = 'rgb(220,180,40)';
       for (let i = 0; i < 16; i++) { c.save(); c.translate(cx, cy); c.rotate(i * Math.PI / 8); c.fillRect(30, -6, 40, 12); c.restore(); }
       c.restore();
       c.beginPath(); c.arc(cx, cy, 34, 0, Math.PI * 2); c.fillStyle = 'rgb(40,46,48)'; c.fill();
-      c.beginPath(); c.arc(cx, cy, 10, 0, Math.PI * 2); c.fillStyle = el === 'TERMON' ? 'rgb(90,255,120)' : 'rgb(255,60,30)'; c.shadowColor = c.fillStyle; c.shadowBlur = 12; c.fill();
+      c.beginPath(); c.arc(cx, cy, 10, 0, Math.PI * 2); c.fillStyle = el === 'TERMON' ? 'rgb(90,255,120)' : el === 'TERMSCAN' ? 'rgb(120,235,255)' : 'rgb(255,60,30)'; c.shadowColor = c.fillStyle; c.shadowBlur = 12; c.fill();
       return cv;
     }
     const bg = { ICE: 'rgb(150,215,232)', FIRE: 'rgb(214,70,52)', SHOCK: 'rgb(120,226,110)' }[el];
@@ -374,14 +377,15 @@ const Props = {
     return true;
   },
 
-  // ---------------------------------------------------------------- CONDUIT BEACON / POWER TERMINAL
-  // P: the plate's middle on the wall, n: out of the wall; el 'ICE' 'FIRE' 'SHOCK' or 'TERM' (lit: its cell is
-  // in); s: its width in metres. Returns how far the core's face stands out of the wall
-  beacon(P, n, el, s, t, lit) {
+  // ---------------------------------------------------------------- CONDUIT BEACON / ELECTRIC SCANNER
+  // P: the plate's middle on the wall, n: out of the wall; el 'ICE' 'FIRE' 'SHOCK' (a beacon the CONDUIT hand
+  // charges at) or 'TERM' (the electric scanner: lit once it has opened; mode 'scan' while it reads a hand, 'deny'
+  // on an ERROR); s: its width in metres. Returns how far the core's face stands out of the wall
+  beacon(P, n, el, s, t, lit, mode) {
     if (!this.init()) return 0;
     this.frame(P, n);
     const W = s || 0.62;
-    const pad = { ICE: [0.5, 0.82, 0.95], FIRE: [0.95, 0.15, 0.1], SHOCK: [0.35, 0.95, 0.3], TERM: [0.5, 0.82, 0.92] }[el];
+    const pad = { ICE: [0.5, 0.82, 0.95], FIRE: [0.95, 0.15, 0.1], SHOCK: [0.35, 0.95, 0.3], TERM: [0.16, 0.62, 0.78] }[el];
     // the plate: a mustard slab, its printed face, and the dark recess
     this.outward('hexplate', MAT.paintMetal, 0, 0, 0, W, W, 0.035, 0, [0.66, 0.54, 0.24]);
     this.quad(this.plate, 0, 0, 0.0355, W, W * 0.9, 1);
@@ -389,10 +393,15 @@ const Props = {
     // the core: a dark drum, the steel ring round it, three pads, three spokes, the centre ring and its emblem
     this.disc(MAT.paintMetal, 0, cy, 0.03, 0.06, R * 1.0, [0.5, 0.52, 0.54]);
     this.disc(MAT.rubber, 0, cy, 0.03, 0.062, R * 0.93, [0.1, 0.11, 0.12]);
-    const glow = el === 'TERM' ? (lit ? 0.35 : 0.08) : 0.16 + 0.05 * Math.sin(t * 3 + P[0]);
+    // (the electric scanner's pads: dim at rest, chasing round while it reads, flashing red on an ERROR, steady once open)
+    const deny = el === 'TERM' && mode === 'deny', flash = deny && Math.sin(t * 18) > -0.3;
+    const glow = el !== 'TERM' ? 0.16 + 0.05 * Math.sin(t * 3 + P[0]) : mode === 'scan' ? 0.4 : deny ? (flash ? 0.9 : 0.05) : lit ? 0.55 : 0.32;
     for (let i = 0; i < 3; i++) {
       const it = this.outward('arcpad', MAT.plastic, 0, cy, 0.045, R * 0.94, R * 0.94, 0.04, i * Math.PI * 2 / 3, pad);
-      if (it) { it.emis[0] = pad[0] * glow; it.emis[1] = pad[1] * glow; it.emis[2] = pad[2] * glow; }
+      const g = mode === 'scan' ? glow + 0.55 * Math.max(0, Math.cos(t * 9 - i * Math.PI * 2 / 3)) : glow;
+      if (it && deny) { it.emis[0] = 1.0 * g; it.emis[1] = 0.12 * g; it.emis[2] = 0.08 * g; }
+      else if (it && el === 'TERM') { it.emis[0] = 0.1 * g; it.emis[1] = 0.9 * g; it.emis[2] = 1.25 * g; }   // the scanner's pads glow a strong cyan of their own
+      else if (it) { it.emis[0] = pad[0] * g; it.emis[1] = pad[1] * g; it.emis[2] = pad[2] * g; }
     }
     for (let i = 0; i < 3; i++) {
       const a = Math.PI / 2 + Math.PI / 3 + i * Math.PI * 2 / 3, c = Math.cos(a), sn = Math.sin(a);
@@ -402,7 +411,8 @@ const Props = {
     const inner = RenderQueue.push('torus', MAT.paintMetal, false);
     if (inner) { basisMatrix(inner.model, this.at(0, cy, 0.09), this.X, this.N, V3.scale(this.B, this.Y, -1), R * 0.47, R * 0.47, R * 0.47); inner.tint[0] = 0.45; inner.tint[1] = 0.47; inner.tint[2] = 0.49; }
     this.disc(MAT.rubber, 0, cy, 0.05, 0.088, R * 0.45, [0.1, 0.11, 0.12]);
-    this.quad(this.emblem[el === 'TERM' && lit ? 'TERMON' : el], 0, cy, 0.0895, R * 0.86, R * 0.86, el === 'TERM' ? 1.1 : 0.95 + 0.1 * Math.sin(t * 3));
+    const em = el !== 'TERM' ? el : mode === 'scan' ? 'TERMSCAN' : lit ? 'TERMON' : 'TERM';
+    this.quad(this.emblem[em], 0, cy, 0.0895, R * 0.86, R * 0.86, el !== 'TERM' ? 0.95 + 0.1 * Math.sin(t * 3) : deny ? (flash ? 1.5 : 0.5) : 1.1);
     // the three nubs: stubby pipes in the pad colour standing out of the core, each in a steel collar
     for (const a of [Math.PI / 2, Math.PI * 7 / 6 + 0.1, -Math.PI / 6 - 0.1]) {
       const c = Math.cos(a), sn = Math.sin(a);
@@ -413,6 +423,31 @@ const Props = {
       const col = RenderQueue.seg('cyl', MAT.paintMetal, c0, c2, R * 0.16, false); if (col) { col.tint[0] = 0.45; col.tint[1] = 0.47; col.tint[2] = 0.49; }
     }
     return 0.095;
+  },
+
+  // ---------------------------------------------------------------- POWER SOCKET
+  // P: the socket's middle on the wall, n: out of the wall. A grey steel plate in a painted frame (yellow: a socket
+  // for a live cable; blue: a POWER TERMINAL that takes the power cell), four screws, a copper collar round a dark
+  // hole with three contacts, and a lamp over it: red until it has power, then green
+  socket(P, n, t, lit, cell) {
+    if (!this.init()) return false;
+    this.frame(P, n);
+    const FR = cell ? [0.16, 0.36, 0.7] : [0.86, 0.66, 0.14], GREY = [0.4, 0.41, 0.42], COP = [0.75, 0.45, 0.25];
+    this.box(MAT.paintMetal, 0, 0, 0.02, 0.5, 0.56, 0.04, GREY, true);
+    for (const [x, y, w, h] of [[0, 0.265, 0.5, 0.03], [0, -0.265, 0.5, 0.03], [-0.235, 0, 0.03, 0.5], [0.235, 0, 0.03, 0.5]]) this.box(MAT.paintMetal, x, y, 0.043, w, h, 0.008, FR);
+    for (const [x, y] of [[-0.19, 0.22], [0.19, 0.22], [-0.19, -0.22], [0.19, -0.22]]) { const s = this.at(x, y, 0.045); RenderQueue.trs('sphereLow', MAT.steel, s[0], s[1], s[2], 0, 0, 0, 0.012, 0.012, 0.006, false); }
+    this.disc(MAT.copper, 0, -0.02, 0.03, 0.075, 0.15, COP);
+    this.disc(MAT.rubber, 0, -0.02, 0.03, 0.078, 0.105, [0.06, 0.06, 0.07]);
+    for (let k = 0; k < 3; k++) {
+      const a = Math.PI / 2 + k * Math.PI * 2 / 3, s = this.at(Math.cos(a) * 0.055, -0.02 + Math.sin(a) * 0.055, 0.079);
+      const ct = RenderQueue.trs('sphereLow', MAT.copper, s[0], s[1], s[2], 0, 0, 0, 0.017, 0.017, 0.008, false);
+      if (ct && lit) { ct.emis[0] = 0.4; ct.emis[1] = 1.2; ct.emis[2] = 1.6; }
+    }
+    // the lamp in its little steel hood
+    this.box(MAT.steel, 0, 0.205, 0.06, 0.07, 0.035, 0.04, [0.5, 0.5, 0.52]);
+    const l = this.at(0, 0.18, 0.07), lamp = RenderQueue.trs('sphereLow', MAT.plastic, l[0], l[1], l[2], 0, 0, 0, 0.022, 0.022, 0.022, false);
+    if (lamp) { const g = lit ? [0.25, 1.6, 0.45] : [1.6, 0.18, 0.1], k = lit ? 1 : 0.7 + 0.3 * Math.sin(t * 4); lamp.tint[0] = g[0] / 1.6; lamp.tint[1] = g[1] / 1.6; lamp.tint[2] = g[2] / 1.6; lamp.emis[0] = g[0] * k; lamp.emis[1] = g[1] * k; lamp.emis[2] = g[2] * k; }
+    return true;
   },
 
   // ---------------------------------------------------------------- LEVER

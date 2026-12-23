@@ -513,6 +513,8 @@ const Layouts = {
       L.pipeY(S, x, z, 0, 4.1, 0.07, MAT.steel); B.cylinder(x, z, 0, 0.25, 0.3, 10, MAT.steel);
       L.light(S, x, 4.3, z, [1.0, 0.72, 0.42], 2.0, 10, 0, 'cage', 0.3);
     }
+    // THE TRANSFER BAY: the two rows of cradles either side of the core, the console, the feed switch
+    Reactor.build(L, S);
   },
   // ---------------------------------------------------------------- 5: SUNNYSIDE HOME
   // Box x -40..10, z -390..-340, 22 m high: the children's home inside the factory, under a glass dome.

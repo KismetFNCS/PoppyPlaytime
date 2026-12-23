@@ -217,8 +217,10 @@ const GrabPack = {
       h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0;
       return;
     }
-    // a FIRE or ICE CONDUIT hand lets its whole charge go wherever it lands
-    if (h.side === 1 && Gear.cur === 4 && kind !== 'source' && Gear.elementBurst(h.pos)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // a FIRE or ICE CONDUIT hand lets its whole charge go wherever it lands (except on a scanner: that reads the
+    // hand and shows ERROR, and the charge stays in it)
+    const scanner = kind === 'receptacle' && h.latchRef && (h.latchRef.charge || !h.latchRef.requiresPower);
+    if (h.side === 1 && Gear.cur === 4 && kind !== 'source' && !scanner && Gear.elementBurst(h.pos)) { h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // glass, vent covers and cracked boards; the heavy green-marked crates
     const brk = Level.breakableFor(col), crate = brk ? null : Level.pushableFor(col);
     const pressureHit = Gear.pressOn(h.side);
@@ -313,33 +315,46 @@ const GrabPack = {
       this.showHint('THE POWER CELL SLIDES INTO THE TERMINAL');
       return;
     }
-    // the electric scanners (by ElementKit's shutters) read only a charged CONDUIT hand
+    // the ELECTRIC SCANNER (the hazard plate with the cyan pads) reads one thing: the CONDUIT hand holding
+    // ELECTRIC. Anything else fired into it - a blue or red hand, PRESSURE, the CONDUIT empty or holding FIRE or
+    // ICE - it reads and then shows ERROR
     if (r.charge) {
-      // a charged CONDUIT hand sets it reading on its own; so does running a live cable to it (latch a node with
-      // one hand, then fire the other hand into the scanner). The sweep runs, then it smiles and opens up
-      const tt = this.tetheredHand(), cable = tt && tt !== h;
-      if (r.scanT >= 0) return;                                  // already reading
-      if ((h.side === 1 && Gear.cur === 4 && Gear.charge > 0 && Gear.element === 'SHOCK') || cable) {
-        if (!cable) Gear.charge = 0; else this.release(tt, false);
-        r.scanT = 0; r.scanOk = true; r.scanPending = true;
-        sfx('scanSweep', r.pos); sfx('cableArc', r.pos); Particles.burst(r.pos, 20, 'spark');
-      } else {
-        r.denyFlash = 1; sfx('deny', r.pos);
-        if (h.side === 0) this.showHint('RED SCANNER - that is your LEFT hand. It reads your RIGHT hand: a charged CONDUIT, or run a live cable to it');
-        else this.showHint('RED SCANNER - it reads a charged CONDUIT on your right hand: charge it at the ELECTRIC beacon (the green bolt) and fire it in, or run a live cable to it');
-      }
+      if (r.scanT >= 0) return;                                  // already reading, or the ERROR is still up
+      const conduit = h.side === 1 && Gear.cur === handIdx('CONDUIT') && !Gear.handsLost;
+      const ok = conduit && Gear.charge > 0 && Gear.element === 'SHOCK';
+      r.scanT = 0; r.scanOk = ok; r.scanPending = true;
+      sfx('scanSweep', r.pos);
+      if (ok) { Gear.charge = 0; sfx('cableArc', r.pos); Particles.burst(r.pos, 20, 'spark'); return; }
+      EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
+      const el = Gear.element === 'FIRE' ? 'FIRE' : Gear.element === 'ICE' ? 'ICE' : '';
+      this.showHint('ELECTRIC SCANNER - ERROR. ' + (!conduit ? 'It only reads the CONDUIT hand in ELECTRIC mode'
+        : Gear.charge > 0 && el ? 'Your CONDUIT hand is holding ' + el + ' - it only takes ELECTRIC'
+        : 'Your CONDUIT hand is empty - charge it at an ELECTRIC beacon (the green bolt) first'));
+      return;
+    }
+    // a scanner that isn't live yet (the transfer console before the bay has power): it reads, and refuses
+    if (r.gate && !r.gate()) {
+      if (r.scanT < 0) { r.scanT = 0; r.scanOk = false; r.scanPending = true; sfx('scanSweep', r.pos); }
+      if (r.gateHint) r.gateHint();
       return;
     }
     if (!r.requiresPower) {
-      // hand scanners only read the hand of their colour: blue scanner = your blue (left) hand, red scanner =
-      // your red (right) hand
-      const need = r.scanCol === 'red' ? 1 : 0;
+      // HAND SCANNERS read a palm print, and only their own: the blue scanner your blue hand (left), the red
+      // scanner your plain red hand (right). Every other hand - the GEAR on the left, PRESSURE or CONDUIT or any
+      // other on the right - has no print it knows: it reads, then ERROR
+      const red = r.scanCol === 'red';
       if (r.powered || r.scanT >= 0) return;                    // already accepted, or mid-scan
-      r.scanT = 0; r.scanOk = h.side === need && !(need === 0 && LeftHand.needBlue()); r.scanPending = true;
+      const ok = red ? h.side === 1 && Gear.cur === handIdx('ROSE') && !Gear.handsLost : h.side === 0 && !LeftHand.needBlue();
+      r.scanT = 0; r.scanOk = ok; r.scanPending = true;
       sfx('scanSweep', r.pos);
-      if (!r.scanOk) {
-        if (h.side === need) this.showHint('BLUE SCANNER - the GEAR hand has no palm plate, no print to read. [' + Settings.keyName(Settings.bindOf('swapL')) + '] SWAP TO YOUR BLUE HAND');
-        else this.showHint(r.scanCol === 'red' ? 'RED SCANNER - it only reads your RED hand (right)' : 'BLUE SCANNER - it only reads your BLUE hand (left)');
+      if (!ok) {
+        const swapR = Settings.keyName(Settings.bindOf('swapR')), swapL = Settings.keyName(Settings.bindOf('swapL'));
+        let why;
+        if (red && h.side === 0) why = 'RED SCANNER - ERROR. That is your blue hand: it only reads your RED hand (right)';
+        else if (!red && h.side === 1) why = 'BLUE SCANNER - ERROR. That is your right hand: it only reads your BLUE hand (left)';
+        else if (red) why = 'RED SCANNER - ERROR. The ' + (HAND_TYPES[Gear.cur].name || HAND_TYPES[Gear.cur].id) + ' hand has no print it knows. [' + swapR + '] SWAP BACK TO YOUR RED HAND';
+        else why = 'BLUE SCANNER - ERROR. The GEAR hand has no palm plate, no print to read. [' + swapL + '] SWAP TO YOUR BLUE HAND';
+        this.showHint(why);
         EventBus.emit(EV.DENY, r.pos[0], r.pos[1], r.pos[2], 0, 0);
       }
       return;

@@ -337,9 +337,12 @@ const Level = {
     s.light = this.light(sector, x + nx * 0.6, y, z + nz * 0.6, PALETTE.sourceGlow, 3.0, 5, 0, 'none', 0.5);
     return s;
   },
+  // a receptacle: needs no power = a HAND SCANNER (blue unless its maker sets scanCol 'red' - it never flips on its
+  // own); needs power = a POWER SOCKET for a live cable (or, with r.charge, an ELECTRIC SCANNER, or with r.cellKey
+  // a POWER TERMINAL)
   receptacle(sector, x, y, z, nx, nz, requiresPower, requires, action, label) {
     const e = World.create();
-    const r = { entity: e, sector, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz), requiresPower, requires: requires || [], action, powered: false, label: label || '', denyFlash: 0, scanT: -1, scanPending: false, scanOk: false, scanCol: this.receptacles.length % 2 ? 'red' : 'blue' };
+    const r = { entity: e, sector, pos: V3.create(x, y, z), n: V3.create(nx, 0, nz), requiresPower, requires: requires || [], action, powered: false, label: label || '', denyFlash: 0, scanT: -1, scanPending: false, scanOk: false, scanCol: 'blue' };
     r.collider = Physics.addBox(x - 0.4 + nx * 0.18, y - 0.4, z - 0.4 + nz * 0.18, x + 0.4 + nx * 0.18, y + 0.4, z + 0.4 + nz * 0.18, LAYER.GRAB_RECEPTACLE, SURFACE.METAL, e, false, sector);
     r.collider.kind = 'receptacle'; r.collider.ref = r;
     World.add(e, 'receptacle', r);

@@ -4,11 +4,13 @@
 //   open). Hide the button from the panel; press ' (the apostrophe key - the easy one on a Chromebook), F9 or
 //   Ctrl+Shift+A at any time to bring it back - or to hide it again. On a phone: Settings > Interface > ADMIN
 //   BUTTON shows it again. Whether the button shows is remembered in this browser only.
-//   Toggles: god mode, noclip flying, super speed, slow motion, infinite cable, no hand cooldown, freeze every
-//   monster, hide the HUD, skip every cutscene, skip every VHS tape (that one is remembered in this browser).
+//   Toggles: god mode, noclip flying, super speed, infinite cable, no hand cooldown, freeze every monster, hide
+//   the HUD, hide your hands, full bright, a readout of where you are, skip every cutscene, skip every VHS tape
+//   (that one is remembered in this browser). A game speed picker (a quarter speed to double).
 //   Buttons: skip the cutscene now, skip the VHS tape now, unlock every hand and item, heal,
-//   open every door, solve the puzzles in this
-//   area, stun the Epxirtype, beat the current boss, reveal every secret, and jump to any level or boss fight.
+//   open every door, solve the puzzles in this area, stun the Epxirtype, beat the current boss, reveal every
+//   secret, jump to any level or to a scene inside one, go to this level's way out, checkpoint where you stand,
+//   back to the last checkpoint, bring Mr. Morsel to you, and try the death screen.
 //   Colours: panel #241838, hover #3a2660, border #5c3f99, active #6a2fd0, hint #8a7aa6, accent #9b6bff,
 //   section #9b8bb8, title #c9a8ff, button text #e9d7ff.
 // =====================================================================================
@@ -16,8 +18,17 @@ const ADMIN_LEVELS = [
   [0, 'The Ward (opening)'], [1, 'A Better Place'], [2, 'The Production Floor'], [3, 'The Lower Lab Corridors'],
   [4, 'The Core Reactor'], [5, 'Sunnyside Home']
 ];
+// ADMIN > SCENES: a point inside a level (the level, then what to do once it is built)
+const ADMIN_SCENES = [
+  ['ward', 'The opening: system control room (the overload)', 0, null],
+  ['rx_meet', 'Core Reactor: Harlan waiting at the lift', 4, null],
+  ['rx_bay', 'Core Reactor: the bay powered, choosing the body', 4, 'bay'],
+  ['rx_transfer', 'Core Reactor: the transfer (cutscene)', 4, 'transfer'],
+  ['rx_after', 'Core Reactor: after the transfer', 4, 'after']
+];
 const Admin = {
-  god: false, noclip: false, speed: false, slow: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false, skipTapes: false,
+  god: false, noclip: false, speed: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false, skipTapes: false,
+  hideHands: false, bright: false, showPos: false, posEl: null, posT: 0,
   timeScale: 1, open: false, pausedByMe: false, btn: null, panel: null, base: null, vy: 0,
 
   init() {
@@ -50,8 +61,13 @@ const Admin = {
     p.innerHTML = '<h3>ADMIN PANEL</h3>' +
       '<div class="sec">CHEATS</div>' +
       tog('god', 'God mode (nothing can hurt or catch you; bosses and monsters stay where they are and never come for you, but you can still hit and beat them)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
-      tog('speed', 'Super speed (x2.2)') + tog('slow', 'Slow motion (half speed world)') + tog('infCable', 'Infinite cable') +
-      tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') + tog('hideHud', 'Hide the HUD') +
+      tog('speed', 'Super speed (x2.2)') + tog('infCable', 'Infinite cable') +
+      tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') +
+      '<div class="sec">GAME SPEED</div>' +
+      '<select id="adminSpeed">' + [[0.25, 'A quarter speed'], [0.5, 'Half speed (slow motion)'], [1, 'Normal'], [1.5, 'One and a half'], [2, 'Double']].map(([v, n]) => `<option value="${v}"${v === 1 ? ' selected' : ''}>${n}</option>`).join('') + '</select>' +
+      '<div class="sec">VIEW</div>' +
+      tog('bright', 'Full bright (light every dark corner, thin the fog)') + tog('hideHud', 'Hide the HUD') +
+      tog('hideHands', 'Hide your hands and the GrabPack (for screenshots)') + tog('showPos', 'Show where you are (x y z, level, facing)') +
       '<div class="sec">CUTSCENES</div>' +
       act('skipNow', 'Skip the cutscene playing now') + tog('skipScenes', 'Skip every cutscene automatically') +
       '<div class="sec">VHS TAPES</div>' +
@@ -64,11 +80,20 @@ const Admin = {
       '<div class="sec">JUMP TO</div>' +
       '<select id="adminLevel">' + ADMIN_LEVELS.map(([s, n]) => `<option value="${s}">${n}</option>`).join('') + '</select>' +
       act('go', 'Go there now') +
+      '<div class="sec">SCENES</div>' +
+      '<select id="adminScene">' + ADMIN_SCENES.map(([k, n]) => `<option value="${k}">${n}</option>`).join('') + '</select>' +
+      act('scene', 'Play from there') +
+      '<div class="sec">YOU</div>' +
+      act('toExit', "Go to this level's way out (its freight lift)") + act('cpHere', 'Checkpoint here (dying or REWIND brings you back to this spot)') +
+      act('cpBack', 'Back to the last checkpoint') + act('morsel', 'Bring Mr. Morsel to you') + act('die', 'Try the death screen') +
       '<div class="sec">PANEL</div>' +
       act('hideBtn', "Hide the ADMIN button (' or F9 brings it back; on a phone: Settings > Interface)") + act('close', 'Close panel') +
       '<div class="hint">\' (apostrophe), F9 or Ctrl+Shift+A: show / hide the ADMIN button. On a phone: Settings &gt; Interface &gt; ADMIN BUTTON. Cheats stay on until you untick them.</div>';
     p.addEventListener('click', e => e.stopPropagation());
-    p.addEventListener('change', e => { const k = e.target.dataset && e.target.dataset.k; if (k) this.set(k, e.target.checked); });
+    p.addEventListener('change', e => {
+      const k = e.target.dataset && e.target.dataset.k; if (k) this.set(k, e.target.checked);
+      if (e.target.id === 'adminSpeed') { this.timeScale = +e.target.value || 1; toast('GAME SPEED: x' + this.timeScale); }
+    });
     p.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (a) this.action(a); });
     document.body.appendChild(p);
     window.addEventListener('keydown', e => {
@@ -90,6 +115,7 @@ const Admin = {
   show() {
     this.open = true; this.panel.style.display = 'block'; this.btn.classList.add('on');
     for (const el of this.panel.querySelectorAll('input[data-k]')) el.checked = !!this[el.dataset.k];
+    const sp = document.getElementById('adminSpeed'); if (sp) sp.value = String(this.timeScale);
     Input.exitLock();
     if (Game.isGameplay()) { Game.uiAction('pause'); this.pausedByMe = true; }
   },
@@ -103,7 +129,7 @@ const Admin = {
     this[k] = on;
     if (k === 'god' && !on) Game.invulnerable = false;
     if (k === 'speed') { const f = on ? 2.2 : 1; FEEL.walkSpeed = this.base.walk * f; FEEL.sprintSpeed = this.base.sprint * f; FEEL.crouchSpeed = this.base.crouch * f; }
-    if (k === 'slow') this.timeScale = on ? 0.5 : 1;
+    if (k === 'showPos') this.posReadout(on);
     if (k === 'infCable') FEEL.cableMax = on ? 9999 : this.base.cable;
     if (k === 'freeze') {
       // passive enemies while FREEZE is on (the Epxirtype reads Admin.freeze itself). (God mode
@@ -146,11 +172,67 @@ const Admin = {
       case 'go': { const st = +document.getElementById('adminLevel').value; this.close(); Game.startAtStage(st); toast('Jumped to ' + ADMIN_LEVELS.find(l => l[0] === st)[1]); break; }
       case 'skipNow': this.close(); this.skipScene(true); break;
       case 'skipTape': this.close(); this.skipTape(true); break;
+      case 'scene': { const k = document.getElementById('adminScene').value; this.close(); this.scene(k); break; }
+      case 'toExit': this.close(); this.toExit(); break;
+      case 'cpHere': {
+        if (!Game.isGameplay() && state !== STATE.PAUSED) { toast('Start a game first'); break; }
+        Game.saveCheckpoint(Game.stage); V3.copy(Game.checkpoint.pos, Player.body.pos); Game.checkpoint.yaw = Player.yaw;
+        toast('Checkpoint set where you stand'); break;
+      }
+      case 'cpBack': if (Game.checkpoint.valid) { this.close(); Game.restoreCheckpoint(); setState(STATE.GAMEPLAY_ACTIVE); toast('Back at the last checkpoint'); } else toast('No checkpoint yet'); break;
+      case 'morsel': this.close(); this.bringMorsel(); break;
+      case 'die': {
+        this.close();
+        if (!Game.isGameplay()) { toast('Start a game first'); break; }
+        const g = this.god; this.god = false; Game.invulnerable = false; Game.onPlayerDied('admin'); this.god = g;
+        break;
+      }
       case 'hideBtn': this.showButton(false); break;
       case 'close': this.close(); break;
     }
   },
 
+  // ADMIN > SCENES: build the level, then move the scene to its point (Harlan's body has to have loaded for the
+  // Core Reactor's: the panel waits for it, a few seconds at most)
+  scene(k) {
+    const S = ADMIN_SCENES.find(s => s[0] === k); if (!S) return;
+    Game.startAtStage(S[2]);
+    if (!S[3]) { toast('Scene: ' + S[1]); return; }
+    let tries = 0;
+    const go = () => {
+      if (Reactor.jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if (++tries > 60) { toast("Harlan's body is still loading - try again in a moment"); return; }
+      setTimeout(go, 250);
+    };
+    go();
+  },
+  // to the freight lift out of this level: inside its car, facing out of its gate
+  toExit() {
+    const L = CHAPTER_LEVELS[Game.stage], e = L && L.exit;
+    if (!e || !Game.isGameplay()) { toast(L ? 'There is no lift out of this level' : 'Start a game first'); return; }
+    const [x0, z0, x1, z1] = e.car, g = e.gate;
+    V3.set(Player.body.pos, (x0 + x1) / 2, 0.05, (z0 + z1) / 2); V3.set(Player.body.vel, 0, 0, 0);
+    Player.yaw = g === 'n' ? 0 : g === 's' ? Math.PI : g === 'w' ? Math.PI / 2 : -Math.PI / 2; Player.pitch = 0;
+    toast('At the freight lift out of ' + L.name);
+  },
+  // Mr. Morsel at your side (on your right), following you
+  bringMorsel() {
+    if (!Game.isGameplay() || typeof Cast === 'undefined') { toast('Start a game first'); return; }
+    const P = Cast.plush, b = Player.body.pos, rx = Math.cos(Player.yaw), rz = -Math.sin(Player.yaw);
+    V3.set(P.pos, b[0] + rx * 0.9, b[1], b[2] + rz * 0.9); P.sector = Level.sectorAt(P.pos[0], P.pos[2]); P.talked = true; P.vy = 0;
+    if (typeof Buddy !== 'undefined') Buddy.end(P, true); else { P.mode = 'FOLLOW'; P.hidden = false; }
+    if (typeof Companion !== 'undefined') Companion.record(true);
+    toast('Mr. Morsel is with you');
+  },
+  // the little readout of where you are (top left, under the FPS)
+  posReadout(on) {
+    if (on && !this.posEl) {
+      const d = this.posEl = document.createElement('div');
+      d.style.cssText = 'position:fixed;left:1vw;top:calc(1vh + 22px);z-index:59;font:12px monospace;color:#e9d7ff;background:rgba(20,10,30,0.7);padding:3px 6px;pointer-events:none;white-space:pre';
+      document.body.appendChild(d);
+    }
+    if (this.posEl) this.posEl.style.display = on ? 'block' : 'none';
+  },
   // end the VHS tape that is playing - full screen, or on a TV beside you - as if it had played to its end (its
   // ending still runs: back to the game, a face revealed, Harlan breaking into the screen)
   skipTape(manual) {
@@ -174,6 +256,11 @@ const Admin = {
   // called every gameplay frame
   tick(dt) {
     if (this.skipScenes && (Game.cutsceneActive() || Game.talkLock)) this.skipScene(false);
+    if (this.showPos && this.posEl && (this.posT -= dt) <= 0) {
+      this.posT = 0.2;
+      const b = Player.body.pos, deg = Math.round(((-Player.yaw * 180 / Math.PI) % 360 + 360) % 360), L = CHAPTER_LEVELS[Game.stage];
+      this.posEl.textContent = 'x ' + b[0].toFixed(2) + '  y ' + b[1].toFixed(2) + '  z ' + b[2].toFixed(2) + '\n' + (L ? L.name : 'level ' + Game.stage) + '  facing ' + deg + ' deg';
+    }
     if (this.god) {
       Game.invulnerable = true; Player.health = 100; Player.hurtTimer = 0;
       // and nothing comes for you: the bosses sit where they are (Monster.godHeld) - but none of them are

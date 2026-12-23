@@ -37,9 +37,18 @@ with; the PACK 4.0's own arms once you put it on in the ward). Starby is strappe
 lower left of the blue hand. The hands bob as you walk and rise and dip when you jump and land; standing
 still, the view and both hands rise and fall gently with your breathing (faster and deeper after a sprint).
 
-**Power terminals and hand scanners:** the green power terminals beside the store shutters on floors 1, 3,
-7 and 9 are empty until you find that floor's blue **POWER CELL** (Starby's arrow points to it); slot it in and
-the shutter opens. Every other power point on the walls is a **hand scanner**: fire a hand onto its plate.
+**What's on the walls (each one looks different, so you can tell them apart):**
+- **Hand scanner** (the red or blue scanner cabinet): the blue one reads only your blue hand (left), the red
+  one only your plain red hand (right). Any other hand (the GEAR, PRESSURE, CONDUIT, or the wrong side) gets
+  READY, then SCANNING, then ERROR. A scanner's colour is fixed where it is built; it never swaps.
+- **Electric scanner** (the mustard hazard plate with three cyan pads round a striped ring and a lamp): only the
+  CONDUIT hand in ELECTRIC mode works it. Charge the CONDUIT at the green-bolt beacon and fire it in; the lamp goes
+  cyan while it reads and green when it opens. Any other hand, or the CONDUIT empty or holding FIRE or ICE, shows
+  ERROR (and FIRE or ICE stays in the hand).
+- **Power terminal** (a steel plate with a blue frame and a copper socket): empty until you find that floor's
+  blue **POWER CELL** (Starby's arrow points to it); slot it in and the shutter opens.
+- **Power socket** (the same plate with a yellow frame): latch one hand onto a power node and fire the other hand
+  into the socket to close the circuit (the lift breakers, once their fuse is in, and the ward's blast door).
 
 **Smoothness:** the camera is smoothed between physics steps, and GRAPHICS > DYNAMIC RESOLUTION (on by default)
 drops the render resolution a step when frames run long and brings it back when there is headroom. If frames
@@ -103,8 +112,9 @@ drag your view **down** (or back away) to wrench the handle over; let go too ear
     and two steel closets: FIRE burns the rope bow tying a closet's door handles; ICE freezes the Poppy gel
     plugging a doorway for 14 s, and in that time you swap to PRESSURE and blast it apart; ELECTRIC wakes the
     charge socket by a roller shutter. The first closet on each floor holds its second beacon, the second a note.
-- **Scanners** only read the hand of their colour: blue scanner = blue (left) hand, red scanner = red (right)
-  hand. **Charge sockets** take a charged CONDUIT hand or a live cable.
+- **Scanners** only read the hand of their colour: blue scanner = blue (left) hand, red scanner = plain red
+  (right) hand; PRESSURE and CONDUIT give ERROR on them. **Electric scanners** take only the CONDUIT in
+  ELECTRIC mode.
 - **Hand wheel.** Hold **[Tab]** (or hold [X] / pad Y) to open a wheel of your hands; the camera holds still
   while you aim at a slot with the mouse or stick (or press 1-4), and releasing equips it. The old hand spins
   like a wheel as it drops out of view, then the new one rises into place. A quick tap of [X] still cycles.
@@ -222,12 +232,45 @@ The three escape segments play as a short sequence in the dark rather than as fu
 An **ADMIN** button sits under the sound button. Click it and the game pauses while the panel is open.
 **F9** (or Ctrl+Shift+A) hides the button or brings it back; it remembers your choice in this browser.
 
-- **Cheats:** god mode, noclip flying (Space up, C down, Shift fast), super speed, slow motion, infinite
-  cable, no hand cooldown, freeze every monster, hide the HUD.
+- **Cheats:** god mode, noclip flying (Space up, C down, Shift fast), super speed, infinite cable, no hand
+  cooldown, freeze every monster.
+- **Game speed:** a quarter speed, half speed, normal, one and a half, or double.
+- **View:** full bright (lights every dark corner and thins the fog), hide the HUD, hide your hands and the
+  GrabPack (for screenshots), and a readout of where you are (x y z, the level, the way you face).
+- **Cutscenes and VHS tapes:** skip the one playing now, or skip every one automatically.
 - **Give:** unlock every hand, key, fuse and the gas mask; full health; reveal every hidden message.
 - **World:** open every door in the area, solve the puzzles in the area, stun the Epxirtype for 30 s, beat
   the current boss.
-- **Jump to:** any level or boss fight.
+- **Jump to:** any level, or a scene inside one:
+  - the opening (the system control room overload);
+  - the Core Reactor with Harlan waiting at the lift;
+  - the bay powered with him choosing the body;
+  - the transfer cutscene;
+  - just after the transfer.
+- **You:** go to this level's way out (inside its freight lift), checkpoint where you stand (dying or REWIND
+  brings you back to that spot), back to the last checkpoint, bring Mr. Morsel to you, try the death screen.
+
+## The Core Reactor: Harlan's new body
+
+Harlan Smithers is waiting outside the lift. His body was built to last a year and has lasted thirty, and
+when it gives out, Oliver will be standing over it. He offers a trade: help him into a new body, and he tells
+you where Oliver took the others.
+
+- **The transfer bay:** fourteen steel cradles stand in two rows either side of the core. Thirteen hold a
+  spare of his body, slumped in a neck yoke, with a data cable in the back of every set. One cradle stands
+  empty: the donor cradle. The transfer console stands between it and body number six.
+- **Following you:** he shuffles a few steps behind you on the floor. He won't take the stairs.
+- **Powering the bay:** the bay is dead until you throw the BAY FEED switch. It is up on the ring catwalk, on
+  the far side of the core.
+- **The transfer:**
+  - Back at the console he chooses number six. You scan BLUE on the left scanner and RED on the right.
+  - He steps back into the donor cradle and the yoke closes on him. You pull the TRANSFER lever.
+  - In the cutscene, his old body goes to snow and slumps. Number six's screen stutters on, the yoke opens,
+    and he steps down and looks at his hands.
+- **Afterwards:** he tells you the others are hung in cages under the dome of Sunnyside Home. Then he leaves
+  through the control room for "an appointment with an old friend".
+- **The lift and checkpoints:** the freight lift out waits until the transfer is done. Checkpoints remember
+  how far you got, and Mr. Morsel comes back with you after any checkpoint.
 
 ## Puzzles added across the levels
 
@@ -390,6 +433,10 @@ Full instructions, manifest fields and Blender export settings are in [`assets/R
   four legs, each an upper leg and a scythe) and posed live (`Enemies.drawHoundModel`: the legs reach for
   their footholds by inverse kinematics). Reduced from about 3.1 million triangles to 24,000 and its
   colour map from 8192 px to 2048 px. The Belfry's three hounds share it (each its own skinned copy).
+- **Harlan's body:** the player's own model (`assets/models/wanderer.glb`, 40,000 triangles). A second
+  copy simplified to about 9,800 triangles (`assets/models/wanderer_lod.glb`, made with
+  `tools/shrink_models.mjs`) is used for the spare bodies racked in the Core Reactor when they are more than
+  7 m away; it borrows the full model's colour map.
 - **Samuel's toy pup:** the player's own model (`assets/models/samuel_toy.glb`), a sitting clown puppy; used
   as it is for all three pups, each a slightly different shade.
 

@@ -111,10 +111,6 @@ const Companion = {
     this.cool -= dt;
     for (const k in this.lineCool) this.lineCool[k] -= dt;
     this.record(false);
-    // below in the Loom he waits by Marigold
-    if (Game.stage === 4 && P.mode !== 'LOOM' && !Ambush.active) {
-      const s = Cast.PLUSH_LOOM; P.mode = 'LOOM'; P.hidden = false; V3.set(P.pos, s[0], 0, s[1]); P.yaw = s[2];
-    }
     if (P.mode === 'LOOM') { this.updateLoom(); return; }
     if (P.mode === 'HIDE') { this.updateHide(dt); return; }
     if (P.mode !== 'FOLLOW' || Ambush.active || !Game.isGameplay()) return;

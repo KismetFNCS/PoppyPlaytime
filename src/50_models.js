@@ -49,6 +49,9 @@ const MODEL_DEFS = {
   // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
   // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
   wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
+  // the same body simplified to a quarter of its triangles, for the spares racked in the Core Reactor's transfer
+  // bay seen from a distance (its colour map is borrowed from the full model when it is drawn: see Reactor.lod)
+  wanderer_lod: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
   // every vertex (rig 'skin'). Her overalls and tan pieces (bound at the wrong scale in the export) are re-fitted
@@ -120,7 +123,7 @@ const Models = {
     if (this.loading || this.booted || typeof document === 'undefined') return;
     this.loading = true;
     // Harlan's computer first, the big bodies last
-    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1, oliver: 1 };
+    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1, oliver: 1, wanderer_lod: 2 };
     const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];

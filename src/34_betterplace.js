@@ -205,7 +205,7 @@ const BetterPlace = {
     }
     // the ELECTRIC SCANNER on the right pier and the green-bolt beacon on the lookout tower
     this.scan = L.receptacle(S, W0 - 0.52, 1.55, BP.g1 + 0.75, -1, 0, true, [], 'ABP_GATE', 'VILLAGE GATE');
-    this.scan.charge = true; this.scan.scanCol = 'red';
+    this.scan.charge = true;
     L.elementSource(S, TX - 3.02, 1.7, TZ - 0.6, -1, 0, 'SHOCK');
 
     // ---- strings of bulbs and bunting, sagging between the towers, the gate and the lamp posts

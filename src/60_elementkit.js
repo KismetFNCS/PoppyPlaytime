@@ -8,8 +8,9 @@
 //           flames, burns away, and the doors swing open
 //   ICE   - a doorway plugged with rose gel: freeze it with ICE and for GEL_FREEZE seconds it is brittle -
 //           swap to the PRESSURE hand, clamp on and blast it apart before it thaws soft again
-//   ELECTRIC - a steel roller shutter with an ELECTRIC SCANNER beside it (the player's hand scanner model): fire
-//           the charged CONDUIT into it, it reads the jolt, smiles, and the shutter rolls up
+//   ELECTRIC - a steel roller shutter with an ELECTRIC SCANNER beside it (the hazard plate with cyan pads): fire
+//           the CONDUIT hand holding ELECTRIC into it, it reads the jolt, its lamp goes green, and the shutter
+//           rolls up. Any other hand, or the CONDUIT holding FIRE or ICE, reads as ERROR
 // The two closets chain: the first element's closet holds the floor's second beacon, and the second element's
 // closet holds what the floor is hiding (EK_STORE): a fuse you need to leave, or one of the story's notes.
 // POWER TERMINALS (two more floors): the same steel store with its roller shutter, worked by the green terminal
@@ -193,11 +194,11 @@ const ElementKit = {
       C.blocker = Physics.addBox(b[0], b[1], b[2], b[3], b[4], b[5], LAYER.WORLD_STATIC, el === 'FIRE' ? SURFACE.WOOD : SURFACE.METAL, -1, true, S);
       C.blocker.kind = 'ekit'; C.blocker.ref = C;
       if (el === 'SHOCK' || el === 'CELL') {
-        // SHOCK: the electric scanner on the wall beside the shutter (it reads a charged CONDUIT);
+        // SHOCK: the electric scanner on the wall beside the shutter (it reads the CONDUIT holding ELECTRIC);
         // CELL: the green power terminal, its slot waiting for the floor's power cell
         const p = this.local(sp, K.W + (el === 'CELL' ? 0.62 : 0.5), 0, 1.3);
         const r = L.receptacle(S, p[0], p[1], p[2], sp.n[0], sp.n[2], true, [], 'EKIT:' + id, el === 'CELL' ? 'POWER TERMINAL' : 'SHUTTER');
-        if (el === 'SHOCK') { r.charge = true; r.scanCol = 'red'; }
+        if (el === 'SHOCK') r.charge = true;
         else { r.cellKey = 'CELL_' + id; r.cellT = -1; }
         if (!r.collider.dynamic) { r.collider.dynamic = true; Physics.dynamicIds.push(r.collider.id); }
         C.socket = r;
@@ -241,7 +242,7 @@ const ElementKit = {
     sfx('thump', h.pos);
     if (C.el === 'FIRE') GrabPack.showHint(C.burnT >= 0 ? 'IT\'S BURNING - stand back' : 'TIED SHUT WITH A ROPE BOW - burn it: charge the CONDUIT at a FIRE beacon (the flame face)');
     else if (C.el === 'CELL') GrabPack.showHint('STEEL SHUTTER - its green POWER TERMINAL is empty: find the POWER CELL on this floor and fire a hand into the terminal');
-    else GrabPack.showHint('STEEL SHUTTER - the ELECTRIC SCANNER beside it reads a charged CONDUIT (ELECTRIC beacon, the green bolt)');
+    else GrabPack.showHint('STEEL SHUTTER - the ELECTRIC SCANNER beside it (the yellow plate) reads only the CONDUIT hand in ELECTRIC mode: charge it at the green-bolt beacon');
     this.tell(C);
   },
   // a gel plug hit by a hand that is not a PRESSURE blast on frozen gel

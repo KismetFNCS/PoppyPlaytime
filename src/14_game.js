@@ -207,7 +207,9 @@ const Game = {
   checkpoint: {
     valid: false, stage: 0, pos: V3.create(0, 0, 5.5), yaw: 0, doors: new Float32Array(48), doorLocked: new Uint8Array(48),
     receptacles: new Uint8Array(64), levers: new Uint8Array(64), pegsLocked: new Uint8Array(64), tapes: new Uint8Array(16), pickups: new Uint8Array(32),
-    triggers: new Uint8Array(32), steamActive: 1, monsterMode: 0
+    triggers: new Uint8Array(32), steamActive: 1, monsterMode: 0,
+    // morsel: Mr. Morsel was with you (he comes back with you); reactor: how far the transfer bay got (Reactor.flag)
+    flags: { morsel: 0, reactor: 0 }
   },
 
   init() {
@@ -241,7 +243,9 @@ const Game = {
     // the levels before this one are behind you: their fuses and keys are in your pocket
     for (const p of Gear.pickups) if (p.kind === 'key' && p.sector < st) p.taken = true;
     this.stage = st;
+    this.pickMorsel = st >= 2;
     this.saveCheckpoint(st);
+    this.pickMorsel = false;
     this.restoreCheckpoint();
     if (st === 0) Collapse.start(); else UI.showAreaTitle(CHAPTER_LEVELS[st].name);
     setState(STATE.GAMEPLAY_ACTIVE);
@@ -349,7 +353,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -382,6 +386,8 @@ const Game = {
     for (let i = 0; i < Level.triggers.length; i++) cp.triggers[i] = Level.triggers[i].fired ? 1 : 0;
     for (let i = 0; i < Gear.pickups.length; i++) cp.pickups[i] = Gear.pickups[i].taken ? 1 : 0;
     cp.steamActive = Level.steam.length && Level.steam[0].active ? 1 : 0;
+    { const P = typeof Cast !== 'undefined' && Cast.plush; cp.flags.morsel = stage > 0 && ((P && !P.hidden) || this.pickMorsel) ? 1 : 0; }
+    cp.flags.reactor = stage === 4 && typeof Reactor !== 'undefined' ? Reactor.flag() : 0;
     // (nothing stalks you from a checkpoint yet: the levels that set a stalker on you will say so here)
     cp.monsterMode = 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -394,7 +400,7 @@ const Game = {
       receptacles: Array.from(cp.receptacles.subarray(0, Level.receptacles.length)), levers: Array.from(cp.levers.subarray(0, Level.levers.length)),
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
-      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length))
+      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)), flags: { morsel: cp.flags.morsel, reactor: cp.flags.reactor }
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -411,6 +417,8 @@ const Game = {
     arr(o.triggers, cp.triggers, Level.triggers.length, 1);
     arr(o.pickups, cp.pickups, Gear.pickups.length, 1);
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
+    const fl = o.flags && typeof o.flags === 'object' ? o.flags : {};
+    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0));
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -444,6 +452,14 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
     Boss.reset(); ProtoSounds.reset(); Models.reset(); Chapter.reset(); Flares.reset();
+    Reactor.restore();
+    // Mr. Morsel comes back with you if he was with you (beside you, on your right)
+    if (cp.flags.morsel && cp.stage > 0 && typeof Cast !== 'undefined') {
+      const P = Cast.plush, rx = Math.cos(cp.yaw), rz = -Math.sin(cp.yaw);
+      V3.set(P.pos, cp.pos[0] + rx * 0.9, cp.pos[1], cp.pos[2] + rz * 0.9); P.sector = Level.sectorAt(P.pos[0], P.pos[2]); P.talked = true; P.vy = 0;
+      if (typeof Buddy !== 'undefined') Buddy.end(P, true); else { P.mode = 'FOLLOW'; P.hidden = false; }
+      if (typeof Companion !== 'undefined') Companion.record(true);
+    }
     // whatever scene had the camera when you died lets go of it (the Surgeon's hold on you, a cutscene)
     Cine.stop(); Cine.roll = 0; Cine.shake = 0; Ward.catchK = null;
     if (cp.monsterMode === 1) Monster.activateStalker(2);
@@ -563,7 +579,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -664,13 +680,14 @@ const Game = {
 
   // scripted scenes that hold the player: waking up in the ward, a lift ride, a camera shot, the ambush, a squeeze
   cutsceneActive() {
-    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding();
+    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || Reactor.holding();
   },
   skipCutscene() {
     sfx('uiClick');
     if (Ambush.active) Ambush.skip();
     if (Chapter.riding()) Chapter.skip();
     if (Collapse.holding()) Collapse.skip();
+    if (Reactor.holding()) Reactor.skip();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -770,9 +787,13 @@ const Game = {
       const reads = !r.requiresPower || r.charge, scanning = reads && r.scanT >= 0 && r.scanPending, refused = reads && r.scanT >= 0 && !r.scanPending;
       // the lamp: dim red while waiting, the scanner's own colour pulsing while it reads, bright red on a refusal,
       // solid steady green once accepted
-      if (scanning) { V3.copy(r.light.color, r.scanCol === 'blue' ? _g.scanBlue : _g.red); r.light.base = 1.6 + 0.8 * Math.sin(this.time * 30); }
+      // (the electric scanner reads in its pads' cyan)
+      if (scanning) { V3.copy(r.light.color, r.charge ? _g.relayOn : r.scanCol === 'blue' ? _g.scanBlue : _g.red); r.light.base = 1.6 + 0.8 * Math.sin(this.time * 30); }
       else if (refused) { V3.copy(r.light.color, _g.red); r.light.base = 2.2; }
       else { V3.copy(r.light.color, r.powered ? _g.linked : _g.red); r.light.base = r.powered ? 2.0 : 1.0 + r.denyFlash * 6; }
+      // (a scanner can ask for its accepted glow to be kept low: the transfer console's, so its green doesn't
+      // flood the bay)
+      if (r.powered && r.okGlow !== undefined && !scanning && !refused) r.light.base *= r.okGlow;
     }
   },
 
@@ -898,14 +919,14 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
     if (overMenu && UI.menuPage === 'title') TitleScene.submit();
     if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
-    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25)) this.submitHands();
+    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
     CableMesh.build();
     const sc = this.scene;
@@ -1134,14 +1155,19 @@ const Game = {
         const open = fit < 0 ? 0 : fit < 0.5 ? fit / 0.5 : fit < 1.85 ? 1 : fit < 2.3 ? 1 - (fit - 1.85) / 0.45 : 0;
         FuseBox.drawPanel(R, _g.p1, n, open, fit < 0.5 ? 0 : (fit - 0.5) / 0.8, fit >= 2.3, fit < 2.3 ? 0 : Math.min(1, (fit - 2.3) / 0.15), t);
       }
-      // the backing: only the stores' POWER TERMINALS are sockets - the player's green terminal (terminal_neon) or
-      // their blue switch (switch_electric), every other one, each taking the blue POWER CELL. Every other
-      // receptacle - the power ones you bring a live cable to included - is a HAND SCANNER (drawn below).
-      // (the socket's hole sits on the receptacle; its depth squashed flat to the wall)
-      // (at full size: its hole is where the hand lands - GrabPack.platePoint - and its back goes into the wall)
-      const sock = r.cellKey ? (parseInt(r.cellKey.slice(5), 10) % 2 ? 'switch_electric' : 'terminal_neon') : null;
+      // what each receptacle looks like, so you can tell them apart at a glance:
+      //   ELECTRIC SCANNER (r.charge)      the mustard hazard plate: three cyan pads round a striped ring and a lamp
+      //                                    (red, cyan while it reads, green once open) - only the CONDUIT hand in
+      //                                    ELECTRIC mode works it
+      //   POWER TERMINAL (r.cellKey)       a steel plate with a copper socket the POWER CELL slides into
+      //   POWER SOCKET (a live cable)      the same copper socket, for the cable from a power node
+      //   HAND SCANNER (needs no power)    the red or blue scanner cabinet: red reads your red hand, blue your blue
+      // (a terminal model the player gave us is used when it has loaded: its hole sits on the receptacle, where the
+      // hand lands - GrabPack.platePoint - its depth squashed flat to the wall)
+      const elec = !!r.charge, cable = r.requiresPower && !elec && !r.cellKey;
+      const sock = r.cellKey ? (parseInt(r.cellKey.slice(5), 10) % 2 ? 'switch_electric' : 'terminal_neon') : cable ? 'socket' : null;
       let own = null;
-      if (sock && Models.get(sock)) {
+      if (sock && sock !== 'socket' && Models.get(sock)) {
         const back = SOCKET_FACE - Models.depth(sock), cell = !!r.cellKey;
         // a terminal wakes green once its cell has seated; the blue socket glows blue while powered
         const lit = r.powered && (!cell || r.cellT >= 1.6);
@@ -1151,17 +1177,23 @@ const Game = {
       // the POWER CELL going into the terminal: lying in the socket with its top (handle and gauge) toward you, it
       // slides in 0.45 m over 1.1 s and seats with its glowing window still standing proud of the wall, then its core
       // wakes once the terminal takes it
-      if (sock && r.powered) {
+      if (r.cellKey && r.powered) {
         const k = r.cellKey ? Math.min(1, Math.max(0, r.cellT) / 1.1) : 1, e = k * k * (3 - 2 * k), lit = !r.cellKey || r.cellT >= 1.6;
         const dIn = 0.1 - (1 - e) * 0.45; V3.set(_g.p2, p[0] - n[0] * dIn, p[1], p[2] - n[2] * dIn);
         PowerCell.draw(R, _g.p2, n, 0, lit ? 0.75 + 0.25 * Math.sin(t * 2.2 + p[0]) : 0.12, 1);
       }
-      // (the power terminal is the reference's hazard plate: pale cyan pads round a hazard ring and a red lamp that
-      // goes green once its cell is in)
-      if (sock && !own && Props.beacon(p, n, 'TERM', 0.66, t, r.powered && (!r.cellKey || r.cellT >= 1.6))) own = true;
-      if (!own && (sock || !Props.ready)) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
+      // the electric scanner: the reference's hazard plate (see Props.beacon 'TERM')
+      if (elec) {
+        const scanning = r.scanT >= 0 && r.scanPending, denied = r.scanT >= 0 && !r.scanPending;
+        if (!Props.beacon(p, n, 'TERM', 0.66, t, r.powered && !denied, scanning ? 'scan' : denied ? 'deny' : null)) plate('box', MAT.steel, p, n, -0.04, 0.66, 0.66, 0.12);
+        own = true;
+      }
+      // a power socket or terminal: the steel plate with its copper socket and lamp (Props.socket)
+      if (!own && sock && Props.socket(p, n, t, r.powered && (!r.cellKey || r.cellT >= 1.6), !!r.cellKey)) own = true;
+      if (!own && sock) plate('box', MAT.steel, p, n, -0.04, 0.85, 0.85, 0.12);
       if (sock && !own) {
-        // (until the model loads) a round socket in a copper collar with three contacts inside
+        // the copper socket (every power socket, and a power terminal until its model loads): a round socket in a
+        // copper collar with three contacts inside
         V3.set(_g.p1, p[0] + n[0] * 0.05, p[1], p[2] + n[2] * 0.05);
         const c = R.push('torus', MAT.copper); if (c) ringMatrix(c.model, _g.p1, n, 0.26);
         { const rr = frame(n); V3.scale(_g.e, _g.u, -1); const d = R.push('cyl', MAT.rubber, false); if (d) basisMatrix(d.model, p, rr, n, _g.e, 0.2, 0.06, 0.2); }   // the socket's dark recess (cylinder axis out of the wall)
@@ -1171,9 +1203,9 @@ const Game = {
           const ct = R.trs('sphereLow', MAT.copper, _g.p1[0], _g.p1[1], _g.p1[2], 0, 0, 0, 0.025, 0.025, 0.025, false);
           if (ct && r.powered) { ct.emis[0] = 0.4; ct.emis[1] = 1.2; ct.emis[2] = 1.6; }
         }
-      } else if (!sock) {
+      } else if (!sock && !elec) {
         // hand scanner: a dark housing with a glowing hand print and an LED bar on top, red or blue. Red reads
-        // the right hand and blue the left; an electric scanner reads the charged CONDUIT, which is the right hand, so it is red
+        // your red hand (right) and blue your blue hand (left), and nothing else
         const rr = frame(n), col = r.scanCol || 'blue';
         const S = Gear.scanAssets && Gear.scanAssets[col];
         const A = !S ? null : r.scanT >= 0 && r.scanPending ? S.scan[Math.min(5, Math.floor(r.scanT / (r.scanOk ? SCAN_OK_TIME : SCAN_DENY_TIME) * 6))] : r.scanT >= 0 ? S.deny : r.powered ? S.ok : S.idle;

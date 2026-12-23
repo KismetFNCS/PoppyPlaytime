@@ -965,6 +965,8 @@ const Renderer = {
     inverseToneMapHex(AT.fogColor, LIGHTING.exposure, this.fogUpload);
     const sky = hexToLinear(AT.ambientSky, AT.ambientIntensity), gr = hexToLinear(AT.ambientGround, AT.ambientIntensity);
     V3.copy(this.ambSkyUpload, sky); V3.copy(this.ambGroundUpload, gr);
+    // (ADMIN > FULL BRIGHT: a flat, even grey light everywhere, sky and ground alike)
+    if (typeof Admin !== 'undefined' && Admin.bright) { V3.set(this.ambSkyUpload, 0.55, 0.55, 0.58); V3.set(this.ambGroundUpload, 0.4, 0.4, 0.42); }
 
     // 1. shadow map from the flashlight
     const flash = scene.flash;
@@ -1155,7 +1157,7 @@ const Renderer = {
     gl.uniform3fv(this.u('ambient', 'uAmbSky'), this.ambSkyUpload);
     gl.uniform3fv(this.u('ambient', 'uAmbGround'), this.ambGroundUpload);
     gl.uniform3fv(this.u('ambient', 'uFogColor'), this.fogUpload);
-    gl.uniform2f(this.u('ambient', 'uFog'), scene.fogDensity * Settings.fogScale(), LIGHTING.fogHeightFalloff);
+    gl.uniform2f(this.u('ambient', 'uFog'), scene.fogDensity * Settings.fogScale() * (typeof Admin !== 'undefined' && Admin.bright ? 0.15 : 1), LIGHTING.fogHeightFalloff);
     gl.uniform3fv(this.u('ambient', 'uFlashPos'), flash.pos);
     gl.uniform3fv(this.u('ambient', 'uFlashDir'), flash.dir);
     const fc = hexToLinear(LIGHTING.flashColor, flashActive ? flash.intensity : 0);
