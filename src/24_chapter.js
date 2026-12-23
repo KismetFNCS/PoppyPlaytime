@@ -15,6 +15,10 @@
 // =====================================================================================
 // the lift car: its height, its gate's height, its wall thickness
 const CAR_H = 3.4, CAR_GATE = 3.0, CAR_W = 0.1;
+// the ride's beats (seconds): the car moves off, the levels swap over (halfway), it stops, the gates open, done;
+// its top speed (m/s); the passing landing's place (a fraction of the way) and its lamp's height above the sill
+const CAR_UP = V3.create(0, 1, 0);
+const RIDE = { go: 1.1, swap: 3.9, stop: 6.6, open: 6.95, end: 8.0, v: 4.2, mid: 0.5, landY: 3.35 };
 // per level: its sector box [x0, z0, x1, z1, height]; the arrival car and the exit car as [x0, z0, x1, z1] with
 // the side their gate is on (n = -z, s = +z, w = -x, e = +x). Where you stand when you arrive is the level's
 // CHECKPOINT_POSES entry. (the Ward builds its own sector, and has no arrival car: you wake up there; A Better
@@ -294,14 +298,20 @@ const Chapter = {
       else { L.geom(S, x0, y0, z0 + W, x1, y1, z0 + W + 0.03, m); L.geom(S, x0, y0, z1 - W - 0.03, x1, y1, z1 - W, m); }
     }
     const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    L.light(S, cx, H - 0.25, cz, [1.0, 0.82, 0.55], 1.4, 4.5, 0, 'cage', 0.25);
+    const lamp0 = L.light(S, cx, H - 0.25, cz, [1.0, 0.82, 0.55], 1.4, 4.5, 0, 'cage', 0.25);
+    // (the shaft lamp: a landing's light sliding past the gate while the car rides; dark at rest)
+    const shaft = L.light(S, cx, 1.5, cz, [1.0, 0.62, 0.3], 0, 5.5, 0, 'none', 0.15);
     // the gate's line across the opening (just inside), and the call panel on the flank beside it
     const a = V3.create(), b = V3.create(), lamp = V3.create(), ln = V3.create();
     if (g === 'n') { V3.set(a, x0 + W, 0, z0 + 0.07); V3.set(b, x1 - W, 0, z0 + 0.07); V3.set(lamp, x1 - W - 0.01, 1.45, z0 + 0.4); V3.set(ln, -1, 0, 0); }
-    if (g === 's') { V3.set(a, x0 + W, 0, z1 - 0.07); V3.set(b, x1 - W, 0, z1 - 0.07); V3.set(lamp, x1 - W - 0.01, 1.45, z1 - 0.4); V3.set(ln, -1, 0, 0); }
-    if (g === 'w') { V3.set(a, x0 + 0.07, 0, z0 + W); V3.set(b, x0 + 0.07, 0, z1 - W); V3.set(lamp, x0 + 0.4, 1.45, z1 - W - 0.01); V3.set(ln, 0, 0, -1); }
+    if (g === 's') { V3.set(a, x0 + W, 0, z1 - 0.07); V3.set(b, x1 - W, 0, z1 - 0.07); V3.set(lamp, x0 + W + 0.01, 1.45, z1 - 0.4); V3.set(ln, 1, 0, 0); }
+    if (g === 'w') { V3.set(a, x0 + 0.07, 0, z0 + W); V3.set(b, x0 + 0.07, 0, z1 - W); V3.set(lamp, x0 + 0.4, 1.45, z0 + W + 0.01); V3.set(ln, 0, 0, 1); }
     if (g === 'e') { V3.set(a, x1 - 0.07, 0, z0 + W); V3.set(b, x1 - 0.07, 0, z1 - W); V3.set(lamp, x1 - 0.4, 1.45, z1 - W - 0.01); V3.set(ln, 0, 0, -1); }
-    const c = { sector: S, kind, box: spec.car, gate: g, a, b, lamp, ln, open: 1, target: 1 };
+    // the car's own frame: out through the gate, and right for someone facing out of it (the ride carries you from
+    // one car to the next in this frame, so the swap between levels can't be seen)
+    const out = V3.create(g === 'w' ? -1 : g === 'e' ? 1 : 0, 0, g === 'n' ? -1 : g === 's' ? 1 : 0), right = V3.create(-out[2], 0, out[0]);
+    const mid = V3.create((a[0] + b[0]) / 2, 0, (a[2] + b[2]) / 2), ctr = V3.create(cx, 0, cz);
+    const c = { sector: S, kind, box: spec.car, gate: g, a, b, lamp, ln, open: 1, target: 1, out, right, mid, ctr, lamp0, shaft, W: ns ? x1 - x0 : z1 - z0 };
     this.cars.push(c);
     return c;
   },
@@ -325,16 +335,31 @@ const Chapter = {
     const c = this.carOf(Game.stage, 'exit');
     if (!c || Streaming.current !== c.sector || !this.inCar(c, Player.body.pos)) return;
     if ((c.sector === BP_S && !BetterPlace.liftReady()) || (c.fuse && !c.fuse.powered)) { this.prompt = 'THE LIFT HAS NO POWER - ITS BREAKER IS EMPTY'; return; }
-    this.prompt = '[E] TAKE THE FREIGHT LIFT UP';
+    this.prompt = '[E] TAKE THE FREIGHT LIFT ' + (this.liftUp(c.sector) ? 'UP' : 'DOWN');
     if (use) this.go(c);
   },
+  // out of the village cavern the lift climbs to the factory floor; from there every ride goes deeper
+  liftUp(S) { return S === BP_S; },
+  // THE RIDE (no cut to black): the car's lattice gate and the landing's roller shutter close, the car lurches off
+  // and rides the shaft - beams and a lit landing sliding past the gate - and halfway down, behind a flicker of the
+  // car's lamp, you are carried into the matching car on the next level (same spot, same way round). The next
+  // landing slides into place, the car settles, the shutter rolls up and the gate folds open.
   go(c) {
-    this.ride = { t: 0, from: c, to: Game.stage + 1 };
+    const to = this.carOf(Game.stage + 1, 'arrive');
+    this.ride = { t: 0, from: c, to: Game.stage + 1, car: c, toCar: to, dir: this.liftUp(c.sector) ? 1 : -1, s: 0, swapped: false };
     GrabPack.reset();
     c.target = 0;
     sfx('lever', c.lamp); sfx('doorStart', this.gateMid(c, this.tmp));
   },
   gateMid(c, o) { return V3.set(o, (c.a[0] + c.b[0]) / 2, 1.5, (c.a[2] + c.b[2]) / 2); },
+  // how far down (or up) the shaft the car has come: speeds up over a second, rides, slows over the last second
+  rideS(t) {
+    const V = RIDE.v, a = RIDE.go, b = RIDE.stop;
+    if (t <= a) return 0;
+    if (t < a + 1) { const u = t - a; return V * u * u / 2; }
+    if (t < b - 1) return V / 2 + V * (t - a - 1);
+    const u = Math.min(1, t - (b - 1)); return V / 2 + V * (b - a - 2) + V * (u - u * u / 2);
+  },
   update(dt) {
     for (const c of this.cars) c.open = damp(c.open, c.target, 2.6, dt);
     CableCar.update(dt);
@@ -344,16 +369,57 @@ const Chapter = {
     const R = this.ride;
     if (!R) return;
     const t0 = R.t; R.t += dt;
-    const t = R.t, at = k => t0 < k && t >= k;
-    if (at(0.8)) { sfx('doorStop', this.gateMid(R.from, this.tmp)); sfx('clamp', Player.body.pos); }
-    if (at(1.0)) { sfx('grind', Player.body.pos); sfx('piston', Player.body.pos); }
-    // the car lurches off; the light goes as it rides up the dark shaft
-    if (t > 1.0 && t < 2.4) { Player.addTrauma(dt * 0.45); Game.fadeIn = Math.max(Game.fadeIn, smoothstep(1.1, 2.1, t)); }
-    if (t >= 2.1 && t < 2.6) Game.fadeIn = 1;
-    if (at(2.4)) this.arrive(R.to);
-    if (at(2.9)) { const c = this.carOf(R.to, 'arrive'); if (c) { c.target = 1; sfx('doorStart', this.gateMid(c, this.tmp)); } }
-    if (t > 3.6) this.ride = null;
+    const t = R.t, at = k => t0 < k && t >= k, P = Player.body.pos, T = RIDE;
+    R.s = this.rideS(t);
+    if (at(0.8)) { sfx('doorStop', this.gateMid(R.car, this.tmp)); sfx('clamp', P); }
+    // the car lurches off; it hums and shivers on its rails; brakes; a clank as it settles
+    if (at(T.go)) { sfx('grind', P); sfx('piston', P); Player.addTrauma(0.22); }
+    if (t > T.go && t < T.stop) { Player.addTrauma(dt * 0.1); if (Math.floor(t / 1.35) !== Math.floor(t0 / 1.35)) sfx('creak', P); }
+    if (at(T.swap - 0.12)) { sfx('relay', P); sfx('clamp', P); }
+    if (at(T.swap) && !R.swapped) this.swap(R);
+    if (at(T.stop - 0.7)) sfx('grind', P);
+    if (at(T.stop)) { sfx('clamp', P); sfx('metalHit', P); Player.addTrauma(0.28); }
+    // the car's lamp dips as it passes the floor between (that is when the levels change over)
+    const dip = Math.abs(t - T.swap) < 0.2 ? 0.2 + 0.25 * Math.abs(Math.sin(t * 60)) : 1;
+    for (const c of [R.from, R.toCar]) if (c) c.lamp0.base = 1.4 * dip;
+    // the shaft lamp: the passing landing's light, sliding past the gate
+    const c = R.swapped ? R.toCar : R.car;
+    if (c) {
+      const y = T.landY + T.mid * R.dir * this.rideD() - R.dir * R.s;
+      const k = clamp(1 - Math.abs(y - 1.6) / 6, 0, 1);
+      V3.set(c.shaft.pos, c.mid[0] + c.out[0] * 0.55, y, c.mid[2] + c.out[2] * 0.55);
+      c.shaft.base = 2.4 * k * k;
+    }
+    if (at(T.open)) { const g = R.swapped ? R.toCar : null; if (g) { g.target = 1; sfx('doorStart', this.gateMid(g, this.tmp)); } else if (!R.swapped) this.arriveOld(R); }
+    if (at(T.open + 0.3) && R.swapped) UI.showAreaTitle(CHAPTER_LEVELS[R.to].name);
+    if (at(T.open + 0.9) && R.toCar) sfx('doorStop', this.gateMid(R.toCar, this.tmp));
+    if (t > T.end) { for (const c of this.cars) { c.shaft.base = 0; c.lamp0.base = 1.4; } this.ride = null; }
   },
+  rideD() { return this.rideS(RIDE.stop + 1); },
+  // the swap: from one car into the matching car on the next level, the same place in it and facing the same way
+  // relative to its gate (Mr. Morsel too, if he rode with you)
+  swap(R) {
+    const A = R.car, B = R.toCar, st = R.to, lv = CHAPTER_LEVELS[st];
+    R.swapped = true;
+    if (!B || !lv) { this.arrive(st); return; }
+    const move = (p, o) => {
+      const dx = p[0] - A.ctr[0], dz = p[2] - A.ctr[2], u = dx * A.right[0] + dz * A.right[2], v = dx * A.out[0] + dz * A.out[2];
+      return V3.set(o, B.ctr[0] + B.right[0] * u + B.out[0] * v, p[1], B.ctr[2] + B.right[2] * u + B.out[2] * v);
+    };
+    const turn = Math.atan2(-B.out[0], -B.out[2]) - Math.atan2(-A.out[0], -A.out[2]);
+    const pl = typeof Cast !== 'undefined' ? Cast.plush : null, withMe = pl && !pl.hidden && this.inCar(A, pl.pos);
+    if (withMe) { move(pl.pos, this.tmp2); V3.copy(pl.pos, this.tmp2); pl.yaw += turn; pl.vy = 0; }
+    Monster.reset();
+    Game.stage = st;
+    B.open = 0; B.target = 0;
+    move(Player.body.pos, this.tmp); V3.copy(Player.body.pos, this.tmp); V3.set(Player.body.vel, 0, 0, 0);
+    Player.yaw = wrapAngle(Player.yaw + turn); Player.updateCamera(0);
+    if (typeof Companion !== 'undefined') { Companion.count = 0; Companion.head = 0; Companion.record(true); }
+    Streaming.update(Player.body.pos);
+    UI.setObjective(OBJECTIVES[st]); Game.saveCheckpoint(st);
+  },
+  // (a level with no car to ride into: the old way, straight out on the next level)
+  arriveOld(R) { this.arrive(R.to); const c = this.carOf(R.to, 'arrive'); if (c) c.target = 1; },
   // out of the car on the next level: the checkpoint, the objective, the level's name across the screen
   arrive(st) {
     const lv = CHAPTER_LEVELS[st];
@@ -378,11 +444,12 @@ const Chapter = {
   // skipping the ride: straight out on the next level
   skip() {
     const R = this.ride; if (!R) return;
-    if (R.t < 2.4) this.arrive(R.to);
+    if (!R.swapped) { R.swapped = true; this.arrive(R.to); }
     const c = this.carOf(R.to, 'arrive'); if (c) c.target = 1;
+    for (const k of this.cars) { k.shaft.base = 0; k.lamp0.base = 1.4; }
     this.ride = null; Game.fadeIn = 1;
   },
-  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; } CableCar.reset(); BetterPlace.reset(); },
+  reset() { this.ride = null; this.prompt = ''; for (const c of this.cars) { c.open = 1; c.target = 1; c.shaft.base = 0; c.lamp0.base = 1.4; } CableCar.reset(); BetterPlace.reset(); },
   // a level's own actions (its gates, panels and lifts)
   action(id) {
     if (id.indexOf('LIFT_FUSE:') === 0) {
@@ -395,12 +462,83 @@ const Chapter = {
   },
 
   // ---------------------------------------------------------------- drawing: the gates and the call panels
+  // a box in a car's own frame: u across the opening (to the right facing out), y up, v out through the gate from
+  // the gate line; sizes the same way; k: a grey tint (-1 keeps the material's own colour)
+  carBox(R, c, mat, u, y, v, su, sy, sv, k) {
+    const m = c.mid, X = c.right, Z = this.inn || (this.inn = V3.create());
+    V3.scale(Z, c.out, -1);
+    V3.set(this.tmp, m[0] + X[0] * u + c.out[0] * v, y, m[2] + X[2] * u + c.out[2] * v);
+    const it = R.push('box', mat, false);
+    if (!it) return null;
+    basisMatrix(it.model, this.tmp, X, CAR_UP, Z, su, sy, sv);
+    if (k >= 0) { it.tint[0] = k; it.tint[1] = k; it.tint[2] = k * 1.03; }
+    return it;
+  },
+  // THE SHAFT, seen through the closed gate while the car rides: a concrete wall a hand's breadth beyond the sill,
+  // with steel beams across it every few metres and three landings - the one you left, one between and the one
+  // you arrive at - each a roller shutter in its opening (the first rolls down as you leave, the last rolls up as
+  // you arrive). Everything is drawn in the car's frame, scrolled by how far the car has come; only the strip you
+  // can see through the gate (sill to header) is drawn.
+  drawShaft(R, Rd, t) {
+    const c = Rd.swapped ? Rd.toCar : Rd.car;
+    if (!c) return;
+    const T = RIDE, D = this.rideD(), dir = Rd.dir, s = Rd.s, Y0 = 0, Y1 = 3.45, OPEN = 3.1, hw = c.W / 2 - CAR_W;
+    const lands = [
+      { y: 0 - dir * s, k: smoothstep(0.15, 0.85, t) },
+      { y: dir * D * T.mid - dir * s, k: 1, lamp: true },
+      { y: dir * D - dir * s, k: 1 - smoothstep(T.stop + 0.1, T.open + 0.6, t) }
+    ];
+    // the wall: the visible strip less the landings' openings
+    let spans = [[Y0, Y1]];
+    for (const L of lands) {
+      const a = L.y, b = L.y + OPEN, next = [];
+      for (const [p, q] of spans) { if (b <= p || a >= q) next.push([p, q]); else { if (a > p) next.push([p, a]); if (b < q) next.push([b, q]); } }
+      spans = next;
+    }
+    for (const [p, q] of spans) if (q - p > 0.01) this.carBox(R, c, MAT.concrete, 0, (p + q) / 2, 0.43, c.W + 0.4, q - p, 0.16, 0.3);
+    // the beams (none across a landing)
+    const B = 2.4, j0 = Math.floor((Math.min(0, dir * D) - 4) / B), j1 = Math.ceil((Math.max(0, dir * D) + 4) / B);
+    for (let j = j0; j <= j1; j++) {
+      const H = j * B + 1.2, y = H - dir * s;
+      if (y < Y0 - 0.1 || y > Y1 + 0.1 || lands.some(L => y > L.y - 0.3 && y < L.y + OPEN + 0.3)) continue;
+      this.carBox(R, c, MAT.rustIron, 0, y, 0.3, c.W + 0.4, 0.16, 0.1, 0.55);
+      this.carBox(R, c, MAT.steel, 0, y + 0.1, 0.33, c.W + 0.4, 0.03, 0.14, 0.4);
+    }
+    // the landings: a striped header over the opening, the shutter's slats down to where it has rolled, its lamp
+    for (const L of lands) {
+      if (L.y > Y1 + 0.5 || L.y + OPEN + 0.4 < Y0) continue;
+      const hy = L.y + OPEN + 0.12;
+      if (hy > Y0 && hy < Y1 + 0.2) this.carBox(R, c, MAT.hazard, 0, hy, 0.36, c.W + 0.3, 0.24, 0.12, -1);
+      const bottom = L.y + OPEN * (1 - L.k);
+      for (let y = L.y + OPEN - 0.06; y > bottom - 0.001; y -= 0.13) {
+        if (y < Y0 + 0.05 || y > Y1) continue;
+        this.carBox(R, c, MAT.steel, 0, y, 0.31, 2 * hw + 0.1, 0.11, 0.03, 0.42);
+        this.carBox(R, c, MAT.steel, 0, y - 0.058, 0.3, 2 * hw + 0.1, 0.012, 0.035, 0.22);
+      }
+      if (L.k > 0.02 && bottom > Y0 && bottom < Y1) this.carBox(R, c, MAT.rustIron, 0, bottom + 0.03, 0.3, 2 * hw + 0.14, 0.06, 0.05, 0.5);
+      if (L.lamp) {
+        const ly = L.y + OPEN + 0.32;
+        if (ly > Y0 && ly < Y1 + 0.3) {
+          const m = c.mid, X = c.right, u = hw - 0.4;
+          const b = R.trs('sphereLow', MAT.lens, m[0] + X[0] * u + c.out[0] * 0.26, ly, m[2] + X[2] * u + c.out[2] * 0.26, 0, 0, 0, 0.07, 0.07, 0.07, false);
+          if (b) { b.emis[0] = 2.6; b.emis[1] = 1.5; b.emis[2] = 0.5; }
+          this.carBox(R, c, MAT.rustIron, u, ly + 0.09, 0.3, 0.2, 0.03, 0.14, 0.4);
+        }
+      }
+    }
+  },
   submit(vis) {
     CableCar.submit(vis);
     BetterPlace.submit(vis);
     const R = RenderQueue, t = Game.time, e = Player.eyePos;
+    if (this.ride) this.drawShaft(R, this.ride, t);
     for (const c of this.cars) {
       if (!vis[c.sector] || Math.hypot(c.lamp[0] - e[0], c.lamp[2] - e[2]) > 30) continue;
+      // the landing's frame round the gate: a steel sill out to the shaft line, a post each side, a striped header
+      const hw = c.W / 2;
+      this.carBox(R, c, MAT.steel, 0, 0.02, 0.205, c.W + 0.1, 0.04, 0.27, 0.42);
+      for (const sd of [-1, 1]) this.carBox(R, c, MAT.steel, sd * (hw + 0.02), 1.72, 0.205, 0.2, 3.44, 0.27, 0.34);
+      this.carBox(R, c, MAT.hazard, 0, 3.24, 0.205, c.W + 0.24, 0.42, 0.27, -1);
       // the collapsible gate: steel uprights, crossed lattice between them in three tiers, a track along the top;
       // open, it is folded up against one side of the car
       const N = 14, ax = c.a[0], az = c.a[2], dx = c.b[0] - ax, dz = c.b[2] - az, squeeze = 1 - c.open * 0.9;

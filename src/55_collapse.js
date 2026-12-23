@@ -1,11 +1,12 @@
 // =====================================================================================
-// THE COLLAPSE (the Ward's opening, brought back from the master doc's prologue at the player's call): before
-// you come round on the ward floor, you come round strapped flat on a gurney in the corridor.
-//   THE SCREEN: Mr. Morsel ("Giblet") is tugging at your straps when the monitor on the corridor wall cuts to
-//     static and Harlan hacks into it: "Well now. This is a rather interesting turn of events." Giblet shouts
-//     back at him - and Harlan is already standing behind you, in the flesh: the ragged body with a television
-//     for a head, his face on its glass. He knocks Giblet flat and takes the push bar.
-//   STRETCHER: Harlan wheels you up the corridor and the link hall. Giblet comes running after you, shouting;
+// THE COLLAPSE (the Ward's opening, brought back from the master doc's prologue at the player's call):
+//   SYSTEM CONTROL (56_control.js): a new game opens on your feet in the system control room with Mr. Morsel
+//     ("Giblet"). Fit the spare fuse, throw the backup grid lever - and Harlan hacks the CRT in the open cabinet:
+//     "Well now. This is a rather interesting turn of events." Giblet shouts back at him. "Forcing a system
+//     overload. Three... two..." The room blows, the ceiling comes down, black.
+//   STRETCHER: you come round strapped flat on a gurney in the Ward's corridor - and Harlan is pushing it, in
+//     the flesh: the ragged body with a television for a head, his face on its glass. He wheels you up the
+//     corridor and the link hall. Giblet comes running after you, shouting;
 //     Harlan shoves the gurney through the link door and it slams in his face (three heavy stages). The pounding
 //     fades behind you.
 //   THE TRAUMA WARD: the questioning - where is the Omni Hand? - every screen in the room his face, his calm
@@ -21,7 +22,7 @@ const COLLAPSE = {
   path: [[17.2, -246.75], [23.2, -246.75], [23.2, -245.3], [23.2, -236.5], [23.05, -229.6], [22.95, -227.6]],
   doorZ: -241.6,                         // the gurney past here (Harlan through too): the link door slams
   harlan: [21.85, -227.9],               // where he stands over you in the ward
-  screen: [18.4, 2.42, -244.66, 0.62],   // the monitor on the corridor's north wall he hacks (centre, width)
+  screen: [18.4, 2.42, -244.66, 0.62],   // the monitor on the corridor wall (centre, width): dark, fizzing
   morselAt: [18.35, -245.75],            // Giblet at your side when the screen comes on
   tray: [24.6, 1.2, -218.4],             // aimed at the far wall's heap: the set nearest this goes dead
   morselRun: [[15.0, -246.9], [22.6, -246.9], [23.2, -245.45]],   // Giblet's run, to the door's south face
@@ -38,8 +39,10 @@ const Collapse = {
     const C = this.harlan(); if (C) { C.puppet = null; C.gone = 1; }
     this.hack = 0; this.hackT = 0; this.gBack = 0;
     if (typeof Ward !== 'undefined') for (const e of Ward.eyes || []) e.dead = false;
+    if (typeof Control !== 'undefined') Control.reset();
   },
-  holding() { return this.phase !== '' && this.phase !== 'done'; },
+  // (while you are free in the control room nothing is held: you walk, look and use your hands)
+  holding() { return this.phase !== '' && this.phase !== 'done' && this.phase !== 'control'; },
   done() { return this.phase === 'done'; },
   // Harlan's own body (the screen-headed wanderer): only out while this scene walks him
   harlan() { return typeof Models !== 'undefined' && Models.creatures ? Models.creatures.find(c => c.name === 'wanderer') : null; },
@@ -59,24 +62,33 @@ const Collapse = {
 
   start() {
     this.reset();
-    this.phase = 'black'; this.fadeK = 1; this.shut = true;
+    this.phase = 'control'; this.fadeK = 1; this.shut = true;
     this.prevInv = !!Game.invulnerable; Game.invulnerable = true;
-    for (const h of GrabPack.hands) GrabPack.dock(h);
     Ward.wakeT = -1;
+    Control.begin();
+  },
+  // the backup grid lever thrown (Ward.action 'CONTROL_GRID'): the overload, the fall, then the gurney
+  overload() {
+    if (this.phase !== 'control') return;
+    Dialogue.clear();
+    this.phase = 'overload'; this.si = 0; this.st0 = false;
     const U = 'USHER', T = 'THIMBLE', H = 'HARLAN';
     this.steps = [
-      { fn() { sfx('heartbeat', null); }, wait: 1.6 },
-      // in the corridor, flat on a gurney, Mr. Morsel tugging at the straps: the screen on the wall comes on
-      { fn() { this.hackStart(); }, wait: 1.4 },
-      { fn() { this.hackOn(); }, say: [[U, '(the screen crackles) Well now. This is a rather interesting turn of events.']] },
+      // every cabinet roars up at once; the eye on the CRT stops on you; snow; his face
+      { fn() { Control.cue('surge'); }, wait: 1.8 },
+      { fn() { Control.cue('stare'); }, wait: 1.5 },
+      { fn() { Control.cue('snow'); }, wait: 1.2 },
+      { fn() { Control.cue('face'); }, say: [[U, '(the screen crackles) Well now. This is a rather interesting turn of events.']] },
       { say: [[T, 'Harlan! I\'d know that crackly voice anywhere! You\'re supposed to be rotting down here with the rest of the junk!']] },
-      { say: [[U, 'Rotting? I built the floors you crawl on, little one. I heard something come down through my ceiling. I just never thought it would be the two of you.']] },
-      { say: [[T, 'We\'re getting out of your playground, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
-      { say: [[U, '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine. Including the one you\'re lying on.']] },
-      // and he is already standing behind you: the television on his shoulders, his face on it
-      { fn() { this.harlanSteps(); }, wait: 1.5 },
-      { fn() { this.shove(); }, say: [[T, '(knocked flat) Oof—!']] },
-      { fn() { this.stretcherStart(); },
+      { say: [[U, 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
+      { say: [[T, 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
+      { say: [[U, '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine.']] },
+      { fn() { Control.cue('count'); }, say: [[U, 'Forcing a system overload. Three... two...']] },
+      // the blast, the ceiling coming down on you, black
+      { fn() { Control.cue('boom'); Dialogue.say(T, '(screaming) The ceiling\'s coming down! Bud, jump!'); }, wait: 2.4 },
+      { fn() { this.phase = 'black'; Control.cue('dark'); for (const h of GrabPack.hands) GrabPack.dock(h); sfx('heartbeat', null); }, wait: 2.6 },
+      // you come round on the gurney in the corridor, and he is pushing it
+      { fn() { this.hackStart(); const P = typeof Cast !== 'undefined' && Cast.plush; if (P) P.hidden = true; this.stretcherStart(); },
         say: [[H, 'Look what the collapse dragged into my ward. Broken. Bleeding on my floor.'],
               [H, '(he pulls a strap tight) Did you really think you could play the hero without getting your hands dirty? Don\'t close your eyes just yet. We have a great deal of work to do.']], open: 'corner' },
       { until() { return this.g && this.g.seg >= 1; } },
@@ -122,25 +134,6 @@ const Collapse = {
     const d = Level.doorById('WL'); if (d) { d.locked = false; Doors.setOpen('WL', true); d.open = d.target = 1; }
     const P = typeof Cast !== 'undefined' && Cast.plush;
     if (P) { const m = COLLAPSE.morselAt; P.mode = 'REUNION'; P.hidden = false; V3.set(P.pos, m[0], 0, m[1]); P.sector = 0; P.yaw = Math.atan2(-(p[0][0] - m[0]), -(p[0][1] - m[1])); P.walk = 0; P.wave = 0.6; }
-  },
-  // the screen on the wall: a burst of static, then his face
-  hackOn() {
-    const S = COLLAPSE.screen; V3.set(this.tmp, S[0], S[1], S[2]);
-    this.hack = 1; this.hackT = 0;
-    sfx('staticBurst', this.tmp); sfx('usherGlitch', this.tmp);
-    const P = typeof Cast !== 'undefined' && Cast.plush; if (P) { P.yaw = Math.PI; P.wave = 0; }
-  },
-  // he steps up behind your head and leans into your view
-  harlanSteps() {
-    this.g.step = 1;
-    const C = this.harlan(); if (C) sfx('wandererStatic', V3.set(this.tmp, C.pos[0], 1.9, C.pos[2]));
-    sfx('heartbeat', null);
-  },
-  // Giblet knocked flat and out of the way (he gets up and comes after you a moment later)
-  shove() {
-    const P = typeof Cast !== 'undefined' && Cast.plush;
-    if (P) { sfx('land', P.pos); sfx('metalHit', P.pos, { vol: 0.4 }); P.hidden = true; }
-    Player.addTrauma(0.15);
   },
   stretcherStart() {
     this.phase = 'stretcher'; this.hack = 2;
@@ -198,6 +191,7 @@ const Collapse = {
   skip() {
     if (!this.holding()) return;
     Dialogue.clear();
+    if (typeof Control !== 'undefined' && Control.on()) Control.cue('dark');
     this.steps = null; this.pound = 0;
     if (!this.deadSet) this.killSet();
     this.finish();
@@ -212,9 +206,24 @@ const Collapse = {
 
   // ---------------------------------------------------------------- every frame
   update(dt) {
+    if (this.phase === 'control') {
+      // free in the control room: the view swims up out of the dark
+      if (!Game.isGameplay()) return;
+      this.fadeK = Math.max(0, this.fadeK - dt * 0.5);
+      Renderer.post.fade = Game.fadeIn = Math.max(Game.fadeIn, this.fadeK);
+      Control.update(dt);
+      return;
+    }
     if (!this.holding()) { this.afterwards(); return; }
     if (!Game.isGameplay()) return;
     this.run(dt);
+    if (this.phase === 'overload') {
+      Control.update(dt); Control.camera(dt);
+      this.fadeK = Math.max(0, this.fadeK - dt * 0.45);
+      Renderer.post.fade = Game.fadeIn = Math.max(Game.fadeIn, this.fadeK);
+      if (Control.hack >= 2 && Control.boomT < 0) Renderer.post.navyWant = 1;
+      return;
+    }
     if (this.phase === 'hack' || this.phase === 'stretcher' || this.phase === 'room' || this.phase === 'out') this.updateGurney(dt);
     if (this.hack === 1) this.hackT += dt;
     if (this.mo) this.updateMorsel(dt);
@@ -418,6 +427,7 @@ const Collapse = {
   // ---------------------------------------------------------------- drawing
   submit(vis) {
     if (!vis[0]) return;
+    Control.submit(vis);
     if (V3.dist(Renderer.camPos, V3.set(this.tmp3, COLLAPSE.screen[0], 1.5, COLLAPSE.screen[2])) < 22) this.submitScreen(Game.time);
     const R = RenderQueue, G = this.g;
     // the gurney (and the tray he sweeps off its stand)

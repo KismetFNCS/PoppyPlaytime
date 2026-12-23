@@ -352,7 +352,7 @@ const Props = {
   lever(p, n, ang) {
     if (!this.init()) return false;
     this.frame(p, n);
-    const HOUSE = [0.5, 0.48, 0.44], STEEL = [0.62, 0.62, 0.64];
+    const HOUSE = [0.5, 0.48, 0.44], STEEL = [0.55, 0.56, 0.58];
     // the housing: a back plate with a rusty red rim, two cheeks the drum turns between, and the drum with its
     // red CLOSE sign
     this.box(MAT.paintMetal, 0, -0.02, 0.02, 0.36, 0.44, 0.04, [0.62, 0.24, 0.16], true);
@@ -376,8 +376,8 @@ const Props = {
         const a = V3.addScaled(this.tmpA || (this.tmpA = V3.create()), hub, this.X, sx * 0.13);
         const b = V3.addScaled(this.tmpB || (this.tmpB = V3.create()), a, hd, 0.32);
         const e = V3.addScaled(this.tmpE || (this.tmpE = V3.create()), tip, this.X, sx * 0.075);
-        let it2 = RenderQueue.seg('box', MAT.steel, a, b, 0.012, true); if (it2) { it2.tint[0] = STEEL[0]; it2.tint[1] = STEEL[1]; it2.tint[2] = STEEL[2]; }
-        it2 = RenderQueue.seg('box', MAT.steel, b, e, 0.012, true); if (it2) { it2.tint[0] = STEEL[0]; it2.tint[1] = STEEL[1]; it2.tint[2] = STEEL[2]; }
+        let it2 = RenderQueue.seg('box', MAT.paintMetal, a, b, 0.012, true); if (it2) { it2.tint[0] = STEEL[0]; it2.tint[1] = STEEL[1]; it2.tint[2] = STEEL[2]; }
+        it2 = RenderQueue.seg('box', MAT.paintMetal, b, e, 0.012, true); if (it2) { it2.tint[0] = STEEL[0]; it2.tint[1] = STEEL[1]; it2.tint[2] = STEEL[2]; }
       }
       const g0 = V3.addScaled(this.tmpA, tip, this.X, -0.085), g1 = V3.addScaled(this.tmpB, tip, this.X, 0.085);
       const grip = RenderQueue.seg('cyl', MAT.rubber, g0, g1, 0.028, true); if (grip) { grip.tint[0] = 1.2; grip.tint[1] = 0.2; grip.tint[2] = 0.14; }

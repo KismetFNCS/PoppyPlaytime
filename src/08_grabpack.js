@@ -416,6 +416,8 @@ const GrabPack = {
     }
     // a paired lever (a spring-loaded brake) stops a third of the way down unless its twin is being pulled too
     if (lv.pair) { const mate = lv.mate; if (mate && !mate.pulled && !mate.grab && lv.wrench > 0.34) { lv.wrench = 0.34; if (lv.capHint) lv.capHint(); else this.showHint('SPRING-LOADED - clamp BOTH levers, one with each hand, and pull them down together'); } }
+    // a lever with no power behind it (the control room's backup grid before its fuse) gives a little and stops
+    if (lv.stuck && lv.stuck() && lv.wrench > 0.18) { lv.wrench = 0.18; if (lv.capHint) lv.capHint(); }
     if (Math.floor(before * 4) !== Math.floor(lv.wrench * 4)) sfx('wrap', lv.pos);
     lv.angle = LEVER_UP + (LEVER_DOWN - LEVER_UP) * lv.wrench;
     Level.leverKnob(lv, h.pos);

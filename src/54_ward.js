@@ -105,7 +105,9 @@ const Ward = {
   flags: {}, said: {}, cage: null, prompt: '', target: null, hatchOpen: 0, vent: -1, scene: -1, sync: 0, blastT: -1,
   build(L) {
     const S = 0, DH = SCALE.doorHeight, T = WARD;
-    L.sector(S, 'THE WARD', 14.25, -252.25, 44.25, -217.75, 5.0);
+    L.sector(S, 'THE WARD', 14.25, -256.75, 44.25, -217.75, 5.0);
+    // (the system control room, where a new game opens, is sealed off north of the corridor: 56_control.js)
+    Control.build(L);
     const tile = MAT.porcelain, floor = MAT.concrete, ceil = MAT.concrete;
     // ---------------------------------------------------------------- the corridor
     {
@@ -336,6 +338,7 @@ const Ward = {
 
   // the blast-door socket closes the circuit: the doors grind open in three stages
   action(id) {
+    if (id === 'CONTROL_GRID') { Collapse.overload(); return true; }
     if (id !== 'WARD_BLAST') return false;
     this.blastT = 0; this.flags.blast = true;
     Dialogue.say('RADIO', '(a burst of static) Listen to it scream. Told you that heap would hold together. Mostly.');
@@ -440,7 +443,8 @@ const Ward = {
     const eye = Player.eyePos, f = Renderer.camFwd;
     const near = (p, r) => { V3.set(this.tmp, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); const d = V3.len(this.tmp); return d < r && (this.tmp[0] * f[0] + this.tmp[1] * f[1] + this.tmp[2] * f[2]) / (d || 1) > 0.6; };
     let act = null;
-    if (!this.flags.vault && near(WARD.hatch, 2.0)) act = this.flags.hatch ? (this.vent < 0 ? ['[E] VENT THE LIQUID NITROGEN', 'vent'] : null) : ['[E] OPEN THE COOLANT HATCH', 'hatch'];
+    if (Collapse.phase === 'control') act = Control.act(near);
+    else if (!this.flags.vault && near(WARD.hatch, 2.0)) act = this.flags.hatch ? (this.vent < 0 ? ['[E] VENT THE LIQUID NITROGEN', 'vent'] : null) : ['[E] OPEN THE COOLANT HATCH', 'hatch'];
     else if (!this.flags.radio && near(WARD.radio, 2.2)) act = ['[E] TUNE THE RADIO', 'radio'];
     if (!act) return;
     this.prompt = act[0]; this.target = act[1];
@@ -460,6 +464,7 @@ const Ward = {
         Dialogue.say('RADIO', 'They kept the ones who didn\'t make it down here. I signed for every one. Small signatures. Very neat.');
         Dialogue.say('RADIO', '(the static swells) Don\'t open the drawers, Rich. Not because of what\'s in them. Because of what isn\'t, any m— (the signal drops)');
         break;
+      default: Control.use(act[1]);
     }
   },
 

@@ -1073,13 +1073,6 @@ const Game = {
       for (let z = C.z0; z <= C.z1 + 1e-3; z += 0.2) for (const x of [C.x0, C.x1]) R.trs('box', MAT.steel, x, y0 + C.h / 2, z, 0, 0, 0, 0.035, C.h, 0.035, false);
       R.trs('box', MAT.rustIron, (C.x0 + C.x1) / 2, y0 + C.h, (C.z0 + C.z1) / 2, 0, 0, 0, C.x1 - C.x0 + 0.06, 0.06, C.z1 - C.z0 + 0.06);
     }
-    // charge sockets: a pulsing cyan ring round the socket
-    for (const r of Level.receptacles) {
-      // (the player's green charge socket shows its own state: no ring laid over it)
-      if (!r.charge || !vis[r.sector] || Models.get('scanner_blue') || Props.ready) continue;
-      const it = R.push('torus', MAT.rubber, false);
-      if (it) { V3.set(_g.p0, r.pos[0] + r.n[0] * 0.05, r.pos[1], r.pos[2] + r.n[2] * 0.05); ringMatrix(it.model, _g.p0, r.n, 0.24); const k = r.powered ? 0.4 : 1.2 + 0.6 * Math.sin(t * 4); it.emis[0] = 0.2 * k; it.emis[1] = 1.4 * k; it.emis[2] = 2.0 * k; }
-    }
     // the ANCHOR's harpoon: a spike through the Epxirtype, chained to a bolt in the floor
     if (Monster.anchorT > 0 && Monster.visible) {
       V3.set(_g.p1, Monster.anchorAt[0] + 0.7, 0.05, Monster.anchorAt[2] + 0.7);
