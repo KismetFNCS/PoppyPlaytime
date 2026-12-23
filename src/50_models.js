@@ -1113,15 +1113,17 @@ const Models = {
   // a fuse lying loose: the power cell, turning slowly, its window glowing
   // Harlan's computer: your Gaze model on the main-office desk (top at y 0.86), facing you. x, z is where his
   // face goes; the model sits off-centre so its CRT, not the keyboard, lines up there. Returns the picture's
-  // frame [cx, cy, cz, w, h] (measured off the model: glass centre 0.68 of the height up, 0.11 left of the
-  // middle, 0.52 x 0.40 of the height, its front at +0.012) for Cast to lay Harlan's face on, or null
+  // frame [cx, cy, cz, w, h] for Cast to lay Harlan's face on (the glass rectangle found on the model, a few mm
+  // off it; before that is found, measured off the model by hand), or null
   computer(x, z) {
     const A = this.get('gaze');
     if (!A) return null;
     const H = A.def.h, m = this.m, ox = 0.11 * H;
     M4.identity(m); m[12] = x + ox; m[13] = 0.86; m[14] = z;
     AssetQueue.push(A, m, true);
-    const f = this.frame; f[0] = x; f[1] = 0.86 + 0.68 * H; f[2] = z + 0.012 * H + 0.004; f[3] = 0.52 * H; f[4] = 0.4 * H;
+    const f = this.frame, B = A.screenBox;
+    if (B) { f[0] = m[12] + (B[0] + B[1]) / 2; f[1] = 0.86 + (B[2] + B[3]) / 2; f[2] = z + B[4] + 0.005; f[3] = (B[1] - B[0]) * 1.04; f[4] = (B[3] - B[2]) * 1.04; }
+    else { f[0] = x; f[1] = 0.86 + 0.68 * H; f[2] = z + 0.012 * H + 0.004; f[3] = 0.52 * H; f[4] = 0.4 * H; }
     return f;
   },
   // a cell seated in a powered socket at p (facing n): the BATTERY (yellow and black) in the green socket, the

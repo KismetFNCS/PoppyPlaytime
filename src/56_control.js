@@ -19,7 +19,7 @@ const CONTROL = {
   room: [15, -256.2, 31, -249.4, 4.0],              // x0, z0, x1, z1, height
   spawn: [29.4, -252.4, Math.PI / 2],               // the east end, looking down the room (west)
   cab: { x0: 16, n: 14, w: 1.0, d: 0.6, h: 2.35, open: 7, drawer: 1 },   // the cabinet row along the north wall
-  crt: [23.5, 1.58, -255.73],                       // the middle of the CRT's glass (faces south)
+  crt: [23.49, 1.56, -255.76],                      // the middle of the CRT's glass (faces south)
   crt0: [23.5, 1.37, -255.64],                      // (the drawn stand-in CRT's glass, until the Gaze model loads)
   gaze: [23.5, 1.15, -255.74, 0.63],                 // the Gaze model on the shelf: middle of its base, and its height
   lever: [23.5, 0.44, -256.16],                     // the backup grid lever, on the open cabinet's back wall
@@ -467,7 +467,7 @@ const Control = {
     c.fillStyle = 'rgba(0,0,0,0.25)'; for (let y = 0; y < H; y += 3) c.fillRect(0, y, W, 1);
     const roll = (t * 40) % (H + 40) - 20; c.fillStyle = 'rgba(255,255,255,0.05)'; c.fillRect(0, roll, W, 14);
     const g = c.createRadialGradient(W / 2, H / 2, H * 0.32, W / 2, H / 2, W * 0.62);
-    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.75)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.4)'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   },
   // the eye: a deep blue field with a faint grid, an almond of pale sclera, a big blue iris with its streaks,
   // the pupil (it tightens when it finds you) and a highlight; the lids close over it when it blinks
@@ -554,8 +554,12 @@ const Control = {
         M4.identity(m); m[0] = m[5] = m[10] = k; m[12] = C.gaze[0] + 0.11 * H; m[13] = C.gaze[1]; m[14] = C.gaze[2];
         const it = AssetQueue.push(G, m, true);
         if (it && this.blown) { it.tint[0] = 0.45; it.tint[1] = 0.42; it.tint[2] = 0.4; }
-        PR.frame(V3.set(this.p, C.crt[0], C.crt[1], C.crt[2]), this.N);
-        const glass = PR.quad(A.crt, 0, 0, 0.012 * H + 0.004 - (C.crt[2] - C.gaze[2]), 0.52 * H, 0.4 * H);
+        // the picture on the model's own glass (the rectangle Models found there), a few mm off it so the bevel
+        // round the tube overlaps its edges, a touch bigger than the glass so no dark rim shows
+        const B = G.screenBox, gl = B ? [m[12] + (B[0] + B[1]) / 2 * k, m[13] + (B[2] + B[3]) / 2 * k, m[14] + (B[4] + 0.005) * k, (B[1] - B[0]) * k * 1.04, (B[3] - B[2]) * k * 1.04]
+          : [C.crt[0], C.crt[1], C.crt[2], 0.52 * H, 0.4 * H];
+        PR.frame(V3.set(this.p, gl[0], gl[1], gl[2]), this.N);
+        const glass = PR.quad(A.crt, 0, 0, 0, gl[3], gl[4]);
         if (glass) { const f = this.blown ? 0.25 : 0.9 + 0.1 * Math.sin(t * 29) * Math.sin(t * 5); glass.tint[0] = glass.tint[1] = glass.tint[2] = f; glass.tint[3] = this.blown ? 0 : 0.1; }
       } else {
         PR.frame(V3.set(this.p, C.crt0[0], C.crt0[1], C.crt0[2]), this.N);

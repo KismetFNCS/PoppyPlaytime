@@ -1,10 +1,12 @@
 // =====================================================================================
 // PROPS built to the player's reference sheets (procedural, no model files):
 //   HAND SCANNER   a warm-grey steel cabinet: a deep header box on top with a dot-matrix LED sign (SCANNING in
-//                  the hand's colour, VERIFIED in green, ERROR! in red), two bent steel straps holding it to
-//                  the body, a big square dot-grid screen (the glowing hand outline with its circuit lines while
-//                  it reads, a green ":)" once it lets you through, a red X on the wrong hand), and along the
-//                  foot a red rocker switch, a printed instruction label and a key lock.
+//                  the hand's colour, READY while it waits, then VERIFIED in green or ERROR! in red), two bent
+//                  steel straps holding it to the body, a big square screen of lit dots on a hex grid (the hand
+//                  print: one glowing outline round a spread hand, its fingertip rings wired down to a double
+//                  ring in the palm; dim while it waits, bright with a sweep running down it while it reads, a
+//                  green ":)" once it lets you through, a red X on the wrong hand), and along the foot a red
+//                  rocker switch, a printed instruction label and a key lock.
 //   CONDUIT BEACON the chamfered hazard plate: mustard yellow with worn white diagonal stripes, white arrow
 //                  marks and screw holes, a dark recess, and in it the round core - three rounded pads in the
 //                  element's colour between steel spokes, a steel ring round the emblem (a smiling snowflake,
@@ -28,6 +30,36 @@ const PROP_FONT = {
 // rgb(90,255,120) (#5aff78); beacon plate mustard rgb(190,160,74) (#bea04a), worn stripe rgb(214,214,204)
 // (#d6d6cc); recess rgb(36,40,40) (#242828)
 const PROP_RGB = { red: [255, 52, 40], blue: [70, 140, 255], green: [90, 255, 120] };
+// the hand print, measured off the player's reference scanner (its screen as a 705 x 670 frame, origin at the
+// screen's top-left corner): the LEFT hand's print, the blue scanner's - a spread hand, its thumb out to the right
+// and its little finger leaning left. The red scanner reads the right hand and shows it mirrored. The palm's
+// outline, each finger as a capsule (tip middle, base middle, half width), the fingertip rings, the circuit
+// traces and their end dots, and the double ring in the palm (middle, outer and inner radius)
+const HAND_PRINT = {
+  palm: [[160, 330], [232, 318], [300, 316], [385, 318], [420, 332], [473, 402], [528, 440], [539, 465], [518, 514], [494, 568], [467, 604], [430, 622],
+    [383, 630], [320, 634], [260, 622], [236, 604], [215, 568], [197, 514], [188, 460], [176, 400]],
+  fingers: [[149, 192, 198, 360, 29], [232, 138, 264, 350, 32], [338, 80, 340, 350, 40], [461, 111, 422, 350, 38], [566, 306, 505, 445, 38]],
+  nodes: [[150, 196], [233, 145], [338, 92], [460, 120], [563, 318]],
+  traces: [[[338, 106], [352, 429]], [[233, 159], [282, 370], [342, 437]], [[152, 210], [232, 455]], [[232, 455], [334, 455]], [[386, 455], [480, 455]],
+    [[556, 330], [480, 455]], [[459, 134], [430, 390], [378, 438]], [[360, 481], [360, 610]], [[342, 473], [312, 547]], [[378, 473], [422, 535]],
+    [[232, 455], [232, 495]], [[480, 455], [488, 490]]],
+  dots: [[232, 498], [488, 493], [312, 550], [422, 538], [430, 390], [282, 370]],
+  ring: [360, 455, 26, 16]
+};
+// a separable box blur of an S x S field, radius r (run twice it gives a soft, nearly round falloff)
+function propBlur(a, S, r) {
+  const t = new Float32Array(S * S), o = new Float32Array(S * S), n = 2 * r + 1, cl = i => i < 0 ? 0 : i >= S ? S - 1 : i;
+  for (let y = 0; y < S; y++) {
+    let s = 0; for (let x = -r; x <= r; x++) s += a[y * S + cl(x)];
+    for (let x = 0; x < S; x++) { t[y * S + x] = s / n; s += a[y * S + cl(x + r + 1)] - a[y * S + cl(x - r)]; }
+  }
+  for (let x = 0; x < S; x++) {
+    let s = 0; for (let y = -r; y <= r; y++) s += t[cl(y) * S + x];
+    for (let y = 0; y < S; y++) { o[y * S + x] = s / n; s += t[cl(y + r + 1) * S + x] - t[cl(y - r) * S + x]; }
+  }
+  return o;
+}
+const SCAN_PX = 384;   // the scanner screens' canvases: crisp line work at arm's length
 
 const Props = {
   ready: false, cv: {}, m: M4.create(), q: V3.create(), q2: V3.create(), X: V3.create(), Y: V3.create(0, 1, 0), N: V3.create(), B: V3.create(),
@@ -36,8 +68,11 @@ const Props = {
   init() {
     if (this.ready || typeof Gear === 'undefined' || !Gear.canvasQuad || !Renderer.gl) return this.ready;
     const Q = (cv, name, emis, cut) => { const a = Gear.canvasQuad(cv, name, emis, cut); a.materials[0].rough = 0.85; return a; };
-    this.scr = {}; this.sign = {};
+    this.scr = {}; this.sign = {}; this.signReady = {};
+    this.hand = this.handOutline(SCAN_PX); this.hand.img = {};
     for (const col of ['red', 'blue']) {
+      this.hand.img[col] = this.outlineImage(SCAN_PX, this.hand, PROP_RGB[col]);
+      this.signReady[col] = Q(this.signCanvas('READY', col, -1), 'sg-' + col + '-r', 1.6, false);
       this.scr[col] = { idle: Q(this.screenCanvas(col, 'idle', 0), 'sc-' + col + '-i', 0.6, false), scan: [0, 1, 2, 3, 4, 5].map(k => Q(this.screenCanvas(col, 'scan', k), 'sc-' + col + '-s' + k, 1.8, false)) };
       this.sign[col] = [0, 1, 2, 3].map(k => Q(this.signCanvas('SCANNING', col, k), 'sg-' + col + k, 2.2, false));
     }
@@ -46,6 +81,7 @@ const Props = {
     this.sign.ok = Q(this.signCanvas('VERIFIED', 'green', -1), 'sg-ok', 2.2, false);
     this.sign.deny = Q(this.signCanvas('ERROR!', 'red', -1), 'sg-deny', 2.2, false);
     this.sign.idle = Q(this.signCanvas('', 'red', -1), 'sg-idle', 0, false);
+    this.hand = null;   // (only the canvases are kept)
     this.label = Q(this.labelCanvas(), 'scan-label', 0, false);
     this.plate = Q(this.plateCanvas(), 'beacon-plate', 0, true);
     this.emblem = {};
@@ -79,52 +115,85 @@ const Props = {
     }
     return cv;
   },
-  // the scanner's screen: a fine dot grid lit from behind, and over it the hand outline with circuit traces (one
-  // frame per step of the sweep), the green ":)" or the red pixel X
-  screenCanvas(col, mode, k) {
-    const cv = document.createElement('canvas'); cv.width = cv.height = 256;
-    const c = cv.getContext('2d'), rgb = PROP_RGB[col], C = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
-    const idle = mode === 'idle';
-    c.fillStyle = 'rgb(' + (rgb[0] * 0.08 | 0) + ',' + (rgb[1] * 0.08 | 0) + ',' + (rgb[2] * 0.08 | 0) + ')'; c.fillRect(0, 0, 256, 256);
-    const g = c.createRadialGradient(128, 128, 10, 128, 128, 170);
-    g.addColorStop(0, C(idle ? 0.16 : 0.42)); g.addColorStop(1, C(idle ? 0.04 : 0.12));
-    c.fillStyle = g; c.fillRect(0, 0, 256, 256);
-    // the dot grid
-    c.fillStyle = 'rgba(0,0,0,0.55)';
-    for (let y = 2; y < 256; y += 5) for (let x = 2; x < 256; x += 5) c.fillRect(x, y, 2, 2);
-    if (mode === 'ok' || mode === 'deny') {
-      // big blocky pixels, every block built from the same dots
-      const px = (gx, gy) => { c.fillRect(gx * 16 + 2, gy * 16 + 2, 13, 13); };
-      c.shadowColor = C(1); c.shadowBlur = 16; c.fillStyle = 'rgba(' + Math.min(255, rgb[0] + 90) + ',' + Math.min(255, rgb[1] + 40) + ',' + Math.min(255, rgb[2] + 60) + ',1)';
-      if (mode === 'ok') {
-        for (const [x, y] of [[4, 5], [5, 5], [4, 6], [5, 6], [4, 9], [5, 9], [4, 10], [5, 10]]) px(x, y);
-        for (const [x, y] of [[9, 3], [10, 4], [11, 5], [11, 6], [11, 7], [11, 8], [11, 9], [11, 10], [10, 11], [9, 12]]) px(x, y);
-      } else for (let i = 0; i < 10; i++) { px(3 + i, 3 + i); px(12 - i, 3 + i); if (i < 9) { px(4 + i, 3 + i); px(11 - i, 3 + i); } }
-      return cv;
+  // the hand's outline as a glowing line, S x S: the silhouette (palm and finger capsules) closed with two blurs so
+  // the valleys between the fingers come out round, then a soft line along its edge and a wide halo round that
+  handOutline(S) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const c = cv.getContext('2d'), P = HAND_PRINT, u = x => x * S / 705, v = y => y * S / 670;
+    c.fillStyle = c.strokeStyle = 'rgb(255,255,255)'; c.lineCap = 'round';
+    c.beginPath(); P.palm.forEach(([x, y], i) => i ? c.lineTo(u(x), v(y)) : c.moveTo(u(x), v(y))); c.closePath(); c.fill();
+    for (const [ax, ay, bx, by, r] of P.fingers) { c.lineWidth = r * 2 * S / 690; c.beginPath(); c.moveTo(u(ax), v(ay)); c.lineTo(u(bx), v(by)); c.stroke(); }
+    const d = c.getImageData(0, 0, S, S).data, m = new Float32Array(S * S);
+    for (let i = 0; i < S * S; i++) m[i] = d[i * 4 + 3] / 255;
+    const R = Math.max(2, Math.round(S * 0.009)), k = propBlur(propBlur(m, S, R), S, R);
+    for (let i = 0; i < S * S; i++) k[i] = k[i] > 0.5 ? 1 : 0;
+    const b = Math.max(1, Math.round(S * 0.006)), e = propBlur(propBlur(k, S, b), S, b), line = new Float32Array(S * S);
+    for (let i = 0; i < S * S; i++) { const q = 1 - Math.abs(e[i] - 0.5) / 0.46; line[i] = q > 0 ? Math.sqrt(q) : 0; }
+    const G = Math.max(2, Math.round(S * 0.016));
+    return { line, glow: propBlur(propBlur(line, S, G), S, G) };
+  },
+  // the outline in a colour: white-hot down its middle, the colour at its edges, the halo round it
+  outlineImage(S, H, rgb) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const c = cv.getContext('2d'), im = c.createImageData(S, S), d = im.data;
+    for (let i = 0; i < S * S; i++) {
+      const l = H.line[i], g = Math.min(1, H.glow[i] * 2.8), w = l * l * 0.95;
+      d[i * 4] = rgb[0] + (255 - rgb[0]) * w; d[i * 4 + 1] = rgb[1] + (255 - rgb[1]) * w; d[i * 4 + 2] = rgb[2] + (255 - rgb[2]) * w;
+      d[i * 4 + 3] = Math.min(255, (l + g * 0.8) * 255);
     }
-    // the hand: palm and four fingers and a thumb, a glowing outline with a node on every fingertip and a ring
-    // in the palm wired to them
-    const rr = (x, y, w, h, r) => { c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); };
-    const fx = [76, 102, 128, 154], fh = [70, 92, 96, 80], tipY = fx.map((x, i) => 132 - fh[i]);
-    c.lineWidth = idle ? 3 : 4.5; c.strokeStyle = C(idle ? 0.35 : 1); c.shadowColor = C(1); c.shadowBlur = idle ? 0 : 14;
-    c.beginPath(); rr(70, 124, 116, 100, 30); for (let i = 0; i < 4; i++) rr(fx[i], tipY[i], 24, fh[i] + 16, 12); c.stroke();
-    c.save(); c.translate(186, 178); c.rotate(-0.75); c.beginPath(); rr(-12, -56, 24, 66, 12); c.restore(); c.stroke();
-    if (!idle) {
-      c.lineWidth = 2.5; c.shadowBlur = 8;
-      const cx = 128, cy = 176;
-      c.beginPath(); c.arc(cx, cy, 13, 0, Math.PI * 2); c.stroke();
-      for (let i = 0; i < 4; i++) {
-        const tx = fx[i] + 12, ty = tipY[i] + 14;
-        c.beginPath(); c.moveTo(cx + (tx - cx) * 0.18, cy - 12); c.lineTo(tx, cy - 40); c.lineTo(tx, ty); c.stroke();
-        c.beginPath(); c.arc(tx, ty, 5, 0, Math.PI * 2); c.stroke();
-      }
-      c.beginPath(); c.moveTo(cx + 13, cy); c.lineTo(196, 150); c.stroke(); c.beginPath(); c.arc(200, 146, 5, 0, Math.PI * 2); c.stroke();
-      c.beginPath(); c.moveTo(cx, cy + 13); c.lineTo(cx, 218); c.moveTo(cx - 13, cy); c.lineTo(96, cy); c.lineTo(96, 210); c.stroke();
-      // the sweep, moving down the hand
-      const y = 30 + k * 40;
-      const s = c.createLinearGradient(0, y - 34, 0, y + 3); s.addColorStop(0, C(0)); s.addColorStop(1, C(0.55));
-      c.shadowBlur = 0; c.fillStyle = s; c.fillRect(0, y - 34, 256, 37);
-      c.shadowBlur = 12; c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(0, y, 256, 3);
+    c.putImageData(im, 0, 0);
+    return cv;
+  },
+  // the scanner's screen: fine lit dots on a hex grid over the panel, a white-hot bloom over the palm, and the hand
+  // print (the red scanner's mirrored: the right hand). Dim while it waits; bright, with the sweep - frame k of six
+  // - running down it while it reads; or the green ":)" / red X picked out in brighter dots
+  screenCanvas(col, mode, k) {
+    const S = SCAN_PX, cv = document.createElement('canvas'); cv.width = cv.height = S;
+    const c = cv.getContext('2d'), rgb = PROP_RGB[col], C = a => 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + a + ')';
+    const idle = mode === 'idle', sign = mode === 'ok' || mode === 'deny', P = HAND_PRINT, flip = col === 'red';
+    const u = x => (flip ? 705 - x : x) * S / 705, v = y => y * S / 670;
+    const lit = (a, add) => 'rgba(' + Math.min(255, rgb[0] + add) + ',' + Math.min(255, rgb[1] + add) + ',' + Math.min(255, rgb[2] + add * 0.7) + ',' + a + ')';
+    c.fillStyle = 'rgb(' + (rgb[0] * 0.2 | 0) + ',' + (rgb[1] * 0.2 | 0) + ',' + (rgb[2] * 0.22 | 0) + ')'; c.fillRect(0, 0, S, S);
+    const g = c.createRadialGradient(u(360), v(430), S * 0.04, u(360), v(400), S * 0.62);
+    g.addColorStop(0, C(idle ? 0.34 : sign ? 0.42 : 0.95)); g.addColorStop(0.45, C(idle ? 0.16 : 0.4)); g.addColorStop(1, C(idle ? 0.08 : 0.18));
+    c.fillStyle = g; c.fillRect(0, 0, S, S);
+    // the dot matrix (on the ok / X screens the cells of the picture light their dots up)
+    const pitch = S / 40, rr = pitch * 0.3;
+    const cell = sign ? (mode === 'ok' ? [[4, 5], [5, 5], [4, 6], [5, 6], [4, 9], [5, 9], [4, 10], [5, 10], [9, 3], [10, 4], [11, 5], [11, 6], [11, 7], [11, 8], [11, 9], [11, 10], [10, 11], [9, 12]]
+      : (() => { const a = []; for (let i = 0; i < 10; i++) { a.push([3 + i, 3 + i], [12 - i, 3 + i]); if (i < 9) a.push([4 + i, 3 + i], [11 - i, 3 + i]); } return a; })()) : null;
+    const on = new Set(cell ? cell.map(([x, y]) => x + ',' + y) : []);
+    for (let j = 0, y = pitch * 0.5; y < S; j++, y += pitch * 0.866) for (let x = (j % 2 ? pitch : pitch * 0.5); x < S; x += pitch) {
+      const hot = on.has(Math.floor(x / S * 16) + ',' + Math.floor(y / S * 16));
+      c.fillStyle = hot ? lit(1, 160) : lit(idle ? 0.4 : sign ? 0.36 : 0.6, 110);
+      if (hot) { c.shadowColor = C(1); c.shadowBlur = pitch * 1.1; }
+      c.beginPath(); c.arc(x, y, hot ? rr * 1.3 : rr, 0, Math.PI * 2); c.fill();
+      c.shadowBlur = 0;
+    }
+    if (sign) return cv;
+    // the bloom's white heart over the palm
+    const w = c.createRadialGradient(u(360), v(450), 0, u(360), v(450), S * (idle ? 0.16 : 0.26));
+    w.addColorStop(0, 'rgba(255,255,255,' + (idle ? 0.16 : 0.5) + ')'); w.addColorStop(1, 'rgba(255,255,255,0)');
+    c.fillStyle = w; c.fillRect(0, 0, S, S);
+    // the outline (the red one turned over), then the circuit: fine traces, the fingertip rings, the end dots and
+    // the double palm ring
+    c.save(); if (flip) { c.translate(S, 0); c.scale(-1, 1); }
+    c.globalAlpha = idle ? 0.62 : 1; c.drawImage(this.hand.img[col], 0, 0); c.restore();
+    c.lineCap = 'round'; c.lineJoin = 'round';
+    c.strokeStyle = c.fillStyle = lit(idle ? 0.45 : 0.78, 170);
+    c.shadowColor = C(1); c.shadowBlur = S * 0.012; c.lineWidth = Math.max(1.1, S * 0.0042);
+    for (const tr of P.traces) { c.beginPath(); tr.forEach(([x, y], i) => i ? c.lineTo(u(x), v(y)) : c.moveTo(u(x), v(y))); c.stroke(); }
+    c.lineWidth = Math.max(1.2, S * 0.0055);
+    for (const [x, y] of P.nodes) { c.beginPath(); c.arc(u(x), v(y), S * 0.017, 0, Math.PI * 2); c.stroke(); }
+    for (const [x, y] of P.dots) { c.beginPath(); c.arc(u(x), v(y), S * 0.0065, 0, Math.PI * 2); c.fill(); }
+    const [rx, ry, r0, r1] = P.ring;
+    c.lineWidth = Math.max(1.5, S * 0.008); c.beginPath(); c.arc(u(rx), v(ry), r0 * S / 705, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = Math.max(1.2, S * 0.005); c.beginPath(); c.arc(u(rx), v(ry), r1 * S / 705, 0, Math.PI * 2); c.stroke();
+    c.shadowBlur = 0;
+    if (mode === 'scan') {
+      // the sweep, moving down the hand: a wash of colour trailing a white line
+      const y = (k + 0.5) / 6 * S, s = c.createLinearGradient(0, y - S * 0.13, 0, y + 2);
+      s.addColorStop(0, C(0)); s.addColorStop(1, C(0.5)); c.fillStyle = s; c.fillRect(0, y - S * 0.13, S, S * 0.13 + 2);
+      c.shadowColor = 'rgb(255,255,255)'; c.shadowBlur = S * 0.03; c.fillStyle = 'rgba(255,255,255,0.85)'; c.fillRect(0, y, S, Math.max(2, S * 0.008)); c.shadowBlur = 0;
     }
     return cv;
   },
@@ -283,7 +352,7 @@ const Props = {
     this.box(MAT.paintMetal, 0, 0.37, 0.05, 0.46, 0.19, 0.1, HOUSE, true);
     this.box(MAT.paintMetal, 0, 0.37, 0.101, 0.445, 0.175, 0.006, EDGE);
     this.box(MAT.rubber, 0, 0.37, 0.105, 0.4, 0.12, 0.004, DARK);
-    const G = mode === 'ok' ? this.sign.ok : mode === 'deny' ? (Math.sin(t * 12) > -0.3 ? this.sign.deny : this.sign.idle) : mode === 'scan' ? this.sign[col][Math.floor(t * 10) % 4] : this.sign.idle;
+    const G = mode === 'ok' ? this.sign.ok : mode === 'deny' ? (Math.sin(t * 12) > -0.3 ? this.sign.deny : this.sign.idle) : mode === 'scan' ? this.sign[col][Math.floor(t * 10) % 4] : this.signReady[col];
     this.quad(G, 0, 0.37, 0.108, 0.38, 0.095, 1);
     // the straps: bent steel bands from the header's face down over the join onto the body, and one round the
     // foot at the right
