@@ -996,15 +996,16 @@ const Voices = {
   // decode a recording ahead of time (a line is decoded the moment it is queued, not when it starts: decoding
   // when it starts is what made the voice come in late behind its subtitle and its moment)
   decoding: new Map(),
-  // (own: this line in the player's own voice, from Settings > Voices; if it won't play, the built-in one does)
+  // (own: this line in the player's own voice, from Settings > Voices. A character with its own voice never slips
+  // back into the built-in one half way through a scene: if the recording won't play, the line stays a subtitle)
   decode(k, own) {
     if (own && !this.bufs.has(own.key)) {
       const busy = this.decoding.get(own.key);
       if (busy) return busy;
-      const pr = VoiceLab.load(own.key, own.speaker, own.text).then(buf => {
+      const pr = (own.make ? VoiceLab.make(own) : VoiceLab.load(own.key, own.speaker, own.text)).then(buf => {
         this.decoding.delete(own.key);
-        if (!buf) return this.decode(k);
-        this.keep(own.key, buf); return buf;
+        if (buf) this.keep(own.key, buf);
+        return buf;
       });
       this.decoding.set(own.key, pr);
       return pr;
@@ -1032,29 +1033,38 @@ const Voices = {
     this.bufs.set(k, buf);
     while (this.bufs.size > 64) this.bufs.delete(this.bufs.keys().next().value);
   },
-  ownLine(speaker, text) { const key = typeof VoiceLab !== 'undefined' && Audio.ctx ? VoiceLab.find(speaker, text) : null; return key ? { key, speaker, text } : null; },
+  // how the player's own voices want this line said: null (the built-in voice), a recording to play ({key}), one to
+  // make first ({key, make}), or nothing but its subtitle ({mute})
+  ownLine(speaker, text) { return typeof VoiceLab !== 'undefined' && Audio.ctx ? VoiceLab.plan(speaker, text) : null; },
+  // how long a line waits for its sound before it goes on without it (ms)
+  patience: 2000,
   // a line was queued: have its recording ready by the time it is spoken
   prefetch(speaker, text) {
     if (!this.enabled()) return;
     const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
-    if (own) { this.decode(k, own); return; }
+    if (own) { if (!own.mute) this.decode(k, own); return; }
     if (!this.hasClips() || this.noOpus) return;
     if (VOICE_CLIPS[k] && !this.bufs.has(k)) this.decode(k);
   },
   playClip(speaker, text, opts) {
     if (!this.hasClips() || typeof Audio === 'undefined' || !Audio.ctx) return false;
     const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
+    if (own && own.mute) { VoiceLab.gap(); return 'mute'; }
     if (!own && !VOICE_CLIPS[k]) return false;
     const req = ++this.req, vol = opts && opts.vol !== undefined ? opts.vol : 1;
     this.mode = 'clip'; this.pending = true; this.clipEnd = 0;
     this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
+    this.patience = own && own.make ? VoiceLab.LIVE_WAIT : 2000;
     const start = (buf) => {
       if (req !== this.req) return;
+      if (!buf && own) { this.pending = false; this.mode = null; this.owner = null; this.startedAt = -1; VoiceLab.gap(); return; }
       if (!buf) { this.pending = false; this.mode = null; this.speakTTS(speaker, text, opts); return; }   // this browser can't play it
       const ctx = Audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = buf; g.gain.value = clamp(vol, 0, 1.5);
-      src.connect(g); g.connect(Audio.buses.voice);
-      src.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } };
+      // (somebody on the far side of toughened glass)
+      let end = g; if (this.glass && speaker === 'SPOOLWRIGHT') { end = ctx.createBiquadFilter(); end.type = 'lowpass'; end.frequency.value = 1300; g.gain.value *= 1.3; g.connect(end); }
+      src.connect(g); end.connect(Audio.buses.voice);
+      src.onended = () => { try { end.disconnect(); g.disconnect(); } catch (e) { /* gone */ } };
       const t = ctx.currentTime + 0.005;
       src.start(t); this.src = src; this.pending = false; this.clipEnd = t + buf.duration;
     };
@@ -1062,7 +1072,8 @@ const Voices = {
     if (have) { start(have); return true; }
     const pr = this.decode(k, own);
     if (!pr) { this.pending = false; this.mode = null; return false; }
-    pr.then(start);
+    if (own && own.make) setTimeout(() => { if (this.pending) start(null); }, VoiceLab.LIVE_WAIT);
+    pr.then(buf => { if (this.pending || req !== this.req) start(buf); });
     return true;
   },
   utter(text, speaker, whisper, jitter, loud, vol) {
@@ -1080,7 +1091,8 @@ const Voices = {
   speak(speaker, text, opts) {
     if (!this.enabled()) return false;
     this.stop();
-    if (this.playClip(speaker, text, opts)) return 'clip';
+    const how = this.playClip(speaker, text, opts);
+    if (how) return how === 'mute' ? 'mute' : 'clip';
     return this.speakTTS(speaker, text, opts) ? 'tts' : false;
   },
   speakTTS(speaker, text, opts) {
@@ -1161,7 +1173,7 @@ const Voices = {
   },
   active(owner) {
     if (this.startedAt <= 0 || (owner && this.owner !== owner)) return false;
-    if (this.mode === 'clip') return this.pending ? performance.now() - this.startedAt < 2000 : Audio.ctx.currentTime < this.clipEnd;
+    if (this.mode === 'clip') return this.pending ? performance.now() - this.startedAt < this.patience : Audio.ctx.currentTime < this.clipEnd;
     const el = performance.now() - this.startedAt;
     if (el < 120) return true;   // (the deferred phrases haven't been handed to the speech engine yet)
     return this.ok && (speechSynthesis.speaking || speechSynthesis.pending) && el < (this.ttsCap || 20000);
@@ -1338,7 +1350,7 @@ const Dialogue = {
         const breath = selfCut ? 0.05 : trail ? 0.7 : 0.3, shown = (performance.now() - c.spokeAt) / 1000;
         const over = Voices.pending ? -1 : Audio.ctx.currentTime - Voices.clipEnd;
         this.hold += dt;
-        if ((over > breath || (Voices.pending && shown > 2.5)) && shown > Math.min(1.6 + c.text.length * 0.035, 0.9 + c.text.length * 0.02)) this.endLine();
+        if ((over > breath || (Voices.pending && shown > Voices.patience / 1000 + 0.5)) && shown > Math.min(1.6 + c.text.length * 0.035, 0.9 + c.text.length * 0.02)) this.endLine();
       } else if (this.chars < c.text.length) {
         this.acc += dt * 34;
         while (this.acc >= 1 && this.chars < c.text.length) {

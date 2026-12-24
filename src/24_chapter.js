@@ -336,7 +336,7 @@ const Chapter = {
     if (!c || Streaming.current !== c.sector || !this.inCar(c, Player.body.pos)) return;
     if ((c.sector === BP_S && !BetterPlace.liftReady()) || (c.fuse && !c.fuse.powered)) { this.prompt = 'THE LIFT HAS NO POWER - ITS BREAKER IS EMPTY'; return; }
     if (typeof Reactor !== 'undefined' && c.sector === REACTOR.S && Reactor.blocks()) { this.prompt = 'NOT YET - HARLAN IS WAITING ON YOU IN THE TRANSFER BAY'; return; }
-    if (typeof LowerLab !== 'undefined' && c.sector === LAB.S && LowerLab.blocks()) { this.prompt = LowerLab.st >= 7 ? 'NOT YET - THE TEST CAPSULE IS WAITING' : 'NOT YET - SOMEBODY IS KNOCKING IN OBSERVATION'; return; }
+    if (typeof LowerLab !== 'undefined' && c.sector === LAB.S && LowerLab.blocks()) { this.prompt = LowerLab.st >= 7 ? 'NOT YET - THE TEST CAPSULE IS WAITING' : 'NOT YET - SOMEBODY IS TALKING IN OBSERVATION'; return; }
     this.prompt = '[E] TAKE THE FREIGHT LIFT ' + (this.liftUp(c.sector) ? 'UP' : 'DOWN');
     if (use) this.go(c);
   },

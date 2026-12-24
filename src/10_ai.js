@@ -830,8 +830,10 @@ const Monster = {
     {
       // the mask turns up to ~30 degrees inside the hood and rolls freely; anything past that, the hood snaps too
       const my = clamp(this.lookYaw, -0.55, 0.55), mp = clamp(this.lookPitch, -0.35, 0.35);
-      const hoodYaw = yaw + (this.lookYaw - my), hoodPitch = -0.15 + lean * 0.5 - (this.lookPitch - mp);
-      this.submitHead(this.head, hoodYaw, hoodPitch, 0, 1.26, hoodYaw + my, hoodPitch - mp, this.lookRoll);
+      // (he looks DOWN at what is below him; the menu's picture keeps the tipped-back pose it was framed with)
+      const dn = Game.state === STATE.MAIN_MENU ? -1 : 1;
+      const hoodYaw = yaw + (this.lookYaw - my), hoodPitch = -0.15 + lean * 0.5 + dn * (this.lookPitch - mp);
+      this.submitHead(this.head, hoodYaw, hoodPitch, 0, 1.26, hoodYaw + my, hoodPitch + dn * mp, this.lookRoll);
     }
     // ---- arms: long thin machine arms ending in needle fingers ----
     if (this.kill.on) { this.submitKillArms(); return this.submitLegs(); }

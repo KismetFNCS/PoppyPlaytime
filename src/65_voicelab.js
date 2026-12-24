@@ -2,9 +2,12 @@
 // VOICES: the player's own cast (Settings > Voices). Every character that talks takes the ID of a voice model
 // made on fish.audio; the game records that character's lines with it, once, keeps the recordings in this
 // browser, and plays them in place of the built-in ones (see Voices in 18_characters.js).
-// - Nothing is recorded, and nothing is spent, until a RECORD or HEAR button is pressed.
-// - The Fish Audio key is held in memory while the page is open. It is never stored, never put in the voice
-//   file, and only ever sent to api.fish.audio.
+// - Nothing is recorded, and nothing is spent, until a RECORD or HEAR button is pressed. Once a character has been
+//   started, the lines still missing from it are finished in the background while you play (FINISH MISSING LINES).
+// - One character, one voice: from when a good part of its lines is recorded, the built-in voice never speaks for
+//   it again. A line with a gap is made on the spot if the key is in, else it is only its subtitle.
+// - The Fish Audio key is held in memory while the page is open, and kept in this browser only if REMEMBER MY KEY
+//   is ticked. It is never put in the voice file, and only ever sent to api.fish.audio.
 // - Recordings are kept clean, exactly as they came; the radio, the loudspeaker, the tape and the sack over the
 //   head are put on as a line is loaded.
 // =====================================================================================
@@ -39,8 +42,11 @@ const VoiceLab = {
   init() {
     const saved = loadJSON('voiceIds') || {};
     for (const p of VOICE_PARTS) if (this.valid(saved[p.id])) this.ids[p.id] = saved[p.id];
+    const k = loadJSON('fishKey'); if (k && typeof k.k === 'string') { this.key = k.k; this.keepKey = true; }   // (only there if it was asked to be)
     this.opened = this.openDb();
   },
+  // (remembered only while REMEMBER MY KEY is ticked; unticking it wipes it)
+  setKey(k) { this.key = k; this.badKey = false; this.nextFill = 0; save('fishKey', JSON.stringify(this.keepKey ? { k } : {})); },
   openDb() {
     return new Promise(res => {
       const no = () => { this.kept = false; res(); };
@@ -111,6 +117,50 @@ const VoiceLab = {
     const key = id + '|' + Voices.clipKey(speaker, text);
     return this.have.has(key) ? key : null;
   },
+  // a character speaks in the player's voice from when a good part of its lines is recorded (trying one or two with
+  // HEAR doesn't change it yet)
+  yours(part) { return this.made(part) * 4 >= this.lines(part).length; },
+  // how a line is to be said (see Voices.ownLine)
+  plan(speaker, text) {
+    if (!Settings.values.myVoices || !this.have.size) return null;
+    const p = this.part(speaker, text), id = this.ids[p];
+    if (!id) return null;
+    const k = Voices.clipKey(speaker, text), key = id + '|' + k, own = { key, speaker, text };
+    if (this.have.has(key)) return own;
+    if (!this.yours(p)) return null;
+    if (this.canMake() && !(this.refused.get(key) >= 2)) { own.make = { s: speaker, t: text, p, k }; return own; }
+    return Settings.values.voiceGaps === 'builtin' ? null : { mute: true };
+  },
+  // a line made while the game waits for it (LIVE_WAIT ms at most; one that comes later is there the next time)
+  LIVE_WAIT: 5000, refused: new Map(), badKey: false, keepKey: false, nextFill: 0, told: false,
+  canMake() { return !!this.key && !this.badKey && Settings.values.voiceFill && !!Audio.ctx; },
+  async make(own) {
+    try { await this.record(own.make); } catch (e) { this.trouble(e, own.key); return null; }
+    this.paint();
+    return this.load(own.key, own.speaker, own.text);
+  },
+  trouble(e, key) {
+    if (e.key) this.badKey = true;
+    else if (e.all) this.nextFill = performance.now() + 60000;
+    else this.refused.set(key, (this.refused.get(key) || 0) + 1);
+  },
+  // a line went by without its voice: say so once, with what to do about it
+  gap() {
+    if (this.told || typeof GrabPack === 'undefined' || !Game.isGameplay()) return;
+    const n = this.gaps().length; if (!n) return;
+    this.told = true;
+    GrabPack.showHint(n + (n === 1 ? ' LINE IS' : ' LINES ARE') + ' NOT RECORDED in your voices yet. SETTINGS > VOICES > RECORD ALL finishes them');
+  },
+  // the lines missing from the voices that have been started
+  gaps() { return VOICE_PARTS.filter(p => this.ids[p.id] && this.yours(p.id)).reduce((a, p) => a.concat(this.missing(p.id)), []); },
+  // while playing: finish what is missing, quietly, a minute apart when Fish Audio says to slow down
+  tick() {
+    const now = performance.now();
+    if (now < this.nextFill || this.job || !this.canMake() || !Settings.values.myVoices || !this.have.size) return;
+    this.nextFill = now + 15000;
+    const left = this.gaps().filter(l => !(this.refused.get(this.ids[l.p] + '|' + l.k) >= 2));
+    if (left.length) this.run(left, true);
+  },
   async load(key, speaker, text) {
     const rec = await this.get(key);
     if (!rec || !rec.b || !Audio.ctx) return null;
@@ -122,13 +172,13 @@ const VoiceLab = {
   // an ID, or the whole link of the voice's page with the ID in it
   cleanId(v) { const m = /[0-9a-f]{32}/i.exec(v); return m ? m[0].toLowerCase() : v.trim(); },
   // what is sent to be said: the acting note becomes a cue, and only spoken words are left
-  script(text) {
+  script(text, plain) {
     const note = (/^\(([^)]*)\)/.exec(text) || [])[1] || '', cue = VOICE_CUES.find(c => c[0].test(note));
     const say = text.replace(/\([^)]*\)/g, ' ').replace(/\s+[\u2014\u2013-]\s+/g, ', ').replace(/\s+/g, ' ').replace(/^[\s,]+/, '').trim();
-    return (cue ? '[' + cue[1] + '] ' : '') + say;
+    return (cue && !plain ? '[' + cue[1] + '] ' : '') + say;
   },
   wait(ms) { return new Promise(r => setTimeout(r, ms)); },
-  async ask(id, text) {
+  async ask(id, text, plain) {
     for (let n = 0; ; n++) {
       const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
       let r = null, body = null;
@@ -136,15 +186,16 @@ const VoiceLab = {
         r = await fetch(this.API, {
           method: 'POST', signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
           headers: { Authorization: 'Bearer ' + this.key, 'Content-Type': 'application/json', model: Settings.values.fishModel },
-          body: JSON.stringify({ text: this.script(text), reference_id: id, format: 'mp3', mp3_bitrate: 64, latency: 'normal' })
+          body: JSON.stringify({ text: this.script(text, plain), reference_id: id, format: 'mp3', mp3_bitrate: 64, latency: 'normal' })
         });
         body = r.ok ? await r.arrayBuffer() : await r.text();
       } catch (e) { r = null; } finally { clearTimeout(timer); }
       if (r && r.ok && body.byteLength > 400) return body;
       // busy, or a hiccup: wait and try again
-      const again = !r ? n < 2 : r.status === 429 ? n < 6 : r.status >= 500 || r.ok ? n < 3 : false;
+      const again = !r ? n < 2 : r.status === 429 ? n < 3 : r.status >= 500 || r.ok ? n < 3 : false;
       if (again && !(this.job && this.job.stop)) { await this.wait(Math.min(20000, (parseFloat(r && r.headers.get('retry-after')) || 1.5 * (n + 1)) * 1000)); continue; }
       const err = new Error(this.why(r, body)); err.all = !r || r.status === 401 || r.status === 402 || r.status === 429;
+      err.key = !!r && (r.status === 401 || r.status === 402); err.slow = !!r && r.status === 429;
       throw err;
     }
   },
@@ -152,12 +203,15 @@ const VoiceLab = {
     if (!r) return 'Can\'t reach Fish Audio from this page. If you are playing in a preview, download the game and open it in your browser.';
     if (r.status === 401) return 'Fish Audio doesn\'t accept that key. Copy the whole key again from your Fish Audio account.';
     if (r.status === 402) return Settings.values.fishModel === 's3-pro-free' ? 'Fish Audio says this account can\'t use the free model right now.' : 'Your Fish Audio account has no credit for this model. Pick S3 PRO (FREE) or add credit.';
-    if (r.status === 429) return 'Fish Audio is busy or you have reached its limit. Wait a few minutes, then press RECORD again: it carries on where it stopped.';
+    if (r.status === 429) return 'You have reached Fish Audio\'s limit for now. Leave the game open with your key in and it carries on by itself, or press RECORD again later.';
     let m = ''; try { const j = JSON.parse(body); m = String(j.message || j.detail || ''); } catch (e) { m = ''; }
     return 'Fish Audio couldn\'t use this voice. Check its ID.' + (m ? ' (It said: ' + m.slice(0, 120) + ')' : '');
   },
+  // (a line Fish Audio turns down is asked for once more without its acting cue: that is usually what it minded)
   async record(L) {
-    const id = this.ids[L.p], b = await this.ask(id, L.t);
+    const id = this.ids[L.p];
+    let b;
+    try { b = await this.ask(id, L.t); } catch (e) { if (e.all || this.made(L.p) === 0) throw e; b = await this.ask(id, L.t, true); }
     // only a recording that plays is kept
     try { await Audio.ctx.decodeAudioData(b.slice(0)); } catch (e) { throw new Error('Fish Audio sent something that isn\'t sound. Try again.'); }
     await this.put(id + '|' + L.k, { s: L.s, t: L.t, b });
@@ -168,27 +222,44 @@ const VoiceLab = {
     if (!Audio.ctx) { this.say('Sound isn\'t available in this browser.', true); return false; }
     return true;
   },
-  async run(list) {
-    if (this.job || !this.ready()) return;
+  // quiet: filling gaps in the background while the game is played
+  async run(list, quiet) {
+    if (this.job || (!quiet && !this.ready())) return;
     if (!list.length) { this.say(Object.keys(this.ids).length ? 'Every line of the voices you added is recorded.' : 'Add a voice ID first.', !Object.keys(this.ids).length); return; }
-    const job = this.job = { total: list.length, at: 0, done: 0, stop: false, err: '', fails: {} };
-    this.say('');
-    const work = async () => {
-      while (!job.stop && job.at < list.length) {
-        const L = list[job.at++];
-        if (job.fails[L.p] >= 2) continue;   // this voice doesn't work: leave it, and go on with the others
-        try { await this.record(L); job.done++; } catch (e) {
-          job.fails[L.p] = (job.fails[L.p] || 0) + 1;
-          if (e.all) { job.err = e.message; job.stop = true; } else if (!job.err) job.err = VOICE_PARTS.find(p => p.id === L.p).name + ': ' + e.message;
-        }
-        this.paint();
+    const job = this.job = { total: list.length, at: 0, done: 0, stop: false, err: '', fails: {}, good: {}, rests: 0, rest: 0, quiet: !!quiet, back: [] };
+    if (!quiet) { this.say(''); this.refused.clear(); this.badKey = false; }
+    const one = async L => {
+      // a voice that has never worked is left alone after two tries; one that has worked only loses the line
+      if ((job.fails[L.p] || 0) >= 2 && !job.good[L.p] && !this.made(L.p)) return;
+      try { await this.record(L); job.done++; job.good[L.p] = true; job.rests = 0; } catch (e) {
+        if (e.slow && !job.stop && job.rests < (quiet ? 1 : 8)) { job.back.push(L); job.slow = true; return; }
+        this.trouble(e, this.ids[L.p] + '|' + L.k);
+        if (e.all) { job.err = e.message; job.stop = true; return; }
+        job.fails[L.p] = (job.fails[L.p] || 0) + 1;
+        if (!job.err) job.err = VOICE_PARTS.find(p => p.id === L.p).name + ': ' + (this.made(L.p) ? 'Fish Audio wouldn\'t say one of the lines, the rest are fine.' : e.message);
       }
+      this.paint();
     };
-    await Promise.all([work(), work()]);
+    let todo = list;
+    while (todo.length && !job.stop) {
+      job.at = 0;
+      const work = async () => { while (!job.stop && !job.slow && job.at < todo.length) await one(todo[job.at++]); };
+      await Promise.all(quiet ? [work()] : [work(), work()]);
+      todo = job.back.concat(todo.slice(job.at)); job.back = [];
+      if (!job.slow) break;
+      // its limit: rest a little longer each time, then carry on from the same line
+      job.slow = false; job.rests++; job.rest = Math.min(60, 10 * job.rests);
+      while (job.rest > 0 && !job.stop) { this.paint(); await this.wait(this.REST); job.rest--; }
+      job.rest = 0;
+    }
     this.job = null;
-    const left = job.total - job.done;
-    this.say((job.done ? 'Recorded ' + job.done + (job.done === 1 ? ' line. ' : ' lines. ') : '') + (job.err || (left ? 'Stopped. Press RECORD to carry on.' : 'Save them to a file so you don\'t lose them.')), !!job.err);
+    const left = this.missing().filter(l => list.indexOf(l) >= 0);
+    if (quiet) { this.paint(); return; }
+    const who = VOICE_PARTS.map(p => [p.name, left.filter(l => l.p === p.id).length]).filter(q => q[1]).map(q => q[0] + ' ' + q[1]).join(', ');
+    this.say((job.done ? 'Recorded ' + job.done + (job.done === 1 ? ' line. ' : ' lines. ') : '') + (job.err ? job.err + ' ' : '') +
+      (left.length ? 'Still missing: ' + who + '. Press RECORD ALL to carry on.' : 'Save them to a file so you don\'t lose them.'), !!job.err);
   },
+  REST: 1000,
   // HEAR: the character's next line, recorded first if it isn't yet; with no voice ID, the built-in voice
   async hear(part) {
     const all = this.lines(part), i = this.heard[part] || 0, L = all[i % all.length], id = this.ids[part];
@@ -286,7 +357,8 @@ const VoiceLab = {
         await this.put(c.id + '|' + Voices.clipKey(c.s, c.t), { s: c.s, t: c.t, b: u.buffer }); n++;
       } catch (e) { /* a broken entry: the built-in voice stays for that line */ }
     }
-    this.build(); this.say('Loaded ' + n + ' recorded lines.');
+    const left = this.gaps().length;
+    this.build(); this.say('Loaded ' + n + ' recorded lines.' + (left ? ' ' + left + ' newer lines are not in that file yet: press RECORD ALL to add them.' : ''));
   },
   saveIds() { save('voiceIds', JSON.stringify(this.ids)); },
 
@@ -307,9 +379,12 @@ const VoiceLab = {
     };
     const button = (txt, act, to) => { const b = mk('button', 'sbtn', txt, to); b.type = 'button'; b.addEventListener('click', () => { sfx('uiClick'); act(); }); return b; };
     mk('div', 'ssub', '1. YOUR FISH AUDIO KEY');
-    mk('p', 'vhelp', 'You only need it to record. The game never saves it, so paste it again next time.');
+    mk('p', 'vhelp', 'It records your lines, and any that are missing while you play. It only ever goes to Fish Audio.');
     const key = field('voiceKey', 'password', this.key, 'Fish Audio key');
-    key.addEventListener('input', () => { this.key = key.value.trim().replace(/^bearer\s+/i, ''); });
+    key.addEventListener('input', () => this.setKey(key.value.trim().replace(/^bearer\s+/i, '')));
+    const keep = mk('label', 'vkeep'), tick = mk('input', '', '', keep); tick.type = 'checkbox'; tick.id = 'voiceKeep'; tick.checked = this.keepKey;
+    mk('span', '', 'REMEMBER MY KEY on this device (not on a computer other people use)', keep);
+    tick.addEventListener('change', () => { this.keepKey = tick.checked; this.setKey(this.key); });
     mk('div', 'ssub', '2. YOUR VOICES');
     mk('p', 'vhelp', 'Paste each voice\'s ID, or the link of its page on fish.audio. Leave one empty to keep the built-in voice.');
     const E = this.el = { rows: {} };
@@ -350,17 +425,17 @@ const VoiceLab = {
     for (const p of VOICE_PARTS) {
       const r = E.rows[p.id], n = this.lines(p.id).length, m = this.made(p.id), id = this.ids[p.id];
       r.count.textContent = id ? m + ' OF ' + n + ' RECORDED' : n + (n === 1 ? ' LINE' : ' LINES');
-      r.count.className = id && m === n ? 'ok' : '';
+      r.count.className = id && m === n ? 'ok' : id && m ? 'part' : '';
       r.f.classList.toggle('bad', !id && !!r.f.value.trim());
       r.rec.textContent = this.sure === p.id ? 'SURE?' : id && m === n ? 'AGAIN' : 'RECORD';
       r.rec.disabled = !id || !!J;
       r.hear.disabled = !!J;
     }
     const left = this.missing().length;
-    E.all.textContent = J ? (J.stop ? 'STOPPING...' : 'STOP') : left ? 'RECORD ALL ' + left + ' LINES' : 'RECORD ALL LINES';
+    E.all.textContent = J ? (J.stop ? 'STOPPING...' : 'STOP') : left ? (left === 1 ? 'RECORD THE LAST LINE' : 'RECORD ALL ' + left + ' LINES') : 'RECORD ALL LINES';
     E.save.disabled = !!J;
     const lost = !this.kept && this.mem.size && !J ? ' This browser won\'t keep them once you close the page, so save them to a file.' : '';
-    E.status.textContent = J && J.total > 1 ? 'Recording ' + J.done + ' of ' + J.total + '. You can close Settings and keep playing.' : (this.status || (left ? left + ' lines to record.' : 'Add a voice, then press HEAR to try it.')) + lost;
+    E.status.textContent = J && J.total > 1 ? 'Recorded ' + J.done + ' of ' + J.total + '. ' + (J.rest ? 'Fish Audio asked us to slow down: carrying on in ' + J.rest + ' s.' : 'You can close Settings and keep playing.') : (this.status || (left ? left + ' lines to record.' : 'Add a voice, then press HEAR to try it.')) + lost;
     E.status.classList.toggle('bad', this.bad && !J);
   }
 };

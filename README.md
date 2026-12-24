@@ -251,6 +251,29 @@ An **ADMIN** button sits under the sound button. Click it and the game pauses wh
 - **You:** go to this level's way out (inside its freight lift), checkpoint where you stand (dying or REWIND
   brings you back to that spot), back to the last checkpoint, bring Mr. Morsel to you, try the death screen.
 
+## The Lower Lab: Prewitt, the capsule and Oliver coming apart
+
+- **The interrogation** (walk into the observation booth; skippable). Behind smudged, toughened glass, Alden
+  Prewitt sits tied on a bare concrete floor under one lamp, with a sack over his head. All you ever see of
+  Oliver is two heavy hydraulic arms coming down through the vent.
+  - He asks Prewitt who he is and what he has done. Prewitt tries to buy his way out.
+  - The lamp sinks to a dull red, the claws open over his head, and Prewitt works out who he is talking to.
+  - Oliver puts him on his back and drags him into the dark. The lamp bursts, and you only hear the rest.
+  - The empty sack comes down, and then his card. Everything is muffled by the glass while it lasts.
+- **The test capsule:** Prewitt's card wakes the console, the supper bell calls Oliver, and the bars drop on him.
+- **The overcharge** (skippable):
+  - Oliver asks politely to be let out. Harlan takes the dial to four, ten and then forty thousand volts.
+  - Every voice he ever stole comes loose at once. Harlan cuts the power, and it doesn't stop.
+  - Loose steel flies to the bars, the capsule's crown bursts, and the room goes black.
+  - You come round on the floor. The capsule is empty and he is in the corner, counting beds. He tells you to
+    run, the others in him answer, and he comes at you until a fit throws him off.
+- **The corridor after it** is played, not watched. He comes down through the ceiling between you and the lift:
+  - While he sparks he is blind: get past him. When he stops, stand still, because he goes for what moves.
+  - Once you are past he comes after you, until he holds himself down and tells you to go.
+- **Checkpoints** remember each step (`flags.lab`, 1 to 5).
+- **Admin > Scenes:** five entries jump to the booth, Prewitt being taken, the capsule trap, the overcharge and
+  the corridor after it.
+
 ## The Core Reactor: Harlan's new body
 
 Harlan Smithers is waiting outside the lift. His body was built to last a year and has lasted thirty, and
@@ -435,7 +458,13 @@ The supporting characters and the Epxirtype's mask, hood and torso are sculpted:
 
 Characters speak through on-screen dialogue with a name label, and their lines play as voice clips rendered ahead of time and baked into the page (an open-source neural voice model, Kokoro-82M, Apache-2.0, shaped per character by the renderer in `tools/voices/`). A line with no clip falls back to the browser's built-in speech voices. The Epxirtype has no voice of its own - it speaks in **stolen voices**: every line is cut into pieces and each piece is said by a different voice it took (a smooth corporate man, a frantic researcher, a hoarse exhausted one, a flat child, now and then a clipped sample of Harlan), its pronouncements in unison with several of them at once, slightly out of step. When it calls you on the phones it uses Posie's own voice, untouched; when Harlan's body goes for it in the Core Vault it answers him in his own voice; and once, at the very end, it uses the voice it was built with. **Settings → Audio** has dialogue volume and turns speech off (falling back to typewriter blips).
 
-**Your own voices (Settings → Voices).** Paste the ID (or the page link) of a voice model from fish.audio next to any of the eleven characters who talk, paste your Fish Audio key, and press **HEAR** to try a line or **RECORD** to record them all. The game asks Fish Audio for each line once, keeps the recordings in the browser, puts the radio, loudspeaker, tape and sack effects on itself, and plays them in place of the built-in voices; anything not recorded keeps its built-in voice. Nothing is sent until you press a button. The key is never saved. **SAVE VOICES TO A FILE** keeps the recordings (without the key), and **LOAD A VOICE FILE** brings them back on another device. The code is `src/65_voicelab.js`; the script it records is `src/98_voice_lines.js`, regenerated with `node tools/voices/extract.cjs src --js src/98_voice_lines.js` whenever a line changes.
+**Your own voices (Settings → Voices).** Paste the ID (or the page link) of a voice model from fish.audio next to any of the eleven characters who talk, paste your Fish Audio key, and press **HEAR** to try a line or **RECORD** to record them all. The game asks Fish Audio for each line once, keeps the recordings in the browser, puts the radio, loudspeaker, tape and sack effects on itself, and plays them in place of the built-in voices. Nothing is recorded until you press a button.
+
+- **One character, one voice:** once most of a character's lines are recorded, the built-in voice never speaks for it again. A line that is still missing is made on the spot while your key is in, or shows as a subtitle only. **LINES NOT RECORDED YET** can put the built-in voice back in those gaps instead.
+- **FINISH MISSING LINES WHILE I PLAY** records whatever is still missing from the voices you have started, in the background.
+- **The key** is held only while the page is open, unless you tick **REMEMBER MY KEY**, which keeps it in this browser. It is never put in the voice file and only ever goes to Fish Audio.
+
+**SAVE VOICES TO A FILE** keeps the recordings (without the key), and **LOAD A VOICE FILE** brings them back on another device. The code is `src/65_voicelab.js`; the script it records is `src/98_voice_lines.js`, regenerated with `node tools/voices/extract.cjs src --js src/98_voice_lines.js` whenever a line changes.
 
 **Music** is an adaptive score on one shared tempo grid whose layers crossfade with the situation: a warped,
 detuned piano over a cello pad while exploring ("Faded Threads"); a loom-press thud and arpeggio while a live

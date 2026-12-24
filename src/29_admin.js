@@ -26,6 +26,7 @@ const ADMIN_SCENES = [
   ['ll_taken', 'The Lower Lab: the Prototype takes Prewitt', 3, 'taken'],
   ['ll_capsule', 'The Lower Lab: the capsule trap', 3, 'capsule'],
   ['ll_over', 'The Lower Lab: the overcharge (cutscene)', 3, 'over'],
+  ['ll_fit', 'The Lower Lab: the corridor, after (the Prototype unstable)', 3, 'fit'],
   ['rx_meet', 'Core Reactor: arriving with Harlan in Starby', 4, null],
   ['rx_bay', 'Core Reactor: the bay powered, choosing the body', 4, 'bay'],
   ['rx_transfer', 'Core Reactor: the transfer (cutscene)', 4, 'transfer'],

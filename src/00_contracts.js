@@ -357,7 +357,7 @@ const SETTINGS_DEFAULT = {
   // AUDIO
   master: 1.0, music: 1.0, sfx: 1.0, dialogue: 1.0, voices: true,
   // VOICES (the player's own recorded cast, see 65_voicelab.js)
-  myVoices: true, fishModel: 's3-pro-free',
+  myVoices: true, fishModel: 's3-pro-free', voiceGaps: 'text', voiceFill: true,
   // INTERFACE
   language: 'ENGLISH', subtitles: true, subtitleSize: 'MEDIUM', subtitleBg: 0.6,
   filmGrain: 0.5, motionBlur: 0.0, vignette: true, cameraShake: true, reduceMotion: false

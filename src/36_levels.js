@@ -317,23 +317,26 @@ const Layouts = {
     L.pipeY(S, GX + 0.6, -148.0, 0.84, 1.15, 0.012, MAT.steel); B.cylinder(GX + 0.6, -148.0, 1.15, 1.22, 0.03, 8, MAT.rubber);
     for (const z of [-148.6, -147.2]) { L.solid(S, GX + 1.25, 0, z - 0.25, GX + 1.75, 0.48, z + 0.25, MAT.rubber); L.geom(S, GX + 1.7, 0.48, z - 0.25, GX + 1.78, 1.0, z + 0.25, MAT.rubber); }
     L.light(S, -5.5, 3.2, -146, [0.62, 0.8, 0.95], 1.2, 6, 0, 'none', 0.25);
-    // the cell: a table bolted down, a chair either side, a lamp on a flex over the table; a lost toy on it
-    L.solid(S, -13.2, 0, -146.6, -11.0, 0.78, -145.4, MAT.steel, SURFACE.METAL);
-    for (const x of [-14.0, -10.2]) {
-      const k = x < -12 ? -1 : 1;
-      L.solid(S, x - 0.25, 0, -146.25, x + 0.25, 0.48, -145.75, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
-      L.geom(S, x - 0.23, 0.44, -146.23, x + 0.23, 0.475, -145.77, MAT.steel); L.geom(S, x - 0.21, 0.475, -146.21, x + 0.21, 0.495, -145.79, MAT.vinyl);
-      for (const lx of [-1, 1]) for (const lz of [-1, 1]) L.pipeY(S, x + lx * 0.2, -146 + lz * 0.2, 0, lx === k ? 1.06 : 0.45, 0.014, MAT.chrome);
-      for (const lz of [-1, 1]) L.geom(S, x - 0.2, 0.16, -146 + lz * 0.2 - 0.008, x + 0.2, 0.176, -146 + lz * 0.2 + 0.008, MAT.chrome);
-      L.geom(S, x + k * 0.2 - 0.02, 0.7, -146.2, x + k * 0.2 + 0.02, 1.02, -145.8, MAT.vinyl);
+    // the cell: a bare concrete box with one lamp. Poured walls with the marks of the shuttering in them, beams
+    // overhead, pipes, three vents in the ceiling (the one behind him is LowerLab's: its grate moves), a drain
+    L.geom(S, -15.85, 0.0, -151.85, -8.65, 0.012, -140.15, MAT.concrete);
+    L.geom(S, -15.86, 0.012, -151.85, -15.78, H, -140.15, MAT.concrete); L.geom(S, -15.78, 0.012, -140.23, -8.65, H, -140.14, MAT.concrete); L.geom(S, -15.78, 0.012, -151.86, -10.0, H, -151.77, MAT.concrete);
+    for (let z = -149.6; z < -141; z += 2.4) { L.geom(S, -15.79, 0.012, z - 0.012, -15.765, H, z + 0.012, MAT.canvas); for (const y of [0.6, 1.9, 3.2]) L.geom(S, -15.79, y, z + 0.5, -15.768, y + 0.05, z + 0.55, MAT.canvas); }
+    for (const y of [1.25, 2.55, 3.75]) L.geom(S, -15.79, y, -151.8, -15.766, y + 0.012, -140.2, MAT.canvas);
+    for (const z of [-150.2, -141.8]) L.geom(S, -15.8, H - 0.42, z - 0.17, -8.65, H, z + 0.17, MAT.concrete);
+    L.geom(S, -12.0, H - 0.34, -151.8, -11.7, H, -140.2, MAT.concrete);
+    for (const [x, r, m] of [[-15.45, 0.13, MAT.rustIron], [-15.1, 0.08, MAT.steel], [-9.3, 0.1, MAT.rustIron]]) { L.pipeZ(S, -151.7, -140.2, 4.05 - r, x, r, m); for (const z of [-150, -146.6, -143.2]) L.pipeZ(S, z - 0.05, z + 0.05, 4.05 - r, x, r + 0.03, MAT.rustIron); }
+    L.pipeY(S, -15.45, -150.9, 0.01, 3.95, 0.11, MAT.rustIron); L.pipeY(S, -15.1, -141.0, 0.01, 4.0, 0.07, MAT.steel); B.torus(-15.1, 1.35, -141.0, 0.15, 0.02, 14, 6, MAT.rustIron);
+    for (const [x, z] of LAB.vents.slice(1)) {
+      L.geom(S, x - 0.55, H - 0.02, z - 0.55, x + 0.55, H - 0.005, z + 0.55, MAT.screen);
+      for (const s of [-1, 1]) { L.geom(S, x + s * 0.56 - 0.05, H - 0.07, z - 0.6, x + s * 0.56 + 0.05, H, z + 0.6, MAT.rustIron); L.geom(S, x - 0.6, H - 0.07, z + s * 0.56 - 0.05, x + 0.6, H, z + s * 0.56 + 0.05, MAT.rustIron); }
+      for (let i = -3; i <= 3; i++) L.geom(S, x + i * 0.15 - 0.03, H - 0.05, z - 0.52, x + i * 0.15 + 0.03, H - 0.035, z + 0.52, MAT.grating);
     }
-    // (the chair facing the glass has arms, bolted on: that is what the straps are for)
-    for (const s of [-1, 1]) {
-      L.geom(S, -14.22, 0.67, -146 + s * 0.29 - 0.04, -13.66, 0.71, -146 + s * 0.29 + 0.04, MAT.steel);
-      for (const x of [-14.2, -13.74]) L.geom(S, x, 0.4, -146 + s * 0.29 - 0.018, x + 0.036, 0.67, -146 + s * 0.29 + 0.018, MAT.steel);
-    }
-    L.pipeY(S, -12.1, -146.0, 2.6, H, 0.01, MAT.cable); B.cylinder(-12.1, -146.0, 2.45, 2.6, 0.22, 12, MAT.paintMetal);
-    LowerLab.lamp = L.light(S, -12.1, 2.35, -146.0, [1.0, 0.88, 0.68], 1.6, 5.6, 1, 'none', 0.14);
+    L.geom(S, -11.35, 0.012, -144.75, -10.85, 0.02, -144.25, MAT.screen); for (let i = 0; i < 5; i++) L.geom(S, -11.33 + i * 0.1, 0.018, -144.75, -11.29 + i * 0.1, 0.03, -144.25, MAT.rustIron);
+    // the lamp: one long halogen in a steel reflector, straight over him
+    L.pipeY(S, LAB.spot[0], LAB.spot[1], 2.66, H, 0.012, MAT.cable); L.geom(S, LAB.spot[0] - 0.1, 2.58, LAB.spot[1] - 0.24, LAB.spot[0] + 0.1, 2.66, LAB.spot[1] + 0.24, MAT.paintMetal);
+    for (const s of [-1, 1]) L.geom(S, LAB.spot[0] + s * 0.13 - 0.03, 2.5, LAB.spot[1] - 0.24, LAB.spot[0] + s * 0.13 + 0.03, 2.6, LAB.spot[1] + 0.24, MAT.paintMetal);
+    LowerLab.lamp = L.light(S, LAB.spot[0], 2.44, LAB.spot[1], [1.0, 0.93, 0.8], 2.4, 5, 1, 'none', 0.5);
     PICKUP_SPOTS.push({ kind: 'collect', c: 41, label: 'CLOCKWORK OWL', sector: S, pos: [-14.7, 0.45, -150.6] });
 
     // RECORDS (west, z -164..-152): banks of filing cabinets, a clerk's desk, files spilled across the floor

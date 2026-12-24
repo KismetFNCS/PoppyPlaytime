@@ -514,10 +514,16 @@ const Audio = {
   },
 
   // ---------- one-shot primitives ----------
+  // what is heard through a thick pane: only the low end of it
+  pane() {
+    if (this.paneIn && this.paneIn.context === this.ctx) return this.paneIn;
+    const f = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 760; f.Q.value = 0.6; g.gain.value = 1.5;
+    f.connect(g); g.connect(this.buses.sfx); return (this.paneIn = f);
+  },
   dest(pos, bus, ref, rolloff) {
     if (!pos) return this.buses[bus || 'sfx'];
     const p = this.makePanner(pos[0], pos[1], pos[2], ref || 1.5, rolloff || 1.1);
-    p.connect(this.buses[bus || 'sfx']);
+    p.connect(bus !== 'voice' && LowerLab.behind(pos) ? this.pane() : this.buses[bus || 'sfx']);
     return p;
   },
   tone(t, type, f0, f1, dur, vol, out, attack) {
