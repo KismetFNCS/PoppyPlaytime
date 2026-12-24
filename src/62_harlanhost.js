@@ -208,6 +208,8 @@ const HarlanHost = {
   // Cages asks before the snatch: true while he is still talking (it waits for him)
   betrayFirst() {
     if (this.bt >= 9) return false;
+    // once he has started, the snatch waits for him to finish (his last line calls it)
+    if (this.bt >= 1) return true;
     const C = this.harlan();
     if (!C || !this.ready() || C.gone > 0 || C.sector !== CAGES.S) { this.bt = 9; return false; }
     if (this.bt === 0) this.betray();
@@ -226,6 +228,7 @@ const HarlanHost = {
       { say: [['HARLAN', '(his screen tilts up, to the dark under the dome) And now I keep my other one. OLIVER! He\'s here! The hands, the formula, the little star - everything you asked for!'],
               ['THIMBLE', '(very small) ...Harlan. What did you do?'],
               ['HARLAN', 'Made a deal. A body that won\'t rot, and a factory with nobody left in it to give me orders. You would have done the same. It\'s nothing personal.']] },
+      { wait: 0.4 },
       { fn() { this.bt = 9; if (typeof Cages !== 'undefined' && Cages.st === 0) Cages.snatch(); } }
     ]);
   },
