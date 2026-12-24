@@ -19,7 +19,7 @@ const CAGES = {
     lovey: [-18.06, -358.61, 0.0, 1.05, 3.95, 20, 2.4],
     morsel: [-11.94, -358.61, 2.6, 0.62, 1.45, 16, 3.5],
     posie: [-22.39, -362.94, 4.6, 0.46, 1.3, 14, 0.6],
-    hugsley: [-7.61, -362.94, 3.3, 1.1, 3.6, 20, 2.0]
+    hugsley: [-7.61, -362.94, 3.3, 1.1, 3.95, 20, 2.0]
   },
   top: 19.8,                      // the chains meet the dome's ribs up here
   proto: [-16.35, -360.25],       // Oliver at Lovey's cage
@@ -765,34 +765,43 @@ const Cages = {
     }
   },
 
-  // HUGSLEY in his: he stands, his one arm up holding a bar, his head turning to whatever is happening
+  // HUGSLEY in his: made on the same pattern as Lovey, standing, his one arm (the left) up holding the bars near
+  // the top. His head follows Oliver, and while Oliver is at Mr. Morsel his mouth is open in a snarl.
   drawHugsley() {
     const R = RenderQueue, c = this.c.hugsley, K = 0.86, T = Game.time, A = this.a, B = this.b;
     const p = this.W(c, this.f, 0, 0.07, 0);
-    // he faces the middle of the courtyard, stooped under the top of his cage; his head follows Oliver
     const yaw = Math.atan2(-(-15 - p[0]), -(-361 - p[2]));
     const M = Monster, tgt = M.active ? M.pos : this.c.morsel.o;
     const want = wrapAngle(Math.atan2(-(tgt[0] - p[0]), -(tgt[2] - p[2])) - yaw);
     this.hgLook = damp(this.hgLook || 0, clamp(want, -0.9, 0.9), 2, 1 / 60);
-    const pitch = -0.13 + Math.sin(T * 0.7) * 0.012;
+    const snarl = this.st === 4 && this.beat >= 6 && this.beat <= 9;
+    const pitch = -0.1 + Math.sin(T * 0.7) * 0.012, roll = -0.03 + Math.sin(T * 0.5) * 0.012;
     let it = R.push('hg_body', MAT.clothTeal);
     if (!it) return;
-    M4.compose(it.model, p[0], p[1], p[2], yaw, pitch, 0.04, K, K, K);
+    M4.compose(it.model, p[0], p[1], p[2], yaw, pitch, roll, K, K, K);
     it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18;
     const BM = it.model;
-    V3.set(this.loc, 0, 2.74, 0); M4.transformPoint(A, BM, this.loc);
-    it = Sculpt.ready('hg_head') ? R.push('hg_head', MAT.clothTeal) : null;
-    if (it) { M4.compose(it.model, A[0], A[1], A[2], yaw + this.hgLook, pitch - 0.2, 0.08 + Math.sin(T * 0.5) * 0.04, K, K, K); it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18; }
-    // his one arm, up over his head, the long fingers hooked round a bar near the top of the cage
-    V3.set(this.loc, -0.36, 2.48, 0.02); M4.transformPoint(A, BM, this.loc);
-    const bar = this.W(c, B, 0, 3.2, 0), fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    bar[0] += fx * (c.r - 0.12) - rx * 0.5; bar[2] += fz * (c.r - 0.12) - rz * 0.5;
-    V3.sub(this.d, bar, A); const L = V3.len(this.d); V3.scale(this.d, this.d, 1 / (L || 1));
-    // (the hand's grip is 1.95 down the arm: stretch or shorten it a little so the fingers land on the bar)
-    const len = clamp(L / 1.95, K * 0.85, K * 1.1);
-    V3.addScaled(B, A, this.d, -len);
-    it = Sculpt.ready('hg_arm') ? R.push('hg_arm', MAT.clothTeal) : null;
-    if (it) { M4.segment(it.model, A, B, K); it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18; }
+    V3.set(this.loc, 0, 2.94, 0); M4.transformPoint(A, BM, this.loc);
+    const mesh = snarl && Sculpt.ready('hg_head_snarl') ? 'hg_head_snarl' : 'hg_head';
+    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.clothTeal) : null;
+    if (it) {
+      M4.compose(it.model, A[0], A[1], A[2], yaw + this.hgLook, pitch - 0.12 + (snarl ? Math.sin(T * 26) * 0.012 : 0), roll + 0.06 + Math.sin(T * 0.4) * 0.03, 1.5 * K, 1.5 * K, 1.5 * K);
+      it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18;
+    }
+    // his arm, up to the bars ahead of him on his left, as high as it reaches (his hand grips about 1.9 arm-lengths out)
+    V3.set(this.loc, -0.38, 2.74, 0); M4.transformPoint(A, BM, this.loc);
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+    const ctr = this.W(c, B, 0, 0, 0), bx = ctr[0] + (fx * 0.8 - rx * 0.6) * (c.r - 0.12), bz = ctr[2] + (fz * 0.8 - rz * 0.6) * (c.r - 0.12);
+    const reach = K * 1.9, hz = Math.hypot(bx - A[0], bz - A[2]);
+    const by = Math.min(ctr[1] + c.h - 0.18, A[1] + Math.sqrt(Math.max(0.04, reach * reach - hz * hz)));
+    V3.set(this.d, bx - A[0], by - A[1], bz - A[2]); const L = V3.len(this.d); V3.scale(this.d, this.d, 1 / (L || 1));
+    V3.addScaled(B, A, this.d, -clamp(L / 1.9, K * 0.8, K));
+    for (const m of ['lv_arm', 'lv_hand']) {
+      it = Sculpt.ready(m) ? R.push(m, m === 'lv_arm' ? MAT.clothTeal : MAT.furLight) : null;
+      if (!it) continue;
+      M4.segment(it.model, A, B, K);
+      if (m === 'lv_arm') { it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18; } else { it.tint[0] = it.tint[1] = it.tint[2] = 1.15; }
+    }
   },
 
   // POSIE in hers: up close to the bars, looking down at what he is doing

@@ -282,7 +282,7 @@ Sunnyside Home.
   him and lifts him up into the dark. When the lights come back, his staff is on the floor where he stood.
 - **The cages:** four bird cages hang on chains from the dome's ribs round the courtyard:
   - Posie's is small and high.
-  - Hugsley's is big. He has lost an arm, like Lovey.
+  - Hugsley's is big. He is made on the same pattern as Lovey, and has lost an arm like her.
   - Lovey's has been let down onto the lawn.
   - Mr. Morsel's hangs low beside Lovey's.
   - They swing when something hits them.
@@ -414,13 +414,13 @@ All original designs, built to read like the genre without copying any existing 
   - At the start of the foundry chase the Epxirtype drops in front of you; you are pinned while it and Morsel trade words, until Morsel slams his needle into the floor and a purple blast stuns it. At the shutter he jams the needle into a broken socket; the surge overloads, and you clamp a hand on his staff and **hold** to ground it through your pack, which raises the shutter (the high lever still works too).
   - Down in the Loom he waits with Posie, and once the Epxirtype is beaten the two of them talk about the sky.
 - **Lovey (Lovey Girly)**: an original plush ally you find hiding on the fabrication line (follow the blood trail from where the Epxirtype stabbed her while she was with Hugsley). About 3.4 m tall, skinny and long-limbed in shaggy lavender-rose fur, with a broad head rising into two pointed tufts, big glossy black button eyes with lashes, a huge red sausage-lipped grin with sharp little teeth, a teal bow at her throat, and gold-orange felt hands and feet. She is badly hurt: her left arm is broken and strapped across her chest in a teal star-patterned sling over a wooden splint, the fur on that arm and the right half of her face is burnt black (that eye swollen shut), her shin is stitched, and her bandages are bloody. She never speaks - her voice box was pulled out - so Posie and Morsel speak for her. Gentle with friends: Posie rides on her shoulder, she follows a few steps behind and pats you if you stand beside her. Fierce with anything that comes for you: she charges and swats the cherub to pieces, knocks the seraph out of the air and slams the Epxirtype back for a long stun.
-- **Hugsley**: Lovey's big teal partner, an original plush. Tall and lanky, in shaggy, matted teal fur that hangs in clumps:
-  - Small round bear ears (the left one half torn off) and mismatched button eyes: a big black one, and a grey one hanging loose on its thread.
-  - The stitched mouth across his khaki felt muzzle has torn open into a wide, jagged grin of yellowed teeth.
-  - Long thin legs on flat khaki felt feet; one long arm with a big felt hand.
-  - His right arm was torn off at the shoulder (Oliver wears it). The stump is bandaged and spilling stuffing.
-  - A stitched chest gash, a torn belly patch, dirty off-white bandages, and what is left of his mustard scarf.
-  - Oliver keeps him in the biggest cage in Sunnyside Home.
+- **Hugsley**: Lovey's big teal partner, an original plush made on the same pattern as her: the same tall, skinny body and the same broad head with two pointed tufts, in his own colours:
+  - Matted teal fur, khaki felt feet and hand, and a mustard scarf (one loop, a knot and two frayed tails) where she has her bow.
+  - Both eyes open: big glossy black ones in white rims. The left is a button sewn on with a cross of white thread.
+  - Her sausage-lipped grin, but his lips are a dark, faded wine. It opens into rings of needle teeth when he snarls.
+  - A square of khaki felt sewn crooked over a hole in his chest, a split seam spilling stuffing, bandages, bloodstains.
+  - His right arm was torn off at the shoulder (Oliver wears it): a bandaged stump spilling stuffing.
+  - Oliver keeps him in the biggest cage in Sunnyside Home. He watches Oliver the whole time, and snarls while Mr. Morsel is killed.
 - **Chumley**: a big, silent, original plush in the Sorting Hub's entry hall: tall shaggy red fur, a tall head
   with two huge glossy eyes under heavy pink lids, long arms with yellow hands, yellow feet, and a belly that is
   a mouth - an oval maw with a pink gum rim and a ring of long fangs, normally covered by a yellow fur flap. He
