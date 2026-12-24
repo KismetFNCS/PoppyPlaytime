@@ -131,7 +131,7 @@ const Reactor = {
 
   // ---------------------------------------------------------------- state
   reset() {
-    this.st = 0; this.fed = false; this.said = {}; this.q = null; this.ct = -1; this.cut = 0; this.hTo = null; this.nP = null; this.dP = null; this.nW = 0; this.seatT = undefined; this.dPosed = null;
+    this.st = 0; this.fed = false; this.said = {}; this.q = null; this.ct = -1; this.cut = 0; this.hTo = null; this.nP = null; this.dP = null; this.nW = 0; this.seatT = undefined; this.dPosed = null; this.gaveNeg = false;
     if (this.yoke) { this.yoke.fill(0); this.unplug.fill(0); }
     for (const c of this.cr) c.col.enabled = !c.empty;
     this.power(0);
@@ -143,7 +143,7 @@ const Reactor = {
     const v = (Game.checkpoint.flags && Game.checkpoint.flags.reactor) | 0;
     if (v >= 3) { this.finish(true); return; }
     if (v >= 2) { this.fed = true; this.power(1); }
-    if (v >= 1) { this.st = 2; const C = this.harlan(); if (C) { this.wake(C); V3.set(C.pos, REACTOR.meet[0], 0, REACTOR.meet[1] - 2); } this.objective(); }
+    if (v >= 1) { this.st = 2; this.objective(); }
   },
   // what the checkpoint keeps
   flag() { return this.st >= 9 ? 3 : this.fed ? 2 : this.st >= 2 ? 1 : 0; },
@@ -153,6 +153,8 @@ const Reactor = {
   // the freight lift out will not run until he has his new body (unless his model never loaded)
   blocks() { return Game.stage === REACTOR.S && this.ready() && this.st < 9; },
   holding() { return this.st === 8; },
+  // he rides down to the Core in Starby, on your wrist (HarlanHost): there is no body to walk with
+  host() { return true; },
   say(id, who, line) { if (this.said[id]) return false; this.said[id] = true; Dialogue.say(who, line); return true; },
   objective() {
     const s = this.st;
@@ -160,7 +162,7 @@ const Reactor = {
       : s === 3 ? 'THE TRANSFER BAY. It has no power. Throw the BAY FEED switch on the ring catwalk (6 m up, on the far side of the core).'
       : s === 4 ? 'THE TRANSFER BAY. The bay has power. Go back down to Harlan at the TRANSFER CONSOLE in the east row.'
       : s <= 6 ? 'THE TRANSFER CONSOLE. Scan your BLUE hand on the left scanner and your RED hand on the right one.'
-      : s === 7 ? 'THE TRANSFER CONSOLE. Harlan is in the donor cradle. Pull the TRANSFER lever.'
+      : s === 7 ? 'THE TRANSFER CONSOLE. Harlan is waiting in STARBY on your wrist. Pull the TRANSFER lever.'
       : OBJECTIVES[4]);
   },
   // the bay's lights and lamps: 0 dead, 1 fed
@@ -206,24 +208,35 @@ const Reactor = {
     if (done || this.qt > (s.max || 60)) { this.qi++; this.q0 = false; }
   },
   // walk him to (x, z) and face yaw f there
-  go(x, z, f, sp) { this.hTo = [x, z]; this.hFace = f; this.hSp = sp || 1.25; this.hAt = false; },
+  go(x, z, f, sp) { if (this.host() && this.st < 9) { this.hTo = null; this.hAt = true; return; } this.hTo = [x, z]; this.hFace = f; this.hSp = sp || 1.25; this.hAt = false; },
   arrived() { return !this.hTo || this.hAt; },
 
   meet() {
-    const H = 'HARLAN', T = 'THIMBLE';
     this.st = 1;
+    if (this.host()) {
+      this.run([
+        { say: [['HARLAN', '(from Starby, the little screen crowded with his face) The Core. Forty years, and it still hums the same note.'],
+                ['THIMBLE', 'You\'ve been awful quiet all the way down, Harlan.'],
+                ['HARLAN', 'I\'ve been listening. Round the core is the transfer bay. Fourteen cradles of spare bodies. The company never trusted one body to outlive a man.'],
+                ['HARLAN', 'The cradles only open for living hands. Yours will do. Help me into one, and I\'ll tell you where he took the others. The doll. The big ones, pink and blue.'],
+                ['THIMBLE', '(quietly) ...He\'s got Posie?'],
+                ['HARLAN', 'Walk, Mr. Loveitz. The bay is either side of the core.']] },
+        { fn() { this.st = 2; this.objective(); Game.saveCheckpoint(REACTOR.S); } }
+      ]);
+      return;
+    }
     this.run([
-      { say: [[H, '(the television on his shoulders crackles awake) Mr. Loveitz. Keep your hands where they are. I\'m not here to put you back on a gurney.'],
-              [T, 'HARLAN! Bud, get behind something! He strapped you to a table and asked you questions with a scalpel!'],
-              [H, 'I did. And I would again, if I had the time. I don\'t. Look at me.']] },
+      { say: [['HARLAN', '(the television on his shoulders crackles awake) Mr. Loveitz. Keep your hands where they are. I\'m not here to put you back on a gurney.'],
+              ['THIMBLE', 'HARLAN! Bud, get behind something! He strapped you to a table and asked you questions with a scalpel!'],
+              ['HARLAN', 'I did. And I would again, if I had the time. I don\'t. Look at me.']] },
       { fn() { const C = this.harlan(); if (C) C.twitch = 1.2; sfx('wandererStatic', C ? C.pos : null); }, wait: 1.2 },
-      { say: [[H, 'This body was built to last a year. It has lasted thirty. The joints grind, the signal slips, and when it slips for good, Oliver will be standing over it. He has been very patient with me.'],
-              [T, 'Good! Let it slip!'],
-              [H, '(ignoring him) Round the core is the transfer bay. Fourteen cradles of spares. The company never trusted one body to outlive a man.'],
-              [H, 'But the cradles only open for living hands, and mine stopped reading a long time ago. Yours will do.'],
-              [H, 'Help me into a new one, and I\'ll tell you where he took the others. The doll. The big ones, pink and blue. I watched him carry them up into the dark.'],
-              [T, '(quietly) ...He\'s got Posie?'],
-              [H, 'Walk with me. Slowly. This body doesn\'t like stairs.']] },
+      { say: [['HARLAN', 'This body was built to last a year. It has lasted thirty. The joints grind, the signal slips, and when it slips for good, Oliver will be standing over it. He has been very patient with me.'],
+              ['THIMBLE', 'Good! Let it slip!'],
+              ['HARLAN', '(ignoring him) Round the core is the transfer bay. Fourteen cradles of spares. The company never trusted one body to outlive a man.'],
+              ['HARLAN', 'But the cradles only open for living hands, and mine stopped reading a long time ago. Yours will do.'],
+              ['HARLAN', 'Help me into a new one, and I\'ll tell you where he took the others. The doll. The big ones, pink and blue. I watched him carry them up into the dark.'],
+              ['THIMBLE', '(quietly) ...He\'s got Posie?'],
+              ['HARLAN', 'Walk with me. Slowly. This body doesn\'t like stairs.']] },
       { fn() { this.st = 2; this.objective(); Game.saveCheckpoint(REACTOR.S); } }
     ]);
   },
@@ -234,7 +247,7 @@ const Reactor = {
     this.run([
       { say: [['HARLAN', '(he stops at the console and lays a hand on it) Cold. Of course it\'s cold. Nobody has fed the bay since the night they all left.'],
               ['HARLAN', 'The feed switch is up on the ring, on the far side of the core, facing it. A big lever. You can\'t miss it.'],
-              ['HARLAN', 'I\'ll wait here. The stairs and I stopped speaking years ago.']] },
+              ['HARLAN', this.host() ? 'Go on up. I\'ll ride along. I always do, now.' : 'I\'ll wait here. The stairs and I stopped speaking years ago.']] },
       { fn() { this.objective(); } }
     ]);
     this.objective();
@@ -247,7 +260,7 @@ const Reactor = {
     this.run([
       { until() { return this.arrived(); }, max: 14 },
       { wait: 0.8 },
-      { say: [['HARLAN', '(he looks it up and down for a long moment) This one. Number six. It was meant to be mine the first time, before they gave me five instead.']] },
+      { say: [['HARLAN', this.host() ? '(Starby\'s lamp swings to a cradle in the east row) That one. Number six. It was meant to be mine the first time, before they gave me five instead.' : '(he looks it up and down for a long moment) This one. Number six. It was meant to be mine the first time, before they gave me five instead.']] },
       { fn() { const C = this.harlan(); if (C) this.go(REACTOR.wait[0] - 0.4, REACTOR.wait[1] + 0.9, this.yawTo(C.pos, Player.body.pos), 1.0); } },
       { say: [['HARLAN', 'The console wants a technician. Blue print on the left, red on the right. Both hands.']] },
       { fn() { if (this.scanned()) this.toDonor(); } }
@@ -260,6 +273,16 @@ const Reactor = {
     const c = this.cr[REACTOR.donor], f = this.at(c, 0, 0, -0.95, this.tmp);
     V3.set(this.t3, REACTOR.console[0] - 0.05, 2.12, REACTOR.console[1]);
     sfx('checkpoint', this.t3);
+    if (this.host()) {
+      this.run([
+        { say: [['HARLAN', '(a long breath of static) Good. Now hold still. The console will find me on your wrist and pull me down the wire into number six.'],
+                ['HARLAN', 'Pull the lever, and don\'t wait for me to look ready. I won\'t.'],
+                ['THIMBLE', '(under his breath) Bud... we could just leave him in Starby.'],
+                ['HARLAN', 'You could. And you would never find them.']] },
+        { fn() { this.st = 7; this.objective(); } }
+      ]);
+      return;
+    }
     this.run([
       { say: [['HARLAN', '(a long breath of static) Good. Now I step in... and you pull the lever. Don\'t wait for me to look ready. I won\'t.']] },
       { fn() { this.go(f[0], f[2], c.yaw, 1.0); }, until() { return this.arrived(); }, max: 14 },
@@ -282,8 +305,9 @@ const Reactor = {
   finish(quiet) {
     this.st = 9; this.ct = -1;
     const C = this.harlan(), Rc = this.cr[REACTOR.chosen], Dc = this.cr[REACTOR.donor];
-    this.yoke[REACTOR.donor] = 1; this.yoke[REACTOR.chosen] = 0; this.unplug[REACTOR.chosen] = 1;
-    Rc.col.enabled = false; Dc.col.enabled = true;
+    this.yoke[REACTOR.donor] = this.host() ? 0 : 1; this.yoke[REACTOR.chosen] = 0; this.unplug[REACTOR.chosen] = 1;
+    Rc.col.enabled = false; Dc.col.enabled = !this.host();
+    if (quiet) this.gaveNeg = true;
     this.fed = true; this.power(1);
     for (const r of this.scan) r.powered = true;
     for (const l of [this.feedLever, this.lever]) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; }
@@ -295,9 +319,15 @@ const Reactor = {
     Game.saveCheckpoint(REACTOR.S);
     this.run([
       { wait: 0.6 },
+      { say: [['HARLAN', '(he lifts his new hands and turns them over, one finger at a time) Thirty years in a box on a stick, and a while on your wrist. I won\'t miss either.'],
+              ['HARLAN', 'I promised to make it worth your while. Hold out the blue hand.']] },
+      { fn() { if (typeof HarlanHost !== 'undefined') HarlanHost.giveNegation(); }, wait: 2.2 },
+      { say: [['HARLAN', 'The negation formula. The bay kept a reserve, for the day one of us went wrong. It strips the compound out of anything it touches, and Oliver is made of almost nothing else.'],
+              ['THIMBLE', 'Bud... your hand\'s glowing green.'],
+              ['HARLAN', 'Three doses. Don\'t waste them on anything smaller than him.']] },
       { say: [['HARLAN', 'Sunnyside Home. The children\'s wing, at the very top of the factory, under the glass. He has hung them in cages from the dome. Like birds. Your little doll too.'],
               ['THIMBLE', 'Then that\'s where we\'re going. Come on, bud.'],
-              ['HARLAN', 'You are. I\'m not. I have an appointment with an old friend. He has waited thirty years for my body to give out. Let him find out it didn\'t.']] },
+              ['HARLAN', 'You go on. I have an appointment with an old friend first. I know a quicker way up. I\'ll see you at the top.']] },
       { fn() { const C2 = this.harlan(); if (C2) this.go(REACTOR.door[0][0], REACTOR.door[0][1], Math.PI / 2, 1.4); }, wait: 1.6 },
       { say: [['HARLAN', '(stopping, half turned back to you) Thank you, Mr. Loveitz. It doesn\'t make me a good man. But I do mean it.']] },
       { fn() { this.go(REACTOR.door[0][0], REACTOR.door[0][1], Math.PI / 2, 1.5); }, until() { return this.arrived(); }, max: 40 },
@@ -312,14 +342,14 @@ const Reactor = {
     const C = this.harlan(), R = REACTOR;
     if (!C || !this.ready() || Game.stage !== R.S) return false;
     Dialogue.clear(); this.q = null; this.said = { core: 1, rows: 1, climb: 1 };
-    this.wake(C); this.fed = true; this.power(1); this.feedLever.pulled = true; this.feedLever.angle = LEVER_DOWN;
+    this.wake(C); if (this.host()) C.gone = 1; this.fed = true; this.power(1); this.feedLever.pulled = true; this.feedLever.angle = LEVER_DOWN;
     if (k === 'bay') {
       this.st = 4; V3.set(C.pos, R.wait[0], 0, R.wait[1]); C.yaw = -Math.PI / 2;
       __adminPose(-9.6, R.console[1], -Math.PI / 2);
     } else {
       for (const r of this.scan) r.powered = true;
       const c = this.cr[R.donor]; this.at(c, 0, 0.12, 0, C.pos); C.yaw = c.yaw;
-      this.yoke[R.donor] = 1; this.seatT = 1.6; this.hTo = null; this.hAt = true; c.col.enabled = true;
+      this.yoke[R.donor] = this.host() ? 0 : 1; this.seatT = 1.6; this.hTo = null; this.hAt = true; c.col.enabled = !this.host();
       __adminPose(-8.2, R.console[1] + 0.3, -Math.PI / 2);
       this.st = 7;
       if (k === 'transfer') this.transfer();
@@ -343,21 +373,21 @@ const Reactor = {
     if (this.st === 0) {
       // arrived (the lift has stopped and let you out): he is waiting outside it
       if (!this.ready() || Chapter.riding()) return;
-      const C = this.harlan(); if (!C) return;
-      this.wake(C); V3.set(C.pos, R.meet[0], 0, R.meet[1]); C.yaw = Math.PI; this.st = 0.5;
+      if (this.host()) this.st = 0.5;
+      else { const C = this.harlan(); if (!C) return; this.wake(C); V3.set(C.pos, R.meet[0], 0, R.meet[1]); C.yaw = Math.PI; this.st = 0.5; }
     }
     const C = this.harlan();
     if (this.st === 0.5 && Math.hypot(b[0] - R.meet[0], b[2] - R.meet[1]) < 8 && !Chapter.riding()) this.meet();
     if (this.q) this.tickQ(dt);
-    if (this.st === 2 && C) {
+    if (this.st === 2 && (C || this.host())) {
       // at the bay (you and him both)
-      const dc = Math.hypot(b[0] - R.console[0], b[2] - R.console[1]), dh = Math.hypot(C.pos[0] - R.console[0], C.pos[2] - R.console[1]);
+      const dc = Math.hypot(b[0] - R.console[0], b[2] - R.console[1]), dh = this.host() ? dc : Math.hypot(C.pos[0] - R.console[0], C.pos[2] - R.console[1]);
       if (dc < 7 && dh < 12 && !Dialogue.busy()) { if (this.fed) this.st = 4; else this.dead(); }
       // a word or two on the way
       if (!this.q && !Dialogue.busy()) {
-        if (Math.hypot(b[0] + 16, b[2] + 291) < 10.5 && V3.dist(C.pos, b) < 7) this.say('core', 'HARLAN', 'Listen to it. Forty years and it still hums the same note. I used to sleep to that sound.');
+        if (Math.hypot(b[0] + 16, b[2] + 291) < 10.5 && (this.host() || V3.dist(C.pos, b) < 7)) this.say('core', 'HARLAN', 'Listen to it. Forty years and it still hums the same note. I used to sleep to that sound.');
         else if (Math.abs(Math.abs(b[0] + 16) - 11) < 3.5 && b[2] < -280 && b[2] > -302) this.say('rows', 'HARLAN', 'Don\'t mind them. They\'re not anyone. Not yet.');
-        else if (b[1] > 3 && !this.fed) this.say('climb', 'HARLAN', '(calling up after you) I\'ll wait at the bottom. Mind the rail on the third flight, it was never bolted.');
+        else if (b[1] > 3 && !this.fed) this.say('climb', 'HARLAN', this.host() ? 'Mind the rail on the third flight. It was never bolted.' : '(calling up after you) I\'ll wait at the bottom. Mind the rail on the third flight, it was never bolted.');
       }
     }
     if (this.st === 4 && !this.q && b[1] < 1 && Math.hypot(b[0] - R.console[0], b[2] - R.console[1]) < 6.5 && !Dialogue.busy()) this.choose();
@@ -427,9 +457,14 @@ const Reactor = {
     if (t < 3.4) { Cine.shake = Math.max(Cine.shake || 0, 0.15); if (Math.floor(t * 5) !== Math.floor(t0 * 5)) { sfx('cableArc', con); Game.pulseLightsNear(-16, 3, -291, 1.2 + gameRng()); } }
     for (const l of this.lights) { const fl = t < 11 && gameRng() < 0.25; l.color[0] = fl ? 0.8 : 1.0; l.color[1] = fl ? 0.9 : 0.62; l.color[2] = fl ? 1.0 : 0.32; l.base = t < 11 ? (fl ? 4 : 1.4) : 2.2; }
     if (at(0.7)) Dialogue.say('HARLAN', '(the static climbing over his voice) There it is... it\'s pulling... it\'s pulling me ou—');
-    if (at(2.0)) { sfx('scream', this.at(Dc, 0, 1.85, 0, this.tmp)); sfx('staticBurst', this.tmp); }
+    if (at(2.0)) { sfx('scream', this.host() ? con : this.at(Dc, 0, 1.85, 0, this.tmp)); sfx('staticBurst', this.host() ? con : this.tmp); }
     // the swap, under a cut: his old body goes to snow and slumps; he is gone from it
-    if (at(3.4)) {
+    if (at(3.4) && this.host()) {
+      // out of Starby and down the wire: the console's screen fills with snow and spits sparks
+      this.cut = 1; this.dP = { t: 0 };
+      Cine.cut(V3.set(this.tmp, -8.6, 1.6, R.console[1] - 1.4), V3.set(this.tmp2, R.console[0], 2.1, R.console[1]));
+      sfx('staticBurst', con); sfx('shock', con); Particles.burst(con, 18, 'spark');
+    } else if (at(3.4)) {
       this.cut = 1;
       Cine.cut(this.at(Dc, 0.25, 1.92, -1.75, this.tmp), this.at(Dc, 0, 1.78, 0, this.tmp2));
       if (C) { C.gone = 1; C.puppet = (c) => { c.gone = 1; }; }
@@ -568,7 +603,7 @@ const Reactor = {
       let I = null, y = 0.12, k = 1;
       if (c.empty) {
         // the donor cradle: empty until the transfer leaves his old body in it
-        if (this.st < 8 || (this.st === 8 && this.ct < 3.4)) continue;
+        if (this.host() || this.st < 8 || (this.st === 8 && this.ct < 3.4)) continue;
         I = this.oldBody(); if (!I) continue;
       } else if (c.i === R.chosen && this.st >= 8) {
         if (this.st >= 9) continue;

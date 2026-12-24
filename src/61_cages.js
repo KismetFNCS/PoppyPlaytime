@@ -300,7 +300,8 @@ const Cages = {
     if (this.st === 0) {
       // off the lift: Mr. Morsel is beside you, and it comes for him
       if (!P || P.hidden || Chapter.riding() || !this.ready() || !Game.isGameplay()) return;
-      if (b[2] < -343.4 && b[2] > -348) this.snatch();
+      // (Harlan first: he is waiting at the foot of the lift, and calls Oliver down on you - HarlanHost)
+      if (b[2] < -343.4 && b[2] > -348) { if (typeof HarlanHost !== 'undefined' && HarlanHost.betrayFirst()) return; this.snatch(); }
       return;
     }
     if (P && !P.hidden && this.st >= 1) { P.hidden = true; P.mode = 'CAGED'; }

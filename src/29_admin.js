@@ -21,11 +21,12 @@ const ADMIN_LEVELS = [
 // ADMIN > SCENES: a point inside a level (the level, then what to do once it is built)
 const ADMIN_SCENES = [
   ['ward', 'The opening: system control room (the overload)', 0, null],
-  ['rx_meet', 'Core Reactor: Harlan waiting at the lift', 4, null],
+  ['hh_station', 'The Ward: the cable-car station (Harlan is taken, into Starby)', 0, 'station'],
+  ['rx_meet', 'Core Reactor: arriving with Harlan in Starby', 4, null],
   ['rx_bay', 'Core Reactor: the bay powered, choosing the body', 4, 'bay'],
   ['rx_transfer', 'Core Reactor: the transfer (cutscene)', 4, 'transfer'],
   ['rx_after', 'Core Reactor: after the transfer', 4, 'after'],
-  ['cg_snatch', 'Sunnyside Home: off the lift (walk out and Mr. Morsel is taken)', 5, null],
+  ['cg_snatch', 'Sunnyside Home: off the lift (Harlan\'s betrayal, then Mr. Morsel is taken)', 5, null],
   ['cg_cages', 'Sunnyside Home: the cages (Mr. Morsel\'s death)', 5, 'cages'],
   ['cg_after', 'Sunnyside Home: after Mr. Morsel', 5, 'after']
 ];
@@ -203,7 +204,7 @@ const Admin = {
     if (!S[3]) { toast('Scene: ' + S[1]); return; }
     let tries = 0;
     const go = () => {
-      if ((S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if ((S[2] === 0 ? HarlanHost : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
       if (++tries > 60) { toast(S[2] === 5 ? 'The cast is still loading - try again in a moment' : "Harlan's body is still loading - try again in a moment"); return; }
       setTimeout(go, 250);
     };

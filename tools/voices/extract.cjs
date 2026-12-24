@@ -41,7 +41,7 @@ function underSpeaker(spk, n, file) {
 }
 // line tables of plain strings that one speaker always says (the call site picks a line at run time)
 const TABLES = { USHER_NAME_LINES: 'USHER', USHER_MONITOR_LINES: 'USHER', USHER_LINES: 'USHER', USHER_YARD_LINES: 'USHER', HB_LINES: 'USHER',
-  WATCH_LINES: 'SPOOLWRIGHT', COMPANION_LINES: 'THIMBLE', BUDDY_LINES: 'THIMBLE', SERAPH_LINES: 'SERAPH', BELFRY_LINES: 'CHERUB' };
+  WATCH_LINES: 'SPOOLWRIGHT', HOST_UV: 'HARLAN', HOST_DARK: 'HARLAN', HOST_HINT: 'HARLAN', HOST_LORE: 'HARLAN', COMPANION_LINES: 'THIMBLE', BUDDY_LINES: 'THIMBLE', SERAPH_LINES: 'SERAPH', BELFRY_LINES: 'CHERUB' };
 function table(spk, n, file) {
   if (!n) return;
   const t = strs(n); if (t) { t.forEach(x => add(spk, x, file)); return; }
