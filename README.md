@@ -71,7 +71,8 @@ vibration. **Display** - window mode (fullscreen / borderless windowed / windowe
 limit, VSync, field of view (80-120), gamma. **Graphics** - overall preset (low to epic), resolution scale,
 anti-aliasing (FXAA; TAA/TSR aren't available in this renderer), texture / shadow / effects quality,
 post-processing, view distance, FPS counter. **Audio** - master, music, SFX and dialogue volume, character
-voices. **Interface** - language, subtitles, subtitle size, subtitle background opacity, film grain, motion blur,
+voices. **Voices** - your own voices for the cast
+(see below). **Interface** - language, subtitles, subtitle size, subtitle background opacity, film grain, motion blur,
 vignette, camera/UI shake. Factory defaults: fullscreen, native resolution, 60 FPS with VSync, FOV 90, everything
 EPIC, full volume.
 
@@ -433,6 +434,8 @@ All original designs, built to read like the genre without copying any existing 
 The supporting characters and the Epxirtype's mask, hood and torso are sculpted: each is described as smoothly blended shapes with carved details (eye sockets, grins, teeth, cracks, ringlets, stitches), and turned into a single smooth, multi-material mesh while the game loads (`src/19_sculpt.js`).
 
 Characters speak through on-screen dialogue with a name label, and their lines play as voice clips rendered ahead of time and baked into the page (an open-source neural voice model, Kokoro-82M, Apache-2.0, shaped per character by the renderer in `tools/voices/`). A line with no clip falls back to the browser's built-in speech voices. The Epxirtype has no voice of its own - it speaks in **stolen voices**: every line is cut into pieces and each piece is said by a different voice it took (a smooth corporate man, a frantic researcher, a hoarse exhausted one, a flat child, now and then a clipped sample of Harlan), its pronouncements in unison with several of them at once, slightly out of step. When it calls you on the phones it uses Posie's own voice, untouched; when Harlan's body goes for it in the Core Vault it answers him in his own voice; and once, at the very end, it uses the voice it was built with. **Settings → Audio** has dialogue volume and turns speech off (falling back to typewriter blips).
+
+**Your own voices (Settings → Voices).** Paste the ID (or the page link) of a voice model from fish.audio next to any of the eleven characters who talk, paste your Fish Audio key, and press **HEAR** to try a line or **RECORD** to record them all. The game asks Fish Audio for each line once, keeps the recordings in the browser, puts the radio, loudspeaker, tape and sack effects on itself, and plays them in place of the built-in voices; anything not recorded keeps its built-in voice. Nothing is sent until you press a button. The key is never saved. **SAVE VOICES TO A FILE** keeps the recordings (without the key), and **LOAD A VOICE FILE** brings them back on another device. The code is `src/65_voicelab.js`; the script it records is `src/98_voice_lines.js`, regenerated with `node tools/voices/extract.cjs src --js src/98_voice_lines.js` whenever a line changes.
 
 **Music** is an adaptive score on one shared tempo grid whose layers crossfade with the situation: a warped,
 detuned piano over a cello pad while exploring ("Faded Threads"); a loom-press thud and arpeggio while a live

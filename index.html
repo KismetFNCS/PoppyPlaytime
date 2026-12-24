@@ -360,6 +360,36 @@
   #pressArc .pg { stroke: rgb(70,225,95); } #pressArc .py { stroke: rgb(245,212,45); } #pressArc .pr { stroke: rgb(235,55,40); }
   #pressArc.red { animation: pressThrob 0.22s ease-in-out infinite alternate; }
   @keyframes pressThrob { from { filter: drop-shadow(0 0 1px rgba(235,55,40,0.6)); } to { filter: drop-shadow(0 0 5px rgba(255,80,50,0.95)); } }
+  /* ---- Settings > Voices ---- */
+  #voiceRows { padding: 0 10px 2vh; }
+  #voiceRows .vhelp { margin: 0 0 0.8vh; font-size: clamp(13px, 1.8vh, 18px); line-height: 1.4; color: rgb(200,200,206); }
+  #voiceRows .vstatus { position: sticky; bottom: 0; margin: 12px -10px 0; padding: 8px 10px; background: rgb(16,14,20); border-left: 3px solid rgb(214,54,96); color: var(--hudText); }
+  #voiceRows .vstatus.bad { color: rgb(255,140,150); }
+  .vfield { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 0.7em; font: 15px/1.2 ui-monospace, Consolas, monospace; background: var(--btnFill); color: var(--btnText); border: 1px solid var(--btnBorder); border-radius: 0; user-select: text; -webkit-user-select: text; }
+  .vfield:focus { outline: 2px solid rgb(214,54,96); outline-offset: 0; }
+  .vfield.bad { border-color: rgb(255,110,120); }
+  .vrow { display: grid; grid-template-columns: 1.15fr 1.5fr auto 6.6em; align-items: center; gap: 0.7vw; min-height: 52px; }
+  .vrow .vname { font-size: clamp(13px, 1.9vh, 19px); line-height: 1.2; }
+  .vrow .vname span { display: block; font-size: 0.72em; letter-spacing: 0.08em; color: rgb(170,170,178); }
+  .vrow .vname span.ok { color: rgb(120,214,150); }
+  .vbar { display: flex; flex-wrap: wrap; gap: 10px; }
+  #voiceRows .sbtn { min-height: 40px; font: inherit; font-size: clamp(12px, 1.7vh, 17px); letter-spacing: 0.08em; padding: 0 0.9em; background: rgba(40,30,40,0.8); color: var(--hudText); border: 1px solid var(--btnBorder); cursor: pointer; }
+  #voiceRows .sbtn:hover, #voiceRows .sbtn:focus-visible { border-color: var(--accent); }
+  #voiceRows .sbtn:disabled { opacity: 0.4; cursor: default; border-color: var(--btnBorder); }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .vrow { grid-template-columns: 1fr auto auto; gap: 6px 8px; padding: 8px 0; }
+    .vrow .vname { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .vfield { font-size: 16px; }
+  }
+  /* a phone held upright: Settings uses the whole width, with what the option does underneath */
+  @media (max-aspect-ratio: 1/1) {
+    #settings .panel { left: 5vw; width: 90vw; top: 4vh; max-height: 68vh; }
+    #settings .sscroll { max-height: 56vh; }
+    #settingsTabs { gap: 2px; justify-content: space-between; }
+    #settingsTabs .qe { display: none; }
+    #settingsDesc { left: 5vw; right: 5vw; top: auto; bottom: 10vh; width: auto; max-height: 15vh; overflow: auto; }
+    #settingsPrompts { left: 5vw; right: 5vw; text-align: center; font-size: 12px; padding-left: 6px; padding-right: 6px; }
+  }
   #settingsRows .sbtn { font: inherit; font-size: 0.85em; letter-spacing: 0.08em; padding: 0.4em 1em; background: rgba(40,30,40,0.8); color: var(--hudText); border: 1px solid var(--btnBorder); cursor: pointer; }
   #settingsRows .sbtn:hover { border-color: var(--accent); }
   #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
@@ -467,7 +497,7 @@
     <div class="panel">
       <div id="settingsTabs"></div>
       <h2 id="settingsHead">CONTROLS</h2>
-      <div class="sscroll"><div id="settingsRows"></div><div id="bindRows"></div></div>
+      <div class="sscroll"><div id="settingsRows"></div><div id="voiceRows"></div><div id="bindRows"></div></div>
       <button class="mbtn" id="btnSettingsBack" data-act="settingsBack">BACK</button>
     </div>
     <div id="settingsDesc"><b id="settingsDescT"></b><p id="settingsDescD"></p></div>
@@ -936,6 +966,8 @@ const SETTINGS_DEFAULT = {
   postProcessing: 'EPIC', viewDistance: 'EPIC', fpsCounter: true, vhs: 1.0, flashlightShadows: true, preset: 'CUSTOM', dynRes: true,
   // AUDIO
   master: 1.0, music: 1.0, sfx: 1.0, dialogue: 1.0, voices: true,
+  // VOICES (the player's own recorded cast, see 65_voicelab.js)
+  myVoices: true, fishModel: 's3-pro-free',
   // INTERFACE
   language: 'ENGLISH', subtitles: true, subtitleSize: 'MEDIUM', subtitleBg: 0.6,
   filmGrain: 0.5, motionBlur: 0.0, vignette: true, cameraShake: true, reduceMotion: false
@@ -8044,7 +8076,10 @@ const Input = {
   pad: { lx: 0, ly: 0, rx: 0, ry: 0, buttons: new Uint8Array(17), prev: new Uint8Array(17) },
   PREVENT: new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'F1', 'F2', 'F9']),
 
+  // the caret is in a text field (Settings > Voices): the keys are for the field, not for the game or the menu
+  typing(e) { const t = e.target; return !!t && t.tagName === 'INPUT' && /^(text|password)$/.test(t.type); },
   onKeyDown(e) {
+    if (Input.typing(e)) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); e.target.blur(); } return; }
     if (Input.PREVENT.has(e.code) && e.preventDefault) e.preventDefault();
     if (e.repeat) return;
     // the settings panel is waiting for a key to bind
@@ -9439,13 +9474,14 @@ const Splash = {
 const Settings = {
   values: Object.assign({}, SETTINGS_DEFAULT),
   binds: {}, capturing: null, tab: 'CONTROLS', row: 0, showBinds: false,
-  tabs: ['CONTROLS', 'DISPLAY', 'GRAPHICS', 'AUDIO', 'INTERFACE'],
-  // one small line-art icon per tab (screen + mouse, monitor, gear, speaker, speech bubble)
+  tabs: ['CONTROLS', 'DISPLAY', 'GRAPHICS', 'AUDIO', 'VOICES', 'INTERFACE'],
+  // one small line-art icon per tab (screen + mouse, monitor, gear, speaker, microphone, speech bubble)
   icons: {
     CONTROLS: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="9" width="5" height="9" rx="2.5"/><path d="M19.5 9v3"/></svg>',
     DISPLAY: '<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21h8M12 16v5"/></svg>',
     GRAPHICS: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
     AUDIO: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    VOICES: '<svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
     INTERFACE: '<svg viewBox="0 0 24 24"><path d="M3 4h18v12H9l-5 4v-4H3z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>'
   },
   schema: [
@@ -9479,7 +9515,9 @@ const Settings = {
     { tab: 'AUDIO', key: 'music', label: 'MUSIC VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'The score and the chase music.' },
     { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Machines, footsteps, the GrabPack and everything that moves in the dark.' },
     { tab: 'AUDIO', key: 'dialogue', label: 'DIALOGUE VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Characters, tapes and Harlan Smithers on the screens.' },
-    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check', desc: 'Spoken lines through your system voices. Off: the characters chirp and murmur instead.' },
+    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check', desc: 'The characters say their lines out loud. Off: they chirp and murmur instead.' },
+    { tab: 'VOICES', key: 'myVoices', label: 'USE MY VOICES', type: 'check', desc: 'Play the lines you recorded here. Off: the built-in voices, without losing your recordings.' },
+    { tab: 'VOICES', key: 'fishModel', label: 'FISH AUDIO MODEL', type: 'select', options: ['s3-pro-free', 's3-pro', 's2.1-pro'], names: { 's3-pro-free': 'S3 PRO (FREE)', 's3-pro': 'S3 PRO', 's2.1-pro': 'S2.1 PRO' }, desc: 'What records the lines. The free one is limited by Fish Audio and can be slower. The others use the credit on your Fish Audio account.' },
     { tab: 'INTERFACE', key: 'adminBtn', label: 'ADMIN BUTTON', type: 'button', text: () => typeof Admin !== 'undefined' && Admin.buttonShown() ? 'HIDE IT' : 'SHOW IT', action: () => { if (typeof Admin !== 'undefined') Admin.showButton(!Admin.buttonShown()); }, desc: "Shows or hides the ADMIN button in the top corner. On a keyboard the ' (apostrophe) key or F9 does the same at any time." },
     { tab: 'INTERFACE', key: 'language', label: 'LANGUAGE', type: 'select', options: ['ENGLISH'], desc: 'Text and subtitle language.' },
     { tab: 'INTERFACE', key: 'subtitles', label: 'SUBTITLES', type: 'check', desc: 'Show what everyone says, and hints, at the bottom of the screen.' },
@@ -9721,6 +9759,7 @@ const Settings = {
         const mb = document.createElement('div'); mb.className = 'bhead'; mb.textContent = 'MOUSE: LEFT / RIGHT BUTTON FIRE THE BLUE (LEFT) / RED (RIGHT) HAND'; binds.appendChild(mb);
       }
     }
+    if (typeof VoiceLab !== 'undefined') VoiceLab.build();
     this.row = clamp(this.row, 0, Math.max(0, vis - 1));
     this.highlight();
   }
@@ -12622,9 +12661,20 @@ async function runAll() {
     // the full settings spec: tabs, display/graphics/audio/controls options and key rebinding
     const wantKeys = ['windowMode', 'resolution', 'fpsLimit', 'vsync', 'fov', 'motionBlur', 'filmGrain', 'brightness', 'resScale', 'textureQuality', 'shadowQuality', 'vfxQuality', 'postProcessing', 'antiAliasing', 'master', 'music', 'sfx', 'dialogue', 'subtitles', 'sensX', 'invertY', 'crouchToggle'];
     check('settings: every option from the spec has a control', wantKeys.every(k => document.getElementById('set_' + k)), wantKeys.filter(k => !document.getElementById('set_' + k)).join(','));
-    check('settings: five tabs (controls, display, graphics, audio, interface)', document.querySelectorAll('#settingsTabs .stab').length === 5, '');
+    check('settings: six tabs (controls, display, graphics, audio, voices, interface)', document.querySelectorAll('#settingsTabs .stab').length === 6, '');
     { const t0 = Settings.tab; tap('KeyE'); const t1 = Settings.tab; tap('KeyQ'); check('settings: Q / E switch tabs', t1 !== t0 && Settings.tab === t0, t0 + ' -> ' + t1);
       Settings.set('fov', 110); Settings.tab = 'DISPLAY'; tap('KeyR'); check('settings: [R] resets the tab to its defaults', Settings.values.fov === 90, Settings.values.fov); Settings.tab = t0; Settings.buildUI(); }
+    // Settings > Voices: a field for everyone who talks, and typing in one is typing, not driving the menu
+    { const t0 = Settings.tab; Settings.tab = 'VOICES'; Settings.buildUI();
+      const f = document.getElementById('voice_GIBLET'), key = document.getElementById('voiceKey'), all = VoiceLab.lines();
+      check('voices: every character that talks has a field', VOICE_PARTS.every(p => document.getElementById('voice_' + p.id) && VoiceLab.lines(p.id).length > 0), all.length + ' lines');
+      check('voices: every line in the script has a character and a built-in voice', all.length > 250 && Object.keys(VOICE_LINES).every(s => VOICE_LINES[s].every(t => VoiceLab.part(s, t))) && all.every(l => VOICE_CLIPS[l.k]), all.filter(l => !VOICE_CLIPS[l.k]).length + ' unvoiced');
+      f.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true })); T.step(DT, 1);
+      check('voices: typing in a field does not switch tabs', Settings.tab === 'VOICES', Settings.tab);
+      key.value = 'harness-key'; key.dispatchEvent(new Event('input')); let kept = '';
+      try { kept = JSON.stringify(Object.assign({}, localStorage)); } catch (e) { kept = ''; }
+      check('voices: the key is held only while the page is open', VoiceLab.key === 'harness-key' && kept.indexOf('harness-key') < 0, '');
+      VoiceLab.key = ''; Settings.tab = t0; Settings.buildUI(); }
     check('settings: factory defaults (60 FPS cap, VSync on, FOV 90, EPIC, full volume)', SETTINGS_DEFAULT.fpsLimit === '60' && SETTINGS_DEFAULT.vsync && SETTINGS_DEFAULT.quality === 'EPIC' && SETTINGS_DEFAULT.master === 1, '');
     check('settings: default FOV is 90', SETTINGS_DEFAULT.fov === 90, SETTINGS_DEFAULT.fov);
     Settings.set('resScale', 50); T.step(DT, 1);
@@ -14956,7 +15006,20 @@ const Voices = {
   // decode a recording ahead of time (a line is decoded the moment it is queued, not when it starts: decoding
   // when it starts is what made the voice come in late behind its subtitle and its moment)
   decoding: new Map(),
-  decode(k) {
+  // (own: this line in the player's own voice, from Settings > Voices; if it won't play, the built-in one does)
+  decode(k, own) {
+    if (own && !this.bufs.has(own.key)) {
+      const busy = this.decoding.get(own.key);
+      if (busy) return busy;
+      const pr = VoiceLab.load(own.key, own.speaker, own.text).then(buf => {
+        this.decoding.delete(own.key);
+        if (!buf) return this.decode(k);
+        this.keep(own.key, buf); return buf;
+      });
+      this.decoding.set(own.key, pr);
+      return pr;
+    }
+    if (own) k = own.key;
     const have = this.bufs.get(k);
     if (have) { this.bufs.delete(k); this.bufs.set(k, have); return Promise.resolve(have); }   // (most recently used last)
     const busy = this.decoding.get(k);
@@ -14968,24 +15031,30 @@ const Voices = {
       const bin = atob(b64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       pr = Audio.ctx.decodeAudioData(bytes.buffer).then(buf => {
-        this.decoding.delete(k); this.bufs.set(k, buf);
-        while (this.bufs.size > 64) this.bufs.delete(this.bufs.keys().next().value);
+        this.decoding.delete(k); this.keep(k, buf);
         return buf;
       }, () => { this.decoding.delete(k); this.noOpus = true; return null; });
     } catch (e) { return null; }
     this.decoding.set(k, pr);
     return pr;
   },
+  keep(k, buf) {
+    this.bufs.set(k, buf);
+    while (this.bufs.size > 64) this.bufs.delete(this.bufs.keys().next().value);
+  },
+  ownLine(speaker, text) { const key = typeof VoiceLab !== 'undefined' && Audio.ctx ? VoiceLab.find(speaker, text) : null; return key ? { key, speaker, text } : null; },
   // a line was queued: have its recording ready by the time it is spoken
   prefetch(speaker, text) {
-    if (!this.hasClips() || this.noOpus || !this.enabled()) return;
-    const k = this.clipKey(speaker, text);
+    if (!this.enabled()) return;
+    const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
+    if (own) { this.decode(k, own); return; }
+    if (!this.hasClips() || this.noOpus) return;
     if (VOICE_CLIPS[k] && !this.bufs.has(k)) this.decode(k);
   },
   playClip(speaker, text, opts) {
     if (!this.hasClips() || typeof Audio === 'undefined' || !Audio.ctx) return false;
-    const k = this.clipKey(speaker, text);
-    if (!VOICE_CLIPS[k]) return false;
+    const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
+    if (!own && !VOICE_CLIPS[k]) return false;
     const req = ++this.req, vol = opts && opts.vol !== undefined ? opts.vol : 1;
     this.mode = 'clip'; this.pending = true; this.clipEnd = 0;
     this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
@@ -14999,9 +15068,9 @@ const Voices = {
       const t = ctx.currentTime + 0.005;
       src.start(t); this.src = src; this.pending = false; this.clipEnd = t + buf.duration;
     };
-    const have = this.bufs.get(k);
+    const have = this.bufs.get(own ? own.key : k);
     if (have) { start(have); return true; }
-    const pr = this.decode(k);
+    const pr = this.decode(k, own);
     if (!pr) { this.pending = false; this.mode = null; return false; }
     pr.then(start);
     return true;
@@ -33344,6 +33413,729 @@ const LowerLab = {
       it = R.push('ex_shoe', MAT.rubber); if (it) M4.compose(it.model, W[0], W[1], W[2], m.yaw - s * 0.1, held ? -0.5 : -up * 3 * (1 - sit), 0, 1, 1, 1);
     }
   }
+};
+
+// ===== module: 65_voicelab.js =====
+// =====================================================================================
+// VOICES: the player's own cast (Settings > Voices). Every character that talks takes the ID of a voice model
+// made on fish.audio; the game records that character's lines with it, once, keeps the recordings in this
+// browser, and plays them in place of the built-in ones (see Voices in 18_characters.js).
+// - Nothing is recorded, and nothing is spent, until a RECORD or HEAR button is pressed.
+// - The Fish Audio key is held in memory while the page is open. It is never stored, never put in the voice
+//   file, and only ever sent to api.fish.audio.
+// - Recordings are kept clean, exactly as they came; the radio, the loudspeaker, the tape and the sack over the
+//   head are put on as a line is loaded.
+// =====================================================================================
+
+const VOICE_PARTS = [
+  { id: 'HARLAN', name: 'HARLAN SMITHERS', who: ['HARLAN', 'USHER', 'RADIO'], how: 'An older man: smooth, low, educated, never in a hurry. Polite on top, cold and pleased with himself underneath. One voice covers him in the room, on the screens and on the radio.' },
+  { id: 'GIBLET', name: 'GIBLET', who: ['THIMBLE'], how: 'Small, warm and scrappy, a little gruff. Loyal and quick, says "bud", and can go quiet and sad.' },
+  { id: 'POSIE', name: 'POSIE PLAYWRIGHT', who: ['MARIGOLD'], how: 'A gentle, old-fashioned doll: soft, young, brave and a little sad.' },
+  { id: 'MONSTER', name: 'THE EPXIRTYPE', who: ['SPOOLWRIGHT'], how: 'The monster: deep, broken and hoarse, like it is made of other voices.' },
+  { id: 'OLIVER', name: 'OLIVER', who: [], how: 'The Epxirtype\'s real voice, from before: a small, flat, tired child.' },
+  { id: 'PREWITT', name: 'ALDEN PREWITT', who: ['PREWITT', 'PREWITT_SACK'], how: 'An old company man: thin, hoarse and frightened, his voice cracking. Make it clean: the game muffles it while the sack is on his head.' },
+  { id: 'VARGA', name: 'DOCTOR VARGA', who: ['VARGA'], how: 'On the tapes. A calm, clipped scientist reading out a log: tired, with no feeling in it.' },
+  { id: 'AUGUSTUS', name: 'AUGUSTUS MERRIWEATHER', who: ['AUGUSTUS'], how: 'On the tapes. The founder: a grand, jolly, elderly showman.' },
+  { id: 'HOST', name: 'TAPE PRESENTER', who: ['TAPE_HOST'], how: 'On the tapes. A bright, too-cheerful advert presenter.' },
+  { id: 'SURGEON', name: 'THE SURGEON', who: ['SURGEON'], how: 'A slow, wet whisper, close to your ear and almost kind.' },
+  { id: 'RICH', name: 'RICH LOVEITZ (YOU)', who: ['RICH'], how: 'Hurt, hoarse and flat. He hardly says a word.' }
+];
+// an acting note in brackets at the start of a line -> how the voice model is told to say it (first match wins)
+const VOICE_CUES = [
+  [/scream/i, 'screaming'], [/hoarse/i, 'hoarse whisper'], [/whisper|under his breath|hushed|barely breathing/i, 'whispering'],
+  [/shout|calling up|\broar(?!s? up)|bellow/i, 'shouting'], [/chuckle|laugh/i, 'chuckling'], [/sigh/i, 'sighing'], [/mutter/i, 'muttering'],
+  [/out of breath/i, 'out of breath'], [/voice cracking/i, 'voice cracking, scared'], [/panick|shaking|rigid|too quickly/i, 'panicking'],
+  [/very pleased/i, 'smug'], [/very (quiet|small|faint)|quiet|softly|small, flat|away overhead/i, 'speaking quietly']
+];
+
+const VoiceLab = {
+  API: 'https://api.fish.audio/v1/tts',
+  ids: {}, key: '', job: null, status: '', bad: false, heard: {}, sure: '', el: null, tableOf: null,
+  // the recordings: which there are (voice ID | line), and where they are kept when the browser has no database
+  have: new Set(), mem: new Map(), db: null, kept: true, opened: null,
+
+  init() {
+    const saved = loadJSON('voiceIds') || {};
+    for (const p of VOICE_PARTS) if (this.valid(saved[p.id])) this.ids[p.id] = saved[p.id];
+    this.opened = this.openDb();
+  },
+  openDb() {
+    return new Promise(res => {
+      const no = () => { this.kept = false; res(); };
+      let r;
+      try { r = indexedDB.open(SLUG + '-voices', 1); } catch (e) { no(); return; }
+      r.onupgradeneeded = () => { r.result.createObjectStore('clips'); };
+      r.onerror = no; r.onblocked = no;
+      r.onsuccess = () => {
+        this.db = r.result;
+        this.db.onversionchange = () => { this.db.close(); this.db = null; };
+        const q = this.db.transaction('clips').objectStore('clips').getAllKeys();
+        q.onsuccess = () => { for (const k of q.result) this.have.add(k); this.paint(); res(); };
+        q.onerror = no;
+      };
+    });
+  },
+  async put(key, rec) {
+    if (this.db) {
+      const ok = await new Promise(res => {
+        try {
+          const t = this.db.transaction('clips', 'readwrite');
+          t.objectStore('clips').put(rec, key);
+          t.oncomplete = () => res(true); t.onerror = t.onabort = () => res(false);
+        } catch (e) { res(false); }
+      });
+      if (!ok) { this.kept = false; this.mem.set(key, rec); }
+    } else this.mem.set(key, rec);
+    this.have.add(key);
+    Voices.bufs.delete(key);
+  },
+  get(key) {
+    if (this.mem.has(key)) return Promise.resolve(this.mem.get(key));
+    if (!this.db) return Promise.resolve(null);
+    return new Promise(res => {
+      try { const q = this.db.transaction('clips').objectStore('clips').get(key); q.onsuccess = () => res(q.result || null); q.onerror = () => res(null); } catch (e) { res(null); }
+    });
+  },
+
+  // ---- who says what ----
+  part(speaker, text) {
+    if (speaker === 'SPOOLWRIGHT') {
+      // it does other people perfectly, and once or twice it is only a child
+      const m = /^\(in (\w+)'s voice/i.exec(text);
+      if (m) return { posie: 'POSIE', giblet: 'GIBLET', morsel: 'GIBLET', harlan: 'HARLAN' }[m[1].toLowerCase()] || 'MONSTER';
+      return /^\([^)]*\b(own voice|child)/i.test(text) ? 'OLIVER' : 'MONSTER';
+    }
+    const p = VOICE_PARTS.find(q => q.who.indexOf(speaker) >= 0);
+    return p ? p.id : null;
+  },
+  // every line of the script once: { s: speaker, t: text, p: part, k: clip key }
+  table() {
+    if (this.tableOf) return this.tableOf;
+    const out = [], seen = new Set();
+    for (const s in VOICE_LINES) for (const t of VOICE_LINES[s]) {
+      const k = Voices.clipKey(s, t), p = this.part(s, t);
+      if (p && !seen.has(k)) { seen.add(k); out.push({ s, t, p, k }); }
+    }
+    return (this.tableOf = out);
+  },
+  lines(part) { return this.table().filter(l => !part || l.p === part); },
+  missing(part) { return this.lines(part).filter(l => this.ids[l.p] && !this.have.has(this.ids[l.p] + '|' + l.k)); },
+  made(part) { const id = this.ids[part]; return id ? this.lines(part).filter(l => this.have.has(id + '|' + l.k)).length : 0; },
+  // the recording to play for a line, or null for the built-in voice
+  find(speaker, text) {
+    if (!Settings.values.myVoices || !this.have.size) return null;
+    const id = this.ids[this.part(speaker, text)];
+    if (!id) return null;
+    const key = id + '|' + Voices.clipKey(speaker, text);
+    return this.have.has(key) ? key : null;
+  },
+  async load(key, speaker, text) {
+    const rec = await this.get(key);
+    if (!rec || !rec.b || !Audio.ctx) return null;
+    try { return await this.shape(await Audio.ctx.decodeAudioData(rec.b.slice(0)), speaker, text); } catch (e) { return null; }
+  },
+
+  // ---- making a recording ----
+  valid(id) { return typeof id === 'string' && /^[0-9a-z_-]{8,64}$/i.test(id); },
+  // an ID, or the whole link of the voice's page with the ID in it
+  cleanId(v) { const m = /[0-9a-f]{32}/i.exec(v); return m ? m[0].toLowerCase() : v.trim(); },
+  // what is sent to be said: the acting note becomes a cue, and only spoken words are left
+  script(text) {
+    const note = (/^\(([^)]*)\)/.exec(text) || [])[1] || '', cue = VOICE_CUES.find(c => c[0].test(note));
+    const say = text.replace(/\([^)]*\)/g, ' ').replace(/\s+[\u2014\u2013-]\s+/g, ', ').replace(/\s+/g, ' ').replace(/^[\s,]+/, '').trim();
+    return (cue ? '[' + cue[1] + '] ' : '') + say;
+  },
+  wait(ms) { return new Promise(r => setTimeout(r, ms)); },
+  async ask(id, text) {
+    for (let n = 0; ; n++) {
+      const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 90000);
+      let r = null, body = null;
+      try {
+        r = await fetch(this.API, {
+          method: 'POST', signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer',
+          headers: { Authorization: 'Bearer ' + this.key, 'Content-Type': 'application/json', model: Settings.values.fishModel },
+          body: JSON.stringify({ text: this.script(text), reference_id: id, format: 'mp3', mp3_bitrate: 64, latency: 'normal' })
+        });
+        body = r.ok ? await r.arrayBuffer() : await r.text();
+      } catch (e) { r = null; } finally { clearTimeout(timer); }
+      if (r && r.ok && body.byteLength > 400) return body;
+      // busy, or a hiccup: wait and try again
+      const again = !r ? n < 2 : r.status === 429 ? n < 6 : r.status >= 500 || r.ok ? n < 3 : false;
+      if (again && !(this.job && this.job.stop)) { await this.wait(Math.min(20000, (parseFloat(r && r.headers.get('retry-after')) || 1.5 * (n + 1)) * 1000)); continue; }
+      const err = new Error(this.why(r, body)); err.all = !r || r.status === 401 || r.status === 402 || r.status === 429;
+      throw err;
+    }
+  },
+  why(r, body) {
+    if (!r) return 'Can\'t reach Fish Audio from this page. If you are playing in a preview, download the game and open it in your browser.';
+    if (r.status === 401) return 'Fish Audio doesn\'t accept that key. Copy the whole key again from your Fish Audio account.';
+    if (r.status === 402) return Settings.values.fishModel === 's3-pro-free' ? 'Fish Audio says this account can\'t use the free model right now.' : 'Your Fish Audio account has no credit for this model. Pick S3 PRO (FREE) or add credit.';
+    if (r.status === 429) return 'Fish Audio is busy or you have reached its limit. Wait a few minutes, then press RECORD again: it carries on where it stopped.';
+    let m = ''; try { const j = JSON.parse(body); m = String(j.message || j.detail || ''); } catch (e) { m = ''; }
+    return 'Fish Audio couldn\'t use this voice. Check its ID.' + (m ? ' (It said: ' + m.slice(0, 120) + ')' : '');
+  },
+  async record(L) {
+    const id = this.ids[L.p], b = await this.ask(id, L.t);
+    // only a recording that plays is kept
+    try { await Audio.ctx.decodeAudioData(b.slice(0)); } catch (e) { throw new Error('Fish Audio sent something that isn\'t sound. Try again.'); }
+    await this.put(id + '|' + L.k, { s: L.s, t: L.t, b });
+  },
+  ready() {
+    if (!this.key) { this.say('Paste your Fish Audio key first.', true); const e = document.getElementById('voiceKey'); if (e) e.focus(); return false; }
+    Audio.init();
+    if (!Audio.ctx) { this.say('Sound isn\'t available in this browser.', true); return false; }
+    return true;
+  },
+  async run(list) {
+    if (this.job || !this.ready()) return;
+    if (!list.length) { this.say(Object.keys(this.ids).length ? 'Every line of the voices you added is recorded.' : 'Add a voice ID first.', !Object.keys(this.ids).length); return; }
+    const job = this.job = { total: list.length, at: 0, done: 0, stop: false, err: '', fails: {} };
+    this.say('');
+    const work = async () => {
+      while (!job.stop && job.at < list.length) {
+        const L = list[job.at++];
+        if (job.fails[L.p] >= 2) continue;   // this voice doesn't work: leave it, and go on with the others
+        try { await this.record(L); job.done++; } catch (e) {
+          job.fails[L.p] = (job.fails[L.p] || 0) + 1;
+          if (e.all) { job.err = e.message; job.stop = true; } else if (!job.err) job.err = VOICE_PARTS.find(p => p.id === L.p).name + ': ' + e.message;
+        }
+        this.paint();
+      }
+    };
+    await Promise.all([work(), work()]);
+    this.job = null;
+    const left = job.total - job.done;
+    this.say((job.done ? 'Recorded ' + job.done + (job.done === 1 ? ' line. ' : ' lines. ') : '') + (job.err || (left ? 'Stopped. Press RECORD to carry on.' : 'Save them to a file so you don\'t lose them.')), !!job.err);
+  },
+  // HEAR: the character's next line, recorded first if it isn't yet; with no voice ID, the built-in voice
+  async hear(part) {
+    const all = this.lines(part), i = this.heard[part] || 0, L = all[i % all.length], id = this.ids[part];
+    if (this.job) { this.say('Wait until the recording is finished.', true); return; }
+    if (id && !this.have.has(id + '|' + L.k)) {
+      if (!this.ready()) return;
+      this.job = { total: 1, at: 1, done: 0, stop: false }; this.say('Recording one line...');
+      try { await this.record(L); } catch (e) { this.job = null; this.say(e.message, true); return; }
+      this.job = null;
+    }
+    this.heard[part] = i + 1;
+    Audio.init();
+    const own = id && this.have.has(id + '|' + L.k), pr = own ? this.load(id + '|' + L.k, L.s, L.t) : Voices.decode(L.k), buf = pr ? await pr : null;
+    if (!buf) { this.say('That line won\'t play in this browser.', true); return; }
+    this.quiet();
+    const src = this.src = Audio.ctx.createBufferSource(); src.buffer = buf; src.connect(Audio.buses.voice); src.start();
+    this.say((own ? '' : 'Built-in voice: ') + '\u201c' + L.t.replace(/\([^)]*\)\s*/g, '') + '\u201d');
+  },
+  quiet() { if (this.src) { try { this.src.stop(); } catch (e) { /* already over */ } this.src = null; } },
+
+  // ---- the effects that come from where a character is, put on a clean recording ----
+  async shape(raw, speaker, text) {
+    const sr = raw.sampleRate, ch = raw.getChannelData(0);
+    let a = 0, b = ch.length - 1, pk = 0;
+    for (let i = 0; i < ch.length; i++) { const v = Math.abs(ch[i]); if (v > pk) pk = v; }
+    if (pk < 1e-4) return raw;
+    // no silence at the start: the voice has to come in on its moment
+    while (a < b && Math.abs(ch[a]) < pk * 0.015) a++;
+    while (b > a && Math.abs(ch[b]) < pk * 0.015) b--;
+    a = Math.max(0, a - Math.floor(sr * 0.04)); b = Math.min(ch.length, b + Math.floor(sr * 0.12));
+    const oc = new OfflineAudioContext(1, b - a + Math.floor(sr * 0.12), sr), src = oc.createBufferSource();
+    const dry = oc.createBuffer(1, b - a, sr); dry.copyToChannel(ch.subarray(a, b), 0); src.buffer = dry;
+    let end = src;
+    const to = node => { end.connect(node); end = node; };
+    const cut = (type, f, q, g) => { const n = oc.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q || 0.707; n.gain.value = g || 0; to(n); };
+    const drive = k => { const n = oc.createWaveShaper(), c = new Float32Array(1025); for (let i = 0; i < 1025; i++) c[i] = Math.tanh((i / 512 - 1) * k) / Math.tanh(k); n.curve = c; to(n); };
+    // a stretched tape or a drifting station: the pitch wanders a hair
+    const wow = (hz, ms) => { const d = oc.createDelay(0.1), l = oc.createOscillator(), g = oc.createGain(); d.delayTime.value = 0.012; l.frequency.value = hz; g.gain.value = ms / 1000; l.connect(g); g.connect(d.delayTime); l.start(); to(d); };
+    const echo = (ms, amt) => { const m = oc.createGain(), d = oc.createDelay(0.5), g = oc.createGain(); d.delayTime.value = ms / 1000; g.gain.value = amt; end.connect(m); end.connect(d); d.connect(g); g.connect(m); end = m; };
+    if (speaker === 'USHER') { cut('highpass', 260); cut('lowpass', 3900); drive(1.6 / pk); echo(45, 0.14); }
+    else if (speaker === 'RADIO') { cut('highpass', 420); cut('lowpass', 2800); drive(2.6 / pk); wow(0.6, 0.35); cut('lowpass', 3400); }
+    else if (speaker === 'HARLAN') { cut('peaking', 180, 1, 2); echo(24, 0.08); }
+    else if (speaker === 'PREWITT_SACK') { cut('highpass', 140); cut('lowpass', 1500); cut('lowpass', 1500); cut('peaking', 420, 1.1, 4); echo(9, 0.3); }
+    else if (speaker === 'VARGA' || speaker === 'TAPE_HOST') { cut('highpass', 140); cut('lowpass', 6500); wow(0.7, 0.22); }
+    else if (speaker === 'AUGUSTUS') { cut('highpass', 200); cut('lowpass', 5000); wow(0.9, 0.28); }
+    else if (speaker === 'SURGEON') { cut('highpass', 120); cut('lowpass', 4200); echo(18, 0.2); }
+    else if (speaker === 'SPOOLWRIGHT' && !/^\(in \w+'s voice/i.test(text)) { echo(40, 0.24); echo(85, 0.13); }
+    end.connect(oc.destination); src.start();
+    const out = await oc.startRendering();
+    return this.level(out, /^\([^)]*whisper/i.test(text) ? 0.6 : LOUD_LINE.test(text) ? 1.2 : 1);
+  },
+  // everyone at the same loudness as the built-in recordings (measured over the speech, not over its pauses)
+  LEVEL: 0.12,
+  loudness(d, sr) {
+    const w = Math.floor(sr * 0.05), p = [];
+    for (let i = 0; i + w <= d.length; i += w) { let s = 0; for (let j = i; j < i + w; j++) s += d[j] * d[j]; p.push(s / w); }
+    const top = Math.max.apply(null, p.length ? p : [0]), on = p.filter(x => x > top * 0.01);
+    return on.length ? Math.sqrt(on.reduce((x, y) => x + y, 0) / on.length) : 0;
+  },
+  level(buf, mul) {
+    const d = buf.getChannelData(0), r = this.loudness(d, buf.sampleRate);
+    if (r < 1e-5) return buf;
+    const g = this.LEVEL * mul / r;
+    // peaks are rounded off, never clipped
+    for (let i = 0; i < d.length; i++) { const v = d[i] * g, m = Math.abs(v); d[i] = m < 0.6 ? v : Math.sign(v) * (0.6 + 0.32 * Math.tanh((m - 0.6) / 0.32)); }
+    return buf;
+  },
+
+  // ---- a file with the voices in it: to keep, to move to another device, or to have built into the game ----
+  b64(buf) { const u = new Uint8Array(buf), out = []; for (let i = 0; i < u.length; i += 32768) out.push(String.fromCharCode.apply(null, u.subarray(i, i + 32768))); return btoa(out.join('')); },
+  async saveFile() {
+    const parts = ['{"posieVoices":1,"ids":' + JSON.stringify(this.ids) + ',"clips":['];
+    let n = 0;
+    for (const L of this.lines()) {
+      const id = this.ids[L.p], rec = id ? await this.get(id + '|' + L.k) : null;
+      if (rec) parts.push((n++ ? ',\n' : '\n') + JSON.stringify({ s: L.s, t: L.t, id, b: this.b64(rec.b) }));
+    }
+    if (!n) { this.say('Nothing is recorded yet.', true); return; }
+    parts.push('\n]}');
+    const url = URL.createObjectURL(new Blob(parts, { type: 'application/json' })), a = document.createElement('a');
+    a.href = url; a.download = 'posie_voices.json'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    this.say('Saved ' + n + ' lines to posie_voices.json. Your key is not in it.');
+  },
+  async loadFile(f) {
+    let j = null, n = 0;
+    try { j = JSON.parse(await f.text()); } catch (e) { j = null; }
+    if (!j || j.posieVoices !== 1 || !Array.isArray(j.clips)) { this.say('That isn\'t a voice file from this game.', true); return; }
+    for (const p of VOICE_PARTS) if (j.ids && this.valid(j.ids[p.id])) this.ids[p.id] = j.ids[p.id];
+    this.saveIds();
+    for (const c of j.clips.slice(0, 5000)) {
+      if (!c || typeof c.s !== 'string' || typeof c.t !== 'string' || !this.valid(c.id) || typeof c.b !== 'string' || c.b.length > 6e6) continue;
+      try {
+        const bin = atob(c.b), u = new Uint8Array(bin.length); for (let i = 0; i < u.length; i++) u[i] = bin.charCodeAt(i);
+        await this.put(c.id + '|' + Voices.clipKey(c.s, c.t), { s: c.s, t: c.t, b: u.buffer }); n++;
+      } catch (e) { /* a broken entry: the built-in voice stays for that line */ }
+    }
+    this.build(); this.say('Loaded ' + n + ' recorded lines.');
+  },
+  saveIds() { save('voiceIds', JSON.stringify(this.ids)); },
+
+  // ---- the page ----
+  say(t, bad) { this.status = t; this.bad = !!bad; this.paint(); },
+  tell(p) { const t = document.getElementById('settingsDescT'), d = document.getElementById('settingsDescD'); if (t) { t.textContent = p.name; d.textContent = p.how; } },
+  build() {
+    const root = document.getElementById('voiceRows');
+    if (!root) return;
+    root.textContent = ''; this.el = null;
+    const here = Settings.tab === 'VOICES';
+    root.style.display = here ? '' : 'none';
+    if (!here) { this.quiet(); return; }
+    const mk = (tag, cls, txt, to) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; (to || root).appendChild(e); return e; };
+    const field = (id, type, value, label, to) => {
+      const e = mk('input', 'vfield', '', to); e.type = type; e.id = id; e.value = value; e.setAttribute('aria-label', label);
+      e.autocomplete = 'off'; e.spellcheck = false; e.setAttribute('autocapitalize', 'off'); e.setAttribute('autocorrect', 'off'); return e;
+    };
+    const button = (txt, act, to) => { const b = mk('button', 'sbtn', txt, to); b.type = 'button'; b.addEventListener('click', () => { sfx('uiClick'); act(); }); return b; };
+    mk('div', 'ssub', '1. YOUR FISH AUDIO KEY');
+    mk('p', 'vhelp', 'You only need it to record. The game never saves it, so paste it again next time.');
+    const key = field('voiceKey', 'password', this.key, 'Fish Audio key');
+    key.addEventListener('input', () => { this.key = key.value.trim().replace(/^bearer\s+/i, ''); });
+    mk('div', 'ssub', '2. YOUR VOICES');
+    mk('p', 'vhelp', 'Paste each voice\'s ID, or the link of its page on fish.audio. Leave one empty to keep the built-in voice.');
+    const E = this.el = { rows: {} };
+    for (const p of VOICE_PARTS) {
+      const r = mk('div', 'vrow'), top = mk('label', 'vname', p.name, r); top.htmlFor = 'voice_' + p.id;
+      const count = mk('span', '', '', top), f = field('voice_' + p.id, 'text', this.ids[p.id] || '', 'Voice ID for ' + p.name, r);
+      const hear = button('HEAR', () => this.hear(p.id), r);
+      const rec = button('RECORD', () => {
+        const left = this.missing(p.id);
+        if (left.length || this.job) { this.run(left); return; }
+        // all there already: doing them again needs a second press
+        if (this.sure !== p.id) { this.sure = p.id; this.say('This replaces all ' + this.lines(p.id).length + ' recordings of ' + p.name + '. Press SURE? to do it.'); return; }
+        this.sure = ''; this.run(this.lines(p.id));
+      }, r);
+      f.addEventListener('input', () => {
+        const v = this.cleanId(f.value);
+        if (this.valid(v)) { this.ids[p.id] = v; if (v !== f.value) f.value = v; } else delete this.ids[p.id];
+        this.saveIds(); this.sure = ''; this.heard[p.id] = 0; this.paint();
+      });
+      f.addEventListener('focus', () => this.tell(p)); r.addEventListener('mouseenter', () => this.tell(p));
+      E.rows[p.id] = { count, f, rec, hear };
+    }
+    mk('div', 'ssub', '3. RECORD');
+    const bar = mk('div', 'vbar');
+    E.all = button('', () => { if (this.job) { this.job.stop = true; this.paint(); } else this.run(this.missing()); }, bar);
+    E.save = button('SAVE VOICES TO A FILE', () => this.saveFile(), bar);
+    button('LOAD A VOICE FILE', () => pick.click(), bar);
+    const pick = mk('input', '', '', bar); pick.type = 'file'; pick.accept = '.json,application/json'; pick.style.display = 'none'; pick.id = 'voiceFile';
+    pick.addEventListener('change', () => { if (pick.files[0]) this.loadFile(pick.files[0]); pick.value = ''; });
+    // (what is going on stays in view at the foot of the page, wherever it is scrolled to)
+    E.status = mk('p', 'vhelp vstatus'); E.status.setAttribute('role', 'status');
+    this.paint();
+  },
+  // the counts, buttons and the message, without rebuilding the fields being typed in
+  paint() {
+    const E = this.el, J = this.job;
+    if (!E) return;
+    for (const p of VOICE_PARTS) {
+      const r = E.rows[p.id], n = this.lines(p.id).length, m = this.made(p.id), id = this.ids[p.id];
+      r.count.textContent = id ? m + ' OF ' + n + ' RECORDED' : n + (n === 1 ? ' LINE' : ' LINES');
+      r.count.className = id && m === n ? 'ok' : '';
+      r.f.classList.toggle('bad', !id && !!r.f.value.trim());
+      r.rec.textContent = this.sure === p.id ? 'SURE?' : id && m === n ? 'AGAIN' : 'RECORD';
+      r.rec.disabled = !id || !!J;
+      r.hear.disabled = !!J;
+    }
+    const left = this.missing().length;
+    E.all.textContent = J ? (J.stop ? 'STOPPING...' : 'STOP') : left ? 'RECORD ALL ' + left + ' LINES' : 'RECORD ALL LINES';
+    E.save.disabled = !!J;
+    const lost = !this.kept && this.mem.size && !J ? ' This browser won\'t keep them once you close the page, so save them to a file.' : '';
+    E.status.textContent = J && J.total > 1 ? 'Recording ' + J.done + ' of ' + J.total + '. You can close Settings and keep playing.' : (this.status || (left ? left + ' lines to record.' : 'Add a voice, then press HEAR to try it.')) + lost;
+    E.status.classList.toggle('bad', this.bad && !J);
+  }
+};
+VoiceLab.init();
+
+// ===== module: 98_voice_lines.js =====
+// GENERATED by tools/voices/extract.cjs --js - do not edit by hand.
+// Every line the cast says aloud, by speaker: what Settings > Voices records (see 65_voicelab.js).
+const VOICE_LINES = {
+TAPE_HOST: [
+  "Welcome to Sector Six. Down here, nothing is ever thrown away.",
+  "Broken toys, broken machines, broken ideas... we stitch them back together, good as new!",
+  "This is your LIFELINE pack: two reaching hands on live cables. Teal on the left, rose on the right.",
+  "Latch a hand onto a power node, carry the current around the relays, and close the circuit.",
+  "And remember: if you hear clicking in the ducts, keep your footsteps soft."
+],
+VARGA: [
+  "Personal log, entry nineteen. Doctor Ilse Varga recording.",
+  "Experiment 6-06 refuses to stay disassembled. We cut its threads; by morning it has sewn itself back together.",
+  "It hunts by sound. It reads the tremor of footsteps through the grating. Walk. Do not run unless it has seen you.",
+  "If you are hearing this, the freight lift past the Spool Foundry is the only way out. Seal the foundry behind you.",
+  "Log twenty-three. The doll keeps turning up in places nobody carried her.",
+  "Posie was our display model. Now she sits by the doors before they open, as if she knows.",
+  "The bear in the foundry still has a working voice box. It asks the night shift for hugs. Nobody answers anymore.",
+  "And 6-06... if it sees you climb into a locker, it will open that locker. Hide before it sees you. Never after.",
+  "Doctor Varga, day forty. Subject 6-06 asked for a name today. Mr. Smithers said it does not need one.",
+  "It sews in the loft at night. Little spools, little hands. It says it is making friends.",
+  "Mr. Smithers wants it moved into the Heart, wired to the reactor. He says it will power the whole factory forever.",
+  "I have hidden the override clamps. If anyone finds this - three clamps, and it all comes down. Forgive me.",
+  "Doctor Varga, R and D. The CONDUIT is the hand the floors are built around now. Grey plate, blank stare, until you feed it.",
+  "Every floor has beacons: a flame, a green bolt, a snowflake. Never all three on one floor. Fire the CONDUIT into a beacon and it holds that element for twenty seconds.",
+  "Fire burns the rope off a tied door. The bolt wakes a charge socket. Ice freezes the gel solid - and then the PRESSURE hand has to break it before it softens.",
+  "It clicks onto the same wrist socket as every other hand. Use them in the right order.",
+  "Doctor Varga, R and D, catalogue two. The line hands are painted by colour now, so even the night shift can tell them apart.",
+  "The standard hand, red. Fire it and it flies out on its cable, grips whatever it hits, and reels back in. Latch it to a live node and it carries the power with it to a socket.",
+  "The CONDUIT, maroon, with a circuit board on the back. Touch a live node and it drinks the current for twenty seconds. Spend it at a charge socket. A burner gives it fire. A coolant tank gives it ice.",
+  "All hands come off the same wrist socket. Click them on, click them off. Do not put your fingers in the socket."
+],
+USHER: [
+  "The Epxirtype is still. For the first time in years, the Loom has stopped turning.",
+  "Whatever we built down there only ever wanted one thing... to be finished.",
+  "Somewhere below, the spools are still turning.",
+  "Thank you for choosing Posie Playwright. END OF TAPE.",
+  "Welcome back, Mr. Loveitz. ...Oh. You did not know? How sad. Richard Loveitz. Rich, to your friends. You had so few.",
+  "You wrote that name on every form in this building. I kept them all.",
+  "Down you came. Welcome to Sector Six. Everything that broke in this factory was brought here to stay broken.",
+  "There's a hand scanner beside the gate. You know what to do with it. You always did. ...I'll be watching.",
+  "SPOOLWRIGHT",
+  "You were not scheduled for this floor.",
+  "Every toy returns to the line. Eventually.",
+  "Run, then. The foundry remembers its children.",
+  "(intercom static) You've lost a litre of blood. Exhaustion, dehydration, contusions, two cracked ribs.",
+  "Rest assured, you are in excellent hands. Twenty screens, Mr. Loveitz, and every one of them is me.",
+  "But if you want to leave this room, it will cost you. Let's see how far you get before the dark notices you.",
+  "(a soft, honestly amused chuckle) There it is. I was wondering how long the silence would last. Good. You'll need that. You'll need all of it.",
+  "The prep room is through the east door. What's in the vault is yours, if you can get it open.",
+  "(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.",
+  "Twenty screens, Mr. Loveitz. Every one of them is me. You can't hide from a man who is the walls.",
+  "(a soft, honestly amused chuckle) ...There you are. I did wonder if there was anyone left in there.",
+  "The prep room is through the east door. Take what is in the vault. I will be watching. All twenty of me.",
+  "(over the intercom) Frozen solid. Listen to that glass go up. Go on, Mr. Loveitz. It is yours.",
+  "Welcome back, employee. ...Oh. You did not know? How sad. employee Loveitz. employee, to your friends. You had so few.",
+  "Rest assured, you are in excellent hands. Twenty screens, employee, and every one of them is me.",
+  "Twenty screens, employee. Every one of them is me. You can't hide from a man who is the walls.",
+  "(over the intercom) Frozen solid. Listen to that glass go up. Go on, employee. It is yours."
+],
+AUGUSTUS: [
+  "Augustus Merriweather here, standing in our brand-new freight yard. Every toy we make leaves from these rails.",
+  "Doctor Varga tells me the new stitching lines will never stop. Toys that mend themselves! Imagine it.",
+  "And the children from the Hollow Pines home will be our very first testers. They will love it here.",
+  "Nora, keep the camera steady - wave to the children, everyone. Wave!"
+],
+THIMBLE: [
+  "Richard Loveitz. Rich. ...That's YOU, bud? You never told me your name. I'd have stitched it on something.",
+  "There you are! Don't wander off like that - this place eats people who wander.",
+  "Ha! Good shot, friend! Now run!",
+  "Hold on... one little jolt...",
+  "Ah! The voltage is too high - it's backing up into my stitches!",
+  "Clamp onto my staff and hold on - ground it through your pack!",
+  "Yes... yes, it's draining! Whew... my stitches almost blew out there. Good job, friend!",
+  "USHER",
+  "Leave us alone. We worked here before you were ever stitched toge—",
+  "(whispering) When my staff hits the floor, run. Don't look back for me.",
+  "Posie... I'm so sorry...",
+  "Samuel's coming down— RUN! Find a locker!",
+  "Shh... hear that ticking? Samuel's scythe legs. He sees you AND he hears you. Low and quiet, Bud.",
+  "Locker. NOW. I'll take the vents—",
+  "That lever past the steam, up on the right wall. Clamp it, hold on, and drag it down. Hard.",
+  "The gate's dead without current. Latch the power node, loop the amber relays, then hit the receptacle.",
+  "Run along the seams, little thread. My needles drop on the beat... and you are always half a beat late.",
+  "Testing... testing. Is the old microphone still warm? Good. Do take the cutting room, employee. The shears are ever so gentle. (a wet chuckle) No. No, they aren't.",
+  "I told you, I'm not a her...",
+  "(muttering) I told you, I'm not a her...",
+  "I told you, I'm not a her... It's the ears. It's always the ears.",
+  "(sighing) I told you, I'm not a her... Nobody listens to the bear.",
+  "We made it down! I'll stay out from under its feet. You show it what those gauntlets can do!",
+  "RUN! I'll meet you at the shutter!",
+  "Fancy. Fancy fancy. Nobody ever let us in here. Smells like cigars and lies.",
+  "That's Posie's voice. The dark corner by the gate... I don't like that corner.",
+  "Lift's waiting! No rush. ...Some rush.",
+  "Here! Found it under all that junk. You owe me a button.",
+  "(a lot of squeezing) ...Got it! It's open!",
+  "You've been at this a while. Let me get that lever.",
+  "That wheel's rusted solid, bud. Put the gear hand on it - those brass teeth'll chew right through the rust.",
+  "Ha! The red hand clamps on and drags it right over. Push with the PRESSURE hand, pull with the red one, bud.",
+  "See that grab plate up the wall, bud? Yellow frame, big handle. Fire a hand at it - either one - and the pack'll reel you right up onto that ledge.",
+  "(running in, out of breath) BUD! Bud, I heard the latch go - are you okay? I banged on that thing till my stitches came loose!",
+  "(quieter) That was Harlan, bud. Him. Walking about with a television where his head should be. He knocked me flat like I was a sock on the floor. We stick together now. No more corridors on your own.",
+  "(jumping up off the floor) Bud! How did you - never mind! I've been hammering on that door for ages! My poor stitches!",
+  "We stick together now. No more corridors on your own.",
+  "It's locked out, bud. No juice, no switch. We need that fuse in the panel first.",
+  "(whispering) This is it, bud. The mainframe core. Every door, every lift, every light on this level runs through this room.",
+  "The backup grid's dead, though. Somebody pulled the fuse out of the breaker panel. There are always spares in the racks - listen for the buzz.",
+  "That's a good one! Glass is clean. Breaker panel's on the south wall.",
+  "(the racks roar up around you) Listen to that! She's waking up! Now the big switch on the terminal, under the monitor. Throw it and every door down here opens.",
+  "Whoa - all the little cradle lights just went orange down there, bud.",
+  "You've been awful quiet all the way down, Harlan.",
+  "(quietly) ...He's got Posie?",
+  "HARLAN! Bud, get behind something! He strapped you to a table and asked you questions with a scalpel!",
+  "Good! Let it slip!",
+  "(under his breath) Bud... we could just leave him in Starby.",
+  "(under his breath) Bud... we could just leave him in there.",
+  "Bud... your hand's glowing green.",
+  "Then that's where we're going. Come on, bud.",
+  "(wriggling out of the crack after you) Ow - ow - my stitches! Next time we take the door, bud. If there's a door.",
+  "Whoa - look at it go! Give it a second to burn through, bud.",
+  "Now, quick - the PRESSURE hand! Clamp on, build it up and let it go. Frozen gel shatters like glass.",
+  "(a whisper; he is staring past you, up into the dark) ...Bud. Don't. Move.",
+  "BUD—!",
+  "(far above you, somewhere in the dark) BUD! Put me DOWN, you overgrown coat rack! BUD!",
+  "HEY! Hey, Oliver! Over here, you walking junk drawer!",
+  "Yeah, you! Big hat! I'm talking to YOU!",
+  "She doesn't love you, Oliver. Nobody ever did.",
+  "That's why you wear everybody else's arms. It's the only way anybody'll ever hold you.",
+  "(glancing over at the arch - at you - very quietly) Run, bud.",
+  "(turning back to him, chin up) You heard me.",
+  "(very faint, from above you) ...hey... bud... look after... them...",
+  "Bud, it's HIM. The tray-pusher. Keep your hands up!",
+  "...Harlan? Where ARE you?",
+  "Get OUT of Starby!",
+  "(a whisper; he is staring past Harlan, into the dark) ...Bud. Behind him.",
+  "Harlan! Where are the—",
+  "(very small) ...Harlan. What did you do?",
+  "Ha! Look at it go! Catch it, bud!",
+  "Bud, look up! Somethin's zipped up in that sack. Give the zipper a yank with one of your hands!",
+  "Whoa. That's a guy, bud. An actual, alive guy. Who puts a SACK on a guy?",
+  "(very quietly) ...He was a kid.",
+  "We're not leaving a guy strapped to a chair, bud. Crack that window with your PRESSURE hand and let's get him out.",
+  "It's cracking! Hang on, mister! We heard you knocking! We're coming!",
+  "(very small) He took him. Bud, he just took him.",
+  "You KNEW he was up there?",
+  "His shoe's still here, bud. I don't wanna look at it.",
+  "Okay. So how do we get HIM in there?",
+  "Inside the giant zapper. Sure. Love that for us.",
+  "Above us. He's in the ceiling! Move, bud, move!",
+  "He's had enough! Harlan, he's had ENOUGH! Shut it off!",
+  "(very quiet) That was a kid, bud. Somewhere in there, that was a kid.",
+  "...You liked that.",
+  "Bud... don't.",
+  "bud Loveitz. bud. ...That's YOU, bud? You never told me your name. I'd have stitched it on something."
+],
+MARIGOLD: [
+  "There you are. I was beginning to think Harlan had locked you in the intake again.",
+  "Close the circuit for the door. Morsel and I will keep watch.",
+  "Down we go, then. Together, like always.",
+  "THIMBLE",
+  "(staring into the pit) He was my brother. Oliver. He was frightened of the dark... he slept with my nightlight.",
+  "Then Smithers took him down to the workshop... and sent THAT back up.",
+  "(very quietly) My music box. Oliver used to wind it for me every night, before... before all of it.",
+  "He kept it. All this time, up here, he kept it wound.",
+  "Oliver, please! Stop! She was only trying to get me out!",
+  "(barely a whisper) Oliver... what have you done..."
+],
+SPOOLWRIGHT: [
+  "SERAPH",
+  "Well, well. The broken bear and the silent little employee. Back on MY floor.",
+  "You CLOCKED IN. You wore the badge. You tightened the straps on every toy he ruined. On ME.",
+  "She opened your door. She put her hands on what is mine.",
+  "Let me show you what happens to toys that touch my things.",
+  "...Say that again.",
+  "(a small, flat child's voice - his own) ...He shouldn't have said that.",
+  "(softly, from the dark over his head) You skipped one, Mister Prewitt.",
+  "(his own voice, very small) You skipped mine.",
+  "(a small, flat child's voice - his own voice) ...Supper?",
+  "There is no supper. There was NEVER any supper!",
+  "(screaming) Open it! OPEN IT! I was good! I was GOOD!",
+  "(his own voice, small, going away overhead) It hurts. It hurts. It hurts..."
+],
+RADIO: [
+  "(static) Hear that? Hinges nobody has oiled in years. Go on in. Don't touch anything that smiles at you.",
+  "There. The lift has power. Whatever they did down here, it is somebody else's nightmare now. Get in.",
+  "(static) There it is. A Better Place. They built a whole village down here for the toys that behaved. The gate was always locked. See the beacon on that tower? It still has a bolt in it.",
+  "The lift is dead. Its breaker is empty. The spare fuses went out to the yard stores, behind the south row. Mind the crates in the alley.",
+  "...Ah. So that is what the lounge was for. I had hoped the rumours were only rumours.",
+  "(a hiss of static) He's coming for you. Keep your eyes on him and back away... or get out of his sight and hide.",
+  "(a burst of static) Listen to it scream. Told you that heap would hold together. Mostly.",
+  "(radio static bursts) Don't bother with the security panel. Those blast doors are on the emergency grid, and the release levers rusted out years ago.",
+  "A fuse. That is all it ever was, Mr. Loveitz. One little glass cartridge between you and the rest of my building.",
+  "The blast doors are on the emergency grid. Seat it in their fuse box, loop the line round both relays, and give them everything that old pack has.",
+  "(static) Ward 9. Recovery, they called it. Twelve beds, and nobody in any of them recovered from anything.",
+  "Sister M's office. The call bells still ring for her, every night. Nobody in Ward 9 is pressing them. Nobody alive, anyway.",
+  "The theatre. Locked for the night, and the night sister set the code. She could never keep four numbers in her head... so she left them with her bells.",
+  "There. On the table's column, at its foot. That's your handwheel. Same thread as the coolant valve.",
+  "Mind the floor in there. They never did get it clean.",
+  "The cable car runs across to the lounge. Go on. Somebody over there has been waiting a very long time to meet you.",
+  "(very quietly) Ah. You have met my night porter. He does his rounds when the lights go down. Don't let him get his hands on you.",
+  "That's the coolant line. Liquid nitrogen. Open it into the console and the lock's circuits freeze solid. Don't put your face in it.",
+  "...Ah. Somebody has had the handwheel off it. The theatre staff. They borrowed everything that turned and never brought any of it back.",
+  "The operating theatre is off Ward 9, through the south door of the trauma ward. Its table's height wheel is the same thread.",
+  "Barred from the theatre side. They didn't want anything coming in through the scrub room. Or going out.",
+  "(static, then his voice, thin and far away) ...is this thing on? The morgue set. Of course you found the morgue set. You always did like the quiet rooms.",
+  "They kept the ones who didn't make it down here. I signed for every one. Small signatures. Very neat.",
+  "(the static swells) Don't open the drawers, Rich. Not because of what's in them. Because of what isn't, any m— (the signal drops)",
+  "A fuse. That is all it ever was, friend. One little glass cartridge between you and the rest of my building.",
+  "(the static swells) Don't open the drawers, friend. Not because of what's in them. Because of what isn't, any m— (the signal drops)"
+],
+SURGEON: [
+  "(whispering) Shhh. Out of bed again. We can't have that.",
+  "(whispering) Hold still now. This won't take a moment.",
+  "(whispering) Visiting hours ended a long time ago."
+],
+RICH: [
+  "(hoarse, barely above a whisper) You talk too much.",
+  "You talk too much."
+],
+HARLAN: [
+  "(his voice carrying up from the floor, thin over the hum) There. Hear it? Come back down. Let's choose.",
+  "(from Starby, the little screen crowded with his face) The Core. Forty years, and it still hums the same note.",
+  "I've been listening. Round the core is the transfer bay. Fourteen cradles of spare bodies. The company never trusted one body to outlive a man.",
+  "The cradles only open for living hands. Yours will do. Help me into one, and I'll tell you where he took the others. The doll. The big ones, pink and blue.",
+  "Walk, Mr. Loveitz. The bay is either side of the core.",
+  "(the television on his shoulders crackles awake) Mr. Loveitz. Keep your hands where they are. I'm not here to put you back on a gurney.",
+  "I did. And I would again, if I had the time. I don't. Look at me.",
+  "This body was built to last a year. It has lasted thirty. The joints grind, the signal slips, and when it slips for good, Oliver will be standing over it. He has been very patient with me.",
+  "(ignoring him) Round the core is the transfer bay. Fourteen cradles of spares. The company never trusted one body to outlive a man.",
+  "But the cradles only open for living hands, and mine stopped reading a long time ago. Yours will do.",
+  "Help me into a new one, and I'll tell you where he took the others. The doll. The big ones, pink and blue. I watched him carry them up into the dark.",
+  "Walk with me. Slowly. This body doesn't like stairs.",
+  "(he stops at the console and lays a hand on it) Cold. Of course it's cold. Nobody has fed the bay since the night they all left.",
+  "The feed switch is up on the ring, on the far side of the core, facing it. A big lever. You can't miss it.",
+  "Go on up. I'll ride along. I always do, now.",
+  "I'll wait here. The stairs and I stopped speaking years ago.",
+  "(Starby's lamp swings to a cradle in the east row) That one. Number six. It was meant to be mine the first time, before they gave me five instead.",
+  "(he looks it up and down for a long moment) This one. Number six. It was meant to be mine the first time, before they gave me five instead.",
+  "The console wants a technician. Blue print on the left, red on the right. Both hands.",
+  "(a long breath of static) Good. Now hold still. The console will find me on your wrist and pull me down the wire into number six.",
+  "Pull the lever, and don't wait for me to look ready. I won't.",
+  "You could. And you would never find them.",
+  "(a long breath of static) Good. Now I step in... and you pull the lever. Don't wait for me to look ready. I won't.",
+  "(he lifts his new hands and turns them over, one finger at a time) Thirty years in a box on a stick, and a while on your wrist. I won't miss either.",
+  "I promised to make it worth your while. Hold out the blue hand.",
+  "The negation formula. The bay kept a reserve, for the day one of us went wrong. It strips the compound out of anything it touches, and Oliver is made of almost nothing else.",
+  "Three doses. Don't waste them on anything smaller than him.",
+  "Sunnyside Home. The children's wing, at the very top of the factory, under the glass. He has hung them in cages from the dome. Like birds. Your little doll too.",
+  "You go on. I have an appointment with an old friend first. I know a quicker way up. I'll see you at the top.",
+  "(stopping, half turned back to you) Thank you, Mr. Loveitz. It doesn't make me a good man. But I do mean it.",
+  "Listen to it. Forty years and it still hums the same note. I used to sleep to that sound.",
+  "Don't mind them. They're not anyone. Not yet.",
+  "Mind the rail on the third flight. It was never bolted.",
+  "(calling up after you) I'll wait at the bottom. Mind the rail on the third flight, it was never bolted.",
+  "(the static climbing over his voice) There it is... it's pulling... it's pulling me ou—",
+  "(clear - clearer than you have ever heard him) ...Oh. Oh, that's better.",
+  "Hold still. There is writing on that wall only the lamp can see. Let me.",
+  "Ink. Somebody wrote here and didn't want the day shift reading it. Lamp on.",
+  "Wait - the blacklight. There. You were about to walk straight past it.",
+  "You can't see a thing, and neither can I. Light.",
+  "It's black as a pocket in here. I'll put the lamp on.",
+  "Lamp. Don't argue with me, I can see your feet better than you can.",
+  "You've been going round in circles, Mr. Loveitz. Let me look at the job sheet.",
+  "If you're stuck, say so. I can read the board from in here.",
+  "Stop. Breathe. Here is what we are supposed to be doing.",
+  "Thirty years running this place. Let me save you a few minutes.",
+  "This village was my idea, you know. Somewhere for the children to sleep that didn't look like a factory. It still looks like a factory.",
+  "They painted every door a different colour so nobody would get lost. Nobody got lost. They just didn't come back.",
+  "Mind the houses with the boards over the windows. Those were the quiet rooms.",
+  "The Production Floor. Two thousand toys a shift, and every one of them checked by hand. My hand, for a while.",
+  "Hear that belt? It hasn't stopped in thirty years. Nobody remembers where the switch is.",
+  "They built the big ones up here. The ones that were meant to hug back.",
+  "The Lower Lab. I signed the papers for every room on this corridor. I never once came down to look.",
+  "Smell that? Formaldehyde and burnt rubber. That's what the future smelled like, in our day.",
+  "Oliver was the first one through these doors. He walked in on his own two feet.",
+  "(the television on his shoulders crackles awake) Mr. Loveitz. You found the way out. I did wonder if you would.",
+  "Relax. I came to ride across with you. There's a village on the far side, and I would rather not walk the dark alone in this body. It's failing.",
+  "Every joint grinds. The signal slips. If it slips for good while he's still doing his rounds—",
+  "(tinny and close - out of the little speaker on your wrist) ...Don't scream. It's me.",
+  "Look down. In your little star. It has a radio, a lamp and a battery. It will do.",
+  "And go where? He took the body apart in the dark like a clock. I jumped. This was the nearest thing with a wire in it.",
+  "Below the factory there's a place where the company kept spare bodies. The Core. Carry me there, and I'll make it worth your while.",
+  "Until then I see what Starby sees. Better, probably. I'll mind the lamp, the blacklight and the job sheet. You keep walking.",
+  "(the static jumping) No. No, not y—",
+  "(waiting at the foot of the lift, his new hands folded) There you are. I told you I knew a quicker way up.",
+  "Through the arch. All of them, in cages under the glass. The doll too. I kept my word, Mr. Loveitz.",
+  "(his screen tilts up, to the dark under the dome) And now I keep my other one. OLIVER! He's here! The hands, the formula, the little star - everything you asked for!",
+  "Made a deal. A body that won't rot, and a factory with nobody left in it to give me orders. You would have done the same. It's nothing personal.",
+  "(somewhere up in the dark, already walking away) Goodbye, Mr. Loveitz.",
+  "(from Starby, very pleased) Alden Prewitt. Director of Subject Welfare. I'd know that whimper through any amount of sacking.",
+  "And Oliver has drawn him a smile. How thoughtful.",
+  "There's a microphone on that desk, Mr. Loveitz. Switch it on for me. I'd like a word with the Director.",
+  "Good evening, Alden.",
+  "You signed a great many things. How long has Oliver had you in that chair?",
+  "What hurts him, Alden?",
+  "He's lying. Do you see the lamp switch, Mr. Loveitz? End of the desk. Turn his light off.",
+  "Good man.",
+  "No? How soft of you. I'll do it myself, then. This little toy talks to every switch on the floor.",
+  "Then I should talk quickly, if I were you.",
+  "And body number six? Is it still in the Core?",
+  "(a long, slow crackle) Thank you, Alden. That will be all. Come along, Mr. Loveitz.",
+  "If you must. He'll have a card on him. The capsule won't wake without one.",
+  "Not yet. I haven't asked him anything. The microphone, Mr. Loveitz.",
+  "(unmoved) And who did you suppose was knocking?",
+  "I knew he was listening. The Director has dropped his card, Mr. Loveitz. It's on the chair.",
+  "He was always going to leave that chair by the ceiling. At least he was useful first. The capsule, Mr. Loveitz. Across the corridor.",
+  "There she goes. Forty thousand volts. They used to run it at four.",
+  "The way they always did. There's a bell on a post inside it. Ring it, get out, and get to the lever.",
+  "(hushed) Thirty years. Let's see if he still comes when he's called.",
+  "(a hiss) Now. Now, Mr. Loveitz!",
+  "Too soon! He wasn't in it!",
+  "(softly) No. I don't believe he has.",
+  "That was the thing that will kill you if you let it. And now it's hurt. Remember that. It will matter.",
+  "The freight lift, Mr. Loveitz. South end of the corridor.",
+  "Walk, friend. The bay is either side of the core.",
+  "(the television on his shoulders crackles awake) friend. Keep your hands where they are. I'm not here to put you back on a gurney.",
+  "(stopping, half turned back to you) Thank you, friend. It doesn't make me a good man. But I do mean it.",
+  "You've been going round in circles, friend. Let me look at the job sheet.",
+  "(the television on his shoulders crackles awake) friend. You found the way out. I did wonder if you would.",
+  "Through the arch. All of them, in cages under the glass. The doll too. I kept my word, friend.",
+  "(somewhere up in the dark, already walking away) Goodbye, friend.",
+  "There's a microphone on that desk, friend. Switch it on for me. I'd like a word with the Director.",
+  "He's lying. Do you see the lamp switch, friend? End of the desk. Turn his light off.",
+  "(a long, slow crackle) Thank you, Alden. That will be all. Come along, friend.",
+  "Not yet. I haven't asked him anything. The microphone, friend.",
+  "I knew he was listening. The Director has dropped his card, friend. It's on the chair.",
+  "He was always going to leave that chair by the ceiling. At least he was useful first. The capsule, friend. Across the corridor.",
+  "(a hiss) Now. Now, friend!",
+  "The freight lift, friend. South end of the corridor."
+],
+PREWITT_SACK: [
+  "(muffled, through glass) Hello? Is somebody out there? I can hear your boots! Please! In here!",
+  "(his head snaps round under the sack) That's not him. He doesn't walk like that. That's a person! Get this thing off my head! Please!",
+  "(he goes rigid) No. No, I know that voice. You're dead. I signed the certificate myself.",
+  "I don't know. Weeks. He takes the sack off once a night, holds up the intake book, and makes me read it out. The names. Every child we ever took in.",
+  "(his voice cracking) If I skip one, he knows. He always knows. And then it goes back on.",
+  "(too quickly) Nothing. Nothing hurts him. We tried everything.",
+  "(panicking) No! No, no, I could see the light through the cloth! Put it back on! He comes when it's dark! Please!",
+  "The capsule! The test capsule, across the corridor! It was never a cell, Harlan, it was the only thing he was ever afraid of!",
+  "(shaking) We had a bell for his supper. We'd ring it, and he'd walk in there all by himself. And then somebody threw the lever. Every time, he came. He was hungry.",
+  "I only kept the log. I never touched the lever. I only ever kept the log.",
+  "Never worn. The board said you weren't worth the good one.",
+  "What? No. No, wait! You can't leave me in here! Harlan!",
+  "(he goes very still) Knocking? I never knocked. My hands are strapped down.",
+  "(whispering) Oh, no. It was him. He's been up there the whole time."
+],
+PREWITT: [
+  "(barely breathing) No. No, I read them all. I read every name in that book.",
+  "(his eyes close) Oliver...",
+  "(screaming) No! Oliver, please! I only kept the log! I only kept the—"
+]
 };
 
 // ===== module: 99_voice_data.js =====

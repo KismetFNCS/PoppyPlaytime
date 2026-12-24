@@ -996,7 +996,20 @@ const Voices = {
   // decode a recording ahead of time (a line is decoded the moment it is queued, not when it starts: decoding
   // when it starts is what made the voice come in late behind its subtitle and its moment)
   decoding: new Map(),
-  decode(k) {
+  // (own: this line in the player's own voice, from Settings > Voices; if it won't play, the built-in one does)
+  decode(k, own) {
+    if (own && !this.bufs.has(own.key)) {
+      const busy = this.decoding.get(own.key);
+      if (busy) return busy;
+      const pr = VoiceLab.load(own.key, own.speaker, own.text).then(buf => {
+        this.decoding.delete(own.key);
+        if (!buf) return this.decode(k);
+        this.keep(own.key, buf); return buf;
+      });
+      this.decoding.set(own.key, pr);
+      return pr;
+    }
+    if (own) k = own.key;
     const have = this.bufs.get(k);
     if (have) { this.bufs.delete(k); this.bufs.set(k, have); return Promise.resolve(have); }   // (most recently used last)
     const busy = this.decoding.get(k);
@@ -1008,24 +1021,30 @@ const Voices = {
       const bin = atob(b64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       pr = Audio.ctx.decodeAudioData(bytes.buffer).then(buf => {
-        this.decoding.delete(k); this.bufs.set(k, buf);
-        while (this.bufs.size > 64) this.bufs.delete(this.bufs.keys().next().value);
+        this.decoding.delete(k); this.keep(k, buf);
         return buf;
       }, () => { this.decoding.delete(k); this.noOpus = true; return null; });
     } catch (e) { return null; }
     this.decoding.set(k, pr);
     return pr;
   },
+  keep(k, buf) {
+    this.bufs.set(k, buf);
+    while (this.bufs.size > 64) this.bufs.delete(this.bufs.keys().next().value);
+  },
+  ownLine(speaker, text) { const key = typeof VoiceLab !== 'undefined' && Audio.ctx ? VoiceLab.find(speaker, text) : null; return key ? { key, speaker, text } : null; },
   // a line was queued: have its recording ready by the time it is spoken
   prefetch(speaker, text) {
-    if (!this.hasClips() || this.noOpus || !this.enabled()) return;
-    const k = this.clipKey(speaker, text);
+    if (!this.enabled()) return;
+    const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
+    if (own) { this.decode(k, own); return; }
+    if (!this.hasClips() || this.noOpus) return;
     if (VOICE_CLIPS[k] && !this.bufs.has(k)) this.decode(k);
   },
   playClip(speaker, text, opts) {
     if (!this.hasClips() || typeof Audio === 'undefined' || !Audio.ctx) return false;
-    const k = this.clipKey(speaker, text);
-    if (!VOICE_CLIPS[k]) return false;
+    const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
+    if (!own && !VOICE_CLIPS[k]) return false;
     const req = ++this.req, vol = opts && opts.vol !== undefined ? opts.vol : 1;
     this.mode = 'clip'; this.pending = true; this.clipEnd = 0;
     this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
@@ -1039,9 +1058,9 @@ const Voices = {
       const t = ctx.currentTime + 0.005;
       src.start(t); this.src = src; this.pending = false; this.clipEnd = t + buf.duration;
     };
-    const have = this.bufs.get(k);
+    const have = this.bufs.get(own ? own.key : k);
     if (have) { start(have); return true; }
-    const pr = this.decode(k);
+    const pr = this.decode(k, own);
     if (!pr) { this.pending = false; this.mode = null; return false; }
     pr.then(start);
     return true;

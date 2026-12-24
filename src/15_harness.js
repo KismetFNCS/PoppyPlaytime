@@ -282,9 +282,20 @@ async function runAll() {
     // the full settings spec: tabs, display/graphics/audio/controls options and key rebinding
     const wantKeys = ['windowMode', 'resolution', 'fpsLimit', 'vsync', 'fov', 'motionBlur', 'filmGrain', 'brightness', 'resScale', 'textureQuality', 'shadowQuality', 'vfxQuality', 'postProcessing', 'antiAliasing', 'master', 'music', 'sfx', 'dialogue', 'subtitles', 'sensX', 'invertY', 'crouchToggle'];
     check('settings: every option from the spec has a control', wantKeys.every(k => document.getElementById('set_' + k)), wantKeys.filter(k => !document.getElementById('set_' + k)).join(','));
-    check('settings: five tabs (controls, display, graphics, audio, interface)', document.querySelectorAll('#settingsTabs .stab').length === 5, '');
+    check('settings: six tabs (controls, display, graphics, audio, voices, interface)', document.querySelectorAll('#settingsTabs .stab').length === 6, '');
     { const t0 = Settings.tab; tap('KeyE'); const t1 = Settings.tab; tap('KeyQ'); check('settings: Q / E switch tabs', t1 !== t0 && Settings.tab === t0, t0 + ' -> ' + t1);
       Settings.set('fov', 110); Settings.tab = 'DISPLAY'; tap('KeyR'); check('settings: [R] resets the tab to its defaults', Settings.values.fov === 90, Settings.values.fov); Settings.tab = t0; Settings.buildUI(); }
+    // Settings > Voices: a field for everyone who talks, and typing in one is typing, not driving the menu
+    { const t0 = Settings.tab; Settings.tab = 'VOICES'; Settings.buildUI();
+      const f = document.getElementById('voice_GIBLET'), key = document.getElementById('voiceKey'), all = VoiceLab.lines();
+      check('voices: every character that talks has a field', VOICE_PARTS.every(p => document.getElementById('voice_' + p.id) && VoiceLab.lines(p.id).length > 0), all.length + ' lines');
+      check('voices: every line in the script has a character and a built-in voice', all.length > 250 && Object.keys(VOICE_LINES).every(s => VOICE_LINES[s].every(t => VoiceLab.part(s, t))) && all.every(l => VOICE_CLIPS[l.k]), all.filter(l => !VOICE_CLIPS[l.k]).length + ' unvoiced');
+      f.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', key: 'e', bubbles: true })); T.step(DT, 1);
+      check('voices: typing in a field does not switch tabs', Settings.tab === 'VOICES', Settings.tab);
+      key.value = 'harness-key'; key.dispatchEvent(new Event('input')); let kept = '';
+      try { kept = JSON.stringify(Object.assign({}, localStorage)); } catch (e) { kept = ''; }
+      check('voices: the key is held only while the page is open', VoiceLab.key === 'harness-key' && kept.indexOf('harness-key') < 0, '');
+      VoiceLab.key = ''; Settings.tab = t0; Settings.buildUI(); }
     check('settings: factory defaults (60 FPS cap, VSync on, FOV 90, EPIC, full volume)', SETTINGS_DEFAULT.fpsLimit === '60' && SETTINGS_DEFAULT.vsync && SETTINGS_DEFAULT.quality === 'EPIC' && SETTINGS_DEFAULT.master === 1, '');
     check('settings: default FOV is 90', SETTINGS_DEFAULT.fov === 90, SETTINGS_DEFAULT.fov);
     Settings.set('resScale', 50); T.step(DT, 1);

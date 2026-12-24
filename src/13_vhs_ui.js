@@ -915,13 +915,14 @@ const Splash = {
 const Settings = {
   values: Object.assign({}, SETTINGS_DEFAULT),
   binds: {}, capturing: null, tab: 'CONTROLS', row: 0, showBinds: false,
-  tabs: ['CONTROLS', 'DISPLAY', 'GRAPHICS', 'AUDIO', 'INTERFACE'],
-  // one small line-art icon per tab (screen + mouse, monitor, gear, speaker, speech bubble)
+  tabs: ['CONTROLS', 'DISPLAY', 'GRAPHICS', 'AUDIO', 'VOICES', 'INTERFACE'],
+  // one small line-art icon per tab (screen + mouse, monitor, gear, speaker, microphone, speech bubble)
   icons: {
     CONTROLS: '<svg viewBox="0 0 24 24"><rect x="2" y="4" width="13" height="10" rx="1"/><path d="M6 18h5M8.5 14v4"/><rect x="17" y="9" width="5" height="9" rx="2.5"/><path d="M19.5 9v3"/></svg>',
     DISPLAY: '<svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="13" rx="1"/><path d="M8 21h8M12 16v5"/></svg>',
     GRAPHICS: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>',
     AUDIO: '<svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/></svg>',
+    VOICES: '<svg viewBox="0 0 24 24"><rect x="9" y="2.5" width="6" height="11.5" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>',
     INTERFACE: '<svg viewBox="0 0 24 24"><path d="M3 4h18v12H9l-5 4v-4H3z"/><circle cx="8" cy="10" r="1"/><circle cx="12" cy="10" r="1"/><circle cx="16" cy="10" r="1"/></svg>'
   },
   schema: [
@@ -955,7 +956,9 @@ const Settings = {
     { tab: 'AUDIO', key: 'music', label: 'MUSIC VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'The score and the chase music.' },
     { tab: 'AUDIO', key: 'sfx', label: 'SFX VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Machines, footsteps, the GrabPack and everything that moves in the dark.' },
     { tab: 'AUDIO', key: 'dialogue', label: 'DIALOGUE VOLUME', type: 'range', min: 0, max: 1, step: 0.01, fmt: v => Math.round(v * 100) + '', desc: 'Characters, tapes and Harlan Smithers on the screens.' },
-    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check', desc: 'Spoken lines through your system voices. Off: the characters chirp and murmur instead.' },
+    { tab: 'AUDIO', key: 'voices', label: 'CHARACTER VOICES', type: 'check', desc: 'The characters say their lines out loud. Off: they chirp and murmur instead.' },
+    { tab: 'VOICES', key: 'myVoices', label: 'USE MY VOICES', type: 'check', desc: 'Play the lines you recorded here. Off: the built-in voices, without losing your recordings.' },
+    { tab: 'VOICES', key: 'fishModel', label: 'FISH AUDIO MODEL', type: 'select', options: ['s3-pro-free', 's3-pro', 's2.1-pro'], names: { 's3-pro-free': 'S3 PRO (FREE)', 's3-pro': 'S3 PRO', 's2.1-pro': 'S2.1 PRO' }, desc: 'What records the lines. The free one is limited by Fish Audio and can be slower. The others use the credit on your Fish Audio account.' },
     { tab: 'INTERFACE', key: 'adminBtn', label: 'ADMIN BUTTON', type: 'button', text: () => typeof Admin !== 'undefined' && Admin.buttonShown() ? 'HIDE IT' : 'SHOW IT', action: () => { if (typeof Admin !== 'undefined') Admin.showButton(!Admin.buttonShown()); }, desc: "Shows or hides the ADMIN button in the top corner. On a keyboard the ' (apostrophe) key or F9 does the same at any time." },
     { tab: 'INTERFACE', key: 'language', label: 'LANGUAGE', type: 'select', options: ['ENGLISH'], desc: 'Text and subtitle language.' },
     { tab: 'INTERFACE', key: 'subtitles', label: 'SUBTITLES', type: 'check', desc: 'Show what everyone says, and hints, at the bottom of the screen.' },
@@ -1197,6 +1200,7 @@ const Settings = {
         const mb = document.createElement('div'); mb.className = 'bhead'; mb.textContent = 'MOUSE: LEFT / RIGHT BUTTON FIRE THE BLUE (LEFT) / RED (RIGHT) HAND'; binds.appendChild(mb);
       }
     }
+    if (typeof VoiceLab !== 'undefined') VoiceLab.build();
     this.row = clamp(this.row, 0, Math.max(0, vis - 1));
     this.highlight();
   }

@@ -9,7 +9,10 @@ const Input = {
   pad: { lx: 0, ly: 0, rx: 0, ry: 0, buttons: new Uint8Array(17), prev: new Uint8Array(17) },
   PREVENT: new Set(['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Tab', 'F1', 'F2', 'F9']),
 
+  // the caret is in a text field (Settings > Voices): the keys are for the field, not for the game or the menu
+  typing(e) { const t = e.target; return !!t && t.tagName === 'INPUT' && /^(text|password)$/.test(t.type); },
   onKeyDown(e) {
+    if (Input.typing(e)) { if (e.code === 'Escape' || e.code === 'Enter') { e.preventDefault(); e.target.blur(); } return; }
     if (Input.PREVENT.has(e.code) && e.preventDefault) e.preventDefault();
     if (e.repeat) return;
     // the settings panel is waiting for a key to bind

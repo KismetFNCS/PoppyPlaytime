@@ -360,6 +360,36 @@
   #pressArc .pg { stroke: rgb(70,225,95); } #pressArc .py { stroke: rgb(245,212,45); } #pressArc .pr { stroke: rgb(235,55,40); }
   #pressArc.red { animation: pressThrob 0.22s ease-in-out infinite alternate; }
   @keyframes pressThrob { from { filter: drop-shadow(0 0 1px rgba(235,55,40,0.6)); } to { filter: drop-shadow(0 0 5px rgba(255,80,50,0.95)); } }
+  /* ---- Settings > Voices ---- */
+  #voiceRows { padding: 0 10px 2vh; }
+  #voiceRows .vhelp { margin: 0 0 0.8vh; font-size: clamp(13px, 1.8vh, 18px); line-height: 1.4; color: rgb(200,200,206); }
+  #voiceRows .vstatus { position: sticky; bottom: 0; margin: 12px -10px 0; padding: 8px 10px; background: rgb(16,14,20); border-left: 3px solid rgb(214,54,96); color: var(--hudText); }
+  #voiceRows .vstatus.bad { color: rgb(255,140,150); }
+  .vfield { width: 100%; box-sizing: border-box; min-height: 40px; padding: 0 0.7em; font: 15px/1.2 ui-monospace, Consolas, monospace; background: var(--btnFill); color: var(--btnText); border: 1px solid var(--btnBorder); border-radius: 0; user-select: text; -webkit-user-select: text; }
+  .vfield:focus { outline: 2px solid rgb(214,54,96); outline-offset: 0; }
+  .vfield.bad { border-color: rgb(255,110,120); }
+  .vrow { display: grid; grid-template-columns: 1.15fr 1.5fr auto 6.6em; align-items: center; gap: 0.7vw; min-height: 52px; }
+  .vrow .vname { font-size: clamp(13px, 1.9vh, 19px); line-height: 1.2; }
+  .vrow .vname span { display: block; font-size: 0.72em; letter-spacing: 0.08em; color: rgb(170,170,178); }
+  .vrow .vname span.ok { color: rgb(120,214,150); }
+  .vbar { display: flex; flex-wrap: wrap; gap: 10px; }
+  #voiceRows .sbtn { min-height: 40px; font: inherit; font-size: clamp(12px, 1.7vh, 17px); letter-spacing: 0.08em; padding: 0 0.9em; background: rgba(40,30,40,0.8); color: var(--hudText); border: 1px solid var(--btnBorder); cursor: pointer; }
+  #voiceRows .sbtn:hover, #voiceRows .sbtn:focus-visible { border-color: var(--accent); }
+  #voiceRows .sbtn:disabled { opacity: 0.4; cursor: default; border-color: var(--btnBorder); }
+  @media (max-width: 760px), (max-aspect-ratio: 1/1) {
+    .vrow { grid-template-columns: 1fr auto auto; gap: 6px 8px; padding: 8px 0; }
+    .vrow .vname { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+    .vfield { font-size: 16px; }
+  }
+  /* a phone held upright: Settings uses the whole width, with what the option does underneath */
+  @media (max-aspect-ratio: 1/1) {
+    #settings .panel { left: 5vw; width: 90vw; top: 4vh; max-height: 68vh; }
+    #settings .sscroll { max-height: 56vh; }
+    #settingsTabs { gap: 2px; justify-content: space-between; }
+    #settingsTabs .qe { display: none; }
+    #settingsDesc { left: 5vw; right: 5vw; top: auto; bottom: 10vh; width: auto; max-height: 15vh; overflow: auto; }
+    #settingsPrompts { left: 5vw; right: 5vw; text-align: center; font-size: 12px; padding-left: 6px; padding-right: 6px; }
+  }
   #settingsRows .sbtn { font: inherit; font-size: 0.85em; letter-spacing: 0.08em; padding: 0.4em 1em; background: rgba(40,30,40,0.8); color: var(--hudText); border: 1px solid var(--btnBorder); cursor: pointer; }
   #settingsRows .sbtn:hover { border-color: var(--accent); }
   #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
@@ -467,7 +497,7 @@
     <div class="panel">
       <div id="settingsTabs"></div>
       <h2 id="settingsHead">CONTROLS</h2>
-      <div class="sscroll"><div id="settingsRows"></div><div id="bindRows"></div></div>
+      <div class="sscroll"><div id="settingsRows"></div><div id="voiceRows"></div><div id="bindRows"></div></div>
       <button class="mbtn" id="btnSettingsBack" data-act="settingsBack">BACK</button>
     </div>
     <div id="settingsDesc"><b id="settingsDescT"></b><p id="settingsDescD"></p></div>
