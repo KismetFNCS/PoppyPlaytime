@@ -116,8 +116,8 @@ const Inventory = {
       if (!list.children.length) item('NO NOTES READ YET');
     } else if (T === 'COLLECTIBLES') {
       const all = Gear.pickups.filter(p => p.kind === 'collect'), got = all.filter(p => p.taken);
-      item('LOST TOYS FOUND: ' + got.length + ' / ' + all.length);
-      for (const p of all) item(p.taken ? p.label : '? ? ?', p.taken ? 'found' : 'still hidden somewhere');
+      item('PLUSH CRITTERS FOUND: ' + got.length + ' / ' + all.length);
+      for (const p of all) item(p.taken ? p.label : '? ? ?', p.taken ? 'zipped belly, button eye, sewn-on patch' : 'still zipped away somewhere');
     } else {
       item('BLUE HAND (LEFT)', 'always on your left arm: grabs, carries power from the nodes');
       for (let i = 0; i < HAND_COUNT; i++) if (Gear.owned[i]) item((HAND_TYPES[i].name || HAND_TYPES[i].id) + (i === Gear.cur ? '  (ON YOUR RIGHT ARM)' : ''), HAND_TYPES[i].desc || (i === 0 ? 'the red hand: closes circuits at receptacles' : ''));

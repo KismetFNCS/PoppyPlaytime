@@ -77,6 +77,7 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
+    for (const p of PICKUP_SPOTS) Plush.adopt(p);
     this.pickups = PICKUP_SPOTS.filter(p => !(p.kind === 'hand' && !p.restore && RETIRED_HANDS.has(HAND_TYPES[p.type || 0].id))).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, hide: !!p.hide, found: p.found || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
@@ -500,7 +501,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf && p.lockIf.indexOf('ward:') === 0) return !Ward.flags[p.lockIf.slice(5)]; if (p.lockIf && p.lockIf.indexOf('ekit:') === 0) return !ElementKit.isOpen(p.lockIf.slice(5));
+  locked(p) { if (p.lockIf && p.lockIf.indexOf('plush:') === 0) return !Plush.landed(+p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('ward:') === 0) return !Ward.flags[p.lockIf.slice(5)]; if (p.lockIf && p.lockIf.indexOf('ekit:') === 0) return !ElementKit.isOpen(p.lockIf.slice(5));
     if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
@@ -906,6 +907,8 @@ const Gear = {
     for (const p of this.pickups) {
       // (a hidden pickup is drawn where it sits by the module that owns it)
       if (p.taken || !vis[p.sector] || p.hide) continue;
+      // still zipped up in its sack (Plush draws the sack, and the plush as it falls out)
+      if (p.lockIf && p.lockIf.indexOf('plush:') === 0 && !Plush.landed(+p.lockIf.slice(6))) continue;
       const bob = p.carried ? 0 : Math.sin(t * 2 + p.pos[0]) * 0.03;
       if (p.kind === 'note') {
         // a sheet of aged paper: pinned flat to a wall, or lying on a desk / the floor, with a few ruled lines
@@ -939,10 +942,8 @@ const Gear = {
         Cast.pt(this.tmp, p.pos, ky, -0.06, 0.1 + bob, 0);
         const tg = R.trs('box', MAT.porcelain, this.tmp[0], this.tmp[1] - 0.04, this.tmp[2], ky, 0, 0.3, 0.07, 0.045, 0.004); if (tg) { tg.tint[0] = 1.1; tg.tint[1] = 1.0; tg.tint[2] = 0.8; }
       } else if (p.kind === 'collect') {
-        // a small lost toy turning slowly on the floor, its colour its own
-        const tc = COLLECT_TINT[p.c % COLLECT_TINT.length], ky = t * 1.1, y = p.pos[1] + 0.08 + bob;
-        const a = R.trs(p.c % 3 === 0 ? 'box' : 'sphere', MAT.plastic, p.pos[0], y, p.pos[2], ky, 0, 0, 0.07, p.c % 3 === 0 ? 0.09 : 0.06, 0.07); if (a) { a.tint[0] = tc[0]; a.tint[1] = tc[1]; a.tint[2] = tc[2]; }
-        const b = R.trs(p.c % 2 ? 'cone' : 'sphereLow', MAT.plastic, p.pos[0], y + 0.07, p.pos[2], ky, 0, 0, 0.035, 0.04, 0.035); if (b) { b.tint[0] = tc[0] * 0.7; b.tint[1] = tc[1] * 0.7; b.tint[2] = tc[2] * 0.7; }
+        // a plush critter sitting up on the floor, turning slowly (no bob: it sits where it landed)
+        Plush.draw(R, p.c, p.pos[0], p.pos[1] + 0.005, p.pos[2], t * 0.7, 1);
       } else if (p.restore) { this.drawPackPickup(p.pos[0], p.pos[1], p.pos[2], bob); }
       else if (p.kind === 'hand') {
         // the same model you wear when it is on your arm (glove, steel linkage, its own fittings), standing on
