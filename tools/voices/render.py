@@ -63,6 +63,12 @@ CAST = {
     # Harlan over the old valve radio in the morgue: narrow, crackling, drifting
     'RADIO': dict(v=[('bm_george', .75), ('am_michael', .25)], speed=0.95, semi=-1.5, formant='preserved',
                   fx='highpass=f=420,lowpass=f=2800,acrusher=bits=9:mix=0.25:mode=log,vibrato=f=0.6:d=0.02,asoftclip=type=tanh:param=1.8,acompressor=threshold=0.1:ratio=4'),
+    # Alden Prewitt: an old company man, thin, hoarse and frightened
+    'PREWITT': dict(v=[('bm_fable', .55), ('am_puck', .45)], speed=1.02, semi=-0.6, formant='preserved',
+                    fx='highpass=f=150,lowpass=f=6800,equalizer=f=2600:t=q:w=1.2:g=2.5,vibrato=f=5.2:d=0.035,acompressor=threshold=0.13:ratio=2.6'),
+    # ... and with the sack on his head: the cloth takes the top off it and holds it close
+    'PREWITT_SACK': dict(v=[('bm_fable', .55), ('am_puck', .45)], speed=1.02, semi=-0.6, formant='preserved',
+                         fx='highpass=f=140,lowpass=f=1500:p=2,equalizer=f=420:t=q:w=1.1:g=4,vibrato=f=5.2:d=0.035,aecho=0.8:0.35:9:0.3,acompressor=threshold=0.12:ratio=3,volume=1.35'),
     # the Surgeon: a slow, wet whisper pushed through a ventilator mask - low, close, a hiss on every word
     'SURGEON': dict(v=[('am_onyx', .6), ('am_fenrir', .4)], speed=0.8, semi=-4, formant='shifted',
                     fx='highpass=f=120,lowpass=f=4200,tremolo=f=6:d=0.35,aecho=0.7:0.5:18:0.2,acompressor=threshold=0.12:ratio=3',

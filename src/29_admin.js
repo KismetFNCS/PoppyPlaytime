@@ -22,6 +22,10 @@ const ADMIN_LEVELS = [
 const ADMIN_SCENES = [
   ['ward', 'The opening: system control room (the overload)', 0, null],
   ['hh_station', 'The Ward: the cable-car station (Harlan is taken, into Starby)', 0, 'station'],
+  ['ll_booth', 'The Lower Lab: the man behind the glass (interrogation)', 3, 'booth'],
+  ['ll_taken', 'The Lower Lab: the Prototype takes Prewitt', 3, 'taken'],
+  ['ll_capsule', 'The Lower Lab: the capsule trap', 3, 'capsule'],
+  ['ll_over', 'The Lower Lab: the overcharge (cutscene)', 3, 'over'],
   ['rx_meet', 'Core Reactor: arriving with Harlan in Starby', 4, null],
   ['rx_bay', 'Core Reactor: the bay powered, choosing the body', 4, 'bay'],
   ['rx_transfer', 'Core Reactor: the transfer (cutscene)', 4, 'transfer'],
@@ -204,7 +208,7 @@ const Admin = {
     if (!S[3]) { toast('Scene: ' + S[1]); return; }
     let tries = 0;
     const go = () => {
-      if ((S[2] === 0 ? HarlanHost : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if ((S[2] === 0 ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
       if (++tries > 60) { toast(S[2] === 5 ? 'The cast is still loading - try again in a moment' : "Harlan's body is still loading - try again in a moment"); return; }
       setTimeout(go, 250);
     };

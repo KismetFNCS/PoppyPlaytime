@@ -348,7 +348,7 @@ const BetterPlace = {
     }
     L.light(S, 185.2, 1.35, -261.1, [1.0, 0.72, 0.42], 0.9, 3.2, 0, 'none', 0.2);
     // a TV on a low cabinet, the managers' desk with the rota on it, plants, two framed paintings
-    sol(170.5, 0, -270.6, 171.2, 0.7, -267.6, MAT.wood); L.screen(S, 170.95, 1.2, -269.1, Math.PI / 2, 0.9);
+    sol(170.5, 0, -270.6, 171.2, 0.7, -267.6, MAT.wood); L.screen(S, 170.95, 1.2, -269.1, Math.PI / 2, 0.9, 1);
     L.desk(S, 176.4, -270.6, false);
     for (const [x, z] of [[170.9, -254.2], [179.9, -254.1], [176.2, -266.6]]) { B.cylinder(x, z, 0, 0.5, 0.28, 10, MAT.porcelain); B.sphere(x, 0.95, z, 0.45, 10, 8, MAT.clothGreen, 1, 1.1, 1); }
     this.paintings = [];

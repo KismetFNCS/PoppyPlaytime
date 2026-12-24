@@ -358,7 +358,7 @@ const Ward = {
       L.hazardLamp(S, 43.8, 2.8, -227.8);
       // two big sets on stands either side of the vault, watching over the fuse
       this.bigTVs = [];
-      for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6); this.bigTVs.push({ x: 43.45, y: 0.8, z, yaw: Math.PI / 2, sc: 1.6, ch: z < -225 ? 1 : 4 }); }
+      for (const z of [-229.5, -222.5]) { L.solid(S, 43.05, 0, z - 0.75, 43.95, 0.8, z + 0.75, MAT.paintMetal, SURFACE.METAL); const tv = z < -225 ? 5 : 1; L.screen(S, 43.45, 0.8, z, Math.PI / 2, 1.6, tv); this.bigTVs.push({ tv, x: 43.45, y: 0.8, z, yaw: Math.PI / 2, sc: 1.6, ch: z < -225 ? 1 : 4 }); }
       // THE EYES (EYE_HEAP): the heap against this room's west wall, and his two in the trauma ward. Each: the
       // cart and its drawer seams, a steel cabinet, the rack's posts and rails on a dark board, and a surgical
       // lamp beside the one in here
@@ -771,13 +771,7 @@ const Ward = {
     }
   },
   // one picture on the glass of a drawCRT set at (S.x, S.y, S.z) facing yaw, scale sc
-  setQuad(S, asset, lift) {
-    const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw), fx = -sy, fz = -cy, sc = S.sc;
-    const px = S.x - cy * 0.07 * sc + fx * (0.3 * sc + 0.012), pz = S.z + sy * 0.07 * sc + fz * (0.3 * sc + 0.012);
-    M4.compose(this.m, px, S.y + 0.41 * sc, pz, S.yaw, 0, 0, 0.5 * sc, 0.44 * sc, 1);
-    const q = AssetQueue.push(asset, this.m, false); if (q) q.tint[3] = lift;
-    return q;
-  },
+  setQuad(S, asset, lift) { return TVGlass.put(asset, S.x, S.y, S.z, S.yaw, S.sc, lift, S.tv, 0.004); },
   // a part of a heap monitor, in the monitor's own frame (screen centre at the origin, glass facing -z)
   mpart(e, mesh, mat, x, y, z, sx, sy, sz, k, roll) {
     const it = RenderQueue.push(mesh, mat, false);
@@ -788,18 +782,15 @@ const Ward = {
   },
   submitEyes(R, t) {
     const C = this.chans, live = typeof Cast !== 'undefined' && Cast.screen, talk = live && typeof HarlanTV !== 'undefined' && HarlanTV.talking;
-    const SHELL = [0.62, 0.6, 0.52], BODY = [0.52, 0.5, 0.44], TAIL = [0.42, 0.4, 0.36], cam = Renderer.camPos, c = this.tmpA || (this.tmpA = [0, 0]);
+    const SHELL = [0.5, 0.47, 0.4], cam = Renderer.camPos, c = this.tmpA || (this.tmpA = [0, 0]);
     // (a heap more than 18 m off is not drawn: from the corridor, the walls hide them all)
     for (const H of WARD.heaps) { H.at(0.8, 0, c); H.far = Math.hypot(c[0] - cam[0], c[1] - cam[2]) > 18; }
     for (const e of this.eyes || []) {
       const HP = e.H; if (HP.far) continue;
       const W = e.W, H = W * 0.75, k = W / 0.56;
-      // the beige case: a thin front bezel, the deep tube housing and its tapered tail
-      this.mpart(e, 'box', MAT.paintMetal, 0, 0, 0.06 * k, W + 0.07 * k, H + 0.07 * k, 0.12 * k, SHELL);
-      this.mpart(e, 'box', MAT.paintMetal, 0, -0.01 * k, 0.29 * k, W * 0.88, H * 0.86, 0.34 * k, BODY);
-      this.mpart(e, 'box', MAT.paintMetal, 0, -0.02 * k, 0.53 * k, W * 0.56, H * 0.56, 0.14 * k, TAIL);
-      this.mpart(e, 'box', MAT.rubber, -(W / 2 - 0.02 * k), -(H / 2 + 0.018 * k), -0.002, 0.03 * k, 0.01 * k, 0.006, null);
-      const led = this.mpart(e, 'box', MAT.screen, -(W / 2 - 0.06 * k), -(H / 2 + 0.018 * k), -0.002, 0.008 * k, 0.008 * k, 0.006, null);
+      // the beige case (meshMonitor, made for a picture 0.56 across)
+      this.mpart(e, 'tv_monitor', MAT.plastic, 0, 0, 0, k, k, k, SHELL);
+      const led = this.mpart(e, 'box', MAT.screen, -(W / 2 - 0.02 * k), -(H / 2 + 0.02 * k), -0.018 * k, 0.008 * k, 0.008 * k, 0.004, null);
       if (led) { led.emis[1] = e.ch >= 0 ? 1.4 : 0.1; led.emis[0] = 0.2; }
       // the glass's dark rim, then the picture: his own face on his live set, and on every one of his while he
       // talks to you; its eye channel on a lit set; a dead grey tube
@@ -807,8 +798,8 @@ const Ward = {
       // (the set the Doctor put the tray through in the questioning (Collapse) is dead glass from then on)
       const pic = e.dead ? null : HP.harlan && live && (this.sync || e.live) ? Cast.screen : e.ch >= 0 && C && C[e.ch] ? C[e.ch].asset : null;
       if (pic) {
-        M4.compose(this.m2, 0, 0, -0.006, 0, 0, 0, W, H, 1); M4.multiply(this.m, e.E, this.m2);
-        const q = AssetQueue.push(pic, this.m, false); if (q) q.tint[3] = 0.12;
+        M4.compose(this.m2, 0, 0, -0.005, 0, 0, 0, W, H, 0.5 * k); M4.multiply(this.m, e.E, this.m2);
+        const q = AssetQueue.push(TVGlass.of(pic), this.m, false); if (q) q.tint[3] = 0.12;
       } else if (rim && e.dead) {
         // dead: black glass, a hole punched in it off-centre and the cracks running out of it to the bezel
         const hx = W * 0.12, hy = -H * 0.08;

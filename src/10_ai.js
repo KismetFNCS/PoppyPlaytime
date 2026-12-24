@@ -87,7 +87,7 @@ const Monster = {
     this.kill.on = false; this.kill.grab = 0; this.kill.join = 0; this.kill.stab = 0; this.kill.wind = 0;
     this.boss = false; this.bossHold = false; this.airborne = false; this.bossSpeed = 0; this.stunImmune = 0; this.retreatAfterStun = false; this.retreatTimer = 0;
     this.jaw = 0; this.armReach = 0; this.lean = 0; this.time = 0; this.btTimer = 0; this.ventProgress = 0; this.roarCooldown = 0;
-    this.cine = null; this.lookAt = null; this.hideBody = false;
+    this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0;
     V3.set(this.pos, 0, -50, 0); V3.set(this.vel, 0, 0, 0);
     for (const l of this.legs) { l.stepping = false; l.t = 1; }
   },
@@ -619,7 +619,8 @@ const Monster = {
   // world-space rest position for a leg's foot
   footHome(l, out) {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
-    const lx = l.rest[0], lz = l.rest[2];
+    // (tuck: a scene can have him draw his legs in under him to fit a tight space)
+    const tk = this.tuck || 1, lx = l.rest[0] * tk, lz = l.rest[2] * tk;
     out[0] = this.pos[0] + lx * c + lz * s + this.vel[0] * 0.22;
     out[1] = 0;
     out[2] = this.pos[2] - lx * s + lz * c + this.vel[2] * 0.22;
@@ -672,7 +673,7 @@ const Monster = {
     if (this.kill.on) return 0.1;
     // he ducks under low ceilings instead of putting his hood through them
     const room = Level.ceilingAt(this.pos[0], this.pos[2]);
-    this.riseNow = damp(this.riseNow === undefined ? 0.5 : this.riseNow, clamp(room - 4.35, -0.3, 0.5), 3, 1 / 60);
+    this.riseNow = damp(this.riseNow === undefined ? 0.5 : this.riseNow, clamp(room - 4.35, -0.3, 0.5) - (this.hunch || 0), 3, 1 / 60);
     return this.riseNow;
   },
   submit(jumpscare) {

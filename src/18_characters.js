@@ -878,6 +878,10 @@ const SPEAKERS = {
   RICH: { name: 'RICH LOVEITZ', color: '#e8e4de', pitch: 140, wobble: 0.03 },
   // Harlan in the room with you (the stretcher, the trauma ward): no screen, no speaker
   HARLAN: { name: 'HARLAN SMITHERS', color: '#3fd4a8', pitch: 100, wobble: 0.03 },
+  // Alden Prewitt, Director of Subject Welfare: an old man, hoarse and frightened (the Lower Lab)
+  PREWITT: { name: 'ALDEN PREWITT', color: '#c9c0a6', pitch: 165, wobble: 0.12 },
+  // (the same man with the sack on his head: his recordings are muffled by the cloth)
+  PREWITT_SACK: { name: 'ALDEN PREWITT', color: '#c9c0a6', pitch: 150, wobble: 0.12 },
   // the Surgeon (the Ward's night porter): a wet whisper through his ventilator, only when he has hold of you
   SURGEON: { name: 'THE SURGEON', color: '#e8e4de', pitch: 80, wobble: 0.3, jitter: 1.2 }
 };
@@ -906,6 +910,8 @@ const VOICE_PROFILES = {
   RADIO: { pitch: 0.82, rate: 0.9, volume: 0.75, want: 'm', age: 'old' },
   RICH: { pitch: 0.92, rate: 0.86, volume: 0.8, want: 'm', age: 'young' },
   HARLAN: { pitch: 0.8, rate: 0.88, volume: 0.95, want: 'm', age: 'old' },
+  PREWITT: { pitch: 1.02, rate: 0.98, volume: 0.85, want: 'm', age: 'old' },
+  PREWITT_SACK: { pitch: 0.96, rate: 0.98, volume: 0.75, want: 'm', age: 'old' },
   SURGEON: { pitch: 0.55, rate: 0.78, volume: 0.7, want: 'm', age: 'old' }
 };
 // a line whose stage direction starts with roaring / bellowing / shouting / screaming is spoken at full volume

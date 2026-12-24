@@ -226,7 +226,7 @@ const Plush = {
     let y = cy + 0.23;
     for (let i = 0; i < 6; i++, y += 0.05) R.trs('torus', MAT.steel, x, y, z, i % 2 ? Math.PI / 2 : 0, Math.PI / 2, 0, 0.022, 0.022, 0.022, false);
     const L = Math.max(0.05, s.top - y);
-    R.trs('cyl', MAT.steel, x, y + L / 2, z, 0, 0, 0, 0.006, L / 2, 0.006, false);
+    R.trs('cyl', MAT.steel, x, y, z, 0, 0, 0, 0.006, L, 0.006, false);
   },
   submit(vis) {
     if (!this.sacks.length) return;

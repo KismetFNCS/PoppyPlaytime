@@ -57,6 +57,8 @@ const Level = {
   // one hit from the PRESSURE hand with this much charge (0..1), landing at 'at'
   hitBreakable(b, charge, at) {
     if (b.broken) return;
+    // (a scene can hold a pane together until it is ready for you to come through it: LowerLab.guard)
+    if (b.guard && !b.guard(b, charge, at)) return;
     // rose gel: soft, it swallows any blast; frozen solid (the CONDUIT's ICE) a PRESSURE blast shatters it
     if (b.kind === 'gel') {
       if (b.frozenT > 0 && charge >= 0.3) this.breakPanel(b);
@@ -460,7 +462,8 @@ const Level = {
     this.solid(sector, x - 0.9, 1.1, z - 0.6, x + 0.9, 2.5, z + 0.6, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
   },
   // an extra CRT (no tape): yaw = the way its screen faces; it shows static, or the tape playing in this room
-  screen(sector, x, y, z, yaw, sc) { this.screens.push({ sector, x, y, z, yaw, sc }); },
+  // (tv: which of the six kinds of set, TVS; left out, they take turns)
+  screen(sector, x, y, z, yaw, sc, tv) { this.screens.push({ sector, x, y, z, yaw, sc, tv: tv === undefined ? (this.screens.length * 5 + 2) % 6 : tv }); },
   // a straight flight of stairs from (x0..x1) rising along z from za (bottom, floor y0) to zb (top, height y1);
   // every riser stays under the step height
   stairs(sector, x0, x1, za, zb, y0, y1, mat) {

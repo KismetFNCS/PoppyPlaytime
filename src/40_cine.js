@@ -14,6 +14,7 @@ const Cine = {
   from: V3.create(), fromYaw: 0, fromPitch: 0,
   to: V3.create(), toYaw: 0, toPitch: 0,
   moveT: 0, moveDur: 0, track: null, shake: 0,
+  fov: 0,                       // this shot's lens in degrees across (0: the player's own setting)
   last: { eye: V3.create(), yaw: 0, pitch: 0 },
   tmp: V3.create(),
 
@@ -23,7 +24,7 @@ const Cine = {
   },
   begin() { this.on = true; this.wTarget = 1; },
   cut(eye, look) {
-    this.begin(); this.track = null; this.w = 1;
+    this.begin(); this.track = null; this.w = 1; this.fov = 0;
     V3.copy(this.eye, eye); const [y, p] = this.aim(eye, look); this.yaw = y; this.pitch = p; this.roll = 0;
     V3.copy(this.to, eye); this.toYaw = y; this.toPitch = p; this.moveDur = 0;
   },
@@ -44,7 +45,8 @@ const Cine = {
     const t = targetFn(); if (t) { const [y, p] = this.aim(eye, t); this.yaw = y; this.pitch = p; }
   },
   release(time) { this.wTarget = 0; this.wRate = 1 / Math.max(0.05, time || 0.6); this.track = null; },
-  stop() { this.on = false; this.w = 0; this.wTarget = 0; this.track = null; },
+  lens(own) { return this.on && this.fov ? own + (this.fov - own) * this.w * this.w * (3 - 2 * this.w) : own; },
+  stop() { this.on = false; this.fov = 0; this.w = 0; this.wTarget = 0; this.track = null; },
   // true while a scene holds the camera (the player can't move or look)
   holding() { return this.on && this.wTarget > 0; },
 

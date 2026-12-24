@@ -209,7 +209,7 @@ const Layouts = {
     L.solid(S, OX - 0.15, 3.2, -61.15, 26, 3.4, -52, MAT.steel);
     L.desk(S, 21, -59.6); L.locker(S, 25.4, -54.2, Math.PI / 2); L.locker(S, 25.4, -55.2, Math.PI / 2);
     L.shelf(S, 16.3, -53.0, 19.5, -52.3, 2.4);
-    L.screen(S, 25.4, 1.8, -58.6, -Math.PI / 2, 0.8);
+    L.screen(S, 25.42, 1.8, -58.6, Math.PI / 2, 0.8, 0); L.geom(S, 25.2, 1.74, -58.95, 25.9, 1.8, -58.25, MAT.steel);
     L.light(S, 21, 3.0, -56.5, [1.0, 0.78, 0.5], 1.6, 7, 1, 'none', 0.3);
     // the conveyor hall: two belts, their loads, presses, the winding machines, hoppers
     L.conveyor(S, -9.2, -90, -7.8, -64); L.conveyor(S, 7.8, -90, 9.2, -64);
@@ -259,7 +259,7 @@ const Layouts = {
   //   west  SPECIMEN STORE (racks of jars, cold cabinets) / OBSERVATION (a booth looking through a window into
   //         the interrogation cell: crack the window with PRESSURE and climb through) / RECORDS (filing banks)
   //   east  THE TEST CAPSULE (through a decontamination airlock: the barred chamber they tested him in, its
-  //         cables, transformer and console) / SURGERY / STAFF OFFICE (lockers, desks, a vending machine)
+  //         cables, transformer and console - 64_lowerlab.js runs both scenes) / SURGERY / STAFF OFFICE (lockers, desks, a vending machine)
   // The east walls of SURGERY and the STAFF OFFICE are left bare for ElementKit's stores.
   L3(L, S) {
     const H = 4.5, CW = 2.5, B = L.builders[S];
@@ -277,7 +277,7 @@ const Layouts = {
     // to the lift
     L.solid(S, 1.45, 0, -151.6, 2.3, 0.72, -149.4, MAT.steel, SURFACE.METAL);
     L.geom(S, 1.5, 0.72, -151.55, 2.25, 0.86, -149.45, MAT.porcelain);
-    L.screen(S, -CW + 0.17, 2.3, -149.5, Math.PI / 2, 0.7);
+    L.screen(S, -CW + 0.54, 2.3, -149.5, -Math.PI / 2, 0.7, 2); L.geom(S, -CW + 0.15, 2.25, -149.8, -CW + 0.72, 2.3, -149.2, MAT.steel);
     for (let z = -139.5, k = 0; z > -164; z -= 1.7, k++) L.geom(S, 0.7 - (k % 3) * 0.35, 0.013, z - 0.6, 1.0 - (k % 3) * 0.35 + 0.12, 0.016, z, MAT.gel);
 
     // the north lobby: benches, a water cooler, the reception counter and its set
@@ -285,7 +285,7 @@ const Layouts = {
     L.solid(S, -15.6, 0, -127.6, -15.1, 1.0, -127.1, MAT.porcelain); B.cylinder(-15.35, -127.35, 1.0, 1.42, 0.16, 12, MAT.porcelain);
     L.solid(S, 7, 0, -126.0, 12.5, 1.05, -125.4, MAT.wood, SURFACE.WOOD); L.solid(S, 12.5, 0, -126.0, 13.1, 1.05, -123.4, MAT.wood, SURFACE.WOOD);
     L.geom(S, 6.95, 1.05, -126.05, 13.15, 1.1, -125.35, MAT.porcelain);
-    L.screen(S, 9.5, 1.35, -125.55, 0, 0.45);
+    L.screen(S, 9.5, 1.35, -125.55, 0, 0.45, 1);
     L.geom(S, -2.2, 3.15, -127.84, 2.2, 3.7, -127.8, MAT.toyYellow);
 
     // SPECIMEN STORE (west, z -140..-128): two racks of jars, cold cabinets on the west wall, a tank in the corner
@@ -302,27 +302,39 @@ const Layouts = {
 
     // OBSERVATION (west, z -152..-140): the booth (x -8.5..-2.5) and, through the window, the interrogation cell
     const GX = -8.5;
-    L.solid(S, GX - 0.15, 0, -152, GX + 0.15, H, -149.4, MAT.porcelain);
+    L.solid(S, GX - 0.15, 0, -152, GX + 0.15, H, -151.6, MAT.porcelain);
+    L.solid(S, GX - 0.15, 2.2, -151.6, GX + 0.15, H, -150.4, MAT.porcelain);
+    L.solid(S, GX - 0.15, 0, -150.4, GX + 0.15, H, -149.4, MAT.porcelain);
     L.solid(S, GX - 0.15, 0, -149.4, GX + 0.15, 0.8, -142.4, MAT.porcelain);
     L.solid(S, GX - 0.15, 2.3, -149.4, GX + 0.15, H, -142.4, MAT.porcelain);
     L.solid(S, GX - 0.15, 0, -142.4, GX + 0.15, H, -140, MAT.porcelain);
     L.breakable(S, GX - 0.06, 0.8, -149.4, GX + 0.06, 2.3, -142.4, 'glass');
-    // the cell's own door: steel, shut fast from the cell side (only the window gets you in)
-    L.geom(S, GX + 0.15, 0, -151.6, GX + 0.2, 2.2, -150.4, MAT.paintMetal); L.geom(S, GX + 0.2, 1.0, -150.6, GX + 0.26, 1.15, -150.48, MAT.steel);
+    // (the cell's own door is steel, bolted from the cell side: only the window gets you in - LowerLab draws it)
     // the booth's console under the south half of the window: screens, a microphone, two chairs
     L.solid(S, GX + 0.15, 0, -149.3, GX + 0.95, 0.8, -146.6, MAT.paintMetal, SURFACE.METAL);
     L.geom(S, GX + 0.15, 0.8, -149.3, GX + 1.0, 0.84, -146.6, MAT.rubber);
-    L.screen(S, GX + 0.35, 1.05, -148.6, Math.PI / 2, 0.35); L.screen(S, GX + 0.35, 1.05, -147.4, Math.PI / 2, 0.35);
+    L.screen(S, GX + 0.42, 0.84, -148.75, -Math.PI / 2 + 0.12, 0.42, 4); L.screen(S, GX + 0.42, 0.84, -147.3, -Math.PI / 2 - 0.12, 0.42, 0);
     L.pipeY(S, GX + 0.6, -148.0, 0.84, 1.15, 0.012, MAT.steel); B.cylinder(GX + 0.6, -148.0, 1.15, 1.22, 0.03, 8, MAT.rubber);
     for (const z of [-148.6, -147.2]) { L.solid(S, GX + 1.25, 0, z - 0.25, GX + 1.75, 0.48, z + 0.25, MAT.rubber); L.geom(S, GX + 1.7, 0.48, z - 0.25, GX + 1.78, 1.0, z + 0.25, MAT.rubber); }
     L.light(S, -5.5, 3.2, -146, [0.62, 0.8, 0.95], 1.2, 6, 0, 'none', 0.25);
     // the cell: a table bolted down, a chair either side, a lamp on a flex over the table; a lost toy on it
     L.solid(S, -13.2, 0, -146.6, -11.0, 0.78, -145.4, MAT.steel, SURFACE.METAL);
-    for (const x of [-14.0, -10.2]) { L.solid(S, x - 0.25, 0, -146.25, x + 0.25, 0.48, -145.75, MAT.steel); L.geom(S, x + (x < -12 ? -0.25 : 0.2), 0.48, -146.25, x + (x < -12 ? -0.17 : 0.28), 1.05, -145.75, MAT.steel); }
-    L.geom(S, -14.32, 0.55, -146.0, -14.2, 0.62, -145.5, MAT.rubber); L.geom(S, -14.32, 0.55, -146.5, -14.2, 0.62, -146.0, MAT.rubber);
+    for (const x of [-14.0, -10.2]) {
+      const k = x < -12 ? -1 : 1;
+      L.solid(S, x - 0.25, 0, -146.25, x + 0.25, 0.48, -145.75, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+      L.geom(S, x - 0.23, 0.44, -146.23, x + 0.23, 0.475, -145.77, MAT.steel); L.geom(S, x - 0.21, 0.475, -146.21, x + 0.21, 0.495, -145.79, MAT.vinyl);
+      for (const lx of [-1, 1]) for (const lz of [-1, 1]) L.pipeY(S, x + lx * 0.2, -146 + lz * 0.2, 0, lx === k ? 1.06 : 0.45, 0.014, MAT.chrome);
+      for (const lz of [-1, 1]) L.geom(S, x - 0.2, 0.16, -146 + lz * 0.2 - 0.008, x + 0.2, 0.176, -146 + lz * 0.2 + 0.008, MAT.chrome);
+      L.geom(S, x + k * 0.2 - 0.02, 0.7, -146.2, x + k * 0.2 + 0.02, 1.02, -145.8, MAT.vinyl);
+    }
+    // (the chair facing the glass has arms, bolted on: that is what the straps are for)
+    for (const s of [-1, 1]) {
+      L.geom(S, -14.22, 0.67, -146 + s * 0.29 - 0.04, -13.66, 0.71, -146 + s * 0.29 + 0.04, MAT.steel);
+      for (const x of [-14.2, -13.74]) L.geom(S, x, 0.4, -146 + s * 0.29 - 0.018, x + 0.036, 0.67, -146 + s * 0.29 + 0.018, MAT.steel);
+    }
     L.pipeY(S, -12.1, -146.0, 2.6, H, 0.01, MAT.cable); B.cylinder(-12.1, -146.0, 2.45, 2.6, 0.22, 12, MAT.paintMetal);
-    L.light(S, -12.1, 2.35, -146.0, [1.0, 0.86, 0.62], 1.6, 5, 1, 'none', 0.35);
-    PICKUP_SPOTS.push({ kind: 'collect', c: 41, label: 'CLOCKWORK OWL', sector: S, pos: [-11.6, 0.8, -146.0] });
+    LowerLab.lamp = L.light(S, -12.1, 2.35, -146.0, [1.0, 0.88, 0.68], 1.6, 5.6, 1, 'none', 0.14);
+    PICKUP_SPOTS.push({ kind: 'collect', c: 41, label: 'CLOCKWORK OWL', sector: S, pos: [-14.7, 0.45, -150.6] });
 
     // RECORDS (west, z -164..-152): banks of filing cabinets, a clerk's desk, files spilled across the floor
     for (const z of [-154.8, -158.4]) this.files(L, S, -14.6, -6.8, z, 1.32);
@@ -341,42 +353,45 @@ const Layouts = {
     for (const [x, z] of [[3.4, -138.8], [5.1, -138.8], [4.25, -136.0]]) { L.pipeY(S, x, z, 2.9, H, 0.03, MAT.steel); B.cylinder(x, z, 2.8, 2.9, 0.09, 10, MAT.steel); }
     L.pipeX(S, CW + 0.2, AX - 0.2, 4.2, -138.8, 0.04, MAT.steel);
     L.light(S, 4.25, 3.6, -137.0, [1.0, 0.62, 0.2], 1.1, 4, 0, 'cage', 0.3);
-    // the capsule: a steel plinth, a ring of bars with a barred door standing open, a heavy crown full of cable;
-    // the clamps that held him inside; a transformer in the corner and the console that ran it
-    const KX = 11.4, KZ = -133.4, KR = 1.3;
-    B.cylinder(KX, KZ, 0, 0.32, KR + 0.35, 24, MAT.steel); L.solid(S, KX - 1.15, 0, KZ - 1.15, KX + 1.15, 0.32, KZ + 1.15, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
-    B.cylinder(KX, KZ, 0.32, 0.36, KR - 0.1, 24, MAT.hazard);
-    for (let i = 0; i < 20; i++) {
-      const a = i / 20 * Math.PI * 2; if (Math.abs(Math.atan2(Math.sin(a - Math.PI), Math.cos(a - Math.PI))) < 0.55) continue;   // the doorway, facing west
-      const bx = KX + Math.cos(a) * KR, bz = KZ + Math.sin(a) * KR;
-      L.pipeY(S, bx, bz, 0.32, 3.3, 0.025, MAT.steel);
-      L.solid(S, bx - 0.12, 0.32, bz - 0.12, bx + 0.12, 3.3, bz + 0.12, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
-    }
-    for (const y of [0.9, 2.1]) B.cylinder(KX, KZ, y, y + 0.06, KR + 0.03, 24, MAT.steel, null, false);
-    // (the barred door, swung open out to the north-west)
-    for (let k = 0; k < 4; k++) L.pipeY(S, KX - KR - 0.1 - k * 0.0, KZ + KR * 0.42 + k * 0.28, 0.32, 3.2, 0.022, MAT.steel);
-    L.geom(S, KX - KR - 0.14, 3.15, KZ + KR * 0.42 - 0.03, KX - KR - 0.06, 3.21, KZ + KR * 0.42 + 0.87, MAT.steel);
-    B.cylinder(KX, KZ, 3.3, 3.85, KR + 0.3, 24, MAT.paintMetal); B.cylinder(KX, KZ, 3.85, H, 0.5, 14, MAT.steel);
-    for (const a of [0.4, 2.3, 4.1]) L.pipeY(S, KX + Math.cos(a) * 0.9, KZ + Math.sin(a) * 0.9, 3.85, H, 0.09, MAT.cable);
-    for (const y of [0.8, 1.6, 2.5]) L.geom(S, KX + KR - 0.22, y, KZ - 0.12, KX + KR - 0.05, y + 0.1, KZ + 0.12, MAT.rubber);
-    B.cylinder(KX, KZ, 0.36, 0.38, 0.75, 20, MAT.burnt);
+    // the capsule: a low steel plate, a ring of bars 4.2 m across and nearly as high as the room - big enough for
+    // what he had become by the end - with a doorway in its south side; the leaves that shut it, the crown of coils
+    // over it, the supper bell inside it and the hatch in the ceiling are LowerLab's (they move)
+    const [KX, KZ, KR] = LAB.K, KA = LAB.gap;
+    B.cylinder(KX, KZ, 0, 0.05, KR + 0.35, 32, MAT.steel); B.cylinder(KX, KZ, 0.05, 0.055, KR + 0.28, 32, MAT.hazard); B.cylinder(KX, KZ, 0.055, 0.06, KR + 0.12, 32, MAT.steel);
+    B.cylinder(KX, KZ, 0.06, 0.066, 1.25, 24, MAT.burnt); B.cylinder(KX, KZ, 0.066, 0.07, 0.55, 20, MAT.grating);
+    const bars = [];
+    for (let i = 0; i <= 26; i++) bars.push(-Math.PI / 2 + KA + i / 26 * (Math.PI * 2 - KA * 2));
+    const bm = M4.create(), ring = (y, a0, a1, r) => {
+      const x0 = KX + Math.cos(a0) * KR, z0 = KZ + Math.sin(a0) * KR, x1 = KX + Math.cos(a1) * KR, z1 = KZ + Math.sin(a1) * KR;
+      M4.compose(bm, x0, y, z0, Math.atan2(x1 - x0, z1 - z0), Math.PI / 2, 0, 1, 1, 1); B.cylinder(0, 0, 0, Math.hypot(x1 - x0, z1 - z0), r, 8, MAT.steel, bm, false);
+    };
+    bars.forEach((a, i) => {
+      const bx = KX + Math.cos(a) * KR, bz = KZ + Math.sin(a) * KR, end = i === 0 || i === 26;
+      L.pipeY(S, bx, bz, 0.05, 3.95, end ? 0.055 : 0.03, MAT.steel);
+      L.solid(S, bx - 0.13, 0, bz - 0.13, bx + 0.13, 3.95, bz + 0.13, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+      if (i) for (const y of [0.35, 1.5, 2.75]) ring(y, bars[i - 1], a, 0.032);
+    });
+    B.cylinder(KX, KZ, 4.3, H, 0.55, 14, MAT.steel);
+    for (const a of [0.4, 2.3, 4.1]) L.pipeY(S, KX + Math.cos(a) * 1.5, KZ + Math.sin(a) * 1.5, 4.28, H, 0.09, MAT.cable);
     // transformer and cables
     L.solid(S, 14.0, 0, -130.0, 15.85, 2.6, -128.2, MAT.toyMint, SURFACE.METAL);
     L.geom(S, 13.96, 2.0, -129.9, 14.0, 2.3, -128.3, MAT.hazard);
     for (const z of [-129.6, -128.9]) B.cylinder(14.9, z, 2.6, 3.1, 0.16, 12, MAT.porcelain);
-    for (const [x0, z0, x1, z1] of [[13.9, -129.2, KX + 1.2, KZ + 0.6], [KX - 1.0, KZ + 1.0, 8.2, -128.6]]) {
+    for (const [x0, z0, x1, z1] of [[13.9, -129.2, KX + 1.6, KZ + 1.6], [KX - 1.6, KZ + 1.6, 8.2, -128.9]]) {
       const n = 6;
       for (let k = 0; k < n; k++) { const ax = x0 + (x1 - x0) * k / n, az = z0 + (z1 - z0) * k / n, bx = x0 + (x1 - x0) * (k + 1) / n, bz = z0 + (z1 - z0) * (k + 1) / n; L.geom(S, Math.min(ax, bx) - 0.07, 0, Math.min(az, bz) - 0.07, Math.max(ax, bx) + 0.07, 0.12, Math.max(az, bz) + 0.07, MAT.cable); }
     }
     // three yellow hazmat suits hung by the airlock (black gloves, harness, a dark visor), their boots under them
     for (const x of [3.3, 4.2, 5.1]) this.suit(L, S, x, -128.15);
-    // the console along the north wall: a desk of dials, two sets, a big red lever
+    // the console along the north wall: a desk of dials and two sets, a card slot; beside it the panel with the big
+    // red lever
     L.solid(S, 6.4, 0, -129.0, 10.4, 0.95, -128.15, MAT.paintMetal, SURFACE.METAL);
     L.geom(S, 6.4, 0.95, -129.0, 10.4, 1.15, -128.4, MAT.steel);
     for (let x = 6.7; x < 10.2; x += 0.35) L.geom(S, x - 0.06, 1.0, -129.03, x + 0.06, 1.1, -128.99, (x * 10 | 0) % 3 ? MAT.lens : MAT.screen);
-    L.screen(S, 7.4, 1.75, -128.3, Math.PI, 0.5); L.screen(S, 9.4, 1.75, -128.3, Math.PI, 0.5);
-    L.geom(S, 10.0, 1.15, -128.75, 10.1, 1.55, -128.65, MAT.toyRed);
-    L.light(S, KX, 3.1, KZ, [1.0, 0.55, 0.28], 1.8, 7, 1, 'none', 0.35);
+    L.screen(S, 7.3, 1.15, -128.5, 0.1, 0.6, 4); L.screen(S, 9.6, 1.15, -128.5, -0.1, 0.6, 5);
+    L.solid(S, 10.5, 0, -128.42, 11.7, 2.35, -128.15, MAT.paintMetal, SURFACE.METAL);
+    L.geom(S, 10.46, 0, -128.44, 11.74, 0.2, -128.42, MAT.hazard); L.geom(S, 10.62, 0.75, -128.44, 11.58, 1.75, -128.42, MAT.steel);
+    LowerLab.build(L, S);
 
     // SURGERY (east, z -152..-140): the table under its lamp, a trolley, a drip stand, glass cabinets, a sink
     L.solid(S, 8.25, 0, -146.9, 8.75, 0.82, -146.5, MAT.steel, SURFACE.METAL);
@@ -396,7 +411,7 @@ const Layouts = {
     for (const z of [-154.6, -158.6]) L.solid(S, 8.15, 0, z, 8.65, 0.46, z + 0.5, MAT.rubber);
     L.solid(S, CW + 0.15, 0, -153.4, 3.4, 0.95, -152.15, MAT.wood, SURFACE.WOOD); B.cylinder(3.0, -152.7, 0.95, 1.35, 0.12, 10, MAT.paintMetal);
     L.solid(S, 9.4, 0, -163.85, 10.6, 1.95, -163.0, MAT.paintMetal, SURFACE.METAL); L.geom(S, 9.5, 0.8, -163.02, 10.5, 1.85, -162.98, MAT.screen);
-    L.screen(S, CW + 0.17, 2.2, -160.0, Math.PI / 2, 0.55);
+    L.screen(S, CW + 0.46, 2.2, -160.0, -Math.PI / 2, 0.55, 3); L.geom(S, CW + 0.15, 2.15, -160.25, CW + 0.62, 2.2, -159.75, MAT.steel);
 
     // the south lobby: benches facing the lift, the line you wait behind
     for (const x of [-11, -7, 11]) L.solid(S, x - 1.3, 0, -164.75, x + 1.3, 0.45, -164.25, MAT.wood, SURFACE.WOOD);
@@ -483,7 +498,7 @@ const Layouts = {
     L.solid(S, -40, KH, KZ0 - 0.15, KX1 + 0.15, KH + 0.2, -262, MAT.steel);
     L.solid(S, -38, 0, KZ0 + 0.15, -33, 0.95, KZ0 + 0.95, MAT.toyMint, SURFACE.METAL);
     for (let x = -37.7; x < -33.2; x += 0.3) L.geom(S, x - 0.05, 0.95, KZ0 + 0.3, x + 0.05, 1.0, KZ0 + 0.4, (x * 10 | 0) % 2 ? MAT.lens : MAT.coreGlow);
-    L.screen(S, -36.5, 1.3, KZ0 + 0.55, 0, 0.4); L.screen(S, -34.5, 1.3, KZ0 + 0.55, 0, 0.4);
+    L.screen(S, -36.5, 0.95, KZ0 + 0.62, Math.PI, 0.45, 4); L.screen(S, -34.5, 0.95, KZ0 + 0.62, Math.PI, 0.45, 2);
     for (const x of [-39.3, -38.5]) L.locker(S, x, -262.4, 0);
     L.desk(S, -34, -263.2); L.shelf(S, -39.85, -268.5, -39.2, -265.0, 2.4);
     L.light(S, -35.5, 3.1, -266, [0.8, 0.95, 0.9], 1.2, 6, 0, 'none', 0.25);

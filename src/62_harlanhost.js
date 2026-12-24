@@ -248,7 +248,7 @@ const HarlanHost = {
     const c = Dialogue.current;
     if (c && c.speaker === 'HARLAN' && c !== this.lastLine && typeof Pip !== 'undefined') { this.lastLine = c; Pip.harlanHack(c); }
     if (!Game.isGameplay() || Game.cutsceneActive() || Game.chaseActive) return;
-    const quiet = !Dialogue.busy();
+    const quiet = !Dialogue.busy() && !LowerLab.busy();
     // now and then his face flickers up on the screen, to remind you who is in there
     this.flickT -= dt;
     if (this.flickT <= 0) { this.flickT = 45 + gameRng() * 40; if (quiet && typeof Pip !== 'undefined') Pip.harlanHack({}); }

@@ -117,7 +117,8 @@ const Companion = {
     const b = Player.body.pos;
     // the Spoolwright is close: warn, then hide in the vents
     const M = Monster;
-    const threat = M.active && M.visible && !M.inVent && !M.creeping && !Game.chaseActive && V3.dist(M.pos, b) < 14;
+    // (in the capsule trap he is busy: that scene has its own lines, and this bark would cut them off)
+    const threat = !LowerLab.busy() && M.active && M.visible && !M.inVent && !M.creeping && !Game.chaseActive && V3.dist(M.pos, b) < 14;
     if (threat && this.lineCool.threat <= 0) {
       this.lineCool.threat = 30; Dialogue.clear(); this.sayLines('THIMBLE', COMPANION_LINES.threat, DLG_NONE);
       P.mode = 'HIDE'; P.hidden = true; this.hideTimer = 0;

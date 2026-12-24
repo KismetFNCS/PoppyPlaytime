@@ -120,7 +120,7 @@
 // PLAYER: height 1.75 m, radius 0.32 m, eye 1.62 m.   Source: [ASSUMED] adult first-person body.
 // SPOOLWRIGHT: body 2.6 m tall standing, leg span 4.2 m.   Source: [ESTIMATED] 1.jpg creature fills ~70% of
 //   frame height at ~3.5 m camera distance with ~95 deg FOV.
-// CAMERA: FOV default 95 deg (user range 90-100), near 0.05, far 120.  Source: [ASSUMED] brief requires 90-100.
+// CAMERA: FOV default 90 deg (user range 90-100), near 0.05, far 120.  Source: [ASSUMED] brief requires 90-100.
 // MENU HERO SHOT: creature right of center (x ~ 64%), camera low, head at ~33% from top.
 //   Source: [ESTIMATED] 1.jpg creature mask center (62%, 18%), body center (72%, 50%).
 // LEVEL EXTENTS: x [-14, 14], z [-98, 10], ceilings 5.0-7.5 m.   Source: [ASSUMED] original layout.
@@ -172,7 +172,7 @@
 // ============================================================
 // ANCHOR 1: void/fog color rendered at a sky-only pixel equals #06090e.   Target 0 channel diff  Tol 6/255
 //   Verify: harness samplePixel in an empty test view (ANCHORS[0].measure).
-// ANCHOR 2: FOV applied to the projection equals settings FOV (95 deg).  Target 95  Tol 0.5
+// ANCHOR 2: FOV applied to the projection equals settings FOV (90 deg).  Target 90  Tol 0.5
 //   Verify: harness reads the projection matrix (ANCHORS[1].measure).
 // ANCHOR 3: menu first button center y as % of viewport.  Target 63.7  Tol 3
 //   Verify: harness DOM rect (ANCHORS[2].measure).
@@ -372,7 +372,7 @@ const KEY_ACTIONS = [
 // ANCHORS: measure functions resolve lazily against engine objects defined later in the file.
 const ANCHORS = [
   { id: 1, desc: 'void/fog pixel equals #06090e (max channel diff)', target: 0, tol: 6, heavy: true, measure: () => anchorFogDiff() },
-  { id: 2, desc: 'projection FOV equals settings FOV (deg)', target: 95, tol: 0.5, measure: () => anchorFov() },
+  { id: 2, desc: 'projection FOV equals settings FOV (deg)', target: 90, tol: 0.5, measure: () => anchorFov() },
   { id: 3, desc: 'menu first button center y (%)', target: 63.7, tol: 3, measure: () => anchorDomCy('#btnContinue') },
   { id: 4, desc: 'menu title center y (%)', target: 19.1, tol: 3, measure: () => anchorDomCy('#menuTitle') },
   { id: 5, desc: 'player eye height (m)', target: 1.62, tol: 0.05, measure: () => anchorEyeHeight() },

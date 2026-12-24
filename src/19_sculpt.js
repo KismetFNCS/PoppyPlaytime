@@ -869,32 +869,323 @@ function plushShark(n, c, r, yaw) {
 }
 
 // ---------- character models ----------
-// AN OLD TELEVISION SET (drawCRT's frame: x right, y up from the floor, z back; the picture sits 0.3 in front of
-// the centre, 0.07 left of it, 0.5 x 0.44, 0.41 up). The cabinet: a deep box with softly rounded edges, the
-// tube's rounded hump swelling out of the back, four stubby feet; and the front, a separate dark piece: a thick
-// rounded bezel standing proud round the glass, the curved glass itself, two knobs and a grille of raised slats
-// on the panel to the right of the screen.
-function sculptCRT(part, lo) {
-  const n = [], K = MAT.rubber;
-  if (part === 'case') {
-    n.push({ t: 'box', c: [0, 0.42, 0], h: [0.37, 0.39, 0.27], rr: 0.045, m: -1 });
-    n.push({ t: 'box', c: [0, 0.45, 0.33], h: [0.27, 0.27, 0.12], rr: 0.08, m: -1, k: 0.06 });
-    for (const fx of [-0.29, 0.29]) for (const fz of [-0.19, 0.19]) n.push({ t: 'cyl', c: [fx, 0.03, fz], r: 0.035, h: 0.03, rr: 0.01, m: K, k: 0.005 });
-    return SDF.mesh(n, [-0.42, -0.01, -0.33], [0.42, 0.86, 0.5], lo ? 56 : 130);
+// HARD SURFACES: clean moulded and turned parts, for things a sculpt makes too soft. Everything is a loft: a
+// rounded rectangle (w and h are half sizes, r its corner radius; w = h = r is a circle) carried through a list of
+// stations from back to front, closed at the ends you ask for. Edges sharper than about 40 degrees stay sharp.
+// Local axes: the loft runs toward -z; `at` turns it (o: where its origin goes, d: the way it runs).
+class HardMesh {
+  constructor() { this.v = []; this.i = []; }
+  frame(o, d) {
+    const l = Math.hypot(d[0], d[1], d[2]), D = [d[0] / l, d[1] / l, d[2] / l], q = Math.abs(D[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0];
+    const dot = q[0] * D[0] + q[1] * D[1] + q[2] * D[2], Y = [q[0] - D[0] * dot, q[1] - D[1] * dot, q[2] - D[2] * dot], yl = Math.hypot(Y[0], Y[1], Y[2]);
+    for (let k = 0; k < 3; k++) Y[k] /= yl;
+    return { o, D, Y, X: [D[1] * Y[2] - D[2] * Y[1], D[2] * Y[0] - D[0] * Y[2], D[0] * Y[1] - D[1] * Y[0]] };
   }
-  const SX = -0.07, SY = 0.41;
-  // the bezel: a rounded frame, its opening exactly the picture's size
-  n.push({ t: 'box', c: [SX, SY, -0.285], h: [0.29, 0.26, 0.025], rr: 0.035, m: K });
-  n.push({ t: 'box', c: [SX, SY, -0.32], h: [0.25, 0.22, 0.05], rr: 0.035, op: 's', k: 0.012, sm: K });
-  // the glass, bulging very slightly toward you behind the picture
-  n.push({ t: 'ell', c: [SX, SY, -0.268], r: [0.26, 0.23, 0.026], m: MAT.screen, k: 0.004 });
-  // the controls: two round knobs and the grille slats below them
-  for (const ky of [0.6, 0.48]) {
-    n.push({ t: 'cyl', c: [0.27, ky, -0.282], r: 0.034, h: 0.014, rr: 0.006, rot: [0, Math.PI / 2, 0], m: MAT.steel });
-    n.push({ t: 'cyl', c: [0.27, ky, -0.297], r: 0.022, h: 0.008, rr: 0.004, rot: [0, Math.PI / 2, 0], m: K, k: 0.004 });
+  vert(F, x, y, z, nx, ny, nz, m) {
+    if (F) {
+      const { o, X, Y, D } = F, px = o[0] + X[0] * x + Y[0] * y - D[0] * z, py = o[1] + X[1] * x + Y[1] * y - D[1] * z, pz = o[2] + X[2] * x + Y[2] * y - D[2] * z;
+      const ax = X[0] * nx + Y[0] * ny - D[0] * nz, ay = X[1] * nx + Y[1] * ny - D[1] * nz, az = X[2] * nx + Y[2] * ny - D[2] * nz;
+      this.v.push(px, py, pz, ax, ay, az, m);
+    } else this.v.push(x, y, z, nx, ny, nz, m);
+    return this.v.length / 7 - 1;
   }
-  for (let k = 0; k < 6; k++) n.push({ t: 'box', c: [0.27, 0.16 + k * 0.034, -0.274], h: [0.065, 0.007, 0.007], rr: 0.004, m: K });
-  return SDF.mesh(n, [-0.4, 0.12, -0.33], [0.4, 0.7, -0.24], lo ? 80 : 150);
+  tri(a, b, c) {
+    const v = this.v, A = a * 7, B = b * 7, C = c * 7, ux = v[B] - v[A], uy = v[B + 1] - v[A + 1], uz = v[B + 2] - v[A + 2], wx = v[C] - v[A], wy = v[C + 1] - v[A + 1], wz = v[C + 2] - v[A + 2];
+    const gx = uy * wz - uz * wy, gy = uz * wx - ux * wz, gz = ux * wy - uy * wx;
+    if (gx * gx + gy * gy + gz * gz < 1e-16) return;
+    if (gx * (v[A + 3] + v[B + 3] + v[C + 3]) + gy * (v[A + 4] + v[B + 4] + v[C + 4]) + gz * (v[A + 5] + v[B + 5] + v[C + 5]) >= 0) this.i.push(a, b, c); else this.i.push(a, c, b);
+  }
+  // st: [z, w, h, r, x, y] each; o: { m, n (steps a corner), a, b (cap the back / the front), F }
+  loft(st, o) {
+    const n = o.n || 5, m = o.m === undefined ? -1 : o.m, F = o.F || null, N = 4 * (n + 1), ring = s => {
+      const [z, w, h, r0, x, y] = s, r = Math.min(r0, w, h), out = [];
+      for (let c = 0; c < 4; c++) for (let j = 0; j <= n; j++) {
+        const a = (c + j / n) * Math.PI / 2, ca = Math.cos(a), sa = Math.sin(a), qx = c === 0 || c === 3 ? 1 : -1, qy = c < 2 ? 1 : -1;
+        out.push([(x || 0) + qx * (w - r) + ca * r, (y || 0) + qy * (h - r) + sa * r, z, ca, sa]);
+      }
+      return out;
+    };
+    const R = st.map(ring), nrm = [];
+    for (let i = 0; i + 1 < R.length; i++) nrm.push(R[i].map((p, k) => { const q = R[i + 1][k], dr = (q[0] - p[0]) * p[3] + (q[1] - p[1]) * p[4], dz = q[2] - p[2], l = Math.hypot(dr, dz) || 1; return [-dz / l, dr / l]; }));
+    const mix = (i, j, k) => { const p = nrm[i][k], q = nrm[j] && nrm[j][k]; if (!q || p[0] * q[0] + p[1] * q[1] < 0.77) return p; const x = p[0] + q[0], y = p[1] + q[1], l = Math.hypot(x, y); return [x / l, y / l]; };
+    for (let i = 0; i + 1 < R.length; i++) {
+      const base = this.v.length / 7;
+      for (const [e, j] of [[i, i - 1], [i + 1, i + 1]]) for (let k = 0; k < N; k++) { const p = R[e][k], q = mix(i, j, k); this.vert(F, p[0], p[1], p[2], p[3] * q[0], p[4] * q[0], q[1], m); }
+      for (let k = 0; k < N; k++) { const k1 = (k + 1) % N; this.tri(base + k, base + k1, base + N + k1); this.tri(base + k, base + N + k1, base + N + k); }
+    }
+    for (const [on, e, nz] of [[o.a, 0, 1], [o.b, R.length - 1, -1]]) if (on) {
+      const s = st[e], c0 = this.vert(F, s[4] || 0, s[5] || 0, s[0], 0, 0, nz, m), base = this.v.length / 7;
+      for (const p of R[e]) this.vert(F, p[0], p[1], p[2], 0, 0, nz, m);
+      for (let k = 0; k < N; k++) this.tri(c0, base + k, base + (k + 1) % N);
+    }
+    return this;
+  }
+  // a block with bevelled edges (c: centre, h: half sizes)
+  block(c, h, bv, m, r) {
+    const [x, y, z] = c, [w, q, d] = h;
+    return this.loft([[z + d, w - bv, q - bv, r || bv, x, y], [z + d - bv, w, q, r || bv, x, y], [z - d + bv, w, q, r || bv, x, y], [z - d, w - bv, q - bv, r || bv, x, y]], { m, n: r ? 4 : 1, a: true, b: true });
+  }
+  // a turned part: [how far along d, radius] from its foot
+  turn(o, d, prof, m, n) { return this.loft(prof.map(([t, r]) => [-t, r, r, r]), { m, n: n || 5, F: this.frame(o, d), a: true, b: true }); }
+  rod(a, b, r, m, r2) { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]]; return this.turn(a, d, [[0, r], [Math.hypot(d[0], d[1], d[2]), r2 || r]], m, 2); }
+  ball(c, r, m) { const p = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI; p.push([r - Math.cos(a) * r, Math.max(1e-4, Math.sin(a) * r)]); } return this.turn([c[0], c[1] - r, c[2]], [0, 1, 0], p, m, 3); }
+  // (flip: the other way round, left for right)
+  finish(flip) {
+    if (flip) { for (let i = 0; i < this.v.length; i += 7) { this.v[i] *= -1; this.v[i + 3] *= -1; } for (let i = 0; i < this.i.length; i += 3) { const t = this.i[i]; this.i[i] = this.i[i + 1]; this.i[i + 1] = t; } }
+    const vertices = new Float32Array(this.v); return { vertices, indices: this.v.length / 7 > 65535 ? new Uint32Array(this.i) : new Uint16Array(this.i) };
+  }
+}
+
+// AN OLD PORTABLE TELEVISION (x right, y up from the surface it stands on, z back). TV: where the picture sits and
+// how big it is (4:3, on the tube's curved glass). Two meshes: the case, tinted per set (moulded plastic, or
+// veneer): a front shell, a seam, a back shell that steps down over the tube to its neck, vent slots, a folding
+// handle; and the trim: the deep black mask round the glass with its corners rounded over the picture, a chrome
+// bead, a metal panel with two tuning dials, three small knobs and the speaker, rubber feet, and the rabbit
+// ears - two chrome telescopes, each on its own hinge, standing out of a weighted base that sits on the case.
+// (Both are laid out with the controls at +x and flipped as they are finished: they belong on the viewer's right.)
+const TV = { x: 0.075, y: 0.32, z: -0.294, w: 0.51, h: 0.3825, bulge: 0.026, W: 0.39, H: 0.285, cy: 0.32 };
+// SIX KINDS OF SET, so no two rooms have the same one. For each: where its picture sits (x, y, z of the glass's
+// edge, w, h), its two meshes, what its case is made of, the colours it came in, and its power lamp
+const TVS = [
+  // 0: the two-dial portable with rabbit ears
+  { ...TV, id: 'tv0', mat: 'plastic', led: [-0.332, 0.282, -0.3375], shells: [[0.52, 0.48, 0.4], [0.36, 0.27, 0.22], [0.47, 0.46, 0.42]] },
+  // 1: a 1950s wooden cabinet on four legs, a cloth-fronted speaker under the glass
+  { x: 0, y: 0.446, z: -0.262, w: 0.46, h: 0.345, id: 'tv1', mat: 'wood', trim: 0.8, cream: 1, led: [0, 0.158, -0.3135], shells: [[1.5, 0.92, 0.6], [0.95, 0.62, 0.45], [1.7, 1.25, 0.85]] },
+  // 2: a 1960s space-age pod on a pedestal
+  { x: 0, y: 0.372, z: -0.262, w: 0.42, h: 0.315, id: 'tv2', mat: 'plastic', led: [-0.075, 0.1815, -0.3145], shells: [[0.62, 0.2, 0.055], [0.62, 0.57, 0.45], [0.13, 0.27, 0.26]] },
+  // 3: a small 1980s cube, push-buttons and a loop aerial
+  { x: 0, y: 0.342, z: -0.288, w: 0.46, h: 0.345, id: 'tv3', mat: 'plastic', led: [0.222, 0.05, -0.3385], shells: [[0.42, 0.055, 0.045], [0.2, 0.2, 0.21], [0.55, 0.53, 0.47]] },
+  // 4: a steel security monitor under a glare hood
+  { x: 0, y: 0.33, z: -0.252, w: 0.5, h: 0.375, id: 'tv4', mat: 'paintMetal', led: [-0.245, 0.068, -0.3085], shells: [[0.32, 0.36, 0.33], [0.42, 0.42, 0.4], [0.2, 0.23, 0.26]] },
+  // 5: a big black stereo set, a speaker down each side
+  { x: 0, y: 0.332, z: -0.288, w: 0.56, h: 0.42, id: 'tv5', mat: 'plastic', led: [-0.395, 0.066, -0.3385], shells: [[0.075, 0.075, 0.08], [0.3, 0.29, 0.28], [0.12, 0.095, 0.08]] }
+];
+// the top of the back shell at depth z
+const tvTop = z => TV.cy + 0.272 - (z + 0.18) / 0.37 * 0.008;
+function meshTVCase() {
+  const M = new HardMesh(), c = TV.cy, S = (z, w, h, r, x, y) => [z, w, h, r, x || 0, c + (y || 0)];
+  M.loft([
+    S(0.45, 0.118, 0.098, 0.03, -0.03, -0.01), S(0.442, 0.132, 0.112, 0.034, -0.03, -0.01), S(0.375, 0.152, 0.132, 0.036, -0.03, -0.01),
+    S(0.366, 0.232, 0.188, 0.045, -0.025, -0.008), S(0.35, 0.248, 0.202, 0.05, -0.025, -0.008), S(0.215, 0.322, 0.243, 0.05, -0.012),
+    S(0.205, 0.345, 0.256, 0.046, -0.004), S(0.19, 0.355, 0.264, 0.044), S(-0.18, 0.366, 0.272, 0.042),
+    S(-0.183, 0.358, 0.264, 0.04), S(-0.197, 0.358, 0.264, 0.04), S(-0.2, 0.383, 0.279, 0.044), S(-0.208, 0.39, 0.285, 0.046),
+    S(-0.31, 0.39, 0.285, 0.046), S(-0.323, 0.3875, 0.2825, 0.045), S(-0.332, 0.381, 0.276, 0.042), S(-0.336, 0.372, 0.267, 0.038), S(-0.336, 0.366, 0.261, 0.034),
+    S(-0.31, 0.364, 0.259, 0.032)
+  ], { m: -1, n: 6, a: true });
+  // the plate the trim is set into
+  M.loft([S(-0.3, 0.366, 0.261, 0.03), S(-0.302, 0.02, 0.02, 0.01, 0.3)], { m: MAT.rubber, n: 2 });
+  // the control panel's painted metal face
+  M.block([0.278, c, -0.322], [0.079, 0.25, 0.015], 0.003, MAT.paintMetal, 0.012);
+  // vent slots: across the top behind the handle, and up both sides
+  for (let i = 0; i < 9; i++) { const z = 0.165 - i * 0.017; if (z > 0.115 || z < 0.02) for (const x of [-0.19, 0.19]) M.block([x, tvTop(z) - 0.004, z], [0.075, 0.0048, 0.0032], 0.0008, MAT.rubber); }
+  for (const s of [-1, 1]) for (let i = 0; i < 11; i++) { const z = 0.15 - i * 0.02; M.block([s * (0.3555 + (0.15 - z) / 0.37 * 0.011), c + 0.02, z], [0.0014, 0.11, 0.0035], 0.0006, MAT.rubber); }
+  for (let i = 0; i < 6; i++) M.block([-0.03, c - 0.075 + i * 0.026, 0.4508], [0.07, 0.0045, 0.0012], 0.0005, MAT.rubber);
+  // the handle, folded down into its two brackets
+  const hy = tvTop(-0.12);
+  for (const s of [-1, 1]) { M.block([s * 0.15, hy + 0.007, -0.12], [0.016, 0.011, 0.017], 0.004, -1); M.rod([s * 0.134, hy + 0.012, -0.12], [s * 0.128, hy + 0.012, -0.12], 0.006, MAT.steel); }
+  M.loft([[0.13, 0.012, 0.0055, 0.0055], [0.122, 0.014, 0.0075, 0.007], [-0.122, 0.014, 0.0075, 0.007], [-0.13, 0.012, 0.0055, 0.0055]], { m: MAT.rubber, n: 4, a: true, b: true, F: M.frame([0, hy + 0.0125, -0.12], [1, 0, 0]) });
+  return M.finish(true);
+}
+function meshTVTrim() {
+  const M = new HardMesh(), c = TV.cy, K = MAT.rubber, C = MAT.chrome, sx = -TV.x, S = (z, w, h, r) => [z, w, h, r, sx, c];
+  // the mask: a flat lip, then a deep curve in to the glass
+  M.loft([S(-0.3, 0.268, 0.25, 0.026), S(-0.338, 0.268, 0.25, 0.026), S(-0.3425, 0.265, 0.247, 0.025), S(-0.344, 0.261, 0.243, 0.024),
+    S(-0.344, 0.2555, 0.206, 0.05), S(-0.3415, 0.253, 0.2, 0.052), S(-0.332, 0.249, 0.19, 0.053), S(-0.318, 0.2445, 0.182, 0.052), S(-0.3, 0.242, 0.179, 0.05), S(-0.27, 0.242, 0.179, 0.05)], { m: K, n: 7 });
+  M.loft([S(-0.342, 0.2585, 0.2115, 0.052), S(-0.3458, 0.258, 0.211, 0.052), S(-0.3458, 0.256, 0.2085, 0.052), S(-0.342, 0.2555, 0.208, 0.052)], { m: C, n: 7 });
+  // the maker's plate under the glass
+  M.block([sx, c - 0.228, -0.3445], [0.042, 0.0075, 0.0015], 0.0008, C, 0.002); M.block([sx, c - 0.228, -0.346], [0.034, 0.0028, 0.0006], 0.0003, K);
+  // the control panel
+  const px = 0.278, z = -0.337;
+  for (const [y, R, r, tk] of [[c + 0.168, 0.056, 0.034, 12], [c + 0.045, 0.043, 0.025, 9]]) {
+    M.turn([px, y, z + 0.001], [0, 0, -1], [[0, R], [0.004, R], [0.0055, R - 0.002]], K, 7);
+    M.turn([px, y, z - 0.0035], [0, 0, -1], [[0, R - 0.004], [0.0028, R - 0.004]], C, 7); M.turn([px, y, z - 0.004], [0, 0, -1], [[0, R - 0.0062], [0.003, R - 0.0062]], K, 7);
+    for (let i = 0; i < tk; i++) { const a = i / tk * Math.PI * 2 + 0.26, q = (R + r) / 2 - 0.002; const F = [px + Math.cos(a) * q, y + Math.sin(a) * q, z - 0.0068]; M.rod([F[0] - Math.cos(a) * 0.0032, F[1] - Math.sin(a) * 0.0032, F[2]], [F[0] + Math.cos(a) * 0.0032, F[1] + Math.sin(a) * 0.0032, F[2]], 0.0011, MAT.porcelain); }
+    // the knob: a skirt, a waist, and the bar you turn it by, with its white pointer
+    M.turn([px, y, z - 0.005], [0, 0, -1], [[0, r], [0.007, r * 0.96], [0.009, r * 0.9], [0.0095, r * 0.7], [0.012, r * 0.68]], K, 7);
+    const a = tk === 12 ? 0.9 : 2.3, ca = Math.cos(a), sa = Math.sin(a), F = M.frame([px, y, z - 0.011], [0, 0, -1]), bar = [];
+    for (const [t, w, h] of [[0, r * 0.2, r * 0.86], [0.012, r * 0.17, r * 0.82], [0.0145, r * 0.12, r * 0.77]]) bar.push([-t, w, h, r * 0.1]);
+    F.X = [ca, sa, 0]; F.Y = [-sa, ca, 0]; M.loft(bar, { m: K, n: 2, b: true, F });
+    M.rod([px - sa * r * 0.35, y + ca * r * 0.35, z - 0.0255], [px - sa * r * 0.72, y + ca * r * 0.72, z - 0.0255], 0.0012, MAT.porcelain);
+  }
+  for (const x of [-0.042, 0, 0.042]) { M.turn([px + x, c - 0.038, z + 0.001], [0, 0, -1], [[0, 0.0145], [0.003, 0.014]], C, 4); M.turn([px + x, c - 0.038, z - 0.002], [0, 0, -1], [[0, 0.0105], [0.012, 0.0095], [0.0135, 0.008]], K, 4); }
+  // the speaker: a dark recess behind thin louvres, in a chrome frame
+  M.block([px, c - 0.15, z - 0.0002], [0.064, 0.081, 0.001], 0.0005, K, 0.006);
+  for (let i = 0; i < 12; i++) M.block([px, c - 0.2222 + i * 0.0131, z - 0.0032], [0.061, 0.0028, 0.0032], 0.001, MAT.steel);
+  for (const s of [-1, 1]) { M.block([px + s * 0.065, c - 0.15, z - 0.003], [0.002, 0.083, 0.004], 0.0008, C); M.block([px, c - 0.15 + s * 0.082, z - 0.003], [0.067, 0.002, 0.004], 0.0008, C); }
+  // feet
+  for (const x of [-0.3, 0.3]) for (const fz of [-0.27, 0.13]) M.turn([x, 0, fz], [0, 1, 0], [[0, 0.02], [0.006, 0.024], [0.06, 0.028]], K, 4);
+  // the rabbit ears: a weighted base on four pads, sat flat on the case; a hinge each side; the rods in three draws
+  const bz = 0.0675, by = tvTop(bz);
+  M.turn([0, by - 0.003, bz], [0, 1, 0], [[0, 0.05], [0.008, 0.052], [0.014, 0.05], [0.022, 0.042], [0.029, 0.028], [0.032, 0.016]], K, 7);
+  M.turn([0, by + 0.0035, bz], [0, 1, 0], [[0, 0.0525], [0.0022, 0.0525]], C, 7);
+  for (const s of [-1, 1]) {
+    const o = [s * 0.019, by + 0.03, bz], an = s < 0 ? 0.62 : 0.5, d = [s * Math.sin(an), Math.cos(an), s < 0 ? 0.1 : 0.2], at = t => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+    M.turn([o[0], by + 0.016, bz], [0, 1, 0], [[0, 0.0085], [0.013, 0.0075]], C, 3); M.ball(o, 0.0088, C);
+    const L = s < 0 ? [0.15, 0.285, 0.4] : [0.15, 0.27, 0.33];
+    M.rod(at(0.004), at(0.02), 0.0056, K); M.rod(at(0.018), at(L[0]), 0.0042, C); M.rod(at(L[0] - 0.004), at(L[0]), 0.0049, C);
+    M.rod(at(L[0] - 0.002), at(L[1]), 0.003, C); M.rod(at(L[1] - 0.004), at(L[1]), 0.0037, C); M.rod(at(L[1] - 0.002), at(L[2]), 0.002, C); M.ball(at(L[2]), 0.0044, C);
+  }
+  // its flat lead, back over the edge of the case and down to the terminals
+  const w = [[0.012, by + 0.006, bz + 0.046], [0.02, by + 0.004, bz + 0.09], [0.03, tvTop(0.185) + 0.004, 0.185], [0.034, c + 0.244, 0.215], [0.03, c + 0.196, 0.352], [0.02, c + 0.15, 0.386], [0.0, c + 0.105, 0.42]];
+  for (let i = 0; i + 1 < w.length; i++) M.rod(w[i], w[i + 1], 0.0034, K);
+  return M.finish(true);
+}
+// the deep black surround of a picture tube: a flat lip out to [ow, oh, or], then a curve in to the glass, and a bright
+// bead round the opening. T: the set (its picture); zf: how far forward its face stands
+function tvMask(M, T, zf, ow, oh, or, bead, m) {
+  const K = m === undefined ? MAT.rubber : m, hw = T.w / 2, hh = T.h / 2, S = (z, w, h, r) => [z, w, h, r, -T.x, T.y], g = T.z - 0.006;
+  M.loft([S(zf + 0.045, ow, oh, or), S(zf + 0.006, ow, oh, or), S(zf + 0.0015, ow - 0.003, oh - 0.003, or - 0.002), S(zf, ow - 0.007, oh - 0.007, or - 0.004),
+    S(zf, hw + 0.001, hh + 0.014, 0.05), S(zf + 0.0025, hw - 0.002, hh + 0.008, 0.052), S(lerp(zf, g, 0.27), hw - 0.006, hh - 0.001, 0.053), S(lerp(zf, g, 0.6), hw - 0.01, hh - 0.009, 0.052), S(g, hw - 0.013, hh - 0.012, 0.05), S(g + 0.03, hw - 0.013, hh - 0.012, 0.05)], { m: K, n: 7 });
+  if (bead) M.loft([S(zf + 0.002, hw + 0.0042, hh + 0.0195, 0.052), S(zf - 0.0018, hw + 0.0037, hh + 0.019, 0.052), S(zf - 0.0018, hw + 0.0015, hh + 0.0165, 0.052), S(zf + 0.002, hw + 0.001, hh + 0.016, 0.052)], { m: bead, n: 7 });
+}
+// a knob on the face at z: a bright skirt, the grip, its pointer turned to angle a
+function tvKnob(M, x, y, z, r, a, m1, m2) {
+  M.turn([x, y, z], [0, 0, -1], [[0, r], [0.003, r], [0.0042, r * 0.95]], m1, 5); M.turn([x, y, z - 0.003], [0, 0, -1], [[0, r * 0.74], [0.012, r * 0.68], [0.0145, r * 0.58]], m2, 5);
+  M.rod([x - Math.sin(a) * r * 0.12, y + Math.cos(a) * r * 0.12, z - 0.0175], [x - Math.sin(a) * r * 0.5, y + Math.cos(a) * r * 0.5, z - 0.0175], r * 0.06, MAT.porcelain);
+}
+// 1: veneer over a square cabinet, brass, speaker cloth behind thin brass rails, splayed legs in brass shoes
+function meshTV1Case() {
+  const M = new HardMesh(), c = 0.392, S = (z, w, h, r, y) => [z, w, h, r, 0, c + (y || 0)];
+  M.loft([S(0.24, 0.335, 0.243, 0.022), S(0.236, 0.342, 0.25, 0.026), S(-0.3, 0.348, 0.254, 0.028), S(-0.312, 0.346, 0.252, 0.027), S(-0.318, 0.34, 0.246, 0.024), S(-0.318, 0.331, 0.237, 0.018), S(-0.3, 0.329, 0.235, 0.017)], { m: -1, n: 6 });
+  M.loft([S(-0.302, 0.33, 0.236, 0.017), [-0.302, 0.286, 0.179, 0.026, 0, TVS[1].y], [-0.27, 0.286, 0.179, 0.026, 0, TVS[1].y]], { m: -1, n: 6 });
+  // the pressed-board back over the tube, its vents
+  M.loft([S(0.4, 0.1, 0.085, 0.02), S(0.394, 0.108, 0.092, 0.024), S(0.33, 0.12, 0.104, 0.026), S(0.322, 0.2, 0.15, 0.03), S(0.31, 0.212, 0.162, 0.036), S(0.234, 0.27, 0.2, 0.04), S(0.234, 0.336, 0.244, 0.02)], { m: MAT.burnt, n: 5, a: true });
+  for (const x of [-0.29, 0.29]) for (let i = 0; i < 7; i++) M.block([x, c - 0.12 + i * 0.03, 0.2342], [0.028, 0.006, 0.0014], 0.0005, MAT.rubber);
+  for (const x of [-0.27, 0.27]) for (const z of [-0.235, 0.17]) {
+    const t = [x, 0.142, z], f = [x * 1.16, 0.004, z + (z < 0 ? -0.03 : 0.03)];
+    M.turn(t, [f[0] - t[0], f[1] - t[1], f[2] - t[2]], [[0, 0.021], [0.1, 0.0135]], -1, 4); const q = V3.dist(t, f), d = [(f[0] - t[0]) / q, (f[1] - t[1]) / q, (f[2] - t[2]) / q], a = k => [t[0] + d[0] * k, t[1] + d[1] * k, t[2] + d[2] * k];
+    M.turn(a(0.098), d, [[0, 0.0142], [0.036, 0.0108], [q - 0.098, 0.0112]], MAT.copper, 4);
+  }
+  return M.finish(true);
+}
+function meshTV1Trim() {
+  const M = new HardMesh(), T = TVS[1], K = MAT.rubber, B = MAT.copper, zf = -0.313, gy = 0.2;
+  tvMask(M, T, zf, 0.292, 0.185, 0.03, B, MAT.plastic);
+  // the speaker cloth and its brass rails
+  M.block([0, gy, -0.3045], [0.2, 0.038, 0.003], 0.001, MAT.canvas); for (let i = 0; i < 17; i++) M.block([-0.192 + i * 0.024, gy, -0.31], [0.0022, 0.038, 0.004], 0.001, B);
+  for (const s of [-1, 1]) M.block([0, gy + s * 0.04, -0.3095], [0.204, 0.0028, 0.0055], 0.001, B);
+  tvKnob(M, -0.262, gy, -0.303, 0.03, 0.8, B, K); tvKnob(M, 0.262, gy, -0.303, 0.03, -1.4, B, K);
+  // the maker's script plate on the rail
+  M.block([0, 0.158 + 0.0815, -0.3118], [0.05, 0.006, 0.002], 0.0008, B, 0.003);
+  return M.finish(true);
+}
+// 2: a moulded pod, round at the back, its face a dark visor; a turned pedestal; one telescopic aerial
+function meshTV2Case() {
+  const M = new HardMesh(), c = 0.372, st = [];
+  for (let i = 0; i <= 13; i++) { const a = i / 13 * Math.PI / 2, k = Math.sin(a), z = 0.31 - (1 - Math.cos(a)) * 0.4; st.push([z, Math.max(0.004, 0.33 * Math.pow(k, 0.86)), Math.max(0.004, 0.272 * Math.pow(k, 0.86)), Math.max(0.004, 0.272 * Math.pow(k, 0.86) * lerp(1, 0.68, k)), 0, c]); }
+  for (const [z, w, h, r] of [[-0.18, 0.333, 0.274, 0.18], [-0.27, 0.326, 0.267, 0.172], [-0.306, 0.314, 0.256, 0.162], [-0.324, 0.302, 0.245, 0.153], [-0.33, 0.29, 0.234, 0.144], [-0.326, 0.279, 0.224, 0.135], [-0.312, 0.273, 0.219, 0.13], [-0.27, 0.27, 0.216, 0.128]]) st.push([z, w, h, r, 0, c]);
+  M.loft(st, { m: -1, n: 11, a: true });
+  // the seam round its middle, and the pedestal
+  M.loft([[-0.1, 0.3315, 0.2735, 0.183, 0, c], [-0.1, 0.3352, 0.277, 0.186, 0, c], [-0.106, 0.3352, 0.277, 0.186, 0, c], [-0.106, 0.3315, 0.2735, 0.183, 0, c]], { m: MAT.rubber, n: 11 });
+  M.turn([0, 0, -0.03], [0, 1, 0], [[0, 0.178], [0.006, 0.184], [0.014, 0.181], [0.022, 0.16], [0.032, 0.118], [0.048, 0.084], [0.07, 0.072], [0.092, 0.078], [0.108, 0.1], [0.12, 0.13]], -1, 9);
+  M.turn([0, 0.066, -0.03], [0, 1, 0], [[0, 0.0755], [0.008, 0.0755]], MAT.chrome, 9);
+  for (let i = 0; i < 7; i++) M.block([0, c + 0.06 - i * 0.02, 0.299 - Math.abs(i - 3) * 0.0035], [0.06, 0.004, 0.0035], 0.001, MAT.rubber);
+  return M.finish(true);
+}
+function meshTV2Trim() {
+  const M = new HardMesh(), T = TVS[2], C = MAT.chrome, K = MAT.rubber, zf = -0.314;
+  tvMask(M, T, zf, 0.274, 0.22, 0.131, C);
+  for (const [x, r] of [[-0.03, 0.0095], [0.0, 0.0095], [0.03, 0.0095]]) { M.turn([x, T.y - 0.1905, zf + 0.001], [0, 0, -1], [[0, r], [0.005, r], [0.0065, r * 0.8]], C, 4); }
+  M.turn([0.09, T.y - 0.1865, zf + 0.001], [0, 0, -1], [[0, 0.0125], [0.004, 0.012], [0.012, 0.0095], [0.0135, 0.0075]], C, 5);
+  // the aerial, folded out of a socket on the crown
+  const o = [0.09, T.y + 0.254, 0.02], d = [0.42, 0.88, 0.22], at = t => [o[0] + d[0] * t, o[1] + d[1] * t, o[2] + d[2] * t];
+  M.turn([0.09, T.y + 0.24, 0.02], [0.1, 1, 0], [[0, 0.02], [0.012, 0.018], [0.018, 0.011]], C, 5); M.ball([o[0], o[1] + 0.006, o[2]], 0.0095, C);
+  M.rod(at(0.01), at(0.03), 0.006, K); M.rod(at(0.028), at(0.15), 0.0044, C); M.rod(at(0.148), at(0.27), 0.0032, C); M.rod(at(0.268), at(0.37), 0.0021, C); M.ball(at(0.37), 0.0046, C);
+  return M.finish(true);
+}
+// 3: a cube: its glass nearly fills the face; a row of station buttons, one dial; a carrying slot; a loop aerial
+function meshTV3Case() {
+  const M = new HardMesh(), c = 0.288, S = (z, w, h, r, y) => [z, w, h, r, 0, c + (y || 0)];
+  M.loft([S(0.35, 0.13, 0.12, 0.03, -0.03), S(0.342, 0.142, 0.132, 0.034, -0.03), S(0.27, 0.158, 0.148, 0.038, -0.028), S(0.258, 0.236, 0.212, 0.044, -0.02), S(0.24, 0.25, 0.226, 0.05, -0.018), S(0.1, 0.288, 0.264, 0.046, -0.002),
+    S(0.085, 0.292, 0.268, 0.04), S(0.082, 0.286, 0.262, 0.038), S(0.072, 0.286, 0.262, 0.038), S(0.069, 0.294, 0.27, 0.04), S(-0.315, 0.298, 0.274, 0.04), S(-0.33, 0.295, 0.271, 0.038), S(-0.338, 0.287, 0.263, 0.032), S(-0.338, 0.276, 0.252, 0.026), S(-0.33, 0.274, 0.25, 0.025)], { m: -1, n: 6, a: true });
+  M.loft([S(-0.331, 0.276, 0.252, 0.025), [-0.331, 0.256, 0.188, 0.024, 0, TVS[3].y], [-0.3, 0.256, 0.188, 0.024, 0, TVS[3].y]], { m: -1, n: 4 });
+  for (const s of [-1, 1]) for (let i = 0; i < 9; i++) M.block([s * 0.2952, c + 0.03, 0.02 - i * 0.02], [0.0024, 0.1, 0.0045], 0.0006, MAT.rubber);
+  for (let i = 0; i < 6; i++) M.block([0, c - 0.09 + i * 0.024, 0.3508], [0.09, 0.0045, 0.0012], 0.0005, MAT.rubber);
+  // the carrying slot across the top, its bar level with the case
+  M.block([0, c + 0.2725, -0.12], [0.13, 0.003, 0.034], 0.001, MAT.rubber, 0.02); M.loft([[0.13, 0.01, 0.006, 0.006], [-0.13, 0.01, 0.006, 0.006]], { m: -1, n: 4, F: M.frame([0, c + 0.2775, -0.12], [1, 0, 0]) });
+  for (const x of [-0.22, 0.22]) for (const z of [-0.26, 0.03]) M.turn([x, 0, z], [0, 1, 0], [[0, 0.018], [0.005, 0.021], [0.03, 0.023]], MAT.rubber, 4);
+  return M.finish(true);
+}
+function meshTV3Trim() {
+  const M = new HardMesh(), T = TVS[3], C = MAT.chrome, K = MAT.rubber, zf = -0.341, top = 0.288 + 0.272;
+  tvMask(M, T, zf, 0.262, 0.194, 0.028, 0);
+  // the strip of controls under the glass
+  M.block([0, 0.086, -0.334], [0.262, 0.05, 0.004], 0.0015, K, 0.008); M.block([0, 0.1345, -0.3385], [0.262, 0.0016, 0.0015], 0.0005, C);
+  for (let i = 0; i < 8; i++) { const x = -0.236 + i * 0.034; M.block([x, 0.092, -0.3415], [0.0135, 0.019, 0.0055 - (i === 2 ? 0.0035 : 0)], 0.002, i === 2 ? MAT.porcelain : C, 0.003); M.block([x, 0.0615, -0.3383], [0.008, 0.0022, 0.0005], 0.0002, MAT.porcelain); }
+  tvKnob(M, 0.112, 0.088, -0.338, 0.03, 2.2, C, K); for (let i = 0; i < 11; i++) { const a = -2.3 + i * 0.46; M.rod([0.112 + Math.sin(a) * 0.034, 0.088 + Math.cos(a) * 0.034, -0.3384], [0.112 + Math.sin(a) * 0.039, 0.088 + Math.cos(a) * 0.039, -0.3384], 0.0009, MAT.porcelain); }
+  for (let i = 0; i < 6; i++) M.block([0.208, 0.068 + i * 0.0092, -0.3385], [0.038, 0.0026, 0.0014], 0.0005, C);
+  // the loop: a stub in the top, a spring clip, and the ring of flat strip
+  M.block([0, top + 0.009, 0.02], [0.034, 0.013, 0.02], 0.004, K); M.rod([0, top + 0.016, 0.02], [0, top + 0.045, 0.02], 0.0055, K);
+  const R = 0.088, cy = top + 0.045 + R; for (let i = 0; i < 40; i++) { const a = -Math.PI / 2 + 0.09 + i / 40 * (Math.PI * 2 - 0.18), b = -Math.PI / 2 + 0.09 + (i + 1) / 40 * (Math.PI * 2 - 0.18); for (const z of [0.016, 0.02, 0.024]) M.rod([Math.cos(a) * R, cy + Math.sin(a) * R, z], [Math.cos(b) * R, cy + Math.sin(b) * R, z], 0.0026, C); }
+  return M.finish(true);
+}
+// 4: folded steel: a glare hood, screws, rack handles, four knobs and a switch, sockets at the back
+function meshTV4Case() {
+  const M = new HardMesh(), c = 0.284, S = (z, w, h, r, y) => [z, w, h, r, 0, c + (y || 0)];
+  M.loft([S(0.38, 0.29, 0.252, 0.006), S(0.376, 0.296, 0.258, 0.008), S(-0.292, 0.296, 0.258, 0.008), S(-0.296, 0.293, 0.255, 0.006)], { m: -1, n: 2, a: true });
+  // the front panel, thicker than the box behind it
+  M.loft([S(-0.288, 0.32, 0.268, 0.01), S(-0.302, 0.32, 0.268, 0.01), S(-0.306, 0.316, 0.264, 0.008), [-0.306, 0.262, 0.2, 0.016, 0, TVS[4].y], [-0.27, 0.262, 0.2, 0.016, 0, TVS[4].y]], { m: -1, n: 3 });
+  // the hood: a lid and two cheeks cut back at the bottom
+  M.block([0, T4y(1) + 0.034, -0.336], [0.29, 0.0022, 0.036], 0.0006, -1); for (const s of [-1, 1]) for (let i = 0; i < 6; i++) { const d = 0.036 * (1 - i * 0.14); M.block([s * 0.288, T4y(1) + 0.008 - i * 0.05, -0.3 - d], [0.0022, 0.0252, d], 0.0005, -1); }
+  for (const s of [-1, 1]) for (let r = 0; r < 2; r++) for (let i = 0; i < 12; i++) M.block([s * 0.2963, c + 0.05 - r * 0.13, 0.31 - i * 0.026], [0.0012, 0.05, 0.0055], 0.0005, MAT.rubber);
+  for (let i = 0; i < 12; i++) for (const x of [-0.14, 0.14]) M.block([x, c + 0.2583, 0.31 - i * 0.026], [0.11, 0.0012, 0.0055], 0.0005, MAT.rubber);
+  for (const x of [-0.24, 0.24]) for (const z of [-0.24, 0.32]) M.turn([x, 0, z], [0, 1, 0], [[0, 0.02], [0.004, 0.0225], [0.028, 0.0225]], MAT.rubber, 4);
+  return M.finish(true);
+}
+function T4y(top) { return TVS[4].y + (top ? TVS[4].h / 2 : -TVS[4].h / 2); }
+function meshTV4Trim() {
+  const M = new HardMesh(), T = TVS[4], C = MAT.chrome, K = MAT.rubber, zf = -0.3085;
+  tvMask(M, T, zf, 0.268, 0.206, 0.02, 0);
+  for (const s of [-1, 1]) {
+    // the pull handles and the screws that hold the panel
+    M.rod([s * 0.303, 0.44, -0.304], [s * 0.303, 0.44, -0.338], 0.0055, C); M.rod([s * 0.303, 0.2, -0.304], [s * 0.303, 0.2, -0.338], 0.0055, C); M.rod([s * 0.303, 0.1945, -0.338], [s * 0.303, 0.4455, -0.338], 0.0055, C);
+    for (const y of [0.04, 0.53]) { M.turn([s * 0.305, y, -0.3055], [0, 0, -1], [[0, 0.0078], [0.002, 0.0072], [0.0032, 0.005]], C, 4); M.block([s * 0.305, y, -0.309], [0.005, 0.0009, 0.0005], 0.0002, K); }
+  }
+  // the engraved strip, four trimmer knobs, the switch in its guard
+  M.block([0.0, 0.0685, -0.307], [0.13, 0.031, 0.0012], 0.0005, K, 0.003); for (let i = 0; i < 4; i++) { const x = -0.099 + i * 0.066; tvKnob(M, x, 0.074, -0.308, 0.0165, 0.5 + i * 1.7, C, K); M.block([x, 0.0465, -0.3084], [0.016, 0.0018, 0.0004], 0.0002, MAT.porcelain); }
+  M.block([-0.185, 0.068, -0.3075], [0.036, 0.012, 0.0014], 0.0006, MAT.porcelain, 0.002); M.block([-0.185, 0.068, -0.3091], [0.027, 0.0025, 0.0004], 0.0002, K);
+  M.turn([0.18, 0.068, -0.306], [0, 0, -1], [[0, 0.0125], [0.004, 0.0125], [0.006, 0.009]], C, 5); M.rod([0.18, 0.068, -0.311], [0.18, 0.082, -0.329], 0.0032, C, 0.0045);
+  // the sockets round the back, a lead still in one of them
+  for (let i = 0; i < 3; i++) M.turn([-0.06 + i * 0.06, 0.12, 0.379], [0, 0, 1], [[0, 0.013], [0.004, 0.013], [0.005, 0.0085], [0.02, 0.0085]], C, 4);
+  const w = [[0, 0.12, 0.4], [0, 0.118, 0.425], [0.012, 0.085, 0.438], [0.04, 0.03, 0.43], [0.08, 0.006, 0.4], [0.16, 0.005, 0.385]]; for (let i = 0; i + 1 < w.length; i++) M.rod(w[i], w[i + 1], 0.0052, K);
+  return M.finish(true);
+}
+// 5: the last set they bought: wide and black, a slotted speaker down each side, the controls behind a flap
+function meshTV5Case() {
+  const M = new HardMesh(), c = 0.312, S = (z, w, h, r, y) => [z, w, h, r, 0, c + (y || 0)];
+  M.loft([S(0.44, 0.15, 0.12, 0.03, -0.02), S(0.432, 0.162, 0.132, 0.034, -0.02), S(0.35, 0.185, 0.15, 0.04, -0.02), S(0.336, 0.262, 0.2, 0.05, -0.014), S(0.316, 0.28, 0.214, 0.056, -0.012), S(0.06, 0.375, 0.256, 0.05, -0.004), S(0.04, 0.404, 0.266, 0.044),
+    S(-0.18, 0.418, 0.272, 0.036), S(-0.183, 0.412, 0.266, 0.034), S(-0.194, 0.412, 0.266, 0.034), S(-0.197, 0.426, 0.276, 0.034), S(-0.316, 0.43, 0.28, 0.034), S(-0.331, 0.427, 0.277, 0.032), S(-0.338, 0.419, 0.269, 0.026), [-0.338, 0.288, 0.227, 0.016, 0, TVS[5].y], [-0.3, 0.288, 0.227, 0.016, 0, TVS[5].y]], { m: -1, n: 6, a: true });
+  for (let i = 0; i < 10; i++) M.block([0, c + 0.2745 - i * 0.0007, 0.02 - i * 0.017], [0.27, 0.0022, 0.0045], 0.0006, MAT.rubber);
+  for (let i = 0; i < 8; i++) M.block([0, c - 0.1 + i * 0.022, 0.4408], [0.1, 0.004, 0.0012], 0.0005, MAT.rubber);
+  // the plinth it swivels on
+  M.block([0, 0.012, -0.08], [0.3, 0.012, 0.17], 0.005, MAT.rubber, 0.03); M.block([0, 0.03, -0.08], [0.24, 0.01, 0.13], 0.002, MAT.rubber, 0.03);
+  return M.finish(true);
+}
+function meshTV5Trim() {
+  const M = new HardMesh(), T = TVS[5], C = MAT.chrome, K = MAT.rubber, zf = -0.341;
+  tvMask(M, T, zf, 0.294, 0.233, 0.02, 0);
+  for (const s of [-1, 1]) {
+    M.block([s * 0.36, 0.345, -0.336], [0.052, 0.2, 0.0042], 0.0015, K, 0.008);
+    for (let i = 0; i < 30; i++) M.block([s * 0.36, 0.158 + i * 0.0129, -0.3418], [0.047, 0.0026, 0.0022], 0.0008, MAT.steel);
+    M.block([s * 0.36, 0.555, -0.3405], [0.03, 0.0035, 0.0008], 0.0003, C);
+  }
+  // under the glass: the flap with its finger notch, a silver badge, the power button and four little keys
+  M.block([-0.02, 0.066, -0.3385], [0.19, 0.0195, 0.0018], 0.0008, K, 0.004); M.block([-0.02, 0.0475, -0.3408], [0.022, 0.003, 0.0012], 0.0005, MAT.steel, 0.002);
+  M.block([-0.02, 0.0685, -0.3405], [0.042, 0.0068, 0.0009], 0.0004, C, 0.002); M.block([-0.02, 0.0685, -0.3415], [0.033, 0.0022, 0.0004], 0.0002, K);
+  M.block([0.352, 0.066, -0.341], [0.026, 0.0125, 0.0045], 0.002, K, 0.004); M.block([0.352, 0.066, -0.3458], [0.0014, 0.0065, 0.0004], 0.0002, C);
+  for (let i = 0; i < 4; i++) M.block([0.206 + i * 0.03, 0.066, -0.34], [0.0105, 0.0072, 0.0035], 0.0014, K, 0.002);
+  return M.finish(true);
+}
+// a bare studio monitor, its glass 0.56 across at z = 0 (the Ward's heaps): the same construction, no controls
+function meshMonitor() {
+  const M = new HardMesh(), C = -1, w = 0.28, h = 0.21, S = (z, a, b, r, y) => [z, a, b, r, 0, y || 0];
+  M.loft([S(0.6, 0.09, 0.075, 0.02, -0.02), S(0.592, 0.1, 0.085, 0.024, -0.02), S(0.5, 0.115, 0.1, 0.026, -0.02), S(0.49, 0.165, 0.135, 0.03, -0.015), S(0.475, 0.178, 0.148, 0.034, -0.012), S(0.24, 0.262, 0.2, 0.036),
+    S(0.228, 0.284, 0.216, 0.034), S(0.1, 0.292, 0.224, 0.03), S(0.097, 0.286, 0.218, 0.03), S(0.085, 0.286, 0.218, 0.03), S(0.082, 0.307, 0.239, 0.032), S(0.076, 0.312, 0.244, 0.034),
+    S(-0.004, 0.312, 0.244, 0.034), S(-0.014, 0.309, 0.241, 0.032), S(-0.018, 0.303, 0.235, 0.028), S(-0.018, w + 0.008, h + 0.008, 0.024), S(-0.015, w + 0.002, h + 0.002, 0.028), S(-0.006, w - 0.003, h - 0.003, 0.03), S(0.01, w - 0.005, h - 0.005, 0.03)], { m: C, n: 5, a: true });
+  for (const s of [-1, 1]) for (let i = 0; i < 6; i++) M.block([s * 0.2885, 0.01, 0.21 - i * 0.018], [0.0022, 0.12, 0.0032], 0.0006, MAT.rubber);
+  for (let i = 0; i < 6; i++) M.block([0, 0.2205, 0.21 - i * 0.018], [0.16, 0.0025, 0.0032], 0.0006, MAT.rubber);
+  for (let i = 0; i < 4; i++) M.turn([0.18 + i * 0.026, -h - 0.02, -0.017], [0, 0, -1], [[0, 0.007], [0.006, 0.0062]], MAT.rubber, 3);
+  return M.finish();
 }
 // the chasm's rock (and A Better Place's crags): stacked lumps, each knocked about by noise, a ledge stepping in
 // up its side
@@ -929,10 +1220,13 @@ function cragSlabNodes() {
 }
 
 const SCULPTS = {
-  crt_case: () => sculptCRT('case'),
-  crt_front: () => sculptCRT('front'),
-  crt_case_lo: () => sculptCRT('case', true),
-  crt_front_lo: () => sculptCRT('front', true),
+  tv0_case: () => meshTVCase(), tv0_trim: () => meshTVTrim(),
+  tv1_case: () => meshTV1Case(), tv1_trim: () => meshTV1Trim(),
+  tv2_case: () => meshTV2Case(), tv2_trim: () => meshTV2Trim(),
+  tv3_case: () => meshTV3Case(), tv3_trim: () => meshTV3Trim(),
+  tv4_case: () => meshTV4Case(), tv4_trim: () => meshTV4Trim(),
+  tv5_case: () => meshTV5Case(), tv5_trim: () => meshTV5Trim(),
+  tv_monitor: () => meshMonitor(),
   gasmask: () => {
     // a worn old-style respirator: a bulbous brick-red rubber hood, two
     // big round CLEAR lenses in thick raised rims (open right through: the dark band you see in them is the strap), a ribbed blue rubber snout ending in a round blue valve

@@ -158,44 +158,57 @@ function setState(next) {
 
 const GAMEPLAY_STATES = new Set([STATE.GAMEPLAY_ACTIVE, STATE.INTERACTIVE_PUZZLE, STATE.CHASE_SEQUENCE]);
 
-// an old CRT set, built from parts (its screen is drawn separately, 0.3 in front of the centre and 0.07 left of
-// it, 0.5 x 0.44, centred 0.41 up): a deep cabinet, a dark bezel, the tube's hump at the back, two knobs and a
-// speaker grille on the right of the screen, and a pair of rabbit-ear aerials. Local axes: x right, z back.
-const _CRT_WOOD = [0.8, 0.68, 0.55], _CRT_GREY = [0.62, 0.6, 0.58], _CRT_DARK = [0.35, 0.33, 0.32];
 // a set is worth drawing only on screen and near enough to read: the Ward alone has dozens of them, and its sector
 // stays visible from the cable car and A Better Place
 function crtInView(p, r, eye) { return V3.dist(p, eye) < 42 && Renderer.sphereVisible(p, r); }
-function drawCRT(R, x, y, z, yaw, sc, tn) {
-  const c = Math.cos(yaw), s = Math.sin(yaw);
-  const at = (mesh, mat, lx, ly, lz, sx, sy, sz, pitch, roll, tint) => {
-    const it = R.trs(mesh, mat, x + (lx * c + lz * s) * sc, y + ly * sc, z + (-lx * s + lz * c) * sc, yaw, pitch, roll, sx * sc, sy * sc, sz * sc);
-    if (it && tint) { it.tint[0] = tint[0]; it.tint[1] = tint[1]; it.tint[2] = tint[2]; }
-    return it;
-  };
-  // the sculpted set (sculptCRT) once it is built; the old block set until then
-  if (Sculpt.ready('crt_case') && Sculpt.ready('crt_front')) {
-    const wood = tn === _CRT_WOOD;
-    // the coarse pair past a few metres (the fine case alone is ~140k triangles)
-    const e = Player.eyePos, lo = Math.hypot(x - e[0], y - e[1], z - e[2]) > 6 * sc && Sculpt.ready('crt_case_lo') && Sculpt.ready('crt_front_lo');
-    at(lo ? 'crt_case_lo' : 'crt_case', wood ? MAT.wood : MAT.plastic, 0, 0, 0, 1, 1, 1, 0, 0, wood ? tn : [0.5, 0.48, 0.44]);
-    at(lo ? 'crt_front_lo' : 'crt_front', MAT.rubber, 0, 0, 0, 1, 1, 1, 0, 0, [1, 1, 1]);
-    for (const k of [-1, 1]) at('cyl', MAT.steel, -0.05 + k * 0.1, 0.98, 0.18, 0.005, 0.32, 0.005, 0, -k * 0.5, null);
-    at('sphereLow', MAT.rubber, -0.05, 0.85, 0.18, 0.04, 0.025, 0.04, 0, 0, null);
-    return;
+// one television standing on (x, y, z), facing yaw: k is its kind (TVS, in 19_sculpt); its colour is one of the few
+// that kind came in, by where it stands. Its picture is drawn separately (TVGlass)
+function drawCRT(R, x, y, z, yaw, sc, k) {
+  const T = TVS[k | 0], ok = Sculpt.ready(T.id + '_trim'); if (!ok) return;
+  const C = T.shells[Math.abs(Math.round(x * 5 + z * 3)) % T.shells.length], it = R.trs(T.id + '_case', MAT[T.mat], x, y, z, yaw, 0, 0, sc, sc, sc);
+  if (it) { it.tint[0] = C[0]; it.tint[1] = C[1]; it.tint[2] = C[2]; }
+  const tr = R.trs(T.id + '_trim', MAT.rubber, x, y, z, yaw, 0, 0, sc, sc, sc); if (tr) tr.tint[0] = tr.tint[1] = tr.tint[2] = T.trim || 1.75; if (tr && T.cream) { tr.tint[1] *= 0.92; tr.tint[2] *= 0.74; }
+  // the power lamp, once you are near enough to see it
+  if (V3.dist(V3.set(_g.p3, x, y, z), Player.eyePos) < 7 * sc + 2) {
+    const c = Math.cos(yaw), s = Math.sin(yaw), l = T.led, q = R.trs('sphereLow', MAT.plastic, x + (l[0] * c + l[2] * s) * sc, y + l[1] * sc, z + (-l[0] * s + l[2] * c) * sc, yaw, 0, 0, 0.004 * sc, 0.004 * sc, 0.003 * sc, false);
+    if (q) { q.tint[0] = 0.5; q.tint[1] = q.tint[2] = 0.05; q.emis[0] = 2.6; q.emis[1] = 0.12; q.emis[2] = 0.08; }
   }
-  at('box', MAT.wood, 0, 0.415, 0, 0.74, 0.81, 0.56, 0, 0, tn);
-  at('box', MAT.wood, 0, 0.45, 0.4, 0.5, 0.52, 0.26, 0, 0, _CRT_DARK);
-  at('box', MAT.rubber, -0.07, 0.41, -0.288, 0.58, 0.52, 0.016, 0, 0, null);
-  at('box', MAT.rubber, 0.25, 0.41, -0.284, 0.17, 0.66, 0.01, 0, 0, _CRT_DARK);
-  for (const ky of [0.6, 0.48]) at('cyl', MAT.steel, 0.25, ky, -0.3, 0.032, 0.035, 0.032, Math.PI / 2, 0, null);
-  at('box', MAT.grating, 0.25, 0.24, -0.292, 0.11, 0.17, 0.008, 0, 0, null);
-  for (const k of [-1, 1]) {
-    at('box', MAT.rubber, k * 0.3, 0.012, -0.2, 0.06, 0.024, 0.06, 0, 0, null);
-    at('box', MAT.rubber, k * 0.3, 0.012, 0.2, 0.06, 0.024, 0.06, 0, 0, null);
-    at('cyl', MAT.steel, -0.05 + k * 0.1, 0.96, 0.12, 0.005, 0.32, 0.005, 0, -k * 0.5, null);
-  }
-  at('sphereLow', MAT.rubber, -0.05, 0.83, 0.12, 0.04, 0.025, 0.04, 0, 0, null);
 }
+// which kind the n-th set is, when the level hasn't said: round all six, so no two in a row match
+function tvKind(n) { return (n * 5 + 1) % TVS.length; }
+// a picture on a set's glass: the same picture and material as the flat screen it was made for, on a tube that
+// bulges toward you, so a lamp slides across it as you walk past. One curved mesh serves every set.
+const TVGlass = {
+  prim: null, m: M4.create(),
+  mesh() {
+    const n = 12, v = [], i = [];
+    for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) {
+      const x = a / n - 0.5, y = b / n - 0.5, u = x * 2, w = y * 2, B = TV.bulge, nx = 2 * u * (1 - w * w * 0.8) * B / (TV.w / 2), ny = 2 * w * (1 - u * u * 0.8) * B / (TV.h / 2), l = Math.hypot(nx, ny, 1);
+      v.push(x, y, -(1 - u * u) * (1 - w * w * 0.8) * B - (1 - w * w) * 0.2 * B, nx / l, ny / l, -1 / l, 1 - a / n, 1 - b / n);
+      if (a < n && b < n) { const p = b * (n + 1) + a; i.push(p, p + n + 1, p + 1, p + 1, p + n + 1, p + n + 2); }
+    }
+    return { vertices: new Float32Array(v), indices: new Uint16Array(i), node: M4.create(), gpu: null, tris: n * n * 2 };
+  },
+  // the asset, put on the curved mesh (kept on the flat one)
+  of(asset) {
+    if (asset.tube) return asset.tube;
+    if (!this.prim) { this.prim = this.mesh(); Assets.upload({ materials: [], prims: [this.prim] }); }
+    return (asset.tube = Object.assign({}, asset, { prims: [Object.assign({}, this.prim, { material: asset.materials[0] })] }));
+  },
+  put(asset, x, y, z, yaw, sc, lift, k, fwd) {
+    if (!asset || !asset.ready) return null;
+    const T = TVS[k | 0], c = Math.cos(yaw), s = Math.sin(yaw), lz = T.z * sc - (fwd || 0), lx = T.x * sc;
+    M4.compose(this.m, x + lx * c + lz * s, y + T.y * sc, z - lx * s + lz * c, yaw, 0, 0, T.w * sc, T.h * sc, sc);
+    const q = AssetQueue.push(this.of(asset), this.m, false); if (q) q.tint[3] = lift;
+    return q;
+  },
+  // nothing to show yet: a dim, flickering tube
+  snow(R, x, y, z, yaw, sc, n, k) {
+    const T = TVS[k | 0], c = Math.cos(yaw), s = Math.sin(yaw), lz = T.z * sc, lx = T.x * sc;
+    const q = R.trs('box', MAT.screen, x + lx * c + lz * s, y + T.y * sc, z - lx * s + lz * c, yaw, 0, 0, T.w * sc, T.h * sc, 0.01, false);
+    if (q) { q.emis[0] = n * 0.8; q.emis[1] = n; q.emis[2] = n * 1.3; }
+  }
+};
 const Game = {
   nameKnown: false,
   lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false], vmK: [1, 1], vmHit: makeHit(), handPort: [V3.create(), V3.create()], handPortSet: [false, false],
@@ -210,7 +223,7 @@ const Game = {
     triggers: new Uint8Array(32), steamActive: 1, monsterMode: 0,
     // morsel: Mr. Morsel was with you (he comes back with you); reactor: how far the transfer bay got (Reactor.flag);
     // cages: how far Sunnyside's cage scene got (Cages.flag)
-    flags: { morsel: 0, reactor: 0, cages: 0, host: 0 }
+    flags: { morsel: 0, reactor: 0, cages: 0, host: 0, lab: 0 }
   },
 
   init() {
@@ -354,7 +367,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -391,6 +404,7 @@ const Game = {
     cp.flags.reactor = stage === 4 && typeof Reactor !== 'undefined' ? Reactor.flag() : 0;
     cp.flags.cages = stage === 5 && typeof Cages !== 'undefined' ? Cages.flag() : 0;
     cp.flags.host = stage >= 1 || (typeof HarlanHost !== 'undefined' && HarlanHost.flag()) ? 1 : 0;
+    cp.flags.lab = stage === 3 && typeof LowerLab !== 'undefined' ? LowerLab.flag() : 0;
     // (nothing stalks you from a checkpoint yet: the levels that set a stalker on you will say so here)
     cp.monsterMode = 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -403,7 +417,7 @@ const Game = {
       receptacles: Array.from(cp.receptacles.subarray(0, Level.receptacles.length)), levers: Array.from(cp.levers.subarray(0, Level.levers.length)),
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
-      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)), flags: { morsel: cp.flags.morsel, reactor: cp.flags.reactor, cages: cp.flags.cages, host: cp.flags.host | 0 }
+      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)), flags: { morsel: cp.flags.morsel, reactor: cp.flags.reactor, cages: cp.flags.cages, host: cp.flags.host | 0, lab: cp.flags.lab | 0 }
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -421,7 +435,7 @@ const Game = {
     arr(o.pickups, cp.pickups, Gear.pickups.length, 1);
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
     const fl = o.flags && typeof o.flags === 'object' ? o.flags : {};
-    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0)); cp.flags.cages = Math.round(num(fl.cages, 0, 2, 0)); cp.flags.host = Math.round(num(fl.host, 0, 1, 0));
+    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0)); cp.flags.cages = Math.round(num(fl.cages, 0, 2, 0)); cp.flags.host = Math.round(num(fl.host, 0, 1, 0)); cp.flags.lab = Math.round(num(fl.lab, 0, 4, 0));
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -455,7 +469,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
     Boss.reset(); ProtoSounds.reset(); Models.reset(); Chapter.reset(); Flares.reset();
-    Reactor.restore(); Cages.restore(); HarlanHost.restore();
+    Reactor.restore(); Cages.restore(); HarlanHost.restore(); LowerLab.restore();
     // Mr. Morsel comes back with you if he was with you (beside you, on your right)
     if (cp.flags.morsel && cp.stage > 0 && typeof Cast !== 'undefined') {
       const P = Cast.plush, rx = Math.cos(cp.yaw), rz = -Math.sin(cp.yaw);
@@ -557,6 +571,7 @@ const Game = {
     Ward.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active, dt);
     Squeeze.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target);
     Chapter.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target && !Squeeze.target);
+    LowerLab.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Squeeze.target);
     Level.updatePushables(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock) {
       let f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
@@ -582,10 +597,16 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); Cages.update(dt); Plush.update(dt); HarlanHost.update(dt); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); Cages.update(dt); LowerLab.update(dt); Plush.update(dt); HarlanHost.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
+    // barred cages over caged pickups: once the lock is powered the bars slide up into the ceiling
+    for (const C of Level.cages) {
+      const r = C.lock && Level.receptacles.find(q => q.action === C.lock), dd = C.door && Level.doorById(C.door), open = (r && r.powered) || (dd && dd.target === 1) || (C.kp && C.kp.open);
+      C.lift = damp(C.lift, open ? 1 : 0, 2, dt);
+      if (C.col) C.col.enabled = C.lift < 0.6;
+    }
     Steam.update(dt, this.time);
     Triggers.update(Player.body.pos);
     Monster.update(dt);
@@ -683,7 +704,7 @@ const Game = {
 
   // scripted scenes that hold the player: waking up in the ward, a lift ride, a camera shot, the ambush, a squeeze
   cutsceneActive() {
-    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || Reactor.holding() || Cages.holding() || HarlanHost.holding();
+    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || Reactor.holding() || Cages.holding() || HarlanHost.holding() || LowerLab.holding();
   },
   skipCutscene() {
     sfx('uiClick');
@@ -693,6 +714,7 @@ const Game = {
     if (Reactor.holding()) Reactor.skip();
     if (Cages.holding()) Cages.skip();
     if (HarlanHost.holding()) HarlanHost.skip();
+    if (LowerLab.holding()) LowerLab.skip();
   },
   // a found tape plays on the TV beside it while you stay in control; Harlan Smithers can then break into
   // that same screen. It plays through; walking away stops it.
@@ -807,7 +829,7 @@ const Game = {
     // a cutscene shot (Cine) mixes over the player's view
     const o = this._cineOut || (this._cineOut = { eye: V3.create(), yaw: 0, pitch: 0, roll: 0 });
     // (in any of play's states: a creature that starts a chase mid-shot must not snap the view back)
-    if (this.isGameplay() && Cine.mix(eye, yaw, pitch, roll, o)) { Renderer.setCamera(o.eye, o.yaw, o.pitch, o.roll, Settings.values.fov); return; }
+    if (this.isGameplay() && Cine.mix(eye, yaw, pitch, roll, o)) { Renderer.setCamera(o.eye, o.yaw, o.pitch, o.roll, Cine.lens(Settings.values.fov)); return; }
     Renderer.setCamera(eye, yaw, pitch, roll, Settings.values.fov);
   },
   menuUpdate(dt) {
@@ -924,7 +946,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
@@ -974,7 +996,7 @@ const Game = {
       const q = R.seg('cylLow', MAT.porcelain, _g.p0, _g.p1, r, false);
       if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.9; q.emis[0] = e; q.emis[1] = e; q.emis[2] = e * 1.15; }
     };
-    for (const ax of [0, 2]) {
+    for (const ax of b.dirty ? [] : [0, 2]) {
       const wu = ax === 0 ? h[2] : h[0];
       if (wu < 0.08) continue;
       for (const sg of [-1, 1]) {
@@ -989,18 +1011,23 @@ const Game = {
     const p = b.hp, ax = Math.abs(p[0] - c[0]) / Math.max(h[0], 0.01) >= Math.abs(p[2] - c[2]) / Math.max(h[2], 0.01) ? 0 : 2;
     const sg = (p[ax] - c[ax]) >= 0 ? 1 : -1, wu = ax === 0 ? h[2] : h[0];
     const cu = clamp(ax === 0 ? p[2] - c[2] : p[0] - c[0], -wu * 0.8, wu * 0.8), cv = clamp(p[1] - c[1], -h[1] * 0.8, h[1] * 0.8);
-    const n = b.cracks >= 2 ? 15 : 8, ring = [];
-    for (let k = 0; k < n; k++) {
-      const a = k / n * Math.PI * 2 + Math.sin(k * 12.9898) * 0.35, ln = (0.25 + 0.6 * Math.abs(Math.sin(k * 78.233))) * (b.cracks >= 2 ? 1.6 : 1) * Math.min(wu, h[1]);
-      // each crack runs out in two kinked pieces
-      const u1 = clamp(cu + Math.cos(a) * ln * 0.5, -wu, wu), v1 = clamp(cv + Math.sin(a) * ln * 0.5, -h[1], h[1]);
-      const a2 = a + Math.sin(k * 3.7) * 0.4;
-      const u2 = clamp(u1 + Math.cos(a2) * ln * 0.5, -wu, wu), v2 = clamp(v1 + Math.sin(a2) * ln * 0.5, -h[1], h[1]);
-      line(ax, sg, cu, cv, u1, v1, 0.0045, 0.3); line(ax, sg, u1, v1, u2, v2, 0.0035, 0.26);
-      ring.push(u1, v1);
-    }
-    // the spider-web rings joining them
-    for (let k = 0; k < n; k++) { const j = (k + 1) % n; if (k % (b.cracks >= 2 ? 1 : 2) === 0) line(ax, sg, ring[k * 2] * 0.6 + cu * 0.4, ring[k * 2 + 1] * 0.6 + cv * 0.4, ring[j * 2] * 0.6 + cu * 0.4, ring[j * 2 + 1] * 0.6 + cv * 0.4, 0.003, 0.22); }
+    // hairlines: each runs out from the blow in short kinks, thinning as it goes, and some of them fork
+    const two = b.cracks >= 2, n = two ? 17 : 9, ring = [], hs = (k) => { const q = Math.sin(k * 78.233 + 1.7) * 43758.5453; return q - Math.floor(q); };
+    const run = (u, v, a, ln, r, st, k) => {
+      for (let i = 0; i < st; i++) {
+        a += (hs(k * 7 + i) - 0.5) * 0.62;
+        const d = ln / st * (0.7 + hs(k * 5 + i) * 0.6), x = clamp(u + Math.cos(a) * d, -wu, wu), y = clamp(v + Math.sin(a) * d, -h[1], h[1]), f = 1 - i / st * 0.72;
+        line(ax, sg, u, v, x, y, r * f, 0.1 + 0.2 * f);
+        u = x; v = y; if (r > 0.0015 && i < 2) ring.push(u, v);
+        if (r > 0.0015 && i === 1 && hs(k + 40) > 0.45) run(u, v, a + (hs(k + 50) > 0.5 ? 0.75 : -0.75), ln * 0.4, r * 0.55, 2, k + 60);
+        if (Math.abs(u) >= wu || Math.abs(v) >= h[1]) break;
+      }
+    };
+    for (let k = 0; k < n; k++) { while (ring.length < k * 4) ring.push(ring[ring.length - 2], ring[ring.length - 1]); run(cu, cv, k / n * Math.PI * 2 + (hs(k + 90) - 0.5) * 0.4, (0.3 + 0.75 * hs(k + 20)) * (two ? 1.7 : 1) * Math.min(wu, h[1]), two ? 0.0026 : 0.0022, 4, k); }
+    while (ring.length < n * 4) ring.push(ring[ring.length - 2], ring[ring.length - 1]);
+    // the broken rings between them, and the crushed star where it was struck
+    for (let k = 0; k < n; k++) for (const o of two ? [0, 1] : [0]) { const j = (k + 1) % n, q = k * 4 + o * 2, w = j * 4 + o * 2; if (hs(k * 3 + o * 31) > 0.3) line(ax, sg, ring[q], ring[q + 1], ring[w], ring[w + 1], 0.0013, 0.16); }
+    for (let k = 0; k < 9; k++) { const a = hs(k + 120) * 6.283, d = 0.02 + hs(k + 130) * 0.035; line(ax, sg, cu, cv, cu + Math.cos(a) * d, cv + Math.sin(a) * d, 0.0032, 0.34); }
   },
   // a closed steel vent cover: a frame, angled louvers and a screw in each corner
   drawVentCover(b) {
@@ -1087,12 +1114,9 @@ const Game = {
     ElementKit.submit(vis);
     Puzzles.submit(vis);
     Dread.submit(vis);
-    // barred cages over caged pickups: the bars slide up into the ceiling once the lock is powered
+    // the bars themselves
     for (const C of Level.cages) {
       if (!vis[C.sector]) continue;
-      const r = C.lock && Level.receptacles.find(q => q.action === C.lock), dd = C.door && Level.doorById(C.door), open = (r && r.powered) || (dd && dd.target === 1) || (C.kp && C.kp.open);
-      C.lift = damp(C.lift, open ? 1 : 0, 2, 1 / 60);
-      if (C.col) C.col.enabled = C.lift < 0.6;
       if (C.lift > 0.98) continue;
       const y0 = C.lift * C.h;
       for (let x = C.x0; x <= C.x1 + 1e-3; x += 0.2) for (const z of [C.z0, C.z1]) R.trs('box', MAT.steel, x, y0 + C.h / 2, z, 0, 0, 0, 0.035, C.h, 0.035, false);
@@ -1303,21 +1327,11 @@ const Game = {
         else { V3.set(_g.p0, cx + ox, 0, cz + oz); V3.set(_g.p1, cx + ox, y - 0.06, cz + oz); R.seg('cyl', MAT.steel, _g.p0, _g.p1, 0.05); }
       }
       const x = M.tv[0], z = M.tv[2];
-      drawCRT(R, x, y, z, ty, SC, _CRT_WOOD);
+      const kind = tp.tv === undefined ? (tp.tv = tvKind(Level.tapes.indexOf(tp))) : tp.tv; drawCRT(R, x, y, z, ty, SC, kind);
       const playing = this.tv && this.tv.tp === tp;
-      _g.p2[0] = x - rx * 0.07 * SC + nx * 0.3 * SC; _g.p2[2] = z - rz * 0.07 * SC + nz * 0.3 * SC;
-      if (playing && this.tvAsset) {
-        M4.compose(_g.m, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 1);
-        const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
-      } else {
-        // idle, the set shows one of Harlan's faces (the player's pictures); static until they have loaded
-        const fa = HarlanTV.chanAsset(Math.round(x * 3 + z * 7));
-        if (fa) { M4.compose(_g.m, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 1); const q = AssetQueue.push(fa, _g.m, false); if (q) q.tint[3] = 0.12; }
-        else {
-          const sc2 = R.trs('box', MAT.screen, _g.p2[0], y + 0.41 * SC, _g.p2[2], ty, 0, 0, 0.5 * SC, 0.44 * SC, 0.01, false);
-          if (sc2) { const n = 0.12 + 0.08 * noise1(t * 40 + x); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
-        }
-      }
+      // idle, the set shows one of Harlan's faces (the player's pictures); static until they have loaded
+      const pic = playing && this.tvAsset ? this.tvAsset : HarlanTV.chanAsset(Math.round(x * 3 + z * 7));
+      if (pic) TVGlass.put(pic, x, y, z, ty, SC, playing ? 0.15 : 0.12, kind); else TVGlass.snow(R, x, y, z, ty, SC, 0.12 + 0.08 * noise1(t * 40 + x), kind);
       const vx = M.vcr[0], vz = M.vcr[2], tsy = M.vcr[1];
       if (Sculpt.ready('vcr')) { const v = R.trs('vcr', MAT.rubber, vx, tsy, vz, ty, 0, 0, 1.15, 1.15, 1.15); if (v) { v.tint[0] = v.tint[1] = v.tint[2] = 1.6; } }
       // the VCR's clock blinks 12:00 (green while a tape plays)
@@ -1333,20 +1347,9 @@ const Game = {
     // the extra monitors (the records office rack): Harlan's faces, or the same tape when one plays in their room
     for (const S of Level.screens) {
       if (!vis[S.sector] || !crtInView(V3.set(_g.p3, S.x, S.y + 0.4 * S.sc, S.z), 0.8 * S.sc + 0.2, eye)) continue;
-      const cy = Math.cos(S.yaw), syw = Math.sin(S.yaw), fx = -syw, fz = -cy;
-      drawCRT(R, S.x, S.y, S.z, S.yaw, S.sc, _CRT_GREY);
-      const px = S.x - cy * 0.07 * S.sc + fx * 0.3 * S.sc, pz = S.z + syw * 0.07 * S.sc + fz * 0.3 * S.sc;
-      if (this.tv && this.tv.tp.sector === S.sector && this.tvAsset) {
-        M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1);
-        const q = AssetQueue.push(this.tvAsset, _g.m, false); if (q) q.tint[3] = 0.15;
-      } else {
-        const fa = HarlanTV.chanAsset(Math.round(S.x * 3 + S.z * 7));
-        if (fa) { M4.compose(_g.m, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 1); const q = AssetQueue.push(fa, _g.m, false); if (q) q.tint[3] = 0.12; }
-        else {
-          const sc2 = R.trs('box', MAT.screen, px, S.y + 0.41 * S.sc, pz, S.yaw, 0, 0, 0.5 * S.sc, 0.44 * S.sc, 0.01, false);
-          if (sc2) { const n = 0.12 + 0.1 * noise1(t * 37 + S.z * 3); sc2.emis[0] = n * 0.8; sc2.emis[1] = n; sc2.emis[2] = n * 1.3; }
-        }
-      }
+      drawCRT(R, S.x, S.y, S.z, S.yaw, S.sc, S.tv);
+      const tape = this.tv && this.tv.tp.sector === S.sector && this.tvAsset, pic = tape || HarlanTV.chanAsset(Math.round(S.x * 3 + S.z * 7));
+      if (pic) TVGlass.put(pic, S.x, S.y, S.z, S.yaw, S.sc, tape ? 0.15 : 0.12, S.tv); else TVGlass.snow(R, S.x, S.y, S.z, S.yaw, S.sc, 0.12 + 0.1 * noise1(t * 37 + S.z * 3), S.tv);
     }
     for (const tp of Level.tapes) {
       if (!vis[tp.sector] || tp.collected) continue;

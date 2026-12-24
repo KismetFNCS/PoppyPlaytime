@@ -336,6 +336,7 @@ const Chapter = {
     if (!c || Streaming.current !== c.sector || !this.inCar(c, Player.body.pos)) return;
     if ((c.sector === BP_S && !BetterPlace.liftReady()) || (c.fuse && !c.fuse.powered)) { this.prompt = 'THE LIFT HAS NO POWER - ITS BREAKER IS EMPTY'; return; }
     if (typeof Reactor !== 'undefined' && c.sector === REACTOR.S && Reactor.blocks()) { this.prompt = 'NOT YET - HARLAN IS WAITING ON YOU IN THE TRANSFER BAY'; return; }
+    if (typeof LowerLab !== 'undefined' && c.sector === LAB.S && LowerLab.blocks()) { this.prompt = LowerLab.st >= 7 ? 'NOT YET - THE TEST CAPSULE IS WAITING' : 'NOT YET - SOMEBODY IS KNOCKING IN OBSERVATION'; return; }
     this.prompt = '[E] TAKE THE FREIGHT LIFT ' + (this.liftUp(c.sector) ? 'UP' : 'DOWN');
     if (use) this.go(c);
   },
@@ -454,6 +455,7 @@ const Chapter = {
   // a level's own actions (its gates, panels and lifts)
   action(id) {
     if (typeof Reactor !== 'undefined' && Reactor.action(id)) return true;
+    if (typeof LowerLab !== 'undefined' && LowerLab.action(id)) return true;
     if (id.indexOf('LIFT_FUSE:') === 0) {
       const S = +id.slice(10), lv = CHAPTER_LEVELS[S];
       Dialogue.say('THIMBLE', ['Lights! The lift\'s got its juice back, bud. Let\'s get out of here.', 'That\'s the breaker! Hear it hum? Lift\'s live.', 'Power\'s on. Up we go, before something down here notices.'][(S - 2) % 3]);

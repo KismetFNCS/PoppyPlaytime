@@ -261,8 +261,15 @@ const CharPhys = {
     ch.fell = pos[1] < -1.5;
   },
   // characters are SOLID: you bump into your friends (and the creatures) and stop - you can't walk through
-  // them and you can't shove them about; only the player is pushed back out
+  // them and you can't shove them about; only the player is pushed back out. Keep walking into a friend, though,
+  // and he steps out of your way (to the other side if there is a wall there)
   shove(ch, pos, r, dt) {
+    if (ch.asideT > 0) {
+      ch.asideT -= dt;
+      const x = pos[0], z = pos[2], w = 1.9 * dt;
+      this.move(ch, pos, ch.asideX * w, ch.asideZ * w, 0.3, dt);
+      if (Math.hypot(pos[0] - x, pos[2] - z) < w * 0.3) { ch.asideX *= -1; ch.asideZ *= -1; }
+    }
     const b = Player.body.pos, dx = b[0] - pos[0], dz = b[2] - pos[2], d = Math.hypot(dx, dz), min = r + Player.body.radius;
     if (d >= min || Math.abs(pos[1] - b[1]) > 1.6) return false;
     const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, push = min - d;
@@ -272,6 +279,10 @@ const CharPhys = {
     b[0] = B.pos[0]; b[2] = B.pos[2];
     // and lose the speed you had going into them
     const vn = Player.body.vel[0] * -nx + Player.body.vel[2] * -nz;
+    if (vn > 0.1 && !(ch.asideT > 0)) {
+      const v = Player.body.vel, l = Math.hypot(v[0], v[2]) || 1, ux = v[0] / l, uz = v[2] / l, s = ux * dz - uz * dx >= 0 ? 1 : -1;
+      ch.asideT = 0.45; ch.asideX = uz * s; ch.asideZ = -ux * s;
+    }
     if (vn > 0) { Player.body.vel[0] += nx * vn; Player.body.vel[2] += nz * vn; }
     return true;
   },

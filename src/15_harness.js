@@ -325,8 +325,12 @@ async function runAll() {
     check('vhs: cutscene tapes cannot be skipped', T.getState() === 'CINEMATIC_VHS', T.getState());
     VHS.finish(); T.step(DT, 2);
     check('vhs: when the tape ends you are in the game', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
-    // ---------------- the opening: the Ward ----------------
-    check('ward: a new game opens on the trauma ward floor (stage 0, sector 0)', Game.stage === 0 && Streaming.current === 0, 'stage ' + Game.stage + ' sector ' + Streaming.current);
+    // ---------------- the opening: the control room, the overload, then the Ward ----------------
+    check('opening: a new game starts in the control room (stage 0, sector 0)', Game.stage === 0 && Streaming.current === 0 && Collapse.phase === 'control' && !Collapse.holding(), 'stage ' + Game.stage + ' sector ' + Streaming.current + ' ' + Collapse.phase);
+    Collapse.overload(); T.step(DT, 30);
+    check('opening: the backup lever overloads the room, and the scene takes hold of you', Collapse.holding(), Collapse.phase);
+    Collapse.skip(); T.step(DT, 1);
+    check('opening: skipping it drops you on the trauma ward floor', Collapse.phase === 'done' && !Collapse.holding() && Player.body.pos[0] > 16 && Player.body.pos[0] < 32 && Player.body.pos[2] > -233 && Player.body.pos[2] < -218, Array.from(Player.body.pos).map(v => v.toFixed(1)).join());
     check('ward: you come round first (the view is held)', Ward.holding(), Ward.wakeT);
     for (let i = 0; i < 400 && Ward.holding(); i++) T.step(DT, 1);
     check('ward: the wake-up ends in play', !Ward.holding() && Game.isGameplay(), T.getState());
@@ -528,15 +532,15 @@ async function runAll() {
       const prevSlots = Object.assign({}, Assets.slots);
       Game.resetGame(); setState(STATE.GAMEPLAY_ACTIVE);
       const glb = await makeTestGlb();
-      const a = await Assets.loadBuffer(glb, 'harness_crate.glb', { slot: 'prop', position: [0, 0, 2.2], persist: false });
+      const a = await Assets.loadBuffer(glb, 'harness_crate.glb', { slot: 'prop', position: [22, 0, -246.8], persist: false });
       check('assets: .glb parsed (1 primitive, 12 triangles)', a.prims.length === 1 && a.tris === 12, a.prims.length + ' / ' + a.tris);
       check('assets: embedded PNG uploaded as a texture', !!a.materials[0].tex);
       check('assets: prop keeps its native 1 m size', Math.abs(a.size[1] - 1) < 1e-3 && Math.abs(a.size[0] - 1) < 1e-3, Array.from(a.size).map(v => v.toFixed(3)).join(','));
-      T.setPlayerPose(0, 0, 4.2, 0, 0); T.step(DT, 2);
+      T.setPlayerPose(24, 0, -246.8, Math.PI / 2, 0); T.step(DT, 2);
       T.simulateKey('KeyW', true); T.step(DT, 90); T.simulateKey('KeyW', false); T.step(DT, 2);
-      check('assets: prop collider blocks the player', Player.body.pos[2] >= 2.7 + SCALE.playerRadius - 0.02, Player.body.pos[2].toFixed(3));
+      check('assets: prop collider blocks the player', Player.body.pos[0] >= 22.5 + SCALE.playerRadius - 0.02 && Player.body.pos[0] < 23.2, Player.body.pos[0].toFixed(3));
       T.setStepRender(true);
-      T.setPlayerPose(0, 0, 4.4, 0, -0.2); T.step(DT, 2);
+      T.setPlayerPose(24.2, 0, -246.8, Math.PI / 2, -0.2); T.step(DT, 2);
       check('assets: prop rendered through the textured G-buffer path', Renderer.stats.assetDraws > 0 && T.getLastError() === null, Renderer.stats.assetDraws);
       const m = await Assets.loadBuffer(glb, 'harness_monster.glb', { slot: 'monster', persist: false });
       check('assets: monster slot auto-fits to 2.9 m', Math.abs(m.size[1] - 2.9) < 1e-3, m.size[1].toFixed(3));
