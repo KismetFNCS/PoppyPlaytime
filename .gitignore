@@ -1,3 +1,5 @@
 shots/
 node_modules/
 __pycache__/
+tools/voices/model/
+tools/voices/cache/

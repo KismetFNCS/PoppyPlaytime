@@ -27,7 +27,21 @@ const WARD = {
   prep: [32.5, -234, 44, -218, 4.2],
   morgue: [14.5, -244.1, 21.5, -234.5, 3.2],
   store: [34.5, -252, 44, -240, 4.0],
+  recovery: [14.5, -217.5, 26.5, -195.5, 4.4],  // WARD 9, the recovery ward, through the trauma ward's south door
+  office: [27, -217.5, 34, -207, 3.4],          // the night sister's office, off Ward 9's east wall
+  theatre: [2, -230, 14, -212, 5.5],            // the operating theatre, off Ward 9's west wall
+  scrub: [2, -244, 14, -230.5, 3.4],            // the scrub room, between the theatre and the morgue
   blast: [-248.6, -246.6],                      // the blast doors, on the corridor's east wall (x 34.25)
+  wardDoor: [17.4, 19.4],                       // trauma ward to Ward 9 (on z -217.75)
+  theatreDoor: [-215.6, -213.6],                // Ward 9 to the theatre (on x 14.25): the keypad door
+  officeDoor: [-210.6, -209.0],                 // Ward 9 to the office (on x 26.75)
+  scrubDoor: [9.4, 11.0],                       // the theatre to the scrub room (on z -230.25): barred on the theatre side
+  scrubMorgue: [-237.9, -236.4],                // the scrub room to the morgue (on x 14.25)
+  table: [8.0, -221.0],                         // the operating table, head to the north
+  wheel: [8.0, 0.42, -220.7],                   // the valve wheel on its height shaft (the table's foot)
+  bells: { x: 33.85, y: 1.75, z: -212.4, w: 1.3, h: 0.975, code: '3916' },   // the call-bell board's face (office east wall)
+  keypad: [14.55, 1.4, -216.35],                // the theatre's keypad, on Ward 9's side
+  bar: [10.2, 1.12, -229.9],                    // the bar across the scrub-room door, on the theatre side
   // the heaps of monitors (EYE_HEAP's layout). Each stands against a wall: o, the point on the wall behind the
   // middle of its rack; n, the way that wall faces into the room; mirror, the layout the other way round; pick,
   // which sets of the layout it has (all of them if none); rw, its rack's half-width; room, the room it watches
@@ -41,7 +55,11 @@ const WARD = {
   fuse: [42.3, 1.02, -226.0],                   // the grid fuse on its cradle in the vault
   hatch: [39.55, 0.62, -225.8],                 // the coolant hatch on the back of the console
   radio: [20.3, 1.0, -236.0],
-  route: [[24.0, -246.8], [30.5, -246.2], [23.2, -238.5], [19.5, -229.5], [28.5, -222], [24.2, -231.5], [37, -221], [37.5, -231]]
+  // the Surgeon's rounds: the corridor, the trauma ward, Ward 9 and the office, the theatre, back through the
+  // prep room, then the morgue and the scrub room
+  route: [[24.0, -246.8], [30.5, -246.2], [23.2, -238.5], [19.5, -229.5], [18.4, -213.0], [21.0, -201.0], [30.5, -212.0], [20.4, -207.5],
+    [8.6, -217.0], [6.6, -225.0], [20.0, -214.0], [28.5, -222], [24.2, -231.5], [37, -221], [37.5, -231], [23.2, -240.0], [18.0, -240.2],
+    [8.5, -237.5], [16.2, -237.0]]
 };
 // THE EYES (built to the player's reference picture): a tilted heap of big beige monitors on a dark rack against
 // a wall - some on a white cart with a cream drive box, one on a steel cabinet, the rest held up on arms off the
@@ -89,12 +107,15 @@ function wardLiveScreen() {
 }
 PICKUP_SPOTS.push(
   { kind: 'key', key: 'FUSE_W', label: 'FUSE', sector: 0, pos: WARD.fuse, lockIf: 'ward:vault' },
-  { kind: 'note', note: NOTES.length, sector: 0, pos: [36.4, 1.02, -250.9], lock: 'WARD_BLAST' },
+  { kind: 'key', key: 'VALVE_W', label: 'VALVE WHEEL', sector: 0, pos: WARD.wheel, hide: true, found: 'FOUND: THE VALVE WHEEL - it fits the bare stem on the coolant hatch in the prep room' },
+  { kind: 'note', note: NOTES.length, sector: 0, pos: [30.05, 0.792, -216.95] },
   { kind: 'collect', c: 37, label: 'SURGEON\'S PENLIGHT', sector: 0, pos: [42.6, 1.02, -250.6], lock: 'WARD_BLAST' }
 );
+// the theatre's keypad: the night code the call bells ring
+KEYPAD_FIXED.push({ sector: 0, type: 'bells', code: WARD.bells.code, pos: WARD.keypad, n: [1, 0, 0], door: 'WT', quiet: true, ok: 'ACCESS GRANTED - the theatre doors swing open' });
 while (COLLECT_TINT.length < 37) COLLECT_TINT.push([1.0, 1.0, 1.0]);
 COLLECT_TINT.push([0.85, 0.95, 1.3]);
-NOTES.push({ title: 'WARD 9 - NIGHT SISTER\'S BOOK', stamp: 'SEALED', text: 'The trauma ward was closed after the flood. The monitors were NOT switched off.\nThey are not on the mains. Nobody knows what they run on.\n\nThe spare grid fuse is locked in the prep-room vault. Mr. Smithers keeps it there. He says it is "for a friend".\n\nThe blast doors run on the emergency grid. Without that fuse nothing opens them. He says that is the point.\n\nThe tall one still does his rounds at night. Stay off the corridor after lights out.\n\n- Sister M.' });
+NOTES.push({ title: 'WARD 9 - NIGHT SISTER\'S BOOK', stamp: 'SEALED', text: 'The trauma ward was closed after the flood. The monitors were NOT switched off.\nThey are not on the mains. Nobody knows what they run on.\n\nThe spare grid fuse is locked in the prep-room vault. Mr. Smithers keeps it there. He says it is "for a friend".\n\nThe blast doors run on the emergency grid. Without that fuse nothing opens them. He says that is the point.\n\nThe tall one still does his rounds at night. Stay off the corridor after lights out.\n\nTheatre is locked nights. Its code is on my bells, the way it always is - in the order they ring. Don\'t write it down, Doctor.\n\n- Sister M.' });
 UV_SECRETS.push(
   { sector: 0, pos: [33.74, 2.3, -244.9], yaw: Math.PI / 2, lines: ['ROUND BOTH RELAYS.', 'SEAT THE FUSE FIRST.'] },
   { sector: 0, pos: [16.26, 3.95, -226.5], yaw: -Math.PI / 2, lines: ['HE IS EVERY SCREEN.', 'DON\'T ANSWER HIM.'] }   // (over the heap's rack)
@@ -104,21 +125,43 @@ const Ward = {
   tmp: V3.create(), tmp2: V3.create(), m: M4.create(), m2: M4.create(),
   flags: {}, said: {}, cage: null, prompt: '', target: null, hatchOpen: 0, vent: -1, scene: -1, sync: 0, blastT: -1,
   build(L) {
-    const S = 0, DH = SCALE.doorHeight, T = WARD;
-    L.sector(S, 'THE WARD', 14.25, -256.75, 44.25, -217.75, 5.0);
+    const S = 0, DH = SCALE.doorHeight, T = WARD, K = MedKit;
+    L.sector(S, 'THE WARD', 1.75, -256.75, 44.25, -195.25, 5.5);
     // (the system control room, where a new game opens, is sealed off north of the corridor: 56_control.js)
     Control.build(L);
-    const tile = MAT.porcelain, floor = MAT.concrete, ceil = MAT.concrete;
+    K.seed = 4711;
+    const plaster = MAT.porcelain, tile = MAT.wardTile, lino = MAT.lino, ceil = MAT.concrete;
+    // a glazed tile dado round a room's walls up to `top` (not across its openings, nor `skip` spans), with a
+    // rounded cream rail along its top
+    const dado = (R, ops, top, skip) => {
+      const [x0, z0, x1, z1] = R, t = 0.02;
+      for (const side of ['n', 's', 'w', 'e']) {
+        const along = side === 'n' || side === 's', a0 = along ? x0 : z0, a1 = along ? x1 : z1;
+        const cuts = ((ops && ops[side]) || []).concat((skip && skip[side]) || []).slice().sort((p, q) => p[0] - q[0]);
+        let c = a0;
+        const seg = (p, q) => {
+          if (q - p < 0.05) return;
+          if (side === 'n') { L.geom(S, p, 0.18, z0, q, top, z0 + t, tile); L.geom(S, p, top, z0, q, top + 0.05, z0 + 0.035, MAT.enamel); }
+          else if (side === 's') { L.geom(S, p, 0.18, z1 - t, q, top, z1, tile); L.geom(S, p, top, z1 - 0.035, q, top + 0.05, z1, MAT.enamel); }
+          else if (side === 'w') { L.geom(S, x0, 0.18, p, x0 + t, top, q, tile); L.geom(S, x0, top, p, x0 + 0.035, top + 0.05, q, MAT.enamel); }
+          else { L.geom(S, x1 - t, 0.18, p, x1, top, q, tile); L.geom(S, x1 - 0.035, top, p, x1, top + 0.05, q, MAT.enamel); }
+        };
+        for (const o of cuts) { seg(c, o[0] - (o[2] ? 0.1 : 0)); c = Math.max(c, o[1] + (o[2] ? 0.1 : 0)); }
+        seg(c, a1);
+      }
+    };
+    // a ceiling tube (a fluorescent in its steel tray)
+    const tube = (x, y, z, alongX, flicker, k) => L.light(S, x, y, z, [0.72, 0.9, 0.84], k || 1.1, 8, flicker || 0, alongX ? 'tubeX' : 'tubeZ', 0.2);
     // ---------------------------------------------------------------- the corridor
     {
-      const [x0, z0, x1, z1, h] = T.hall;
-      L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { s: [[16, 17.8, DH], [22, 24.4, DH]], e: [[T.blast[0], T.blast[1], DH]] }, SURFACE.CONCRETE);
-      // stagnant water down the middle, broken vials, a toppled wheelchair, a dado rail of green tile
+      const [x0, z0, x1, z1, h] = T.hall, ops = { s: [[16, 17.8, DH], [22, 24.4, DH]], e: [[T.blast[0], T.blast[1], DH]] };
+      L.room(S, x0, z0, x1, z1, h, lino, plaster, ceil, ops, SURFACE.CONCRETE);
+      dado(T.hall, ops, 1.55);
+      // stagnant water down the middle, broken vials, a toppled wheelchair, a drip stand in the corner
       for (const [a, b] of [[15.2, 20.5], [21.5, 27.0], [28.4, 33.4]]) L.geom(S, a, 0, -248.2, b, 0.012, -245.4, MAT.screen);
-      L.geom(S, x0, 1.05, z0, x1, 1.12, z0 + 0.03, MAT.clothTeal); L.geom(S, x0, 1.05, z1 - 0.03, x1, 1.12, z1, MAT.clothTeal);
       for (const [x, z] of [[18.2, -246.1], [19.0, -247.3], [25.6, -245.6], [26.1, -245.9], [32.2, -247.9]]) L.geom(S, x - 0.03, 0, z - 0.015, x + 0.03, 0.03, z + 0.015, MAT.plastic);
-      L.solid(S, 20.4, 0, -248.9, 21.3, 0.55, -248.1, MAT.steel, SURFACE.METAL);
-      L.builders[S].cylinder(20.85, -248.5, 0.25, 0.27, 0.36, 10, MAT.rubber);
+      K.wheelchair(L, S, 20.6, -248.35, 1.9, { y: 0.35, roll: Math.PI / 2 });
+      K.dripStand(L, S, 15.1, -248.4, { empty: true });
       // the emergency grid: its power node on the north wall, two relays to loop the line round, the door's socket
       // with its breaker panel beside it (empty until you bring the fuse from the vault)
       this.src = L.powerSource(S, 26.6, 1.5, -248.95, 0, 1);
@@ -137,8 +180,9 @@ const Ward = {
     }
     // ---------------------------------------------------------------- the hall up to the trauma ward
     {
-      const [x0, z0, x1, z1, h] = T.link;
-      L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { n: [[x0, x1, DH]], s: [[x0, x1, DH]] }, SURFACE.CONCRETE);
+      const [x0, z0, x1, z1, h] = T.link, ops = { n: [[x0, x1, DH]], s: [[x0, x1, DH]] };
+      L.room(S, x0, z0, x1, z1, h, lino, plaster, ceil, ops, SURFACE.CONCRETE);
+      dado(T.link, ops, 1.55);
       L.geom(S, 22.5, 0, -243.6, 23.9, 0.012, -236.0, MAT.screen);
       // the heavy door at the hall end of the link (it stands open)
       this.link = L.door('WL', S, S, 'z', -244.35, x0, x1, DH, true);
@@ -146,29 +190,156 @@ const Ward = {
     }
     // ---------------------------------------------------------------- the trauma ward
     {
-      const [x0, z0, x1, z1, h] = T.ward;
-      L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { n: [[22, 24.4, DH]], e: [[-227, -225, DH]] }, SURFACE.CONCRETE);
+      const [x0, z0, x1, z1, h] = T.ward, ops = { n: [[22, 24.4, DH]], e: [[-227, -225, DH]], s: [[T.wardDoor[0], T.wardDoor[1], DH]] };
+      L.room(S, x0, z0, x1, z1, h, lino, plaster, ceil, ops, SURFACE.CONCRETE);
+      // (no tiles across the crack into the morgue, nor behind the two heaps of sets)
+      dado(T.ward, ops, 1.55, { n: [[18.1, 19.3]], s: [[21.6, 26.4]], w: [[-228.0, -225.0]] });
       // (his twenty screens are two heaps of monitors, on the far wall and the west wall: built with the prep
       // room's below)
-      // the operating table you would have woken on, its lamp, a tray, a drip stand, gurneys on their sides
-      L.solid(S, 23.6, 0, -228.2, 24.6, 0.86, -225.8, MAT.paintMetal, SURFACE.METAL);
-      L.geom(S, 23.55, 0.86, -228.0, 24.65, 0.92, -226.0, MAT.clothCream);
-      L.geom(S, 23.5, 4.3, -227.5, 24.7, 4.36, -226.5, MAT.steel);
-      L.solid(S, 25.4, 0, -226.4, 26.0, 0.95, -225.9, MAT.steel, SURFACE.METAL);
-      L.pipeY(S, 22.8, -225.6, 0, 1.9, 0.02, MAT.steel);
-      L.solid(S, 17.2, 0, -231.5, 19.2, 0.75, -230.7, MAT.paintMetal, SURFACE.METAL);
-      L.solid(S, 28.6, 0, -224.0, 30.6, 0.75, -223.2, MAT.paintMetal, SURFACE.METAL);
-      L.shelf(S, 16.1, -223.0, 16.6, -219.0, 2.2);
-      L.shelf(S, 31.4, -233.8, 31.9, -230.0, 2.2);
+      // the bare stretcher beside where the gurney comes to rest (its straps undone), its lamp, a drip stand, a
+      // stretcher tipped on its side and a wheelchair left facing the wall, the cabinets and the oxygen rack
+      K.stretcher(L, S, 24.55, -227.1, 0.04, { bare: true, straps: true, rails: true });
+      this.lamps = K.surgicalLamp(L, S, 23.85, -227.4, h, 1, Math.PI, 2.75);
+      K.dripStand(L, S, 25.45, -225.6, { bottle: true });
+      K.stretcher(L, S, 18.3, -231.2, 0.35, { y: 0.34, roll: Math.PI / 2, rails: true });
+      K.wheelchair(L, S, 29.6, -219.0, 0.1);
+      K.glassCabinet(L, S, 16.21, -221.0, -Math.PI / 2);
+      K.cylinders(L, S, 31.87, -232.6, Math.PI / 2, 5);
+      K.crashCart(L, S, 31.73, -229.6, Math.PI / 2);
+      K.trolley(L, S, 27.9, -229.3, 2.2, { tipped: true });
+      K.curtain(L, S, 27.0, -233.98, 27.0, -229.9, 2.35, h, { bunch: [[0, 0.35]], torn: [[0.62, 0.8]] });
       L.geom(S, 20.0, 0, -232.0, 22.4, 0.012, -229.6, MAT.screen); L.geom(S, 26.2, 0, -230.5, 29.0, 0.012, -228.6, MAT.screen);
-      L.light(S, 24.1, 4.2, -227.0, [0.9, 0.95, 1.0], 3.2, 7, 0, 'none', 0.55);
+      K.begin(L, S, 0, 0, 0); K.blot(23.6, 0.004, -226.0, 0.6, 6); K.blot(19.4, 0.004, -224.5, 0.35, 4);
+      L.light(S, 23.1, 2.45, -227.6, [0.95, 0.97, 1.0], 2.8, 6.5, 0, 'none', 0.55);
       L.light(S, 24.0, 4.5, -223.5, [0.5, 0.85, 1.0], 2.2, 8, 0, 'none', 0.15);
       L.light(S, 18.0, 4.6, -232.5, [0.62, 0.85, 0.78], 1.2, 6, 3, 'none', 0.3);
     }
+    // ---------------------------------------------------------------- WARD 9, the recovery ward
+    // twelve iron beds, curtained bays, lockers, drip stands - and one bed still made up with something in it.
+    // The theatre's door is off its west wall (the keypad beside it), the night sister's office off its east.
+    {
+      const [x0, z0, x1, z1, h] = T.recovery, ops = { n: [[T.wardDoor[0], T.wardDoor[1], DH]], w: [[T.theatreDoor[0], T.theatreDoor[1], DH]], e: [[T.officeDoor[0], T.officeDoor[1], 2.6]] };
+      L.room(S, x0, z0, x1, z1, h, lino, plaster, ceil, ops, SURFACE.CONCRETE);
+      dado(T.recovery, ops, 1.55);
+      // the beds, heads to the walls: [z, kind]
+      const W = [[-211.0, 'made'], [-208.0, 'rumpled'], [-205.0, 'bare'], [-202.0, 'made'], [-199.0, 'straps'], [-196.5, 'made']];
+      const E = [[-214.5, 'bare'], [-206.0, 'lump'], [-203.0, 'rumpled'], [-200.0, 'made'], [-197.0, 'bare']];
+      const bed = (x, z, yaw, kind) => K.bed(L, S, x, z, yaw, { bare: kind === 'bare', rumpled: kind === 'rumpled', straps: kind === 'straps', lump: kind === 'lump' });
+      W.forEach(([z, k], i) => { bed(15.6, z, Math.PI / 2, k); K.locker(L, S, 14.72, z - 0.82, -Math.PI / 2, { open: i % 3 === 1, empty: i % 2 === 0 }); });
+      E.forEach(([z, k], i) => { bed(25.4, z, -Math.PI / 2, k); K.locker(L, S, 26.28, z + 0.82, Math.PI / 2, { open: i % 2 === 1 }); });
+      // the bays' curtains (on rails out from the walls, between the beds): some drawn, one torn
+      for (const [z, b, t] of [[-209.5, [[0.6, 1]], null], [-203.5, [[0, 0.3]], [[0.4, 0.55]]], [-197.75, null, null]]) K.curtain(L, S, 14.5, z, 17.35, z, 2.35, h, { bunch: b, torn: t });
+      for (const [z, b, t] of [[-204.5, [[0.55, 1]], null], [-198.5, null, [[0.2, 0.45]]]]) K.curtain(L, S, 26.5, z, 23.65, z, 2.35, h, { bunch: b, torn: t });
+      K.dripStand(L, S, 16.95, -207.1, { bottle: true }); K.dripStand(L, S, 24.15, -205.3, {}); K.dripStand(L, S, 16.9, -199.9, { empty: true });
+      K.stretcher(L, S, 20.1, -204.2, 0.42, { straps: true, sheet: true });
+      K.wheelchair(L, S, 22.5, -199.2, 2.55);
+      K.trolley(L, S, 21.9, -212.4, 1.15, {});
+      K.bucket(L, S, 19.1, -197.6);
+      K.foldScreen(L, S, 23.6, -216.4, 0.25, MAT.clothCream);
+      // something was dragged from the third bed to the theatre door
+      K.begin(L, S, 0, 0, 0);
+      for (let k = 0; k <= 9; k++) { const u = k / 9; K.blot(16.9 - u * 1.9 + Math.sin(u * 5) * 0.2, 0.004, -205.6 - u * 9.1, 0.28 - u * 0.08, 3); }
+      for (const [x, z, f] of [[20.5, -214.6, 1], [20.5, -209.0, 0], [20.5, -203.4, 2], [20.5, -197.8, 0]]) tube(x, h - 0.15, z, true, f, 2.2);
+      for (const z of [-209.5, -200.5]) { L.light(S, 16.6, 2.6, z, [0.75, 0.88, 0.8], 0.9, 5, 0, 'none', 0.15); L.light(S, 24.4, 2.6, z + 3, [0.75, 0.88, 0.8], 0.9, 5, 0, 'none', 0.15); }
+      L.light(S, 20.6, 2.2, -196.4, [0.35, 0.75, 0.55], 0.7, 5, 0, 'none', 0.2);
+      // the lamp over the theatre door: on, as if somebody is still in there
+      L.light(S, 14.78, 3.55, -214.6, [1.0, 0.28, 0.2], 0.9, 3.2, 0, 'bulb', 0.3);
+    }
+    // ---------------------------------------------------------------- the night sister's office
+    {
+      const [x0, z0, x1, z1, h] = T.office, ops = { w: [[T.officeDoor[0], T.officeDoor[1], 2.6]] };
+      L.room(S, x0, z0, x1, z1, h, lino, plaster, ceil, ops, SURFACE.CONCRETE);
+      dado(T.office, ops, 1.0);
+      K.desk(L, S, 30.0, -217.1, Math.PI);
+      K.chair(L, S, 30.15, -216.25, 0.15);
+      K.chair(L, S, 32.3, -210.6, 1.1, { y: 0.22, roll: Math.PI / 2 });
+      K.filing(L, S, 27.31, -216.85, -Math.PI / 2); K.filing(L, S, 27.31, -216.3, -Math.PI / 2);
+      K.coatStand(L, S, 27.55, -207.6);
+      K.glassCabinet(L, S, 30.6, -207.22, 0);
+      K.bucket(L, S, 33.4, -208.0);
+      // THE CALL-BELL BOARD: a walnut case on the east wall (its face, windows and lamps are drawn in submit)
+      const B = T.bells;
+      L.geom(S, 33.86, B.y - 0.53, B.z - 0.69, 34.0, B.y + 0.53, B.z + 0.69, MAT.wood);
+      L.geom(S, 33.83, B.y + 0.53, B.z - 0.72, 34.0, B.y + 0.58, B.z + 0.72, MAT.wood);
+      // its wiring run up the wall into the ceiling
+      L.pipeY(S, 33.93, B.z + 0.5, B.y + 0.58, h, 0.02, MAT.rubber);
+      tube(30.5, h - 0.12, -212.0, false, 1, 0.9);
+      L.light(S, 30.35, 0.98, -216.95, [1.0, 0.72, 0.42], 1.1, 4, 0, 'none', 0.3);
+    }
+    // ---------------------------------------------------------------- the operating theatre
+    // tiled to the ceiling, a tiered viewing gallery along the west wall, the table under its twin lamp in the
+    // middle - its height wheel is the one the coolant valve lost - the anaesthetic machine, trolleys, glass
+    // cabinets, the crash cart, an x-ray lightbox (submit draws its films). Locked from Ward 9 by the keypad;
+    // the scrub-room door is barred on this side.
+    {
+      const [x0, z0, x1, z1, h] = T.theatre, ops = { e: [[T.theatreDoor[0], T.theatreDoor[1], DH]], n: [[T.scrubDoor[0], T.scrubDoor[1], 2.5]] };
+      L.room(S, x0, z0, x1, z1, h, tile, tile, ceil, ops, SURFACE.CONCRETE);
+      this.theatreDoor = L.door('WT', S, S, 'x', 14.25, T.theatreDoor[0], T.theatreDoor[1], DH, false, 'ward');
+      this.theatreDoor.locked = true; this.theatreDoor.swing = -1; this.theatreDoor.speed = 0.7;
+      this.scrubDoor = L.door('WS', S, S, 'z', -230.25, T.scrubDoor[0], T.scrubDoor[1], 2.5, false, 'ward');
+      this.scrubDoor.locked = true; this.scrubDoor.speed = 0.7;
+      // the gallery: three tiers, a nosing on each step, benches on the upper two, an iron rail along the front
+      const gz0 = -228.6, gz1 = -213.4;
+      [[4.4, 5.6, 0.36], [3.2, 4.4, 0.72], [x0, 3.2, 1.08]].forEach(([a, b, y], i) => {
+        L.solid(S, a, 0, gz0, b, y, gz1, MAT.concrete, SURFACE.CONCRETE);
+        L.geom(S, b - 0.06, y - 0.03, gz0, b + 0.01, y + 0.008, gz1, MAT.wood);
+        if (i > 0) {
+          const bx = a + 0.18;
+          L.solid(S, bx, y + 0.4, -227.2, bx + 0.42, y + 0.45, -214.8, MAT.wood, SURFACE.WOOD);
+          L.geom(S, a + 0.02, y + 0.5, -227.2, a + 0.06, y + 0.95, -214.8, MAT.wood);
+          for (let z = -227.0; z <= -214.9; z += 2.4) { L.geom(S, bx + 0.03, y, z, bx + 0.07, y + 0.4, z + 0.05, MAT.steel); L.geom(S, bx + 0.35, y, z, bx + 0.39, y + 0.4, z + 0.05, MAT.steel); }
+        }
+      });
+      K.begin(L, S, 0, 0, 0);
+      K.rod(5.62, 1.32, -227.0, 5.62, 1.32, -215.0, 0.022, MAT.rustIron, 10, true);
+      K.rod(5.62, 0.86, -227.0, 5.62, 0.86, -215.0, 0.014, MAT.rustIron, 8, true);
+      for (let z = -227.0; z <= -214.9; z += 1.5) K.rod(5.62, 0.36, z, 5.62, 1.34, z, 0.018, MAT.rustIron, 8, true);
+      Physics.addBox(5.57, 0.36, -227.05, 5.67, 1.36, -214.95, LAYER.WORLD_STATIC, SURFACE.METAL, -1, false, S);
+      // the table, its lamp, the anaesthetic machine at its head, the trolleys, a drip stand, the drain
+      const [tx, tz] = T.table;
+      this.table = K.surgicalTable(L, S, tx, tz, 0, { wheel: true, blood: true });
+      this.lamps = this.lamps.concat(K.surgicalLamp(L, S, tx, tz, h, 2, 0.3, 2.35));
+      K.gasMachine(L, S, tx + 0.95, tz - 1.55, -0.6);
+      K.cylinders(L, S, tx - 1.0, tz - 1.9, 0.2, 2);
+      K.trolley(L, S, tx + 1.2, tz + 0.75, Math.PI / 2, {});
+      K.trolley(L, S, tx - 1.4, tz + 1.6, 0.4, { tipped: true });
+      K.dripStand(L, S, tx - 0.95, tz - 1.2, { bottle: true });
+      L.builders[S].cylinder(tx, tz + 1.75, 0, 0.012, 0.16, 12, MAT.grating);
+      K.begin(L, S, 0, 0, 0); K.blot(tx + 0.1, 0.004, tz + 0.4, 0.9, 8); K.blot(tx - 0.2, 0.004, tz + 1.5, 0.45, 5); K.blot(tx + 0.6, 0.004, tz - 0.5, 0.3, 3);
+      // along the north wall: two glass cabinets and the crash cart; the lightbox on the east wall; the gas rack
+      // and a covered stretcher on the south; a folding screen by the gallery steps; the wall clock
+      K.glassCabinet(L, S, 6.25, -229.78, Math.PI); K.glassCabinet(L, S, 7.3, -229.78, Math.PI);
+      K.crashCart(L, S, 12.45, -229.7, Math.PI);
+      L.geom(S, 13.88, 1.18, -223.75, 14.0, 2.22, -222.25, MAT.enamel);
+      K.cylinders(L, S, 12.5, -212.13, 0, 5);
+      K.stretcher(L, S, 12.4, -218.6, 0.12, { sheet: true, rails: true });
+      K.foldScreen(L, S, 6.3, -213.3, 1.25, MAT.clothGreen);
+      K.begin(L, S, 8.0, -212.02, 0);
+      K.disc(0, 3.4, 0, 0.26, 0.05, MAT.enamel, 0, Math.PI / 2, 0, 24); K.ring(0, 3.4, -0.025, 0.26, 0.018, MAT.chrome, 0, Math.PI / 2, 0, 0, 24, 4);
+      K.box(0.05, 3.45, -0.03, 0.012, 0.15, 0.006, MAT.rubber, 0, 0, -0.6); K.box(-0.04, 3.37, -0.032, 0.01, 0.21, 0.006, MAT.rubber, 0, 0, 2.6);
+      L.light(S, tx, 2.05, tz, [1.0, 0.96, 0.88], 3.4, 6.5, 0, 'none', 0.6);
+      tube(8.0, h - 0.12, -215.6, true, 1, 0.8); tube(8.0, h - 0.12, -226.4, true, 0, 0.7);
+      L.light(S, 3.6, 3.6, -221.0, [0.6, 0.75, 0.72], 0.7, 6, 3, 'none', 0.25);
+      L.light(S, 13.6, 1.7, -223.0, [0.85, 0.92, 1.0], 0.9, 3.5, 0, 'none', 0.15);
+    }
+    // ---------------------------------------------------------------- the scrub room
+    {
+      const [x0, z0, x1, z1, h] = T.scrub, ops = { s: [[T.scrubDoor[0], T.scrubDoor[1], 2.5]], e: [[T.scrubMorgue[0], T.scrubMorgue[1], DH]] };
+      L.room(S, x0, z0, x1, z1, h, tile, tile, ceil, ops, SURFACE.CONCRETE);
+      K.scrubTrough(L, S, 5.0, -243.7, Math.PI, 2.8, 3); K.scrubTrough(L, S, 9.4, -243.7, Math.PI, 2.8, 3);
+      K.autoclave(L, S, 2.62, -239.6, -Math.PI / 2); K.autoclave(L, S, 2.62, -236.6, -Math.PI / 2);
+      K.glassCabinet(L, S, 5.2, -230.72, 0);
+      K.trolley(L, S, 7.6, -235.3, 0.3, {});
+      K.coatStand(L, S, 12.9, -243.1);
+      K.bucket(L, S, 11.7, -238.6);
+      K.foldScreen(L, S, 12.6, -232.4, -0.6, MAT.clothGreen);
+      tube(8.0, h - 0.12, -237.8, true, 0); tube(8.0, h - 0.12, -233.0, true, 2, 0.8);
+    }
     // ---------------------------------------------------------------- the prep room and its containment vault
     {
-      const [x0, z0, x1, z1, h] = T.prep;
-      L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { w: [[-227, -225, DH]] }, SURFACE.CONCRETE);
+      const [x0, z0, x1, z1, h] = T.prep, ops = { w: [[-227, -225, DH]] };
+      L.room(S, x0, z0, x1, z1, h, lino, plaster, ceil, ops, SURFACE.CONCRETE);
+      dado(T.prep, ops, 1.55, { w: [[-224.4, -219.4]] });
       // the console (Harlan's set on top of it), its coolant line running back to the wall
       L.solid(S, 38.4, 0, -226.9, 39.4, 1.0, -224.7, MAT.steel, SURFACE.METAL);
       L.pipeX(S, 39.4, 41.0, 0.35, -225.2, 0.07, MAT.copper);
@@ -177,10 +348,10 @@ const Ward = {
       L.solid(S, 41.3, 0, -227.3, 43.3, 0.12, -224.7, MAT.steel, SURFACE.METAL);
       L.solid(S, 41.85, 0.12, -226.5, 42.75, 0.9, -225.5, MAT.paintMetal, SURFACE.METAL);
       this.cage = L.cage(S, 41.3, -227.3, 43.3, -224.7, 2.5, null, null, true); this.cage.kp = { open: false };
-      // overturned trolleys, a cabinet, steel sinks along the north wall
-      L.solid(S, 33.2, 0, -233.6, 35.6, 0.9, -232.9, MAT.steel, SURFACE.METAL);
-      L.solid(S, 43.2, 0, -221.5, 43.9, 1.9, -219.0, MAT.paintMetal, SURFACE.METAL);
-      L.solid(S, 34.0, 0, -219.6, 36.4, 0.75, -218.6, MAT.paintMetal, SURFACE.METAL);
+      // trolleys pushed over, a glass cabinet, the sluice sinks on the south wall
+      K.trolley(L, S, 33.7, -233.2, 0.2, { tipped: true }); K.trolley(L, S, 35.2, -232.6, 1.4, {});
+      K.glassCabinet(L, S, 43.79, -220.3, Math.PI / 2);
+      K.scrubTrough(L, S, 35.3, -218.3, 0, 2.4, 3);
       L.light(S, 42.3, 3.4, -226.0, [0.66, 0.9, 1.0], 2.6, 6, 0, 'none', 0.5);
       L.light(S, 36.0, 3.6, -222.0, [0.62, 0.85, 0.78], 1.4, 7, 2, 'none', 0.3);
       L.light(S, 36.6, 2.6, -226.0, [0.85, 0.9, 1.0], 1.6, 5, 0, 'none', 0.2);
@@ -218,25 +389,28 @@ const Ward = {
     // ---------------------------------------------------------------- the morgue
     {
       const [x0, z0, x1, z1, h] = T.morgue;
-      L.room(S, x0, z0, x1, z1, h, floor, tile, ceil, { n: [[16, 17.8, DH]] }, SURFACE.CONCRETE);
-      // nine cold-storage doors in the west wall
+      L.room(S, x0, z0, x1, z1, h, MAT.concrete, tile, ceil, { n: [[16, 17.8, DH]], w: [[T.scrubMorgue[0], T.scrubMorgue[1], DH]] }, SURFACE.CONCRETE);
+      // nine cold-storage doors in the west wall: steel, a chrome lever and a card frame on each
       for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) {
         const z = -242.4 + k * 1.15, y = 0.45 + r * 0.82;
-        L.geom(S, x0, y - 0.36, z - 0.52, x0 + 0.06, y + 0.36, z + 0.52, MAT.steel);
-        L.geom(S, x0 + 0.06, y + 0.12, z - 0.18, x0 + 0.1, y + 0.16, z + 0.18, MAT.paintMetal);
+        L.geom(S, x0, y - 0.36, z - 0.52, x0 + 0.06, y + 0.36, z + 0.52, MAT.chrome);
+        K.begin(L, S, x0 + 0.06, z, 0);
+        K.rod(0.02, y + 0.12, -0.2, 0.02, y + 0.12, 0.2, 0.014, MAT.chrome, 8, true);
+        for (const zz of [-0.2, 0.2]) K.rod(0, y + 0.12, zz, 0.03, y + 0.12, zz, 0.012, MAT.chrome);
+        K.box(0.005, y - 0.15, 0.3, 0.008, 0.08, 0.13, MAT.clothCream);
+        for (const zz of [-0.46, 0.46]) K.box(0.01, y, zz, 0.02, 0.6, 0.05, MAT.steel);
       }
-      // a gurney with a sheet over it (just a sheet), the drain, the desk with the radio on it
-      L.solid(S, 17.6, 0, -239.6, 18.4, 0.82, -237.6, MAT.paintMetal, SURFACE.METAL);
-      L.geom(S, 17.55, 0.82, -239.5, 18.45, 0.98, -237.7, MAT.clothCream);
-      L.geom(S, 17.75, 0.98, -239.2, 18.25, 1.08, -238.2, MAT.clothCream);
-      L.builders[S].cylinder(18.0, -241.8, 0, 0.012, 0.18, 12, MAT.grating);
+      // a stretcher with someone under the sheet, the autopsy table, the drain, the desk with the radio on it
+      K.stretcher(L, S, 17.55, -238.1, 0.12, { body: true, straps: false, rails: true });
+      K.autopsyTable(L, S, 19.65, -241.6, 0.05);
+      L.builders[S].cylinder(18.4, -241.8, 0, 0.012, 0.18, 12, MAT.grating);
       L.solid(S, 19.6, 0, -236.6, 21.4, 0.95, -235.0, MAT.wood, SURFACE.WOOD);
       L.light(S, 18.0, 3.0, -238.5, [0.81, 0.91, 0.88], 1.4, 6, 3, 'none', 0.35);
     }
     // ---------------------------------------------------------------- the ward store, behind the blast doors
     {
       const [x0, z0, x1, z1, h] = T.store;
-      L.room(S, x0, z0, x1, z1, h, floor, MAT.concrete, ceil, { w: [[T.blast[0], T.blast[1], DH]], e: [[-243.5, -241.3, 2.7]] }, SURFACE.CONCRETE);
+      L.room(S, x0, z0, x1, z1, h, MAT.concrete, MAT.concrete, ceil, { w: [[T.blast[0], T.blast[1], DH]], e: [[-243.5, -241.3, 2.7]] }, SURFACE.CONCRETE);
       L.solid(S, 35.6, 0, -251.6, 37.4, 0.98, -250.4, MAT.wood, SURFACE.WOOD);
       L.solid(S, 41.8, 0, -251.6, 43.6, 0.98, -250.2, MAT.steel, SURFACE.METAL);
       // (the doorway in the east wall opens onto the cable car's landing: 33_cablecar.js builds it)
@@ -251,6 +425,8 @@ const Ward = {
     if (this.catchK && typeof Cine !== 'undefined') Cine.stop();
     this.after = false;
     this.flags = {}; this.said = {}; this.scene = -1; this.sync = 0; this.vent = -1; this.hatchOpen = 0; this.blastT = -1; this.pins = 0; this.wakeT = -1; this.catchK = null;
+    this.bellT = 0; this.bellLit = -1; this.barK = 0;
+    for (const d of [this.theatreDoor, this.scrubDoor]) if (d) { d.target = d.open = 0; d.locked = true; }
     if (this.link) { this.link.target = this.link.open = 1; this.link.locked = false; this.link.slam = false; }
     if (this.cage) this.cage.kp.open = false;
     if (this.blast) { this.blast.target = 0; this.blast.open = 0; this.blast.locked = true; }
@@ -259,6 +435,13 @@ const Ward = {
   restore() {
     this.flags.fuse = Gear.hasKey('FUSE_W');
     this.flags.vault = this.flags.fuse;
+    // the theatre: open again if you had been in it (the wheel came out of it); the wheel fitted if the vault is open
+    this.flags.gotWheel = Gear.hasKey('VALVE_W');
+    this.flags.theatre = this.flags.gotWheel || this.flags.fuse;
+    this.flags.wheel = this.flags.vault; this.flags.hatch = this.flags.vault;
+    const kp = this.keypad();
+    if (this.flags.theatre) { if (kp) kp.open = true; const d = this.theatreDoor; if (d) { d.locked = false; d.target = d.open = 1; } }
+    if (this.flags.fuse) { this.flags.bar = true; this.barK = 1; const d = this.scrubDoor; if (d) { d.locked = false; d.target = d.open = 1; } }
     if (this.cage) { this.cage.kp.open = this.flags.vault; this.cage.lift = this.flags.vault ? 1 : 0; }
     const r = this.socket;
     if (r && r.powered) { this.flags.blast = true; this.pins = 3; if (this.blast) this.blast.locked = false; }
@@ -273,6 +456,26 @@ const Ward = {
   say(id, who, line) { if (this.said[id]) return; this.said[id] = true; Dialogue.say(who, line); },
   surgeon() { return typeof Models !== 'undefined' && Models.creatures ? Models.creatures.find(c => c.name === 'surgeon') : null; },
   inRoom(b, R) { return b[0] > R[0] && b[0] < R[2] && b[2] > R[1] && b[2] < R[3]; },
+  keypad() { return Puzzles.keypads.find(k => k.door === 'WT'); },
+  // the call bells: the night code rung out bed by bed, then a pause, over and over while you are anywhere near the
+  // office (until the theatre is open). bellLit: the bed whose lamp is lit
+  updateBells(dt, here, b) {
+    const B = WARD.bells, code = B.code, step = 1.15, cycle = code.length * step + 3.6;
+    this.bellLit = -1;
+    if (!here || this.flags.theatre || b[2] < -219 || Math.hypot(b[0] - B.x, b[2] - B.z) > 17) { this.bellT = 0; return; }
+    const t0 = this.bellT; this.bellT = (this.bellT + dt) % cycle;
+    const k = Math.floor(this.bellT / step), k0 = Math.floor(t0 / step);
+    if (k < code.length) {
+      if (this.bellT % step < 0.85) this.bellLit = +code[k];
+      if (k !== k0 || t0 > this.bellT) { const q = this.bellPos(+code[k]); sfx('callBell', V3.set(this.tmp, q[0], q[1], q[2])); }
+    }
+  },
+  // the bed n (1 to 12) window's lamp on the board, in the world
+  bellPos(n) {
+    const B = WARD.bells, i = n - 1, col = i % 4, row = Math.floor(i / 4);
+    const u = (92 + col * 110) / 512, v = (112 + row * 80) / 384;
+    return [B.x - 0.02, B.y + (0.5 - v) * B.h, B.z + (u - 0.5) * B.w];
+  },
   // the Surgeon has reached you: he takes hold, lifts you to his face, whispers, and brings the blade down.
   // (Models.updateCreature calls this; false means no catch - god mode, a cutscene - and he just lunges)
   caught(C) {
@@ -426,6 +629,23 @@ const Ward = {
       if (t0 < 2.6 && this.blastT >= 2.6) { this.blast.locked = false; Doors.setOpen('WB', true); sfx('doorStart', P); }
       if (this.blastT > 3) this.blastT = -1;
     }
+    // Ward 9, the office and its bells, the theatre and its wheel
+    this.updateBells(dt, here, b);
+    if (here && this.inRoom(b, WARD.recovery)) this.say('ward9', 'RADIO', '(static) Ward 9. Recovery, they called it. Twelve beds, and nobody in any of them recovered from anything.');
+    if (here && this.inRoom(b, WARD.office)) this.say('office', 'RADIO', 'Sister M\'s office. The call bells still ring for her, every night. Nobody in Ward 9 is pressing them. Nobody alive, anyway.');
+    const kp = this.keypad();
+    if (here && kp && !kp.open && Math.hypot(b[0] - WARD.keypad[0], b[2] - WARD.keypad[2]) < 3) this.say('keypad', 'RADIO', 'The theatre. Locked for the night, and the night sister set the code. She could never keep four numbers in her head... so she left them with her bells.');
+    if (!this.flags.theatre && kp && kp.open) { this.flags.theatre = true; this.bellLit = -1; }
+    if (here && this.inRoom(b, WARD.theatre)) {
+      if (this.flags.bare && !this.flags.gotWheel) this.say('theatre', 'RADIO', 'There. On the table\'s column, at its foot. That\'s your handwheel. Same thread as the coolant valve.');
+      else this.say('theatre', 'RADIO', 'Mind the floor in there. They never did get it clean.');
+    }
+    if (!this.flags.gotWheel && Gear.hasKey('VALVE_W')) {
+      this.flags.gotWheel = true;
+      const w = WARD.wheel; sfx('steamBurst', V3.set(this.tmp, w[0], 0.5, w[2])); sfx('creak', this.tmp);
+      UI.setObjective('THE WARD. Fit the valve wheel on the coolant hatch in the prep room, then vent the nitrogen into the vault\'s lock.');
+    }
+    if (this.barK > 0 && this.barK < 1) this.barK = Math.min(1, this.barK + dt * 1.6);
     if (here && this.flags.blast && this.inRoom(b, WARD.store)) this.say('store', 'RADIO', 'The cable car runs across to the lounge. Go on. Somebody over there has been waiting a very long time to meet you.');
     // the Surgeon: not here until the fuse is out of the vault, then he walks his rounds
     const C = this.surgeon();
@@ -444,8 +664,11 @@ const Ward = {
     const near = (p, r) => { V3.set(this.tmp, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); const d = V3.len(this.tmp); return d < r && (this.tmp[0] * f[0] + this.tmp[1] * f[1] + this.tmp[2] * f[2]) / (d || 1) > 0.6; };
     let act = null;
     if (Collapse.phase === 'control') act = Control.act(near);
-    else if (!this.flags.vault && near(WARD.hatch, 2.0)) act = this.flags.hatch ? (this.vent < 0 ? ['[E] VENT THE LIQUID NITROGEN', 'vent'] : null) : ['[E] OPEN THE COOLANT HATCH', 'hatch'];
+    else if (!this.flags.vault && near(WARD.hatch, 2.0)) act = !this.flags.hatch ? ['[E] OPEN THE COOLANT HATCH', 'hatch'] : this.flags.wheel ? (this.vent < 0 ? ['[E] VENT THE LIQUID NITROGEN', 'vent'] : null)
+      : Gear.hasKey('VALVE_W') ? ['[E] FIT THE VALVE WHEEL', 'fit'] : ['[E] TURN THE VALVE', 'bare'];
     else if (!this.flags.radio && near(WARD.radio, 2.2)) act = ['[E] TUNE THE RADIO', 'radio'];
+    else if (!this.flags.bar && Player.body.pos[2] > -230.25 && near(WARD.bar, 2.0)) act = ['[E] LIFT THE BAR OFF THE DOORS', 'bar'];
+    else if (!this.flags.bar && Player.body.pos[2] < -230.25 && near([10.2, 1.2, -230.4], 2.0)) act = ['[E] PUSH THE DOORS', 'barred'];
     if (!act) return;
     this.prompt = act[0]; this.target = act[1];
     if (!use) return;
@@ -453,6 +676,29 @@ const Ward = {
       case 'hatch':
         this.flags.hatch = true; sfx('lockerOpen', V3.set(this.tmp, ...WARD.hatch)); sfx('steamBurst', this.tmp);
         this.say('hatch', 'RADIO', 'That\'s the coolant line. Liquid nitrogen. Open it into the console and the lock\'s circuits freeze solid. Don\'t put your face in it.');
+        break;
+      case 'bare':
+        this.flags.bare = true; sfx('creak', V3.set(this.tmp, ...WARD.hatch)); sfx('deny', this.tmp);
+        GrabPack.showHint('THE VALVE STEM IS BARE - somebody has taken its handwheel off');
+        if (!this.said.bare) {
+          this.say('bare', 'RADIO', '...Ah. Somebody has had the handwheel off it. The theatre staff. They borrowed everything that turned and never brought any of it back.');
+          Dialogue.say('RADIO', 'The operating theatre is off Ward 9, through the south door of the trauma ward. Its table\'s height wheel is the same thread.');
+          if (!this.flags.gotWheel) UI.setObjective('THE WARD. The coolant valve has lost its handwheel. The theatre staff borrowed everything that turned - find the operating theatre, off Ward 9.');
+        }
+        break;
+      case 'fit':
+        this.flags.wheel = true; sfx('click', V3.set(this.tmp, ...WARD.hatch)); sfx('lockerOpen', this.tmp);
+        GrabPack.showHint('THE WHEEL BITES ONTO THE STEM');
+        break;
+      case 'bar':
+        this.flags.bar = true; this.barK = 0.01; sfx('lockerOpen', V3.set(this.tmp, ...WARD.bar)); sfx('creak', this.tmp);
+        if (this.scrubDoor) { this.scrubDoor.locked = false; Doors.setOpen('WS', true); }
+        GrabPack.showHint('THE SCRUB-ROOM DOORS SWING OPEN - a way round to the morgue');
+        break;
+      case 'barred':
+        sfx('doorLocked', V3.set(this.tmp, 10.2, 1.2, -230.25)); if (this.scrubDoor) this.scrubDoor.rattle = 0.4;
+        GrabPack.showHint('BARRED FROM THE OTHER SIDE');
+        this.say('barred', 'RADIO', 'Barred from the theatre side. They didn\'t want anything coming in through the scrub room. Or going out.');
         break;
       case 'vent':
         this.vent = 0; sfx('steamBurst', V3.set(this.tmp, ...WARD.hatch)); sfx('ventBurst', this.tmp); Player.addTrauma(0.15);
@@ -628,10 +874,11 @@ const Ward = {
       if (this.hatchOpen > 0.02) { const k = R.trs('box', MAT.rubber, fx + 0.003, h[1], h[2], 0, 0, 0, 0.005, 0.44, 0.44); if (k) k.tint[0] = k.tint[1] = k.tint[2] = 0.3; }
       const v = R.trs('cyl', MAT.copper, fx + 0.02, h[1], h[2], 0, 0, Math.PI / 2, 0.05, 0.03, 0.05);
       if (v && this.flags.hatch) { v.tint[0] = 0.85; v.tint[1] = 0.95; v.tint[2] = 1.15; }
-      const w = R.trs('cyl', MAT.hazard, fx + 0.038, h[1], h[2], 0, t * (this.vent >= 0 ? 8 : 0), Math.PI / 2, 0.1, 0.012, 0.1); if (w) w.emis[0] = w.emis[1] = w.emis[2] = 0;
+      if (this.flags.wheel) this.drawWheel(R, fx + 0.06, h[1], h[2], 1, 0, this.vent >= 0 ? t * 8 : 0.3);
       const it = R.trs('box', MAT.paintMetal, fx + 0.065 + Math.sin(a) * 0.24, h[1], h[2] + 0.24 - Math.cos(a) * 0.24, -a, 0, 0, 0.025, 0.48, 0.48);
       if (it) { it.tint[0] = 0.55; it.tint[1] = 0.62; it.tint[2] = 0.7; }
     }
+    this.submitTheatre(R, t, b);
     // the blast doors' three locking pins across the frame, fused in; each piston stage slams one back into the jamb
     for (let k = 0; k < 3; k++) {
       const out = this.flags.blast ? (k < (this.pins || 0) ? 0 : 1) : 1, len = 0.35 + (WARD.blast[1] - WARD.blast[0] + 0.35) * out;
@@ -647,5 +894,114 @@ const Ward = {
       if (d) { const k = this.flags.radio ? 0.7 + 0.3 * Math.sin(t * 13) * Math.sin(t * 3.1) : 0.35; d.emis[0] = 1.6 * k; d.emis[1] = 0.9 * k; d.emis[2] = 0.25 * k; }
       for (const dz of [0.05, 0.17]) R.trs('cyl', MAT.rubber, q[0] - 0.105, q[1] + 0.06, q[2] + dz, 0, 0, Math.PI / 2, 0.025, 0.02, 0.025);
     }
+  },
+
+  // a red valve handwheel on an axle along (ax, az) at (x, y, z), turned by spin: rim, four spokes, hub, a knob
+  drawWheel(R, x, y, z, ax, az, spin) {
+    const c = V3.set(this.tmp, x, y, z), q = this.tmp2, yaw = Math.atan2(ax, az);
+    const red = (it) => { if (it) { it.tint[0] = 1.5; it.tint[1] = 0.55; it.tint[2] = 0.45; } return it; };
+    red(R.trs('torus', MAT.rubberRed, x, y, z, yaw, Math.PI / 2, 0, 0.11, 0.11, 0.11, true));
+    for (let k = 0; k < 4; k++) {
+      const a = spin + k * Math.PI / 2, dx = Math.sin(a) * az, dy = Math.cos(a), dz = -Math.sin(a) * ax;
+      V3.set(q, x + dx * 0.105, y + dy * 0.105, z + dz * 0.105);
+      red(R.seg('cylLow', MAT.rubberRed, c, q, 0.009));
+      if (k === 0) { const k2 = V3.set(_wd.k, q[0] + ax * 0.06, q[1], q[2] + az * 0.06); R.seg('cylLow', MAT.rubber, q, k2, 0.013); }
+    }
+    V3.set(_wd.a, x - ax * 0.025, y, z - az * 0.025); V3.set(_wd.b, x + ax * 0.035, y, z + az * 0.035);
+    R.seg('cyl', MAT.chrome, _wd.a, _wd.b, 0.024);
+  },
+  // the theatre and Ward 9 in the world: the lamps' lit glass, the valve wheel on the table, the bar on the
+  // scrub-room doors, the call-bell board's face and its lamps, the x-ray films on the lightbox
+  submitTheatre(R, t, b) {
+    for (const H of this.lamps || []) {
+      if (Math.abs(b[0] - H.pos[0]) > 22 || Math.abs(b[2] - H.pos[2]) > 22) continue;
+      const it = R.trs('sphereLow', MAT.screen, H.pos[0], H.pos[1] - 0.004, H.pos[2], H.yaw, H.tilt, 0, H.r, 0.01, H.r, false);
+      if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.4; it.emis[0] = 2.6; it.emis[1] = 2.5; it.emis[2] = 2.2; }
+    }
+    const near = (x, z, r) => Math.abs(b[0] - x) < r && Math.abs(b[2] - z) < r;
+    if (near(8, -221, 16)) {
+      const w = WARD.wheel, wp = Gear.pickups.find(p => p.key === 'VALVE_W');
+      if (wp && !wp.taken) this.drawWheel(R, w[0], w[1], w[2], 0, 1, 0.4);
+      // the bar: across the doors in its two brackets, or lifted off and leant against the wall
+      const k = smoothstep(0, 1, this.barK), B = WARD.bar;
+      R.trs('box', MAT.rustIron, B[0] + k * 1.42, B[1] - k * 0.18 + Math.sin(k * Math.PI) * 0.35, B[2] + k * 0.03, 0, 0, k * 1.38, 1.95, 0.07, 0.05);
+      for (const x of [9.28, 11.12]) R.trs('box', MAT.steel, x, B[1], -229.93, 0, 0, 0, 0.07, 0.16, 0.08, false);
+      // the lightbox: two films, the panel behind them flickering
+      if (!this.xrayAsset && Gear.canvasQuad) { this.xrayAsset = Gear.canvasQuad(this.paintXray(), 'ward-xray', 1.0, false); this.xrayAsset.materials[0].rough = 0.4; }
+      if (this.xrayAsset) {
+        const f = Math.sin(t * 37) * Math.sin(t * 5.3) > 0.82 ? 0.35 : 1;
+        this.xrayAsset.materials[0].emissive[0] = 0.9 * f; this.xrayAsset.materials[0].emissive[1] = 0.95 * f; this.xrayAsset.materials[0].emissive[2] = 1.0 * f;
+        M4.compose(this.m, 13.865, 1.7, -223.0, Math.PI / 2, 0, 0, 1.4, 0.98, 1);
+        AssetQueue.push(this.xrayAsset, this.m, false);
+      }
+    }
+    const B = WARD.bells;
+    if (near(B.x, B.z, 18)) {
+      if (!this.bellAsset && Gear.canvasQuad) { this.bellAsset = Gear.canvasQuad(this.paintBells(), 'ward-bells', 0.08, false); this.bellAsset.materials[0].rough = 0.6; }
+      if (this.bellAsset) { M4.compose(this.m, B.x, B.y, B.z, Math.PI / 2, 0, 0, B.w, B.h, 1); AssetQueue.push(this.bellAsset, this.m, false); }
+      for (let n = 1; n <= 12; n++) {
+        const q = this.bellPos(n), lit = n === this.bellLit;
+        const it = R.trs('sphereLow', MAT.screen, q[0] - 0.008, q[1] + 0.035, q[2] + 0.11, 0, 0, 0, 0.02, 0.02, 0.02, false);
+        if (it) { if (lit) { it.emis[0] = 1.5; it.emis[1] = 0.25; it.emis[2] = 0.1; } else { it.tint[0] = 0.5; it.tint[1] = 0.2; it.tint[2] = 0.15; } }
+        // its little red flag drops into the window while it rings
+        if (lit) { const fl = R.trs('box', MAT.paint, q[0] - 0.006, q[1] - 0.005, q[2], 0, 0, 0, 0.004, 0.07, 0.15, false); if (fl) { fl.tint[0] = 1.6; fl.tint[1] = 0.35; fl.tint[2] = 0.25; fl.emis[0] = 0.4; } }
+      }
+    }
+  },
+  // the call-bell board's face: an enamel plate, WARD 9 - CALL BELLS, twelve windows with the beds' numbers
+  paintBells() {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 384;
+    const c = cv.getContext('2d');
+    c.fillStyle = 'rgb(58,38,26)'; c.fillRect(0, 0, 512, 384);
+    c.fillStyle = 'rgb(206,196,166)'; c.fillRect(18, 16, 476, 352);
+    c.strokeStyle = 'rgb(40,32,24)'; c.lineWidth = 3; c.strokeRect(28, 26, 456, 332);
+    c.fillStyle = 'rgb(30,24,20)'; c.font = 'bold 30px Georgia, "Times New Roman", serif'; c.textAlign = 'center';
+    c.fillText('WARD 9  -  CALL BELLS', 256, 66);
+    for (let i = 0; i < 12; i++) {
+      const col = i % 4, row = Math.floor(i / 4), x = 92 + col * 110, y = 112 + row * 80;
+      c.fillStyle = 'rgb(24,22,20)'; c.fillRect(x - 34, y - 22, 68, 40);
+      c.strokeStyle = 'rgb(150,140,112)'; c.lineWidth = 3; c.strokeRect(x - 34, y - 22, 68, 40);
+      c.fillStyle = 'rgb(36,28,22)'; c.font = 'bold 24px Georgia, serif'; c.fillText(String(i + 1), x, y + 42);
+    }
+    c.fillStyle = 'rgb(60,46,34)'; c.font = 'italic 15px Georgia, serif';
+    c.fillText('Answer every bell in the order it rings.  - Sister M.', 256, 356);
+    // age: grime at the edges, a crack across one corner
+    const g = c.createRadialGradient(256, 192, 120, 256, 192, 330); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(40,28,14,0.45)');
+    c.fillStyle = g; c.fillRect(18, 16, 476, 352);
+    c.strokeStyle = 'rgba(30,22,16,0.7)'; c.lineWidth = 1.5; c.beginPath(); c.moveTo(430, 16); c.lineTo(452, 60); c.lineTo(447, 96); c.lineTo(494, 130); c.stroke();
+    return cv;
+  },
+  // the x-ray films on the lightbox: a chest with a winding key lodged where the heart should be, and a skull
+  // whose eye sockets hold two four-holed buttons, its jaw stitched shut. WARD 9 - BED 6 on both
+  paintXray() {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 358;
+    const c = cv.getContext('2d');
+    c.fillStyle = 'rgb(236,240,244)'; c.fillRect(0, 0, 512, 358);
+    const film = (x0) => { c.fillStyle = 'rgb(16,22,30)'; c.fillRect(x0, 14, 236, 330); c.fillStyle = 'rgb(210,214,220)'; c.font = '13px monospace'; c.textAlign = 'left'; c.fillText('WARD 9  BED 6', x0 + 10, 334); };
+    film(12); film(264);
+    c.strokeStyle = 'rgba(214,224,236,0.85)'; c.lineCap = 'round';
+    // the chest: the spine, the ribs in arcs both sides, the collarbones
+    c.lineWidth = 9; c.beginPath(); c.moveTo(130, 50); c.lineTo(130, 300); c.stroke();
+    c.lineWidth = 5;
+    for (let k = 0; k < 8; k++) { const y = 80 + k * 26; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(130, y); c.bezierCurveTo(130 + s * 60, y - 14, 130 + s * 96, y + 10, 130 + s * 88, y + 40); c.stroke(); } }
+    c.lineWidth = 6; for (const s of [-1, 1]) { c.beginPath(); c.moveTo(130, 62); c.lineTo(130 + s * 90, 52); c.stroke(); }
+    // the key: a bright solid shape where the heart is - a ring bow, the shank, two bits
+    c.fillStyle = 'rgb(250,252,255)'; c.strokeStyle = 'rgb(250,252,255)';
+    c.lineWidth = 7; c.beginPath(); c.arc(158, 158, 17, 0, Math.PI * 2); c.stroke();
+    c.lineWidth = 8; c.beginPath(); c.moveTo(150, 176); c.lineTo(126, 236); c.stroke();
+    c.fillRect(112, 222, 16, 8); c.fillRect(108, 232, 14, 8);
+    // the skull: the cranium, the button eyes (four holes each), the stitched jaw
+    c.strokeStyle = 'rgba(214,224,236,0.85)'; c.lineWidth = 8;
+    c.beginPath(); c.ellipse(382, 150, 84, 98, 0, Math.PI * 0.92, Math.PI * 2.08); c.stroke();
+    c.beginPath(); c.moveTo(300, 168); c.quadraticCurveTo(310, 262, 382, 276); c.quadraticCurveTo(454, 262, 464, 168); c.stroke();
+    for (const ex of [348, 416]) {
+      c.fillStyle = 'rgb(246,248,252)'; c.beginPath(); c.arc(ex, 160, 22, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgb(16,22,30)'; for (const [dx, dy] of [[-6, -6], [6, -6], [-6, 6], [6, 6]]) { c.beginPath(); c.arc(ex + dx, 160 + dy, 3.5, 0, Math.PI * 2); c.fill(); }
+    }
+    c.strokeStyle = 'rgba(214,224,236,0.85)'; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(336, 236); c.lineTo(428, 236); c.stroke();
+    for (let k = 0; k < 9; k++) { const x = 340 + k * 11; c.beginPath(); c.moveTo(x, 226); c.lineTo(x + 4, 246); c.stroke(); }
+    return cv;
   }
 };
+const _wd = { a: V3.create(), b: V3.create(), k: V3.create() };

@@ -271,8 +271,8 @@ const Doors = {
       if (d.open < d.target) d.open = Math.min(d.target, d.open + speed * dt);
       else if (d.open > d.target) d.open = Math.max(d.target, d.open - speed * dt);
       const moving = d.open !== prev;
-      if (moving && !d.moving) sfx(d.key ? 'doorOpenWood' : d.slam ? 'doorSlam' : 'doorStart', doorCenter(d));
-      if (!moving && d.moving && !d.key) sfx('doorStop', doorCenter(d));
+      if (moving && !d.moving) sfx(d.key || d.style ? 'doorOpenWood' : d.slam ? 'doorSlam' : 'doorStart', doorCenter(d));
+      if (!moving && d.moving && !d.key && !d.style) sfx('doorStop', doorCenter(d));
       if (d.rattle > 0) d.rattle = Math.max(0, d.rattle - dt);
       d.moving = moving;
       if (d.open >= d.target) d.slam = false;
@@ -308,10 +308,40 @@ const Doors = {
     }
     for (const y of [0.3, H - 0.3]) { at(_dw.a, 0.02, y, 0); R.trs('cyl', MAT.copper, _dw.a[0], _dw.a[1], _dw.a[2], 0, 0, 0, 0.018, 0.08, 0.018); }
   },
+  // a ward door: two leaves hinged on the jambs, swinging the same way (d.swing: -1 the other way). Each leaf a
+  // cream-painted panel with steel kick plates low on both faces, a round wired-glass porthole in a chrome ring,
+  // and a chrome push plate by its meeting edge
+  submitWard(d) {
+    const R = RenderQueue, H = d.height, w = d.b - d.a, lw = w / 2 - 0.01, th = d.open * 1.45 + (d.rattle > 0 ? Math.sin(d.rattle * 90) * 0.02 : 0);
+    const sw = d.swing || 1, tx = d.axis === 'z' ? 1 : 0, tz = d.axis === 'z' ? 0 : 1, nx = d.axis === 'z' ? 0 : sw, nz = d.axis === 'z' ? -sw : 0;
+    for (let k = 0; k < 2; k++) {
+      const s = k === 0 ? 1 : -1, c = Math.cos(th), sn = Math.sin(th);
+      const ux = tx * s * c + nx * sn, uz = tz * s * c + nz * sn, yaw = Math.atan2(-uz, ux);
+      const hx = d.axis === 'z' ? (k === 0 ? d.a : d.b) : d.line, hz = d.axis === 'z' ? d.line : (k === 0 ? d.a : d.b);
+      // (fx, fz: the leaf's face normal)
+      const fx = -uz, fz = ux;
+      const at = (u, n) => { _dw.a[0] = hx + ux * u + fx * n; _dw.a[2] = hz + uz * u + fz * n; return _dw.a; };
+      at(lw / 2, 0);
+      let it = R.trs('box', MAT.enamel, _dw.a[0], H / 2, _dw.a[2], yaw, 0, 0, lw, H - 0.02, 0.05); if (it) { it.tint[0] = 0.86; it.tint[1] = 0.92; it.tint[2] = 0.84; }
+      for (const n of [-0.028, 0.028]) {
+        at(lw / 2, n); R.trs('box', MAT.chrome, _dw.a[0], 0.17, _dw.a[2], yaw, 0, 0, lw - 0.04, 0.3, 0.006, false);
+        at(lw * 0.5, n * 1.1);
+        it = R.trs('sphereLow', MAT.screen, _dw.a[0], 1.6, _dw.a[2], yaw, 0, 0, 0.16, 0.16, 0.012, false); if (it) { it.tint[0] = 0.55; it.tint[1] = 0.62; it.tint[2] = 0.6; }
+        at(lw * 0.5, n * 1.15); R.trs('torus', MAT.chrome, _dw.a[0], 1.6, _dw.a[2], yaw, Math.PI / 2, 0, 0.17, 0.08, 0.17, false);
+        at(lw - 0.14, n * 1.1); R.trs('box', MAT.chrome, _dw.a[0], 1.15, _dw.a[2], yaw, 0, 0, 0.1, 0.32, 0.008, false);
+      }
+      // the wire mesh in the glass (two strands each way)
+      for (const n of [-0.03, 0.03]) for (const o of [-0.06, 0.06]) {
+        at(lw * 0.5 + o, n); R.trs('box', MAT.steel, _dw.a[0], 1.6, _dw.a[2], yaw, 0, 0, 0.004, 0.3, 0.004, false);
+        at(lw * 0.5, n); R.trs('box', MAT.steel, _dw.a[0], 1.6 + o, _dw.a[2], yaw, 0, 0, 0.3, 0.004, 0.004, false);
+      }
+    }
+  },
   submit(sectorVisible) {
     for (const d of Level.doors) {
       if (!sectorVisible[d.sectorA] && !sectorVisible[d.sectorB]) continue;
       if (d.key) { this.submitOffice(d); continue; }
+      if (d.style === 'ward') { this.submitWard(d); continue; }
       // shutters on x-axis lines are drawn turned a quarter so they sit in their wall
       if (d.axis === 'x') { this.submitShutterX(d); continue; }
       const H = d.height, bottom = d.open * H, h = H - bottom;

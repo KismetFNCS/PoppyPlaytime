@@ -265,7 +265,8 @@ const Level = {
   },
 
   // Vertical shutter door filling an opening on a wall line. axis 'z' = wall runs along x at z = line.
-  door(id, sectorA, sectorB, axis, line, a, b, height, startOpen) {
+  // style 'ward': a pair of hospital swing doors in a plain enamel frame (Doors.submitWard), not a shutter
+  door(id, sectorA, sectorB, axis, line, a, b, height, startOpen, style) {
     const e = World.create();
     const thick = 0.3;
     const c = axis === 'z'
@@ -274,14 +275,20 @@ const Level = {
     const d = {
       id, entity: e, sectorA, sectorB, axis, line, a, b, height, thick, collider: c,
       open: startOpen ? 1 : 0, target: startOpen ? 1 : 0, speed: 0.55, locked: false, slamSpeed: 3.5, moving: false,
-      initialOpen: startOpen ? 1 : 0
+      initialOpen: startOpen ? 1 : 0, style: style || ''
     };
     World.add(e, 'door', d);
     this.doors.push(d);
     this.portals.push(d);
-    // hazard-striped jambs, both sectors
+    // hazard-striped jambs, both sectors (a ward door: a slim cream frame with a chrome edge)
     for (const s of [sectorA, sectorB]) {
       if (s < 0) continue;
+      if (style === 'ward') {
+        const F = MAT.enamel, f = 0.09, dp = 0.3;
+        if (axis === 'z') { this.geom(s, a - f, 0, line - dp, a, height + f, line + dp, F); this.geom(s, b, 0, line - dp, b + f, height + f, line + dp, F); this.geom(s, a, height, line - dp, b, height + f, line + dp, F); }
+        else { this.geom(s, line - dp, 0, a - f, line + dp, height + f, a, F); this.geom(s, line - dp, 0, b, line + dp, height + f, b + f, F); this.geom(s, line - dp, height, a, line + dp, height + f, b, F); }
+        continue;
+      }
       if (axis === 'z') {
         this.geom(s, a - 0.22, 0, line - 0.32, a, height + 0.2, line + 0.32, MAT.hazard);
         this.geom(s, b, 0, line - 0.32, b + 0.22, height + 0.2, line + 0.32, MAT.hazard);

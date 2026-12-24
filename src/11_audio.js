@@ -35,10 +35,12 @@ const Audio = {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.lowPower = this.detectLowPower();
-    this.lookahead = this.lowPower ? 0.5 : 0.25;          // how far ahead the score is scheduled: covers a long frame
+    this.lookahead = this.lowPower ? 0.4 : 0.25;          // how far ahead the score is scheduled: covers a long frame
     this.budget = this.lowPower ? 9 : 18;                 // one-shots allowed to start in any 50 ms
     let ctx;
-    try { ctx = new AC({ latencyHint: this.lowPower ? 'playback' : 'interactive' }); } catch (e) { ctx = new AC(); }
+    // ('balanced', not 'playback', on the low-power machines: 'playback' asks for so big an output buffer that
+    // on phones and Chromebooks every sound and voice came in a noticeable moment after what made it)
+    try { ctx = new AC({ latencyHint: this.lowPower ? 'balanced' : 'interactive' }); } catch (e) { ctx = new AC(); }
     this.ctx = ctx;
     this.master = ctx.createGain();
     this.comp = ctx.createDynamicsCompressor();
@@ -84,6 +86,33 @@ const Audio = {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
     window.addEventListener('focus', wake); window.addEventListener('pageshow', wake);
     ctx.onstatechange = () => { if (ctx.state !== 'running' && ctx.state !== 'closed' && !document.hidden) { setTimeout(wake, 150); setTimeout(wake, 800); } };
+  },
+
+  // called every frame. The audio can stop on its own: the browser suspends the context (a tab switch, the
+  // screen dimming, headphones or a Bluetooth speaker coming and going, another app taking the audio), or
+  // leaves it "running" with its clock frozen when the output device hiccups - both used to mean silence until
+  // you happened to click or press a key. Nudge it back as soon as the page is visible
+  watchT: 0, lastClock: -1, stuckT: 0,
+  watch(dt) {
+    const c = this.ctx;
+    if (!c || c.state === 'closed' || document.hidden) { this.stuckT = 0; return; }
+    this.watchT += dt;
+    if (c.state !== 'running') {
+      // (only once the page has had a click or a key: before that the browser refuses, and says so every time)
+      const ua = navigator.userActivation;
+      if (this.watchT > 0.5 && (!ua || ua.hasBeenActive)) { this.watchT = 0; c.resume().catch(() => {}); }
+      this.lastClock = -1; this.stuckT = 0;
+      return;
+    }
+    if (c.currentTime === this.lastClock) this.stuckT += dt; else this.stuckT = 0;
+    this.lastClock = c.currentTime;
+    // the clock has not moved for over a second and a half of frames: restart the output
+    if (this.stuckT > 1.5) { this.stuckT = 0; c.suspend().then(() => c.resume()).catch(() => {}); }
+  },
+  // a finished one-shot lets go of its nodes straight away (some browsers keep them, and the work on them, until
+  // the garbage collector gets round to it - a build-up that ends in the sound stuttering and cutting out)
+  release(src, a, b, c) {
+    src.onended = () => { try { src.disconnect(); a.disconnect(); if (b) b.disconnect(); if (c) c.disconnect(); } catch (e) { /* gone */ } };
   },
 
   applyVolumes() {
@@ -200,7 +229,7 @@ const Audio = {
     const a = attack || 0.005;
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(lp); lp.connect(g); g.connect(this.buses.music); if (verb) g.connect(this.verbIn);
-    o.start(t); o.stop(t + dur + 0.05);
+    o.start(t); o.stop(t + dur + 0.05); this.release(o, lp, g);
     return o;
   },
   // ---------- one theme per area (the calm layer), plus a walking pulse that follows your footsteps ----------
@@ -241,7 +270,7 @@ const Audio = {
       }
       case 'catacombs': {
         if (gameRng() < 0.06) this.note(t, 'sine', 1400 + gameRng() * 1200, 0.07, 0.02 * v, 9000, 0.001, 0, true);
-        if (i === 0 && bar % 2 === 0) this.note(t, 'sine', 49, 7, 0.06 * v, 300, 2.5, warp, true);
+        if (i === 0 && bar % 2 === 0) { this.note(t, 'sine', 49, 7, 0.06 * v, 300, 2.5, warp, true); this.note(t, 'triangle', 98, 7, 0.026 * v, 420, 2.5, warp + 6, true); this.note(t, 'sine', 147, 6.5, 0.012 * v, 900, 3, warp - 8, true); }
         if (i === 0 && bar % 4 === 2) for (const f of [293.7, 349.2, 440]) { const o = this.note(t, 'sine', f, 4.5, 0.012 * v, 2400, 1.6, warp, true); o.detune.setValueAtTime(-15, t); o.detune.linearRampToValueAtTime(15, t + 4); }
         if (bar % 2 === 1 && (i === 0 || i === 3)) this.kick(t, (i ? 0.12 : 0.2) * v);
         return;
@@ -500,7 +529,7 @@ const Audio = {
     g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + (attack || 0.006));
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(g); g.connect(out);
-    o.start(t); o.stop(t + dur + 0.03);
+    o.start(t); o.stop(t + dur + 0.03); this.release(o, g);
     return o;
   },
   noise(t, dur, vol, freq, type, out, q) {
@@ -510,7 +539,7 @@ const Audio = {
     g.gain.setValueAtTime(Math.max(0.0002, vol), t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(out);
-    src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.03);
+    src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.03); this.release(src, f, g);
   },
   ring(t, freqs, dur, vol, out) {
     for (let i = 0; i < freqs.length; i++) this.tone(t, 'sine', freqs[i], freqs[i] * 0.995, dur * (1 - i * 0.15), vol / (i + 1), out, 0.002);
@@ -958,6 +987,8 @@ const SFX = {
   cableHum(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.tone(t, 'sawtooth', 58, 60, 0.5, 0.05, out, 0.1); Audio.noise(t, 0.5, 0.05, 2200, 'bandpass', out, 4); Audio.tone(t, 'triangle', Audio.vary(880), Audio.vary(900), 0.45, 0.01, out, 0.15); },
   cableStart(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.6); Audio.noise(t, 0.3, 0.4, 500, 'lowpass', out); Audio.ring(t + 0.05, [190, 430, 960], 0.5, 0.18, out); Audio.tone(t + 0.1, 'sawtooth', 40, 70, 0.8, 0.08, out, 0.2); },
   cableBell(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.5); for (let k = 0; k < 2; k++) Audio.ring(t + k * 0.32, [1320, 2650, 3960], 1.2, 0.14, out); },
+  // a ward call bell on the nurses' board: the solenoid's buzz and one bright strike of the little dome bell
+  callBell(t, pos) { const out = Audio.dest(pos, 'sfx', 7, 0.45); Audio.tone(t, 'square', 100, 100, 0.12, 0.03, out); Audio.ring(t + 0.02, [1480, 3720, 5260], 0.9, 0.12, out); },
   // an old wall phone: a mechanical double ring, and the clunk of the receiver coming off the hook
   phoneRing(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.6); for (let k = 0; k < 2; k++) for (let j = 0; j < 9; j++) Audio.ring(t + k * 0.42 + j * 0.035, [1700, 2400], 0.05, 0.07, out); },
   phonePickup(t, pos) { const out = Audio.dest(pos, 'sfx', 2, 1); Audio.noise(t, 0.06, 0.4, 900, 'bandpass', out, 3); Audio.ring(t + 0.03, [640, 1500], 0.12, 0.08, out); Audio.noise(t + 0.15, 0.6, 0.03, 3000, 'highpass', out); },

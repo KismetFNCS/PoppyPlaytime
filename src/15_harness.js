@@ -244,7 +244,7 @@ async function runAll() {
     check('boot: no runtime error', T.getLastError() === null, T.getLastError());
     check('boot: WebGL2 deferred pipeline online', Renderer.ok && !!Renderer.targets, 'hdr ' + (Renderer.hdrFloat ? 'float' : 'rgba8'));
     check('boot: BVH built over static colliders', Physics.bvh && Physics.bvh.nodeCount > 10, Physics.bvh && Physics.bvh.nodeCount);
-    check('boot: 7 streaming sectors (the six levels + the title factory)', Level.sectors.filter(Boolean).length === 7, Level.sectors.filter(Boolean).length);
+    check('boot: 8 streaming sectors (the six levels, the cable-car chasm and the title factory)', Level.sectors.filter(Boolean).length === 8, Level.sectors.filter(Boolean).length);
     T.setAutoRun(true);
     const f0 = T.getFrameCount();
     await sleep(300);
@@ -255,7 +255,7 @@ async function runAll() {
     // ---------------- menu ----------------
     setState(STATE.MAIN_MENU); UI.menuPage = 'title'; UI.setMenuPage('title'); T.step(DT, 2);
     check('menu: boots to the factory title page', UI.menuPage === 'title' && document.getElementById('titlePage').classList.contains('on'), UI.menuPage);
-    check('menu: the title page shows the 3D factory (sector 11 in view)', Streaming.visible[TITLE_SECTOR] === 1 && Level.batches[TITLE_SECTOR].data.indices.length > 1000, Array.from(Streaming.visible).join(''));
+    check('menu: the title page shows the 3D factory (sector 11 in view)', Streaming.visible[TITLE_SECTOR] === 1 && (Level.batches.find(B => B.sector === TITLE_SECTOR) || { data: { indices: [] } }).data.indices.length > 1000, Array.from(Streaming.visible).join(''));
     Game.uiAction('play'); T.step(DT, 1);
     check('menu: PLAY opens the six-chapter select', UI.menuPage === 'chapters' && document.querySelectorAll('#chapterPage .card').length === 6, UI.menuPage);
     check('menu: only chapter 6 is playable', document.querySelectorAll('#chapterPage .card.locked').length === 5 && document.querySelector('#chapterPage .card.live').dataset.act === 'chapter6');
@@ -338,6 +338,26 @@ async function runAll() {
     check('ward: the blast-door grid has an empty fuse box', Ward.socket.needKey === 'FUSE_W' && !Gear.hasKey('FUSE_W'));
     T.setPlayerPose(40.3, 0, -225.8, Math.PI / 2, 0); T.aimAt(39.55, 0.62, -225.8); T.step(DT, 2);
     check('ward: the coolant hatch offers itself', /COOLANT HATCH/.test(Ward.prompt), Ward.prompt);
+    tap('KeyE'); T.step(DT, 2);
+    check('ward: the valve stem is bare (no handwheel)', /TURN THE VALVE/.test(Ward.prompt), Ward.prompt);
+    tap('KeyE'); T.step(DT, 2); Dialogue.reset();
+    // the theatre: its keypad door, the code the call bells ring, the valve wheel on the operating table
+    const wt = Level.doorById('WT'), wkp = Ward.keypad();
+    check('ward: the theatre doors are shut behind a keypad', !!wt && wt.locked && wt.open < 0.05 && !!wkp && !wkp.open);
+    T.setPlayerPose(15.6, 0, -216.35, Math.PI / 2, 0); T.aimAt(14.55, 1.4, -216.35); T.step(DT, 2);
+    check('ward: the theatre keypad offers itself', /KEYPAD/.test(Puzzles.prompt()), Puzzles.prompt());
+    tap('KeyE'); for (const d of WARD.bells.code) tap('Digit' + d);
+    for (let i = 0; i < 120 && wt.open < 0.9; i++) T.step(DT, 1);
+    check('ward: the call bells\' code opens the theatre', wkp.open && wt.open > 0.9 && Ward.flags.theatre, 'open ' + wt.open.toFixed(2));
+    const wwh = Gear.pickups.find(p => p.key === 'VALVE_W');
+    check('ward: the valve wheel waits on the operating table', !!wwh && !wwh.taken && !Gear.locked(wwh));
+    Gear.take(wwh); T.step(DT, 2); Dialogue.reset();
+    T.setPlayerPose(10.2, 0, -228.8, Math.PI, 0); T.aimAt(10.2, 1.12, -229.9); T.step(DT, 2);
+    check('ward: the bar on the scrub-room doors lifts off', /LIFT THE BAR/.test(Ward.prompt), Ward.prompt);
+    tap('KeyE'); for (let i = 0; i < 120 && Level.doorById('WS').open < 0.9; i++) T.step(DT, 1);
+    check('ward: the scrub-room doors swing open', Level.doorById('WS').open > 0.9);
+    T.setPlayerPose(40.3, 0, -225.8, Math.PI / 2, 0); T.aimAt(39.55, 0.62, -225.8); T.step(DT, 2);
+    check('ward: the wheel fits the bare stem', /FIT THE VALVE WHEEL/.test(Ward.prompt), Ward.prompt);
     tap('KeyE'); T.step(DT, 2); tap('KeyE');
     for (let i = 0; i < 300 && !Ward.flags.vault; i++) T.step(DT, 1);
     T.step(DT, 120);

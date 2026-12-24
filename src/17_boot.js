@@ -93,6 +93,7 @@ function frame(now) {
   if (dt < 0) dt = 0;
   const t0 = performance.now();
   try {
+    if (typeof Audio !== 'undefined' && Audio.ctx) Audio.watch(dt);
     if (autoRun && !Renderer.lost) update(dt);
     if (!Renderer.lost) render();
   } catch (err) {

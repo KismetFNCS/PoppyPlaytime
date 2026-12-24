@@ -987,34 +987,57 @@ const Voices = {
     for (const ch of t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(36);
   },
+  // decode a recording ahead of time (a line is decoded the moment it is queued, not when it starts: decoding
+  // when it starts is what made the voice come in late behind its subtitle and its moment)
+  decoding: new Map(),
+  decode(k) {
+    const have = this.bufs.get(k);
+    if (have) { this.bufs.delete(k); this.bufs.set(k, have); return Promise.resolve(have); }   // (most recently used last)
+    const busy = this.decoding.get(k);
+    if (busy) return busy;
+    const b64 = VOICE_CLIPS[k];
+    if (!b64 || typeof Audio === 'undefined' || !Audio.ctx) return null;
+    let pr;
+    try {
+      const bin = atob(b64), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      pr = Audio.ctx.decodeAudioData(bytes.buffer).then(buf => {
+        this.decoding.delete(k); this.bufs.set(k, buf);
+        while (this.bufs.size > 64) this.bufs.delete(this.bufs.keys().next().value);
+        return buf;
+      }, () => { this.decoding.delete(k); this.noOpus = true; return null; });
+    } catch (e) { return null; }
+    this.decoding.set(k, pr);
+    return pr;
+  },
+  // a line was queued: have its recording ready by the time it is spoken
+  prefetch(speaker, text) {
+    if (!this.hasClips() || this.noOpus || !this.enabled()) return;
+    const k = this.clipKey(speaker, text);
+    if (VOICE_CLIPS[k] && !this.bufs.has(k)) this.decode(k);
+  },
   playClip(speaker, text, opts) {
     if (!this.hasClips() || typeof Audio === 'undefined' || !Audio.ctx) return false;
-    const k = this.clipKey(speaker, text), b64 = VOICE_CLIPS[k];
-    if (!b64) return false;
+    const k = this.clipKey(speaker, text);
+    if (!VOICE_CLIPS[k]) return false;
     const req = ++this.req, vol = opts && opts.vol !== undefined ? opts.vol : 1;
     this.mode = 'clip'; this.pending = true; this.clipEnd = 0;
     this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
     const start = (buf) => {
       if (req !== this.req) return;
+      if (!buf) { this.pending = false; this.mode = null; this.speakTTS(speaker, text, opts); return; }   // this browser can't play it
       const ctx = Audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = buf; g.gain.value = clamp(vol, 0, 1.5);
       src.connect(g); g.connect(Audio.buses.voice);
-      const t = ctx.currentTime + 0.02;
+      src.onended = () => { try { g.disconnect(); } catch (e) { /* gone */ } };
+      const t = ctx.currentTime + 0.005;
       src.start(t); this.src = src; this.pending = false; this.clipEnd = t + buf.duration;
     };
     const have = this.bufs.get(k);
     if (have) { start(have); return true; }
-    try {
-      const bin = atob(b64), bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      Audio.ctx.decodeAudioData(bytes.buffer).then(buf => {
-        this.bufs.set(k, buf); if (this.bufs.size > 48) this.bufs.delete(this.bufs.keys().next().value);
-        start(buf);
-      }, () => {
-        // this browser cannot play the recording: fall back to its own speech for this line
-        if (req === this.req) { this.pending = false; this.mode = null; this.speakTTS(speaker, text, opts); }
-      });
-    } catch (e) { this.pending = false; this.mode = null; return false; }
+    const pr = this.decode(k);
+    if (!pr) { this.pending = false; this.mode = null; return false; }
+    pr.then(start);
     return true;
   },
   utter(text, speaker, whisper, jitter, loud, vol) {
@@ -1030,13 +1053,13 @@ const Voices = {
   },
   // opts: { owner: 'vhs', vol: 0..1 } (a tape on a TV is quieter the further away you stand)
   speak(speaker, text, opts) {
-    if (!this.enabled()) return;
+    if (!this.enabled()) return false;
     this.stop();
-    if (this.playClip(speaker, text, opts)) return;
-    this.speakTTS(speaker, text, opts);
+    if (this.playClip(speaker, text, opts)) return 'clip';
+    return this.speakTTS(speaker, text, opts) ? 'tts' : false;
   },
   speakTTS(speaker, text, opts) {
-    if (!this.ok) return;
+    if (!this.ok) return false;
     const vol = opts && opts.vol;
     const whisper = /^\(whisper/i.test(text), loud = LOUD_LINE.test(text);
     // stage directions in brackets are not read; a dash at the very end is the speaker cutting himself off (the
@@ -1049,9 +1072,15 @@ const Voices = {
     const clean = text.replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\u2013|\s-\s|--/g, ', ')
       .replace(/\.{2,}|\u2026/g, ', ').replace(/["\u201c\u201d*_~#\[\]{}<>|\\/]/g, ' ').replace(/([?!])[?!.]+/g, '$1')
       .replace(/\s*,\s*([,.?!])/g, '$1').replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s+/g, ' ').trim();
-    if (!clean) return;
+    if (!clean) return false;
     try {
-      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+      // (a line the browser's speech gets stuck on - it reports "speaking" and says nothing - must not hold the
+      // conversation up: it is let go after about as long as the line takes to say, plus a little)
+      this.ttsCap = (clean.length / 10 + 2.5) * 1000;
+      const flushed = speechSynthesis.speaking || speechSynthesis.pending;
+      if (flushed) speechSynthesis.cancel();
+      // (some browsers drop an utterance queued in the same moment as a cancel: those are queued a beat later)
+      const queue = [], say = u => queue.push(u);
       // speak phrase by phrase so each sentence gets its own contour (and the Epxirtype can change voice)
       const parts = clean.match(/[^.,!?;]+[.,!?;]*/g) || [clean];
       let who = speaker, k = Math.floor(Math.random() * MIMIC_CAST.length);
@@ -1063,15 +1092,18 @@ const Voices = {
           else if (i === 0 || Math.random() < 0.7) { k = (k + 1 + Math.floor(Math.random() * 2)) % MIMIC_CAST.length; who = MIMIC_CAST[k]; }
           const u = this.utter(t, who, whisper, Math.sin(i * 2.7) * 1.5, false, vol);
           u.onstart = () => { if (typeof sfx === 'function') sfx('usherGlitch'); };
-          speechSynthesis.speak(u);
+          say(u);
         } else {
           const u = this.utter(t, speaker, whisper, Math.sin(i * 1.9 + text.length), loud, vol);
           if (trail && i === parts.length - 1) { u.rate = clamp(u.rate * 0.78, 0.5, 1.6); u.volume *= 0.6; u.pitch = clamp(u.pitch - 0.06, 0.1, 2); }
-          speechSynthesis.speak(u);
+          say(u);
         }
       }
+      const req = this.req, go = () => { if (req === this.req) for (const u of queue) speechSynthesis.speak(u); };
+      if (flushed) setTimeout(go, 40); else go();
       this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue'; this.mode = 'tts';
-    } catch (e) { /* speech unavailable */ }
+      return queue.length > 0;
+    } catch (e) { /* speech unavailable */ return false; }
   },
   // speaking (or about to: queued phrases count); with an owner, only if that owner started it
   // how far the recording playing now has got (0..1), or -1 when none is (a line in the browser's own speech)
@@ -1104,8 +1136,10 @@ const Voices = {
   },
   active(owner) {
     if (this.startedAt <= 0 || (owner && this.owner !== owner)) return false;
-    if (this.mode === 'clip') return this.pending ? performance.now() - this.startedAt < 3000 : Audio.ctx.currentTime < this.clipEnd;
-    return this.ok && (speechSynthesis.speaking || speechSynthesis.pending) && performance.now() - this.startedAt < 20000;
+    if (this.mode === 'clip') return this.pending ? performance.now() - this.startedAt < 2000 : Audio.ctx.currentTime < this.clipEnd;
+    const el = performance.now() - this.startedAt;
+    if (el < 120) return true;   // (the deferred phrases haven't been handed to the speech engine yet)
+    return this.ok && (speechSynthesis.speaking || speechSynthesis.pending) && el < (this.ttsCap || 20000);
   },
   stop() {
     if (this.ok) { try { if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
@@ -1176,6 +1210,7 @@ const Dialogue = {
       if (typeof Game !== 'undefined' && !Game.nameKnown) text = nameless(speaker, text);
       if (speaker === 'PIP') return false;
       this.held.push({ speaker, text, prio, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
+      Voices.prefetch(speaker, text);
       return true;
     }
     // and just after one, nobody pipes up about it
@@ -1197,6 +1232,7 @@ const Dialogue = {
     }
     if (this.queue.length >= 40) return false;
     this.queue.push({ speaker, text, prio, tape: !!o.tape, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
+    Voices.prefetch(speaker, text);
     return true;
   },
   chat(lines) {
@@ -1249,7 +1285,9 @@ const Dialogue = {
     if (typeof Game !== 'undefined' && Game.stage !== this.stage) { this.stage = Game.stage; if (this.queue.length) this.queue = this.queue.filter(q => q.stage === this.stage); }
     if (!this.current && this.queue.length) {
       this.current = this.queue.shift(); this.chars = 0; this.acc = 0; this.hold = 0;
-      Voices.speak(this.current.speaker, this.current.text); this.current.spokeAt = performance.now();
+      this.current.voiced = Voices.speak(this.current.speaker, this.current.text); this.current.spokeAt = performance.now();
+      // (and the line after it starts decoding now, so it can come straight in)
+      if (this.queue.length) Voices.prefetch(this.queue[0].speaker, this.queue[0].text);
       // a line about Starby: a kind one cheers him up, a rude one makes him droop (as it is said, not before)
       if (typeof Pip !== 'undefined' && STARBY_ADDRESSED.test(this.current.text)) { if (STARBY_KIND.test(this.current.text)) Pip.react('soft', 2.5); else if (STARBY_INSULT.test(this.current.text)) Pip.insulted(); }
       sfx('voiceBed', null, { who: this.current.speaker, dur: 1.2 + this.current.text.length * 0.055, loud: LOUD_LINE.test(this.current.text) });
@@ -1258,9 +1296,24 @@ const Dialogue = {
     const c = this.current;
     if (c) {
       const sp = SPEAKERS[c.speaker];
+      // a recorded line runs on the audio clock, not the frame clock: the subtitle keeps a step ahead of the
+      // voice, is all there the moment the voice stops, and the line ends a breath after it - however slowly
+      // the frames are coming (typing at a fixed rate per frame let a line on a slow machine hang on seconds
+      // after its voice had finished, and the whole scene drifted later and later behind what was happening)
+      const clipLine = !c.cutAt && c.voiced === 'clip' && Voices.mode === 'clip' && Voices.owner === 'dialogue';
+      if (clipLine && !Voices.pending && Voices.clipEnd > 0 && this.chars < c.text.length) {
+        const pr = Voices.clipProgress(), want = Voices.active('dialogue') ? Math.ceil(c.text.length * Math.min(1, pr * 1.12 + 0.04)) : c.text.length;
+        if (want > this.chars) { this.chars = want; if (c.text[this.chars - 1] === '(') { const e = c.text.indexOf(')', this.chars); this.chars = e < 0 ? c.text.length : e + 1; } }
+      }
       if (c.cutAt) {
         // cut off: the broken-off line hangs a beat, then whoever cut in takes over
         this.hold += dt; if (this.hold > 0.45) this.endLine();
+      } else if (clipLine && this.chars >= c.text.length) {
+        const selfCut = /—\s*$/.test(c.text), trail = /\.\.\.\s*$/.test(c.text);
+        const breath = selfCut ? 0.05 : trail ? 0.7 : 0.3, shown = (performance.now() - c.spokeAt) / 1000;
+        const over = Voices.pending ? -1 : Audio.ctx.currentTime - Voices.clipEnd;
+        this.hold += dt;
+        if ((over > breath || (Voices.pending && shown > 2.5)) && shown > Math.min(1.6 + c.text.length * 0.035, 0.9 + c.text.length * 0.02)) this.endLine();
       } else if (this.chars < c.text.length) {
         this.acc += dt * 34;
         while (this.acc >= 1 && this.chars < c.text.length) {
@@ -1274,7 +1327,6 @@ const Dialogue = {
         // a line the speaker cuts off himself ends the moment the voice does; a trailing-off one hangs longer
         const selfCut = /—\s*$/.test(c.text), trail = /\.\.\.\s*$/.test(c.text);
         const base = selfCut ? 0.2 : 1.6 + c.text.length * 0.035 + (trail ? 0.8 : 0);
-        // the next line never starts over a voice that is still speaking (capped, in case speech stalls)
         if (this.hold > base && !(Voices.active() && this.hold < base + 14)) this.endLine();
       }
     }

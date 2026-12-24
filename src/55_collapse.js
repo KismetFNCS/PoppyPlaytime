@@ -434,18 +434,8 @@ const Collapse = {
     // the gurney (and the tray he sweeps off its stand)
     if (G && (this.phase === 'hack' || this.phase === 'stretcher' || this.phase === 'room' || this.phase === 'out')) {
       const yaw = Math.atan2(G.dir[0], G.dir[2]), c = G.pos;
-      R.trs('box', MAT.steel, c[0], 0.78, c[2], yaw, 0, 0, 0.68, 0.05, 1.95, true);
-      const mt = R.trs('box', MAT.clothCream, c[0], 0.86, c[2], yaw, 0, 0, 0.62, 0.1, 1.86, false); if (mt) { mt.tint[0] = 0.8; mt.tint[1] = 0.78; mt.tint[2] = 0.72; }
-      const rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = Math.sin(yaw), fz = Math.cos(yaw);
-      for (const sd of [-1, 1]) R.trs('box', MAT.steel, c[0] + rx * sd * 0.36, 1.0, c[2] + rz * sd * 0.36, yaw, 0, 0, 0.03, 0.03, 1.5, false);
-      for (const a of [-0.85, 0.85]) for (const sd of [-1, 1]) {
-        const x = c[0] + fx * a + rx * sd * 0.28, z = c[2] + fz * a + rz * sd * 0.28;
-        R.trs('box', MAT.steel, x, 0.42, z, yaw, 0, 0, 0.035, 0.72, 0.035, false);
-        R.trs('sphereLow', MAT.rubber, x, 0.07, z, 0, 0, 0, 0.07, 0.07, 0.07, false);
-      }
-      // the push bar at the head end, and the leather straps across you
-      R.trs('box', MAT.steel, c[0] - fx * 1.02, 1.02, c[2] - fz * 1.02, yaw, 0, 0, 0.66, 0.03, 0.03, false);
-      for (const a of [-0.35, 0.2, 0.7]) { const st = R.trs('box', MAT.rubber, c[0] + fx * a, 0.93, c[2] + fz * a, yaw, 0, 0, 0.66, 0.025, 0.07, false); if (st) { st.tint[0] = 0.32; st.tint[1] = 0.22; st.tint[2] = 0.15; } }
+      // (MedKit's stretcher, drawn this frame: its head end - local -z - trails behind, where he pushes)
+      MedKit.stretcher(null, 0, c[0], c[2], yaw, { sheet: true, straps: true });
       // the instrument stand beside the head end, its tray until he sweeps it off
       if (this.phase !== 'stretcher') {
         const sx = 21.9, sz = -226.3;

@@ -77,7 +77,7 @@ const Gear = {
   tmp: V3.create(), m: M4.create(),
 
   init() {
-    this.pickups = PICKUP_SPOTS.filter(p => !(p.kind === 'hand' && !p.restore && RETIRED_HANDS.has(HAND_TYPES[p.type || 0].id))).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
+    this.pickups = PICKUP_SPOTS.filter(p => !(p.kind === 'hand' && !p.restore && RETIRED_HANDS.has(HAND_TYPES[p.type || 0].id))).map(p => ({ fig: p.fig || null, gold: !!p.gold, note: p.note === undefined ? -1 : p.note, wall: p.wall || null, kind: p.kind, type: p.type || 0, key: p.key || null, label: p.label || '', restore: !!p.restore, c: p.c || 0, lock: p.lock || null, lockIf: p.lockIf || null, hide: !!p.hide, found: p.found || null, sector: p.sector, pos: V3.create(p.pos[0], p.pos[1], p.pos[2]), taken: false }));
     this.secrets = UV_SECRETS.map(s => ({ s, asset: this.textQuad(s.lines), reveal: 0 }));
     // (the puzzle rooms and other modules add hidden messages while the level builds: size the record to all of them)
     if (this.secretsFound.length !== UV_SECRETS.length) this.secretsFound = new Uint8Array(UV_SECRETS.length);
@@ -528,7 +528,7 @@ const Gear = {
     }
     sfx('pickup');
     if (p.kind === 'key') {
-      GrabPack.showHint(p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate'
+      GrabPack.showHint(p.found ? p.found : p.key.indexOf('FUSE') === 0 ? 'FOUND: A FUSE - it fits the empty fuse box by this floor\'s gate'
         : p.key.indexOf('CELL') === 0 ? 'FOUND: A POWER CELL - it fits the green power terminal by this floor\'s store shutter'
           : 'FOUND: ' + p.label + ' - it opens a locked door somewhere');
       Pip.react('stars', 2.5);
@@ -904,7 +904,8 @@ const Gear = {
       const g = R.trs('sphereLow', MAT.screen, P.pos[0], P.pos[1], P.pos[2], 0, 0, 0, 0.12, 0.12, 0.12, false); if (g) { g.emis[0] = 2.5; g.emis[1] = 0.8; g.emis[2] = 0.1; }
     }
     for (const p of this.pickups) {
-      if (p.taken || !vis[p.sector]) continue;
+      // (a hidden pickup is drawn where it sits by the module that owns it)
+      if (p.taken || !vis[p.sector] || p.hide) continue;
       const bob = p.carried ? 0 : Math.sin(t * 2 + p.pos[0]) * 0.03;
       if (p.kind === 'note') {
         // a sheet of aged paper: pinned flat to a wall, or lying on a desk / the floor, with a few ruled lines

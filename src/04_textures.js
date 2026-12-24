@@ -385,6 +385,73 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.7 + scuff * 0.8;
     },
+    // glazed hospital wall tiles: a 6 x 6 grid of square tiles a repeat, each its own faint shade, a soft bevel
+    // down into grimy grout, fine crazing in the glaze, a few chipped corners and lost tiles, damp tide stains
+    wardTile(s, t, out) {
+      const N = 6, u = s * N, v = t * N, iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv;
+      const e = Math.min(fu, 1 - fu, fv, 1 - fv);
+      const grout = e < 0.035 ? 1 : 0, bevel = smoothstep(0.035, 0.12, e);
+      const id = TexSynth.latticeHash(iu, iv, N, 601);
+      const lost = id > 0.975 ? 1 : 0;
+      const chip = !lost && e < 0.22 && TexSynth.fbm(s, t, 24, 2, 602) > 0.73 ? 1 : 0;
+      const w = TexSynth.worley(s, t, 14, 603), craze = 1 - smoothstep(0.0, 0.03, w[1] - w[0]);
+      const stain = TexSynth.fbm(s, t, 3, 4, 604), drip = TexSynth.fbmA(s, t, 10, 1, 3, 605);
+      let g = 0.9 + (id - 0.5) * 0.14 - craze * 0.07;
+      g *= 1 - Math.max(0, stain - 0.5) * 0.55 - Math.max(0, drip - 0.6) * 0.7;
+      let r = g, gg = g, b = g;
+      // (the grout, and the bare render where a tile has come away: a dirty warm grey under the green; a chip
+      // shows the paler body of the tile)
+      if (grout || lost) { r = 0.4; gg = 0.36; b = 0.3; } else if (chip) { r = g * 1.1; gg = g * 1.04; b = g * 0.95; }
+      out[0] = r; out[1] = gg; out[2] = b;
+      out[3] = grout || lost ? 0.12 : 0.3 + bevel * 0.55 - chip * 0.2;
+      out[4] = 1;
+      out[5] = grout || lost ? 2.6 : chip ? 1.8 : 0.5 + craze * 0.4 + Math.max(0, stain - 0.5);
+    },
+    // old chequered linoleum: 2 x 2 squares a repeat, cream and a dark green-grey, faint marbling, thin dark
+    // seams, a dull grey path worn into it, scuffs and specks of dirt
+    lino(s, t, out) {
+      const u = s * 2, v = t * 2, iu = Math.floor(u), iv = Math.floor(v), fu = u - iu, fv = v - iv;
+      const dark = (iu + iv) % 2, seam = Math.min(fu, 1 - fu, fv, 1 - fv) < 0.007 ? 1 : 0;
+      const marble = TexSynth.fbm(s, t, 6, 4, 611), wear = smoothstep(0.45, 0.78, TexSynth.fbm(s, t, 2, 3, 612));
+      const scuff = TexSynth.fbmA(s, t, 40, 6, 2, 613) > 0.82 ? 1 : 0;
+      const speck = TexSynth.valueNoise(s * 160, t * 160, 160, 614) > 0.94 ? 1 : 0;
+      let r = dark ? 0.34 : 1.0, g = dark ? 0.45 : 0.95, b = dark ? 0.41 : 0.82;
+      const mv = 0.88 + marble * 0.2; r *= mv; g *= mv; b *= mv;
+      r = lerp(r, 0.6, wear * 0.45); g = lerp(g, 0.58, wear * 0.45); b = lerp(b, 0.53, wear * 0.45);
+      if (scuff) { r *= 0.72; g *= 0.72; b *= 0.72; }
+      if (speck || seam) { r *= 0.35; g *= 0.35; b *= 0.33; }
+      out[0] = r; out[1] = g; out[2] = b;
+      out[3] = 0.5 + marble * 0.05 - seam * 0.25;
+      out[4] = 1;
+      out[5] = 0.7 + wear * 0.6 + scuff * 0.3 + seam * 0.8;
+    },
+    // worn chrome and stainless: fine brushing, light scratches, dull water spots, a little pitting (no panel
+    // lines: these go on small parts)
+    chromeWorn(s, t, out) {
+      const brushed = TexSynth.fbmA(s, t, 2, 160, 3, 621);
+      const scratch = TexSynth.fbmA(s, t, 3, 140, 2, 622) > 0.86 ? 1 : 0;
+      const spot = smoothstep(0.62, 0.76, TexSynth.fbm(s, t, 12, 3, 623));
+      const pit = TexSynth.valueNoise(s * 128, t * 128, 128, 624) > 0.965 ? 1 : 0;
+      const g = (0.84 + brushed * 0.14) * (1 - spot * 0.28) * (pit ? 0.5 : 1) + scratch * 0.08;
+      out[0] = g; out[1] = g; out[2] = g;
+      out[3] = 0.5 + brushed * 0.03 - pit * 0.15;
+      out[4] = 1;
+      out[5] = 0.7 + spot * 1.4 + pit * 1.2 - scratch * 0.2;
+    },
+    // old vinyl upholstery: a fine pebbled grain, a few cracked dry patches where the paler colour underneath
+    // shows, shiny worn places and grime
+    vinyl(s, t, out) {
+      const w1 = TexSynth.worley(s, t, 48, 631), grain = clamp(w1[0] * 1.4, 0, 1);
+      const w2 = TexSynth.worley(s, t, 6, 632);
+      const crack = (1 - smoothstep(0.0, 0.045, w2[1] - w2[0] + (TexSynth.fbm(s, t, 20, 2, 633) - 0.5) * 0.05)) * smoothstep(0.45, 0.6, TexSynth.fbm(s, t, 3, 3, 634));
+      const shine = smoothstep(0.5, 0.8, TexSynth.fbm(s, t, 4, 3, 635)), grime = TexSynth.fbm(s, t, 9, 3, 636);
+      const g = (0.5 + grain * 0.1) * (1 + shine * 0.15) * (1 - Math.max(0, grime - 0.55) * 0.6);
+      const c = lerp(g, 1.0, crack);
+      out[0] = c; out[1] = c; out[2] = c;
+      out[3] = 0.55 + grain * 0.12 - crack * 0.3;
+      out[4] = 1;
+      out[5] = 0.9 - shine * 0.45 + crack * 1.0;
+    },
     rubber(s, t, out) {
       const n = TexSynth.fbm(s, t, 32, 3, 121);
       const g = 0.8 + n * 0.2;
@@ -404,7 +471,8 @@ const TexSynth = {
     ['paintedMetal', 1.2], ['plastic', 0.6], ['clothRot', 2.5], ['furMatted', 3.5], ['paintedMetal', 1.0],
     ['concrete', 5.0], ['rubber', 0.5],
     ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5],
-    ['lens', 1.0]
+    ['lens', 1.0],
+    ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.

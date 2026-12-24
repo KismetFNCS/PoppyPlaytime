@@ -73,16 +73,21 @@ function makeMeshBuilder() {
       }
     },
     // UV sphere (smooth), optionally squashed by (sx, sy, sz).
-    sphere(cx, cy, cz, r, segU, segV, mat, sx, sy, sz) {
+    // (optional m: a transform applied after, to positions and normals, as for box)
+    sphere(cx, cy, cz, r, segU, segV, mat, sx, sy, sz, m) {
       sx = sx || 1; sy = sy || 1; sz = sz || 1;
-      const base = this.vertCount();
+      const base = this.vertCount(), p = _mb.p, q = _mb.q;
       for (let j = 0; j <= segV; j++) {
         const v = j / segV, phi = v * Math.PI;
         for (let i = 0; i <= segU; i++) {
           const u = i / segU, th = u * Math.PI * 2;
           const nx = Math.sin(phi) * Math.cos(th), ny = Math.cos(phi), nz = Math.sin(phi) * Math.sin(th);
           let gx = nx / sx, gy = ny / sy, gz = nz / sz; const l = Math.hypot(gx, gy, gz) || 1;
-          this.vert(cx + nx * r * sx, cy + ny * r * sy, cz + nz * r * sz, gx / l, gy / l, gz / l, mat);
+          if (!m) { this.vert(cx + nx * r * sx, cy + ny * r * sy, cz + nz * r * sz, gx / l, gy / l, gz / l, mat); continue; }
+          V3.set(q, cx + nx * r * sx, cy + ny * r * sy, cz + nz * r * sz); M4.transformPoint(p, m, q);
+          gx /= l; gy /= l; gz /= l;
+          const ox = m[0] * gx + m[4] * gy + m[8] * gz, oy = m[1] * gx + m[5] * gy + m[9] * gz, oz = m[2] * gx + m[6] * gy + m[10] * gz, ol = Math.hypot(ox, oy, oz) || 1;
+          this.vert(p[0], p[1], p[2], ox / ol, oy / ol, oz / ol, mat);
         }
       }
       for (let j = 0; j < segV; j++) for (let i = 0; i < segU; i++) {
@@ -108,13 +113,18 @@ function makeMeshBuilder() {
       for (let i = 0; i < seg; i++) { const a = base + i * 2; this.tri(a, a + 1, a + 2); }
     },
     // Torus around Y axis.
-    torus(cx, cy, cz, R, r, segU, segV, mat) {
-      const base = this.vertCount();
+    // (optional arc: how much of the ring, in radians (a full ring if not given); optional m, as for sphere)
+    torus(cx, cy, cz, R, r, segU, segV, mat, m, arc) {
+      const base = this.vertCount(), p = _mb.p, q = _mb.q, A = arc || Math.PI * 2;
       for (let j = 0; j <= segV; j++) {
         const v = (j / segV) * Math.PI * 2, cv = Math.cos(v), sv = Math.sin(v);
         for (let i = 0; i <= segU; i++) {
-          const u = (i / segU) * Math.PI * 2, cu = Math.cos(u), su = Math.sin(u);
-          this.vert(cx + (R + r * cv) * cu, cy + r * sv, cz + (R + r * cv) * su, cv * cu, sv, cv * su, mat);
+          const u = (i / segU) * A, cu = Math.cos(u), su = Math.sin(u);
+          if (!m) { this.vert(cx + (R + r * cv) * cu, cy + r * sv, cz + (R + r * cv) * su, cv * cu, sv, cv * su, mat); continue; }
+          V3.set(q, cx + (R + r * cv) * cu, cy + r * sv, cz + (R + r * cv) * su); M4.transformPoint(p, m, q);
+          const gx = cv * cu, gy = sv, gz = cv * su;
+          const ox = m[0] * gx + m[4] * gy + m[8] * gz, oy = m[1] * gx + m[5] * gy + m[9] * gz, oz = m[2] * gx + m[6] * gy + m[10] * gz, ol = Math.hypot(ox, oy, oz) || 1;
+          this.vert(p[0], p[1], p[2], ox / ol, oy / ol, oz / ol, mat);
         }
       }
       for (let j = 0; j < segV; j++) for (let i = 0; i < segU; i++) {

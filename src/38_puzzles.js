@@ -16,7 +16,11 @@ const SMOKE_SECTORS = [];
 //   CIPHER   (Fabrication Line) a glow-ink key, A=1 B=2 ... I=9, and a word scrawled under it: spell the word
 //            in numbers. HIDE = 8 9 4 5
 const KEYPAD_ROOMS = [];
+// keypads set by hand on a door (not a safe): { sector, type, code, pos, n, door, quiet, ok }. The right code
+// unlocks and opens the door; `quiet`: no word from Morsel about it; `ok`: the line shown when it opens
+const KEYPAD_FIXED = [];
 const KEYPAD_TIPS = {
+  bells: ['', 'WRONG CODE - the night sister kept this code on the call bells in her office'],
   cipher: ['A is one, B is two... Somebody wrote a word under that letter key in glow-ink. Turn it into numbers, bud!', 'WRONG CODE - letters are numbers here: A=1, B=2... find the glow-ink word with the blacklight [B]']
 };
 
@@ -33,6 +37,7 @@ const Puzzles = {
   // called once the level geometry is built (the walls can be found with rays)
   place(L) {
     this.shutoffs.length = 0; this.keypads.length = 0;
+    for (const f of KEYPAD_FIXED) this.keypads.push(Object.assign({}, f, { open: false, wrong: 0, pos: V3.create(f.pos[0], f.pos[1], f.pos[2]), n: V3.create(f.n[0], f.n[1], f.n[2]) }));
     const kinds = ['valve', 'switch', 'button'];
     SMOKE_SECTORS.forEach((S, i) => {
       const sec0 = Level.sectors[S]; if (!sec0) return; const sec = sec0.core || sec0;
@@ -106,8 +111,9 @@ const Puzzles = {
       if (J.has('Backspace') && this.entry.length) { this.entry = this.entry.slice(0, -1); sfx('uiHover'); }
       if (this.entry.length === 4) {
         if (this.entry === K.code) {
-          K.open = true; this.flashOk = true; this.flashT = 1; sfx('power', K.pos); sfx('doorStart', K.pos);
-          GrabPack.showHint('ACCESS GRANTED - the cage lifts'); this.active = null; this.entry = '';
+          K.open = true; this.flashOk = true; this.flashT = 1; sfx('power', K.pos); if (!K.door) sfx('doorStart', K.pos);
+          if (K.door) { const d = Level.doorById(K.door); if (d) { d.locked = false; Doors.setOpen(K.door, true); } }
+          GrabPack.showHint(K.ok || 'ACCESS GRANTED - the cage lifts'); this.active = null; this.entry = '';
         } else {
           K.wrong++; this.flashOk = false; this.flashT = 0.8; sfx('deny', K.pos); this.entry = '';
           GrabPack.showHint(K.wrong >= 2 ? KEYPAD_TIPS[K.type][1] : 'WRONG CODE');
@@ -122,7 +128,7 @@ const Puzzles = {
     for (const c of this.shutoffs) if (c.sector === sec && !c.zone.off && !c.busy && look(c.pos, 2.0)) { this.target = c; break; }
     if (!this.target) for (const k of this.keypads) if (k.sector === sec && !k.open && look(k.pos, 2.0)) { this.target = { kp: k }; break; }
     // Morsel points the keypads out
-    for (const k of this.keypads) if (k.sector === sec && !k.open && !this.said[k.code] && Math.hypot(e[0] - k.pos[0], e[2] - k.pos[2]) < 5) {
+    for (const k of this.keypads) if (k.sector === sec && !k.open && !k.quiet && !this.said[k.code] && Math.hypot(e[0] - k.pos[0], e[2] - k.pos[2]) < 5) {
       this.said[k.code] = true;
       Dialogue.say('THIMBLE', 'A keypad on that cage. ' + KEYPAD_TIPS[k.type][0]);
     }
