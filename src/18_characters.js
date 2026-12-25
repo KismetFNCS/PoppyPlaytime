@@ -746,8 +746,78 @@ const Cast = {
     seg('cyl', MAT.copper, 0.85, 0.87, 0.045 * S, [1.4, 1.0, 0.5]);
     for (const o of [-0.016, 0.016]) seg('box', MAT.copper, 0.96, 1.04, 0.01 * S, [1.5, 1.1, 0.5], o * S);
   },
+  // MR. MORSEL'S ACTS: little performances laid over the way he stands and walks. Each gives, for its time t (and k,
+  // t as a fraction), where his two paws are (l, r: x y z in his own units; the shoulders are at 0.42, 1.33), and what
+  // the rest of him does: hop, spin, lean (forward -), roll, side, sq (stretch +, squash -), hy hp hr (the head)
+  ACTS: {
+    // --- on his own time
+    jig: [3.6, (t, q) => { const b = t * 5.2, u = Math.sin(b), h = Math.abs(Math.cos(b)); q.side = u * 0.16; q.hop = h * 0.13; q.sq = h * 0.1 - 0.05; q.roll = -u * 0.17; q.hr = u * 0.25; q.l = [-0.75, 1.15 + u * 0.55, -0.12]; q.r = [0.75, 1.15 - u * 0.55, -0.12]; if (t > 2.5) { q.spin = smoothstep(2.5, 3.3, t) * Math.PI * 2; q.l = [-0.95, 1.4, 0]; q.r = [0.95, 1.4, 0]; } }],
+    stretch: [3.0, (t, q) => { const u = smoothstep(0, 1.1, t) * (1 - smoothstep(1.9, 2.3, t)), w = t > 2.2 ? Math.sin(t * 46) * (1 - smoothstep(2.3, 3, t)) : 0; q.l = [-0.5 + 0.1 * u, 0.7 + 1.45 * u, -0.05]; q.r = [0.5 - 0.1 * u, 0.7 + 1.45 * u, -0.05]; q.sq = 0.1 * u; q.lean = 0.16 * u; q.hp = 0.4 * u; q.roll = w * 0.05; q.hr = w * 0.12; }],
+    box: [3.4, (t, q) => { const n = [0.5, 0.85, 1.4, 1.75, 2.35], pn = i => { const d = t - n[i]; return d > 0 && d < 0.3 ? Math.sin(d / 0.3 * Math.PI) : 0; }, L = Math.max(pn(0), pn(2)), R = Math.max(pn(1), pn(3)), H = pn(4); q.hop = Math.abs(Math.sin(t * 9)) * 0.05; q.lean = -0.12; q.spin = (R - L) * 0.4 + H * 0.9; q.l = [-0.24 + 0.14 * L, 1.32 + 0.06 * L, -0.42 - 0.62 * L]; q.r = [0.24 - 0.14 * R - 0.3 * H, 1.32 + 0.06 * R + 0.35 * H, -0.42 - 0.62 * R - 0.35 * H]; q.hp = -0.14; q.side = Math.sin(t * 4.5) * 0.06; }],
+    flex: [2.6, (t, q) => { const u = smoothstep(0.1, 0.5, t), v = Math.sin(Math.max(0, t - 0.6) * 9) * 0.05; q.l = [-0.72, 1.5 + 0.25 * u + v, -0.1]; q.r = [0.72, 1.5 + 0.25 * u - v, -0.1]; q.sq = 0.05 * u; q.lean = 0.1; q.hy = Math.sin(t * 2.4) * 0.55; q.hp = 0.16; q.roll = v * 1.4; }],
+    lookout: [3.4, (t, q) => { const u = Math.sin((t - 0.4) * 1.9); q.r = [0.2, 1.93, -0.36]; q.l = [-0.44, 0.92, -0.18]; q.lean = -0.18; q.hy = u * 0.75; q.spin = u * 0.3; q.sq = 0.05; q.hp = 0.05; }],
+    belly: [2.4, (t, q) => { const u = Math.sin(t * 13); q.l = [-0.2, 0.92 + u * 0.07, -0.46 - Math.max(0, u) * 0.08]; q.r = [0.2, 0.92 - u * 0.07, -0.46 - Math.max(0, -u) * 0.08]; q.lean = 0.1; q.sq = -0.02 + Math.abs(u) * 0.03; q.hr = Math.sin(t * 3) * 0.12; q.hp = 0.1; }],
+    dust: [2.4, (t, q) => { const u = Math.sin(t * 15), a = t < 1.2; q.r = a ? [-0.32, 1.2 + u * 0.12, -0.32] : [0.4, 0.75 + u * 0.1, -0.36]; q.l = a ? [-0.62, 0.95, -0.15] : [0.18, 1.2 + u * 0.12, -0.4]; q.hy = a ? 0.55 : -0.45; q.hp = -0.3; q.roll = a ? 0.05 : -0.05; }],
+    sneeze: [2.3, (t, q) => { const u = smoothstep(0.1, 1.1, t) * (t < 1.2 ? 1 : 0), z = t > 1.2 ? Math.exp(-(t - 1.2) * 5) : 0; q.lean = 0.2 * u - 0.5 * z; q.hp = 0.5 * u - 0.7 * z; q.sq = 0.07 * u - 0.13 * z; q.hop = 0.1 * z; const y = 1.5 + 0.12 * u - 0.1 * z; q.l = [-0.15, y, -0.42]; q.r = [0.15, y, -0.42]; }],
+    // --- with what he is saying
+    shrug: [1.6, (t, q) => { const u = Math.sin(clamp(t / 1.5, 0, 1) * Math.PI); q.l = [-0.86, 0.85 + 0.35 * u, -0.3]; q.r = [0.86, 0.85 + 0.35 * u, -0.3]; q.sq = 0.04 * u; q.hr = 0.3 * u; q.hp = 0.08; }],
+    point: [1.8, (t, q) => { const j = t > 0.25 && t < 1.3 ? Math.sin(t * 16) * 0.05 : 0; q.r = [0.34, 1.42 + j, -0.98]; q.l = [-0.52, 0.95, 0.05]; q.lean = -0.14; q.spin = 0.25; q.hy = -0.15; }],
+    alarm: [1.5, (t, q) => { const h = Math.max(0, Math.sin(clamp(t / 0.42, 0, 1) * Math.PI)), w = Math.sin(t * 24) * 0.07; q.hop = 0.22 * h; q.sq = 0.1 * h - 0.05 * (t > 0.42 ? Math.exp(-(t - 0.42) * 9) : 0); q.l = [-0.7, 1.95 + w, -0.15]; q.r = [0.7, 1.95 - w, -0.15]; q.hp = 0.12; }],
+    hush: [2.0, (t, q) => { q.r = [0.05, 1.56, -0.5]; q.l = [-0.5, 0.95, -0.42 + Math.sin(t * 8) * 0.03]; q.lean = -0.24; q.sq = -0.07; q.hy = Math.sin(t * 3.1) * 0.3; q.hp = 0.12; }],
+    heart: [2.4, (t, q) => { q.r = [-0.08, 1.16 + Math.sin(t * 2.6) * 0.02, -0.4]; q.l = [-0.5, 0.72, -0.16]; q.hp = -0.24; q.hr = 0.16; q.lean = -0.06; q.sq = -0.02; }],
+    hips: [2.4, (t, q) => { q.l = [-0.46, 0.92, -0.04]; q.r = [0.46, 0.92, -0.04]; q.lean = 0.09; q.hp = 0.12 - Math.abs(Math.sin(t * 7)) * 0.1; q.hop = Math.max(0, Math.sin(t * 8)) * 0.02; q.hr = -0.12; }],
+    // --- something happened
+    cheer: [2.6, (t, q) => { const b = t * 6.2, h = Math.abs(Math.sin(b)); q.hop = h * 0.3; q.sq = h * 0.12 - 0.08 * (1 - h); q.l = [-0.62, 1.55 + h * 0.5, -0.1]; q.r = [0.62, 1.55 + h * 0.5, -0.1]; q.spin = smoothstep(1.5, 2.1, t) * Math.PI * 2; q.hp = 0.2; }],
+    cower: [9, (t, q) => { const w = Math.sin(t * 43) * 0.02, pk = smoothstep(2.4, 2.7, t % 4.2) * (1 - smoothstep(3.5, 3.8, t % 4.2)); q.l = [-0.17, 1.72, -0.4]; q.r = [0.17 + pk * 0.2, 1.72 - pk * 0.22, -0.4]; q.sq = -0.13; q.lean = -0.16; q.roll = w; q.side = w * 0.6; q.hp = -0.18 + pk * 0.2; q.hy = pk * 0.35; }],
+    panic: [9, (t, q) => { const u = Math.sin(t * 17); q.l = [-0.55, 1.95 + u * 0.2, -0.2]; q.r = [0.55, 1.95 - u * 0.2, -0.2]; q.lean = -0.2; q.hy = Math.sin(t * 5) * 0.35; q.hp = 0.15; }],
+    // --- on the march: arms out like wings, banking
+    plane: [3.0, (t, q) => { const u = Math.sin(t * 4.2); q.l = [-1.0, 1.36 + u * 0.24, 0.05]; q.r = [1.0, 1.36 - u * 0.24, 0.05]; q.roll = -u * 0.24; q.side = u * 0.1; q.lean = -0.14; q.hr = u * 0.2; q.hop = 0.03; }],
+    skip: [2.2, (t, q) => { const h = Math.abs(Math.sin(t * 7)); q.hop = h * 0.15; q.sq = h * 0.07 - 0.03; q.spin = smoothstep(0.9, 1.5, t) * Math.PI * 2; q.l = [-0.8, 1.25 + h * 0.2, 0]; q.r = [0.8, 1.25 + h * 0.2, 0]; q.hp = 0.1; }]
+  },
+  act(P, name) { const A = this.ACTS[name]; if (A) P.act = { name, t: 0, d: A[0], f: A[1] }; },
+  // picks what he does now and eases every part of him toward it (never a snap from one act to the next)
+  plushAct(P, dt, still, D) {
+    const q = {}, o = P.pose || (P.pose = { hop: 0, spin: 0, lean: 0, roll: 0, side: 0, sq: 0, hy: 0, hp: 0, hr: 0, w: 0, l: [-0.6, 0.62, -0.06], r: [0.62, 0.6, -0.12] }), T = Game.time;
+    const free = still > 0.6 || P.walk > 0.05, says = D && D.speaker === 'THIMBLE';
+    const M = typeof Monster !== 'undefined' ? Monster : null, near = M && M.active && M.visible && !M.inVent && V3.dist(M.pos, P.pos) < 13;
+    if (near && free) { const w = P.walk > 0.35 ? 'panic' : 'cower'; if (!P.act || P.act.name !== w) this.act(P, w); }
+    else if (P.act && (P.act.name === 'panic' || P.act.name === 'cower')) P.act = null;
+    else if (says) {
+      // the gesture goes with the words: chosen as the line starts, then another every few seconds of a long one
+      if (P.line !== D) { P.line = D; P.lineT = 0; P.lineN = 0; }
+      P.lineT -= dt;
+      if (P.lineT <= 0 && free && P.walk < 0.4) {
+        const x = D.text, n = P.lineN++;
+        const a = n > 0 ? ['shrug', 'hips', 'point', 'belly'][(n + x.length) % 4] : /whisper|quiet|shh|hush/i.test(x) ? 'hush' : /sorry|miss(ed)? |friend|promise|thank|family|remember/i.test(x) ? 'heart' : /over there|that way|look|up there|this way|see that|behind/i.test(x) ? 'point' : /ha!|yes!|did it|got it|attaboy|nice/i.test(x) ? 'cheer' : /!/.test(x) ? 'alarm' : /\?/.test(x) ? 'shrug' : ['hips', 'point', 'belly', 'shrug', null][x.length % 5];
+        if (a) this.act(P, a); P.lineT = 3.1;
+      }
+    } else {
+      P.line = null;
+      // the job sheet has moved on: that calls for a cheer
+      if (UI.objective !== P.obj) { if (P.obj && free) this.act(P, 'cheer'); P.obj = UI.objective; P.nextAct = 7; }
+      P.nextAct = (P.nextAct === undefined ? 4 : P.nextAct) - dt;
+      if (!P.act && P.nextAct <= 0 && free) {
+        const L = P.walk > 0.5 ? ['plane', 'skip'] : ['jig', 'lookout', 'box', 'stretch', 'belly', 'flex', 'dust', 'sneeze']; let i = Math.floor(gameRng() * L.length); if (L[i] === P.lastAct) i = (i + 1) % L.length;
+        P.lastAct = L[i]; this.act(P, L[i]); P.nextAct = (P.walk > 0.5 ? 9 : 5) + gameRng() * 5;
+      }
+    }
+    const A = P.act; let on = 0;
+    if (A) {
+      A.t += dt; const walkAct = A.name === 'plane' || A.name === 'skip' || A.name === 'panic';
+      if (A.t >= A.d || !free || (!walkAct && A.name !== 'cheer' && P.walk > 0.6)) P.act = null;
+      else { A.f(A.t, q); on = 1; }
+    }
+    // (a whole turn ends where it began)
+    if (!q.spin && Math.abs(o.spin) > Math.PI) o.spin -= Math.PI * 2 * Math.sign(o.spin);
+    const k = Math.min(1, dt * 15), k2 = Math.min(1, dt * 9);
+    for (const c of ['hop', 'spin', 'lean', 'roll', 'side', 'sq']) o[c] += ((q[c] || 0) - o[c]) * (c === 'spin' ? k2 * 1.4 : k);
+    for (const c of ['hy', 'hp', 'hr']) o[c] += ((q[c] || 0) - o[c]) * k2;
+    o.w += ((on && (q.l || q.r) ? 1 : 0) - o.w) * k2;
+    if (q.l) for (let i = 0; i < 3; i++) o.l[i] += (q.l[i] - o.l[i]) * k; if (q.r) for (let i = 0; i < 3; i++) o.r[i] += (q.r[i] - o.r[i]) * k;
+    return o;
+  },
   submitPlush() {
-    const P = this.plush, R = RenderQueue, p = P.pos, yaw = P.yaw, S = PLUSH_SCALE;
+    const P = this.plush, R = RenderQueue, S = PLUSH_SCALE; let p = P.pos, yaw = P.yaw;
     const a = this.tmp, b = this.tmp2, st = this.staff, sk = this.plushSocket;
     if (!Sculpt.ready('th_body')) return;
     // MR. MORSEL's own way of moving: he marches - chest out, head up, both arms swinging high in time with a
@@ -760,24 +830,28 @@ const Cast = {
     const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
     const still = Math.max(0, 1 - P.walk * 3) * (inHand ? 0 : 1) * (1 - Math.min(1, P.wave * 3));
     const fu = T / 7.5, fk = Math.floor(fu), ff = (fu - fk) * 7.5, fh = Math.sin(fk * 57.3 + 1.7) * 43758.5453, kind = Math.floor((fh - Math.floor(fh)) * 3);
-    const env = Math.min(1, ff / 0.35, Math.max(0, 2.4 - ff) / 0.35) * still * (1 - P.spk);
+    const Q = this.plushAct(P, dtD, still, D), calm = 1 - Q.w;
+    yaw += Q.spin; p = V3.set(this.plushP || (this.plushP = V3.create()), p[0] + Math.cos(P.yaw) * Q.side * S, p[1], p[2] - Math.sin(P.yaw) * Q.side * S);
+    const env = calm * Math.min(1, ff / 0.35, Math.max(0, 2.4 - ff) / 0.35) * still * (1 - P.spk);
     const scratch = kind === 0 ? env : 0, lookRound = kind === 1 ? env : 0, rock = kind === 2 ? env : 0;
     // the breath and the march's hop; a side-to-side waddle in it (he is a plush, after all)
     const hop = Math.abs(Math.sin(P.phase));
-    const bob = Math.sin(T * 1.6) * 0.012 + hop * 0.06 * P.walk;
+    const bob = Math.sin(T * 1.6) * 0.012 + hop * 0.06 * P.walk + Q.hop, up = 1 + Q.sq;
     const waddle = Math.sin(P.phase) * 0.07 * P.walk;
     this.pt(a, p, yaw, 0, bob * S, 0);
     let it = R.push('th_body', MAT.furTan);
-    if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.09 * P.walk + (1 - hop) * 0.03 * P.walk + Math.sin(ff * 4.5) * 0.05 * rock, waddle, S, S, S);
+    if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.09 * P.walk + (1 - hop) * 0.03 * P.walk + Math.sin(ff * 4.5) * 0.05 * rock + Q.lean, waddle + Q.roll, S * (1 - Q.sq * 0.5), S * up, S * (1 - Q.sq * 0.5));
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
     // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
     // waves when he greets you
     for (const sx of [-1, 1]) {
-      this.pt(a, p, yaw, sx * 0.42 * S, 1.33 * S + bob * S, 0);
+      // (the shoulders go where the body's lean, roll and stretch take them)
+      const sh = 1.33 * up; this.pt(a, p, yaw, (sx * 0.42 - sh * Math.sin(Q.roll)) * S, (sh + sx * 0.42 * Math.sin(Q.roll) + bob) * S, sh * Math.sin(Q.lean) * S);
       if (sx < 0 && inHand) V3.copy(b, st.paw);
       else if (sx < 0) {
         const m = Math.sin(P.phase) * P.walk;
-        this.pt(b, p, yaw, -0.6 * S, (0.62 + bob + Math.max(0, -m) * 0.12) * S, (-0.06 + m * 0.18) * S);
+        const x = -0.6, y = 0.62 + Math.max(0, -m) * 0.12, z = -0.06 + m * 0.18, w = Q.w, l = Q.l;
+        this.pt(b, p, yaw, (x + (l[0] - Q.roll * l[1] - x) * w) * S, (y + (l[1] * up - y) * w + bob) * S, (z + (l[2] + Q.lean * l[1] - z) * w) * S);
       } else {
         const w = Math.min(1, P.wave * 3), sw = Math.sin(T * 9) * 0.12 * w, m = -Math.sin(P.phase) * P.walk;
         // the talking paw: palm up in front of him, then out to the side, then down, a beat each
@@ -788,6 +862,7 @@ const Cast = {
         x += (g0[0] + (g1[0] - g0[0]) * sm - 0.62) * tl; y += (g0[1] + (g1[1] - g0[1]) * sm - 0.6) * tl; z += (g0[2] + (g1[2] - g0[2]) * sm + 0.12) * tl;
         // a scratch at the side of his head
         x += (0.4 - x) * scratch; y += (1.86 + Math.sin(T * 14) * 0.035 - y) * scratch; z += (-0.02 - z) * scratch;
+        if (!inHand) { const w1 = Q.w * (1 - w), l = Q.r; x += (l[0] - Q.roll * l[1] - x) * w1; y += (l[1] * up - y) * w1; z += (l[2] + Q.lean * l[1] - z) * w1; }
         this.pt(b, p, yaw, x * S, (y + bob) * S, z * S);
       }
       // the paw sits 0.9 along the arm mesh
@@ -808,8 +883,8 @@ const Cast = {
       // on his back: the baseball over his right shoulder, the plug down by his left hip, held by two
       // leather loops on a strap
       const top = this.staffTop || (this.staffTop = V3.create()), tip = this.staffTip || (this.staffTip = V3.create());
-      this.pt(top, p, yaw, 0.3 * S, (1.6 + bob) * S, 0.47 * S);
-      this.pt(tip, p, yaw, -0.2 * S, (0.68 + bob) * S, 0.43 * S);
+      this.pt(top, p, yaw, 0.3 * S, (1.6 * up + bob) * S, (0.47 + 1.6 * Math.sin(Q.lean)) * S);
+      this.pt(tip, p, yaw, -0.2 * S, (0.68 * up + bob) * S, (0.43 + 0.68 * Math.sin(Q.lean)) * S);
       this.drawStaff(top, tip, S);
       for (const t of [0.3, 0.68]) {
         V3.lerp(a, top, tip, t); V3.sub(b, tip, top); V3.normalize(b, b);
@@ -822,11 +897,11 @@ const Cast = {
     }
     // head: a friendly little tilt; the stitched smile parts into an open mouth only while he speaks
     // (held up while he marches, nodding while he talks, cocked into the scratch, turning to have a look round)
-    const hy = yaw + P.headYaw + Math.sin(ff * 2.6) * 0.65 * lookRound;
-    const hp = 0.06 + 0.05 * P.walk - Math.abs(Math.sin(T * 7.5)) * 0.08 * P.spk + Math.sin(ff * 2.6 + 1) * 0.06 * lookRound;
+    const hy = yaw + P.headYaw * calm + Q.hy + Math.sin(ff * 2.6) * 0.65 * lookRound;
+    const hp = 0.06 + Q.hp * 0.9 + 0.05 * P.walk - Math.abs(Math.sin(T * 7.5)) * 0.08 * P.spk + Math.sin(ff * 2.6 + 1) * 0.06 * lookRound;
     const mesh = P.talking && Sculpt.ready('th_head_talk') ? 'th_head_talk' : 'th_head_smile';
-    this.pt(a, p, yaw, 0.04 * S, (1.71 + bob) * S, -0.02 * S);
-    M4.compose(this.m, a[0], a[1], a[2], hy, hp, -0.14 + Math.sin(T * 1.1) * 0.03 - scratch * 0.16 + waddle * 0.4, S * 1.08, S, S);
+    this.pt(a, p, yaw, (0.04 - 1.71 * Math.sin(Q.roll)) * S, (1.71 * up + bob) * S, (-0.02 + 1.71 * Math.sin(Q.lean)) * S);
+    M4.compose(this.m, a[0], a[1], a[2], hy, hp, -0.14 + Math.sin(T * 1.1) * 0.03 - scratch * 0.16 + waddle * 0.4 + Q.hr + Q.roll * 0.5, S * 1.08, S, S);
     it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null;
     if (it) it.model.set(this.m);
     // his glass eye (on the open side, opposite the patch): a big cream eyeball bulging out of the socket, a
