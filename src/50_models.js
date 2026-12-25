@@ -49,10 +49,10 @@ const MODEL_DEFS = {
   // (screen: a bowed picture tube of its own, 4:3 like the picture, set just in front of the model's dark glass -
   // panel: x0 x1 y0 y1 in metres; z the middle of it; bow: how far its edges and its top and bottom fall back.
   // rig 'cloak': the bones come in the file, made by tools/models/rig_harlan.py)
-  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.128, 0.134, 1.797, 1.992], z: -0.163, bow: [0.022, 0.012], glow: 1.1 } },
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.168, 0.172, 1.772, 2.004], z: -0.184, bow: [0.022, 0.01], glow: 1.1 } },
   // the same body simplified to a quarter of its triangles, for the spares racked in the Core Reactor's transfer
   // bay seen from a distance (its colour map is borrowed from the full model when it is drawn: see Reactor.lod)
-  wanderer_lod: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.128, 0.134, 1.797, 1.992], z: -0.163, bow: [0.022, 0.012], glow: 1.1 } },
+  wanderer_lod: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.168, 0.172, 1.772, 2.004], z: -0.184, bow: [0.022, 0.01], glow: 1.1 } },
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
   // every vertex (rig 'skin'). Her overalls and tan pieces (bound at the wrong scale in the export) are re-fitted

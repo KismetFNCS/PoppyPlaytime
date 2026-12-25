@@ -66,6 +66,7 @@ const Express = {
 
   // ---------------------------------------------------------------- update
   update(dt) {
+    if (this.afterCrash(dt)) return;
     const E = Escape, D = E.ride;
     this.turnT = Math.max(0, (this.turnT || 0) - dt); if (this.turnT > 0) E.keyA += dt * 4.6;
     if (!D) { if (E.board) for (const f of [E.hugP, E.lovP]) if (!f.path) f.face = null; return; }
@@ -298,10 +299,20 @@ const Express = {
     P.flash = Math.max(P.flash || 0, Math.min(1, t * 5)); P.flashTint[0] = 0.8; P.flashTint[1] = 1; P.flashTint[2] = 0.9;
     if (t > 0.42) this.arrive();
   },
+  // after the crash: dark, a last creak, a heartbeat, and the end screen. True while it runs
+  afterCrash(dt) {
+    if (!this.over) return false;
+    const t0 = this.over, t = (this.over += dt), at = s => t0 < s && t >= s, e = Player.cam.eye;
+    Renderer.post.fade = 1; Renderer.post.flash = 0;
+    if (at(0.5)) sfx('collapse', e); if (at(1.8)) sfx('pipeGroan', e); if (at(2.6) || at(3.7)) sfx('heartbeat', e);
+    if (t > 5) { this.over = 0; Monster.reset(); setState(STATE.VICTORY); }
+    return true;
+  },
   arrive() {
     const E = Escape; if (E.ride) E.ride.gone = true;
     for (const l of E.lamps) l.base = 0; this.green = 0;
-    if (typeof Ending !== 'undefined' && Ending.arrive) Ending.arrive(false);
+    // (black, the wreck settling; then the end screen)
+    this.over = 0.001; Renderer.post.flash = 0; Cine.stop(); Dialogue.clear();
   },
 
   // ---------------------------------------------------------------- drawing
@@ -390,5 +401,6 @@ const Express = {
     for (let i = 0; i < 9; i++) { const a = i * 2.4, r = (0.4 + (i % 4) * 0.25) * Math.min(1, t * 5) * (1 + t * 0.8), it = R.trs('sphere', MAT.coreGlow, ESC.track + Math.cos(a) * r * 0.8, 0.4 + (i % 3) * 0.6 * Math.min(1, t * 4) + t * 0.4, f.z + Math.sin(a) * r, 0, 0, 0, r * 0.9, r * 0.9, r * 0.9, false); const k = Math.max(0, 1 - t / 2.2); if (it) { it.tint[0] = 1; it.tint[1] = 0.4; it.tint[2] = 0.1; it.emis[0] = 1.8 * k; it.emis[1] = (0.9 - (i % 3) * 0.25) * k; it.emis[2] = 0.15 * k; } }
     Lights.pulse(V3.set(this.p, ESC.track, 1.4, f.z + 1), 1, 0.5, 0.2, 26, 7 * Math.max(0, 1 - t / 2.4), 0.12, 0);
   },
-  reset() { this.beams.length = 0; this.fire = null; this.click = 0; this.turnT = 0; this.green = 0; }
+  reset() {
+    this.over = 0; this.beams.length = 0; this.fire = null; this.click = 0; this.turnT = 0; this.green = 0; }
 };
