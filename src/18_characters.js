@@ -759,6 +759,13 @@ const Cast = {
     belly: [2.4, (t, q) => { const u = Math.sin(t * 13); q.l = [-0.2, 0.92 + u * 0.07, -0.46 - Math.max(0, u) * 0.08]; q.r = [0.2, 0.92 - u * 0.07, -0.46 - Math.max(0, -u) * 0.08]; q.lean = 0.1; q.sq = -0.02 + Math.abs(u) * 0.03; q.hr = Math.sin(t * 3) * 0.12; q.hp = 0.1; }],
     dust: [2.4, (t, q) => { const u = Math.sin(t * 15), a = t < 1.2; q.r = a ? [-0.32, 1.2 + u * 0.12, -0.32] : [0.4, 0.75 + u * 0.1, -0.36]; q.l = a ? [-0.62, 0.95, -0.15] : [0.18, 1.2 + u * 0.12, -0.4]; q.hy = a ? 0.55 : -0.45; q.hp = -0.3; q.roll = a ? 0.05 : -0.05; }],
     sneeze: [2.3, (t, q) => { const u = smoothstep(0.1, 1.1, t) * (t < 1.2 ? 1 : 0), z = t > 1.2 ? Math.exp(-(t - 1.2) * 5) : 0; q.lean = 0.2 * u - 0.5 * z; q.hp = 0.5 * u - 0.7 * z; q.sq = 0.07 * u - 0.13 * z; q.hop = 0.1 * z; const y = 1.5 + 0.12 * u - 0.1 * z; q.l = [-0.15, y, -0.42]; q.r = [0.15, y, -0.42]; }],
+    // --- the animal in him
+    shake: [1.9, (t, q) => { const u = smoothstep(0, 0.2, t) * (1 - smoothstep(1.2, 1.9, t)), w = Math.sin(t * 34) * u; q.roll = w * 0.15; q.hr = -w * 0.38; q.spin = w * 0.12; q.lean = -0.12 * u; q.sq = -0.05 * u; q.lid = u; q.l = [-0.66 - w * 0.1, 0.72, -0.1]; q.r = [0.66 - w * 0.1, 0.72, -0.1]; }],
+    sniff: [3.4, (t, q) => { const u = Math.sin(t * 2.1); q.lean = -0.36; q.sq = -0.08; q.hp = -0.05 + Math.abs(Math.sin(t * 15)) * 0.07; q.hy = u * 0.6; q.spin = u * 0.35; q.side = u * 0.1; q.l = [-0.5, 0.6, -0.42]; q.r = [0.5, 0.6, -0.42]; }],
+    pounce: [2.7, (t, q) => { const c = smoothstep(0, 0.4, t) * (1 - smoothstep(1.35, 1.45, t)), j = t > 1.4 && t < 2.0 ? Math.sin((t - 1.4) / 0.6 * Math.PI) : 0, land = t > 2.0 ? Math.exp(-(t - 2.0) * 7) : 0; q.sq = -0.16 * c + 0.12 * j - 0.14 * land; q.lean = -0.3 * c - 0.12 * j; q.roll = Math.sin(t * 19) * 0.07 * c; q.hop = 0.42 * j; q.hp = 0.25 * c; const y = 0.72 + 1.0 * j, z = -0.42 - 0.3 * j; q.l = [-0.34, y, z]; q.r = [0.34, y, z]; }],
+    wash: [3.6, (t, q) => { const u = Math.sin(t * 6.4), d = 0.5 + 0.5 * u; q.r = [0.2 - 0.06 * d, 1.62 + 0.34 * d, -0.42 + 0.12 * d]; q.l = [-0.36, 0.95, -0.36]; q.hp = -0.14 + 0.1 * u; q.hr = -0.22 - 0.08 * u; q.hy = 0.12; q.lid = 0.55 + 0.45 * d; q.sq = -0.05; q.lean = 0.03; }],
+    curious: [2.6, (t, q) => { const u = smoothstep(0.1, 0.32, t) - 2 * smoothstep(1.2, 1.42, t) * (t < 2.3 ? 1 : 0.5); q.hr = 0.42 * u; q.hp = 0.08; q.lean = -0.13; q.l = [-0.34, 1.02, -0.38]; q.r = [0.34, 1.02, -0.38]; q.sq = 0.03; }],
+    growl: [9, (t, q) => { const w = Math.sin(t * 31) * 0.012; q.lean = -0.27; q.sq = -0.07 + w; q.hp = 0.2; q.hr = w * 2; q.hy = Math.sin(t * 1.4) * 0.16; q.side = w; q.l = [-0.56, 0.98, -0.5 + w * 3]; q.r = [0.56, 0.98, -0.5 - w * 3]; }],
     // --- with what he is saying
     shrug: [1.6, (t, q) => { const u = Math.sin(clamp(t / 1.5, 0, 1) * Math.PI); q.l = [-0.86, 0.85 + 0.35 * u, -0.3]; q.r = [0.86, 0.85 + 0.35 * u, -0.3]; q.sq = 0.04 * u; q.hr = 0.3 * u; q.hp = 0.08; }],
     point: [1.8, (t, q) => { const j = t > 0.25 && t < 1.3 ? Math.sin(t * 16) * 0.05 : 0; q.r = [0.34, 1.42 + j, -0.98]; q.l = [-0.52, 0.95, 0.05]; q.lean = -0.14; q.spin = 0.25; q.hy = -0.15; }],
@@ -781,14 +788,15 @@ const Cast = {
     const free = still > 0.6 || P.walk > 0.05, says = D && D.speaker === 'THIMBLE';
     const M = typeof Monster !== 'undefined' ? Monster : null, near = M && M.active && M.visible && !M.inVent && V3.dist(M.pos, P.pos) < 13;
     if (near && free) { const w = P.walk > 0.35 ? 'panic' : 'cower'; if (!P.act || P.act.name !== w) this.act(P, w); }
-    else if (P.act && (P.act.name === 'panic' || P.act.name === 'cower')) P.act = null;
+    else if (M && M.active && M.visible && !M.inVent && free && P.walk < 0.35 && V3.dist(M.pos, P.pos) < 22) { if (!P.act || P.act.name !== 'growl') this.act(P, 'growl'); }
+    else if (P.act && /panic|cower|growl/.test(P.act.name)) P.act = null;
     else if (says) {
       // the gesture goes with the words: chosen as the line starts, then another every few seconds of a long one
       if (P.line !== D) { P.line = D; P.lineT = 0; P.lineN = 0; }
       P.lineT -= dt;
       if (P.lineT <= 0 && free && P.walk < 0.4) {
         const x = D.text, n = P.lineN++;
-        const a = n > 0 ? ['shrug', 'hips', 'point', 'belly'][(n + x.length) % 4] : /whisper|quiet|shh|hush/i.test(x) ? 'hush' : /sorry|miss(ed)? |friend|promise|thank|family|remember/i.test(x) ? 'heart' : /over there|that way|look|up there|this way|see that|behind/i.test(x) ? 'point' : /ha!|yes!|did it|got it|attaboy|nice/i.test(x) ? 'cheer' : /!/.test(x) ? 'alarm' : /\?/.test(x) ? 'shrug' : ['hips', 'point', 'belly', 'shrug', null][x.length % 5];
+        const a = n > 0 ? ['shrug', 'hips', 'point', 'belly'][(n + x.length) % 4] : /whisper|quiet|shh|hush/i.test(x) ? 'hush' : /sorry|miss(ed)? |friend|promise|thank|family|remember/i.test(x) ? 'heart' : /over there|that way|look|up there|this way|see that|behind/i.test(x) ? 'point' : /ha!|yes!|did it|got it|attaboy|nice/i.test(x) ? 'cheer' : /!/.test(x) ? 'alarm' : /\?/.test(x) ? (x.length % 2 ? 'curious' : 'shrug') : ['hips', 'point', 'belly', 'shrug', null][x.length % 5];
         if (a) this.act(P, a); P.lineT = 3.1;
       }
     } else {
@@ -797,7 +805,7 @@ const Cast = {
       if (UI.objective !== P.obj) { if (P.obj && free) this.act(P, 'cheer'); P.obj = UI.objective; P.nextAct = 7; }
       P.nextAct = (P.nextAct === undefined ? 4 : P.nextAct) - dt;
       if (!P.act && P.nextAct <= 0 && free) {
-        const L = P.walk > 0.5 ? ['plane', 'skip'] : ['jig', 'lookout', 'box', 'stretch', 'belly', 'flex', 'dust', 'sneeze']; let i = Math.floor(gameRng() * L.length); if (L[i] === P.lastAct) i = (i + 1) % L.length;
+        const L = P.walk > 0.5 ? ['plane', 'skip'] : ['jig', 'sniff', 'lookout', 'shake', 'box', 'wash', 'stretch', 'pounce', 'belly', 'curious', 'flex', 'shake', 'dust', 'sneeze', 'sniff']; let i = Math.floor(gameRng() * L.length); if (L[i] === P.lastAct) i = (i + 1) % L.length;
         P.lastAct = L[i]; this.act(P, L[i]); P.nextAct = (P.walk > 0.5 ? 9 : 5) + gameRng() * 5;
       }
     }
@@ -812,6 +820,9 @@ const Cast = {
     const k = Math.min(1, dt * 15), k2 = Math.min(1, dt * 9);
     for (const c of ['hop', 'spin', 'lean', 'roll', 'side', 'sq']) o[c] += ((q[c] || 0) - o[c]) * (c === 'spin' ? k2 * 1.4 : k);
     for (const c of ['hy', 'hp', 'hr']) o[c] += ((q[c] || 0) - o[c]) * k2;
+    // (his mouth stays sewn shut unless he means it: a grin when he is showing off, a snarl, a yawn, a sneeze)
+    const an = on && P.act ? P.act.name : '', at = P.act ? P.act.t : 0;
+    o.lid = q.lid || 0; o.mouth = /cheer|jig|flex|growl|pounce|plane/.test(an) ? 1 : an === 'panic' || (an === 'stretch' && at > 0.7 && at < 2.1) || (an === 'sneeze' && at > 0.5 && at < 1.5) ? 2 : 0;
     o.w += ((on && (q.l || q.r) ? 1 : 0) - o.w) * k2;
     if (q.l) for (let i = 0; i < 3; i++) o.l[i] += (q.l[i] - o.l[i]) * k; if (q.r) for (let i = 0; i < 3; i++) o.r[i] += (q.r[i] - o.r[i]) * k;
     return o;
@@ -899,30 +910,56 @@ const Cast = {
     // (held up while he marches, nodding while he talks, cocked into the scratch, turning to have a look round)
     const hy = yaw + P.headYaw * calm + Q.hy + Math.sin(ff * 2.6) * 0.65 * lookRound;
     const hp = 0.06 + Q.hp * 0.9 + 0.05 * P.walk - Math.abs(Math.sin(T * 7.5)) * 0.08 * P.spk + Math.sin(ff * 2.6 + 1) * 0.06 * lookRound;
-    const mesh = P.talking && Sculpt.ready('th_head_talk') ? 'th_head_talk' : 'th_head_smile';
     this.pt(a, p, yaw, (0.04 - 1.71 * Math.sin(Q.roll)) * S, (1.71 * up + bob) * S, (-0.02 + 1.71 * Math.sin(Q.lean)) * S);
     M4.compose(this.m, a[0], a[1], a[2], hy, hp, -0.14 + Math.sin(T * 1.1) * 0.03 - scratch * 0.16 + waddle * 0.4 + Q.hr + Q.roll * 0.5, S * 1.08, S, S);
-    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null;
-    if (it) it.model.set(this.m);
-    // his glass eye (on the open side, opposite the patch): a big cream eyeball bulging out of the socket, a
-    // bright violet four-petal flower button for an iris with a darker centre, and a glint
-    const TL = (x, y, z) => { V3.set(this.local, x, y, z); return M4.transformPoint(b, this.m, this.local); };
-    const EX = -0.12;
-    // (positions are in head units, scaled by S with the head; sizes are in metres)
-    TL(EX, 0.075, -0.285);
-    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.056, 0.056, 0.04, false);
-    if (it) { it.tint[0] = 1.15; it.tint[1] = 1.1; it.tint[2] = 0.95; }
-    for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI / 2 + 0.3; TL(EX + Math.cos(a) * 0.026, 0.075 + Math.sin(a) * 0.026, -0.348);
-      const pe = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.016, 0.016, 0.006, false);
-      if (pe) { pe.tint[0] = 0.85; pe.tint[1] = 0.12; pe.tint[2] = 1.6; pe.emis[0] = 0.18; pe.emis[1] = 0.02; pe.emis[2] = 0.35; }
+    // he blinks; twice, now and then
+    P.blinkT = (P.blinkT === undefined ? 2 : P.blinkT) - dtD; if (P.blinkT < -0.16) P.blinkT = gameRng() < 0.25 ? 0.12 : 1.6 + gameRng() * 3.5;
+    this.morselHead(this.m, hy, { mouth: P.talking ? this.lips(T) : Q.mouth || 0, blink: P.blinkT < 0 ? Math.sin(-P.blinkT / 0.16 * Math.PI) : 0, lid: Q.lid || 0, life: 1, ears: this.morselEars(P, dtD, hop) });
+  },
+  // MR. MORSEL'S EARS. They say how he feels before he does: up when he is pleased or listening, laid flat back when
+  // Oliver is about (from twice as far off as he starts to hide), drooping when he is sorry. They flop as he
+  // marches, trail behind a turn of his head, and flick by themselves
+  morselEars(P, dt, hop) {
+    const E = P.ears || (P.ears = { b: [0.1, 0.1], u: [0.1, 0.2], vb: [0, 0], vu: [0, 0], fl: 2, yaw: 0 }), T = Game.time, A = P.act ? P.act.name : '';
+    const M = typeof Monster !== 'undefined' ? Monster : null, md = M && M.active && !M.inVent ? V3.dist(M.pos, P.pos) : 99;
+    let b = 0.14, u = 0.06, q = 0;
+    if (A === 'cower' || A === 'panic') { b = 1.35; u = -0.3; q = 0.05; } else if (A === 'growl' || md < 26) { b = 1.05; u = 0.02; q = 0.012; }
+    else if (A === 'heart' || A === 'hush') { b = 0.55; u = -0.6; } else if (/alarm|lookout|curious|sniff|cheer|point|pounce/.test(A)) { b = -0.2; u = 0.34; } else if (P.walk > 0.3) { b = 0.42; u = 0.02 + (0.5 - hop) * 0.35 * P.walk; }
+    if (P.spk > 0.2) u += Math.sin(T * 7.5) * 0.07 * P.spk;
+    const turn = wrapAngle(P.yaw + P.headYaw - E.yaw) / Math.max(dt, 0.008); E.yaw = P.yaw + P.headYaw;
+    E.fl -= dt; let fi = -1; if (E.fl <= 0) { E.fl = 0.25 + gameRng() * gameRng() * 7; fi = gameRng() < 0.5 ? 0 : 1; }
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1, tb = b + clamp(turn * s * 0.05, -0.35, 0.35) + Math.sin(T * 43 + i) * q, tu = u + (i ? 0.1 : 0) + Math.sin(T * 0.7 + i * 2) * 0.03;
+      if (fi === i) E.vb[i] += 9;
+      if (A === 'shake') E.vu[i] += Math.sin(T * 34 + i * 3) * 190 * dt;
+      const h = Math.min(dt, 0.03); E.vb[i] += ((tb - E.b[i]) * 190 - E.vb[i] * 15) * h; E.vu[i] += ((tu - E.u[i]) * 170 - E.vu[i] * 12) * h;
+      E.b[i] = clamp(E.b[i] + E.vb[i] * h, -0.5, 1.5); E.u[i] = clamp(E.u[i] + E.vu[i] * h, -0.95, 0.75);
     }
-    TL(EX, 0.075, -0.354);
-    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], hy, 0, 0, 0.008, 0.008, 0.004, false);
-    if (it) { it.tint[0] = 0.4; it.tint[1] = 0.05; it.tint[2] = 0.7; }
-    TL(EX - 0.038, 0.11, -0.345);
-    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], 0, 0, 0, 0.007, 0.007, 0.004, false);
-    if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.7; }
+    return E;
+  },
+  // his mouth while he talks: dropping open, half shut, and closed on the odd beat, never in a steady flap
+  lips(T) { const v = Math.sin(T * 19) + Math.sin(T * 11.3) * 0.7; return v > 0.25 ? 2 : v > -0.85 ? 1 : 0; },
+  // his head at m (yawed hy): the mesh, both ears, and the glass eye with its lid (o: mouth 0 sewn shut / 1 grin / 2 open,
+  // blink, lid, life 1-0, ears)
+  morselHead(m, hy, o) {
+    const R = RenderQueue, b = this.mhB || (this.mhB = V3.create()), l = this.mhL || (this.mhL = V3.create()), W = this.mhW || (this.mhW = M4.create()), S = PLUSH_SCALE;
+    const mesh = ['th_head_shut', 'th_head_smile', 'th_head_talk'][o.mouth || 0];
+    let it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null; if (it) it.model.set(m);
+    for (let i = 0; i < 2; i++) {
+      const s = i ? 1 : -1, k = i ? 'th_ear_r' : 'th_ear_l', E = o.ears; it = Sculpt.ready(k) ? R.push(k, MAT.furTan) : null; if (!it) continue;
+      M4.compose(W, s * 0.3, 0.165 - Math.max(0, E.b[i]) * 0.02, 0.03 + Math.max(0, E.b[i]) * 0.05, -s * E.b[i], 0, s * E.u[i], 1, 1, 1); M4.multiply(it.model, m, W);
+    }
+    const TL = (x, y, z) => { V3.set(l, x, y, z); return M4.transformPoint(b, m, l); }, ball = (mt, x, y, z, rx, ry, rz) => { TL(x, y, z); return R.trs('sphere', mt, b[0], b[1], b[2], hy, 0, 0, rx * S, ry * S, rz * S, false); };
+    const X = -0.13, Y = 0.09, Z = -0.268, f = o.life;
+    it = ball(MAT.porcelain, X, Y, Z, 0.083, 0.083, 0.075); if (it) { it.tint[0] = 1.12; it.tint[1] = 1.04; it.tint[2] = 0.84; }
+    // the violet flower: four fat petals and a dark button
+    for (let k = 0; k < 5; k++) {
+      const a = k * Math.PI / 2 + 0.3, r = k < 4 ? 0.0215 : 0; it = ball(MAT.porcelain, X + Math.cos(a) * r, Y - 0.004 + Math.sin(a) * r, k < 4 ? Z - 0.068 : Z - 0.078, k < 4 ? 0.021 : 0.011, k < 4 ? 0.021 : 0.011, 0.009);
+      if (it) { const d = k < 4 ? 1 : 0.35; it.tint[0] = 0.42 * d * (0.5 + 0.5 * f); it.tint[1] = 0.05 * d; it.tint[2] = 0.85 * d * (0.45 + 0.55 * f); it.emis[0] = 0.1 * f * d; it.emis[1] = 0.005 * f; it.emis[2] = 0.2 * f * d; }
+    }
+    it = ball(MAT.porcelain, X - 0.026, Y + 0.03, Z - 0.072, 0.009, 0.009, 0.005); if (it) it.tint[0] = it.tint[1] = it.tint[2] = 1.7;
+    // the heavy lid: resting low over the top of the eye, down over all of it when he blinks
+    const c = clamp(Math.max(o.blink, o.lid), 0, 1); ball(MAT.furTan, X, Y + 0.058 * (1 - c), Z + 0.012 - 0.018 * c, 0.09, 0.066 + 0.022 * c, 0.08);
   }
 };
 const _cast = {

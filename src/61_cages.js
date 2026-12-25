@@ -720,22 +720,10 @@ const Cages = {
     V3.set(this.loc, 0.04, 1.71, -0.02); M4.transformPoint(A, BM, this.loc);
     const hyaw = yaw + hy;
     M4.compose(this.m, A[0], A[1], A[2], hyaw, hp + pitch, hr + roll, S * 1.08, S, S);
-    const mesh = talk && Sculpt.ready('th_head_talk') && Math.sin(T * 17) > -0.3 ? 'th_head_talk' : 'th_head_smile';
-    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furTan) : null;
-    if (it) it.model.set(this.m);
-    const TL = (x, y, z) => { V3.set(this.loc, x, y, z); return M4.transformPoint(Bv, this.m, this.loc); };
-    const EX = -0.12, life = 1 - Math.min(1, this.dead * 1.3);
-    TL(EX, 0.075, -0.285);
-    it = R.trs('sphere', MAT.porcelain, Bv[0], Bv[1], Bv[2], hyaw, 0, 0, 0.056, 0.056, 0.04, false);
-    if (it) { it.tint[0] = 1.15; it.tint[1] = 1.1; it.tint[2] = 0.95; }
-    for (let k = 0; k < 4; k++) {
-      const a = k * Math.PI / 2 + 0.3; TL(EX + Math.cos(a) * 0.026, 0.075 + Math.sin(a) * 0.026, -0.348);
-      const pe = R.trs('sphereLow', MAT.porcelain, Bv[0], Bv[1], Bv[2], hyaw, 0, 0, 0.016, 0.016, 0.006, false);
-      if (pe) { pe.tint[0] = 0.85 * (0.5 + 0.5 * life); pe.tint[1] = 0.12; pe.tint[2] = 1.6 * (0.45 + 0.55 * life); pe.emis[0] = 0.18 * life; pe.emis[1] = 0.02 * life; pe.emis[2] = 0.35 * life; }
-    }
-    TL(EX, 0.075, -0.354);
-    it = R.trs('sphereLow', MAT.porcelain, Bv[0], Bv[1], Bv[2], hyaw, 0, 0, 0.008, 0.008, 0.004, false);
-    if (it) { it.tint[0] = 0.4; it.tint[1] = 0.05; it.tint[2] = 0.7; }
+    const life = 1 - Math.min(1, this.dead * 1.3), er = this.earPose || (this.earPose = { b: [1.1, 1.1], u: [-0.1, 0] }), bl = T % 3.7;
+    // (his ears are laid back the whole time; as he goes they sink)
+    for (let i = 0; i < 2; i++) { er.b[i] = 1.15 - 0.55 * (1 - life) + Math.sin(T * 41 + i) * 0.02 * life; er.u[i] = -0.1 - 0.75 * (1 - life) + Math.sin(T * 1.3 + i * 2) * 0.04 * life; }
+    Cast.morselHead(this.m, hyaw, { mouth: talk ? Cast.lips(T) : 0, blink: bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * life : 0, lid: (1 - life) * 0.95, life, ears: er });
     // the holes the claw left: dark torn spots on his chest, stuffing poking out of them
     if (this.st >= 4 && (this.beat >= 8 || this.st >= 5)) {
       const holes = this.st >= 5 ? 6 : Math.min(6, (this.beat === 8 ? this.stabI : 9 + this.stabI) >> 1);
