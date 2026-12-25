@@ -34,7 +34,7 @@ const CHAPTER_LEVELS = [
   { name: 'THE CORE REACTOR', box: [-40, -320, 8, -262, 30],
     arrive: { car: [-17.5, -264.6, -14.5, -262], gate: 'n' }, exit: { car: [-17.5, -320, -14.5, -317.4], gate: 's' }, fuse: 'FUSE_L4', lightY: 10, fog: 0.6 },
   { name: 'SUNNYSIDE HOME', box: [-40, -390, 10, -340, 22], lights: false, fog: 0.5,
-    arrive: { car: [-16.5, -342.6, -13.5, -340], gate: 'n' }, exit: null }
+    arrive: { car: [-16.5, -342.6, -13.5, -340], gate: 'n' }, exit: null, openings: { e: [[-371.4, -367.4, 3.4]] } }
 ];
 
 // the POWER CELL: a heavy industrial cell about 0.4 m tall (s = 1). From its base up: a gunmetal foot, a yellow
@@ -456,6 +456,7 @@ const Chapter = {
   action(id) {
     if (typeof Reactor !== 'undefined' && Reactor.action(id)) return true;
     if (typeof LowerLab !== 'undefined' && LowerLab.action(id)) return true;
+    if (typeof Escape !== 'undefined' && Escape.action(id)) return true;
     if (id.indexOf('LIFT_FUSE:') === 0) {
       const S = +id.slice(10), lv = CHAPTER_LEVELS[S];
       Dialogue.say('THIMBLE', ['Lights! The lift\'s got its juice back, bud. Let\'s get out of here.', 'That\'s the breaker! Hear it hum? Lift\'s live.', 'Power\'s on. Up we go, before something down here notices.'][(S - 2) % 3]);

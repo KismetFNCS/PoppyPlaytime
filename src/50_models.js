@@ -46,12 +46,13 @@ const MODEL_DEFS = {
   surgeon: { rot: 'flip', h: 2.45, anchor: 'ground', rig: 'biped', limbs: {
     arm: [[0.2245, 0.184, 0.49], [0.13, 0.49, 0.673]], leg: [0.033, 0.1225, 0, 0.327], torso: [0.049, 0.53, 0.735] },
     head: { c: [0.127, 0.898, -0.016], r: [0.13, 0.114, 0.11], piv: [0.098, 0.804, -0.008], y0: 0.788, y1: 0.832 } },
-  // (screen: its TV glass is cut out of the mesh as its own glowing surface that shows Harlan's live face - see
-  // splitScreen. head: where to look, as fractions of the model's height and width; pick: how the glass looks)
-  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
+  // (screen: a bowed picture tube of its own, 4:3 like the picture, set just in front of the model's dark glass -
+  // panel: x0 x1 y0 y1 in metres; z the middle of it; bow: how far its edges and its top and bottom fall back.
+  // rig 'cloak': the bones come in the file, made by tools/models/rig_harlan.py)
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.128, 0.134, 1.797, 1.992], z: -0.163, bow: [0.022, 0.012], glow: 1.1 } },
   // the same body simplified to a quarter of its triangles, for the spares racked in the Core Reactor's transfer
   // bay seen from a distance (its colour map is borrowed from the full model when it is drawn: see Reactor.lod)
-  wanderer_lod: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'biped', screen: { face: -1, y0: 0.8, y1: 1.0, w: 0.5, pick: 'darkGlass', glow: 1.1, inset: [0.16, 0.18], lift: 0.007 } },
+  wanderer_lod: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.128, 0.134, 1.797, 1.992], z: -0.163, bow: [0.022, 0.012], glow: 1.1 } },
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
   // every vertex (rig 'skin'). Her overalls and tan pieces (bound at the wrong scale in the export) are re-fitted
@@ -136,6 +137,7 @@ const Models = {
         if (def.screen) { try { this.splitScreen(asset, def.screen); } catch (e) { console.warn('[models] ' + name + ' screen: ' + e.message); } }
         if (def.rig === 'glove') this.rigGlove(asset, def);
         else if (def.rig === 'biped') this.rigBiped(asset, def);
+        else if (def.rig === 'cloak') this.rigCloak(asset, def);
         else if (def.rig === 'skin') this.rigSkin(asset, def);
         else if (def.rig === 'hound') this.rigHound(asset, def);
         else if (def.rig === 'pup') this.rigPup(asset, def);
@@ -313,7 +315,22 @@ const Models = {
     }
     return { take, bx0, bx1, by0, by1, zm };
   },
+  // a picture tube made to measure (S.panel): a bowed 4:3 grid with rounded corners, the whole picture across it
+  panelScreen(asset, S) {
+    const [x0, x1, y0, y1] = S.panel, NX = 12, NY = 9, v = [], ix = [], cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, hw = (x1 - x0) / 2, hh = (y1 - y0) / 2;
+    for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
+      const u = i / NX * 2 - 1, w = j / NY * 2 - 1, a = u * Math.sqrt(1 - w * w * 0.09), b = w * Math.sqrt(1 - u * u * 0.09);
+      // (seen from -z, so the picture's left is on +x)
+      const nx = -2 * S.bow[0] * a / hw, ny = -2 * S.bow[1] * b / hh, nl = Math.hypot(nx, ny, 1);
+      v.push(cx - a * hw, cy - b * hh, S.z + S.bow[0] * a * a + S.bow[1] * b * b, -nx / nl, -ny / nl, -1 / nl, (u + 1) / 2, (w + 1) / 2);
+      if (i < NX && j < NY) { const o = j * (NX + 1) + i; ix.push(o, o + NX + 1, o + 1, o + 1, o + NX + 1, o + NX + 2); }
+    }
+    const mat = { baseColor: new Float32Array([0.02, 0.02, 0.025, 1]), image: null, tex: null, rough: 0.12, metal: 0, emissive: new Float32Array(3), cutoff: -1, doubleSided: true, texEmissive: S.glow || 1 };
+    asset.prims.push({ vertices: Float32Array.from(v), indices: Uint16Array.from(ix), node: M4.create(), material: mat, gpu: null, tris: ix.length / 3 });
+    asset.materials.push(mat); asset.screenMat = mat; asset.screenBox = [x0, x1, y0, y1, S.z];
+  },
   splitScreen(asset, S) {
+    if (S.panel) { this.panelScreen(asset, S); return; }
     const pr = asset.prims.find(q => q.material && q.material.image);
     if (!pr) return;
     const im = pr.material.image, W = im.width, H = im.height;
@@ -366,6 +383,8 @@ const Models = {
   screenOn(A) {
     const M = A && A.screenMat;
     if (!M) return false;
+    // (somebody is looking at it: Cast keeps the picture moving)
+    if (typeof Cast !== 'undefined') Cast.bodyT = 0.4;
     if (!M.tex && typeof Cast !== 'undefined' && Cast.screen && Cast.screen.materials[0].tex) { M.tex = Cast.screen.materials[0].tex; M.baseColor.fill(1); }
     return !!M.tex;
   },
@@ -510,8 +529,37 @@ const Models = {
       } else set(j, 0, 1, sm(H * 0.54, H * 0.64, y));
     }
   },
+  // Harlan's body: the biped's eleven bones, then the cloak (11, and its hem 12) and the feet (13, 14). The two bones
+  // and the weight of every point come in the file (_BONE: b0, b1, weight 0-255, part)
+  rigCloak(asset, def) {
+    const rig = this.newRig(asset, 15), J = [[0, 0.987, 0], [0, 1.26, 0], [0, 1.701, 0], [0.15, 1.09, 0.02], [0.23, 0.685, -0.045], [-0.15, 1.09, 0.02], [-0.23, 0.685, -0.045],
+      [0.32, 1.47, 0.07], [0.362, 1.075, 0.05], [-0.32, 1.47, 0.07], [-0.362, 1.075, 0.05], [0, 1.3, 0.17], [0, 0.72, 0.2], [0.245, 0.16, 0.095], [-0.245, 0.16, 0.095]];
+    let j = 0;
+    for (const pr of asset.prims) {
+      const B = pr.bones, n = pr.vertices.length / 8;
+      // (the picture tube, which has none, rides on the set)
+      for (let i = 0; i < n; i++, j++) if (B) { rig.b0[j] = Math.round(B[i * 4]); rig.b1[j] = Math.round(B[i * 4 + 1]); rig.w[j] = B[i * 4 + 2] / 255; } else { rig.b0[j] = rig.b1[j] = 2; rig.w[j] = 0; }
+      pr.bones = null;
+    }
+    rig.piv = J; rig.H = asset.max[1]; rig.tw = 0.2; rig.hand0 = [0.4, 0.5, -0.02]; rig.hand1 = [-0.38, 0.5, -0.02];
+    rig.face = [0, 1.89, -0.167]; rig.faceW = 0.262; rig.faceH = 0.195;
+    rig.ang = new Float32Array(45); rig.cloak = { t: -1, a: 0, va: 0, b: 0, vb: 0 };
+    for (let b = 0; b < 15; b++) this.setBone(rig, b, b === 0 ? -1 : [0, 0, 1, 0, 3, 0, 5, 1, 7, 1, 9, 1, 11, 4, 6][b], 0, 0, 0);
+  },
+  // the cloak hangs from his shoulders whatever the rest of him does: straight down when he stoops, pushed out by a
+  // leg that swings back, a beat behind every move; and his feet stay flat to the floor
+  hang(rig) {
+    const C = rig.cloak, a = rig.ang, T = Game.time, dt = T - C.t, lean = a[0] + a[3], back = Math.max(0, -Math.min(a[9], a[15])), kick = Math.max(0, -Math.min(a[9] + a[12], a[15] + a[18]) - 0.3);
+    const wa = clamp(-lean * 0.85, -0.9, 1.1) - back * 0.6 - Math.min(0.5, kick * 0.12) + Math.sin(T * 0.8) * 0.012, wb = -kick * 0.3 - back * 0.25 + Math.sin(T * 1.1 + 1) * 0.02;
+    if (C.t < 0 || dt > 0.4 || dt < 0) { C.a = wa; C.b = wb; C.va = C.vb = 0; }
+    else if (dt > 0) for (let n = Math.ceil(dt / 0.02), h = dt / n, i = 0; i < n; i++) { C.va += ((wa - C.a) * 60 - C.va * 9) * h; C.a += C.va * h; C.vb += ((wb - C.a * 0.25 + wa * 0.25 - C.b) * 45 - C.vb * 6.5) * h; C.b += C.vb * h; }
+    C.t = T;
+    this.setBone(rig, 11, 1, C.a, 0, -a[5] * 0.7); this.setBone(rig, 12, 11, C.b, 0, 0);
+    for (let sd = 0; sd < 2; sd++) this.setBone(rig, 13 + sd, 4 + sd * 2, clamp(-(a[0] + a[9 + sd * 6] + a[12 + sd * 6]), -0.6, 1.1), 0, 0);
+  },
   // the bones' transforms: R = Ry(yaw) Rx(pitch) Rz(roll) about the bone's pivot, after its parent's
   setBone(rig, b, parent, pitch, yaw, roll, tx, ty, tz) {
+    if (rig.ang) { rig.ang[b * 3] = pitch; rig.ang[b * 3 + 1] = yaw || 0; rig.ang[b * 3 + 2] = roll || 0; }
     const M = rig.mats, o = b * 12, pv = rig.piv ? rig.piv[b] : [0, rig.py, b === 1 ? rig.k1 : rig.k2];
     const cx = Math.cos(pitch), sx = Math.sin(pitch), cy = Math.cos(yaw), sy = Math.sin(yaw), cz = Math.cos(roll), sz = Math.sin(roll);
     // Ry * Rx * Rz, column-major 3x3
@@ -651,6 +699,7 @@ const Models = {
   // deform the vertices into the current pose and send them to the GPU
   skin(asset) {
     const rig = asset.rig, M = rig.mats, gl = Renderer.gl;
+    if (rig.cloak) this.hang(rig);
     let j = 0;
     for (let pi = 0; pi < asset.prims.length; pi++) {
       const pr = asset.prims[pi], v = pr.vertices, rv = rig.rest[pi];
@@ -679,6 +728,8 @@ const Models = {
     // (made again if the model's own buffers were made again, after a lost WebGL context)
     if (I && I.src === A.prims[0].gpu) return I;
     I = Object.assign({}, A, { inst: null, rig: Object.assign({}, A.rig, { mats: Float32Array.from(A.rig.mats) }) });
+    // (each copy moves its own cloak)
+    if (A.rig.cloak) { I.rig.ang = Float32Array.from(A.rig.ang); I.rig.cloak = { t: -1, a: 0, va: 0, b: 0, vb: 0 }; }
     I.prims = A.prims.map(pr => {
       const q = Object.assign({}, pr, { vertices: Float32Array.from(pr.vertices) });
       if (pr.gpu && gl) {

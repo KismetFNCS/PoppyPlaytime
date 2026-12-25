@@ -35,7 +35,12 @@ const ADMIN_SCENES = [
   ['cg_snatch', 'Sunnyside Home: off the lift (Harlan\'s betrayal, then Mr. Morsel is taken)', 5, null],
   ['hh_betray', 'Sunnyside Home: Harlan turns on you, and Oliver kills him', 5, 'betray'],
   ['cg_cages', 'Sunnyside Home: the cages (Mr. Morsel\'s death)', 5, 'cages'],
-  ['cg_after', 'Sunnyside Home: after Mr. Morsel', 5, 'after']
+  ['cg_after', 'Sunnyside Home: after Mr. Morsel', 5, 'after'],
+  ['es_winch', 'Sunnyside Home: the winches (free your friends)', 5, 'winch'],
+  ['es_free', 'Sunnyside Home: Hugsley\'s lock and Lovey\'s bars', 5, 'free'],
+  ['es_station', 'The Sunnyside Express: the station', 5, 'station'],
+  ['es_chase', 'The Sunnyside Express: the chase', 5, 'chase'],
+  ['es_aboard', 'The Sunnyside Express: he is aboard', 5, 'aboard']
 ];
 const Admin = {
   god: false, noclip: false, speed: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false, skipTapes: false,
@@ -211,7 +216,7 @@ const Admin = {
     if (!S[3]) { toast('Scene: ' + S[1]); return; }
     let tries = 0;
     const go = () => {
-      if ((S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if ((S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? (S[0].indexOf('es_') === 0 ? Escape : Cages) : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
       if (++tries > 60) { toast(S[2] === 5 ? 'The cast is still loading - try again in a moment' : "Harlan's body is still loading - try again in a moment"); return; }
       setTimeout(go, 250);
     };

@@ -73,6 +73,7 @@ const Cages = {
   gone() { return Game.stage === CAGES.S && this.st >= 1; },
   holding() { return this.st === 1 || this.st === 4; },
   objective() {
+    if (this.st >= 5 && typeof Escape !== 'undefined' && Escape.st > 0) return;
     UI.setObjective(this.st >= 5 ? 'SUNNYSIDE HOME. Mr. Morsel is gone. Posie, Lovey and Hugsley are still caged under the dome.'
       : this.st >= 2 ? 'SUNNYSIDE HOME. Oliver has Mr. Morsel. Go through the arch and find him.' : OBJECTIVES[5]);
   },
@@ -538,9 +539,9 @@ const Cages = {
     const R = RenderQueue;
     for (const c of this.list) this.drawCage(c);
     // the occupants
-    if (Sculpt.ready('lv_body')) this.drawLovey();
-    if (Sculpt.ready('hg_body')) this.drawHugsley();
-    this.drawPosie();
+    if (Sculpt.ready('lv_body') && !this.c.lovey.empty) this.drawLovey();
+    if (Sculpt.ready('hg_body') && !this.c.hugsley.empty) this.drawHugsley();
+    if (!this.c.posie.empty) this.drawPosie();
     if (this.st >= 1 || this.mo) this.drawMorsel();
     // his staff on the floor
     if (this.staffAt && typeof Cast !== 'undefined') {
@@ -590,9 +591,19 @@ const Cages = {
     let it = R.push('cyl', MAT.rustIron);
     if (it) basisMatrix(it.model, this.W(c, A, 0, 0, 0), c.R, c.U, c.F, r + 0.04, 0.07, r + 0.04);
     // the bars, and every other one curving in over the top to the crown
+    // (open: the door stands open - the bars either side of the padlock are gone with it. Lovey's are bent apart
+    // instead, where Hugsley's hand went in: Escape.bars)
+    const bent = c.key === 'lovey' && typeof Escape !== 'undefined' ? Escape.bars || 0 : 0, door = c.key !== 'lovey' && c.open > 0;
     for (let i = 0; i < n; i++) {
       const a = i / n * TAU, x = Math.cos(a) * r, z = Math.sin(a) * r;
-      it = R.seg('cylLow', MAT.steel, this.W(c, A, x, 0.06, z), this.W(c, B, x, h, z), 0.012);
+      if (door && Math.abs(wrapAngle(a + Math.PI / 2)) < 0.62) continue;
+      if (bent > 0) {
+        // the way Hugsley stands (worked out in the cage's own frame), and each bar's push away from it
+        const wx = 1.3, wz = 1.3, ba = Math.atan2(wx * c.F[0] + wz * c.F[2], wx * c.R[0] + wz * c.R[2]), d = wrapAngle(a - ba), k = Math.exp(-d * d * 3.2) * bent * 0.75 * (d < 0 ? -1 : 1), a2 = a + k;
+        const m0 = this.W(c, A, x, 0.06, z), m1 = this.W(c, B, Math.cos(a2) * r * 1.03, h * 0.42, Math.sin(a2) * r * 1.03);
+        it = R.seg('cylLow', MAT.steel, m0, m1, 0.012); if (it) { it.tint[0] = 1.55; it.tint[1] = 1.45; it.tint[2] = 1.35; }
+        this.W(c, A, x, h, z); it = R.seg('cylLow', MAT.steel, B, A, 0.012); this.W(c, B, x, h, z);
+      } else it = R.seg('cylLow', MAT.steel, this.W(c, A, x, 0.06, z), this.W(c, B, x, h, z), 0.012);
       if (it) { it.tint[0] = 1.55; it.tint[1] = 1.45; it.tint[2] = 1.35; }
       if (i % 2 === 0) {
         this.W(c, A, x * 0.66, h + c.cap * 0.72, z * 0.66);
@@ -604,14 +615,15 @@ const Cages = {
     // three hoops round the bars
     for (const y of [0.08, h * 0.52, h]) for (let i = 0; i < n; i++) {
       const a0 = i / n * TAU, a1 = (i + 1) / n * TAU;
+      if (y === h * 0.52 && ((door && Math.abs(wrapAngle((a0 + a1) / 2 + Math.PI / 2)) < 0.7) || bent > 0.3)) continue;
       R.seg('cylLow', MAT.rustIron, this.W(c, A, Math.cos(a0) * r, y, Math.sin(a0) * r), this.W(c, B, Math.cos(a1) * r, y, Math.sin(a1) * r), 0.018, false);
     }
     // the crown plate, a big padlock on the door, the hook
     it = R.push('cyl', MAT.rustIron); if (it) basisMatrix(it.model, this.W(c, A, 0, h + c.cap - 0.03, 0), c.R, c.U, c.F, 0.09, 0.06, 0.09);
-    this.W(c, A, 0, h * 0.5, -r - 0.03);
-    it = R.push('box', MAT.copper); if (it) { basisMatrix(it.model, A, c.R, c.U, c.F, 0.09, 0.11, 0.035); it.tint[0] = 0.8; it.tint[1] = 0.7; it.tint[2] = 0.5; }
+    if (door) V3.set(A, c.x + 0.5, 0.04, c.z + 0.9 + c.r); else this.W(c, A, 0, h * 0.5, -r - 0.03);
+    it = c.key === 'posie' ? null : R.push('box', MAT.copper); if (it) { basisMatrix(it.model, A, c.R, c.U, c.F, 0.09, 0.11, 0.035); it.tint[0] = 0.8; it.tint[1] = 0.7; it.tint[2] = 0.5; }
     this.W(c, B, 0, h * 0.5 + 0.08, -r - 0.03);
-    it = R.push('torus', MAT.steel); if (it) ringMatrix(it.model, B, c.F, 0.035);
+    it = door || c.key === 'posie' ? null : R.push('torus', MAT.steel); if (it) ringMatrix(it.model, B, c.F, 0.035);
     const hook = this.W(c, A, 0, h + c.cap + 0.12, 0);
     it = R.push('torus', MAT.steel); if (it) { ringMatrix(it.model, hook, c.R, 0.07); it.tint[0] = it.tint[1] = it.tint[2] = 1.4; }
     // the chain: links up to about three metres, then a dark run up into the rib

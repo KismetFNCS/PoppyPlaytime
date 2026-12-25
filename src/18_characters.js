@@ -129,7 +129,8 @@ const Cast = {
     // CRT face animation at ~15 fps
     this.screenTimer -= dt;
     const hsOn = this.harlanScreens.some(S => Streaming.visible[S.sector]);
-    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || (typeof Pip !== 'undefined' && Pip.current === 'harlan'))) {
+    this.bodyT = Math.max(0, (this.bodyT || 0) - dt);
+    if (this.screenTimer <= 0 && (this.usher.state !== 'HIDDEN' || this.monitor.active || hsOn || this.bodyT > 0 || (typeof Pip !== 'undefined' && Pip.current === 'harlan'))) {
       this.screenTimer = 1 / 15;
       this.drawScreen(Game.time);
       const gl = Renderer.gl;

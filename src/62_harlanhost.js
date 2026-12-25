@@ -563,14 +563,18 @@ const HarlanHost = {
 
   // ---------------------------------------------------------------- riding in Starby: what he does for you
   ride(dt) {
-    // his face on Starby whenever he talks
-    const c = Dialogue.current;
-    if (c && c.speaker === 'HARLAN' && c !== this.lastLine && typeof Pip !== 'undefined') { this.lastLine = c; Pip.harlanHack(c); }
+    // his face on Starby's screen for as long as he is in there; every half minute or so Starby fights his way back
+    // up for a couple of seconds, scared, and is pushed under again
+    const c = Dialogue.current, mine = c && c.speaker === 'HARLAN';
+    this.flickT -= dt;
+    if (mine) { this.flickT = Math.max(this.flickT, 6); if (c !== this.lastLine) { this.lastLine = c; sfx('staticBurst'); sfx('pipWhir'); } }
+    if (typeof Pip !== 'undefined') {
+      if (this.flickT > 0) { if (!Pip.harlanLine) { Pip.harlanLine = mine ? c : {}; sfx('usherGlitch'); } Pip.harlanTail = 0.4; }
+      else if (this.flickT < -2.4) { this.flickT = 26 + gameRng() * 22; }
+      else if (Pip.harlanLine) { Pip.harlanLine = null; Pip.harlanTail = 0; Pip.mood = 'spooked'; Pip.moodTimer = 2.4; sfx('staticBurst'); }
+    }
     if (!Game.isGameplay() || Game.cutsceneActive() || Game.chaseActive) return;
     const quiet = !Dialogue.busy() && !LowerLab.busy();
-    // now and then his face flickers up on the screen, to remind you who is in there
-    this.flickT -= dt;
-    if (this.flickT <= 0) { this.flickT = 45 + gameRng() * 40; if (quiet && typeof Pip !== 'undefined') Pip.harlanHack({}); }
     if (Game.stage === 0) return;
     // the blacklight: on as you pass hidden ink you haven't read; back off a while after
     if (Gear.secrets) {

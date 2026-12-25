@@ -725,5 +725,7 @@ const Layouts = {
     L.light(S, -8, 2.8, -385, [1.0, 0.55, 0.25], 1.3, 6, 1, 'cage', 0.3);
     // the cages under the dome (and the scene in them)
     Cages.build(L, S);
+    // the winches, the generator and the children's train behind the east wall
+    Escape.build(L, S);
   },
 };
