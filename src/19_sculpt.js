@@ -1554,6 +1554,9 @@ const SCULPTS = {
     for (const c of cracks) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.011, op: 's', sm: D, n: [0.005, 60] });
     // chunks broken out of the rim
     for (const c of [[0.33, 0.2, -0.08], [-0.3, -0.28, -0.1], [0.08, 0.4, -0.12]]) n.push({ t: 'box', c, h: [0.05, 0.04, 0.06], rot: [c[0] * 3, 0.4, 0.7], op: 's', k: 0.002, sm: D, n: [0.012, 50] });
+    // burnt: char along the rim, up the brow and down the chin (thin crusts lying in the porcelain's own surface)
+    for (const [x, y, z, a, b, r] of [[-0.3, 0.2, -0.12, 0.09, 0.14, 0.5], [-0.16, 0.34, -0.14, 0.13, 0.06, 0.2], [0.27, 0.27, -0.12, 0.08, 0.1, -0.5], [0.33, 0.02, -0.08, 0.05, 0.13, 0], [-0.33, -0.08, -0.08, 0.05, 0.1, 0], [0.13, -0.37, -0.12, 0.1, 0.05, -0.2], [-0.1, -0.39, -0.1, 0.09, 0.04, 0.1], [0.02, 0.27, -0.25, 0.035, 0.09, 0.3]])
+      n.push({ t: 'ell', c: [x, y, z], r: [a, b, 0.06], rot: [-Math.atan2(x, -z - 0.02) * 0.9, 0, r], m: MAT.burnt, k: 0.004, n: [0.02, 34] });
     return SDF.mesh(n, [-0.42, -0.48, -0.4], [0.42, 0.48, 0.36], 84);
   },
   // Spoolwright femur (y 0 -> 1 along the bone): plated I-beam with lightening holes, hip drum, knee

@@ -88,6 +88,7 @@ const Monster = {
     this.boss = false; this.bossHold = false; this.airborne = false; this.bossSpeed = 0; this.stunImmune = 0; this.retreatAfterStun = false; this.retreatTimer = 0;
     this.jaw = 0; this.armReach = 0; this.lean = 0; this.time = 0; this.btTimer = 0; this.ventProgress = 0; this.roarCooldown = 0;
     this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0;
+    this.ruined = false; this.ruinArms = null; this.groundAt = null;
     V3.set(this.pos, 0, -50, 0); V3.set(this.vel, 0, 0, 0);
     for (const l of this.legs) { l.stepping = false; l.t = 1; }
   },
@@ -622,12 +623,12 @@ const Monster = {
     // (tuck: a scene can have him draw his legs in under him to fit a tight space)
     const tk = this.tuck || 1, lx = l.rest[0] * tk, lz = l.rest[2] * tk;
     out[0] = this.pos[0] + lx * c + lz * s + this.vel[0] * 0.22;
-    out[1] = 0;
     out[2] = this.pos[2] - lx * s + lz * c + this.vel[2] * 0.22;
+    out[1] = this.groundAt ? this.groundAt(out[0], out[2]) : 0;   // (a scene on a stair says how high the floor is)
     return out;
   },
   snapLegs() {
-    for (const l of this.legs) { this.footHome(l, l.foot); l.foot[1] = Math.max(0, this.pos[1]); l.t = 1; l.stepping = false; }
+    for (const l of this.legs) { this.footHome(l, l.foot); if (!this.groundAt) l.foot[1] = Math.max(0, this.pos[1]); l.t = 1; l.stepping = false; }
   },
   animateLegs(dt, airborne) {
     const stepDur = clamp(0.32 - this.speed * 0.025, 0.14, 0.32);
@@ -640,8 +641,8 @@ const Monster = {
       if (l.stepping) {
         l.t = Math.min(1, l.t + dt / stepDur);
         V3.lerp(l.foot, l.from, l.to, l.t);
-        l.foot[1] = Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05);
-        if (l.t >= 1) { l.stepping = false; l.foot[1] = 0; if (this.visible) { sfx('protoStep', l.foot); if (gameRng() < 0.4) sfx('legJoint', l.foot); if (gameRng() < 0.1) sfx('creak', l.foot); } }
+        l.foot[1] = (this.groundAt ? l.foot[1] : 0) + Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05);
+        if (l.t >= 1) { l.stepping = false; l.foot[1] = this.groundAt ? l.to[1] : 0; if (this.visible) { sfx('protoStep', l.foot); if (gameRng() < 0.4) sfx('legJoint', l.foot); if (gameRng() < 0.1) sfx('creak', l.foot); } }
       } else {
         const d = V3.distXZ(l.foot, this.tmp);
         if (d > 0.55 + this.speed * 0.08 && !groupStepping[1 - l.group]) {
@@ -679,6 +680,8 @@ const Monster = {
   submit(jumpscare) {
     // (hideBody: a cutscene is looking out through its eyes, so only its arm is drawn, by the scene)
     if (!this.visible || this.hideBody) return;
+    // (after the overcharge there is not much of him left: 66_ending.js draws that)
+    if (this.ruined && Sculpt.ready('rn_chassis')) { Ruin.draw(this); return; }
     const yaw = this.yaw, lean = this.lean, R = RenderQueue;
     // a custom .glb in the "monster" slot replaces the whole procedural body
     const custom = Assets.slot('monster');
@@ -784,16 +787,16 @@ const Monster = {
       const rp = R.seg('cylLow', MAT.rubber, B, X, 0.016); if (rp) { rp.tint[0] = 3.4; rp.tint[1] = 0.45; rp.tint[2] = 0.4; }
     }
     this.trophyFrom = RenderQueue.count;
-    // three stolen toy arms, long and limp and DEAD, dragging from under his chest along the floor in front of
-    // him: a teal fur arm and a rose fur arm with yellow fur hands (a black patch on each palm), and a long
+    // three stolen toy arms, limp and DEAD, hanging straight down off his chest with their knuckles on the floor
+    // and swinging behind him as he moves: a teal fur arm and a rose fur arm with yellow fur hands (a black patch on each palm), and a long
     // smooth pink arm with thin fingers and a blue ring at the wrist. No life in them - they only drag.
-    const AL = 1.9, AW = 1.35;
+    const AW = 1.3;
     for (let k = 0; k < 3; k++) {
       const ax = TROPHY_ARMS[k * 3], ay = TROPHY_ARMS[k * 3 + 1], az = TROPHY_ARMS[k * 3 + 2];
-      const drag = Math.min(1, this.speed / 5) * 0.4;
-      const smooth = k === 2, len = smooth ? AL * 1.1 : AL;
-      this.bodyPoint(B, ax, ay, az);
-      this.bodyPoint(H, ax * 1.5 + (k - 1) * 0.12, 0.07, az - len * 0.82 + drag * 0.5);
+      const drag = Math.min(1, this.speed / 5) * 0.75, sway = Math.sin(this.breathe * 1.3 + k * 2.1) * 0.035;
+      const smooth = k === 2;
+      this.bodyPoint(B, ax * 1.3, ay + 0.34, az - (smooth ? 0.12 : 0.02));
+      this.bodyPoint(H, ax * 1.75 + sway, 0.1, az - (smooth ? 0.2 : 0.1) + drag + sway);
       V3.sub(_mh.dir, H, B); const L = V3.len(_mh.dir); V3.scale(_mh.dir, _mh.dir, 1 / L);
       // Lovey's arm in her very own fur; Hugsley's in the same shaggy fur, teal
       it = Sculpt.ready(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm') ? R.push(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm', smooth ? MAT.handRose : k === 1 ? MAT.furMagenta : MAT.furLight) : null;
@@ -880,11 +883,14 @@ const Monster = {
   // hints of the old rose / teal / gold left; the grimy porcelain mask keeps a little more of its pale colour.
   // Emissive parts (the eye, the gas glow) are untouched.
   scorch(from) {
+    if (this.ruined) return;   // (he does his own burning)
     const Q = RenderQueue;
     for (let i = from; i < Q.count; i++) {
-      // the stolen arms keep their colours: only darkened with soot and a little burnt brown
+      // the stolen arms keep some of their colour: faded, and dark with soot
       const t = Q.items[i].tint, mask = Q.items[i].mat === MAT.porcelain, arm = i >= this.trophyFrom && i < this.trophyTo;
-      const lum = 0.3 * t[0] + 0.5 * t[1] + 0.2 * t[2], mix = arm ? 0.18 : mask ? 0.4 : 0.6, dark = arm ? 0.72 : mask ? 0.82 : 0.58;
+      // (unevenly: some pieces caught it worse than others)
+      const uneven = 0.86 + 0.28 * Math.abs(Math.sin((i - from) * 12.9898));
+      const lum = 0.3 * t[0] + 0.5 * t[1] + 0.2 * t[2], mix = arm ? 0.45 : mask ? 0.55 : 0.8, dark = arm ? 0.6 : mask ? 0.5 : 0.38 * uneven;
       t[0] = (t[0] + (lum * 1.0 - t[0]) * mix) * dark;
       t[1] = (t[1] + (lum * 0.78 - t[1]) * mix) * dark;
       t[2] = (t[2] + (lum * 0.58 - t[2]) * mix) * dark;
@@ -1115,16 +1121,15 @@ const Monster = {
     } else {
       R.trs('sphere', MAT.porcelain, p[0], p[1], p[2], yaw, pitch, roll, 0.34 * s, 0.42 * s, 0.31 * s);
     }
-    // both sockets are pitch black; the left one holds a single small yellow point of light
-    // big round black eye sockets; the one on the viewer's left holds a small burning yellow pupil
+    // both sockets are pitch black; the one on the viewer's left holds a single burning orange iris round a black
+    // pupil (the same eye he still has at the end: Ruin.drawHead)
     this.headLocal(m, 0.14, 0.1, -0.25, this.eye);
     R.trs('sphere', MAT.rubber, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.095 * s, 0.122 * s, 0.035 * s, false);
-    this.headLocal(m, 0.135, 0.085, -0.3, this.eye);
-    it = R.trs('sphereLow', MAT.screen, this.eye[0], this.eye[1], this.eye[2], 0, 0, 0, 0.016 * s, 0.016 * s, 0.016 * s, false);
-    if (it) { it.tint[0] = 1.0; it.tint[1] = 0.9; it.tint[2] = 0.2; it.emis[0] = 3.6; it.emis[1] = 2.9; it.emis[2] = 0.25; }
-    // a little black dot in the middle of the burning eye, sat on its front so the glow rings it
-    this.headLocal(m, 0.135, 0.085, -0.3155, this.tmp3);
-    it = R.trs('sphereLow', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.0078 * s, 0.0078 * s, 0.004 * s, false);
+    this.headLocal(m, 0.14, 0.095, -0.281, this.eye);
+    it = R.trs('sphere', MAT.screen, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.036 * s, 0.036 * s, 0.014 * s, false);
+    if (it) { const fl = 0.92 + 0.08 * Math.sin(Game.time * 31); it.tint[0] = 1; it.tint[1] = 0.24; it.tint[2] = 0.02; it.emis[0] = 1.35 * fl; it.emis[1] = 0.16 * fl; it.emis[2] = 0; }
+    this.headLocal(m, 0.14, 0.095, -0.291, this.tmp3);
+    it = R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.0155 * s, 0.0155 * s, 0.009 * s, false);
     if (it) { it.tint[0] = 0.02; it.tint[1] = 0.02; it.tint[2] = 0.02; }
     this.headLocal(m, -0.14, 0.1, -0.25, this.tmp3);
     R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.095 * s, 0.122 * s, 0.035 * s, false);
@@ -1143,6 +1148,7 @@ const Monster = {
     this.headLocal(mh, 0.03, 0.47 - 0.02, 0.1, _mh.hc);   // collision centre: the crown of the hood
     const keys = ['up', 'left', 'right'], N = HAT_SEGS;
     for (let t = 0; t < 3; t++) {
+      if (this.ruined && t === 1) continue;   // (one of them burnt off with that side of the hood)
       const k = keys[t], ch = HT.tails[t], P = HAT_TIPS[k];
       // the rest shape: the tail centreline resampled into N+1 points from the end of its sewn stub
       for (let i = 0; i <= N; i++) {
