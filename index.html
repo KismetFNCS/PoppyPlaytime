@@ -25831,6 +25831,8 @@ const Models = {
   // the creature's pose this frame, then its skin
   pose(C, A) {
     if (C.name === 'surgeon' && A.rig.H) { this.poseSurgeon(C, A); return; }
+    // (a scene poses him itself)
+    if (C.act) { C.act(A.rig, (b, q, x, y, z, u) => this.setBone(A.rig, b, q, x, y, z, 0, u || 0, 0)); this.skin(A); return; }
     const rig = A.rig, t = Game.time, ph = C.ph, mv = Math.min(1, C.speed / 1.4), sur = C.name === 'surgeon';
     const flee = sur && C.mode === 'FLEE', tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0;
     const sw = Math.sin(ph), cw = Math.cos(ph), breathe = Math.sin(t * 1.3) * 0.02;
@@ -32054,7 +32056,7 @@ const HarlanHost = {
 
   // ---------------------------------------------------------------- his body as a puppet (the station, Sunnyside)
   wake(C, S, x, z, yaw) {
-    C.puppet = (c, dt) => this.puppet(c, dt); C.gone = 0; C.sector = S; C.mode = 'PUPPET'; C.lunge = 0; C.head = 0;
+    C.act = null; C.puppet = (c, dt) => this.puppet(c, dt); C.gone = 0; C.sector = S; C.mode = 'PUPPET'; C.lunge = 0; C.head = 0;
     C.twitch = 0; C.speed = 0; C.ph = C.ph || 0; V3.set(C.pos, x, 0, z); C.yaw = yaw; C.hold = false;
   },
   puppet(C, dt) {
@@ -32099,7 +32101,7 @@ const HarlanHost = {
               ['THIMBLE', 'Bud, it\'s HIM. The tray-pusher. Keep your hands up!'],
               ['HARLAN', 'Relax. I came to ride across with you. There\'s a village on the far side, and I would rather not walk the dark alone in this body. It\'s failing.'],
               ['HARLAN', 'Every joint grinds. The signal slips. If it slips for good while he\'s still doing his rounds—']] },
-      { fn() { this.ws = 3; this.bo = 0; const C = this.harlan(); if (C) { Cine.rush(V3.copy(this.tmp2, Player.cam.eye), this.head(C), 0.8); } }, until() { return this.bo < 0; }, max: 12 },
+      { fn() { this.ws = 3; this.bo = 0; const C = this.harlan(); if (C) { Cine.rush(V3.copy(this.tmp2, Player.cam.eye), this.head(C), 0.8); } }, until() { return this.bo < 0; }, max: 20 },
       { wait: 0.7 },
       { fn() { if (typeof Pip !== 'undefined') Pip.harlanHack({}); }, wait: 0.9 },
       { say: [['HARLAN', '(tinny and close - out of the little speaker on your wrist) ...Don\'t scream. It\'s me.'],
@@ -32112,37 +32114,71 @@ const HarlanHost = {
       { fn() { this.ws = 9; UI.setObjective('THE CABLE CAR. Ride it across the chasm to A BETTER PLACE. Harlan is riding in STARBY now.'); } }
     ]);
   },
-  // the blackout: the lights stutter and die; three pops of light; he is taken
+  // the Surgeon takes him. The lights stutter and die; a pop: it is standing right behind him. A hand comes over his
+  // shoulder, he is lifted off the floor by the neck, kicking; the dark, and the sound of him coming apart; then
+  // what is left is dragged down the platform by the legs, claws screeching on the boards, until the dark has him
   blackout(dt) {
-    const t0 = this.bo, t = (this.bo += dt), at = s => t0 < s && t >= s, C = this.harlan(), S = this.surgeonC();
-    const pop1 = t > 2.15 && t < 2.32, pop2 = t > 3.55 && t < 3.66, pop3 = t > 4.75 && t < 4.84;
-    Lights.blackout = t < 0.9 ? (Math.sin(t * 47) > 0.2 ? 0.8 : 0.1) : t < 6.4 ? (pop1 || pop2 || pop3 ? 0 : 0.97) : Math.max(0, 0.97 - (t - 6.4) * 1.3);
-    const hp = C ? this.head(C) : V3.set(this.tmp, HOST.stand[0], 1.85, HOST.stand[1]);
-    if (at(0.05)) sfx('click', hp);
-    if (at(0.35)) sfx('surgeonWheeze', V3.set(this.t3, HOST.surgeon[0], 2.1, HOST.surgeon[1]));
+    const t0 = this.bo, t = (this.bo += dt), at = s => t0 < s && t >= s, C = this.harlan(), S = this.surgeonC(), T = Game.time, X = HOST.stand[0], Z = HOST.stand[1];
+    const yw = HOST.yaw, fx = -Math.sin(yw), fz = -Math.cos(yw), rx = Math.cos(yw), rz = -Math.sin(yw), P = (o, f, r, y) => V3.set(o, X + fx * f + rx * r, y, Z + fz * f + rz * r);
+    const E = this.be || (this.be = [V3.create(), V3.create(), V3.create()]), lift = smoothstep(4.5, 6.2, t), buzz = Math.sin(T * 51) * Math.sin(T * 17.3) > 0.15;
+    Lights.blackout = t < 1.7 ? (Math.sin(t * 47) > 0.2 ? 0.85 : 0.15) : t < 2.2 ? 0.97 : t < 2.62 ? 0.05 : t < 3.75 ? 0.97 : t < 8.1 ? (buzz ? 0.12 : 0.62) : t < 10.3 ? 0.98 : t < 13.6 ? (buzz ? 0.2 : 0.7) : t < 14.6 ? 0.97 : Math.max(0, 0.97 - (t - 14.6) * 1.4);
+    const hp = V3.set(E[2], X, 1.85 + 0.75 * lift, Z);
+    if (at(0.05)) { sfx('click', hp); Cine.rush(P(E[0], 2.5, 0.35, 1.6), P(E[1], 0, 0, 1.75), 0.9); }
+    if (at(0.5)) sfx('surgeonWheeze', P(this.t3, -2.5, 0, 2.1));
     if (at(1.1)) Dialogue.say('THIMBLE', '(a whisper; he is staring past Harlan, into the dark) ...Bud. Behind him.', DLG_FORCE);
-    // the Surgeon: standing behind him in the first pop, his hands on him in the second, gone in the third
-    if (at(1.6) && S) {
-      this.homeS = S.sector; S.gone = 0; S.sector = CHASM_SECTOR; S.mode = 'WATCH'; S.speed = 0; S.lunge = 0;
-      V3.set(S.pos, HOST.surgeon[0], 0, HOST.surgeon[1]); S.yaw = this.yawTo(S.pos, C ? C.pos : Player.body.pos);
-      S.puppet = (c, d) => { c.speed = 0; c.twitch = Math.max(0, (c.twitch || 0) - d); c.lunge = this.bo > 3.4 ? Math.min(1, (this.bo - 3.4) / 0.2) : 0; };
+    // the first pop: standing behind him, a head and a half taller, looking down
+    if (at(1.8) && S) {
+      this.homeS = S.sector; S.gone = 0; S.sector = CHASM_SECTOR; S.mode = 'WATCH'; S.speed = 0; S.lunge = 0; S.lift = S.lock = S.eat = 0; S.head = 0; P(S.pos, -0.95, 0.1, 0); S.yaw = yw;
+      S.puppet = (c, d) => { c.twitch = Math.max(0, (c.twitch || 0) - d); };
     }
-    if (at(2.15)) { sfx('surgeonOptic', V3.set(this.t3, HOST.surgeon[0], 2.4, HOST.surgeon[1])); sfx('staticBurst', hp); Player.addTrauma(0.3); }
+    if (at(2.2)) { sfx('surgeonOptic', P(this.t3, -1, 0, 2.4)); sfx('staticBurst', hp); Player.addTrauma(0.35); }
     if (at(2.9)) { Dialogue.clear(); Dialogue.say('HARLAN', '(the static jumping) No. No, not y—', DLG_FORCE); }
-    if (at(3.45) && S) { V3.set(S.pos, HOST.stand[0] + 0.85, 0, HOST.stand[1] - 0.55); S.yaw = this.yawTo(S.pos, C ? C.pos : Player.body.pos); S.twitch = 0.4; }
-    if (at(3.5)) { sfx('surgeonShing', hp); sfx('grab', hp); Player.addTrauma(0.4); }
-    if (at(3.7)) { sfx('scream', hp); sfx('staticBurst', hp); Dialogue.clear(); }
-    if (at(4.1)) { sfx('collapse', hp); sfx('shock', hp); Particles.burst(hp, 22, 'spark'); Player.addTrauma(0.6); }
-    // both gone by the third pop; the body is dragged off into the dark, back toward the Ward
-    if (at(4.7)) {
-      if (C) { C.puppet = null; C.gone = 1; C.hold = true; }
-      if (S) { S.puppet = null; S.gone = 30; S.sector = this.homeS; S.mode = 'PATROL'; S.lunge = 0; }
-      this.sparkAt = [HOST.stand[0], HOST.stand[1]]; this.sparkT = 7;
+    // the hand, and up he goes
+    if (at(3.7)) {
+      sfx('surgeonShing', hp); sfx('grab', hp); Player.addTrauma(0.6); Dialogue.clear(); Cine.cut(P(E[0], 1.9, -1.35, 0.75), P(E[1], -0.1, 0, 2.0)); Cine.shake = 0.8;
+      if (S) { S.mode = 'CATCH'; S.lock = 1; P(S.pos, -0.62, -0.28, 0); }
+      if (C) C.act = (g, b) => {
+        const q = Game.time, k = Math.sin(q * 13), l = Math.sin(q * 11.3 + 1), up = smoothstep(4.5, 6.2, this.bo);
+        b(0, -1, 0.12 + 0.1 * k * up, 0.12 * l, 0.05 * k, up * 0.72); b(1, 0, 0.14 + 0.05 * l, 0.12 * k, 0.05 * l); b(2, 1, 0.3 + 0.12 * l, 0.3 * k, 0.22 * Math.sin(q * 7));
+        for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, u = Math.sin(q * 12 + i * 2.6); b(3 + i * 2, 0, (0.35 + 0.55 * u) * up, 0, m * 0.06); b(4 + i * 2, 3 + i * 2, -(0.5 + 0.45 * Math.sin(q * 12 + i * 2.6 - 1)) * up, 0, 0); b(7 + i * 2, 1, 1.1 + 0.8 * up + 0.35 * Math.sin(q * 9 + i * 1.9), 0, m * (0.25 - 0.2 * up)); b(8 + i * 2, 7 + i * 2, 1.15 + 0.35 * u, 0, 0); }
+      };
     }
-    if (at(5.1)) sfx('surgeonSkitter', V3.set(this.t3, 45.5, 0.5, -242.4));
-    if (at(5.9)) sfx('collapse', V3.set(this.t3, 44.0, 0.5, -242.4));
-    if (at(7.0)) Cine.release(1.0);
-    if (t > 7.4) { this.bo = -1; Lights.blackout = 0; this.ws = 4; }
+    if (S && t > 3.7 && t < 8.1) S.lift = lift;
+    if (at(4.6)) { sfx('servoWhine', hp); sfx('grind', hp); }
+    if (at(5.3)) { sfx('scream', hp); sfx('staticBurst', hp); }
+    if (at(6.3)) { sfx('surgeonWheeze', hp); Cine.rush(P(E[0], 1.25, 0.75, 1.75), P(E[1], -0.2, 0, 2.55), 1.4); }
+    if (t > 4.2 && t < 8.1 && gameRng() < dt * 11) { Particles.burst(hp, 7, 'spark'); sfx('cableArc', hp); Lights.pulse(hp, 0.6, 0.75, 1.0, 7, 5, 0.2, 0); }
+    if (at(7.5)) { sfx('surgeonShing', hp); Player.addTrauma(0.6); }
+    // the dark: only the sound of it
+    if (at(8.1)) { sfx('metalCrush', hp); sfx('shatter', hp); Particles.burst(hp, 26, 'spark'); Player.addTrauma(0.9); }
+    if (at(8.6)) sfx('boneCrack', hp); if (at(9.1)) sfx('metalCrush', hp); if (at(9.6)) sfx('collapse', hp);
+    // (on the floor by the time there is light again)
+    if (at(8.9)) {
+      if (C) C.pos[0] = X - 0.3;
+      if (C) { C.yaw = -Math.PI / 2; C.act = (g, b) => {
+        const q = Game.time; b(0, -1, -1.5, 0.05 * Math.sin(q * 5), 0, -0.79); b(1, 0, 0.3, 0.1 * Math.sin(q * 4), 0); b(2, 1, 0.95 + 0.08 * Math.sin(q * 21), 0.2 * Math.sin(q * 3), 0.2);
+        for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, u = Math.sin(q * 6 + i * 2.8); b(3 + i * 2, 0, 0.05, 0, m * -0.05); b(4 + i * 2, 3 + i * 2, -0.12, 0, 0); b(7 + i * 2, 1, 2.45 + 0.3 * u, 0, m * 0.2); b(8 + i * 2, 7 + i * 2, 0.3 - 0.25 * u, 0, 0); }
+      }; }
+    }
+    // dragged away by the legs, toward the Ward, his arms out to you
+    if (at(10.2)) {
+      Cine.cut(V3.set(E[0], X + 1.55, 0.62, Z + 0.35), V3.set(E[1], X - 1.2, 0.45, Z)); sfx('crateScrape', hp); sfx('staticBurst', hp);
+      if (S) { S.mode = 'PATROL'; S.lift = S.lock = 0; S.yaw = Math.PI / 2; S.ph = 0; S.head = 0; }
+    }
+    if (t > 10.2 && t < 13.7) {
+      const u = t - 10.2, d = u * 0.55 + u * u * 0.52;
+      if (C) { V3.set(C.pos, X - 0.3 - d, 0, Z); C.head = 0; } if (S) { V3.set(S.pos, X - 2.35 - d, 0, Z + 0.15); S.speed = 1.3; S.ph += dt * 5.2; }
+      if (gameRng() < dt * 9) { V3.set(this.t3, X + 0.9 - d, 0.06, Z + (gameRng() - 0.5) * 0.9); Particles.burst(this.t3, 5, 'spark'); Lights.pulse(this.t3, 1.0, 0.7, 0.4, 4, 2, 0.12, 0); if (gameRng() < 0.4) sfx('glassScrape', this.t3); }
+      if (at(11.0)) sfx('scream', C ? C.pos : hp); if (at(12.4)) sfx('surgeonWheeze', S ? S.pos : hp); if (at(13.0)) sfx('wandererStatic', C ? C.pos : hp);
+    }
+    if (at(13.7)) {
+      if (C) { C.act = null; C.puppet = null; C.gone = 1; C.hold = true; }
+      if (S) { S.puppet = null; S.gone = 30; S.sector = this.homeS; S.mode = 'PATROL'; S.lunge = 0; S.speed = 0; }
+      sfx('doorSlam', V3.set(this.t3, 44.0, 1.0, -242.4)); this.sparkAt = [X, Z]; this.sparkT = 7;
+    }
+    if (at(14.1)) sfx('surgeonSkitter', V3.set(this.t3, 44.5, 0.5, -242.4));
+    if (at(14.7)) Cine.release(1.0);
+    if (t > 15.5) { this.bo = -1; Lights.blackout = 0; this.ws = 4; }
   },
 
   // ---------------------------------------------------------------- the formula, into the blue hand's tubes

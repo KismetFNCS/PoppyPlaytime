@@ -996,6 +996,8 @@ const Models = {
   // the creature's pose this frame, then its skin
   pose(C, A) {
     if (C.name === 'surgeon' && A.rig.H) { this.poseSurgeon(C, A); return; }
+    // (a scene poses him itself)
+    if (C.act) { C.act(A.rig, (b, q, x, y, z, u) => this.setBone(A.rig, b, q, x, y, z, 0, u || 0, 0)); this.skin(A); return; }
     const rig = A.rig, t = Game.time, ph = C.ph, mv = Math.min(1, C.speed / 1.4), sur = C.name === 'surgeon';
     const flee = sur && C.mode === 'FLEE', tw = C.twitch > 0 ? Math.sin(t * 60) * 0.25 : 0;
     const sw = Math.sin(ph), cw = Math.cos(ph), breathe = Math.sin(t * 1.3) * 0.02;
