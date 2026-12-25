@@ -890,11 +890,23 @@ const Monster = {
       const t = Q.items[i].tint, mask = Q.items[i].mat === MAT.porcelain, arm = i >= this.trophyFrom && i < this.trophyTo;
       // (unevenly: some pieces caught it worse than others)
       const uneven = 0.86 + 0.28 * Math.abs(Math.sin((i - from) * 12.9898));
-      const lum = 0.3 * t[0] + 0.5 * t[1] + 0.2 * t[2], mix = arm ? 0.45 : mask ? 0.55 : 0.8, dark = arm ? 0.6 : mask ? 0.5 : 0.38 * uneven;
+      if (arm) {
+        // (the fur's own colour fades too, not just the tint laid over it: worked out from what you would see)
+        const b = this.matBase(Q.items[i].mat), r = t[0] * b[0], g = t[1] * b[1], u = t[2] * b[2], l = 0.35 * r + 0.45 * g + 0.2 * u, k = 0.62, d = 0.5 * uneven;
+        t[0] = (r + (l * 1.04 - r) * k) * d / b[0]; t[1] = (g + (l * 0.97 - g) * k) * d / b[1]; t[2] = (u + (l * 0.9 - u) * k) * d / b[2];
+        continue;
+      }
+      const lum = 0.3 * t[0] + 0.5 * t[1] + 0.2 * t[2], mix = mask ? 0.55 : 0.8, dark = mask ? 0.5 : 0.38 * uneven;
       t[0] = (t[0] + (lum * 1.0 - t[0]) * mix) * dark;
       t[1] = (t[1] + (lum * 0.78 - t[1]) * mix) * dark;
       t[2] = (t[2] + (lum * 0.58 - t[2]) * mix) * dark;
     }
+  },
+  // a material's own colour, as light (linear), from its entry in the material table
+  matBase(m) {
+    const C = this.baseCache || (this.baseCache = {});
+    if (!C[m]) { const n = Object.keys(MAT).find(k => MAT[k] === m), e = MATERIALS.find(q => q.name === n), h = e ? parseInt(e.base.slice(1), 16) : 0x808080; C[m] = [16, 8, 0].map(q => Math.max(0.02, Math.pow(((h >> q) & 255) / 255, 2.2))); }
+    return C[m];
   },
   // a long mechanical needle hand: a steel wrist hub, then four long chrome finger rods, each in three
   // segments linked by polished ball joints and ending in a fine needle, plus one longer thumb needle.

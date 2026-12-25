@@ -1,8 +1,8 @@
 // =====================================================================================
 // THE CAGES (Sunnyside Home, level 5): where Mr. Morsel dies.
-//   THE SNATCH: you step off the lift and the entry lights die. Mr. Morsel sees something over your shoulder.
-//     In the strobe of the dying bulbs a long bony arm reaches past you, takes him by the head and lifts him
-//     up into the dark. When the lights come back his staff is lying on the floor where he stood.
+//   (Oliver has taken him by the time you get here: see HarlanHost, the betrayal. The SNATCH below is what happens
+//     instead when Harlan's body never loaded: the entry lights die, and in the strobe of the bulbs a long bony arm
+//     reaches past you and lifts Mr. Morsel up into the dark.)
 //   THE CAGES: four bird cages hang on chains from the dome's ribs round the courtyard. Posie's is small and
 //     high, Hugsley's is big; Lovey's has been let down onto the lawn; Mr. Morsel's hangs low beside it.
 //   THE SCENE (step through the arch): Lovey tore the lock off Posie's cage trying to get her out, and Oliver
@@ -74,7 +74,7 @@ const Cages = {
   holding() { return this.st === 1 || this.st === 4; },
   objective() {
     UI.setObjective(this.st >= 5 ? 'SUNNYSIDE HOME. Mr. Morsel is gone. Posie, Lovey and Hugsley are still caged under the dome.'
-      : this.st >= 2 ? 'SUNNYSIDE HOME. Something took Mr. Morsel up into the dark. Go through the arch and find him.' : OBJECTIVES[5]);
+      : this.st >= 2 ? 'SUNNYSIDE HOME. Oliver has Mr. Morsel. Go through the arch and find him.' : OBJECTIVES[5]);
   },
   plush() { return typeof Cast !== 'undefined' ? Cast.plush : null; },
   ready() { return Sculpt.ready('th_body') && Sculpt.ready('lv_body') && Sculpt.ready('hg_body'); },
@@ -309,7 +309,11 @@ const Cages = {
     if (this.st === 2) {
       // Oliver stands over Lovey's cage, the claw up, waiting for you
       this.idleProto(dt);
-      if ((b[2] < CAGES.arch || Math.hypot(b[0] - CAGES.proto[0], b[2] - CAGES.proto[1]) < 9) && !Chapter.riding() && Game.isGameplay()) this.start();
+      if ((b[2] < CAGES.arch || Math.hypot(b[0] - CAGES.proto[0], b[2] - CAGES.proto[1]) < 9) && !Chapter.riding() && Game.isGameplay()) {
+        // (not without the formula: it is still lying at the foot of the lift)
+        if (typeof HarlanHost !== 'undefined' && HarlanHost.inj) { if (!this.said.inj) { this.said.inj = true; GrabPack.showHint('The NEGATION FORMULA is still on the floor by the lift. You will need it.'); } }
+        else this.start();
+      }
       return;
     }
     if (this.st === 4) this.scene(dt);
@@ -537,7 +541,7 @@ const Cages = {
     if (Sculpt.ready('lv_body')) this.drawLovey();
     if (Sculpt.ready('hg_body')) this.drawHugsley();
     this.drawPosie();
-    if (this.st >= 2 || this.st === 1) this.drawMorsel();
+    if (this.st >= 1 || this.mo) this.drawMorsel();
     // his staff on the floor
     if (this.staffAt && typeof Cast !== 'undefined') {
       const s = this.staffAt;
@@ -629,16 +633,24 @@ const Cages = {
     let p, yaw, pitch = 0, roll = 0, hy = 0, hp = 0.06, hr = -0.1, talk = false;
     const paws = [null, null];
     const D = Dialogue.current, speaking = D && D.speaker === 'THIMBLE' && Dialogue.chars < D.text.length;
-    if (this.st === 1 && this.mo) {
+    if (this.st <= 1 && this.mo) {
       // the snatch: he stares up past you; then the hand has him by the head and he goes up, kicking
       const mo = this.mo;
-      p = V3.set(this.f, mo.p[0], mo.lift * 4.0, mo.p[2]); yaw = mo.yaw;
+      p = V3.set(this.f, mo.p[0], mo.y === undefined ? mo.lift * 4.0 : mo.y, mo.p[2]); yaw = mo.yaw;
       hp = 0.06 + mo.up * 0.55; hr = -0.1 * (1 - mo.up);
       talk = speaking;
       const kick = mo.lift > 0 ? Math.sin(T * 22) : 0;
       this.pt(A, p, yaw, 0.62, 0.62 + mo.up * 0.35 + mo.lift * 1.0 + kick * 0.15, -0.2 - mo.lift * 0.3); paws[1] = this.cl(A);
       this.pt(A, p, yaw, -0.62, 0.62 + mo.up * 0.3 + mo.lift * 1.1 - kick * 0.15, -0.2 - mo.lift * 0.3); paws[0] = this.cl(A);
-      pitch = mo.lift * 0.2;
+      pitch = mo.lift * 0.2 + (mo.pitch || 0);
+      if (mo.held) { hp = 0.12; hr = Math.sin(T * 1.1) * 0.15; roll = Math.sin(T * 1.7) * 0.06; for (let s = 0; s < 2; s++) { this.pt(A, p, yaw, s ? 0.5 : -0.5, 0.5 + Math.sin(T * 7 + s * 2) * 0.12, -0.25); paws[s] = this.cl(A); } }
+      // his staff in both paws, swung at Harlan's knees
+      if (mo.staff && typeof Cast !== 'undefined') {
+        const w = mo.swing || 0;
+        this.pt(A, p, yaw, 0.1 - 0.5 * w, 0.75 + 0.25 * w, -0.5); paws[1] = this.cl(A); this.pt(A, p, yaw, 0.35 - 0.4 * w, 0.6 + 0.3 * w, -0.42); paws[0] = this.cl(A);
+        const top = this.pt(V3.create(), p, yaw, -0.5 - 0.6 * w, 1.5 - 0.9 * w, -0.75 - 0.35 * w), tip = this.pt(V3.create(), p, yaw, 0.75, 0.05 + 0.5 * w, -0.2);
+        Cast.drawStaff(top, tip, PLUSH_SCALE);
+      }
       if (mo.lift > 0.95 && Lights.blackout > 0.5) return;
     } else {
       const c = this.c.morsel, f = this.front(this.g);

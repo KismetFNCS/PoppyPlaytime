@@ -29,9 +29,11 @@ const ADMIN_SCENES = [
   ['ll_fit', 'The Lower Lab: the corridor, after (the Prototype unstable)', 3, 'fit'],
   ['rx_meet', 'Core Reactor: arriving with Harlan in Starby', 4, null],
   ['rx_bay', 'Core Reactor: the bay powered, choosing the body', 4, 'bay'],
+  ['rx_rig', 'Core Reactor: wiring Starby to the console', 4, 'rig'],
   ['rx_transfer', 'Core Reactor: the transfer (cutscene)', 4, 'transfer'],
   ['rx_after', 'Core Reactor: after the transfer', 4, 'after'],
   ['cg_snatch', 'Sunnyside Home: off the lift (Harlan\'s betrayal, then Mr. Morsel is taken)', 5, null],
+  ['hh_betray', 'Sunnyside Home: Harlan turns on you, and Oliver kills him', 5, 'betray'],
   ['cg_cages', 'Sunnyside Home: the cages (Mr. Morsel\'s death)', 5, 'cages'],
   ['cg_after', 'Sunnyside Home: after Mr. Morsel', 5, 'after']
 ];
@@ -209,7 +211,7 @@ const Admin = {
     if (!S[3]) { toast('Scene: ' + S[1]); return; }
     let tries = 0;
     const go = () => {
-      if ((S[2] === 0 ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if ((S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
       if (++tries > 60) { toast(S[2] === 5 ? 'The cast is still loading - try again in a moment' : "Harlan's body is still loading - try again in a moment"); return; }
       setTimeout(go, 250);
     };

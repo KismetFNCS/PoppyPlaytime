@@ -6468,11 +6468,23 @@ const Monster = {
       const t = Q.items[i].tint, mask = Q.items[i].mat === MAT.porcelain, arm = i >= this.trophyFrom && i < this.trophyTo;
       // (unevenly: some pieces caught it worse than others)
       const uneven = 0.86 + 0.28 * Math.abs(Math.sin((i - from) * 12.9898));
-      const lum = 0.3 * t[0] + 0.5 * t[1] + 0.2 * t[2], mix = arm ? 0.45 : mask ? 0.55 : 0.8, dark = arm ? 0.6 : mask ? 0.5 : 0.38 * uneven;
+      if (arm) {
+        // (the fur's own colour fades too, not just the tint laid over it: worked out from what you would see)
+        const b = this.matBase(Q.items[i].mat), r = t[0] * b[0], g = t[1] * b[1], u = t[2] * b[2], l = 0.35 * r + 0.45 * g + 0.2 * u, k = 0.62, d = 0.5 * uneven;
+        t[0] = (r + (l * 1.04 - r) * k) * d / b[0]; t[1] = (g + (l * 0.97 - g) * k) * d / b[1]; t[2] = (u + (l * 0.9 - u) * k) * d / b[2];
+        continue;
+      }
+      const lum = 0.3 * t[0] + 0.5 * t[1] + 0.2 * t[2], mix = mask ? 0.55 : 0.8, dark = mask ? 0.5 : 0.38 * uneven;
       t[0] = (t[0] + (lum * 1.0 - t[0]) * mix) * dark;
       t[1] = (t[1] + (lum * 0.78 - t[1]) * mix) * dark;
       t[2] = (t[2] + (lum * 0.58 - t[2]) * mix) * dark;
     }
+  },
+  // a material's own colour, as light (linear), from its entry in the material table
+  matBase(m) {
+    const C = this.baseCache || (this.baseCache = {});
+    if (!C[m]) { const n = Object.keys(MAT).find(k => MAT[k] === m), e = MATERIALS.find(q => q.name === n), h = e ? parseInt(e.base.slice(1), 16) : 0x808080; C[m] = [16, 8, 0].map(q => Math.max(0.02, Math.pow(((h >> q) & 255) / 255, 2.2))); }
+    return C[m];
   },
   // a long mechanical needle hand: a steel wrist hub, then four long chrome finger rods, each in three
   // segments linked by polished ball joints and ending in a fine needle, plus one longer thumb needle.
@@ -9935,7 +9947,7 @@ const UI = {
     }
     const tape = Player.interactTarget;
     const pzp = Puzzles.prompt();
-    const prompt = pzp ? pzp : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Chapter.prompt ? Chapter.prompt : Ward.prompt ? Ward.prompt : Squeeze.prompt ? Squeeze.prompt : LowerLab.prompt;
+    const prompt = pzp ? pzp : Reactor.prompt ? Reactor.prompt : HarlanHost.prompt ? HarlanHost.prompt : Player.hidden ? (Player.hidden.chum ? '[E] CLIMB OUT' : '[E] LEAVE LOCKER') : Player.lockerTarget ? (Player.lockerTarget.chum ? '[E] HIDE IN CHUMLEY' : '[E] HIDE') : tape ? (tape.kind ? Gear.promptFor(tape) : '[E] PLAY TAPE') : Chapter.prompt ? Chapter.prompt : Ward.prompt ? Ward.prompt : Squeeze.prompt ? Squeeze.prompt : LowerLab.prompt;
     if (H.prompt !== prompt || H.touch !== Input.touchActive) { H.prompt = prompt; E.hudPrompt.textContent = this.devText(prompt); E.hudPrompt.style.display = prompt ? 'block' : 'none'; }
     const sub = Settings.values.subtitles && GrabPack.hintTimer > 0 ? GrabPack.hint : '';
     if (H.sub !== sub || H.touch !== Input.touchActive) { H.sub = sub; E.hudSub.textContent = this.devText(sub); }
@@ -10636,6 +10648,7 @@ const Game = {
     Squeeze.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target);
     Chapter.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target && !Squeeze.target);
     LowerLab.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Squeeze.target);
+    Reactor.use(usePressed); HarlanHost.take(usePressed);
     Level.updatePushables(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock) {
       let f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
@@ -11010,7 +11023,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
@@ -11034,6 +11047,8 @@ const Game = {
       sc.flash.intensity = LIGHTING.flashIntensity * (1 - 0.6 * Math.max(0, noise1(this.time * 11) - 0.7) * this.threat);
       // the lamp stutters during the jumpscare so the mask reads in red emergency light, not a white-out
       if (state === STATE.JUMPSCARE) sc.flash.intensity *= noise1(this.jumpTimer * 45) > 0.1 ? 0.28 : 0.04;
+      // (your lamp IS Starby: wired into the transfer console he shines on nothing but the panel)
+      if (Reactor.docked && Cine.on) sc.flash.intensity *= 0.1;
       // PIP's lamp: white, or ultraviolet in blacklight mode
       if (Gear.blacklight) { sc.flash.tint[0] = 0.42; sc.flash.tint[1] = 0.16; sc.flash.tint[2] = 1.25; sc.flash.intensity *= 0.6; } else { sc.flash.tint[0] = 1; sc.flash.tint[1] = 1; sc.flash.tint[2] = 1; }
       // the beam comes from Starby's lamp on your left wrist (or from the shoulder when he isn't drawn)
@@ -11805,7 +11820,8 @@ const Game = {
     V3.cross(A.b, A.c, A.n); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
     // then rolled about his facing so his top leans left
     if (SA.roll) { V3.cross(A.c, A.n, A.b); V3.scale(A.b, A.b, Math.cos(SA.roll)); V3.addScaled(A.b, A.b, A.c, Math.sin(SA.roll)); }
-    Gear.submitPip(A.s, A.e, A.n, A.b, S);
+    // (while he is wired up in the transfer console he is not on your wrist)
+    if (!(typeof Reactor !== 'undefined' && Reactor.docked)) Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
     V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.05); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.5);
@@ -21270,9 +21286,11 @@ const ADMIN_SCENES = [
   ['ll_fit', 'The Lower Lab: the corridor, after (the Prototype unstable)', 3, 'fit'],
   ['rx_meet', 'Core Reactor: arriving with Harlan in Starby', 4, null],
   ['rx_bay', 'Core Reactor: the bay powered, choosing the body', 4, 'bay'],
+  ['rx_rig', 'Core Reactor: wiring Starby to the console', 4, 'rig'],
   ['rx_transfer', 'Core Reactor: the transfer (cutscene)', 4, 'transfer'],
   ['rx_after', 'Core Reactor: after the transfer', 4, 'after'],
   ['cg_snatch', 'Sunnyside Home: off the lift (Harlan\'s betrayal, then Mr. Morsel is taken)', 5, null],
+  ['hh_betray', 'Sunnyside Home: Harlan turns on you, and Oliver kills him', 5, 'betray'],
   ['cg_cages', 'Sunnyside Home: the cages (Mr. Morsel\'s death)', 5, 'cages'],
   ['cg_after', 'Sunnyside Home: after Mr. Morsel', 5, 'after']
 ];
@@ -21450,7 +21468,7 @@ const Admin = {
     if (!S[3]) { toast('Scene: ' + S[1]); return; }
     let tries = 0;
     const go = () => {
-      if ((S[2] === 0 ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if ((S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? Cages : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
       if (++tries > 60) { toast(S[2] === 5 ? 'The cast is still loading - try again in a moment' : "Harlan's body is still loading - try again in a moment"); return; }
       setTimeout(go, 250);
     };
@@ -29243,16 +29261,20 @@ const Control = {
 //     slumped in their neck yokes, a data cable plugged into the back of every set. One cradle in the east row
 //     stands empty: the DONOR cradle. Between it and the body beside it (number six) is the TRANSFER CONSOLE: a
 //     blue scanner on the left, a red one on the right, the TRANSFER lever under them, a status screen on top.
-//   THE MEETING: he is waiting outside the lift. He strapped you to a gurney once, and Mr. Morsel has not forgotten
-//     it. He offers a trade: help him into a new body and he tells you where Oliver took the others.
-//   THE WALK: he shuffles after you (he will not take the stairs). At the bay he finds it dead: the BAY FEED
-//     switch is up on the ring catwalk, on the far side of the core. Throw it and the cradles light amber.
-//   THE TRANSFER: back at the console he chooses number six. Scan both hands; he steps back into the donor
-//     cradle and the yoke closes on his neck; you pull the lever. The core surges, current crawls up the cables,
-//     the old body bucks in its clamps, its screen goes to snow and then black - and number six lifts its head,
-//     its screen stutters on, and it is him. The yoke opens; he steps down and looks at his hands.
+//   THE MEETING: he has no body. He rides down here in Starby, on your wrist, and offers a trade: help him into
+//     a new body and he tells you where Oliver took the others.
+//   THE WALK: at the bay he finds it dead: the BAY FEED switch is up on the ring catwalk, on the far side of the
+//     core. Throw it and the cradles light amber.
+//   THE RIG: back at the console he chooses number six. Scan both hands; a dock folds out between the scanners.
+//     Starby goes into it, and you clip the console's three leads onto him: GROUND, then MEMORY, then SIGNAL (get
+//     the order wrong and it bites).
+//   THE TRANSFER: you pull the lever. Harlan's face breaks up on Starby's screen and runs down the wire - and the
+//     MEMORY lead jumps off half way, with him half in and half out. Catch it and clip it back on. The light races
+//     along the header into number six; it lifts its head, its screen stutters on, and it is him. The yoke opens;
+//     he steps down and looks at his hands.
 //   AFTER: he tells you where the others are (Sunnyside Home, hung in cages under the dome) and leaves by the
-//     control room for "an appointment with an old friend". His old body stays slumped in the donor cradle.
+//     control room. He gives you NOTHING: the NEGATION RESERVE on the south wall is empty, and he says somebody has
+//     been very thorough. (There are three clean rings in the dust. He has it: see HarlanHost, the betrayal.)
 // The freight lift out waits on it (it will not run until he has his new body), unless his model never loaded.
 // Checkpoints remember how far it got (Game.checkpoint.flags.reactor: 1 met him, 2 the bay fed, 3 done).
 // =====================================================================================
@@ -29266,12 +29288,24 @@ const REACTOR = {
   meet: [-16, -271.4],                                  // where Harlan waits for the lift
   wait: [-7.6, -289.4],                                 // where he waits at the console
   door: [[-29.6, -265.9], [-34.0, -265.9]],            // out through the control room door
+  // the dock between the scanners that Starby sits in, and the three leads: where each hangs on the console (how far
+  // along it), its colour, what it is, and the point of Starby it clips to (across, up)
+  dock: [-5.12, 1.7, -289.4],
+  leads: [
+    { k: 'MEMORY', z: -0.36, col: [1.15, 0.78, 0.08], tip: [-0.135, 0.05], order: 1 },
+    { k: 'SIGNAL', z: 0, col: [1.1, 0.1, 0.07], tip: [0.0, 0.155], order: 2 },
+    { k: 'GROUND', z: 0.36, col: [0.09, 0.09, 0.1], tip: [0.135, 0.05], order: 0 }
+  ],
+  reserve: [-11.0, -319.72],                            // the NEGATION RESERVE cabinet, on the south wall by the lift
   // the serial on each cradle (west row, then east): number six is the one he wants; five is the body he is in,
   // and the gaps are bodies somebody already used up
   nums: ['10', '11', '12', '13', '14', '15', '16', '03', '04', '06', '', '07', '08', '09']
 };
 
 const Reactor = {
+  // the rig: docked (Starby is in the dock, not on your wrist), wire (the clipping: null, or {t, u, sel, n}), clip
+  // (each lead 0 on its hook .. 1 on Starby), off (the lead that has jumped off mid-transfer), prompt (HUD)
+  docked: false, wire: null, clip: [0, 0, 0], off: -1, offT: 0, prompt: '', load: 0, dockK: 0, screenA: null, screenKey: '',
   st: 0, fed: false, cr: [], said: {}, q: null, qi: 0, q0: false, qt: 0, ct: -1, cut: 0, hTo: null, hFace: 0, hSp: 1.25,
   yoke: null, unplug: null, lamp: null, lights: [], feedLever: null, lever: null, scan: [], cols: [], tags: [],
   N: null, D: null, deadMat: null, snowMats: [], poseKey: [], nP: null, dP: null, bob: 0,
@@ -29279,7 +29313,7 @@ const Reactor = {
 
   // ---------------------------------------------------------------- build (Layouts.L4 calls this)
   build(L, S) {
-    const R = REACTOR;
+    const R = REACTOR, B = L.builders[S];
     this.cr = [];
     for (let row = 0; row < 2; row++) for (let k = 0; k < 7; k++) {
       const f = row ? -1 : 1;
@@ -29355,6 +29389,23 @@ const Reactor = {
       else if (!this.scanned()) GrabPack.showHint('LOCKED - the console wants both hands first: BLUE on the left scanner, RED on the right.');
       else GrabPack.showHint('LOCKED - nobody is in the donor cradle yet.');
     };
+    // the dock's bracket and the lead sockets under the status screen
+    L.geom(S, cx - 0.05, 2.04, cz - 0.52, cx, 2.09, cz + 0.52, MAT.steel);
+    for (const l of R.leads) L.geom(S, cx - 0.07, 1.96, cz + l.z - 0.045, cx, 2.05, cz + l.z + 0.045, MAT.rubber);
+    // THE NEGATION RESERVE: a glass-fronted cabinet on the south wall by the lift, standing open and empty
+    {
+      const [x, z] = R.reserve;
+      L.solid(S, x - 0.62, 0.95, z - 0.26, x + 0.62, 1.0, z + 0.26, MAT.steel, SURFACE.METAL);
+      L.geom(S, x - 0.62, 1.0, z - 0.26, x + 0.62, 2.0, z - 0.2, MAT.steel);
+      for (const sx of [-1, 1]) L.geom(S, x + sx * 0.59 - 0.03, 1.0, z - 0.26, x + sx * 0.59 + 0.03, 2.0, z + 0.26, MAT.steel);
+      L.geom(S, x - 0.62, 1.97, z - 0.26, x + 0.62, 2.03, z + 0.26, MAT.steel);
+      L.geom(S, x - 0.62, 2.03, z + 0.2, x + 0.62, 2.3, z + 0.24, MAT.toyMint);
+      L.geom(S, x - 0.56, 1.0, z - 0.2, x + 0.56, 1.012, z + 0.24, MAT.canvas);
+      for (let i = -1; i <= 1; i++) { B.cylinder(x + i * 0.32, z + 0.02, 1.012, 1.018, 0.1, 20, MAT.rubber); B.cylinder(x + i * 0.32, z + 0.02, 1.012, 1.022, 0.082, 20, MAT.enamel); }
+      // (its door, swung right back against the wall)
+      L.geom(S, x + 0.64, 1.0, z - 0.2, x + 0.68, 2.0, z + 0.9, MAT.steel);
+      this.lights.push(L.light(S, x, 2.6, z + 0.7, [0.7, 1.0, 0.8], 1.2, 4, 1, 'none', 0.2)); this.lights.pop();
+    }
     // THE BAY FEED: a steel panel on the ring's south side, the switch on its face, a cable down to the floor
     const F = R.feed;
     L.solid(S, F[0] - 0.75, 6, F[2] - 0.28, F[0] + 0.75, 8.0, F[2], MAT.steel, SURFACE.METAL);
@@ -29369,7 +29420,8 @@ const Reactor = {
 
   // ---------------------------------------------------------------- state
   reset() {
-    this.st = 0; this.fed = false; this.said = {}; this.q = null; this.ct = -1; this.cut = 0; this.hTo = null; this.nP = null; this.dP = null; this.nW = 0; this.seatT = undefined; this.dPosed = null; this.gaveNeg = false;
+    this.st = 0; this.fed = false; this.said = {}; this.q = null; this.ct = -1; this.cut = 0; this.hTo = null; this.nP = null; this.dP = null; this.nW = 0; this.seatT = undefined; this.dPosed = null;
+    this.docked = false; this.wire = null; this.clip = [0, 0, 0]; this.off = -1; this.offT = 0; this.prompt = ''; this.load = 0; this.dockK = 0;
     if (this.yoke) { this.yoke.fill(0); this.unplug.fill(0); }
     for (const c of this.cr) c.col.enabled = !c.empty;
     this.power(0);
@@ -29390,7 +29442,7 @@ const Reactor = {
   scanned() { return this.scan.length === 2 && this.scan[0].powered && this.scan[1].powered; },
   // the freight lift out will not run until he has his new body (unless his model never loaded)
   blocks() { return Game.stage === REACTOR.S && this.ready() && this.st < 9; },
-  holding() { return this.st === 8; },
+  holding() { return this.st === 8 || !!this.wire; },
   // he rides down to the Core in Starby, on your wrist (HarlanHost): there is no body to walk with
   host() { return true; },
   say(id, who, line) { if (this.said[id]) return false; this.said[id] = true; Dialogue.say(who, line); return true; },
@@ -29399,8 +29451,9 @@ const Reactor = {
     UI.setObjective(s <= 2 ? 'THE CORE REACTOR. Harlan needs a new body. Take him to the TRANSFER BAY - the rows of cradles either side of the core.'
       : s === 3 ? 'THE TRANSFER BAY. It has no power. Throw the BAY FEED switch on the ring catwalk (6 m up, on the far side of the core).'
       : s === 4 ? 'THE TRANSFER BAY. The bay has power. Go back down to Harlan at the TRANSFER CONSOLE in the east row.'
-      : s <= 6 ? 'THE TRANSFER CONSOLE. Scan your BLUE hand on the left scanner and your RED hand on the right one.'
-      : s === 7 ? 'THE TRANSFER CONSOLE. Harlan is waiting in STARBY on your wrist. Pull the TRANSFER lever.'
+      : s === 5 ? 'THE TRANSFER CONSOLE. Scan your BLUE hand on the left scanner and your RED hand on the right one.'
+      : s === 6 ? 'THE TRANSFER CONSOLE. Set STARBY in the dock and clip the three leads onto him: GROUND, then MEMORY, then SIGNAL.'
+      : s === 7 ? 'THE TRANSFER CONSOLE. STARBY is wired up, with Harlan in him. Pull the TRANSFER lever.'
       : OBJECTIVES[4]);
   },
   // the bay's lights and lamps: 0 dead, 1 fed
@@ -29512,12 +29565,12 @@ const Reactor = {
     V3.set(this.t3, REACTOR.console[0] - 0.05, 2.12, REACTOR.console[1]);
     sfx('checkpoint', this.t3);
     if (this.host()) {
+      sfx('piston', this.t3); sfx('servoWhine', this.t3);
       this.run([
-        { say: [['HARLAN', '(a long breath of static) Good. Now hold still. The console will find me on your wrist and pull me down the wire into number six.'],
-                ['HARLAN', 'Pull the lever, and don\'t wait for me to look ready. I won\'t.'],
+        { say: [['HARLAN', '(a long breath of static) There. See the dock, between the scanners? Put me in it. The star, I mean.'],
+                ['HARLAN', 'Three leads. GROUND first, or you will cook us both. Then MEMORY. SIGNAL goes on last. That one is me.'],
                 ['THIMBLE', '(under his breath) Bud... we could just leave him in Starby.'],
-                ['HARLAN', 'You could. And you would never find them.']] },
-        { fn() { this.st = 7; this.objective(); } }
+                ['HARLAN', 'You could. And you would never find them.']] }
       ]);
       return;
     }
@@ -29536,6 +29589,7 @@ const Reactor = {
     this.st = 8; this.ct = 0; this.cut = 0; this.q = null;
     Dialogue.clear();
     UI.setObjective('');
+    this.off = -1; this.popped = false; this.load = 0;
     this.N = Models.instance('wanderer', 4); this.D = Models.instance('wanderer', 5);
     sfx('lever', this.lever.pos); sfx('overload', this.lever.pos);
   },
@@ -29545,7 +29599,7 @@ const Reactor = {
     const C = this.harlan(), Rc = this.cr[REACTOR.chosen], Dc = this.cr[REACTOR.donor];
     this.yoke[REACTOR.donor] = this.host() ? 0 : 1; this.yoke[REACTOR.chosen] = 0; this.unplug[REACTOR.chosen] = 1;
     Rc.col.enabled = false; Dc.col.enabled = !this.host();
-    if (quiet) this.gaveNeg = true;
+    this.docked = false; this.wire = null; this.clip = [0, 0, 0]; this.off = -1; this.prompt = ''; this.load = 1;
     this.fed = true; this.power(1);
     for (const r of this.scan) r.powered = true;
     for (const l of [this.feedLever, this.lever]) { l.pulled = true; l.wrench = 1; l.angle = LEVER_DOWN; }
@@ -29556,16 +29610,15 @@ const Reactor = {
     UI.setObjective(OBJECTIVES[4]);
     Game.saveCheckpoint(REACTOR.S);
     this.run([
-      { wait: 0.6 },
+      { fn() { V3.copy(this.t3, REACTOR.dock); sfx('click', this.t3); sfx('pipWhir', this.t3); GrabPack.showHint('You unclip STARBY and strap him back on your wrist.'); }, wait: 0.9 },
+      { say: [['THIMBLE', 'Starby? You still in there, little guy? ...Good. It\'s just you again.']] },
       { say: [['HARLAN', '(he lifts his new hands and turns them over, one finger at a time) Thirty years in a box on a stick, and a while on your wrist. I won\'t miss either.'],
-              ['HARLAN', 'I promised to make it worth your while. Hold out the blue hand.']] },
-      { fn() { if (typeof HarlanHost !== 'undefined') HarlanHost.giveNegation(); }, wait: 2.2 },
-      { say: [['HARLAN', 'The negation formula. The bay kept a reserve, for the day one of us went wrong. It strips the compound out of anything it touches, and Oliver is made of almost nothing else.'],
-              ['THIMBLE', 'Bud... your hand\'s glowing green.'],
-              ['HARLAN', 'Three doses. Don\'t waste them on anything smaller than him.']] },
-      { say: [['HARLAN', 'Sunnyside Home. The children\'s wing, at the very top of the factory, under the glass. He has hung them in cages from the dome. Like birds. Your little doll too.'],
+              ['THIMBLE', 'You owe us, Harlan. The tapes keep going on about a formula. Something that stops him.'],
+              ['HARLAN', 'The negation formula. It strips the compound out of anything it touches, and Oliver is made of almost nothing else. The company kept a reserve down here. Three doses.'],
+              ['HARLAN', '(his screen turns to the cabinet by the lift, and away again) Empty, I\'m afraid. Somebody has been very thorough.']] },
+      { say: [['HARLAN', 'Sunnyside Home. The children\'s wing, right underneath us, under the great glass dome. He has hung them there in cages. Like birds. Your little doll too.'],
               ['THIMBLE', 'Then that\'s where we\'re going. Come on, bud.'],
-              ['HARLAN', 'You go on. I have an appointment with an old friend first. I know a quicker way up. I\'ll see you at the top.']] },
+              ['HARLAN', 'You go on. I have an appointment with an old friend first. I know a quicker way down. I\'ll see you at the bottom.']] },
       { fn() { const C2 = this.harlan(); if (C2) this.go(REACTOR.door[0][0], REACTOR.door[0][1], Math.PI / 2, 1.4); }, wait: 1.6 },
       { say: [['HARLAN', '(stopping, half turned back to you) Thank you, Mr. Loveitz. It doesn\'t make me a good man. But I do mean it.']] },
       { fn() { this.go(REACTOR.door[0][0], REACTOR.door[0][1], Math.PI / 2, 1.5); }, until() { return this.arrived(); }, max: 40 },
@@ -29586,6 +29639,8 @@ const Reactor = {
       __adminPose(-9.6, R.console[1], -Math.PI / 2);
     } else {
       for (const r of this.scan) r.powered = true;
+      if (k === 'rig') { this.st = 6; __adminPose(-7.0, R.console[1], -Math.PI / 2); this.objective(); return true; }
+      this.docked = true; this.dockK = 1; this.clip = [1, 1, 1];
       const c = this.cr[R.donor]; this.at(c, 0, 0.12, 0, C.pos); C.yaw = c.yaw;
       this.yoke[R.donor] = this.host() ? 0 : 1; this.seatT = 1.6; this.hTo = null; this.hAt = true; c.col.enabled = !this.host();
       __adminPose(-8.2, R.console[1] + 0.3, -Math.PI / 2);
@@ -29629,6 +29684,10 @@ const Reactor = {
       }
     }
     if (this.st === 4 && !this.q && b[1] < 1 && Math.hypot(b[0] - R.console[0], b[2] - R.console[1]) < 6.5 && !Dialogue.busy()) this.choose();
+    this.rig(dt);
+    if (this.st >= 9 && !this.said.dust && !Dialogue.busy() && Math.hypot(b[0] - R.reserve[0], b[2] - R.reserve[1]) < 3.2) {
+      this.say('dust', 'THIMBLE', '(his nose to the shelf) Bud, look at the dust. Three clean rings. Whatever stood here was here this morning.');
+    }
     if (this.st === 8) this.scene(dt);
     // the donor yoke closing on him as he steps in
     if (this.seatT !== undefined && this.seatT < 1.6 && this.st === 6) {
@@ -29684,33 +29743,42 @@ const Reactor = {
 
   // ---------------------------------------------------------------- the transfer (ct: seconds since the lever)
   scene(dt) {
-    const t0 = this.ct, t = (this.ct += dt), R = REACTOR, C = this.harlan();
+    const R = REACTOR, C = this.harlan();
+    // a lead off: everything waits, half way through, until you have it back on him
+    if (this.off >= 0) { this.catchLead(dt); return; }
+    const t0 = this.ct, t = (this.ct += dt);
     const at = s => t0 < s && t >= s;
     const Dc = this.cr[R.donor], Nc = this.cr[R.chosen];
-    const con = V3.set(this.t3, R.console[0] - 0.1, 2.1, R.console[1]);
+    const con = V3.set(this.t3, R.console[0] - 0.1, 2.1, R.console[1]), D = R.dock;
     if (t0 === 0) {
-      Cine.cut(V3.set(this.tmp, -9.4, 1.75, R.console[1] + 0.2), V3.set(this.tmp2, -4.9, 1.5, R.console[1]));
+      Cine.cut(V3.set(this.tmp, D[0] - 0.95, D[1] + 0.12, D[2] + 0.36), V3.set(this.tmp2, D[0], D[1] + 0.2, D[2])); Cine.fov = 70;
       sfx('power', con); sfx('cableArc', con); Game.pulseLightsNear(-16, 3, -291, 2.0);
     }
-    if (t < 3.4) { Cine.shake = Math.max(Cine.shake || 0, 0.15); if (Math.floor(t * 5) !== Math.floor(t0 * 5)) { sfx('cableArc', con); Game.pulseLightsNear(-16, 3, -291, 1.2 + gameRng()); } }
+    if (t < 3.4) { Cine.shake = Math.max(Cine.shake || 0, 0.12); if (Math.floor(t * 5) !== Math.floor(t0 * 5)) { sfx('cableArc', con); Game.pulseLightsNear(-16, 3, -291, 1.2 + gameRng()); } }
+    this.load = t < 3.2 ? 0.52 * t / 3.2 : clamp(0.52 + (t - 3.2) / 2.0 * 0.48, 0, 1);
     for (const l of this.lights) { const fl = t < 11 && gameRng() < 0.25; l.color[0] = fl ? 0.8 : 1.0; l.color[1] = fl ? 0.9 : 0.62; l.color[2] = fl ? 1.0 : 0.32; l.base = t < 11 ? (fl ? 4 : 1.4) : 2.2; }
     if (at(0.7)) Dialogue.say('HARLAN', '(the static climbing over his voice) There it is... it\'s pulling... it\'s pulling me ou—');
-    if (at(2.0)) { sfx('scream', this.host() ? con : this.at(Dc, 0, 1.85, 0, this.tmp)); sfx('staticBurst', this.host() ? con : this.tmp); }
-    // the swap, under a cut: his old body goes to snow and slumps; he is gone from it
-    if (at(3.4) && this.host()) {
-      // out of Starby and down the wire: the console's screen fills with snow and spits sparks
-      this.cut = 1; this.dP = { t: 0 };
-      Cine.cut(V3.set(this.tmp, -8.6, 1.6, R.console[1] - 1.4), V3.set(this.tmp2, R.console[0], 2.1, R.console[1]));
-      sfx('staticBurst', con); sfx('shock', con); Particles.burst(con, 18, 'spark');
-    } else if (at(3.4)) {
-      this.cut = 1;
-      Cine.cut(this.at(Dc, 0.25, 1.92, -1.75, this.tmp), this.at(Dc, 0, 1.78, 0, this.tmp2));
-      if (C) { C.gone = 1; C.puppet = (c) => { c.gone = 1; }; }
-      this.dP = { t: 0 };
-      sfx('staticBurst', this.at(Dc, 0, 1.85, 0, this.tmp)); sfx('shock', this.tmp);
-      Particles.burst(this.at(Dc, 0, 2.7, -0.2, this.tmp), 18, 'spark');
+    if (at(2.0)) { sfx('scream', con); sfx('staticBurst', con); }
+    if (at(3.2) && !this.popped) {
+      this.popped = true; this.off = 0; this.offT = 0; this.offN = 0; this.clip[0] = 0.72;
+      Dialogue.clear(); sfx('shock', con); sfx('klaxon', con); Particles.burst(V3.set(this.tmp, D[0] - 0.1, D[1] + 0.1, D[2] - 0.2), 20, 'spark'); Cine.shake = 1.0;
+      Dialogue.say('HARLAN', '(cut to pieces) The mem— the lead! I can\'t rem— I can\'t remember my— put it BACK!', DLG_FORCE);
+      return;
     }
-    if (at(4.5)) { sfx('collapse', this.at(Dc, 0, 1.0, 0, this.tmp)); Dialogue.clear(); }
+    // out of Starby and down the wire: up the console's cable and along the header, a knot of light
+    if (at(3.4)) {
+      this.cut = 1; this.dP = { t: 0 };
+      sfx('staticBurst', con); sfx('shock', con); Particles.burst(con, 18, 'spark');
+      Cine.cut(V3.set(this.tmp, -7.7, 2.05, R.console[1] + 1.3), this.pulseAt(0, this.tmp2)); Cine.fov = 66;
+    }
+    if (t > 3.4 && t < 5.4) {
+      this.pulseAt(clamp((t - 3.5) / 1.7, 0, 1), this.tmp2);
+      const [y, p] = Cine.aim(Cine.eye, this.tmp2), k = Math.min(1, dt * 9);
+      Cine.yaw += wrapAngle(y - Cine.yaw) * k; Cine.pitch += (p - Cine.pitch) * k;
+      if (Math.floor(t * 8) !== Math.floor(t0 * 8)) { sfx('cableArc', this.tmp2); Lights.pulse(this.tmp2, 0.5, 0.85, 1.0, 5, 3, 0.25, 0); }
+      Cine.shake = Math.max(Cine.shake || 0, 0.1);
+    }
+    if (at(4.5)) Dialogue.clear();
     // number six: its screen stutters on, its head comes up
     if (at(5.4)) { this.cut = 2; Cine.cut(this.at(Nc, -0.25, 1.92, -1.75, this.tmp), this.at(Nc, 0, 1.78, 0, this.tmp2)); sfx('usherGlitch', this.at(Nc, 0, 1.85, 0, this.tmp)); }
     if (t > 5.6 && t < 7.2 && Math.floor(t * 9) !== Math.floor(t0 * 9) && gameRng() < 0.5) sfx('click', this.at(Nc, 0, 1.85, 0, this.tmp));
@@ -29722,6 +29790,172 @@ const Reactor = {
     if (at(8.6)) { this.cut = 3; Cine.rush(V3.set(this.tmp, -9.6, 1.7, -285.4), V3.set(this.tmp2, -5.6, 1.55, Nc.z - 0.4), 1.6); Nc.col.enabled = false; }
     if (at(11.2)) Dialogue.say('HARLAN', '(clear - clearer than you have ever heard him) ...Oh. Oh, that\'s better.');
     if (t > 14.2 && !Dialogue.busy()) this.finish(false);
+  },
+
+  // ---------------------------------------------------------------- the rig
+  // the light on its way from the console to number six: u 0 .. 1
+  pulseAt(u, o) {
+    const cz = REACTOR.console[1], Nz = this.cr[REACTOR.chosen].z, x = REACTOR.rows[1];
+    if (u < 0.2) return V3.set(o, REACTOR.console[0] + 0.35, 2.55 + u / 0.2 * 0.37, cz);
+    if (u < 0.3) return V3.set(o, REACTOR.console[0] + 0.35 + (x - 0.1 - REACTOR.console[0] - 0.35) * (u - 0.2) / 0.1, 2.92, cz);
+    if (u < 0.85) return V3.set(o, x - 0.1, 2.92, cz + (Nz - cz) * (u - 0.3) / 0.55);
+    return V3.set(o, x - 0.1 + (u - 0.85) / 0.15 * 0.25, 2.92 - (u - 0.85) / 0.15 * 1.05, Nz);
+  },
+  near() { const b = Player.body.pos, c = REACTOR.console; return b[1] < 1 && Math.hypot(b[0] - (c[0] - 0.9), b[2] - c[1]) < 1.7; },
+  // [E] at the dock (Game.update passes the press on)
+  use(press) {
+    this.prompt = '';
+    if (Game.stage !== REACTOR.S) return;
+    if (this.st === 6 && this.host() && !this.wire && !this.q && this.near()) {
+      this.prompt = '[E] SET STARBY IN THE DOCK';
+      if (press) this.dockIn();
+    }
+  },
+  dockIn() {
+    const D = REACTOR.dock;
+    this.wire = { t: 0, u: 0, sel: 0, n: 0, bad: 0 }; this.docked = true; this.prompt = '';
+    sfx('clamp', D); sfx('pipWhir', D);
+    Cine.rush(V3.set(this.tmp, D[0] - 1.02, D[1] + 0.16, D[2]), V3.set(this.tmp2, D[0], D[1] + 0.2, D[2]), 0.7); Cine.fov = 74;
+    Dialogue.clear();
+    if (typeof Pip !== 'undefined') Pip.harlanHack({});
+  },
+  // the press while a scene has the camera ([E], fire, a tap, a pad button)
+  press() { return Input.justPressed.has('KeyE') || Input.justPressed.has('Space') || Input.justPressed.has('Enter') || Input.mouseJust[0] || Input.padJust(0) || Input.padJust(2) || Input.padJust(7); },
+  // where you are pointing along the console (metres, as you look at it)
+  point(W, dt) {
+    let d = (Input.lookDX || 0) * 0.0016;
+    if (Input.keys.KeyA || Input.keys.ArrowLeft) d -= dt * 0.9;
+    if (Input.keys.KeyD || Input.keys.ArrowRight) d += dt * 0.9;
+    W.u = clamp(W.u + d, -0.5, 0.5);
+  },
+  rig(dt) {
+    this.dockK = damp(this.dockK, this.st >= 6 && this.st < 9 ? 1 : 0, 5, dt);
+    // (the scanners' green glow is turned down while you work between them)
+    for (const r of this.scan) r.okGlow = damp(r.okGlow, this.st >= 6 && this.st < 9 ? 0.05 : 0.3, 4, dt);
+    // Harlan looks out of Starby's screen the whole time he is wired up, breaking up as he goes
+    if (this.docked && (this.st < 8 || (this.ct >= 0 && this.ct < 3.4)) && typeof Pip !== 'undefined') { const br = this.st === 8 && Math.sin(Game.time * 21) + Math.sin(Game.time * 8.3) > 1.1; if (!br) { Pip.harlanLine = Pip.harlanLine || {}; Pip.harlanTail = 0.2; } }
+    const W = this.wire, R = REACTOR, D = R.dock;
+    if (!W) return;
+    W.t += dt; W.bad = Math.max(0, W.bad - dt);
+    if (W.t < 0.8) return;
+    if (W.n >= 3) {
+      if (W.t > W.done + 1.0) { this.wire = null; this.prompt = ''; Cine.release(0.7); this.st = 7; this.objective(); Dialogue.say('HARLAN', '(very close to the little speaker) That\'s all of me. Pull the lever, Mr. Loveitz. Don\'t wait for me to look ready. I won\'t.'); }
+      return;
+    }
+    this.point(W, dt);
+    let best = -1, bd = 9;
+    R.leads.forEach((l, i) => { if (this.clip[i] > 0) return; const d = Math.abs(l.z - W.u); if (d < bd) { bd = d; best = i; } });
+    if (best !== W.sel) { W.sel = best; if (W.t > 1) sfx('uiClick'); }
+    const l = R.leads[W.sel];
+    this.prompt = '[E] CLIP ON: ' + l.k + '      (LOOK LEFT / RIGHT TO CHOOSE)';
+    if (!this.press() || W.bad > 0) return;
+    V3.set(this.t3, D[0] - 0.1, D[1] + l.tip[1], D[2] + l.tip[0]);
+    if (l.order === W.n) {
+      this.clip[W.sel] = 0.001; W.n++; W.done = W.t; sfx('clamp', this.t3); sfx('relay', this.t3); Particles.burst(this.t3, 5, 'spark'); Cine.shake = 0.25;
+      if (W.n === 1) Dialogue.say('HARLAN', 'Ground. Good. Now the part I would rather not lose.', DLG_FORCE);
+      if (W.n === 2) Dialogue.say('HARLAN', 'Memory. Thirty years, through a wire that thin.', DLG_FORCE);
+      if (typeof Pip !== 'undefined') Pip.harlanHack({});
+    } else {
+      W.bad = 0.9; sfx('shock', this.t3); Particles.burst(this.t3, 16, 'spark'); Cine.shake = 0.9; Player.addTrauma(0.3);
+      Lights.pulse(this.t3, 0.7, 0.9, 1.0, 4, 4, 0.3, 0);
+      Dialogue.say('HARLAN', W.n === 0 ? '(a burst of static) GROUND, Mr. Loveitz! Ground first! The black one!' : '(a burst of static) Not that one! MEMORY comes before SIGNAL!', DLG_FORCE);
+    }
+  },
+  // the MEMORY lead has jumped off and is whipping about on the end of its wire: three good grabs and it is on
+  catchLead(dt) {
+    const D = REACTOR.dock;
+    this.offT += dt;
+    this.prompt = '[E] GRAB THE LEAD   ' + '\u25A0 '.repeat(this.offN) + '\u25A1 '.repeat(3 - this.offN);
+    if (Math.floor(this.offT * 7) !== Math.floor((this.offT - dt) * 7)) { sfx('cableArc', D); Game.pulseLightsNear(-16, 3, -291, 0.6 + gameRng()); Cine.shake = 0.3; }
+    if (Math.floor(this.offT / 1.4) !== Math.floor((this.offT - dt) / 1.4)) sfx('klaxon', D);
+    if (this.press() || (this.offT > 7 && this.offN < 3 && Math.floor(this.offT * 2) !== Math.floor((this.offT - dt) * 2))) { this.offN++; sfx('grab', D); Cine.shake = 0.7; Particles.burst(V3.set(this.t3, D[0] - 0.15, D[1] + 0.1, D[2] - 0.3), 7, 'spark'); }
+    if (this.offN >= 3) { this.off = -1; this.clip[0] = 0.001; this.prompt = ''; Dialogue.clear(); sfx('clamp', D); sfx('relay', D); sfx('power', D); Cine.shake = 0.5; }
+  },
+  // the dock and its clamps, Starby in it, the three leads, the status screen over them
+  rigDraw() {
+    const RQ = RenderQueue, R = REACTOR, D = R.dock, k = this.dockK, t = Game.time, A = this.rA || (this.rA = [0, 1, 2, 3, 4, 5, 6].map(() => V3.create())), dt = 1 / 60;
+    const tint = (it, r, g, b) => { if (it) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } return it; };
+    const x0 = R.console[0];
+    // the shelf folds out and its two padded jaws close on him
+    const px = x0 - 0.17 * k, jaw = this.docked ? 0.165 : 0.24;
+    tint(RQ.trs('box', MAT.steel, x0 - 0.1 * k, D[1] - 0.2, D[2], 0, 0, 0, 0.22 * k + 0.01, 0.025, 0.42, true), 0.8, 0.82, 0.84);
+    for (const s of [-1, 1]) {
+      tint(RQ.trs('box', MAT.steel, x0 - 0.1 * k, D[1] - 0.12, D[2] + s * (jaw + 0.02), 0, 0, 0, 0.1 * k + 0.01, 0.16, 0.022, false), 0.6, 0.61, 0.64);
+      tint(RQ.trs('box', MAT.rubber, x0 - 0.1 * k, D[1] - 0.09, D[2] + s * jaw, 0, 0, 0, 0.09 * k + 0.01, 0.09, 0.024, false), 0.4, 0.4, 0.4);
+    }
+    if (this.docked) {
+      const j = this.st === 8 && this.ct < 3.4 ? 0.006 : 0;
+      V3.set(A[0], px + (Math.random() - 0.5) * j, D[1] - 0.02 + (Math.random() - 0.5) * j, D[2] + (Math.random() - 0.5) * j);
+      Gear.submitPip(A[0], V3.set(A[1], 0, 1, 0), V3.set(A[2], -1, 0, 0), V3.set(A[3], 0, 0, 1), 1.5);
+    }
+    // the leads: from the socket, down in a loop to the clip (on its hook, or on one of Starby's points)
+    R.leads.forEach((l, i) => {
+      if (this.clip[i] > 0 && this.clip[i] < 1 && this.off !== i) this.clip[i] = Math.min(1, this.clip[i] + dt * 5);
+      const c = this.clip[i], e = c * c * (3 - 2 * c), sel = this.wire && this.wire.sel === i && c === 0;
+      const S0 = V3.set(A[1], x0 - 0.08, 1.98, D[2] + l.z);
+      const hook = V3.set(A[2], x0 - 0.1 - (sel ? 0.12 : 0), 1.87 + (sel ? 0.012 * Math.sin(t * 6) : 0), D[2] + l.z), on = V3.set(A[3], px - 0.03, D[1] + l.tip[1], D[2] + l.tip[0]);
+      const P = V3.lerp(A[4], hook, on, e);
+      if (this.off === i) V3.set(P, px - 0.16 + Math.sin(t * 17) * 0.05, D[1] + 0.12 + Math.sin(t * 23) * 0.1, D[2] - 0.32 + Math.sin(t * 13) * 0.12);
+      // the wire: six pieces of a curve that bellies out toward you
+      const live = (this.st === 8 && this.ct < 3.4 && this.off !== i) || (this.wire && c >= 1);
+      let prev = V3.copy(A[5], S0);
+      for (let n = 1; n <= 7; n++) {
+        const u = n / 7, belly = Math.sin(u * Math.PI);
+        V3.set(A[6], S0[0] + (P[0] - S0[0]) * u - belly * 0.09, S0[1] + (P[1] - S0[1]) * u - belly * (0.05 + 0.07 * e), S0[2] + (P[2] - S0[2]) * u + belly * 0.05 * (l.z || 0.4));
+        const it = tint(RQ.seg('cylLow', MAT.cable, prev, A[6], 0.009, false), l.col[0] * 0.8, l.col[1] * 0.8, l.col[2] * 0.8);
+        if (it && live) { const w = Math.max(0, Math.sin(t * 14 + u * 9)) ** 6; it.emis[0] = 0.12 * w; it.emis[1] = 0.45 * w; it.emis[2] = 0.7 * w; }
+        prev = V3.copy(A[5], A[6]);
+      }
+      // the crocodile clip: two sprung jaws and a coloured boot
+      const bite = c > 0.9 ? 0.012 : 0.02, dx = c > 0.5 ? 0.05 : 0, dy = c > 0.5 ? 0 : -0.06;
+      V3.set(A[6], P[0] + dx, P[1] + dy, P[2]);
+      const boot = tint(RQ.seg('cylLow', MAT.plastic, P, V3.lerp(A[0], P, A[6], 0.55), 0.017, false), l.col[0] * (sel ? 1.5 : 1), l.col[1] * (sel ? 1.5 : 1), l.col[2] * (sel ? 1.5 : 1));
+      if (boot && sel) { const g = 0.25 + 0.15 * Math.sin(t * 6); boot.emis[0] = l.col[0] * g + 0.05; boot.emis[1] = l.col[1] * g + 0.05; boot.emis[2] = l.col[2] * g + 0.05; }
+      for (const s of [-1, 1]) { V3.set(A[0], P[0] + dx * 0.4, P[1] + dy * 0.4, P[2] + s * 0.004); V3.set(A[5], P[0] + dx * 1.5, P[1] + dy * 1.5, P[2] + s * bite); tint(RQ.seg('cylLow', MAT.steel, A[0], A[5], 0.006, false), 1.1, 1.05, 0.95); }
+      if (this.off === i && Math.random() < 0.6) { V3.set(A[0], px, D[1] + l.tip[1], D[2] + l.tip[0]); this.arc(P, A[0], 5, 0.09, 1.2); }
+      // its name on the plate under the socket
+      const T = this.leadTag(i);
+      if (T) { basisMatrix(this.m, V3.set(A[0], x0 - 0.052, 2.065, D[2] + l.z), V3.set(A[5], 0, 0, -1), V3.set(A[6], 0, 1, 0), V3.set(A[1], 1, 0, 0), 0.24, 0.045, 1); const it = AssetQueue.push(T, this.m, false); if (it) it.tint[3] = 0.05; }
+    });
+    if (this.st === 8 && this.ct > 3.4 && this.ct < 5.6) {
+      const p = this.pulseAt(clamp((this.ct - 3.5) / 1.7, 0, 1), A[0]);
+      const it = RQ.trs('sphere', MAT.screen, p[0], p[1], p[2], 0, 0, 0, 0.075, 0.075, 0.075, false); if (it) { tint(it, 0.7, 0.95, 1); it.emis[0] = 1.2; it.emis[1] = 1.7; it.emis[2] = 2.0; }
+      for (let n = 0; n < 3; n++) { V3.set(A[1], p[0] + (Math.random() - 0.5) * 0.5, p[1] + (Math.random() - 0.5) * 0.4, p[2] + (Math.random() - 0.5) * 0.6); this.arc(p, A[1], 4, 0.1, 0.8); }
+    }
+    this.status();
+  },
+  leadTag(i) {
+    const T = this.lt || (this.lt = []);
+    if (T[i] !== undefined || !Renderer.gl) return T[i] || null;
+    const cv = document.createElement('canvas'); cv.width = 192; cv.height = 36;
+    const g = cv.getContext('2d'), c = REACTOR.leads[i].col;
+    g.fillStyle = 'rgb(232,226,206)'; g.fillRect(0, 0, 192, 36);
+    g.fillStyle = 'rgb(' + c.map(v => Math.min(255, Math.round(v * 200 + 10))).join(',') + ')'; g.fillRect(0, 0, 30, 36);
+    g.fillStyle = 'rgb(24,24,26)'; g.font = 'bold 27px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(REACTOR.leads[i].k, 112, 19);
+    return (T[i] = Gear.canvasQuad(cv, 'rxLead' + i, 0.3));
+  },
+  // the console's status screen: green type on black, the three leads and how much of him has gone across
+  status() {
+    if (!Renderer.gl) return;
+    const S = this.st, off = this.off >= 0, W = this.wire;
+    const text = !this.fed ? ['', 'NO FEED', ''] : S < 5 ? ['TRANSFER BAY', 'READY', 'SELECT BODY'] : S === 5 ? ['UNIT 06 SELECTED', 'SCAN BOTH HANDS', ''] : S === 6 ? [W ? 'CONNECT LEADS' : 'DOCK DONOR', ['GROUND', 'MEMORY', 'SIGNAL'].map((k, i) => (this.clip[REACTOR.leads.findIndex(l => l.order === i)] > 0 ? '[X] ' : '[ ] ') + (i + 1) + ' ' + k).join('  '), '']
+      : S === 7 ? ['DONOR CONNECTED', 'PULL LEVER', ''] : S === 8 ? [off ? '! MEMORY LEAD OFF !' : 'TRANSFERRING', Math.round(this.load * 100) + '%', '#'.repeat(Math.round(this.load * 20)).padEnd(20, '.')] : ['TRANSFER COMPLETE', '06 RELEASED', ''];
+    const key = text.join('|') + (off ? Math.floor(Game.time * 4) % 2 : '');
+    if (!this.screenA) { const cv = document.createElement('canvas'); cv.width = 512; cv.height = 150; this.screenCv = cv; this.screenA = Gear.canvasQuad(cv, 'rxStatus', 1.0); this.screenKey = ''; }
+    if (key !== this.screenKey) {
+      this.screenKey = key;
+      const cv = this.screenCv, g = cv.getContext('2d'), red = off && Math.floor(Game.time * 4) % 2;
+      g.fillStyle = 'rgb(3,8,6)'; g.fillRect(0, 0, 512, 150);
+      g.fillStyle = red ? 'rgb(255,70,40)' : off ? 'rgb(190,40,24)' : 'rgb(90,235,140)'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'bold 34px monospace'; g.fillText(text[0], 256, 32);
+      g.font = 'bold ' + (text[1].length > 24 ? 19 : 38) + 'px monospace'; g.fillText(text[1], 256, 78);
+      g.font = 'bold 30px monospace'; g.fillText(text[2], 256, 122);
+      const gl = Renderer.gl; gl.bindTexture(gl.TEXTURE_2D, this.screenA.materials[0].tex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, cv);
+    }
+    const A = this.rA, c = REACTOR.console;
+    RenderQueue.trs('box', MAT.rubber, c[0] - 0.02, 2.25, c[1], 0, 0, 0, 0.05, 0.3, 0.92, false);
+    basisMatrix(this.m, V3.set(A[0], c[0] - 0.048, 2.25, c[1]), V3.set(A[1], 0, 0, -1), V3.set(A[2], 0, 1, 0), V3.set(A[3], 1, 0, 0), 0.86, 0.25, 1);
+    const it = AssetQueue.push(this.screenA, this.m, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.8; it.tint[3] = 0; }
   },
 
   // ---------------------------------------------------------------- drawing
@@ -29816,9 +30050,9 @@ const Reactor = {
     if (t < 3.4) {
       const k = 0.8 + Math.random() * 0.8;
       if (on(0.5)) { const x0 = -10 + Math.random() * 3; V3.set(P[0], x0, 0.16, -289.4 + (Math.random() - 0.5) * 0.4); V3.set(P[1], x0 + 1.4 + Math.random() * 1.6, 0.16, -289.4 + (Math.random() - 0.5) * 0.4); this.arc(P[0], P[1], 6, 0.16, k); }
-      if (on(0.6)) { const y0 = Math.random() * 1.6; this.at(Dc, 0.3, y0, 0.6, P[0]); this.at(Dc, 0.3, y0 + 0.6 + Math.random() * 0.6, 0.6, P[1]); this.arc(P[0], P[1], 5, 0.09, k); }
-      if (on(0.55)) { this.at(Dc, (Math.random() - 0.5) * 0.6, 2.6, -0.1, P[0]); this.at(Dc, 0, 1.95, 0.05, P[1]); this.arc(P[0], P[1], 6, 0.12, k * 1.3); }
-      if (on(0.35)) { V3.set(P[0], R.console[0] + 0.35, 2.56, R.console[1]); this.at(Dc, 0.5, 2.75, 0.2, P[1]); this.arc(P[0], P[1], 7, 0.18, k); }
+      if (!this.host() && on(0.6)) { const y0 = Math.random() * 1.6; this.at(Dc, 0.3, y0, 0.6, P[0]); this.at(Dc, 0.3, y0 + 0.6 + Math.random() * 0.6, 0.6, P[1]); this.arc(P[0], P[1], 5, 0.09, k); }
+      if (!this.host() && on(0.55)) { this.at(Dc, (Math.random() - 0.5) * 0.6, 2.6, -0.1, P[0]); this.at(Dc, 0, 1.95, 0.05, P[1]); this.arc(P[0], P[1], 6, 0.12, k * 1.3); }
+      if (!this.host() && on(0.35)) { V3.set(P[0], R.console[0] + 0.35, 2.56, R.console[1]); this.at(Dc, 0.5, 2.75, 0.2, P[1]); this.arc(P[0], P[1], 7, 0.18, k); }
     } else if (t > 5.4 && t < 7.6) {
       const k = 0.6 + Math.random() * 0.6;
       if (on(0.45)) { this.at(Nc, (Math.random() - 0.5) * 0.6, 2.6, -0.1, P[0]); this.at(Nc, 0, 1.95, 0.05, P[1]); this.arc(P[0], P[1], 6, 0.12, k); }
@@ -29828,6 +30062,9 @@ const Reactor = {
   submit(vis) {
     if (!vis[REACTOR.S] || !this.cr.length) return;
     if (this.st === 8) this.arcs();
+    if (Math.hypot(Renderer.camPos[0] - REACTOR.console[0], Renderer.camPos[2] - REACTOR.console[1]) < 26) this.rigDraw();
+    { const [x, z] = REACTOR.reserve, T = this.sign || (this.sign = Renderer.gl ? this.reserveSign() : null);
+      if (T) { basisMatrix(this.m, V3.set(this.tmp, x, 2.165, z + 0.245), V3.set(this.X, -1, 0, 0), this.Y, V3.set(this.K, 0, 0, -1), 1.14, 0.2, 1); const it = AssetQueue.push(T, this.m, false); if (it) it.tint[3] = 0.05; } }
     const R = REACTOR, A = Models.get('wanderer'), e = Renderer.camPos, f = Renderer.camFwd, t = Game.time;
     const haveM = A && A.rig && this.mats(), hf = Math.max(0.35, Math.hypot(f[0], f[2]));
     if (haveM) Models.screenOn(A);
@@ -29944,6 +30181,13 @@ const Reactor = {
       basisMatrix(this.m, p, this.X, this.Y, this.K, 0.44, 0.12, 1);
       const it = AssetQueue.push(T, this.m, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 0.9; it.tint[3] = 0.05; }
     }
+  },
+  reserveSign() {
+    const cv = document.createElement('canvas'); cv.width = 512; cv.height = 90;
+    const g = cv.getContext('2d');
+    g.fillStyle = 'rgb(20,60,34)'; g.fillRect(0, 0, 512, 90); g.strokeStyle = 'rgb(232,226,206)'; g.lineWidth = 5; g.strokeRect(6, 6, 500, 78);
+    g.fillStyle = 'rgb(232,226,206)'; g.font = 'bold 46px monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('NEGATION RESERVE', 256, 48);
+    return Gear.canvasQuad(cv, 'rxReserve', 0.3);
   },
   // the serial tag on a cradle's header
   tag(c) {
@@ -30769,9 +31013,9 @@ const _ek = { m: M4.create(), x: V3.create(), up: V3.create(0, 1, 0), p: V3.crea
 // ===== module: 61_cages.js =====
 // =====================================================================================
 // THE CAGES (Sunnyside Home, level 5): where Mr. Morsel dies.
-//   THE SNATCH: you step off the lift and the entry lights die. Mr. Morsel sees something over your shoulder.
-//     In the strobe of the dying bulbs a long bony arm reaches past you, takes him by the head and lifts him
-//     up into the dark. When the lights come back his staff is lying on the floor where he stood.
+//   (Oliver has taken him by the time you get here: see HarlanHost, the betrayal. The SNATCH below is what happens
+//     instead when Harlan's body never loaded: the entry lights die, and in the strobe of the bulbs a long bony arm
+//     reaches past you and lifts Mr. Morsel up into the dark.)
 //   THE CAGES: four bird cages hang on chains from the dome's ribs round the courtyard. Posie's is small and
 //     high, Hugsley's is big; Lovey's has been let down onto the lawn; Mr. Morsel's hangs low beside it.
 //   THE SCENE (step through the arch): Lovey tore the lock off Posie's cage trying to get her out, and Oliver
@@ -30843,7 +31087,7 @@ const Cages = {
   holding() { return this.st === 1 || this.st === 4; },
   objective() {
     UI.setObjective(this.st >= 5 ? 'SUNNYSIDE HOME. Mr. Morsel is gone. Posie, Lovey and Hugsley are still caged under the dome.'
-      : this.st >= 2 ? 'SUNNYSIDE HOME. Something took Mr. Morsel up into the dark. Go through the arch and find him.' : OBJECTIVES[5]);
+      : this.st >= 2 ? 'SUNNYSIDE HOME. Oliver has Mr. Morsel. Go through the arch and find him.' : OBJECTIVES[5]);
   },
   plush() { return typeof Cast !== 'undefined' ? Cast.plush : null; },
   ready() { return Sculpt.ready('th_body') && Sculpt.ready('lv_body') && Sculpt.ready('hg_body'); },
@@ -31078,7 +31322,11 @@ const Cages = {
     if (this.st === 2) {
       // Oliver stands over Lovey's cage, the claw up, waiting for you
       this.idleProto(dt);
-      if ((b[2] < CAGES.arch || Math.hypot(b[0] - CAGES.proto[0], b[2] - CAGES.proto[1]) < 9) && !Chapter.riding() && Game.isGameplay()) this.start();
+      if ((b[2] < CAGES.arch || Math.hypot(b[0] - CAGES.proto[0], b[2] - CAGES.proto[1]) < 9) && !Chapter.riding() && Game.isGameplay()) {
+        // (not without the formula: it is still lying at the foot of the lift)
+        if (typeof HarlanHost !== 'undefined' && HarlanHost.inj) { if (!this.said.inj) { this.said.inj = true; GrabPack.showHint('The NEGATION FORMULA is still on the floor by the lift. You will need it.'); } }
+        else this.start();
+      }
       return;
     }
     if (this.st === 4) this.scene(dt);
@@ -31306,7 +31554,7 @@ const Cages = {
     if (Sculpt.ready('lv_body')) this.drawLovey();
     if (Sculpt.ready('hg_body')) this.drawHugsley();
     this.drawPosie();
-    if (this.st >= 2 || this.st === 1) this.drawMorsel();
+    if (this.st >= 1 || this.mo) this.drawMorsel();
     // his staff on the floor
     if (this.staffAt && typeof Cast !== 'undefined') {
       const s = this.staffAt;
@@ -31398,16 +31646,24 @@ const Cages = {
     let p, yaw, pitch = 0, roll = 0, hy = 0, hp = 0.06, hr = -0.1, talk = false;
     const paws = [null, null];
     const D = Dialogue.current, speaking = D && D.speaker === 'THIMBLE' && Dialogue.chars < D.text.length;
-    if (this.st === 1 && this.mo) {
+    if (this.st <= 1 && this.mo) {
       // the snatch: he stares up past you; then the hand has him by the head and he goes up, kicking
       const mo = this.mo;
-      p = V3.set(this.f, mo.p[0], mo.lift * 4.0, mo.p[2]); yaw = mo.yaw;
+      p = V3.set(this.f, mo.p[0], mo.y === undefined ? mo.lift * 4.0 : mo.y, mo.p[2]); yaw = mo.yaw;
       hp = 0.06 + mo.up * 0.55; hr = -0.1 * (1 - mo.up);
       talk = speaking;
       const kick = mo.lift > 0 ? Math.sin(T * 22) : 0;
       this.pt(A, p, yaw, 0.62, 0.62 + mo.up * 0.35 + mo.lift * 1.0 + kick * 0.15, -0.2 - mo.lift * 0.3); paws[1] = this.cl(A);
       this.pt(A, p, yaw, -0.62, 0.62 + mo.up * 0.3 + mo.lift * 1.1 - kick * 0.15, -0.2 - mo.lift * 0.3); paws[0] = this.cl(A);
-      pitch = mo.lift * 0.2;
+      pitch = mo.lift * 0.2 + (mo.pitch || 0);
+      if (mo.held) { hp = 0.12; hr = Math.sin(T * 1.1) * 0.15; roll = Math.sin(T * 1.7) * 0.06; for (let s = 0; s < 2; s++) { this.pt(A, p, yaw, s ? 0.5 : -0.5, 0.5 + Math.sin(T * 7 + s * 2) * 0.12, -0.25); paws[s] = this.cl(A); } }
+      // his staff in both paws, swung at Harlan's knees
+      if (mo.staff && typeof Cast !== 'undefined') {
+        const w = mo.swing || 0;
+        this.pt(A, p, yaw, 0.1 - 0.5 * w, 0.75 + 0.25 * w, -0.5); paws[1] = this.cl(A); this.pt(A, p, yaw, 0.35 - 0.4 * w, 0.6 + 0.3 * w, -0.42); paws[0] = this.cl(A);
+        const top = this.pt(V3.create(), p, yaw, -0.5 - 0.6 * w, 1.5 - 0.9 * w, -0.75 - 0.35 * w), tip = this.pt(V3.create(), p, yaw, 0.75, 0.05 + 0.5 * w, -0.2);
+        Cast.drawStaff(top, tip, PLUSH_SCALE);
+      }
       if (mo.lift > 0.95 && Lights.blackout > 0.5) return;
     } else {
       const c = this.c.morsel, f = this.front(this.g);
@@ -31600,11 +31856,17 @@ const Cages = {
 //     Starby's jobs himself - his face on the screen whenever he talks; the blacklight on when you pass hidden
 //     ink; the flashlight on when it is too dark to see; a nudge toward the objective when you have been stuck
 //     a while; and what he remembers of each place.
-//   THE CORE (57_reactor.js): you carry him to the transfer bay, he is pulled down the wire out of Starby into
-//     body number six and powers himself on - and pays you with the NEGATION UPGRADE: the formula, loaded into
-//     the blue hand's three tubes.
-//   THE BETRAYAL (Sunnyside Home): he is waiting at the foot of the lift. He walks you to the arch, tells you the
-//     orphans are through it - and calls Oliver down on you. The lights die and Mr. Morsel is taken (61_cages.js).
+//   THE CORE (57_reactor.js): you wire Starby into the transfer console and he runs down the wire into body number
+//     six. He pays you with nothing: the NEGATION RESERVE is empty, and he says somebody has been very thorough.
+//   THE BETRAYAL (Sunnyside Home): he is waiting at the foot of the lift, and he has come to kill you himself. The
+//     cradles, the scanners, every door in the place wants living hands, and yours are the only pair left. He has
+//     you by the throat; Mr. Morsel goes for his knees with the staff and is kicked across the floor. Then the
+//     lights die, and in three pops of light Oliver is standing over Mr. Morsel, then has him. Harlan drops you.
+//     Oliver comes in under the arch with Mr. Morsel dangling from one hand, says Harlan's own words back to him in
+//     Harlan's own voice, laughs, and tells him he won't be surviving the next minute. Harlan had the formula all
+//     along: he goes for Oliver with the injector, and loses the hand that holds it. Then he tries to jump back
+//     into Starby. He almost makes it. The body is dropped in front of you.
+//   THE FORMULA: the injector has skidded to your feet. Take it: three doses, for the blue hand's three tubes.
 // Checkpoints keep it in Game.checkpoint.flags.host (1: he is in Starby).
 // =====================================================================================
 const HOST = {
@@ -31613,7 +31875,9 @@ const HOST = {
   // where the Surgeon is in the first pop of light (behind him, between him and the rock)
   surgeon: [56.6, -241.5],
   // Sunnyside: where he waits at the foot of the lift, facing it
-  sunny: [-15.0, -346.6]
+  sunny: [-15.0, -346.6],
+  // the betrayal: where you are held, where his body falls, where the injector stops
+  held: [-15.0, -344.4], fallen: [-14.5, -346.5], injector: [-15.0, -345.75]
 };
 // what he says when he turns the blacklight on, the flashlight on, a nudge after you've been stuck a while,
 // and what he remembers of each place (A Better Place, the Production Floor, the Lower Lab)
@@ -31645,7 +31909,30 @@ const HOST_LORE = {
       'Oliver was the first one through these doors. He walked in on his own two feet.']
 };
 
+// the injector: a steel gun with the three glass vials of the formula side by side on its back
+const Injector = {
+  P: [0, 1, 2, 3].map(() => V3.create()), X: V3.create(),
+  // p its middle, f the way its needle points, u the way the vials face, k its size, g how brightly they glow
+  draw(p, f, u, k, g) {
+    const R = RenderQueue, [A, B, C, D] = this.P, X = V3.cross(this.X, f, u); V3.normalize(X, X);
+    const at = (o, a, b, c) => V3.set(o, p[0] + (f[0] * a + u[0] * b + X[0] * c) * k, p[1] + (f[1] * a + u[1] * b + X[1] * c) * k, p[2] + (f[2] * a + u[2] * b + X[2] * c) * k);
+    const rod = (m, a0, b0, c0, a1, b1, c1, r, col, e) => { const it = R.seg('cylLow', m, at(A, a0, b0, c0), at(B, a1, b1, c1), r * k, false); if (it && col) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; } if (it && e) { it.emis[0] = e[0]; it.emis[1] = e[1]; it.emis[2] = e[2]; } return it; };
+    rod(MAT.steel, -0.12, 0, 0, 0.1, 0, 0, 0.026, [0.9, 0.92, 0.95]);
+    rod(MAT.steel, 0.1, 0, 0, 0.14, 0, 0, 0.014, [1.1, 1.1, 1.1]);
+    rod(MAT.steel, 0.14, 0, 0, 0.26, 0, 0, 0.0035, [1.4, 1.4, 1.4]);
+    rod(MAT.rubber, -0.07, -0.01, 0, -0.1, -0.13, 0, 0.019, [0.2, 0.2, 0.2]);
+    rod(MAT.steel, -0.12, 0, 0, -0.17, 0, 0, 0.007, [1, 1, 1]); rod(MAT.steel, -0.17, 0, -0.03, -0.17, 0, 0.03, 0.007, [1, 1, 1]);
+    for (let i = -1; i <= 1; i++) {
+      rod(MAT.screen, -0.06, 0.036, i * 0.034, 0.055, 0.036, i * 0.034, 0.0135, [0.15, 1.0, 0.35], [0.05 * g, 1.0 * g, 0.22 * g]);
+      for (const a of [-0.068, 0.055]) rod(MAT.steel, a, 0.036, i * 0.034, a + 0.013, 0.036, i * 0.034, 0.0165, [0.8, 0.8, 0.82]);
+    }
+  }
+};
+
 const HarlanHost = {
+  // the betrayal: hs its beat (-1 not running), ht seconds into it, hb his body (drawn by the scene), inj the injector,
+  // neg you have the formula, prompt (HUD)
+  neg: false, hs: -1, ht: 0, h0: false, hb: null, inj: null, prompt: '', eye: V3.create(), star: 0,
   ws: 0, wt: 0, bt: 0, q: null, qi: 0, q0: false, qt: 0,
   bo: -1, sparkT: 0, said: {}, lastLine: null, flickT: 40, uvAuto: 0, uvI: 0, darkT: 0, darkI: 0, flashAuto: -1,
   flashCool: 0, lightT: 0, lightK: 1, objText: '', objT: 0, hintI: 0, stageT: 0, stageOf: -1, loreI: 0,
@@ -31655,6 +31942,7 @@ const HarlanHost = {
     this.ws = 0; this.wt = 0; this.bt = 0; this.q = null; this.bo = -1; this.said = {}; this.lastLine = null;
     this.flickT = 40; this.uvAuto = 0; this.darkT = 0; this.flashAuto = -1; this.flashCool = 0; this.objT = 0;
     this.stageT = 0; this.stageOf = -1; this.loreI = 0; this.sparkT = 0;
+    this.neg = false; this.hs = -1; this.hb = null; this.inj = null; this.prompt = ''; this.star = 0; this.spent = false;
     if (typeof Lights !== 'undefined') Lights.blackout = 0;
   },
   // after a checkpoint load: a checkpoint past the station has him in Starby already
@@ -31662,7 +31950,7 @@ const HarlanHost = {
     this.reset();
     const f = Game.checkpoint && Game.checkpoint.flags;
     if ((f && f.host) || Game.stage >= 1) this.ws = 9;
-    if (Game.stage === CAGES.S && f && f.cages >= 1) this.bt = 9;
+    if (Game.stage === CAGES.S && f && f.cages >= 1) { this.bt = 9; this.neg = true; this.lay(); }
   },
   flag() { return this.ws >= 9 ? 1 : 0; },
   harlan() { return typeof Models !== 'undefined' && Models.creatures ? Models.creatures.find(c => c.name === 'wanderer') : null; },
@@ -31674,8 +31962,8 @@ const HarlanHost = {
     return (s === 0 && this.ws >= 9) || (s >= 1 && s <= 3) || (s === 4 && typeof Reactor !== 'undefined' && Reactor.st < 8);
   },
   holding() { return (this.ws >= 2 && this.ws < 4) || (this.bt >= 1 && this.bt < 9); },
-  // the formula stays in the blue hand once he has given it to you (the Core after the transfer, and after)
-  negation() { return Game.stage >= 5 || (Game.stage === 4 && typeof Reactor !== 'undefined' && Reactor.st >= 9 && Reactor.gaveNeg); },
+  // the formula: in the blue hand once you have taken the injector off the floor
+  negation() { return this.neg; },
   say(id, who, line, o) { if (this.said[id]) return false; this.said[id] = true; Dialogue.say(who, line, o); return true; },
 
   // ---------------------------------------------------------------- a little script runner
@@ -31783,16 +32071,16 @@ const HarlanHost = {
     if (t > 7.4) { this.bo = -1; Lights.blackout = 0; this.ws = 4; }
   },
 
-  // ---------------------------------------------------------------- the NEGATION UPGRADE (given in the Core)
+  // ---------------------------------------------------------------- the formula, into the blue hand's tubes
   giveNegation() {
-    if (typeof Reactor !== 'undefined') Reactor.gaveNeg = true;
+    this.neg = true;
     LeftHand.formula = 3; LeftHand.kick = 1;
     const e = Player.eyePos;
     V3.set(this.t3, e[0], e[1] - 0.35, e[2]);
     sfx('piston', this.t3); sfx('power', this.t3); sfx('checkpoint', this.t3);
     Lights.pulse(this.t3, 0.25, 1.0, 0.35, 2.6, 2.4, 1.6, 0.2);
     Particles.burst(this.t3, 8, 'steam');
-    GrabPack.showHint('NEGATION UPGRADE: the formula fills your BLUE hand\'s three tubes. Three doses - for Oliver.');
+    GrabPack.showHint('THE NEGATION FORMULA: it fills your BLUE hand\'s three tubes. Three doses - for Oliver.');
   },
 
   // ---------------------------------------------------------------- Sunnyside Home: the betrayal
@@ -31807,30 +32095,317 @@ const HarlanHost = {
     return true;
   },
   betray() {
-    const C = this.harlan();
-    this.bt = 1;
+    const C = this.harlan(), P = Cages.plush(), b = Player.body.pos;
+    this.bt = 1; this.hs = -1; this.star = 0;
     Dialogue.clear();
-    Cine.rush(V3.copy(this.tmp2, Player.cam.eye), this.head(C), 0.9);
-    this.run([
-      { say: [['HARLAN', '(waiting at the foot of the lift, his new hands folded) There you are. I told you I knew a quicker way up.'],
-              ['THIMBLE', 'Harlan! Where are the—'],
-              ['HARLAN', 'Through the arch. All of them, in cages under the glass. The doll too. I kept my word, Mr. Loveitz.']] },
-      { fn() { this.bt = 3; const C2 = this.harlan(); if (C2) { C2.twitch = 1; sfx('wandererStatic', this.head(C2)); } }, wait: 0.6 },
-      { say: [['HARLAN', '(his screen tilts up, to the dark under the dome) And now I keep my other one. OLIVER! He\'s here! The hands, the formula, the little star - everything you asked for!'],
-              ['THIMBLE', '(very small) ...Harlan. What did you do?'],
-              ['HARLAN', 'Made a deal. A body that won\'t rot, and a factory with nobody left in it to give me orders. You would have done the same. It\'s nothing personal.']] },
-      { wait: 0.4 },
-      { fn() { this.bt = 9; if (typeof Cages !== 'undefined' && Cages.st === 0) Cages.snatch(); } }
-    ]);
+    // the scene draws his body itself from here on
+    if (C) { C.puppet = null; C.gone = 1; C.hold = true; }
+    this.hb = { x: HOST.sunny[0], y: 0, z: HOST.sunny[1], yaw: Math.PI, pitch: 0, roll: 0, p: this.pose({}), scr: 0 };
+    // Mr. Morsel: beside you, on your right
+    if (P) { P.hidden = true; P.mode = 'CAGED'; }
+    Cages.mo = { p: V3.create(-13.7, 0, -344.9), y: 0, yaw: this.yawTo([-13.7, 0, -344.9], [this.hb.x, 0, this.hb.z]), up: 0, lift: 0, staff: 1 };
+    V3.set(b, HOST.held[0], 0, HOST.held[1]); V3.set(Player.body.vel, 0, 0, 0); Player.yaw = 0; Player.pitch = 0;
+    V3.set(this.eye, HOST.held[0], 1.62, HOST.held[1]);
+    UI.setObjective('');
+    this.beat(0);
   },
-  sunnyside() {
+  // his standing pose with changes (a: the arms' pitch, f: the forearms', out: how far they spread; h, hy: the set's
+  // pitch and turn; c: the chest; l, k: legs and knees)
+  pose(o) {
+    return { chest: o.c === undefined ? -0.06 : o.c, hp: o.h === undefined ? 0.03 : o.h, hy: o.hy || 0, hr: o.hr || 0, arm: o.a || [0.05, 0.05], fore: o.f || [0.55, 0.55], ar: o.out === undefined ? 0.03 : o.out, leg: o.l || [0, 0], knee: o.k || [0, 0], dy: o.dy || 0, pp: o.pp || 0 };
+  },
+  // ease his pose toward q
+  toPose(q, k) { const p = this.hb.p; for (const n in q) { if (Array.isArray(q[n])) { for (let i = 0; i < 2; i++) p[n][i] += (q[n][i] - p[n][i]) * k; } else p[n] += (q[n] - p[n]) * k; } },
+  // the middle of his set, in the world
+  hhead(o) { const h = this.hb, s = Math.sin(h.yaw), c = Math.cos(h.yaw); return V3.set(o, h.x - s * 0.04, h.y + 1.86, h.z - c * 0.04); },
+  // his right hand (the one with the injector), near enough
+  hhand(o) {
+    const h = this.hb, a = h.p.arm[1] + h.p.chest, f = a + h.p.fore[1], s = Math.sin(h.yaw), c = Math.cos(h.yaw), fw = 0.31 * Math.sin(a) + 0.33 * Math.sin(f), y = 1.5 - 0.31 * Math.cos(a) - 0.33 * Math.cos(f), x = 0.26;
+    return V3.set(o, h.x + x * c - s * fw, h.y + y, h.z - x * s - c * fw);
+  },
+  walkH(x, z, sp, dt) {
+    const h = this.hb, dx = x - h.x, dz = z - h.z, d = Math.hypot(dx, dz), m = Math.min(d, sp * dt);
+    if (d < 0.02) { h.p.leg[0] *= 0.85; h.p.leg[1] *= 0.85; return true; }
+    h.x += dx / d * m; h.z += dz / d * m; h.ph = (h.ph || 0) + m * 4.2;
+    const s = Math.sin(h.ph); h.p.leg = [s * 0.3, -s * 0.3]; h.p.knee = [-Math.max(0, -Math.sin(h.ph + 0.6)) * 0.5, -Math.max(0, Math.sin(h.ph + 0.6)) * 0.5];
+    if (Math.sin(h.ph) * Math.sin(h.ph - m * 4.2) < 0) sfx('wandererShuffle', V3.set(this.t3, h.x, 0, h.z));
+    return false;
+  },
+  beat(n) { this.hs = n; this.ht = 0; this.h0 = false; },
+  // your own eyes, held: from (eye) toward a point, easing round to it
+  look(p, k, roll) {
+    V3.copy(Cine.eye, this.eye); Cine.moveDur = 0; Cine.track = null; Cine.on = true; Cine.w = 1; Cine.wTarget = 1;
+    const [y, q] = Cine.aim(this.eye, p); Cine.yaw += wrapAngle(y - Cine.yaw) * k; Cine.pitch += (q - Cine.pitch) * k; Cine.roll += ((roll || 0) - Cine.roll) * k;
+  },
+  tickBetray(dt) {
+    const B = this.BEATS[this.hs]; if (!B) return;
+    const t0 = this.ht, t = (this.ht += dt), at = s => t0 < s && t >= s;
+    if (!this.h0) { this.h0 = true; if (B.start) B.start.call(this); if (B.say) for (const [w, l] of B.say) Dialogue.say(w, l, DLG_FORCE); }
+    if (B.tick) B.tick.call(this, t, dt, at);
+    if (Monster.active) Cages.walkProto(dt);
+    if (t >= B.d && !(B.talk && Dialogue.busy() && t < B.d + 40)) { if (this.hs + 1 < this.BEATS.length) this.beat(this.hs + 1); else this.betrayed(); }
+  },
+  // a little light where the scene needs it
+  fill(x, y, z, r, i, warm) { Lights.pulse(V3.set(this.t4 || (this.t4 = V3.create()), x, y, z), warm ? 1.0 : 0.62, warm ? 0.76 : 0.74, warm ? 0.5 : 0.95, r, i, 0.1, 0); },
+  // Oliver's hands in this scene: Mr. Morsel by the scruff in the left, the claw where the scene puts it
+  hold(y) {
+    const M = Monster, mo = Cages.mo; if (!mo) return;
+    const L = [-1.15, (y === undefined ? 2.35 : y), -1.0], w = Math.sin(Game.time * 1.7) * 0.05;
+    M.cine = M.cine || {};
+    M.cine.l = [L[0] + w, L[1], L[2], L[0] + w, L[1] - 0.6, L[2] - 0.05, 0.9];
+    M.bodyPoint(this.t3, L[0] + w, L[1], L[2]);
+    V3.copy(mo.p, this.t3); mo.y = this.t3[1] - 1.42; mo.lift = 0.45; mo.yaw = M.yaw + Math.PI + Math.sin(Game.time * 0.9) * 0.3; mo.staff = 0; mo.held = 1;
+  },
+  clawTo(w, join, tip) {
+    const M = Monster, L = Cages.local(this.tmp, w), g = tip || 0.4, d = Math.hypot(L[0], L[2]) || 1;
+    M.cine = M.cine || {};
+    M.cine.r = [L[0] + 0.1, L[1] + 0.12, L[2] + g, L[0], L[1], L[2] - 0.15, join];
+  },
+  BEATS: [
+    // 0. he is waiting for you
+    { d: 1.6, talk: true, say: [['HARLAN', '(waiting at the foot of the lift, his new hands folded) There you are. I told you I knew a quicker way down.'],
+        ['THIMBLE', 'Harlan! Where are the—'],
+        ['HARLAN', 'Through the arch. All of them, in cages under the glass. I kept my word, Mr. Loveitz. I would like you to remember that.']],
+      start() { Cine.rush(this.eye, this.hhead(this.tmp2), 0.9); }, tick(t, dt) { this.toPose(this.pose({}), dt * 4); if (t > 1) this.look(this.hhead(this.tmp2), dt * 3); } },
+    // 1. what he wants. He comes closer while he says it
+    { d: 4, talk: true, say: [['HARLAN', 'You see, a body only gets a man so far. Every door down here, every cradle, every scanner, still wants living hands. And there is only the one pair left.'],
+        ['THIMBLE', '(very small) ...Bud. Back up.'],
+        ['HARLAN', 'I am sorry. I do mean it. A body that won\'t rot, and a factory with nobody left in it to give me orders. All I need is what\'s on the end of your arms.']],
+      tick(t, dt) {
+        this.walkH(-15, -345.42, 0.22, dt); this.look(this.hhead(this.tmp2), dt * 5);
+        this.toPose({ arm: [0.05, 0.05], fore: [0.6 + Math.sin(t) * 0.05, 0.6], hp: -0.02, chest: -0.08 }, dt * 3);
+        if (Math.floor(t / 2.6) !== Math.floor((t - dt) / 2.6)) sfx('wandererStatic', this.hhead(this.t3));
+      } },
+    // 2. his hands close on your throat and you leave the floor
+    { d: 4.4, talk: true, say: [['HARLAN', '(right against you, the static roaring) Hold still. Hold STILL. It only hurts if you fight it.']],
+      start() { sfx('grab', this.eye); sfx('servoWhine', this.eye); sfx('staticBurst', this.eye); Player.addTrauma(0.7); Cine.shake = 1.2; if (typeof Pip !== 'undefined') Pip.react('spooked', 6); },
+      tick(t, dt, at) {
+        const k = Math.min(1, t / 0.35), e = k * k * (3 - 2 * k);
+        V3.set(this.eye, -15 + Math.sin(t * 9) * 0.012, 1.62 + 0.3 * e, HOST.held[1] - 0.3 * e);
+        this.toPose({ arm: [1.42, 1.42], fore: [0.12, 0.12], ar: -0.1, chest: -0.12, hp: -0.02 + Math.sin(t * 27) * 0.02, hr: 0.12 * Math.sin(t * 1.7) }, Math.min(1, dt * 14));
+        this.look(this.hhead(this.tmp2), Math.min(1, dt * 9), Math.sin(t * 2.3) * 0.09);
+        Cine.shake = Math.max(Cine.shake, 0.35); this.choke = 1;
+        if (at(0.7) || at(1.5) || at(2.2) || at(2.8) || at(3.3) || at(3.8)) sfx('heartbeat', this.eye);
+        if (at(1.2)) sfx('creak', this.eye);
+      } },
+    // 3. Mr. Morsel and his staff, down by his knees; and Harlan's boot
+    { d: 3.0, say: [['THIMBLE', 'LET! HIM! GO!']],
+      start() { const mo = Cages.mo; V3.set(mo.p, -14.42, 0, -345.0); mo.yaw = this.yawTo(mo.p, [this.hb.x, 0, this.hb.z]); mo.swing = 0; },
+      tick(t, dt, at) {
+        const mo = Cages.mo; this.choke = 1;
+        V3.set(this.eye, -15 + Math.sin(t * 9) * 0.012, 1.92, HOST.held[1] - 0.3);
+        mo.swing = t < 1.75 ? Math.max(0, Math.sin(t * 9.5)) : 0;
+        if (at(0.28) || at(0.94) || at(1.6)) { sfx('metalHit', mo.p); sfx('clamp', mo.p); Cine.shake = 0.5; this.hb.p.chest -= 0.05; }
+        // the kick: he goes tumbling across the boards on his back
+        if (at(2.0)) { sfx('thump', mo.p); sfx('boneCrack', mo.p); this.kickT = 0; }
+        const kt = Math.max(0, t - 2.0), u = Math.min(1, kt / 0.55);
+        this.hb.p.leg[0] = t > 1.75 && t < 2.5 ? Math.sin((t - 1.75) / 0.75 * Math.PI) * 1.1 : 0; this.hb.p.knee[0] = -0.2 * this.hb.p.leg[0];
+        if (kt > 0) { mo.p[0] = -14.42 + 1.75 * u; mo.p[2] = -345.0 + 0.2 * u; mo.y = Math.sin(u * Math.PI) * 0.45; mo.pitch = Math.min(1, u * 1.2) * 1.25; mo.staff = 0; if (at(2.55)) { sfx('collapse', mo.p); sfx('thump', mo.p); Cages.staffAt = [-13.9, -345.4]; } }
+        this.fill(-13.9, 2.3, -344.3, 4.5, 1.5, true);
+        V3.set(this.tmp2, mo.p[0] * 0.8 - 15 * 0.2, 0.75 + mo.y, mo.p[2] - 0.2);
+        this.look(this.tmp2, Math.min(1, dt * 7), 0.12); Cine.shake = Math.max(Cine.shake, 0.25);
+      } },
+    // 4. the lights go. Something is standing behind Mr. Morsel
+    { d: 5.2, start() { for (const l of Cages.entry) sfx('click', l.pos); Dialogue.clear(); this.choke = 1; },
+      tick(t, dt, at) {
+        const mo = Cages.mo, M = Monster, p1 = t > 2.0 && t < 2.12, p2 = t > 2.95 && t < 3.05, p3 = t > 3.7 && t < 3.84;
+        this.choke = t < 4.6 ? 0.8 : 0;
+        Lights.blackout = t < 0.9 ? (Math.sin(t * 47) > 0.2 ? 0.8 : 0.1) : p1 || p2 || p3 ? 0 : 0.975;
+        if (at(0.5)) Dialogue.say('HARLAN', '(his grip going slack, his screen lifting toward the dark) ...No. Not yet. I\'m not finished.', DLG_FORCE);
+        if (at(0.7)) sfx('bells', V3.set(this.t3, -12.4, 5, -347));
+        if (at(1.5)) { Cages.puppet(-11.55, -345.75, this.yawTo([-11.55, 0, -345.75], mo.p)); M.riseNow = -0.1; M.hunch = 0.3; sfx('protoStep', M.pos); }
+        if (t > 1.5) {
+          M.lookAt = V3.set(Cages.look, mo.p[0], 0.9, mo.p[2]); M.snapTimer = 0;
+          if (t < 3.5) { const g = Math.min(1, Math.max(0, (t - 2.4) / 0.5)); V3.set(this.t3, mo.p[0], 1.5 - 0.45 * g, mo.p[2]); const L = Cages.local(this.tmp, this.t3); M.cine = { r: null, l: [L[0] - 0.1, L[1] + 1.5 * (1 - g) + 0.15, L[2] + 0.2, L[0], L[1], L[2] - 0.05, g] }; }
+          else this.hold(1.75);
+        }
+        if (at(2.0) || at(2.95) || at(3.7)) { sfx('staticBurst', this.eye); }
+        if (at(3.3)) { sfx('grab', mo.p); Dialogue.clear(); Dialogue.say('THIMBLE', 'BUD—!', DLG_FORCE); }
+        if (at(3.35)) { mo.pitch = 0; }
+        if (at(4.5)) sfx('bells', V3.set(this.t3, -13, 7, -350));
+        V3.set(this.eye, -15, 1.92, HOST.held[1] - 0.3);
+        V3.set(this.tmp2, -12.5, 1.0 + (t > 1.9 ? 0.7 : 0), -345.2); this.look(this.tmp2, Math.min(1, dt * 5), 0.06);
+        this.toPose({ arm: [1.15, 1.15], fore: [0.35, 0.35], hp: 0.35, hy: -0.5, chest: 0.05 }, dt * 2);
+      } },
+    // 5. he lets go of you. You are on the floor, looking up at his back; and it comes in under the arch
+    { d: 5.4, talk: true, start() {
+        const h = this.hb; h.x = -15.55; h.z = -345.65; h.yaw = 0; h.p = this.pose({ a: [0.5, 0.5], f: [0.9, 0.9], out: 0.12, h: 0.12 });
+        Cages.puppet(-15, -353.4, Math.PI); Monster.riseNow = 0; Monster.hunch = 0.25; Cages.mTo = [-15, -348.35, 1.15];
+        this.dropT = 0; sfx('thump', this.eye); sfx('land', this.eye); Cine.shake = 1.1; Cages.mo.pitch = 0;
+      },
+      tick(t, dt, at) {
+        const M = Monster, k = Math.min(1, t / 0.4), e = k * k;
+        this.choke = 0;
+        this.fill(-14.0, 3.4, -346.6, 6, 1.1, true);
+        V3.set(this.eye, -15 + 0.75 * e, 1.92 - 1.4 * e, HOST.held[1] - 0.3 + 0.95 * e);
+        Lights.blackout = Math.max(0.34, 0.975 - t * 0.5) + (Math.sin(t * 31) > 0.94 ? 0.3 : 0);
+        this.hold(); M.lookAt = this.hhead(Cages.look);
+        M.cine.r = [0.95, 1.7, -0.5, 1.2, 1.0, -0.9, 0];
+        V3.set(this.tmp2, -14.95, 2.15, -347.6); this.look(this.tmp2, Math.min(1, dt * 6), -0.1 * (1 - k));
+        this.toPose(this.pose({ a: [0.35, 0.35], f: [1.0, 1.0], out: 0.1, h: 0.25, c: 0.06 }), dt * 3);
+        if (at(0.9)) sfx('bells', M.pos);
+        if (at(2.2)) Dialogue.say('SPOOLWRIGHT', '(in Harlan\'s voice) A body that won\'t rot. And nobody left to give me orders.', DLG_FORCE);
+        if (at(4.4)) sfx('laugh', M.pos);
+      } },
+    // 6. Harlan talks. It does him no good
+    { d: 1.5, talk: true, say: [['HARLAN', '(backing away, both hands up) Oliver. Oliver, listen to me. The hands. I was getting them for you. We can share it. All of it.'],
+        ['SPOOLWRIGHT', 'You signed my papers, Harlan. Every room on that corridor. You never once came down to look.']],
+      tick(t, dt) {
+        const M = Monster; Lights.blackout = 0.34 + (Math.sin(t * 29) > 0.95 ? 0.3 : 0);
+        this.fill(-14.0, 3.4, -346.6, 6, 1.1, true);
+        if (t < 6) this.walkH(-15.5, -345.4, 0.12, dt); this.hold(); M.lookAt = this.hhead(Cages.look); M.cine.r = [0.95, 1.7, -0.5, 1.2, 1.0, -0.9, 0];
+        this.toPose({ arm: [1.0, 1.0], fore: [1.1, 1.1], ar: 0.14, hp: 0.28, hy: 0.06 * Math.sin(t * 5), chest: 0.08 }, dt * 4);
+        V3.set(this.tmp2, -15.0, 2.05, -347.4); this.look(this.tmp2, dt * 3, -0.05);
+      } },
+    // 7. his face, over Harlan's shoulder
+    { d: 2.4, talk: true, say: [['SPOOLWRIGHT', 'You won\'t be surviving the night. You won\'t be surviving the next minute.']],
+      start() { const M = Monster; V3.set(this.tmp, -14.35, 2.15, -345.1); M.bodyPoint(this.tmp2, 0, 3.33 + M.riseNow, -0.74); Cine.cut(this.tmp, this.tmp2); Cine.fov = 46; },
+      tick(t, dt, at) {
+        const M = Monster; Lights.blackout = 0.24; this.hold(); M.lookAt = this.hhead(Cages.look); M.cine.r = [0.95, 1.7, -0.5, 1.2, 1.0, -0.9, 0];
+        Lights.pulse(V3.set(this.t3, -14.0, 2.6, -346.4), 1.0, 0.78, 0.55, 5, 0.9, 0.1, 0);
+        M.lookRoll = damp(M.lookRoll || 0, 0.3, 1.5, dt);
+        if (at(1.4)) sfx('laugh', M.pos);
+      } },
+    // 8. the thing he has had in his coat the whole time
+    { d: 4.6, start() { V3.set(this.tmp, -12.55, 1.75, -345.0); V3.set(this.tmp2, -14.95, 1.95, -346.4); Cine.cut(this.tmp, this.tmp2); Cine.fov = 66; this.inj = { mode: 'HAND', g: 0 }; Dialogue.clear(); Dialogue.say('HARLAN', '(his hand coming out of his coat, green light in it) Three doses! I only ever needed ONE!', DLG_FORCE); sfx('servoWhine', this.hhead(this.t3)); },
+      tick(t, dt, at) {
+        const M = Monster, h = this.hb; Lights.blackout = 0.22; this.hold(); M.lookAt = this.hhead(Cages.look); this.fill(-13.2, 2.9, -344.6, 5, 1.3);
+        const up = Math.min(1, t / 0.6), go = clamp((t - 1.9) / 0.35, 0, 1), caught = t > 2.3;
+        if (this.inj && this.inj.mode === 'HAND') this.inj.g = up * (0.7 + 0.2 * Math.sin(t * 9));
+        this.toPose(caught ? { arm: [0.6, 1.75], fore: [1.2, 0.05], chest: 0.12, hp: 0.3, hr: Math.sin(t * 31) * 0.1 } : go > 0 ? { arm: [0.4, 1.9], fore: [0.8, 0.0], chest: -0.25, hp: 0.35 } : { arm: [0.8, 1.15], fore: [1.0, 1.5], chest: 0.02, hp: 0.25, ar: 0.02 }, Math.min(1, dt * (go > 0 ? 16 : 6)));
+        if (go > 0 && !caught) this.walkH(-15, -346.25, 3.4, dt);
+        const hand = this.hhand(V3.create());
+        if (t < 1.9) M.cine.r = [0.95, 1.7, -0.5, 1.2, 1.0, -0.9, 0];
+        else { const c = clamp((t - 1.95) / 0.33, 0, 1), g = [0.95 + 0 * c, 0, 0]; const L = Cages.local(this.tmp, hand); M.cine.r = [0.95 + (L[0] + 0.12 - 0.95) * c, 1.7 + (L[1] + 0.2 - 1.7) * c, -0.5 + (L[2] + 0.42 + 0.5) * c, L[0], L[1], L[2] - 0.2, c * 0.4]; }
+        if (at(1.9)) sfx('protoWindUp', M.pos);
+        if (at(2.3)) { sfx('clamp', hand); sfx('metalCrush', hand); Cine.shake = 0.8; Dialogue.clear(); }
+        if (at(2.75)) {
+          // the wrist goes; the injector flies out of it, over to where you are lying
+          sfx('boneCrack', hand); sfx('shock', hand); sfx('scream', hand); Particles.burst(hand, 18, 'spark'); Cine.shake = 1;
+          this.inj = { mode: 'FLY', p: V3.create(hand[0], hand[1], hand[2]), v: V3.create((HOST.injector[0] - hand[0]) / 0.8, 2.6, (HOST.injector[1] - hand[2]) / 0.8), g: 0.85, sp: 0 };
+        }
+        if (at(3.2)) Dialogue.say('THIMBLE', '(dangling, hoarse) He had it! He had it the whole TIME!', DLG_FORCE);
+      } },
+    // 9. the only door left open to him is on your wrist
+    { d: 5.2, start() {
+        V3.set(this.eye, -14.45, 0.52, -343.75); V3.set(this.tmp2, -15, 1.9, -346.6); Cine.cut(this.eye, this.tmp2); Dialogue.clear();
+        Dialogue.say('HARLAN', '(his set wrenching round to you) Loveitz! The star! Hold it up! Let me back in, let me IN—', DLG_FORCE); this.star = 1; this.hb.p.hy = 0;
+      },
+      tick(t, dt, at) {
+        const M = Monster, h = this.hb; Lights.blackout = 0.28; this.hold(); M.lookAt = this.hhead(Cages.look); this.fill(-13.6, 1.6, -344.2, 5, 1.2);
+        // he twists round as far as his neck will go; the claw goes back, and through the set
+        const w = clamp((t - 2.2) / 0.8, 0, 1), s = clamp((t - 3.3) / 0.1, 0, 1);
+        h.yaw += (2.2 * Math.min(1, t / 0.8) - h.yaw) * Math.min(1, dt * 5);
+        if (t < 3.35) this.toPose({ arm: [1.5, 0.9], fore: [0.1, 1.4], ar: 0.1, chest: -0.12, hp: 0.1, hr: 0.1 * Math.sin(t * 9) }, dt * 8);
+        else { this.toPose({ arm: [0.05, 0.02], fore: [0.1, 0.1], chest: 0.02, hp: 0.05, hr: 0 }, dt * 7); h.y = 0.42 * smoothstep(3.6, 4.6, t); h.scr = t < 4.0 ? 1 : 2; }
+        const H = this.hhead(V3.create()), L = Cages.local(this.tmp, H);
+        const bx = L[0] + 0.55, by = L[1] + 0.95, bz = L[2] + 1.0, k = s;
+        M.cine.r = [0.95 + (bx - 0.95) * w + (L[0] + 0.06 - bx) * k * w, 1.7 + (by - 1.7) * w + (L[1] + 0.08 - by) * k * w, -0.5 + (bz + 0.5) * w + (L[2] + 0.4 - bz) * k * w, L[0], L[1], L[2] - 0.3, 0.3 + 0.7 * w];
+        if (at(2.2)) sfx('protoWindUp', M.pos);
+        if (at(0.9) || at(1.8) || at(2.6)) sfx('usherGlitch', this.eye);
+        if (at(3.32)) { sfx('stab', H); sfx('glassShatter', H); sfx('shock', H); sfx('staticBurst', this.eye); Particles.burst(H, 40, 'spark'); Particles.burst(H, 16, 'debris'); Cine.shake = 1.3; Dialogue.clear(); this.star = 2; Lights.pulse(H, 0.8, 0.9, 1.0, 7, 6, 0.35, 0); }
+        if (at(4.0)) { sfx('bossDown', H); this.star = 3; }
+        V3.set(this.tmp2, -15, 1.95 + 0.25 * smoothstep(3.5, 4.6, t), -346.6); this.look(this.tmp2, Math.min(1, dt * 5), 0);
+      } },
+    // 10. his own words, in his own voice, and then the floor
+    { d: 4.8, talk: true, say: [['SPOOLWRIGHT', '(in Harlan\'s voice) I am sorry. I do mean it.']],
+      tick(t, dt, at) {
+        const M = Monster, h = this.hb, dr = clamp((t - 3.6) / 0.55, 0, 1); Lights.blackout = 0.28; this.fill(-13.6, 1.8, -344.2, 5, 1.0); this.hold(); h.scr = 2;
+        if (t < 3.6) { h.y = 0.42 + 0.02 * Math.sin(t * 2); const L = Cages.local(this.tmp, this.hhead(this.t3)); M.lookAt = this.hhead(Cages.look); M.cine.r = [L[0] + 0.06, L[1] + 0.08, L[2] + 0.4, L[0], L[1], L[2] - 0.3, 1]; M.lookRoll = damp(M.lookRoll || 0, -0.35, 2, dt); }
+        else { M.cine.r = [0.95, 1.9, -0.6, 1.2, 1.0, -0.9, 0.2]; this.fallen(dr); M.lookAt = V3.set(Cages.look, h.x, 0.2, h.z); }
+        if (at(2.6)) sfx('laugh', M.pos);
+        if (at(4.1)) { sfx('collapse', V3.set(this.t3, h.x, 0.1, h.z)); sfx('metalCrush', this.t3); Cine.shake = 0.9; Particles.burst(this.t3, 10, 'spark'); this.star = 0; }
+        V3.set(this.tmp2, -14.8, t < 3.6 ? 2.2 : 1.6, -346.7); this.look(this.tmp2, dt * 3, 0);
+      } },
+    // 11. he bends down to look at you. Then he takes Mr. Morsel away into the dark
+    { d: 7.4, talk: true, start() { Dialogue.say('SPOOLWRIGHT', '(every voice, very softly) You, I am keeping for last.', DLG_FORCE); },
+      tick(t, dt, at) {
+        const M = Monster, dn = smoothstep(0.1, 1.3, t) * (1 - smoothstep(3.6, 4.4, t)); this.hold(2.2);
+        M.riseNow = -0.75 * dn; M.hunch = 0.25 + 0.5 * dn; M.lookAt = V3.copy(Cages.look, this.eye); M.cine.r = [1.0, 1.3, -0.9, 1.1, 0.4, -1.3, 0];
+        if (at(3.2)) sfx('breathRattle', M.pos);
+        if (at(4.2)) { Cages.mTo = [-15.4, -356.5, 2.6]; sfx('bells', M.pos); }
+        if (at(5.0)) Dialogue.say('THIMBLE', '(being carried off into the dark) Bud! BUD!', DLG_FORCE);
+        Lights.blackout = t < 4.4 ? 0.28 : Math.min(0.95, 0.28 + (t - 4.4) * 0.7);
+        M.bodyPoint(this.tmp2, 0, 3.2 + M.riseNow, -0.7); if (t > 4.4) V3.set(this.tmp2, -15, 1.8, -350); this.look(this.tmp2, dt * 4, 0);
+      } }
+  ],
+  // his body going down on its back, the dead set turned up at the roof: k 0 .. 1
+  fallen(k) {
+    const h = this.hb, e = k * k;
+    h.y = 0.42 * (1 - e) + 0.2 * e; h.pitch = 1.45 * e; h.yaw = 2.2 - 0.15 * e; h.x = -15 + (HOST.fallen[0] + 15) * e; h.z = -346.25 + (HOST.fallen[1] + 346.25) * e;
+    h.p = this.pose({ a: [0.05 - 0.15 * e, 0.02 + 0.5 * e], f: [0.1, 0.1 + 0.4 * e], out: 0.1 + 0.4 * e, h: 0.05 + 0.1 * e, hy: 0.35 * e, l: [0.25 * e, 0.05 * e], k: [-0.55 * e, -0.1 * e] });
+  },
+  // the body on the floor and nothing more (a checkpoint after it, or the scene skipped)
+  lay() { this.hb = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, p: this.pose({}), scr: 2 }; this.fallen(1); this.hs = -1; this.star = 0; },
+  // the end of it: Mr. Morsel is gone, Harlan is dead, and the injector is on the floor in front of you
+  betrayed() {
+    this.bt = 9; this.q = null; this.choke = 0; this.lay(); Lights.blackout = 0;
+    this.inj = { mode: 'FLOOR', p: V3.create(HOST.injector[0], 0.05, HOST.injector[1]), g: 0.8 };
+    Cages.staffAt = Cages.staffAt || [-13.9, -345.4];
+    const b = Player.body.pos; V3.set(b, -14.7, 0, -343.9); Player.yaw = 0; Player.pitch = -0.42;
+    if (Monster.kill) Monster.cine = null;
+    if (typeof Pip !== 'undefined') { Pip.harlanLine = null; Pip.react('cry', 4); }
+    Cages.taken(false);
+    UI.setObjective('SUNNYSIDE HOME. Harlan is dead - and he had the NEGATION FORMULA all along. It is on the floor in front of you. Take it.');
+  },
+  // [E] on the injector
+  take(press) {
+    this.prompt = '';
+    const I = this.inj; if (!I || I.mode !== 'FLOOR' || !Game.isGameplay() || Cine.holding()) return;
+    const b = Player.body.pos;
+    if (Math.hypot(b[0] - I.p[0], b[2] - I.p[2]) > 2.1) return;
+    this.prompt = '[E] TAKE THE NEGATION FORMULA';
+    if (!press) return;
+    this.inj = null; this.prompt = ''; this.giveNegation(); sfx('pickup');
+    Cages.objective(); Game.saveCheckpoint(CAGES.S);
+  },
+  submit(vis) {
+    const h = this.hb;
+    if (Game.stage !== CAGES.S || !vis[CAGES.S]) return;
+    if (h && this.ready() && typeof Reactor !== 'undefined' && Reactor.mats()) {
+      const I = Models.instance('wanderer', 6);
+      if (I && I.rig) {
+        const tw = h.scr === 1 ? Math.sin(Game.time * 47) * 0.2 : 0, p = h.p;
+        Models.screenOn && Models.get('wanderer') && Models.screenOn(Models.get('wanderer'));
+        Reactor.screen(I, h.scr === 1 ? Reactor.snowMats[Math.floor(Game.time * 14) % 2] : h.scr === 2 ? Reactor.deadMat : null);
+        if (!(h.scr === 2 && h.posed === p)) { Reactor.poseI(I, tw ? Object.assign({}, p, { hr: p.hr + tw, chest: p.chest + tw * 0.2 }) : p); h.posed = this.hs < 0 ? p : null; }
+        M4.compose(this.mm || (this.mm = M4.create()), h.x, h.y, h.z, h.yaw, h.pitch, h.roll, 1, 1, 1);
+        AssetQueue.push(I, this.mm, true);
+      }
+    }
+    const I = this.inj;
+    if (I) {
+      const f = this.i1 || (this.i1 = V3.create()), u = this.i2 || (this.i2 = V3.create());
+      if (I.mode === 'HAND') { this.hhand(this.t3); V3.set(f, -Math.sin(h.yaw), 0.05, -Math.cos(h.yaw)); V3.set(u, 0, 1, 0); }
+      else if (I.mode === 'FLY') { V3.copy(this.t3, I.p); V3.set(f, Math.cos(I.sp) * 0.9, Math.sin(I.sp * 1.3) * 0.4, Math.sin(I.sp)); V3.normalize(f, f); V3.set(u, 0, 1, 0.1); }
+      else { V3.copy(this.t3, I.p); V3.set(f, 0.8, 0, 0.6); V3.set(u, 0, 1, 0); }
+      Injector.draw(this.t3, f, u, 1.25, I.g * (I.mode === 'FLOOR' ? 0.8 + 0.2 * Math.sin(Game.time * 3) : 1));
+      if (I.g > 0.1) Lights.pulse(this.t3, 0.1, 1.0, 0.3, 3.0, 1.6 * I.g, 0.12, 0);
+    }
+    // Starby, held up in front of you: his face trying to come through
+    if (this.star && Cine.on) {
+      const cy = Math.cos(Cine.yaw), sy = Math.sin(Cine.yaw), cp = Math.cos(Cine.pitch), sp = Math.sin(Cine.pitch), T = this.sv || (this.sv = [0, 1, 2, 3, 4].map(() => V3.create()));
+      const F = V3.set(T[0], -sy * cp, sp, -cy * cp), X = V3.set(T[1], cy, 0, -sy), U = V3.cross(T[2], X, F), P = T[3], k = Math.min(1, this.star === 1 ? this.ht / 0.3 : 1);
+      V3.copy(P, Cine.eye); V3.addScaled(P, P, F, 0.42); V3.addScaled(P, P, X, -0.2); V3.addScaled(P, P, U, -0.3 + 0.2 * k);
+      V3.scale(T[4], F, -1);
+      Gear.submitPip(P, U, T[4], X, 0.9);
+    }
+    if (this.hs >= 5) { const R = Renderer.post; R.fear = (R.fear || 0) * 0.35; R.hurt = (R.hurt || 0) * 0.5; }
+    // his grip on your throat: the edges closing in
+    if (this.choke > 0 && this.hs >= 0) { const R = Renderer.post; R.hurt = Math.max(R.hurt || 0, 0.17 * this.choke + 0.05 * Math.sin(Game.time * 7)); R.fear = Math.max(R.fear || 0, 0.25 * this.choke); }
+  },
+  sunnyside(HOST_DT) {
     const C = this.harlan();
     if (this.bt === 0 && typeof Cages !== 'undefined' && Cages.st === 0 && C && this.ready() && C.mode !== 'PUPPET' && Streaming.visible[CAGES.S]) {
       this.wake(C, CAGES.S, HOST.sunny[0], HOST.sunny[1], 0);
     }
-    // once the lights die he walks off into the dark
-    if (this.bt >= 9 && C && C.mode === 'PUPPET' && C.sector === CAGES.S && (Cages.st >= 2 || (Cages.st === 1 && Cages.ct > 1.0))) { C.puppet = null; C.gone = 1; C.hold = true; C.mode = 'GONE'; }
-    if (Cages.st === 2 && this.bt >= 9 && this.said.gone !== true && Game.isGameplay() && !Dialogue.busy()) this.say('gone', 'HARLAN', '(somewhere up in the dark, already walking away) Goodbye, Mr. Loveitz.');
+    if (this.hs >= 0) this.tickBetray(HOST_DT);
+    const I = this.inj;
+    if (I && I.mode === 'FLY') {
+      I.sp += HOST_DT * 14; I.v[1] -= 9.8 * HOST_DT; V3.addScaled(I.p, I.p, I.v, HOST_DT);
+      if (I.p[1] < 0.05) { I.p[1] = 0.05; if (I.v[1] < -1) sfx('metalHit', I.p); I.v[1] = 0; I.v[0] *= 0.9; I.v[2] *= 0.9; I.sp -= HOST_DT * 12; if (Math.hypot(I.v[0], I.v[2]) < 0.15) { V3.set(I.p, HOST.injector[0], 0.05, HOST.injector[1]); I.mode = 'FLOOR'; } }
+    }
+    if (this.star && typeof Pip !== 'undefined') { const s = this.star; if (s === 1 && Math.sin(Game.time * 19) + Math.sin(Game.time * 7) > -0.4) { Pip.harlanLine = Pip.harlanLine || {}; Pip.harlanTail = 0.15; } else if (s === 3) { Pip.harlanLine = null; Pip.mood = 'cry'; Pip.moodTimer = 1; } }
   },
 
   // ---------------------------------------------------------------- riding in Starby: what he does for you
@@ -31913,13 +32488,17 @@ const HarlanHost = {
       }
     }
     if (Game.stage === 0 && this.ws < 9) this.station(dt);
-    if (Game.stage === CAGES.S) this.sunnyside();
+    if (Game.stage === CAGES.S) this.sunnyside(dt);
     if (this.inStarby()) this.ride(dt);
     if (this.negation() && LeftHand.formula < 3 && !this.spent) LeftHand.formula = 3;
   },
   // ADMIN > SCENES: 'station' - on the platform by the cable car with his body waiting (after Game.startAtStage(0))
   jump(k) {
     const C = this.harlan();
+    if (k === 'betray') {
+      if (!C || !this.ready() || !Cages.ready() || Game.stage !== CAGES.S) return false;
+      Dialogue.clear(); Cages.reset(); this.reset(); this.ws = 9; __adminPose(-15, -343.9, 0); this.betray(); return true;
+    }
     if (k !== 'station' || !C || !this.ready()) return false;
     if (typeof Ward !== 'undefined' && Ward.flags) Ward.flags.fuse = true;
     Dialogue.clear(); this.q = null; this.bo = -1; this.ws = 0;
@@ -31936,8 +32515,7 @@ const HarlanHost = {
       UI.setObjective('THE CABLE CAR. Ride it across the chasm to A BETTER PLACE. Harlan is riding in STARBY now.');
     }
     if (this.bt >= 1 && this.bt < 9) {
-      this.q = null; Dialogue.clear(); this.bt = 9;
-      if (typeof Cages !== 'undefined' && Cages.st === 0) Cages.snatch();
+      Dialogue.clear(); this.betrayed(); Dialogue.clear();
     }
   }
 };

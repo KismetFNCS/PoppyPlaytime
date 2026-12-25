@@ -572,6 +572,7 @@ const Game = {
     Squeeze.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target);
     Chapter.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target && !Squeeze.target);
     LowerLab.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Squeeze.target);
+    Reactor.use(usePressed); HarlanHost.take(usePressed);
     Level.updatePushables(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock) {
       let f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
@@ -946,7 +947,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
@@ -970,6 +971,8 @@ const Game = {
       sc.flash.intensity = LIGHTING.flashIntensity * (1 - 0.6 * Math.max(0, noise1(this.time * 11) - 0.7) * this.threat);
       // the lamp stutters during the jumpscare so the mask reads in red emergency light, not a white-out
       if (state === STATE.JUMPSCARE) sc.flash.intensity *= noise1(this.jumpTimer * 45) > 0.1 ? 0.28 : 0.04;
+      // (your lamp IS Starby: wired into the transfer console he shines on nothing but the panel)
+      if (Reactor.docked && Cine.on) sc.flash.intensity *= 0.1;
       // PIP's lamp: white, or ultraviolet in blacklight mode
       if (Gear.blacklight) { sc.flash.tint[0] = 0.42; sc.flash.tint[1] = 0.16; sc.flash.tint[2] = 1.25; sc.flash.intensity *= 0.6; } else { sc.flash.tint[0] = 1; sc.flash.tint[1] = 1; sc.flash.tint[2] = 1; }
       // the beam comes from Starby's lamp on your left wrist (or from the shoulder when he isn't drawn)
@@ -1741,7 +1744,8 @@ const Game = {
     V3.cross(A.b, A.c, A.n); V3.normalize(A.b, A.b); if (V3.dot(A.b, right) < 0) V3.scale(A.b, A.b, -1);
     // then rolled about his facing so his top leans left
     if (SA.roll) { V3.cross(A.c, A.n, A.b); V3.scale(A.b, A.b, Math.cos(SA.roll)); V3.addScaled(A.b, A.b, A.c, Math.sin(SA.roll)); }
-    Gear.submitPip(A.s, A.e, A.n, A.b, S);
+    // (while he is wired up in the transfer console he is not on your wrist)
+    if (!(typeof Reactor !== 'undefined' && Reactor.docked)) Gear.submitPip(A.s, A.e, A.n, A.b, S);
     // the lamp: on top of him and a little ahead, so the beam starts in front of his casing
     // (its beam starts out ahead of your hands, so it never puts a hot spot on your own glove)
     V3.copy(this.lampPos, A.s); V3.addScaled(this.lampPos, this.lampPos, up, 0.05); V3.addScaled(this.lampPos, this.lampPos, fwd, 0.5);
