@@ -244,7 +244,7 @@ async function runAll() {
     check('boot: no runtime error', T.getLastError() === null, T.getLastError());
     check('boot: WebGL2 deferred pipeline online', Renderer.ok && !!Renderer.targets, 'hdr ' + (Renderer.hdrFloat ? 'float' : 'rgba8'));
     check('boot: BVH built over static colliders', Physics.bvh && Physics.bvh.nodeCount > 10, Physics.bvh && Physics.bvh.nodeCount);
-    check('boot: 8 streaming sectors (the six levels, the cable-car chasm and the title factory)', Level.sectors.filter(Boolean).length === 8, Level.sectors.filter(Boolean).length);
+    check('boot: 9 streaming sectors (the six levels, the cable-car chasm, the train station and the title factory)', Level.sectors.filter(Boolean).length === 9, Level.sectors.filter(Boolean).length);
     T.setAutoRun(true);
     const f0 = T.getFrameCount();
     await sleep(300);
