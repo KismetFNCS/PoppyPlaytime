@@ -246,7 +246,6 @@ const Cast = {
     if (P.mode === 'FOLLOW' || Buddy.owns(P.mode)) { if (!Buddy.update(dt, P)) this.followPlayer(dt); }
     else P.walk = damp(P.walk, 0, 8, dt);
     P.sector = Level.sectorAt(P.pos[0], P.pos[2]);
-    P.phase += dt * (2 + P.walk * 9 + Math.max(0, (P.speed || 0) - 4) * 1.9);
     // he looks at you; while plugging he glances at the socket
     const tx = P.plugState === 1 ? sk[0] : eye[0], tz = P.plugState === 1 ? sk[2] : eye[2];
     const want = clamp(wrapAngle(Math.atan2(-(tx - P.pos[0]), -(tz - P.pos[2])) - P.yaw), -1.3, 1.3);
@@ -683,45 +682,54 @@ const Cast = {
   },
   // Mr. Morsel's bat lying about or in somebody else's scene: its ball at `top`, running toward `tip` (Bat, 70_bat.js)
   drawStaff(top, tip, S) { const d = this.bd || (this.bd = V3.create()), u = this.bu || (this.bu = V3.create()); V3.sub(d, tip, top); V3.normalize(d, d); V3.set(u, -d[2] * 0.6, 1, d[0] * 0.6); Bat.draw(top, d, u, 0, Bat.parts); },
-  // MR. MORSEL'S ACTS: little performances laid over the way he stands and walks. Each gives, for its time t (and k,
-  // t as a fraction), where his two paws are (l, r: x y z in his own units; the shoulders are at 0.42, 1.33), and what
-  // the rest of him does: hop, spin, lean (forward -), roll, side, sq (stretch +, squash -), hy hp hr (the head)
+  // MR. MORSEL'S ACTS: little performances laid over the way he stands and walks, nearly all of them with the bat in
+  // both paws. Each gives, for its time t: b, where the middle of his grip is and which way the bat points (in his
+  // chest's space: his shoulders are at 0.38, 1.33); free, a paw he takes off it ('l', 'r') and where that goes (l, r);
+  // and what the rest of him does: hop, spin, lean (forward -), roll, tw (the chest round), side, sq (stretch +,
+  // squash -), hy hp hr (the head), tail
   ACTS: {
-    // --- on his own time
-    jig: [3.6, (t, q) => { const b = t * 5.2, u = Math.sin(b), h = Math.abs(Math.cos(b)); q.side = u * 0.16; q.hop = h * 0.13; q.sq = h * 0.1 - 0.05; q.roll = -u * 0.17; q.hr = u * 0.25; q.l = [-0.75, 1.15 + u * 0.55, -0.12]; q.r = [0.75, 1.15 - u * 0.55, -0.12]; if (t > 2.5) { q.spin = smoothstep(2.5, 3.3, t) * Math.PI * 2; q.l = [-0.95, 1.4, 0]; q.r = [0.95, 1.4, 0]; } }],
-    stretch: [3.0, (t, q) => { const u = smoothstep(0, 1.1, t) * (1 - smoothstep(1.9, 2.3, t)), w = t > 2.2 ? Math.sin(t * 46) * (1 - smoothstep(2.3, 3, t)) : 0; q.l = [-0.5 + 0.1 * u, 0.7 + 1.45 * u, -0.05]; q.r = [0.5 - 0.1 * u, 0.7 + 1.45 * u, -0.05]; q.sq = 0.1 * u; q.lean = 0.16 * u; q.hp = 0.4 * u; q.roll = w * 0.05; q.hr = w * 0.12; }],
-    box: [3.4, (t, q) => { const n = [0.5, 0.85, 1.4, 1.75, 2.35], pn = i => { const d = t - n[i]; return d > 0 && d < 0.3 ? Math.sin(d / 0.3 * Math.PI) : 0; }, L = Math.max(pn(0), pn(2)), R = Math.max(pn(1), pn(3)), H = pn(4); q.hop = Math.abs(Math.sin(t * 9)) * 0.05; q.lean = -0.12; q.spin = (R - L) * 0.4 + H * 0.9; q.l = [-0.24 + 0.14 * L, 1.32 + 0.06 * L, -0.42 - 0.62 * L]; q.r = [0.24 - 0.14 * R - 0.3 * H, 1.32 + 0.06 * R + 0.35 * H, -0.42 - 0.62 * R - 0.35 * H]; q.hp = -0.14; q.side = Math.sin(t * 4.5) * 0.06; }],
-    flex: [2.6, (t, q) => { const u = smoothstep(0.1, 0.5, t), v = Math.sin(Math.max(0, t - 0.6) * 9) * 0.05; q.l = [-0.72, 1.5 + 0.25 * u + v, -0.1]; q.r = [0.72, 1.5 + 0.25 * u - v, -0.1]; q.sq = 0.05 * u; q.lean = 0.1; q.hy = Math.sin(t * 2.4) * 0.55; q.hp = 0.16; q.roll = v * 1.4; }],
-    lookout: [3.4, (t, q) => { const u = Math.sin((t - 0.4) * 1.9); q.r = [0.2, 1.93, -0.36]; q.l = [-0.44, 0.92, -0.18]; q.lean = -0.18; q.hy = u * 0.75; q.spin = u * 0.3; q.sq = 0.05; q.hp = 0.05; }],
-    belly: [2.4, (t, q) => { const u = Math.sin(t * 13); q.l = [-0.2, 0.92 + u * 0.07, -0.46 - Math.max(0, u) * 0.08]; q.r = [0.2, 0.92 - u * 0.07, -0.46 - Math.max(0, -u) * 0.08]; q.lean = 0.1; q.sq = -0.02 + Math.abs(u) * 0.03; q.hr = Math.sin(t * 3) * 0.12; q.hp = 0.1; }],
-    dust: [2.4, (t, q) => { const u = Math.sin(t * 15), a = t < 1.2; q.r = a ? [-0.32, 1.2 + u * 0.12, -0.32] : [0.4, 0.75 + u * 0.1, -0.36]; q.l = a ? [-0.62, 0.95, -0.15] : [0.18, 1.2 + u * 0.12, -0.4]; q.hy = a ? 0.55 : -0.45; q.hp = -0.3; q.roll = a ? 0.05 : -0.05; }],
-    sneeze: [2.3, (t, q) => { const u = smoothstep(0.1, 1.1, t) * (t < 1.2 ? 1 : 0), z = t > 1.2 ? Math.exp(-(t - 1.2) * 5) : 0; q.lean = 0.2 * u - 0.5 * z; q.hp = 0.5 * u - 0.7 * z; q.sq = 0.07 * u - 0.13 * z; q.hop = 0.1 * z; const y = 1.5 + 0.12 * u - 0.1 * z; q.l = [-0.15, y, -0.42]; q.r = [0.15, y, -0.42]; }],
+    // --- on his own time: a ballplayer's habits
+    atbat: [3.9, (t, q, P) => {
+      // knocks the dirt off one foot, then the other, takes his stance, waggles it, and swings for the fence
+      const f1 = smoothstep(0, 0.3, t) * (1 - smoothstep(0.55, 0.7, t)), f2 = smoothstep(0.6, 0.8, t) * (1 - smoothstep(1.05, 1.25, t)), k = Math.abs(Math.sin(t * 13)) * 0.1;
+      if (t < 1.2) { q.b = [-0.02 + (f2 - f1) * 0.1, 0.86 + k, -0.46, (f2 - f1) * 0.3, -1, 0.02 - (f1 + f2) * 0.1]; q.bf = 4.5; q.hp = -0.4; q.lean = -0.13; q.tw = (f1 - f2) * 0.15; }
+      else { const w = t * 9; q.b = [0.36 + Math.sin(w) * 0.012, 1.12 + Math.cos(w) * 0.012, -0.42, 0.55 + Math.sin(w) * 0.12, 0.83, 0.08 + Math.cos(w) * 0.16]; q.tw = -0.25; q.sq = -0.05; q.lean = -0.09; q.hy = 0.25; q.side = Math.sin(t * 5) * 0.02; if (t > 2.35 && !P.sw && !P.swung) { P.swung = true; Bat.swing(P); } }
+      if (t < 1) P.swung = false; }],
+    twirl: [2.2, (t, q) => { const u = smoothstep(0.25, 1.5, t), a = 0.4 - u * Math.PI * 4; q.b = [0.2, 1.05, -0.6, Math.sin(a), Math.cos(a), -0.35]; q.bf = 7; q.tw = -0.12; q.hr = 0.12; q.hp = 0.08; q.sq = 0.03 * Math.sin(u * Math.PI); q.tail = 0.6; }],
+    jig: [3.6, (t, q) => { const b = t * 5.2, u = Math.sin(b), h = Math.abs(Math.cos(b)), s = smoothstep(2.4, 2.8, t); q.side = u * 0.14; q.hop = h * 0.13; q.sq = h * 0.1 - 0.05; q.roll = -u * 0.15; q.hr = u * 0.25; q.tw = u * 0.25; q.b = [u * 0.12, 1.02 + s * 0.14, -0.54, 0.96 - s * 0.3, u * 0.45 * (1 - s) + s * 0.7, -0.2]; q.bf = 5; q.tail = 1; if (t > 2.5) q.spin = smoothstep(2.5, 3.3, t) * Math.PI * 2; }],
+    stretch: [3.0, (t, q) => { const u = smoothstep(0, 1.1, t) * (1 - smoothstep(1.9, 2.4, t)), w = t > 2.2 ? Math.sin(t * 46) * (1 - smoothstep(2.3, 3, t)) : 0; q.free = 'l'; q.l = [-0.72 + 0.1 * u, 0.9 + 1.1 * u, -0.2]; q.b = [0.74, 0.9 + 0.95 * u, -0.2, 0.5 - 0.3 * u, 0.9, w * 0.1]; q.sq = 0.1 * u; q.lean = 0.16 * u; q.hp = 0.4 * u; q.roll = w * 0.05 + Math.sin(t * 3) * 0.1 * u; q.hr = w * 0.12; }],
+    flex: [3.0, (t, q) => { const u = t > 0.4 ? Math.pow(Math.abs(Math.sin((t - 0.4) * 2.6)), 0.7) * (1 - smoothstep(2.7, 3, t)) : 0; q.b = [0.34 - 0.3 * u, 0.98 + 0.3 * u, -0.5 - 0.06 * u, 0.95, 0.25 - 0.2 * u, -0.1]; q.bf = 5; q.sq = -0.05 + 0.09 * u; q.lean = 0.06 * u; q.hp = 0.1 + 0.14 * u; q.hr = Math.sin(t * 40) * 0.02 * u; }],
+    lookout: [3.4, (t, q) => { const u = Math.sin((t - 0.4) * 1.9); q.free = 'r'; q.r = [0.3, 2.0, -0.42]; q.b = [-0.2, 1.08, -0.42, -0.3, 0.7, 0.6]; q.lean = -0.16; q.hy = u * 0.75; q.tw = u * 0.35; q.sq = 0.05; q.hp = 0.05; }],
+    belly: [2.4, (t, q) => { const u = Math.sin(t * 13); q.free = 'r'; q.r = [0.12 + u * 0.07, 0.95 + Math.cos(t * 13) * 0.06, -0.46]; q.b = [-0.22, 1.06, -0.42, -0.25, 0.72, 0.6]; q.lean = 0.1; q.sq = -0.02 + Math.abs(u) * 0.02; q.hr = Math.sin(t * 3) * 0.12; q.hp = 0.1; q.tail = 0.6; }],
+    dust: [2.4, (t, q) => { const u = Math.sin(t * 15), a = t < 1.2; q.free = 'r'; q.r = a ? [-0.18, 1.16 + u * 0.12, -0.42] : [0.36, 0.78 + u * 0.1, -0.36]; q.b = [-0.3, 0.95, -0.42, -0.4, 0.3, -0.75]; q.hy = a ? 0.4 : -0.45; q.hp = -0.3; q.roll = a ? 0.05 : -0.05; }],
+    sneeze: [2.3, (t, q) => { const u = smoothstep(0.1, 1.1, t) * (t < 1.2 ? 1 : 0), z = t > 1.2 ? Math.exp(-(t - 1.2) * 5) : 0; q.lean = 0.2 * u - 0.5 * z; q.hp = 0.5 * u - 0.7 * z; q.sq = 0.07 * u - 0.13 * z; q.hop = 0.1 * z; q.b = [0.02, 1.1 + 0.2 * u - 0.35 * z, -0.46, 0.2, 0.9 - z * 1.2, -0.2 - z * 0.7]; q.bf = 5; }],
     // --- the animal in him
-    shake: [1.9, (t, q) => { const u = smoothstep(0, 0.2, t) * (1 - smoothstep(1.2, 1.9, t)), w = Math.sin(t * 34) * u; q.roll = w * 0.15; q.hr = -w * 0.38; q.spin = w * 0.12; q.lean = -0.12 * u; q.sq = -0.05 * u; q.lid = u; q.l = [-0.66 - w * 0.1, 0.72, -0.1]; q.r = [0.66 - w * 0.1, 0.72, -0.1]; }],
-    sniff: [3.4, (t, q) => { const u = Math.sin(t * 2.1); q.lean = -0.36; q.sq = -0.08; q.hp = -0.05 + Math.abs(Math.sin(t * 15)) * 0.07; q.hy = u * 0.6; q.spin = u * 0.35; q.side = u * 0.1; q.l = [-0.5, 0.6, -0.42]; q.r = [0.5, 0.6, -0.42]; }],
-    pounce: [2.7, (t, q) => { const c = smoothstep(0, 0.4, t) * (1 - smoothstep(1.35, 1.45, t)), j = t > 1.4 && t < 2.0 ? Math.sin((t - 1.4) / 0.6 * Math.PI) : 0, land = t > 2.0 ? Math.exp(-(t - 2.0) * 7) : 0; q.sq = -0.16 * c + 0.12 * j - 0.14 * land; q.lean = -0.3 * c - 0.12 * j; q.roll = Math.sin(t * 19) * 0.07 * c; q.hop = 0.42 * j; q.hp = 0.25 * c; const y = 0.72 + 1.0 * j, z = -0.42 - 0.3 * j; q.l = [-0.34, y, z]; q.r = [0.34, y, z]; }],
-    wash: [3.6, (t, q) => { const u = Math.sin(t * 6.4), d = 0.5 + 0.5 * u; q.r = [0.2 - 0.06 * d, 1.62 + 0.34 * d, -0.42 + 0.12 * d]; q.l = [-0.36, 0.95, -0.36]; q.hp = -0.14 + 0.1 * u; q.hr = -0.22 - 0.08 * u; q.hy = 0.12; q.lid = 0.55 + 0.45 * d; q.sq = -0.05; q.lean = 0.03; }],
-    curious: [2.6, (t, q) => { const u = smoothstep(0.1, 0.32, t) - 2 * smoothstep(1.2, 1.42, t) * (t < 2.3 ? 1 : 0.5); q.hr = 0.42 * u; q.hp = 0.08; q.lean = -0.13; q.l = [-0.34, 1.02, -0.38]; q.r = [0.34, 1.02, -0.38]; q.sq = 0.03; }],
-    growl: [9, (t, q) => { const w = Math.sin(t * 31) * 0.012; q.lean = -0.27; q.sq = -0.07 + w; q.hp = 0.2; q.hr = w * 2; q.hy = Math.sin(t * 1.4) * 0.16; q.side = w; q.l = [-0.56, 0.98, -0.5 + w * 3]; q.r = [0.56, 0.98, -0.5 - w * 3]; }],
+    shake: [1.9, (t, q) => { const u = smoothstep(0, 0.2, t) * (1 - smoothstep(1.2, 1.9, t)), w = Math.sin(t * 34) * u; q.roll = w * 0.12; q.hr = -w * 0.38; q.tw = w * 0.2; q.lean = -0.12 * u; q.sq = -0.05 * u; q.lid = u; q.b = [w * 0.06, 0.86, -0.5, 0.7, -0.25 + w * 0.1, -0.5]; q.tail = 1; }],
+    sniff: [3.4, (t, q) => { const u = Math.sin(t * 2.1); q.lean = -0.34; q.sq = -0.08; q.hp = -0.05 + Math.abs(Math.sin(t * 15)) * 0.07; q.hy = u * 0.6; q.tw = u * 0.35; q.side = u * 0.08; q.b = [0.03, 0.86, -0.52, 0.12, 0.05 + Math.max(0, Math.sin(t * 5)) * 0.12, -1]; }],
+    pounce: [2.7, (t, q) => { const c = smoothstep(0, 0.4, t) * (1 - smoothstep(1.35, 1.45, t)), j = t > 1.4 && t < 2.0 ? Math.sin((t - 1.4) / 0.6 * Math.PI) : 0, land = t > 1.92 ? Math.exp(-(t - 1.92) * 5) : 0; q.sq = -0.16 * c + 0.12 * j - 0.14 * land; q.lean = -0.26 * c + 0.1 * j - 0.3 * land; q.roll = Math.sin(t * 19) * 0.05 * c; q.hop = 0.42 * j; q.hp = 0.25 * c; const up = j * (1 - smoothstep(1.7, 1.95, t)); q.b = t < 1.4 ? [0.2, 1.1, -0.4, 0.3, 0.8, 0.5] : t < 1.75 ? [0.3, 1.3, -0.34, 0.55, 0.75, 0.3] : [0, 0.86, -0.6, 0, -0.35, -0.94]; q.bf = 6 + up; q.tail = c; }],
+    wash: [3.6, (t, q) => { const u = Math.sin(t * 6.4), d = 0.5 + 0.5 * u; q.free = 'r'; q.r = [0.2 - 0.06 * d, 1.62 + 0.34 * d, -0.42 + 0.12 * d]; q.b = [-0.14, 0.95, -0.45, -0.2, 0.85, -0.3]; q.hp = -0.14 + 0.1 * u; q.hr = -0.22 - 0.08 * u; q.hy = 0.12; q.lid = 0.55 + 0.45 * d; q.sq = -0.05; q.lean = 0.03; }],
+    curious: [2.6, (t, q) => { const u = smoothstep(0.1, 0.32, t) - 2 * smoothstep(1.2, 1.42, t) * (t < 2.3 ? 1 : 0.5); q.hr = 0.42 * u; q.hp = 0.08; q.lean = -0.13; q.b = [0.02, 1.06, -0.46, 0.25 + 0.2 * u, 0.9, 0]; q.sq = 0.03; }],
+    // (Oliver is close: his stance, low, the bat up and trembling)
+    growl: [9, (t, q) => { const w = Math.sin(t * 31) * 0.012, s = t * 4.2; q.lean = -0.2; q.sq = -0.09 + w; q.hp = 0.16; q.hr = w * 2; q.hy = 0.22 + Math.sin(t * 1.4) * 0.12; q.tw = -0.28; q.side = Math.sin(t * 2.3) * 0.05; q.b = [0.36 + w, 1.14, -0.42, 0.52 + Math.sin(s) * 0.12, 0.84, 0.1 + Math.cos(s) * 0.14]; }],
     // --- with what he is saying
-    shrug: [1.6, (t, q) => { const u = Math.sin(clamp(t / 1.5, 0, 1) * Math.PI); q.l = [-0.86, 0.85 + 0.35 * u, -0.3]; q.r = [0.86, 0.85 + 0.35 * u, -0.3]; q.sq = 0.04 * u; q.hr = 0.3 * u; q.hp = 0.08; }],
-    point: [1.8, (t, q) => { const j = t > 0.25 && t < 1.3 ? Math.sin(t * 16) * 0.05 : 0; q.r = [0.34, 1.42 + j, -0.98]; q.l = [-0.52, 0.95, 0.05]; q.lean = -0.14; q.spin = 0.25; q.hy = -0.15; }],
-    alarm: [1.5, (t, q) => { const h = Math.max(0, Math.sin(clamp(t / 0.42, 0, 1) * Math.PI)), w = Math.sin(t * 24) * 0.07; q.hop = 0.22 * h; q.sq = 0.1 * h - 0.05 * (t > 0.42 ? Math.exp(-(t - 0.42) * 9) : 0); q.l = [-0.7, 1.95 + w, -0.15]; q.r = [0.7, 1.95 - w, -0.15]; q.hp = 0.12; }],
-    hush: [2.0, (t, q) => { q.r = [0.05, 1.56, -0.5]; q.l = [-0.5, 0.95, -0.42 + Math.sin(t * 8) * 0.03]; q.lean = -0.24; q.sq = -0.07; q.hy = Math.sin(t * 3.1) * 0.3; q.hp = 0.12; }],
-    heart: [2.4, (t, q) => { q.r = [-0.08, 1.16 + Math.sin(t * 2.6) * 0.02, -0.4]; q.l = [-0.5, 0.72, -0.16]; q.hp = -0.24; q.hr = 0.16; q.lean = -0.06; q.sq = -0.02; }],
-    hips: [2.4, (t, q) => { q.l = [-0.46, 0.92, -0.04]; q.r = [0.46, 0.92, -0.04]; q.lean = 0.09; q.hp = 0.12 - Math.abs(Math.sin(t * 7)) * 0.1; q.hop = Math.max(0, Math.sin(t * 8)) * 0.02; q.hr = -0.12; }],
+    shrug: [1.6, (t, q) => { const u = Math.sin(clamp(t / 1.5, 0, 1) * Math.PI); q.free = 'r'; q.r = [0.8, 0.9 + 0.3 * u, -0.36]; q.b = [-0.4, 0.98 + 0.18 * u, -0.38, -0.45, 0.8, -0.2]; q.sq = 0.04 * u; q.hr = 0.3 * u; q.hp = 0.08; }],
+    point: [1.8, (t, q) => { const u = smoothstep(0, 0.3, t) * (1 - smoothstep(1.45, 1.7, t)), j = Math.sin(t * 14) * 0.02 * u; q.b = [0.06, 1.02 + 0.22 * u, -0.5 - 0.16 * u, 0.22 - 0.1 * u, 0.86 - 0.72 * u + j, -0.2 - 0.85 * u]; q.bf = 4.6; q.lean = -0.14 * u; q.tw = 0.1 * u; }],
+    alarm: [1.5, (t, q) => { const h = Math.max(0, Math.sin(clamp(t / 0.42, 0, 1) * Math.PI)), w = Math.sin(t * 24) * 0.07; q.hop = 0.22 * h; q.sq = 0.1 * h - 0.05 * (t > 0.42 ? Math.exp(-(t - 0.42) * 9) : 0); q.b = [0.34 + w * 0.4, 1.22, -0.42, 0.6 + w, 0.8, 0]; q.bf = 5; q.hp = 0.12; }],
+    hush: [2.0, (t, q) => { q.free = 'r'; q.r = [0.05, 1.56, -0.5]; q.b = [-0.16, 0.98, -0.44, -0.1, 0.92, -0.05]; q.lean = -0.24; q.sq = -0.07; q.hy = Math.sin(t * 3.1) * 0.3; q.hp = 0.12; }],
+    heart: [2.4, (t, q) => { q.free = 'r'; q.r = [-0.02, 1.16 + Math.sin(t * 2.6) * 0.02, -0.42]; q.b = [-0.2, 0.86, -0.46, -0.1, -0.55, -0.7]; q.hp = -0.24; q.hr = 0.16; q.lean = -0.06; q.sq = -0.02; }],
+    hips: [2.4, (t, q) => { q.free = 'r'; q.r = [0.5, 0.92, -0.06]; q.b = [-0.2, 1.1, -0.42, -0.3, 0.68, 0.62]; q.lean = 0.07; q.hp = 0.12 - Math.abs(Math.sin(t * 7)) * 0.1; q.hop = Math.max(0, Math.sin(t * 8)) * 0.02; q.hr = -0.12; }],
     // --- something happened
-    cheer: [2.6, (t, q) => { const b = t * 6.2, h = Math.abs(Math.sin(b)); q.hop = h * 0.3; q.sq = h * 0.12 - 0.08 * (1 - h); q.l = [-0.62, 1.55 + h * 0.5, -0.1]; q.r = [0.62, 1.55 + h * 0.5, -0.1]; q.spin = smoothstep(1.5, 2.1, t) * Math.PI * 2; q.hp = 0.2; }],
-    cower: [9, (t, q) => { const w = Math.sin(t * 43) * 0.02, pk = smoothstep(2.4, 2.7, t % 4.2) * (1 - smoothstep(3.5, 3.8, t % 4.2)); q.l = [-0.17, 1.72, -0.4]; q.r = [0.17 + pk * 0.2, 1.72 - pk * 0.22, -0.4]; q.sq = -0.13; q.lean = -0.16; q.roll = w; q.side = w * 0.6; q.hp = -0.18 + pk * 0.2; q.hy = pk * 0.35; }],
-    panic: [9, (t, q) => { const u = Math.sin(t * 17); q.l = [-0.55, 1.95 + u * 0.2, -0.2]; q.r = [0.55, 1.95 - u * 0.2, -0.2]; q.lean = -0.2; q.hy = Math.sin(t * 5) * 0.35; q.hp = 0.15; }],
-    // --- on the march: arms out like wings, banking
-    plane: [3.0, (t, q) => { const u = Math.sin(t * 4.2); q.l = [-1.0, 1.36 + u * 0.24, 0.05]; q.r = [1.0, 1.36 - u * 0.24, 0.05]; q.roll = -u * 0.24; q.side = u * 0.1; q.lean = -0.14; q.hr = u * 0.2; q.hop = 0.03; }],
-    skip: [2.2, (t, q) => { const h = Math.abs(Math.sin(t * 7)); q.hop = h * 0.15; q.sq = h * 0.07 - 0.03; q.spin = smoothstep(0.9, 1.5, t) * Math.PI * 2; q.l = [-0.8, 1.25 + h * 0.2, 0]; q.r = [0.8, 1.25 + h * 0.2, 0]; q.hp = 0.1; }]
+    cheer: [2.6, (t, q) => { const b = t * 6.2, h = Math.abs(Math.sin(b)); q.hop = h * 0.3; q.sq = h * 0.12 - 0.08 * (1 - h); q.free = 'l'; q.l = [-0.74, 1.72 + h * 0.2, -0.16]; q.b = [0.78, 1.6 + h * 0.24, -0.16, 0.3 + Math.sin(b) * 0.25, 0.95, -0.05]; q.bf = 5; q.spin = smoothstep(1.5, 2.1, t) * Math.PI * 2; q.hp = 0.2; q.tail = 1; }],
+    cower: [9, (t, q) => { const w = Math.sin(t * 43) * 0.02, pk = smoothstep(2.4, 2.7, t % 4.2) * (1 - smoothstep(3.5, 3.8, t % 4.2)); q.b = [w, 1.14 - pk * 0.12, -0.5, 0.12 + w, 0.9, -0.42]; q.sq = -0.14; q.lean = -0.18; q.roll = w; q.side = w * 0.6; q.hp = -0.18 + pk * 0.2; q.hy = pk * 0.35; }],
+    panic: [9, (t, q) => { const u = Math.sin(t * 17); q.b = [0.2 + u * 0.16, 1.2, -0.5, 0.45 + u * 0.4, 0.8, -0.2]; q.bf = 5; q.lean = -0.18; q.hy = Math.sin(t * 5) * 0.35; q.hp = 0.15; }],
+    // --- on the march: the bat levelled ahead like a lance, banking; and a twirling skip
+    plane: [3.0, (t, q) => { const u = Math.sin(t * 4.2); q.b = [u * 0.05, 1.14, -0.56, -u * 0.2, 0.08, -1]; q.roll = -u * 0.2; q.side = u * 0.1; q.lean = -0.14; q.hr = u * 0.2; q.hop = 0.02; }],
+    skip: [2.2, (t, q) => { const h = Math.abs(Math.sin(t * 7)), a = t * 7; q.hop = h * 0.15; q.sq = h * 0.07 - 0.03; q.spin = smoothstep(0.9, 1.5, t) * Math.PI * 2; q.b = [Math.sin(a) * 0.12, 1.08 + h * 0.1, -0.5, Math.sin(a) * 0.9, 0.35, -0.5]; q.bf = 5; q.hp = 0.1; q.tail = 1; }]
   },
   act(P, name) { const A = this.ACTS[name]; if (A) P.act = { name, t: 0, d: A[0], f: A[1] }; },
   // picks what he does now and eases every part of him toward it (never a snap from one act to the next)
   plushAct(P, dt, still, D) {
-    const q = {}, o = P.pose || (P.pose = { hop: 0, spin: 0, lean: 0, roll: 0, side: 0, sq: 0, hy: 0, hp: 0, hr: 0, w: 0, l: [-0.6, 0.62, -0.06], r: [0.62, 0.6, -0.12] }), T = Game.time;
+    const q = {}, o = P.pose || (P.pose = { hop: 0, spin: 0, lean: 0, roll: 0, side: 0, sq: 0, tw: 0, tail: 0, hy: 0, hp: 0, hr: 0, w: 0, l: [-0.6, 0.62, -0.06], r: [0.62, 0.6, -0.12], b: null, bf: 0, free: '' }), T = Game.time;
     const free = still > 0.6 || P.walk > 0.05, says = D && D.speaker === 'THIMBLE';
     const M = typeof Monster !== 'undefined' ? Monster : null, near = M && M.active && M.visible && !M.inVent && V3.dist(M.pos, P.pos) < 13;
     if (near && free) { const w = P.walk > 0.35 ? 'panic' : 'cower'; if (!P.act || P.act.name !== w) this.act(P, w); }
@@ -742,92 +750,62 @@ const Cast = {
       if (UI.objective !== P.obj) { if (P.obj && free) this.act(P, 'cheer'); P.obj = UI.objective; P.nextAct = 7; }
       P.nextAct = (P.nextAct === undefined ? 4 : P.nextAct) - dt;
       if (!P.act && P.nextAct <= 0 && free) {
-        const L = P.walk > 0.5 ? ['plane', 'skip'] : ['jig', 'sniff', 'lookout', 'shake', 'box', 'wash', 'stretch', 'pounce', 'belly', 'curious', 'flex', 'shake', 'dust', 'sneeze', 'sniff']; let i = Math.floor(gameRng() * L.length); if (L[i] === P.lastAct) i = (i + 1) % L.length;
+        const L = P.walk > 0.5 ? ['plane', 'skip'] : ['atbat', 'sniff', 'twirl', 'jig', 'lookout', 'shake', 'atbat', 'wash', 'stretch', 'pounce', 'belly', 'twirl', 'curious', 'flex', 'shake', 'dust', 'sneeze', 'sniff']; let i = Math.floor(gameRng() * L.length); if (L[i] === P.lastAct) i = (i + 1) % L.length;
         P.lastAct = L[i]; this.act(P, L[i]); P.nextAct = (P.walk > 0.5 ? 9 : 5) + gameRng() * 5;
       }
     }
-    const A = P.act; let on = 0;
+    const A = P.act; let on = 0; if (P.job || P.sw) { if (P.act && P.act.name !== 'atbat') P.act = null; }
     if (A) {
       A.t += dt; const walkAct = A.name === 'plane' || A.name === 'skip' || A.name === 'panic';
       if (A.t >= A.d || !free || (!walkAct && A.name !== 'cheer' && P.walk > 0.6)) P.act = null;
-      else { A.f(A.t, q); on = 1; }
+      else { A.f(A.t, q, P); on = 1; }
     }
     // (a whole turn ends where it began)
     if (!q.spin && Math.abs(o.spin) > Math.PI) o.spin -= Math.PI * 2 * Math.sign(o.spin);
     const k = Math.min(1, dt * 15), k2 = Math.min(1, dt * 9);
-    for (const c of ['hop', 'spin', 'lean', 'roll', 'side', 'sq']) o[c] += ((q[c] || 0) - o[c]) * (c === 'spin' ? k2 * 1.4 : k);
+    for (const c of ['hop', 'spin', 'lean', 'roll', 'side', 'sq', 'tw', 'tail']) o[c] += ((q[c] || 0) - o[c]) * (c === 'spin' ? k2 * 1.4 : k);
     for (const c of ['hy', 'hp', 'hr']) o[c] += ((q[c] || 0) - o[c]) * k2;
     // (his mouth stays sewn shut unless he means it: a grin when he is showing off, a snarl, a yawn, a sneeze)
     const an = on && P.act ? P.act.name : '', at = P.act ? P.act.t : 0;
-    o.lid = q.lid || 0; o.mouth = /cheer|jig|flex|growl|pounce|plane/.test(an) ? 1 : an === 'panic' || (an === 'stretch' && at > 0.7 && at < 2.1) || (an === 'sneeze' && at > 0.5 && at < 1.5) ? 2 : 0;
-    o.w += ((on && (q.l || q.r) ? 1 : 0) - o.w) * k2;
-    if (q.l) for (let i = 0; i < 3; i++) o.l[i] += (q.l[i] - o.l[i]) * k; if (q.r) for (let i = 0; i < 3; i++) o.r[i] += (q.r[i] - o.r[i]) * k;
+    o.lid = q.lid || 0; o.mouth = /cheer|jig|flex|growl|pounce|plane|twirl/.test(an) ? 1 : an === 'panic' || (an === 'stretch' && at > 0.7 && at < 2.1) || (an === 'sneeze' && at > 0.5 && at < 1.5) ? 2 : 0;
+    o.w += ((on && q.b ? 1 : 0) - o.w) * k2; o.b = q.b || null; o.bf = q.bf || 0; o.free = q.free || '';
+    if (q.l) for (let i = 0; i < 3; i++) o.l[i] = q.l[i]; if (q.r) for (let i = 0; i < 3; i++) o.r[i] = q.r[i];
     return o;
   },
   submitPlush() {
-    const P = this.plush, R = RenderQueue, S = PLUSH_SCALE; let p = P.pos, yaw = P.yaw;
-    const a = this.tmp, b = this.tmp2;
-    if (!Sculpt.ready('th_body')) return;
-    // MR. MORSEL's own way of moving: he marches - chest out, head up, both arms swinging high in time with a
-    // little hop on every step; he talks with his free paw (it comes up palm-up, then out to the side, on the
-    // beats of what he is saying) and nods his words out; and stood about he fidgets - scratches his head, has a
-    // good look round, rocks on his heels - one thing every few seconds
-    const T = Game.time, dtD = Math.min(0.1, Math.max(0, T - (P.drawT || T))); P.drawT = T;
+    const P = this.plush; if (!Sculpt.ready('th_body') || !Sculpt.ready('th_arm_r')) return;
+    // MR. MORSEL: his legs walk him wherever his mind (Buddy, Walker, a scene) takes him, both paws on the bat; he
+    // nods his words out, looks at you, and stood about he fidgets like a ballplayer waiting his turn
+    const T = Game.time, dt = Math.min(0.1, Math.max(0, T - (P.drawT || T))); P.drawT = T;
     const D = Dialogue.current, speaking = D && D.speaker === 'THIMBLE' && Dialogue.chars < D.text.length ? 1 : 0;
-    P.spk = (P.spk || 0) + (speaking - (P.spk || 0)) * Math.min(1, dtD * 6);
-    const inHand = !!P.job;
-    const still = Math.max(0, 1 - P.walk * 3) * (inHand ? 0 : 1) * (1 - Math.min(1, P.wave * 3));
-    const fu = T / 7.5, fk = Math.floor(fu), ff = (fu - fk) * 7.5, fh = Math.sin(fk * 57.3 + 1.7) * 43758.5453, kind = Math.floor((fh - Math.floor(fh)) * 3);
-    const Q = this.plushAct(P, dtD, still, D), calm = 1 - Q.w;
-    yaw += Q.spin; p = V3.set(this.plushP || (this.plushP = V3.create()), p[0] + Math.cos(P.yaw) * Q.side * S, p[1], p[2] - Math.sin(P.yaw) * Q.side * S);
-    const env = calm * Math.min(1, ff / 0.35, Math.max(0, 2.4 - ff) / 0.35) * still * (1 - P.spk);
+    P.spk = (P.spk || 0) + (speaking - (P.spk || 0)) * Math.min(1, dt * 6);
+    const waves = Math.min(1, P.wave * 3), still = Math.max(0, 1 - P.walk * 3) * (P.job ? 0 : 1) * (1 - waves);
+    const Q = this.plushAct(P, dt, still, D), calm = 1 - Q.w, yaw = P.yaw + Q.spin;
+    // his feet: planted while he is on the floor; carried along when it is the floor that moves (a lift, the cable
+    // car); hanging while he is in the air
+    const G = P.gait || (P.gait = Morsel.gait()), air = P.vy > 1.2 || P.vy < -3;
+    if (P.walk < 0.06 && G.on) { const dx = P.pos[0] - G.px, dy = P.pos[1] - G.py, dz = P.pos[2] - G.pz; if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1.2) { G.px += dx; G.py += dy; G.pz += dz; for (const f of G.f) { f.p[0] += dx; f.p[1] += dy; f.p[2] += dz; f.from[0] += dx; f.from[1] += dy; f.from[2] += dz; f.to[0] += dx; f.to[1] += dy; f.to[2] += dz; } } }
+    if (air) G.on = false; else Gait.update(G, P.pos, yaw, dt); P.phase = G.ph * Math.PI * 2;
+    // a look round, a scratch, a rock on his heels, now and then
+    const fu = T / 7.5, fk = Math.floor(fu), ff = (fu - fk) * 7.5, fh = Math.sin(fk * 57.3 + 1.7) * 43758.5453, kind = Math.floor((fh - Math.floor(fh)) * 3), env = calm * Math.min(1, ff / 0.35, Math.max(0, 2.4 - ff) / 0.35) * still * (1 - P.spk) * (P.sw ? 0 : 1);
     const scratch = kind === 0 ? env : 0, lookRound = kind === 1 ? env : 0, rock = kind === 2 ? env : 0;
-    // the breath and the march's hop; a side-to-side waddle in it (he is a plush, after all)
-    const hop = Math.abs(Math.sin(P.phase));
-    const bob = Math.sin(T * 1.6) * 0.012 + hop * 0.06 * P.walk + Q.hop, up = 1 + Q.sq;
-    const waddle = Math.sin(P.phase) * 0.07 * P.walk;
-    this.pt(a, p, yaw, 0, bob * S, 0);
-    let it = R.push('th_body', MAT.furTan);
-    if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.09 * P.walk + (1 - hop) * 0.03 * P.walk + Math.sin(ff * 4.5) * 0.05 * rock + Q.lean, waddle + Q.roll, S * (1 - Q.sq * 0.5), S * up, S * (1 - Q.sq * 0.5));
-    const vs = it && R.push('th_vest', MAT.clothGreen); if (vs) { vs.model.set(it.model); vs.tint[0] = 1.08; vs.tint[1] = 0.9; vs.tint[2] = 1.25; }
-    // arms: the left has the bat (his cane, or in both paws when he has a job for it: Bat.hold), the right hangs
-    // relaxed and waves when he greets you
-    Bat.hold(P, p, yaw, S, bob, Q, dtD, still);
-    for (const sx of [-1, 1]) {
-      // (the shoulders go where the body's lean, roll and stretch take them)
-      const sh = 1.33 * up; this.pt(a, p, yaw, (sx * 0.42 - sh * Math.sin(Q.roll)) * S, (sh + sx * 0.42 * Math.sin(Q.roll) + bob) * S, sh * Math.sin(Q.lean) * S);
-      if (sx < 0) V3.copy(b, Bat.paw);
-      else {
-        const w = Math.min(1, P.wave * 3), sw = Math.sin(T * 9) * 0.12 * w, m = -Math.sin(P.phase) * P.walk;
-        // the talking paw: palm up in front of him, then out to the side, then down, a beat each
-        const tb = T / 0.85, tk = Math.floor(tb), tf = Math.min(1, (tb - tk) / 0.25), sm = tf * tf * (3 - 2 * tf);
-        const G = [[0.5, 1.0, -0.4], [0.78, 1.08, -0.12], [0.62, 0.72, -0.2]], g0 = G[(tk + 2) % 3], g1 = G[tk % 3];
-        const tl = P.spk * still;
-        let x = 0.62 - w * 0.05 + sw, y = 0.6 + w * 1.15 + Math.max(0, -m) * 0.12, z = -0.12 - w * 0.2 + m * 0.18;
-        x += (g0[0] + (g1[0] - g0[0]) * sm - 0.62) * tl; y += (g0[1] + (g1[1] - g0[1]) * sm - 0.6) * tl; z += (g0[2] + (g1[2] - g0[2]) * sm + 0.12) * tl;
-        // a scratch at the side of his head
-        x += (0.4 - x) * scratch; y += (1.86 + Math.sin(T * 14) * 0.035 - y) * scratch; z += (-0.02 - z) * scratch;
-        if (!inHand) { const w1 = Q.w * (1 - w), l = Q.r; x += (l[0] - Q.roll * l[1] - x) * w1; y += (l[1] * up - y) * w1; z += (l[2] + Q.lean * l[1] - z) * w1; }
-        this.pt(b, p, yaw, x * S, (y + bob) * S, z * S);
-        if (Bat.offW > 0) V3.lerp(b, b, Bat.off, Bat.offW);
-      }
-      // the paw sits 0.9 along the arm mesh
-      V3.set(this.local, b[0] - a[0], b[1] - a[1], b[2] - a[2]);
-      const k = 1 / 0.9;
-      b[0] = a[0] + this.local[0] * k; b[1] = a[1] + this.local[1] * k; b[2] = a[2] + this.local[2] * k;
-      it = R.push('th_arm', MAT.furTan);
-      if (it) M4.segment(it.model, a, b, S * 0.85);
-    }
-    Bat.drawHeld(P, yaw);
-    // head: a friendly little tilt; the stitched smile parts into an open mouth only while he speaks
-    // (held up while he marches, nodding while he talks, cocked into the scratch, turning to have a look round)
-    const hy = yaw + P.headYaw * calm + Q.hy + Math.sin(ff * 2.6) * 0.65 * lookRound;
-    const hp = 0.06 + Q.hp * 0.9 + 0.05 * P.walk - Math.abs(Math.sin(T * 7.5)) * 0.08 * P.spk + Math.sin(ff * 2.6 + 1) * 0.06 * lookRound;
-    this.pt(a, p, yaw, (0.04 - 1.71 * Math.sin(Q.roll)) * S, (1.71 * up + bob) * S, (-0.02 + 1.71 * Math.sin(Q.lean)) * S);
-    M4.compose(this.m, a[0], a[1], a[2], hy, hp, -0.14 + Math.sin(T * 1.1) * 0.03 - scratch * 0.16 + waddle * 0.4 + Q.hr + Q.roll * 0.5, S * 1.08, S, S);
+    const o = P.po || (P.po = { arms: null, state: {}, S: PLUSH_SCALE }), free = Q.free, r0 = Q.r[0], r1 = Q.r[1], r2 = Q.r[2];
+    if (waves > 0.1 && !P.job) { Q.free = 'r'; Q.r[0] = 0.62 + Math.sin(T * 9) * 0.13; Q.r[1] = 1.78; Q.r[2] = -0.3; } else if (scratch > 0.2) { Q.free = 'r'; Q.r[0] = 0.4; Q.r[1] = 1.84 + Math.sin(T * 14) * 0.035; Q.r[2] = -0.06; }
+    Bat.tick(P, dt); let sw = null; if (P.sw) sw = Bat.swingPose(P.sw, Bat._sp);
+    const fwd = clamp(-(G.ax * -Math.sin(yaw) + G.az * -Math.cos(yaw)) * 0.012, -0.14, 0.14), run = G.runK * G.move;
+    o.p = P.pos; o.yaw = yaw; o.g = air ? null : G; o.kick = air ? 0.45 : 0; o.dt = dt; o.hop = Q.hop; o.side = Q.side + (sw ? sw[8] : 0); o.sq = Q.sq - (sw ? 0.05 : 0);
+    o.lean = Q.lean - 0.035 * G.move * Math.min(1, G.v / 2) - 0.13 * run + fwd + Math.sin(ff * 4.5) * 0.05 * rock + (sw ? sw[7] : 0); o.roll = Q.roll + clamp(-G.turn * G.v * 0.012, -0.12, 0.12); o.twist = Q.tw + (sw ? sw[6] : 0); o.tail = Math.max(Q.tail, P.spk * 0.35, waves);
+    o.hands = M => Bat.hands(P, Q, G, still, dt, M);
+    Morsel.pose(o).draw(); Q.free = free; Q.r[0] = r0; Q.r[1] = r1; Q.r[2] = r2;
+    Bat.drawHeld(P, Morsel);
+    // his head keeps level while the rest of him marches and swings; it nods while he talks, cocks into a scratch,
+    // turns to have a look round
+    const hop = Math.abs(Math.sin(P.phase)), hy = yaw + P.headYaw * (1 - Q.w * 0.7) + Q.hy + Math.sin(ff * 2.6) * 0.65 * lookRound - (sw ? (sw[6] + 0.25) * 0.35 : 0);
+    const hp = 0.06 + Q.hp * 0.9 + 0.04 * G.move - Math.abs(Math.sin(T * 7.5)) * 0.08 * P.spk + Math.sin(ff * 2.6 + 1) * 0.06 * lookRound - (sw ? 0.06 : 0);
+    const m = Morsel.head(hy, hp, -0.1 + Math.sin(T * 1.1) * 0.03 - scratch * 0.16 + G.sway * -0.04 * G.move + Q.hr + Q.roll * 0.5);
     // he blinks; twice, now and then
-    P.blinkT = (P.blinkT === undefined ? 2 : P.blinkT) - dtD; if (P.blinkT < -0.16) P.blinkT = gameRng() < 0.25 ? 0.12 : 1.6 + gameRng() * 3.5;
-    this.morselHead(this.m, hy, { mouth: P.talking ? this.lips(T) : Q.mouth || 0, blink: P.blinkT < 0 ? Math.sin(-P.blinkT / 0.16 * Math.PI) : 0, lid: Q.lid || 0, life: 1, ears: this.morselEars(P, dtD, hop) });
+    P.blinkT = (P.blinkT === undefined ? 2 : P.blinkT) - dt; if (P.blinkT < -0.16) P.blinkT = gameRng() < 0.25 ? 0.12 : 1.6 + gameRng() * 3.5;
+    this.morselHead(m, hy, { mouth: P.talking ? this.lips(T) : sw ? 1 : Q.mouth || 0, blink: P.blinkT < 0 ? Math.sin(-P.blinkT / 0.16 * Math.PI) : 0, lid: Q.lid || 0, life: 1, ears: this.morselEars(P, dt, hop) });
   },
   // MR. MORSEL'S EARS. They say how he feels before he does: up when he is pleased or listening, laid flat back when
   // Oliver is about (from twice as far off as he starts to hide), drooping when he is sorry. They flop as he

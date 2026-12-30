@@ -545,7 +545,7 @@ const Audio = {
     g.gain.setValueAtTime(Math.max(0.0002, vol), t);
     g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     src.connect(f); f.connect(g); g.connect(out);
-    src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.03); this.release(src, f, g);
+    src.start(t, Math.random() * 1.5); src.stop(t + dur + 0.03); this.release(src, f, g); return f;
   },
   ring(t, freqs, dur, vol, out) {
     for (let i = 0; i < freqs.length; i++) this.tone(t, 'sine', freqs[i], freqs[i] * 0.995, dur * (1 - i * 0.15), vol / (i + 1), out, 0.002);

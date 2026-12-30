@@ -40,22 +40,27 @@ const Morsel = {
   gait() { return Gait.make({ w: 0.138, hip: MO_HIP * PLUSH_SCALE, travel: 0.25, s0: 0.17, s1: 0.115, smax: 0.95, lift: 0.075, run: 3.0, slack: 0.07, toe: 0.16, feel: true, step: (p, G) => { if (Game.time - (Morsel.stepT || 0) > 0.07) { Morsel.stepT = Game.time; sfx('pawStep', p); } } }); },
 
   // world to his own space and back
-  into(o, w) { const M = this.M, S = this.S, x = w[0] - M[12], y = w[1] - M[13], z = w[2] - M[14], c = this.cy, s = this.sy; return V3.set(o, (x * c - z * s) / S, y / S, (x * s + z * c) / S); },
+  into(o, w) { const M = this.M; return this.turn(o, w[0] - M[12], w[1] - M[13], w[2] - M[14], 1 / (this.S * this.S)); },
   out(o, l) { return M4.transformPoint(o, this.M, l); },
+  // a direction, the world's to his and back
+  turn(o, x, y, z, k) { const M = this.M; return V3.set(o, (x * M[0] + y * M[1] + z * M[2]) * k, (x * M[4] + y * M[5] + z * M[6]) * k, (x * M[8] + y * M[9] + z * M[10]) * k); },
+  back(o, x, y, z) { const M = this.M, k = 1 / this.S; return V3.set(o, (M[0] * x + M[4] * y + M[8] * z) * k, (M[1] * x + M[5] * y + M[9] * z) * k, (M[2] * x + M[6] * y + M[10] * z) * k); },
+  // feet that just stand (in a cage, say): under him where he is
+  stand(G, p, yaw, wide) { G.on = false; G.move = G.runK = G.sway = G.bob = G.turn = G.v = 0; for (const f of G.f) { Gait.home(f.p, G, f, p, yaw); const c = Math.cos(yaw), s = Math.sin(yaw), e = f.s * (wide || 0); f.p[0] += c * e; f.p[2] -= s * e; f.yaw = yaw - f.s * G.toe; f.pitch = f.y = 0; f.sw = false; } return G; },
   // where a resting point of his chest (or his hips) is now, in the world
   at(o, x, y, z, hips) { Bones.at(o, this.rig, hips ? 0 : 1, x, y, z); return M4.transformPoint(o, this.M, o); },
 
   // THE POSE. o: p (the floor under him, metres), yaw; g his Gait (feet on the floor) or none (they hang, kicking by
   // `kick`); drop: metres off that floor; lean (forward -), roll, twist (the chest round), sq (stretch +, squash -),
-  // side, hop; arms: [left, right], each { at: world or own-space point (own: true), dir: a handle's direction or
+  // side, hop, low (knees giving), tip and tipR (all of him over, when he is thrown); arms: [left, right], each { at: world or own-space point (own: true), dir: a handle's direction or
   // nothing, thumb: which way along it, curl 0..1, n: which way the palm faces }; tail; breath
   pose(o) {
     const S = this.S = o.S || PLUSH_SCALE, r = this.rig, G = o.g, T = Game.time, R = this.R, L = this.L, a = this.a, b = this.b, c = this.c, d = this.d;
-    this.cy = Math.cos(o.yaw); this.sy = Math.sin(o.yaw); M4.compose(this.M, o.p[0], o.p[1] + (o.drop || 0), o.p[2], o.yaw, 0, 0, S, S, S);
+    this.cy = Math.cos(o.yaw); this.sy = Math.sin(o.yaw); M4.compose(this.M, o.p[0], o.p[1] + (o.drop || 0), o.p[2], o.yaw, o.tip || 0, o.tipR || 0, S, S, S);
     const lean = o.lean || 0, roll = o.roll || 0, sq = o.sq || 0, tw = o.twist || 0, hop = o.hop || 0, mv = G ? G.move : 0, rk = G ? G.runK : 0, sw = G ? G.sway : 0, br = Math.sin(T * 1.7) * 0.5 + 0.5;
     // the hips: over the foot he is standing on, tipping and turning with each step; drawn down when a planted foot is
     // further off than the leg is long
-    let hy = 0.705 + sq * 0.62 + hop / 1 + (G ? G.bob / S : 0), hx = (o.side || 0) + sw * 0.035 * mv, hz = o.back || 0;
+    let hy = 0.705 + sq * 0.62 - (o.low || 0) + hop / 1 + (G ? G.bob / S : 0), hx = (o.side || 0) + sw * 0.035 * mv, hz = o.back || 0;
     if (G) {
       let need = 0;
       for (const f of G.f) { if (f.sw) continue; this.into(a, f.p); const h = Math.min(0.42, Math.hypot(a[0] - hx - f.s * 0.2, a[2] - hz)), top = a[1] + MO_ANK + Math.sqrt(0.2376 - h * h) + 0.1; if (hop < 0.02) need = Math.max(need, hy - top); }
@@ -84,8 +89,8 @@ const Morsel = {
     const J = o.state || (o.state = {}), tl = J.tail || (J.tail = Spring.make()), pc = J.pouch || (J.pouch = Spring.make()), dt = o.dt || 0.016;
     Spring.to(tl, (o.tail || 0) * Math.sin(T * 11) * 0.6 + (G ? -G.turn * 0.06 : 0), 3.2, 0.35, dt); Spring.to(pc, (G ? G.bob / S * 3 + Math.abs(sw) * 0.12 * mv : 0) + hop * 0.5, 3.4, 0.25, dt);
     R3.euler(L, tl.x, 0.1, 0); Bones.from(r, 10, L); R3.euler(L, 0, sw * 0.12 * mv, -clamp(pc.x, -0.4, 0.6)); Bones.from(r, 11, L);
-    // the arms
-    for (let i = 0; i < 2; i++) this.arm(i, o.arms && o.arms[i], J, dt);
+    // the arms (hands: whatever he is holding says where his paws go, now that his chest is in its place)
+    const A = o.hands ? o.hands(this) : o.arms; for (let i = 0; i < 2; i++) this.arm(i, A && A[i], J, dt);
     return this;
   },
   // two bones and the half-turned one between them: from a by way of k to b, resting along (x0..) and (x1..), the bend
@@ -103,7 +108,7 @@ const Morsel = {
     V3.set(pole, s * (0.62 - 0.3 * (A && A.dir ? 1 : 0)), -0.75, 0.5); let curl = A && A.curl !== undefined ? A.curl : 0.32;
     if (A && A.dir) {
       // round a handle: the thumb lies along it, the fingers go on from the forearm, squared to it
-      V3.scale(F, F, 1 / L); F[2] -= 0.55; F[1] += 0.1; const D = A.thumb || A.dir; if (A.own) V3.copy(X, D); else { X[0] = D[0] * this.cy - D[2] * this.sy; X[1] = D[1]; X[2] = D[0] * this.sy + D[2] * this.cy; } V3.scale(X, X, -s);
+      V3.scale(F, F, 1 / L); F[2] -= 0.55; F[1] += 0.1; const D = A.thumb || A.dir; if (A.own) V3.copy(X, D); else this.turn(X, D[0], D[1], D[2], 1 / this.S); V3.scale(X, X, -s);
       R3.basis(H, X, F); R3.apply(wr, H, 0, 0.215 * K, -0.105 * K); V3.sub(wr, t, wr); if (curl === 0.32) curl = 1;
       Bones.knee(el, sh, wr, 0.4 * K, 0.38 * K, pole); V3.set(n, -H[6], -H[7], -H[8]);
     } else {

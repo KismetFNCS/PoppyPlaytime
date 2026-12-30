@@ -107,14 +107,13 @@ const Cages = {
     if (at(0.4)) sfx('bells', V3.set(this.t, mo.p[0], 7, mo.p[2]));
     if (at(1.0)) Dialogue.say('THIMBLE', '(a whisper; he is staring past you, up into the dark) ...Bud. Don\'t. Move.', DLG_FORCE);
     if (at(3.15) || at(3.48) || at(3.95)) sfx('staticBurst', Player.cam.eye);
-    if (at(3.6)) { sfx('grab', V3.set(this.t, mo.p[0], 1.1, mo.p[2])); Dialogue.clear(true); Dialogue.say('THIMBLE', 'BUD—!', DLG_FORCE); }
-    if (at(4.6)) sfx('thump', V3.set(this.t, CAGES.staff[0], 0.1, CAGES.staff[1]));
+    if (at(3.6)) { this.staffAt = [mo.p[0] + 0.15, mo.p[2] - 0.1]; Bat.toss(this.staffAt[0], 0, this.staffAt[1], 0.95, 0.35); sfx('grab', V3.set(this.t, mo.p[0], 1.1, mo.p[2])); Dialogue.clear(true); Dialogue.say('THIMBLE', 'BUD—!', DLG_FORCE); }
+    if (at(4.52)) { sfx('metalHit', V3.set(this.t, mo.p[0] + 0.15, 0.1, mo.p[2] - 0.1)); sfx('batRoll', this.t); }
     if (at(4.9)) sfx('bells', V3.set(this.t, mo.p[0], 9, mo.p[2]));
     // he looks up past you; the hand comes over your head and closes on his; up he goes
     mo.up = Math.min(1, Math.max(0, (t - 0.8) / 0.6));
     mo.lift = t < 3.6 ? 0 : Math.min(1, (t - 3.6) / 0.9);
     M.lookAt = V3.set(this.look, mo.p[0], 1.0, mo.p[2]);
-    if (at(4.0)) { this.staffAt = [mo.p[0] + 0.15, mo.p[2] - 0.1]; }
     // your eyes go up after him (so the last pops of light catch the arm taking him up into the dark)
     if (t > 3.6 && t < 6.3) {
       const k = Math.min(1, (t - 3.6) / 1.1), up = 0.75 + Math.min(mo.lift, 0.9) * 4.0 * 0.85;
@@ -544,7 +543,7 @@ const Cages = {
     if (!this.c.posie.empty) this.drawPosie();
     if (this.st >= 1 || this.mo) this.drawMorsel();
     // his staff on the floor
-    if (this.staffAt && typeof Cast !== 'undefined') {
+    if (this.staffAt && !Bat.drawFly()) {
       const s = this.staffAt;
       V3.set(this.a, s[0], 0.06, s[1]); V3.set(this.b, s[0] + 0.62, 0.05, s[1] + 0.2);
       Cast.drawStaff(this.a, this.b, PLUSH_SCALE);
@@ -641,97 +640,85 @@ const Cages = {
 
   // MR. MORSEL in his cage (or in the snatch, standing on the entry floor and then going up)
   drawMorsel() {
-    const R = RenderQueue, S = PLUSH_SCALE, A = this.a, Bv = this.b, T = Game.time;
-    let p, yaw, pitch = 0, roll = 0, hy = 0, hp = 0.06, hr = -0.1, talk = false;
-    const paws = [null, null];
+    const R = RenderQueue, A = this.a, T = Game.time, dt = Math.min(0.1, Math.max(0, T - (this.moT || T))); this.moT = T; if (!Sculpt.ready('th_arm_r')) return;
+    const own = this.moO || (this.moO = { p: V3.create(), state: {}, S: PLUSH_SCALE, arms: [{}, {}], gait: Morsel.gait() }), o = own, X = own.arms;
+    o.dt = dt; o.g = null; o.kick = 0; o.lean = o.roll = o.twist = o.sq = o.low = o.tip = o.tipR = o.hop = o.side = o.back = o.tail = 0; o.hands = null;
+    for (const x of X) { x.at = null; x.dir = null; x.own = false; x.curl = 0.32; x.n = null; x.bend = undefined; }
+    const paw = (i, x, y, z, curl) => { const q = X[i]; q.at = V3.set(q.v || (q.v = V3.create()), x, y, z); q.own = true; q.curl = curl === undefined ? 0.32 : curl; };
+    let hy = 0, hp = 0.06, hr = -0.1, talk = false, bat = false, yaw = 0;
     const D = Dialogue.current, speaking = D && D.speaker === 'THIMBLE' && Dialogue.chars < D.text.length;
     if (this.st <= 1 && this.mo) {
-      // the snatch: he stares up past you; then the hand has him by the head and he goes up, kicking
-      const mo = this.mo;
-      p = V3.set(this.f, mo.p[0], mo.y === undefined ? mo.lift * 4.0 : mo.y, mo.p[2]); yaw = mo.yaw;
-      hp = 0.06 + mo.up * 0.55; hr = -0.1 * (1 - mo.up);
-      talk = speaking;
-      const kick = mo.lift > 0 ? Math.sin(T * 22) : 0;
-      this.pt(A, p, yaw, 0.62, 0.62 + mo.up * 0.35 + mo.lift * 1.0 + kick * 0.15, -0.2 - mo.lift * 0.3); paws[1] = this.cl(A);
-      this.pt(A, p, yaw, -0.62, 0.62 + mo.up * 0.3 + mo.lift * 1.1 - kick * 0.15, -0.2 - mo.lift * 0.3); paws[0] = this.cl(A);
-      pitch = mo.lift * 0.2 + (mo.pitch || 0);
-      if (mo.held) { hp = 0.12; hr = Math.sin(T * 1.1) * 0.15; roll = Math.sin(T * 1.7) * 0.06; for (let s = 0; s < 2; s++) { this.pt(A, p, yaw, s ? 0.5 : -0.5, 0.5 + Math.sin(T * 7 + s * 2) * 0.12, -0.25); paws[s] = this.cl(A); } }
-      // his staff in both paws, swung at Harlan's knees
-      if (mo.staff && typeof Cast !== 'undefined') {
-        const w = mo.swing || 0;
-        this.pt(A, p, yaw, 0.1 - 0.5 * w, 0.75 + 0.25 * w, -0.5); paws[1] = this.cl(A); this.pt(A, p, yaw, 0.35 - 0.4 * w, 0.6 + 0.3 * w, -0.42); paws[0] = this.cl(A);
-        const top = this.pt(V3.create(), p, yaw, -0.5 - 0.6 * w, 1.5 - 0.9 * w, -0.75 - 0.35 * w), tip = this.pt(V3.create(), p, yaw, 0.75, 0.05 + 0.5 * w, -0.2);
-        Cast.drawStaff(top, tip, PLUSH_SCALE);
-      }
+      // the snatch: he stares up past you, the bat coming up; then the hand has him by the head and he goes up, kicking
+      const mo = this.mo, y = mo.y === undefined ? mo.lift * 4.0 : mo.y, on = mo.lift < 0.02 && !mo.held && y < 0.02 && !(mo.pitch > 0.05);
+      V3.set(o.p, mo.p[0], y, mo.p[2]); yaw = mo.yaw; mo.pos = o.p; talk = speaking;
+      hp = 0.06 + mo.up * 0.55; hr = -0.1 * (1 - mo.up); o.lean = mo.up * 0.12 + Math.sin(T * 33) * 0.008 * mo.up; o.sq = -0.05 * mo.up;
+      if (on) o.g = Gait.update(mo.gait || (mo.gait = Morsel.gait()), o.p, yaw, dt); else { if (mo.gait) mo.gait.on = false; o.kick = mo.held ? 0.55 : mo.lift > 0 ? 1.1 : 0.4; }
+      o.tip = (mo.pitch || 0) + mo.lift * 0.1; o.tipR = mo.lift > 0 ? Math.sin(T * 5.1) * 0.09 : 0;
+      if (mo.held) {
+        // by the scruff: he hangs from it, swinging, and beats at nothing
+        hp = 0.12; hr = Math.sin(T * 1.1) * 0.15; o.tipR = Math.sin(T * 1.7) * 0.08; o.tip = 0.12; for (let s = 0; s < 2; s++) paw(s, (s ? 0.55 : -0.55) + Math.sin(T * 6 + s) * 0.1, 0.85 + Math.sin(T * 7 + s * 2) * 0.22, -0.4 + Math.cos(T * 7 + s * 2) * 0.12, 0.7);
+      } else if (mo.lift > 0) for (let s = 0; s < 2; s++) paw(s, (s ? 0.34 : -0.34) + Math.sin(T * 19 + s * 2) * 0.05, 1.86 + Math.sin(T * 23 + s * 3) * 0.05, -0.34, 0.85);
+      else if (mo.staff !== 0) {
+        // the bat in both paws: at the dark over your head, and at Harlan's knees
+        bat = true; const q = this.moQ || (this.moQ = { b: null, bf: 0, free: '', l: null, r: null }), g = o.g || mo.gait || (mo.gait = Morsel.gait()); mo.stance = 'ready'; mo.spk = 0; mo.act = null;
+        Bat.tick(mo, dt); if (mo.sw) { const w = Bat.swingPose(mo.sw, Bat._sp); o.twist = w[6]; o.lean = w[7]; o.side = w[8]; o.sq = -0.05; } else o.twist = -0.22;
+        o.hands = M => Bat.hands(mo, q, g, 1, dt, M);
+      } else if (mo.pitch > 0.2) for (let s = 0; s < 2; s++) paw(s, s ? 0.75 : -0.75, 1.25, -0.1, 0.1);
       if (mo.lift > 0.95 && Lights.blackout > 0.5) return;
     } else {
       const c = this.c.morsel, f = this.front(this.g);
       // stood at the front of the cage, his nose to the bars (forward in the cage's frame: f)
-      p = this.W(c, this.f, f[0] * (0.2 + this.sag * 0.08), 0.07, f[2] * (0.2 + this.sag * 0.08));
+      this.W(c, o.p, f[0] * (0.2 + this.sag * 0.08), 0.07, f[2] * (0.2 + this.sag * 0.08));
       const wx = f[0] * c.R[0] + f[2] * c.F[0], wz = f[0] * c.R[2] + f[2] * c.F[2];
       yaw = Math.atan2(-wx, -wz);
       talk = speaking && this.dead < 0.5;
-      const pose = this.st >= 5 ? 'dead' : this.mPose || 'grip', j = this.jerk;
-      // a world point on his bars: s across (to his right), y up from the cage floor
-      const rx = Math.cos(yaw), rz = -Math.sin(yaw);
-      const onBar = (s, y, out) => { const fx = -Math.sin(yaw), fz = -Math.cos(yaw); const q = this.W(c, out, 0, y, 0); q[0] += fx * (c.r - 0.03) + rx * s; q[2] += fz * (c.r - 0.03) + rz * s; return q; };
+      const pose = this.st >= 5 ? 'dead' : this.mPose || 'grip', j = this.jerk, rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+      o.g = Morsel.stand(own.gait, o.p, yaw, 0.02);
+      // a point on the front of the bars (s across to his right, y up from the cage floor); and his paw round the
+      // nearest real bar to it
+      const onBar = (s, y, out) => { const q = this.W(c, out, 0, y, 0); q[0] += fx * (c.r - 0.03) + rx * s; q[2] += fz * (c.r - 0.03) + rz * s; return q; };
+      const grip = (i, s, y) => {
+        const q = X[i], v = q.v || (q.v = V3.create()), w = onBar(s, y, this.g), e = this.e; let best = 1e9; for (let b = 0; b < c.n; b++) { const a = b / c.n * Math.PI * 2; this.W(c, e, Math.cos(a) * c.r, y, Math.sin(a) * c.r); const d = Math.hypot(e[0] - w[0], e[2] - w[2]); if (d < best) { best = d; V3.copy(v, e); } }
+        q.at = v; q.own = false; q.dir = V3.copy(q.w || (q.w = V3.create()), c.U); q.curl = 1;
+      };
       if (pose === 'bang') {
-        const ph = T * 2.6 * Math.PI, hit = Math.max(0, Math.sin(ph)) ** 3;
-        pitch = -0.12 - hit * 0.08; hp = 0.12; hr = Math.sin(ph * 0.5) * 0.1;
-        for (let s = 0; s < 2; s++) { const q = onBar(s ? 0.14 : -0.14, 0.78 + hit * 0.06, this.g); const back = 1 - hit; q[0] -= -Math.sin(yaw) * back * 0.12; q[2] -= -Math.cos(yaw) * back * 0.12; paws[s] = this.cl(q); }
+        // his fists on the bars, his whole back in it
+        const ph = T * 2.6 * Math.PI, hit = Math.max(0, Math.sin(ph)) ** 3, bk = 1 - hit;
+        o.lean = 0.06 * bk - hit * 0.2; o.twist = Math.sin(ph * 0.5) * 0.1; hp = 0.12 - hit * 0.1; hr = Math.sin(ph * 0.5) * 0.1; o.sq = 0.03 * bk - 0.05 * hit;
+        for (let s = 0; s < 2; s++) { const q = onBar(s ? 0.14 : -0.14, 0.8 + bk * 0.1, this.g), v = X[s]; q[0] -= fx * (bk * 0.2 + 0.03); q[2] -= fz * (bk * 0.2 + 0.03); v.at = V3.copy(v.v || (v.v = V3.create()), q); v.own = false; v.curl = 0.95; }
       } else if (this.dead < 0.02 && pose !== 'dead') {
         // gripping the bars; talking with his head; the look over to you; the chin up
-        pitch = -0.06 + j * 0.32; hp = 0.08 + j * 0.25;
-        if (pose === 'glance') { hy = 1.3; hp = 0.12; }
-        if (pose === 'defy') { hp = 0.22; }
-        if (pose === 'talk') { hr = Math.sin(T * 2.2) * 0.12; hp = 0.08 + Math.sin(T * 4.4) * 0.04; }
-        if (pose === 'stabbed') { pitch = 0.18 + j * 0.35; hp = 0.3 + j * 0.3; hr = Math.sin(T * 31) * 0.1 * j; }
-        for (let s = 0; s < 2; s++) paws[s] = this.cl(onBar(s ? 0.15 : -0.15, 0.74 + (pose === 'stabbed' ? 0.1 + j * 0.1 : 0), this.g));
+        const br = Math.sin(T * 2.4); o.lean = -0.07 + j * 0.32 + br * 0.012; hp = 0.08 + j * 0.25; o.side = Math.sin(T * 0.7) * 0.03;
+        if (pose === 'glance') { hy = 1.3; hp = 0.12; o.twist = 0.3; }
+        if (pose === 'defy') { hp = 0.22; o.sq = 0.05; o.lean = 0.02; }
+        if (pose === 'talk') { hr = Math.sin(T * 2.2) * 0.12; hp = 0.08 + Math.sin(T * 4.4) * 0.04; o.twist = Math.sin(T * 1.6) * 0.09; }
+        // (each blow lifts him on his toes)
+        if (pose === 'stabbed') { o.lean = 0.12 + j * 0.3; hp = 0.3 + j * 0.3; hr = Math.sin(T * 31) * 0.1 * j; o.low = 0.05 - j * 0.09; o.roll = Math.sin(T * 27) * 0.05 * j; for (const f2 of own.gait.f) f2.pitch = -0.5 * j; }
+        for (let s = 0; s < 2; s++) grip(s, s ? 0.15 : -0.15, 0.76 + (pose === 'stabbed' ? 0.08 + j * 0.08 : 0));
       } else {
-        // going, then gone: he sags forward onto the bars, his head drops, and one arm slides out between
+        // going, then gone: his knees give, he slides down the bars, his head drops, and one arm comes out between
         // them and hangs
-        const d = Math.min(1, this.dead), k = d * d * (3 - 2 * d);
-        pitch = (0.18 + j * 0.3) * (1 - k) - 0.42 * k; hp = (0.3 + j * 0.3) * (1 - k) - 0.75 * k; hr = -0.35 * k + Math.sin(T * 31) * 0.1 * j * (1 - k); hy = 0.25 * k;
-        roll = 0.12 * k;
-        const ao = this.armOut;
-        const left = onBar(-0.15, 0.74 * (1 - k) + 0.3 * k, this.g);
-        paws[0] = this.cl(left);
-        // the right paw: from the bar, out between two of them, down the outside of the cage
-        const inQ = onBar(0.13, 0.74 * (1 - k) + 0.55 * k, this.e);
-        const outQ = onBar(0.11, 0.18, this.d); outQ[0] += -Math.sin(yaw) * 0.32; outQ[2] += -Math.cos(yaw) * 0.32; outQ[1] -= 0.25;
-        paws[1] = V3.create(inQ[0] + (outQ[0] - inQ[0]) * ao, inQ[1] + (outQ[1] - inQ[1]) * ao + Math.sin(T * 1.3) * 0.01 * ao, inQ[2] + (outQ[2] - inQ[2]) * ao);
+        const d = Math.min(1, this.dead), k = d * d * (3 - 2 * d), ao = this.armOut;
+        o.lean = (0.12 + j * 0.3) * (1 - k) - 0.36 * k; hp = (0.3 + j * 0.3) * (1 - k) - 0.75 * k; hr = -0.35 * k + Math.sin(T * 31) * 0.1 * j * (1 - k); hy = 0.25 * k; o.roll = 0.12 * k; o.low = 0.05 + 0.2 * k; o.twist = 0.18 * k; for (const f2 of own.gait.f) f2.yaw -= f2.s * 0.35 * k;
+        grip(0, -0.15, 0.76 * (1 - k) + 0.42 * k); X[0].curl = 1 - 0.45 * k;
+        const inQ = onBar(0.13, 0.76 * (1 - k) + 0.55 * k, this.e), outQ = onBar(0.11, 0.18, this.d); outQ[0] += fx * 0.32; outQ[2] += fz * 0.32; outQ[1] -= 0.25;
+        if (ao < 0.05) grip(1, 0.15, 0.76 * (1 - k) + 0.55 * k); else { const q = X[1]; q.at = V3.set(q.v || (q.v = V3.create()), inQ[0] + (outQ[0] - inQ[0]) * ao, inQ[1] + (outQ[1] - inQ[1]) * ao + Math.sin(T * 1.3) * 0.01 * ao, inQ[2] + (outQ[2] - inQ[2]) * ao); q.own = false; q.curl = 0.4 - 0.2 * ao; q.bend = -0.25; }
       }
     }
-    // the body
-    let it = R.push('th_body', MAT.furTan);
-    if (it) M4.compose(it.model, p[0], p[1], p[2], yaw, pitch, roll, S, S, S);
-    const vs = it && R.push('th_vest', MAT.clothGreen); if (vs) { vs.model.set(it.model); vs.tint[0] = 1.08; vs.tint[1] = 0.9; vs.tint[2] = 1.25; }
-    const BM = it ? it.model : M4.compose(this.m2, p[0], p[1], p[2], yaw, pitch, roll, S, S, S);
-    // the arms (each paw sits 0.9 along the arm; never longer than his arm can reach)
-    for (let s = 0; s < 2; s++) {
-      V3.set(this.loc, s ? 0.42 : -0.42, 1.33, 0); M4.transformPoint(A, BM, this.loc);
-      let q = paws[s];
-      if (!q) { V3.set(this.loc, s ? 0.62 : -0.62, 0.6, -0.1); q = M4.transformPoint(V3.create(), BM, this.loc); }
-      V3.sub(Bv, q, A); let L = V3.len(Bv); const mx = 0.92 * S;
-      if (L > mx) { V3.scale(Bv, Bv, mx / L); L = mx; }
-      V3.addScaled(Bv, A, Bv, 1 / 0.9);
-      it = R.push('th_arm', MAT.furTan); if (it) M4.segment(it.model, A, Bv, S * 0.85);
-    }
+    o.yaw = yaw; Morsel.pose(o).draw(); if (bat) Bat.drawHeld(this.mo, Morsel);
     // the head and his one glass eye (the flower button in it dims as he goes)
-    V3.set(this.loc, 0.04, 1.71, -0.02); M4.transformPoint(A, BM, this.loc);
-    const hyaw = yaw + hy;
-    M4.compose(this.m, A[0], A[1], A[2], hyaw, hp + pitch, hr + roll, S * 1.08, S, S);
-    const life = 1 - Math.min(1, this.dead * 1.3), er = this.earPose || (this.earPose = { b: [1.1, 1.1], u: [-0.1, 0] }), bl = T % 3.7;
+    const hyaw = yaw + hy + o.twist * 0.4, life = 1 - Math.min(1, this.dead * 1.3), er = this.earPose || (this.earPose = { b: [1.1, 1.1], u: [-0.1, 0] }), bl = T % 3.7;
+    const HM = Morsel.head(hyaw, hp + o.tip + o.lean * 0.6, hr + o.roll + o.tipR);
     // (his ears are laid back the whole time; as he goes they sink)
     for (let i = 0; i < 2; i++) { er.b[i] = 1.15 - 0.55 * (1 - life) + Math.sin(T * 41 + i) * 0.02 * life; er.u[i] = -0.1 - 0.75 * (1 - life) + Math.sin(T * 1.3 + i * 2) * 0.04 * life; }
-    Cast.morselHead(this.m, hyaw, { mouth: talk ? Cast.lips(T) : 0, blink: bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * life : 0, lid: (1 - life) * 0.95, life, ears: er });
+    Cast.morselHead(HM, hyaw, { mouth: talk ? Cast.lips(T) : bat && this.mo.sw ? 1 : 0, blink: bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * life : 0, lid: (1 - life) * 0.95, life, ears: er });
     // the holes the claw left: dark torn spots on his chest, stuffing poking out of them
     if (this.st >= 4 && (this.beat >= 8 || this.st >= 5)) {
-      const holes = this.st >= 5 ? 6 : Math.min(6, (this.beat === 8 ? this.stabI : 9 + this.stabI) >> 1);
+      const holes = this.st >= 5 ? 6 : Math.min(6, (this.beat === 8 ? this.stabI : 9 + this.stabI) >> 1); let it;
       for (let k = 0; k < holes; k++) {
-        V3.set(this.loc, -0.16 + (k % 3) * 0.13, 1.02 + ((k * 7) % 4) * 0.09, -0.4); M4.transformPoint(A, BM, this.loc);
+        Morsel.at(A, -0.16 + (k % 3) * 0.13, 1.02 + ((k * 7) % 4) * 0.09, -0.4);
         it = R.trs('sphereLow', MAT.lining, A[0], A[1], A[2], yaw, 0, 0, 0.03, 0.035, 0.02, false); if (it) { it.tint[0] = 0.45; it.tint[1] = 0.12; it.tint[2] = 0.1; }
-        V3.set(this.loc, -0.15 + (k % 3) * 0.13, 1.04 + ((k * 7) % 4) * 0.09, -0.43); M4.transformPoint(A, BM, this.loc);
+        Morsel.at(A, -0.15 + (k % 3) * 0.13, 1.04 + ((k * 7) % 4) * 0.09, -0.43);
         R.trs('sphereLow', MAT.clothCream, A[0], A[1], A[2], k, k * 0.6, 0, 0.022, 0.018, 0.02, false);
       }
     }

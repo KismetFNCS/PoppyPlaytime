@@ -377,17 +377,17 @@ const HarlanHost = {
       } },
     // 3. Mr. Morsel and his staff, down by his knees; and Harlan's boot
     { d: 3.0, say: [['THIMBLE', 'LET! HIM! GO!']],
-      start() { const mo = Cages.mo; V3.set(mo.p, -14.42, 0, -345.0); mo.yaw = this.yawTo(mo.p, [this.hb.x, 0, this.hb.z]); mo.swing = 0; },
+      start() { const mo = Cages.mo; V3.set(mo.p, -14.42, 0, -345.0); mo.yaw = this.yawTo(mo.p, [this.hb.x, 0, this.hb.z]); mo.sw = null; },
       tick(t, dt, at) {
         const mo = Cages.mo; this.choke = 1;
         V3.set(this.eye, -15 + Math.sin(t * 9) * 0.012, 1.92, HOST.held[1] - 0.3);
-        mo.swing = t < 1.75 ? Math.max(0, Math.sin(t * 9.5)) : 0;
+        if (at(0.03) || at(0.69) || at(1.35)) { mo.sw = null; Bat.swing(mo, this.hb, null, 1.45); }
         if (at(0.28) || at(0.94) || at(1.6)) { sfx('metalHit', mo.p); sfx('clamp', mo.p); Cine.shake = 0.5; this.hb.p.chest -= 0.05; }
         // the kick: he goes tumbling across the boards on his back
         if (at(2.0)) { sfx('thump', mo.p); sfx('boneCrack', mo.p); this.kickT = 0; }
         const kt = Math.max(0, t - 2.0), u = Math.min(1, kt / 0.55);
         this.hb.p.leg[0] = t > 1.75 && t < 2.5 ? Math.sin((t - 1.75) / 0.75 * Math.PI) * 1.1 : 0; this.hb.p.knee[0] = -0.2 * this.hb.p.leg[0];
-        if (kt > 0) { mo.p[0] = -14.42 + 1.75 * u; mo.p[2] = -345.0 + 0.2 * u; mo.y = Math.sin(u * Math.PI) * 0.45; mo.pitch = Math.min(1, u * 1.2) * 1.25; mo.staff = 0; if (at(2.55)) { sfx('collapse', mo.p); sfx('thump', mo.p); Cages.staffAt = [-13.9, -345.4]; } }
+        if (kt > 0) { mo.p[0] = -14.42 + 1.75 * u; mo.p[2] = -345.0 + 0.2 * u; mo.y = Math.sin(u * Math.PI) * 0.45; mo.pitch = Math.min(1, u * 1.2) * 1.25; if (mo.staff) { mo.staff = 0; mo.sw = null; Cages.staffAt = [-13.9, -345.4]; Bat.toss(-13.9, 0, -345.4, 0.6, 0.7); } if (at(2.55)) { sfx('collapse', mo.p); sfx('thump', mo.p); } if (at(2.6)) sfx('batRoll', mo.p); }
         this.fill(-13.9, 2.3, -344.3, 4.5, 1.5, true);
         V3.set(this.tmp2, mo.p[0] * 0.8 - 15 * 0.2, 0.75 + mo.y, mo.p[2] - 0.2);
         this.look(this.tmp2, Math.min(1, dt * 7), 0.12); Cine.shake = Math.max(Cine.shake, 0.25);

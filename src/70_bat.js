@@ -2,7 +2,8 @@
 // MR. MORSEL'S ELECTRIC BAT. A baseball for a handle, a ribbed rubber neck, a toothed collar, a barrel covered in
 // little steel scales, a battery strapped to its side with a slotted strap, red and yellow wire looped round the lot,
 // a rusted drum, a rod, and a claw with two brass-lined prongs.
-//   He leans on it like a cane; he jabs with the prongs; it wakes dead machinery, clears gel and, once or twice, you.
+//   He holds it in both paws like a ballplayer: over his shoulder, up by his ear, across his chest on the march. He
+//   swings it, jabs with the prongs, wakes dead machinery with it, clears gel and, once or twice, wakes you.
 //   After the Prototype's claw comes down on it there are only the pieces.
 // The model is in parts so that it can come apart: ball, grip (+ scales), pack (+ caps), head, and the torn ends.
 // Its own space: metres, the ball's centre at 0, the bat running down -y to the prong tips at -BAT_LEN, the battery on
@@ -201,63 +202,124 @@ const Bat = {
   // ---------------------------------------------------------------- in his paw
   broken: false,
   get parts() { return this.broken ? ['grip', 'torn'] : null; },
-  // Where the bat is this frame, and where that puts his paws (paw: the left, on it; off: the right, wanted by w `offW`).
-  // Standing and walking it is a cane: the prongs stand on the floor beside him and he leans on the ball; each step the
-  // tip swings on ahead and is planted again. Running, or when he is waving that paw about, he has it by the barrel. When
-  // he has a job for it (P.job: where the prongs go, how far the lunge is) it is in both paws, prongs first
-  hold(P, p, yaw, S, bob, Q, dt, still) {
-    const B = P.bat || (P.bat = { tip: V3.create(), from: V3.create(), n: -1, k: 1, j: 0, lit: 0, on: false }), C = Cast, fx = -Math.sin(yaw), fz = -Math.cos(yaw), T = Game.time;
-    const paw = this.paw, off = this.off, d = this.hd, o = this.ho, c = this.hc, e = this.he, v = P.speed || 0, L = BAT_LEN;
-    const J = P.job, acting = Q.w > 0.3 && Q.l && (Q.l[1] > 1.02 || Q.l[2] < -0.3);
-    B.k = damp(B.k, this.broken || v > 4.5 || acting || P.vy > 1 ? 1 : 0, 9, dt); B.j = damp(B.j, J ? 1 : 0, 13, dt);
-    // --- the cane
-    C.pt(c, p, yaw, -0.74 * S, 0, -0.16 * S);                       // under the paw
-    const rate = 2 + P.walk * 9 + Math.max(0, v - 4) * 1.9, u0 = P.phase / Math.PI, n = Math.floor(u0), u = u0 - n, ahead = v * (Math.PI / rate) * 0.27;
-    const far = Math.hypot(B.tip[0] - c[0], B.tip[2] - c[2]);
-    if (!B.on || far > 0.75) { C.pt(B.tip, p, yaw, -0.84 * S, 0, -0.42 * S); V3.copy(B.from, B.tip); B.on = true; B.n = n; }
-    if (v > 0.35) {
-      if (n !== B.n) { B.n = n; V3.set(B.tip, c[0] + fx * ahead, p[1], c[2] + fz * ahead); V3.copy(B.from, B.tip); if (B.k < 0.4 && V3.dist(Player.eyePos, p) < 10) sfx('caneTap', B.tip); }
-      else if (u < 0.5) V3.copy(B.tip, B.from);
-      else { const w = (u - 0.5) * 2, q = w * w * (3 - 2 * w), nx = c[0] + fx * ahead, nz = c[2] + fz * ahead; B.tip[0] = B.from[0] + (nx - B.from[0]) * q; B.tip[2] = B.from[2] + (nz - B.from[2]) * q; B.tip[1] = p[1] + Math.sin(w * Math.PI) * 0.075; }
-    } else {
-      // stood still: the tip rests out in front of him, a little to the side
-      C.pt(e, p, yaw, -0.86 * S, 0, -0.4 * S); const g = Math.min(1, dt * 7), far1 = Math.hypot(e[0] - B.tip[0], e[2] - B.tip[2]);
-      B.tip[0] += (e[0] - B.tip[0]) * g; B.tip[2] += (e[2] - B.tip[2]) * g; B.tip[1] = p[1] + Math.min(0.06, far1 * 0.4); V3.copy(B.from, B.tip); B.n = n;
-    }
-    // the ball stands over his paw's place, as high as the bat reaches from where the tip is
-    let hx = c[0] - B.tip[0], hz = c[2] - B.tip[2], h = Math.hypot(hx, hz); if (h > 0.42) { hx *= 0.42 / h; hz *= 0.42 / h; h = 0.42; }
-    V3.set(o, B.tip[0] + hx, B.tip[1] + Math.sqrt(L * L - h * h), B.tip[2] + hz); V3.set(d, (B.tip[0] - o[0]) / L, (B.tip[1] - o[1]) / L, (B.tip[2] - o[2]) / L);
-    V3.set(paw, o[0], o[1] + 0.045, o[2]);
-    // --- by the barrel
-    if (B.k > 0.01) {
-      const m = Math.sin(P.phase) * P.walk, w = Q.w, l = Q.l || [0, 0, 0], x = -0.62, y = 0.66 + Math.max(0, -m) * 0.12, z = -0.08 + m * 0.18;
-      const lx = x + (l[0] - (Q.roll || 0) * l[1] - x) * w, ly = y + (l[1] * (1 + (Q.sq || 0)) - y) * w + bob, lz = z + (l[2] + (Q.lean || 0) * l[1] - z) * w;
-      C.pt(c, p, yaw, lx * S, ly * S, lz * S);
-      // up over his head it points at the roof; down by his side it points ahead of him and at the floor
-      const hi = smoothstep(1.15, 1.7, ly) * w, dy = -0.45 + 1.35 * hi, f = 0.86 - 0.5 * hi, sd = -0.16, g = this.broken ? 0.13 : 0.19;
-      V3.set(e, fx * f + Math.cos(yaw) * sd, dy, fz * f - Math.sin(yaw) * sd); V3.normalize(e, e);
-      const k = B.k; for (let i = 0; i < 3; i++) { paw[i] += (c[i] - paw[i]) * k; o[i] += (c[i] - e[i] * g - o[i]) * k; d[i] += (e[i] - d[i]) * k; } V3.normalize(d, d);
-    }
-    // --- both paws, prongs first
-    this.offW = 0;
-    if (B.j > 0.01 && (J || B.at)) {
-      if (J) { B.at = B.at || V3.create(); V3.copy(B.at, J.at); B.th = J.th || 0; }
-      const th = B.th || 0, k = B.j; C.pt(c, p, yaw, (-0.2 + 0.06 * th) * S, (1.02 + bob) * S, (-0.34 - 0.36 * th) * S);
-      V3.set(e, B.at[0] - c[0], B.at[1] - c[1], B.at[2] - c[2]); if (V3.len(e) < 0.05) V3.set(e, fx, 0, fz); V3.normalize(e, e);
-      for (let i = 0; i < 3; i++) { paw[i] += (c[i] - paw[i]) * k; o[i] += (c[i] - e[i] * 0.12 - o[i]) * k; d[i] += (e[i] - d[i]) * k; } V3.normalize(d, d);
-      V3.set(off, c[0] + e[0] * 0.17, c[1] + e[1] * 0.17 - 0.03, c[2] + e[2] * 0.17); this.offW = k;
-    }
-    // (the old names, for whatever still asks where his staff is)
-    const st = C.staff; V3.copy(st.paw, paw); V3.copy(st.top, o); V3.copy(st.dir, d); V3.addScaled(st.tip, o, d, L);
-    B.lit = Math.max(0, B.lit - dt * 1.6); if (J && J.lit) B.lit = Math.max(B.lit, J.lit);
+  // HOW HE HOLDS IT. A stance is where the middle of his grip is and which way the bat points, in his chest's own
+  // space, so it goes with him as he turns and leans. Both paws are on it, the left one down by the ball, the right one
+  // above it, thumbs toward the barrel. The bat has weight: it lags behind his paws' new place and swings past it
+  STANCE: {
+    shoulder: [0.3, 1.07, -0.42, 0.76, 0.52, 0.4],      // laid back over his right shoulder
+    ready: [0.36, 1.1, -0.42, 0.55, 0.83, 0.08],              // up behind his ear, waiting for the pitch
+    port: [0.07, 1.0, -0.5, 0.68, 0.7, -0.16],             // across his chest, on the march
+    low: [0.03, 0.9, -0.5, 0.55, -0.32, -0.76],            // hanging out in front
+    lean: [0.02, 0.8, -0.6, 0, -1, 0.02],                  // stood on its prongs, both paws on top
+    hug: [0, 1.12, -0.42, 0.16, 0.98, 0.06]                // held tight to him
   },
-  // drawn where hold() put it, the battery turned out to where you can see it
-  drawHeld(P, yaw) {
-    const e = this.he; V3.set(e, -Math.cos(yaw) * 0.75 - Math.sin(yaw) * 0.66, 0.15, Math.sin(yaw) * 0.75 - Math.cos(yaw) * 0.66);
-    this.draw(this.ho, this.hd, e, P.bat ? P.bat.lit : 0, this.parts);
+  // a full swing: time, grip x y z, direction x y z, chest twist, lean, side
+  SWING: [
+    [0.00, 0.36, 1.10, -0.42, 0.55, 0.83, 0.08, -0.25, 0.0, 0.0],
+    [0.22, 0.42, 1.20, -0.24, 0.55, 0.62, 0.56, -0.72, 0.06, 0.06],
+    [0.31, 0.20, 1.10, -0.52, 0.82, 0.22, -0.30, -0.10, -0.08, 0.0],
+    [0.36, 0.00, 1.02, -0.66, 0.05, 0.00, -1.00, 0.32, -0.14, -0.05],
+    [0.42, -0.20, 1.06, -0.56, -0.85, 0.12, -0.50, 0.66, -0.12, -0.08],
+    [0.55, -0.36, 1.18, -0.30, -0.70, 0.48, 0.52, 0.95, -0.05, -0.08],
+    [0.72, -0.34, 1.16, -0.34, -0.66, 0.66, 0.36, 0.80, -0.03, -0.07],
+    [0.98, -0.02, 1.02, -0.54, 0.10, 0.55, -0.82, 0.25, 0.0, -0.02],
+    [1.25, 0.36, 1.10, -0.42, 0.55, 0.83, 0.08, -0.25, 0.0, 0.0]
+  ],
+  HIT: 0.36,
+  // he swings (at a point in the world, or at nothing for practice); then: called as the prongs come through
+  swing(P, at, then, rate) { if (P.sw) return false; P.sw = { t: 0, at: at || null, then: then || null, hit: false, whoosh: false, rate: rate || 1 }; return true; },
+  swingPose(sw, out) {
+    const K = this.SWING, t = sw.t; let i = 0; while (i < K.length - 2 && t > K[i + 1][0]) i++;
+    const a = K[Math.max(0, i - 1)], b = K[i], c = K[i + 1], d = K[Math.min(K.length - 1, i + 2)], u = clamp((t - b[0]) / (c[0] - b[0]), 0, 1), u2 = u * u, u3 = u2 * u;
+    for (let j = 1; j < 10; j++) { const h = c[0] - b[0], m0 = (c[j] - a[j]) / Math.max(0.01, c[0] - a[0]) * h, m1 = (d[j] - b[j]) / Math.max(0.01, d[0] - b[0]) * h; out[j - 1] = (2 * u3 - 3 * u2 + 1) * b[j] + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * c[j] + (u3 - u2) * m1; }
+    return out;
   },
-  paw: V3.create(), off: V3.create(), offW: 0, hd: V3.create(0, -1, 0), ho: V3.create(), hc: V3.create(), he: V3.create()
+  _sp: new Float32Array(9), _g: new Float32Array(6),
+  // which stance now: q what he is acting (q.b: a stance of its own), still 0..1. Fills _g, and returns how quick to get there
+  choose(P, q, G, still, T) {
+    const g = this._g, S = this.STANCE, put = (a, k) => { for (let i = 0; i < 6; i++) g[i] += (a[i] - g[i]) * k; };
+    const w = T / 9.5, k = Math.floor(w), h = Math.sin(k * 78.2 + 1.3) * 43758.5453, r = h - Math.floor(h), calm = P.stance || (r < 0.45 ? 'shoulder' : r < 0.9 ? 'ready' : 'lean');   // (P.stance: a scene can ask for one)
+    g.set(S[this.broken && calm === 'lean' ? 'low' : calm]);
+    if (calm === 'ready' && still > 0.5) { g[3] += Math.sin(T * 5.2) * 0.1; g[5] += Math.cos(T * 5.2) * 0.12; g[1] += Math.sin(T * 2.6) * 0.012; }
+    const mv = G ? G.move : 0, rk = G ? G.runK : 0, st = G ? Math.sin(G.ph * Math.PI * 2) : 0;
+    if (mv > 0.02) {
+      put(S.port, mv); g[3] += st * 0.1 * mv; g[0] += st * 0.035 * mv; g[1] += Math.abs(st) * 0.03 * mv;
+      // running, it pumps from side to side in front of him
+      if (rk > 0.02) { put([0.02 + st * 0.13, 1.0 + Math.abs(st) * 0.05, -0.5, 0.82, 0.42 - st * 0.12, -0.28 - st * 0.42], rk); }
+    }
+    if (P.spk > 0.05 && mv < 0.4) { const b = T / 0.55, n = Math.floor(b), f = b - n, y = Math.sin(Math.min(1, f * 2.2) * Math.PI) * ((n * 7) % 3 ? 1 : 0.4), k1 = P.spk * (1 - mv) * (P.act ? 0 : 1); put([0.06 + ((n * 5) % 3 - 1) * 0.05, 1.08 - y * 0.07, -0.52, 0.32 + ((n * 5) % 3 - 1) * 0.22, 0.86, -0.32 - y * 0.35], k1); }
+    if (q.b) put(q.b, 1);
+    return q.b ? (q.bf || 3.6) : 2.5;
+  },
+  // Works out the bat and both arms for Morsel.pose (called once his chest is in place)
+  hands(P, q, G, still, dt, M) {
+    const T = Game.time, B = P.bat && P.bat.s ? P.bat : (P.bat = { s: Array.from({ length: 6 }, () => Spring.make()), t: V3.create(0, 1, 0), on: false, lit: 0, j: 0 }), g = this._g, A = this._arms;
+    let f = this.choose(P, q, G, still, T);
+    if (P.sw) { this.swingPose(P.sw, this._sp); for (let i = 0; i < 6; i++) g[i] = this._sp[i]; }
+    for (let i = 0; i < 6; i++) { const s = B.s[i]; if (!B.on || P.sw) { const x = B.on ? s.x + (g[i] - s.x) * Math.min(1, dt * (12 + 190 * P.sw.t)) : g[i]; s.v = B.on ? (x - s.x) / Math.max(dt, 0.004) * 0.5 : 0; s.x = x; } else Spring.to(s, g[i], f, 0.72, dt); g[i] = s.x; }
+    B.on = true;
+    const c = this.hc, d = this.he, r = M.rig; Bones.at(c, r, 1, g[0], g[1], g[2]); const l = Math.hypot(g[3], g[4], g[5]) || 1; R3.apply(d, r.R[1], g[3] / l, g[4] / l, g[5] / l);
+    // a job for the prongs: both paws drive them at it
+    const J = P.job; B.j = damp(B.j, J ? 1 : 0, 13, dt);
+    if (J) { B.at = B.at || V3.create(); V3.copy(B.at, J.at); B.th = J.th || 0; }
+    if (B.j > 0.01 && B.at) {
+      const w = M.into(this.o1, B.at), k = B.j, gx = 0.02, gy = 1.04, gz = -0.4 - 0.26 * (B.th || 0); V3.set(this.o2, w[0] - gx, w[1] - gy, w[2] - gz); if (V3.len(this.o2) < 0.05) V3.set(this.o2, 0, 0, -1); V3.normalize(this.o2, this.o2);
+      c[0] += (gx - c[0]) * k; c[1] += (gy - c[1]) * k; c[2] += (gz - c[2]) * k; V3.lerp(d, d, this.o2, k); V3.normalize(d, d);
+    }
+    // his head is as wide as the rest of him: the bat goes round it, never through
+    Bones.at(this.o1, r, 1, 0.04, 1.98, -0.04);
+    for (let n = 0; n < 3; n++) for (let k = 0; k < 3; k++) { const e = 0.4 + k * 0.23, x = c[0] + d[0] * e - this.o1[0], y = c[1] + d[1] * e - this.o1[1], z = c[2] + d[2] * e - this.o1[2], D = Math.hypot(x, y * 1.12, z) || 0.01, R = 0.57; if (D < R) { const m = (R - D) / D / e; d[0] += x * m; d[1] += y * m * 0.6; d[2] += z * m; V3.normalize(d, d); } }
+    // the paws' thumbs keep to the barrel; when he turns the bat over to stand it on its prongs it turns in his paws
+    const down = smoothstep(-0.55, -0.85, d[1]); V3.set(this.o2, d[0] * (1 - down) + 0.05 * down, d[1] * (1 - down) + down, d[2] * (1 - down) - 0.12 * down); if (V3.len(this.o2) < 0.3) this.o2[1] += 0.5; V3.normalize(this.o2, this.o2);
+    const u = 1 / PLUSH_SCALE, t = 1 - Math.exp(-dt * 16); V3.lerp(B.t, B.t, this.o2, t); V3.normalize(B.t, B.t);
+    const L = A[0], R = A[1], lo = (0.066 + (0.02 - 0.066) * down) * u, hi = ((this.broken ? 0.165 : 0.178) + (0.085 - 0.178) * down) * u, mid = 0.122 * u;
+    // the ball end lies `mid` behind the middle of his grip
+    const ball = this.ho; for (let n = 0; n < 2; n++) for (let i = 0; i < 2; i++) {
+      // (no further out than the arms that hold it go)
+      if (q.free && q.free.includes(i ? 'r' : 'l')) continue; Bones.at(this.o1, r, 1, i ? 0.385 : -0.385, 1.33, 0); const e = (i ? hi : lo) - mid, x = c[0] + d[0] * e - this.o1[0], y = c[1] + d[1] * e - this.o1[1], z = c[2] + d[2] * e - this.o1[2], D = Math.hypot(x, y, z); if (D > 0.85) { const m = (D - 0.85) / D; c[0] -= x * m; c[1] -= y * m; c[2] -= z * m; }
+    }
+    V3.set(ball, c[0] - d[0] * mid, c[1] - d[1] * mid, c[2] - d[2] * mid);
+    V3.set(L.at, ball[0] + d[0] * lo, ball[1] + d[1] * lo, ball[2] + d[2] * lo); V3.set(R.at, ball[0] + d[0] * hi, ball[1] + d[1] * hi, ball[2] + d[2] * hi);
+    if (down > 0) { L.at[0] -= 0.05 * down; R.at[0] += 0.04 * down; }
+    V3.copy(L.dir, B.t); V3.copy(R.dir, B.t); L.on = R.on = true; L.curl = R.curl = 1;
+    // a paw he has taken off it for a moment
+    for (let i = 0; i < 2; i++) {
+      const X = A[i], want = q.free && q.free.includes(i ? 'r' : 'l') ? 1 : 0, fr = B.f || (B.f = [0, 0]); fr[i] = damp(fr[i], want, 11, dt); const p = q[i ? 'r' : 'l']; X.free = fr[i];
+      if (p) { const F = B.fp || (B.fp = [V3.create(), V3.create()]); Bones.at(F[i], r, 1, p[0], p[1], p[2]); }
+      if (fr[i] > 0.02 && B.fp) { V3.lerp(X.at, X.at, B.fp[i], fr[i]); X.curl = 1 - 0.75 * fr[i]; if (fr[i] > 0.45) X.on = false; }
+    }
+    const O = this._out; for (let i = 0; i < 2; i++) { const X = A[i], o = O[i]; o.at = X.at; o.own = true; o.dir = X.on ? X.dir : null; o.curl = X.curl; }
+    B.lit = Math.max(0, B.lit - dt * 1.6); if (J && J.lit) B.lit = Math.max(B.lit, J.lit); if (P.sw && P.sw.at && Math.abs(P.sw.t - this.HIT) < 0.09) B.lit = 1;
+    return O;
+  },
+  _arms: [0, 1].map(() => ({ at: V3.create(), dir: V3.create(), curl: 1, on: true, free: 0 })), _out: [{}, {}], o1: V3.create(), o2: V3.create(),
+  // it leaves his paws: over and over through the air to where it will lie (x, z on the floor at y), in `dur` seconds
+  toss(x, y, z, dur, up) { const F = this.fly = this.fly || { a: V3.create(), d: V3.create(), b: V3.create(), e: V3.create(), c: V3.create(), s: V3.create() }; V3.copy(F.a, Cast.staff.top); V3.copy(F.d, Cast.staff.dir); V3.set(F.b, x, y + 0.05, z); F.t = Game.time; F.T = dur; F.up = up || 0.4; F.on = true; },
+  drawFly() {
+    const F = this.fly; if (!F || !F.on) return false; const k = (Game.time - F.t) / F.T; if (k >= 1 || k < 0) { F.on = false; return false; }
+    // (it turns end over end round its middle, and comes down flat)
+    const m = V3.lerp(F.c, F.a, F.b, k); m[1] = F.a[1] + (F.b[1] - F.a[1]) * k * k + F.up * 4 * k * (1 - k); const a = Math.atan2(F.d[1], Math.hypot(F.d[0], F.d[2])), t = a + (Math.PI * 2 - a) * k, h = Math.atan2(F.d[2], F.d[0]), h2 = h + wrapAngle(0.312 - h) * k, c = Math.cos(t); V3.set(F.e, c * Math.cos(h2), Math.sin(t), c * Math.sin(h2)); V3.set(F.s, -Math.sin(t) * Math.cos(h2), c, -Math.sin(t) * Math.sin(h2));
+    this.draw(m, F.e, F.s, 0, this.parts); return true;
+  },
+  // his swing's clock, and what it does as it comes through
+  tick(P, dt) {
+    const w = P.sw; if (!w) return; w.t += dt * w.rate;
+    if (!w.whoosh && w.t > this.HIT - 0.1) { w.whoosh = true; sfx('batSwing', P.pos); }
+    if (!w.hit && w.t >= this.HIT) { w.hit = true; if (w.then) w.then(); }
+    if (w.t >= this.SWING[this.SWING.length - 1][0]) P.sw = null;
+  },
+  // drawn where hands() put it (o: Morsel, posed), the battery on the side away from his upper paw
+  drawHeld(P, M) {
+    const w = this.o1, d = this.hd, q = this.he, A = M.arms[1]; M.out(this.ho, this.ho); M.back(d, q[0], q[1], q[2]);
+    // (his upper paw's palm faces the handle: the battery sits beyond it)
+    const H = A.R[3]; M.back(w, -H[6], -H[7], -H[8]); const down = smoothstep(-0.4, -0.8, d[1]); w[0] += -M.sy * 1.4 * down; w[2] += -M.cy * 1.4 * down;
+    this.draw(this.ho, d, w, P.bat ? P.bat.lit : 0, this.parts);
+    const st = Cast.staff, L = M.arms[0].pos; V3.copy(st.top, this.ho); V3.copy(st.dir, d); V3.addScaled(st.tip, this.ho, d, BAT_LEN); V3.set(st.paw, L[9], L[10], L[11]); M.out(st.paw, st.paw);
+  },
+  hd: V3.create(0, -1, 0), ho: V3.create(), hc: V3.create(), he: V3.create()
 };
 const _batA = V3.create(), _batB = V3.create();
-// the prongs coming down on the floor: a dull knock with a little iron in it
-SFX.caneTap = function (t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.9), v = 0.55 + Math.random() * 0.3; Audio.noise(t, 0.02, 0.32 * v, 900 + Math.random() * 300, 'bandpass', out, 1.6); Audio.tone(t, 'sine', 190, 120, 0.05, 0.22 * v, out); Audio.ring(t, [1730 + Math.random() * 120, 2890], 0.05, 0.05 * v, out); };
+// the bat through the air: a short breath that rises and drops as it goes by
+SFX.batSwing = function (t, pos) { const out = Audio.dest(pos, 'sfx', 3, 0.9), v = 0.8 + Math.random() * 0.3, n = Audio.noise(t, 0.26, 0.34 * v, 420, 'bandpass', out, 1.1); if (n && n.frequency) { n.frequency.setValueAtTime(300, t); n.frequency.exponentialRampToValueAtTime(1500, t + 0.11); n.frequency.exponentialRampToValueAtTime(320, t + 0.26); } };
+// dropped on a hard floor: it knocks, knocks again, and rolls to a stop on its scales
+SFX.batRoll = function (t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.8); [0, 0.13, 0.21, 0.26].forEach((d, i) => { const v = Math.pow(0.55, i); Audio.ring(t + d, [410 + i * 14, 987, 1730], 0.16, 0.16 * v, out); Audio.noise(t + d, 0.05, 0.3 * v, 900, 'bandpass', out, 0.9); }); for (let i = 0; i < 9; i++) Audio.noise(t + 0.34 + i * (0.045 + i * 0.006), 0.03, 0.09 * (1 - i / 10), 2100 + (i % 3) * 300, 'bandpass', out, 2.2); };
