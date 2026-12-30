@@ -600,7 +600,7 @@ const LowerLab = {
   },
   // it is over: the empty floor, and the window ready to go
   taken(quiet) {
-    Dialogue.clear(); this.st = 6; this.gone();
+    Dialogue.clear(true); this.st = 6; this.gone();
     Cine.shake = 0; Lights.blackout = 0; if (quiet) Cine.stop(); else Cine.release(0.7);
     this.objective(); Game.saveCheckpoint(LAB.S);
     this.run([
@@ -841,7 +841,7 @@ const LowerLab = {
         if (this.kn === 0 && t > 2.4 && (!Dialogue.busy() || t > 7)) {
           this.kn = 1; this.bt = 2.7; V3.set(this.a, LAB.K[0], 4.0, LAB.K[1]); sfx('blast', this.a); sfx('collapse', this.a); sfx('shatter', this.a); sfx('earRing');
           for (const [x, z] of [[0, 0], [1.4, -1], [-1.4, 0.8], [0.6, 1.6]]) { V3.set(this.b, LAB.K[0] + x, 3.9, LAB.K[1] + z); Particles.burst(this.b, 26, 'spark'); Particles.burst(this.b, 16, 'debris'); Particles.burst(this.b, 10, 'ember'); }
-          this.crown = 0.01; this.hot = 0; this.volt = 0; this.kvTo = 0; Cine.shake = 2.4; Renderer.post.flash = 1; Lights.blackout = 1; Dialogue.clear();
+          this.crown = 0.01; this.hot = 0; this.volt = 0; this.kvTo = 0; Cine.shake = 2.4; Renderer.post.flash = 1; Lights.blackout = 1; Dialogue.clear(true);
         } else if (this.kn === 0) this.bt = Math.min(this.bt, 2.65 + (t > 2.6 ? 0 : 0));
         if (this.kn) Lights.blackout = 1;
       } },
@@ -932,7 +932,7 @@ const LowerLab = {
     if (this.volt > 0 && this.crown === 0) { this.cap.color[0] = 0.62; this.cap.color[1] = 0.85; this.cap.color[2] = 1; }
     if (t >= B.d && !(B.talk && Dialogue.busy() && t < B.talk)) { this.beat++; this.bt = 0; this.b0 = false; }
   },
-  skip() { if (this.tk === 1) { this.taken(true); return; } if (this.st === 10) { Dialogue.clear(); this.finish(false); } },
+  skip() { if (this.tk === 1) { this.taken(true); return; } if (this.st === 10) { Dialogue.clear(true); this.finish(false); } },
   finish(quiet) {
     const M = Monster; this.st = 11; this.ph = ''; this.inside = false; this.q = null;
     M.reset(); this.card = 1; this.leaf = this.leafTo = 1; this.crown = 1; this.hot = 0; this.volt = 0; this.kv = this.kvTo = 0; this.flyT = 99; this.fit = 0; this.rs = 1; this.grate = 1; this.air = quiet ? 0 : this.air; this.airTo = 0;
@@ -995,7 +995,7 @@ const LowerLab = {
       }
       // by him, and well by him
       if (b[2] < M.pos[2] - 3.4 && this.rm > 0) this.rm = Math.min(this.rm, 0.9);
-      if (b[2] < M.pos[2] - 3.4 && this.rm <= 0) { go(5); Dialogue.clear(); Dialogue.say('SPOOLWRIGHT', '(every voice at once) THERE YOU ARE.', DLG_FORCE); sfx('screech', M.head); sfx('protoWindUp', M.head); GrabPack.showHint('RUN - GET TO THE LIFT'); }
+      if (b[2] < M.pos[2] - 3.4 && this.rm <= 0) { go(5); Dialogue.clear(true); Dialogue.say('SPOOLWRIGHT', '(every voice at once) THERE YOU ARE.', DLG_FORCE); sfx('screech', M.head); sfx('protoWindUp', M.head); GrabPack.showHint('RUN - GET TO THE LIFT'); }
       return;
     }
     if (this.rs === 4) {
@@ -1010,7 +1010,7 @@ const LowerLab = {
       this.fit = 0.5 + 0.5 * Math.max(0, Math.sin(t * 5)); M.armReach = damp(M.armReach, 1, 8, dt); M.jaw = 1; M.hunch = damp(M.hunch, 0.15, 5, dt); M.lookAt = V3.copy(this.look, Player.eyePos); M.lean = 0.32; M.spineJerk = Math.sin(t * 13) * 0.5;
       if (t > 0.5) this.step(b[0], b[2], 4.7 + Math.sin(t * 4) * 0.9, dt); if (Math.floor(t * 3.2) !== Math.floor(t0 * 3.2)) sfx('protoStep', M.pos);
       if (d < 1.5) return this.grab();
-      if (t > 5.5 || b[2] < -163.2) { go(6); M.lean = 0; sfx('monsterHurt', M.head); sfx('overload', M.head); sfx('collapse', M.pos); Dialogue.clear(); Dialogue.say('SPOOLWRIGHT', '(his own voice, very small) ...Go. Go now.', DLG_FORCE); }
+      if (t > 5.5 || b[2] < -163.2) { go(6); M.lean = 0; sfx('monsterHurt', M.head); sfx('overload', M.head); sfx('collapse', M.pos); Dialogue.clear(true); Dialogue.say('SPOOLWRIGHT', '(his own voice, very small) ...Go. Go now.', DLG_FORCE); }
       return;
     }
     // down: he holds himself to the floor with his own hands, then drags himself back up out of sight
@@ -1071,7 +1071,7 @@ const LowerLab = {
   // ADMIN > SCENES
   jump(k) {
     if (Game.stage !== LAB.S || !this.built) return false;
-    Dialogue.clear(); this.reset(); Monster.reset();
+    Dialogue.clear(true); this.reset(); Monster.reset();
     if (k === 'booth') { __adminPose(-1.2, -141.6, 0.9); return true; }
     if (k === 'taken') { this.said.knock = true; __adminPose(-6.9, -145.5, Math.PI / 2); this.booth(); this.beat = 3; this.vent = this.ventTo = 1; this.shot([-7.42, 1.5, -145.5], [LAB.spot[0], 0.9, LAB.spot[1]], 58); this.lens = 58; return true; }
     this.gone(); this.st = 7; this.cellDoor = this.cellDoorTo = 1;

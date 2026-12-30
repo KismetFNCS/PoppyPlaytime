@@ -189,7 +189,7 @@ const Reactor = {
   holding() { return this.st === 8 || !!this.wire; },
   // he rides down to the Core in Starby, on your wrist (HarlanHost): there is no body to walk with
   host() { return true; },
-  say(id, who, line) { if (this.said[id]) return false; this.said[id] = true; Dialogue.say(who, line); return true; },
+  say(id, who, line) { if (this.said[id]) return false; this.said[id] = true; Dialogue.say(who, line, DLG_WALK); return true; },
   objective() {
     const s = this.st;
     UI.setObjective(s <= 2 ? 'THE CORE REACTOR. Harlan needs a new body. Take him to the TRANSFER BAY - the rows of cradles either side of the core.'
@@ -376,7 +376,7 @@ const Reactor = {
   jump(k) {
     const C = this.harlan(), R = REACTOR;
     if (!C || !this.ready() || Game.stage !== R.S) return false;
-    Dialogue.clear(); this.q = null; this.said = { core: 1, rows: 1, climb: 1 };
+    Dialogue.clear(true); this.q = null; this.said = { core: 1, rows: 1, climb: 1 };
     this.wake(C); if (this.host()) C.gone = 1; this.fed = true; this.power(1); this.feedLever.pulled = true; this.feedLever.angle = LEVER_DOWN;
     if (k === 'bay') {
       this.st = 4; V3.set(C.pos, R.wait[0], 0, R.wait[1]); C.yaw = -Math.PI / 2;
@@ -397,9 +397,9 @@ const Reactor = {
   },
   skip() {
     if (this.st !== 8) return;
-    Dialogue.clear();
+    Dialogue.clear(true);
     this.finish(false);
-    Dialogue.clear();
+    Dialogue.clear(true);
   },
   yawTo(a, b) { return Math.atan2(-(b[0] - a[0]), -(b[2] - a[2])); },
 
@@ -468,9 +468,27 @@ const Reactor = {
     } else if (this.st === 0.5 || this.st === 1) {
       face = toP; C.speed = damp(C.speed, 0, 6, dt);
     } else if (this.st === 2) {
-      // following you: a few steps behind, faster if you leave him behind; he won't climb
-      if (b[1] > 1.3 || dP < 3.2 || dP > 45) { face = toP; C.speed = damp(C.speed, 0, 6, dt); }
-      else { const k = 2.6 / dP; Models.walk(C, b[0] - (b[0] - C.pos[0]) * k, b[2] - (b[2] - C.pos[2]) * k, dP > 9 ? 1.75 : 1.25, dt); }
+      // with you, a few long strides behind and as fast as you go; he won't climb. While you look about he has a look
+      // of his own: to a screen or a panel nearby, his face a hand's breadth from it, then back to you
+      const low = b[1] < 1.3, H = this.hLook, v = Math.hypot(Player.body.vel[0], Player.body.vel[2]);
+      if (dP > 20 && !Walker.seen(C.pos)) {
+        // left behind out of sight: he is round the last corner you turned
+        for (const m of [7, 9, 12, 5]) { const q = Companion.trailPoint(m, this.tmp2); if (q[1] < 0.5 && !Walker.seen(q)) { C.pos[0] = q[0]; C.pos[2] = q[2]; C.pathLen = 0; this.hLook = null; break; } }
+      }
+      if (H) {
+        if (H.n < 0.05 ? Models.walk(C, H.x, H.z, 1.5, dt) < 0.35 : true) { H.n += dt; face = H.yaw; C.speed = damp(C.speed, 0, 6, dt); }
+        H.t += dt; if (H.n > 5.5 || H.t > 22 || dP > 11 || v > 4.6) { this.hLook = null; this.hNext = 14 + gameRng() * 14; }
+      } else if (!low || dP < 3.2 || dP > 45) { face = toP; C.speed = damp(C.speed, 0, 6, dt); }
+      else { const k = 2.6 / dP; Models.walk(C, b[0] - (b[0] - C.pos[0]) * k, b[2] - (b[2] - C.pos[2]) * k, Math.min(4.6, Math.max(dP > 6 ? 2.2 : 1.35, v * (dP > 4.5 ? 0.95 : 0.7) + Math.max(0, dP - 6) * 0.3)), dt); }
+      this.hNext = (this.hNext === undefined ? 12 : this.hNext) - dt;
+      if (!H && this.hNext <= 0 && low && dP < 7 && !Dialogue.busy()) {
+        this.hNext = 8;
+        const L = [];
+        for (const t of Level.screens) if (t.sector === R.S) L.push([t.x - Math.sin(t.yaw) * 1.1, t.z - Math.cos(t.yaw) * 1.1, t.yaw + Math.PI, t.y]);
+        for (const q of [...Level.levers, ...Level.receptacles]) if (q.sector === R.S) L.push([q.pos[0] + q.n[0] * 0.95, q.pos[2] + q.n[2] * 0.95, Math.atan2(q.n[0], q.n[2]), q.pos[1]]);
+        const N = L.filter(q => q[3] < 3 && Math.hypot(q[0] - b[0], q[1] - b[2]) < 11 && Math.hypot(q[0] - C.pos[0], q[1] - C.pos[2]) > 2 && !NavGrid.isBlocked(NavGrid.index(q[0], q[1])));
+        if (N.length) { const q = N[(gameRng() * N.length) | 0]; this.hLook = { x: q[0], z: q[1], yaw: q[2], t: 0, n: 0 }; }
+      }
     } else { face = toP; C.speed = damp(C.speed, 0, 6, dt); }
     if (face !== null) C.yaw += wrapAngle(face - C.yaw) * Math.min(1, dt * 4);
     const dph = dt * C.speed * 2.6;
@@ -505,7 +523,7 @@ const Reactor = {
     if (at(2.0)) { sfx('scream', con); sfx('staticBurst', con); }
     if (at(3.2) && !this.popped) {
       this.popped = true; this.off = 0; this.offT = 0; this.offN = 0; this.clip[0] = 0.72;
-      Dialogue.clear(); sfx('shock', con); sfx('klaxon', con); Particles.burst(V3.set(this.tmp, D[0] - 0.1, D[1] + 0.1, D[2] - 0.2), 20, 'spark'); Cine.shake = 1.0;
+      Dialogue.clear(true); sfx('shock', con); sfx('klaxon', con); Particles.burst(V3.set(this.tmp, D[0] - 0.1, D[1] + 0.1, D[2] - 0.2), 20, 'spark'); Cine.shake = 1.0;
       Dialogue.say('HARLAN', '(cut to pieces) The mem— the lead! I can\'t rem— I can\'t remember my— put it BACK!', DLG_FORCE);
       return;
     }

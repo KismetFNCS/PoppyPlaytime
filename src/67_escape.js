@@ -166,7 +166,7 @@ const Escape = {
   // ADMIN > SCENES: 'winch' the generator is running, 'free' everybody out, 'station', 'chase', 'aboard'
   jump(k) {
     if (Game.stage !== CAGES.S || !this.door || !Cages.ready()) return false;
-    Dialogue.clear(); Cages.reset(); HarlanHost.reset(); HarlanHost.restore(); HarlanHost.neg = true; HarlanHost.bt = 9; HarlanHost.lay(); HarlanHost.giveNegation(); Cages.staffAt = CAGES.staff.slice(); Cages.finish(true); this.reset(); this.st = 1;
+    Dialogue.clear(true); Cages.reset(); HarlanHost.reset(); HarlanHost.restore(); HarlanHost.neg = true; HarlanHost.bt = 9; HarlanHost.lay(); HarlanHost.giveNegation(); Cages.staffAt = CAGES.staff.slice(); Cages.finish(true); this.reset(); this.st = 1;
     if (k === 'winch') { this.power(true); __adminPose(-20.5, -373.0, 2.4); return true; }
     if (k === 'free') { this.power(true); this.pos = 4; this.sh = 1; Cages.c.posie.empty = true; Cages.c.posie.y = 0.02; this.hug = 2; Cages.c.hugsley.y = 0.02; __adminPose(-9.4, -361.4, -2.2); this.objective(); return true; }
     this.power(true); this.allFree(true); this.atStation(true); V3.set(this.a, 11.6, 0, -372.6); __adminPose(11.6, -372.6, -Math.PI / 2);
@@ -174,14 +174,14 @@ const Escape = {
     __adminPose(ESC.track, this.endZ() + 0.4, Math.PI); this.board = 1; this.key = 1; Express.depart(); this.T = ESC.t1; this.speed = 14; this.place(); this.door.open = 0;
     V3.set(Player.body.pos, ESC.track, 0.02, this.wagZ(1)); Player.yaw = 0;
     if (k === 'aboard') { this.ride.hits = 3; Express.next(1); this.ride.gap = 9; Express.aboard(); }
-    else { this.ride.t = 15.4; Dialogue.clear(); }
+    else { this.ride.t = 15.4; Dialogue.clear(true); }
     return true;
   },
   // Posie rides with you (from her cage to the end)
   riding() { return this.pos >= 4; },
   holding() { return this.st === 4 || (this.st === 7 && !!this.ride && this.ride.hold); },
   skip() {
-    if (this.st === 4) { Dialogue.clear(); this.q = null; this.toDoor(false); return; }
+    if (this.st === 4) { Dialogue.clear(true); this.q = null; this.toDoor(false); return; }
     if (this.st === 7 && this.ride) this.ride.skip = true;
   },
   objective() {

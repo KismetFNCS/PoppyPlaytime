@@ -350,8 +350,20 @@ const Chapter = {
     const to = this.carOf(Game.stage + 1, 'arrive');
     this.ride = { t: 0, from: c, to: Game.stage + 1, car: c, toCar: to, dir: this.liftUp(c.sector) ? 1 : -1, s: 0, swapped: false };
     GrabPack.reset();
+    this.boardFriend(c);
     c.target = 0;
     sfx('lever', c.lamp); sfx('doorStart', this.gateMid(c, this.tmp));
+  },
+  // Mr. Morsel never misses the lift: wherever he had got to, he is in the car with you when the gate shuts (nipping in
+  // at the last second, in the back corner across from you)
+  boardFriend(c) {
+    const P = typeof Cast !== 'undefined' && Cast.plush, b = Player.body.pos;
+    if (!P || P.hidden && P.mode !== 'OPEN' || !(P.mode === 'FOLLOW' || Buddy.owns(P.mode)) || Math.hypot(P.pos[0] - b[0], P.pos[2] - b[2]) > 70) return;
+    Buddy.end(P, true);
+    if (this.inCar(c, P.pos)) return;
+    const B = c.box, m = 0.62;
+    V3.set(P.pos, b[0] > (B[0] + B[2]) / 2 ? B[0] + m : B[2] - m, b[1], b[2] > (B[1] + B[3]) / 2 ? B[1] + m : B[3] - m);
+    P.vy = 0; P.yaw = Math.atan2(-(b[0] - P.pos[0]), -(b[2] - P.pos[2])); P.sector = Level.sectorAt(P.pos[0], P.pos[2]); Walker.forget(P);
   },
   gateMid(c, o) { return V3.set(o, (c.a[0] + c.b[0]) / 2, 1.5, (c.a[2] + c.b[2]) / 2); },
   // how far down (or up) the shaft the car has come: speeds up over a second, rides, slows over the last second

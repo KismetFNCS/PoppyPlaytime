@@ -107,7 +107,7 @@ const Cages = {
     if (at(0.4)) sfx('bells', V3.set(this.t, mo.p[0], 7, mo.p[2]));
     if (at(1.0)) Dialogue.say('THIMBLE', '(a whisper; he is staring past you, up into the dark) ...Bud. Don\'t. Move.', DLG_FORCE);
     if (at(3.15) || at(3.48) || at(3.95)) sfx('staticBurst', Player.cam.eye);
-    if (at(3.6)) { sfx('grab', V3.set(this.t, mo.p[0], 1.1, mo.p[2])); Dialogue.clear(); Dialogue.say('THIMBLE', 'BUD—!', DLG_FORCE); }
+    if (at(3.6)) { sfx('grab', V3.set(this.t, mo.p[0], 1.1, mo.p[2])); Dialogue.clear(true); Dialogue.say('THIMBLE', 'BUD—!', DLG_FORCE); }
     if (at(4.6)) sfx('thump', V3.set(this.t, CAGES.staff[0], 0.1, CAGES.staff[1]));
     if (at(4.9)) sfx('bells', V3.set(this.t, mo.p[0], 9, mo.p[2]));
     // he looks up past you; the hand comes over your head and closes on his; up he goes
@@ -158,8 +158,8 @@ const Cages = {
     if (this.beat >= this.BEATS.length) this.finish(false);
   },
   skip() {
-    if (this.st === 1) { Dialogue.clear(); Monster.hideBody = false; this.taken(false); Dialogue.clear(); this.q = null; return; }
-    if (this.st === 4) { Dialogue.clear(); this.finish(false); Dialogue.clear(); }
+    if (this.st === 1) { Dialogue.clear(true); Monster.hideBody = false; this.taken(false); Dialogue.clear(true); this.q = null; return; }
+    if (this.st === 4) { Dialogue.clear(true); this.finish(false); Dialogue.clear(true); }
   },
   // the end of it (and where a checkpoint past it comes back to)
   finish(quiet) {
@@ -188,7 +188,7 @@ const Cages = {
   // ADMIN > SCENES: straight to the cage scene ('cages') or to after it ('after'), once the level is built
   jump(k) {
     if (Game.stage !== CAGES.S || !this.list.length || !this.ready()) return false;
-    Dialogue.clear(); this.reset();
+    Dialogue.clear(true); this.reset();
     this.staffAt = CAGES.staff.slice();
     if (k === 'after') { this.finish(true); __adminPose(-14.6, -349.6, 0); return true; }
     this.taken(true); __adminPose(-14.6, -347.4, 0); this.start();
@@ -705,6 +705,7 @@ const Cages = {
     // the body
     let it = R.push('th_body', MAT.furTan);
     if (it) M4.compose(it.model, p[0], p[1], p[2], yaw, pitch, roll, S, S, S);
+    const vs = it && R.push('th_vest', MAT.clothGreen); if (vs) { vs.model.set(it.model); vs.tint[0] = 1.08; vs.tint[1] = 0.9; vs.tint[2] = 1.25; }
     const BM = it ? it.model : M4.compose(this.m2, p[0], p[1], p[2], yaw, pitch, roll, S, S, S);
     // the arms (each paw sits 0.9 along the arm; never longer than his arm can reach)
     for (let s = 0; s < 2; s++) {

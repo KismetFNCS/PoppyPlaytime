@@ -209,10 +209,10 @@ const HarlanHost = {
       S.puppet = (c, d) => { c.twitch = Math.max(0, (c.twitch || 0) - d); };
     }
     if (at(2.2)) { sfx('surgeonOptic', P(this.t3, -1, 0, 2.4)); sfx('staticBurst', hp); Player.addTrauma(0.35); }
-    if (at(2.9)) { Dialogue.clear(); Dialogue.say('HARLAN', '(the static jumping) No. No, not y—', DLG_FORCE); }
+    if (at(2.9)) { Dialogue.clear(true); Dialogue.say('HARLAN', '(the static jumping) No. No, not y—', DLG_FORCE); }
     // the hand, and up he goes
     if (at(3.7)) {
-      sfx('surgeonShing', hp); sfx('grab', hp); Player.addTrauma(0.6); Dialogue.clear(); Cine.cut(P(E[0], 1.9, -1.35, 0.75), P(E[1], -0.1, 0, 2.0)); Cine.shake = 0.8;
+      sfx('surgeonShing', hp); sfx('grab', hp); Player.addTrauma(0.6); Dialogue.clear(true); Cine.cut(P(E[0], 1.9, -1.35, 0.75), P(E[1], -0.1, 0, 2.0)); Cine.shake = 0.8;
       if (S) { S.mode = 'CATCH'; S.lock = 1; P(S.pos, -0.62, -0.28, 0); }
       if (C) C.act = (g, b) => {
         const q = Game.time, k = Math.sin(q * 13), l = Math.sin(q * 11.3 + 1), up = smoothstep(4.5, 6.2, this.bo);
@@ -407,7 +407,7 @@ const HarlanHost = {
           else this.hold(1.75);
         }
         if (at(2.0) || at(2.95) || at(3.7)) { sfx('staticBurst', this.eye); }
-        if (at(3.3)) { sfx('grab', mo.p); Dialogue.clear(); Dialogue.say('THIMBLE', 'BUD—!', DLG_FORCE); }
+        if (at(3.3)) { sfx('grab', mo.p); Dialogue.clear(true); Dialogue.say('THIMBLE', 'BUD—!', DLG_FORCE); }
         if (at(3.35)) { mo.pitch = 0; }
         if (at(4.5)) sfx('bells', V3.set(this.t3, -13, 7, -350));
         V3.set(this.eye, -15, 1.92, HOST.held[1] - 0.3);
@@ -465,7 +465,7 @@ const HarlanHost = {
         if (t < 1.9) M.cine.r = [0.95, 1.7, -0.5, 1.2, 1.0, -0.9, 0];
         else { const c = clamp((t - 1.95) / 0.33, 0, 1), g = [0.95 + 0 * c, 0, 0]; const L = Cages.local(this.tmp, hand); M.cine.r = [0.95 + (L[0] + 0.12 - 0.95) * c, 1.7 + (L[1] + 0.2 - 1.7) * c, -0.5 + (L[2] + 0.42 + 0.5) * c, L[0], L[1], L[2] - 0.2, c * 0.4]; }
         if (at(1.9)) sfx('protoWindUp', M.pos);
-        if (at(2.3)) { sfx('clamp', hand); sfx('metalCrush', hand); Cine.shake = 0.8; Dialogue.clear(); }
+        if (at(2.3)) { sfx('clamp', hand); sfx('metalCrush', hand); Cine.shake = 0.8; Dialogue.clear(true); }
         if (at(2.75)) {
           // the wrist goes; the injector flies out of it, over to where you are lying
           sfx('boneCrack', hand); sfx('shock', hand); sfx('scream', hand); Particles.burst(hand, 18, 'spark'); Cine.shake = 1;
@@ -688,17 +688,17 @@ const HarlanHost = {
     const C = this.harlan();
     if (k === 'betray') {
       if (!C || !this.ready() || !Cages.ready() || Game.stage !== CAGES.S) return false;
-      Dialogue.clear(); Cages.reset(); this.reset(); this.ws = 9; __adminPose(-15, -343.9, 0); this.betray(); return true;
+      Dialogue.clear(true); Cages.reset(); this.reset(); this.ws = 9; __adminPose(-15, -343.9, 0); this.betray(); return true;
     }
     if (k !== 'station' || !C || !this.ready()) return false;
     if (typeof Ward !== 'undefined' && Ward.flags) Ward.flags.fuse = true;
-    Dialogue.clear(); this.q = null; this.bo = -1; this.ws = 0;
+    Dialogue.clear(true); this.q = null; this.bo = -1; this.ws = 0;
     __adminPose(48.2, -240.9, -Math.PI / 2);
     return true;
   },
   skip() {
     if (this.ws >= 2 && this.ws < 9) {
-      this.q = null; this.bo = -1; Lights.blackout = 0; Dialogue.clear();
+      this.q = null; this.bo = -1; Lights.blackout = 0; Dialogue.clear(true);
       const C = this.harlan(); if (C) { C.puppet = null; C.gone = 1; C.hold = true; }
       const S = this.surgeonC(); if (S && S.puppet) { S.puppet = null; S.gone = 30; S.sector = this.homeS; S.mode = 'PATROL'; }
       if (Cine.holding()) Cine.release(0.4);
@@ -706,7 +706,7 @@ const HarlanHost = {
       UI.setObjective('THE CABLE CAR. Ride it across the chasm to A BETTER PLACE. Harlan is riding in STARBY now.');
     }
     if (this.bt >= 1 && this.bt < 9) {
-      Dialogue.clear(); this.betrayed(); Dialogue.clear();
+      Dialogue.clear(true); this.betrayed(); Dialogue.clear(true);
     }
   }
 };

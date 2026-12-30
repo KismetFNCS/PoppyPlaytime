@@ -338,6 +338,20 @@ async function runAll() {
     check('vhs: when the tape ends you are in the game', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
     // ---------------- the opening: the control room, the overload, then the Ward ----------------
     check('opening: a new game starts in the control room (stage 0, sector 0)', Game.stage === 0 && Streaming.current === 0 && Collapse.phase === 'control' && !Collapse.holding(), 'stage ' + Game.stage + ' sector ' + Streaming.current + ' ' + Collapse.phase);
+    // the game's first words are Harlan's, and an important line has you standing still until it is over
+    check("opening: Harlan's line is the first thing said", !!Dialogue.current && Dialogue.current.speaker === 'USHER' && /rather interesting turn of events/.test(Dialogue.current.text), Dialogue.current ? Dialogue.current.speaker : 'nobody');
+    Game.dialogueLock = true; T.step(DT, 3);
+    const ox = Player.body.pos[0], oz = Player.body.pos[2];
+    T.simulateKey('KeyW', true); T.step(DT, 30); T.simulateKey('KeyW', false);
+    check('talking: an important line holds you still', (Game.talkLock || Cine.holding()) && Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz) < 0.05, 'lock ' + Game.talkLock);
+    for (let i = 0; i < 60 && Dialogue.current && Dialogue.current.speaker === 'USHER'; i++) { tap('Enter'); T.step(DT, 2); }
+    check('talking: [ENTER] skips the line', !Dialogue.current || Dialogue.current.speaker !== 'USHER');
+    Dialogue.reset(); Dialogue.say('THIMBLE', '(whispering) This is it. The mainframe core. Every door, every lift, every light on this level runs through this room.', DLG_WALK); T.step(DT, 5);
+    check('talking: walk-and-talk lines leave you free to move', !!Dialogue.current && !Game.talkLock);
+    for (let i = 0; i < 200 && Cine.on; i++) T.step(DT, 1);
+    Dialogue.reset(); Dialogue.say('USHER', 'You were not scheduled for this floor.', DLG_HOLD); T.step(DT, 3);
+    check('talking: and Harlan has you standing still to hear him out', Game.talkLock, 'state ' + T.getState());
+    Game.dialogueLock = false; Dialogue.reset();
     Collapse.overload(); T.step(DT, 30);
     check('opening: the backup lever overloads the room, and the scene takes hold of you', Collapse.holding(), Collapse.phase);
     Collapse.skip(); T.step(DT, 1);
@@ -587,6 +601,19 @@ async function runAll() {
       check('anchor ' + a.id + ': ' + a.desc, Math.abs(v - a.target) <= a.tol, 'target ' + a.target + ' +/-' + a.tol + ' got ' + (Math.round(v * 1000) / 1000) + (a.id === 1 && _t.lastFogPixel ? ' pixel ' + _t.lastFogPixel.join(',') : ''));
     }
     T.step(DT, 1);
+    // ---------------- the friends: he keeps up, he climbs after you, and he has a mind of his own ----------------
+    {
+      Game.startAtStage(2); T.step(DT, 20); Dialogue.clear(true); Admin.bringMorsel(); T.step(DT, 20);
+      const p = Player.body.pos, P = Cast.plush, pa = new Float32Array(600); let far = 0;
+      const run = (x, z, v) => { const n = NavGrid.findPath(p[0], p[2], x, z, pa, 300); for (let i = 0, g = 0; i < n && g < 900; g++) { const dx = pa[i * 2] - p[0], dz = pa[i * 2 + 1] - p[2], d = Math.hypot(dx, dz); if (d < 0.3) { i++; continue; } const s = Math.min(d, v * DT); p[0] += dx / d * s; p[2] += dz / d * s; Player.body.vel[0] = Player.body.vel[2] = 0; T.step(DT, 1); far = Math.max(far, Math.hypot(p[0] - P.pos[0], p[2] - P.pos[2])); } return n; };
+      const n1 = run(0, -100, 6.2), n2 = run(-15, -70, 6.2);
+      check('friends: Mr. Morsel keeps up with you at a sprint', n1 > 10 && n2 > 10 && far < 7.5, 'furthest ' + far.toFixed(1) + ' m');
+      const went = new Set(); let off = 0; Player.yaw = 0;
+      for (let i = 0; i < 60 * 60 && !(went.size && off > 3); i++) { T.step(DT, 1); if (P.mode === 'ROAM' || P.mode === 'LEAD') { went.add(P.mode); off = Math.max(off, Math.hypot(p[0] - P.pos[0], p[2] - P.pos[2])); } }
+      check('friends: left alone he goes off to look at things of his own', went.size > 0 && off > 3, [...went].join() + ' ' + off.toFixed(1) + ' m');
+      check('friends: and he walks on the floor, not in the walls', Math.abs(P.pos[1]) < 0.5 && !Physics.pointInSolid(P.pos[0], P.pos[1] + 0.9, P.pos[2], LAYER.SOLID), P.pos[1].toFixed(2));
+    }
+    check('voices: every line said in this run has a recording', Voices.missed.size === 0, Array.from(Voices.missed).slice(0, 4).join(' / '));
     check('info: average frame time (ms)', true, T.getFrameTime().toFixed(2));
     check('info: draws / lights last frame', true, Renderer.stats.draws + ' / ' + Renderer.stats.lights);
   } catch (err) {

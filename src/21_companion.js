@@ -8,7 +8,7 @@
 //   - AMBUSH: the scripted scene at the start of the foundry chase
 //   - Posie's few words about her brother in the Loom once the Spoolwright is down
 // =====================================================================================
-const TRAIL_N = 96;
+const TRAIL_N = 260;
 
 // (each area's one arrival line lives in BANTER (36_banter.js). What is here is what he says because something
 // dangerous is happening, or because you have been stuck a long time. Nobody answers him.)
@@ -30,12 +30,13 @@ const COMPANION_LINES = {
   ],
   // the running gag: everybody keeps calling him "she", and he is SO tired of it (said every minute or so
   // while he trails after you and nothing is trying to eat you)
+  // (written "her", said "here": the first half of the word he won't finish - see SAID_AS in 18_characters.js)
   notHer: [
-    'I told you, I\'m not a her...',
-    '(muttering) I told you, I\'m not a her...',
-    'I told you, I\'m not a her... It\'s the ears. It\'s always the ears.',
-    'I told you, I\'m not a her...',
-    '(sighing) I told you, I\'m not a her... Nobody listens to the bear.'
+    'I told you, I\'m not a her—',
+    '(muttering) I told you, I\'m not a her—',
+    'I told you, I\'m not a her— It\'s the ears. It\'s always the ears.',
+    'I told you, I\'m not a her—',
+    '(sighing) I told you, I\'m not a her— Nobody listens to the bear.'
   ],
   banter: [
     ['MARIGOLD', '(staring into the pit) He was my brother. Oliver. He was frightened of the dark... he slept with my nightlight.'],
@@ -45,7 +46,7 @@ const COMPANION_LINES = {
 };
 
 const Companion = {
-  trail: new Float32Array(TRAIL_N * 3), head: 0, count: 0,
+  trail: new Float32Array(TRAIL_N * 3), head: 0, count: 0, made: 0,
   cool: 0, lineCool: { threat: 0, hint: 0, seraph: 0, hound: 0 },
   ambientIdx: 0, calm: 0, tauntIdx: 0, tauntTimer: 60, stageTime: 0, lastStage: -1, taunted: {},
   hideTimer: 0, banterDone: false, loomGreeted: false, herT: 45, herIdx: 0,
@@ -70,8 +71,10 @@ const Companion = {
     }
     const i = this.head * 3;
     T[i] = b[0]; T[i + 1] = b[1]; T[i + 2] = b[2];
-    this.head = (this.head + 1) % TRAIL_N; this.count = Math.min(TRAIL_N, this.count + 1);
+    this.head = (this.head + 1) % TRAIL_N; this.count = Math.min(TRAIL_N, this.count + 1); this.made++;
   },
+  // footprint number n (the newest is this.made)
+  crumb(n, out) { const i = ((this.head - 1 - (this.made - n) + TRAIL_N * 2) % TRAIL_N) * 3, T = this.trail; return V3.set(out, T[i], T[i + 1], T[i + 2]); },
   // the point `dist` metres back along the trail from the player
   trailPoint(dist, out) {
     const b = Player.body.pos, T = this.trail;
@@ -202,7 +205,7 @@ const Ambush = {
     P.yaw = Player.yaw; P.mode = 'CUTSCENE'; P.hidden = false; P.walk = 0;
     V3.copy(this.look, Monster.pos);
     Player.lockTarget = this.look; Player.lockAmt = 0;
-    Dialogue.clear();
+    Dialogue.clear(true);
     for (const [who, line] of COMPANION_LINES.ambush) Dialogue.say(who, line);
   },
 
@@ -229,7 +232,7 @@ const Ambush = {
   blast(skipped) {
     const P = Cast.plush, M = Monster;
     this.active = false;
-    if (skipped) Dialogue.clear();
+    if (skipped) Dialogue.clear(true);
     V3.set(Cast.tmp, P.pos[0], 0.2, P.pos[2]);
     Particles.burst(Cast.tmp, 46, 'spark');
     Particles.burst(Cast.tmp, 14, 'ember');

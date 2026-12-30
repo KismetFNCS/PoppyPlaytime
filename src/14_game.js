@@ -535,12 +535,16 @@ const Game = {
     if (Input.justPressed.has('Escape') || Input.justPressed.has('KeyP') || Input.padJust(9)) { this.uiAction('pause'); return; }
     if (Input.justPressed.has('KeyM')) this.toggleMute();
     if (Input.justPressed.has('KeyF') || Input.padJust(3)) { Player.flashOn = !Player.flashOn; sfx('flashlight'); }
-    const usePressed = Input.justPressed.has('KeyE') || Input.padJust(2);
     const wasHidden = !!Player.hidden;
-    // context-locked dialogue: while Harlan Smithers is speaking from a screen (and nothing is hunting you)
-    // you can look around but not move or fire until he has finished
-    const dc = Dialogue.current;
-    this.talkLock = this.dialogueLock !== false && !!dc && dc.speaker === 'USHER' && state === STATE.GAMEPLAY_ACTIVE && this.threat < 0.3 && !Boss.active && !this.chaseActive;
+    // an important conversation (Dialogue.holding: who counts, and when) is a cutscene without a camera: you can
+    // look around, but not move, fire or use anything until it is over. Never while something is after you, on a
+    // live tether, in the air, or while a scene has the camera already
+    const wasTalk = this.talkLock;
+    this.talkLock = Dialogue.holding(this.dialogueLock !== false && state === STATE.GAMEPLAY_ACTIVE && this.threat < 0.3 && !Boss.active && !this.chaseActive && !this.hunted() &&
+      !this.cutsceneActive() && !this.tv && !Player.hidden && !Player.zip && !Gear.wheelOpen && (wasTalk || Player.body.grounded));
+    if (this.talkLock) { this.talkFace(dt, !wasTalk); if (Input.justPressed.has('Enter') || Input.padJust(1)) Dialogue.skip(); }
+    this.talkT = this.talkLock ? (this.talkT || 0) + dt : 0; Dialogue.heldHint(this.talkT > 0.7);
+    const usePressed = !this.talkLock && (Input.justPressed.has('KeyE') || Input.padJust(2));
     if (!Cine.holding() && !Ward.holding() && !Collapse.holding()) Player.handleLook(dt);
     if (Player.hidden) {
       // inside a locker: no movement, view limited to the slats
@@ -704,6 +708,36 @@ const Game = {
     }
   },
 
+  // is something after you that the Prototype's threat level doesn't know about (the Surgeon doing his rounds)?
+  hunted() {
+    const C = HarlanHost.surgeonC && HarlanHost.surgeonC();
+    if (!C || C.gone > 0 || C.puppet || C.sector !== Streaming.current) return false;
+    return C.mode === 'CATCH' || C.mode !== 'FLEE' && V3.dist(C.pos, Player.body.pos) < 11;
+  },
+  // when a conversation takes hold, your eyes go to whoever is talking (if they are near and in sight). The moment
+  // you look around yourself, it lets go of them
+  talkFaceT: -1, talkEye: V3.create(),
+  talkFace(dt, start) {
+    if (start) this.talkFaceT = 0;
+    if (this.talkFaceT < 0) return;
+    this.talkFaceT += dt;
+    if (this.talkFaceT > 1.6 || Math.abs(Input.lookDX) + Math.abs(Input.lookDY) > 3 || Math.hypot(Input.pad.rx, Input.pad.ry) > 0.2) { this.talkFaceT = -1; return; }
+    const c = Dialogue.current, at = c && this.speakerAt(c.speaker, this.talkEye), e = Player.cam.eye;
+    if (!at) return;
+    const dx = at[0] - e[0], dy = at[1] - e[1], dz = at[2] - e[2], d = Math.hypot(dx, dz);
+    if (d < 0.7 || d > 16 || !Physics.clearLine(e, at)) return;
+    const k = 1 - Math.exp(-dt * 3.4 * smoothstep(0, 0.35, this.talkFaceT)), yaw = Math.atan2(-dx, -dz);
+    Player.yaw += wrapAngle(yaw - Player.yaw) * k; Player.pitch += (clamp(Math.atan2(dy, d), -0.7, 0.7) - Player.pitch) * k;
+  },
+  // where a voice is coming from, when its owner is standing about in the level (null: over a speaker, or not here)
+  speakerAt(who, out) {
+    if (who === 'THIMBLE') { const P = Cast.plush; return P && !P.hidden && P.sector === Streaming.current ? V3.set(out, P.pos[0], P.pos[1] + 0.75, P.pos[2]) : null; }
+    if (who === 'SPOOLWRIGHT') return Monster.active && Monster.visible ? V3.copy(out, Monster.head) : null;
+    if (who === 'USHER' && Control.on() && Control.hack) return V3.set(out, CONTROL.crt[0], CONTROL.crt[1], CONTROL.crt[2]);
+    if (who === 'HARLAN') { const C = HarlanHost.harlan && HarlanHost.harlan(); return C && !(C.gone > 0) && C.sector === Streaming.current ? V3.set(out, C.pos[0], C.pos[1] + 1.85, C.pos[2]) : null; }
+    return null;
+  },
+
   // scripted scenes that hold the player: waking up in the ward, a lift ride, a camera shot, the ambush, a squeeze
   cutsceneActive() {
     return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || Reactor.holding() || Cages.holding() || HarlanHost.holding() || LowerLab.holding() || Escape.holding();
@@ -713,6 +747,7 @@ const Game = {
     if (Ambush.active) Ambush.skip();
     if (Chapter.riding()) Chapter.skip();
     if (Collapse.holding()) Collapse.skip();
+    if (Control.op >= 0) { Dialogue.clear(true); Control.openingOver(); }
     if (Reactor.holding()) Reactor.skip();
     if (Cages.holding()) Cages.skip();
     if (HarlanHost.holding()) HarlanHost.skip();

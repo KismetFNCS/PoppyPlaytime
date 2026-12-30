@@ -1,4 +1,7 @@
-// "It's Playwright" - main title theme of Posie Playwright, Chapter 6: "A Better Place".
+// THE TITLE SONG is the player's own recording, "It's Playwright" (assets/music/its_playwright.mp3, baked into
+// 48_playwright_data.js by tools/ost/bake_song.mjs); MenuTheme below plays it. The piece written out in this file is only
+// what plays if that recording cannot be decoded.
+// "It's Playwright" - the written-out title theme of Posie Playwright, Chapter 6: "A Better Place".
 // 83 bpm, 4/4, C# minor. A detuned upright piano arpeggio (the hook), a distant alto sax counter-melody,
 // low analog synth plucks, a faint choir pad, all played back off a worn 78 through a gramophone horn:
 // tape saturation, wow and flutter, vinyl crackle. Instrumental, built entirely in WebAudio. (No tape dropouts:
@@ -269,14 +272,14 @@ const MenuTheme = {
   },
   prepare() {
     if (this.rendering || this.failed || typeof OfflineAudioContext === 'undefined') return;
-    // the pre-rendered record: decoded at 22.05 kHz (a quarter of the memory of a 48 kHz decode)
+    // the title song itself (the player's own recording): decoded at its own 44.1 kHz, or at 32 on a weak device
     if (!this.buf && typeof PLAYWRIGHT_MP3 !== 'undefined' && !this.noMp3) {
       this.rendering++;
       try {
         const bin = atob(PLAYWRIGHT_MP3), bytes = new Uint8Array(bin.length);
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-        new OfflineAudioContext(2, 1, 22050).decodeAudioData(bytes.buffer).then(
-          b => { this.rendering--; this.buf = b; this.loopEnd = b.duration; this.handOver(); },
+        new OfflineAudioContext(2, 1, Audio.lowPower ? 32000 : 44100).decodeAudioData(bytes.buffer).then(
+          b => { this.rendering--; this.buf = b; this.song = true; this.trim(b); this.handOver(); },
           () => { this.rendering--; this.noMp3 = true; });
       } catch (e) { this.rendering--; this.noMp3 = true; }
       return;
@@ -289,9 +292,15 @@ const MenuTheme = {
       this.buf = b; this.loopEnd = stopAt + 2.9; this.handOver();
     });
   },
+  // where the song really starts and ends: the silence before its first note and after its last is left out of the loop
+  trim(b) {
+    const d = b.getChannelData(0), sr = b.sampleRate, st = Math.floor(sr * 0.02), loud = i => { let m = 0; for (let k = i; k < i + st && k < d.length; k += 4) m = Math.max(m, Math.abs(d[k])); return m > 0.004; };
+    let a = 0, z = d.length - st; while (a < z && !loud(a)) a += st; while (z > a && !loud(z)) z -= st;
+    this.loopStart = Math.max(0, a / sr - 0.06); this.loopEnd = Math.min(b.duration, z / sr + 0.35);
+  },
   source(buf, when, offset, loop) {
     const ctx = Audio.ctx, s = ctx.createBufferSource();
-    s.buffer = buf; if (loop) { s.loop = true; s.loopStart = 0; s.loopEnd = this.loopEnd; }
+    s.buffer = buf; if (loop) { s.loop = true; s.loopStart = this.loopStart || 0; s.loopEnd = this.loopEnd; }
     s.connect(this.gain); s.start(when, offset || 0);
     return s;
   },
@@ -314,9 +323,9 @@ const MenuTheme = {
     if (this.src && this.fromIntro && t - this.t0 > this.INTRO) { this.src = null; if (this.gain) this.gain.disconnect(); this.gain = null; }
     if (!this.src && (this.buf || this.intro)) {
       const g = this.gain = A.ctx.createGain();
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1.1, t + 1.0); g.connect(A.buses.music);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(this.song ? 1.75 : 1.1, t + 0.25); g.connect(A.buses.music);
       this.t0 = t; this.fromIntro = !this.buf;
-      this.src = this.buf ? this.source(this.buf, t, 0, true) : this.source(this.intro, t, 0, false);
+      this.src = this.buf ? this.source(this.buf, t, this.loopStart || 0, true) : this.source(this.intro, t, 0, false);
     }
   },
   // fade out once nobody is asking for it (you left the menu)

@@ -483,7 +483,7 @@ const Ward = {
     this.catchN = (this.catchN || 0) + 1;
     this.catchK = { C, t: 0, line: this.catchN % 3, said: false, liftT: -1, eatT: -1, eye: V3.create(), look: V3.create(), e: V3.create(), m: V3.create() };
     C.eyes0 = C.eyes || 0; C.eyes = 0; C.lock = 0; C.lift = 0; C.eat = 0;
-    Dialogue.clear(); Player.snapTether(); Player.addTrauma(0.7);
+    Dialogue.clear(true); Player.snapTether(); Player.addTrauma(0.7);
     sfx('surgeonShing', C.pos); sfx('hurt');
     return true;
   },
@@ -535,7 +535,7 @@ const Ward = {
     if (K.eatT >= 0) {
       if (t0 < K.eatT + 0.26 && t >= K.eatT + 0.26) { sfx('surgeonBite', K.m); sfx('hurt'); Player.addTrauma(1); }
       Game.fadeIn = Math.max(Game.fadeIn, smoothstep(K.eatT + 0.2, K.eatT + 0.36, t));
-      if (t > K.eatT + 1.1) { this.catchK = null; C.eyes = 0; Dialogue.clear(); Player.kill('THE SURGEON'); }
+      if (t > K.eatT + 1.1) { this.catchK = null; C.eyes = 0; Dialogue.clear(true); Player.kill('THE SURGEON'); }
     }
   },
 

@@ -49,10 +49,10 @@ const MODEL_DEFS = {
   // (screen: a bowed picture tube of its own, 4:3 like the picture, set just in front of the model's dark glass -
   // panel: x0 x1 y0 y1 in metres; z the middle of it; bow: how far its edges and its top and bottom fall back.
   // rig 'cloak': the bones come in the file, made by tools/models/rig_harlan.py)
-  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.168, 0.172, 1.772, 2.004], z: -0.184, bow: [0.022, 0.01], glow: 1.1 } },
+  wanderer: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.1335, 0.1365, 1.7925, 2.004], z: -0.129, dome: 0.0075, glow: 1.1 } },
   // the same body simplified to a quarter of its triangles, for the spares racked in the Core Reactor's transfer
   // bay seen from a distance (its colour map is borrowed from the full model when it is drawn: see Reactor.lod)
-  wanderer_lod: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.168, 0.172, 1.772, 2.004], z: -0.184, bow: [0.022, 0.01], glow: 1.1 } },
+  wanderer_lod: { rot: 'flip', h: 2.1, anchor: 'ground', rig: 'cloak', screen: { panel: [-0.1335, 0.1365, 1.7925, 2.004], z: -0.129, dome: 0.0075, glow: 1.1 } },
   // Cherubin Clara: the player's own rigged cherub doll ("Cherubs Prediction Rigged" by Unschooling with Fin,
   // CC-BY-4.0 - credited on the credits screen), baked to its rest pose with its skeleton's two strongest bones on
   // every vertex (rig 'skin'). Her overalls and tan pieces (bound at the wrong scale in the export) are re-fitted
@@ -321,8 +321,8 @@ const Models = {
     for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) {
       const u = i / NX * 2 - 1, w = j / NY * 2 - 1, a = u * Math.sqrt(1 - w * w * 0.09), b = w * Math.sqrt(1 - u * u * 0.09);
       // (seen from -z, so the picture's left is on +x)
-      const nx = -2 * S.bow[0] * a / hw, ny = -2 * S.bow[1] * b / hh, nl = Math.hypot(nx, ny, 1);
-      v.push(cx - a * hw, cy - b * hh, S.z + S.bow[0] * a * a + S.bow[1] * b * b, -nx / nl, -ny / nl, -1 / nl, (u + 1) / 2, (w + 1) / 2);
+      const nx = -2 * S.dome * a * (1 - b * b) / hw, ny = -2 * S.dome * b * (1 - a * a) / hh, nl = Math.hypot(nx, ny, 1);
+      v.push(cx - a * hw, cy - b * hh, S.z + S.dome * (1 - (1 - a * a) * (1 - b * b)), -nx / nl, -ny / nl, -1 / nl, (u + 1) / 2, (w + 1) / 2);
       if (i < NX && j < NY) { const o = j * (NX + 1) + i; ix.push(o, o + NX + 1, o + 1, o + 1, o + NX + 1, o + NX + 2); }
     }
     const mat = { baseColor: new Float32Array([0.02, 0.02, 0.025, 1]), image: null, tex: null, rough: 0.12, metal: 0, emissive: new Float32Array(3), cutoff: -1, doubleSided: true, texEmissive: S.glow || 1 };

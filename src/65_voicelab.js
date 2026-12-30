@@ -4,8 +4,9 @@
 // browser, and plays them in place of the built-in ones (see Voices in 18_characters.js).
 // - Nothing is recorded, and nothing is spent, until a RECORD or HEAR button is pressed. Once a character has been
 //   started, the lines still missing from it are finished in the background while you play (FINISH MISSING LINES).
-// - One character, one voice: from when a good part of its lines is recorded, the built-in voice never speaks for
-//   it again. A line with a gap is made on the spot if the key is in, else it is only its subtitle.
+// - One character, one voice: from when a good part of its lines is recorded, a line with a gap is made on the spot if
+//   the key is in. If it can't be, the built-in voice says it so nothing goes unheard (or, with LINES NOT RECORDED
+//   YET set to subtitles only, nobody does).
 // - The Fish Audio key is held in memory while the page is open, and kept in this browser only if REMEMBER MY KEY
 //   is ticked. It is never put in the voice file, and only ever sent to api.fish.audio.
 // - Recordings are kept clean, exactly as they came; the radio, the loudspeaker, the tape and the sack over the
@@ -129,10 +130,11 @@ const VoiceLab = {
     if (this.have.has(key)) return own;
     if (!this.yours(p)) return null;
     if (this.canMake() && !(this.refused.get(key) >= 2)) { own.make = { s: speaker, t: text, p, k }; return own; }
-    return Settings.values.voiceGaps === 'builtin' ? null : { mute: true };
+    this.gap();
+    return Settings.values.lineGaps === 'text' ? { mute: true } : null;
   },
   // a line made while the game waits for it (LIVE_WAIT ms at most; one that comes later is there the next time)
-  LIVE_WAIT: 5000, refused: new Map(), badKey: false, keepKey: false, nextFill: 0, told: false,
+  LIVE_WAIT: 7000, refused: new Map(), badKey: false, keepKey: false, nextFill: 0, told: false,
   canMake() { return !!this.key && !this.badKey && Settings.values.voiceFill && !!Audio.ctx; },
   async make(own) {
     try { await this.record(own.make); } catch (e) { this.trouble(e, own.key); return null; }
@@ -157,7 +159,7 @@ const VoiceLab = {
   tick() {
     const now = performance.now();
     if (now < this.nextFill || this.job || !this.canMake() || !Settings.values.myVoices || !this.have.size) return;
-    this.nextFill = now + 15000;
+    this.nextFill = now + 4000;
     const left = this.gaps().filter(l => !(this.refused.get(this.ids[l.p] + '|' + l.k) >= 2));
     if (left.length) this.run(left, true);
   },
@@ -174,7 +176,7 @@ const VoiceLab = {
   // what is sent to be said: the acting note becomes a cue, and only spoken words are left
   script(text, plain) {
     const note = (/^\(([^)]*)\)/.exec(text) || [])[1] || '', cue = VOICE_CUES.find(c => c[0].test(note));
-    const say = text.replace(/\([^)]*\)/g, ' ').replace(/\s+[\u2014\u2013-]\s+/g, ', ').replace(/\s+/g, ' ').replace(/^[\s,]+/, '').trim();
+    const say = saidAs(text).replace(/\([^)]*\)/g, ' ').replace(/\s+[\u2014\u2013-]\s+/g, ', ').replace(/\s+/g, ' ').replace(/^[\s,]+/, '').trim();
     return (cue && !plain ? '[' + cue[1] + '] ' : '') + say;
   },
   wait(ms) { return new Promise(r => setTimeout(r, ms)); },

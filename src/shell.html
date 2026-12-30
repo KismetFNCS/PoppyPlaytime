@@ -120,6 +120,8 @@
   #hud .dialog { position: absolute; left: 50%; bottom: 16vh; transform: translateX(-50%); width: min(66vw, 720px); text-align: center; display: none; padding: 1vh 1.4vw; background: var(--panelFill); border-left: 3px solid var(--accent); font-size: clamp(14px, 2.2vh, 23px); line-height: 1.35; color: var(--hudText); }
   #hud .dialog b { display: block; font-size: 0.72em; letter-spacing: 0.16em; margin-bottom: 0.4vh; }
   #hud .dialog span { display: inline-block; will-change: transform; }
+  #hud .dialog i { display: none; margin-top: 0.5vh; font-style: normal; font-size: 0.62em; letter-spacing: 0.14em; opacity: 0.55; pointer-events: auto; }
+  #hud .dialog.held i { display: block; }
   #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,var(--subBg, 0.6)); font-size: calc(clamp(14px, 2.2vh, 23px) * var(--subScale, 1)); }
   #hud .sub { font-size: calc(clamp(14px, 2.3vh, 24px) * var(--subScale, 1)); }
   #hud.talking .sub { bottom: calc(16vh + 4.4em); }
@@ -542,7 +544,7 @@
     <div id="hudVhs"><svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="60" height="34" rx="3"/><rect x="12" y="10" width="40" height="15" rx="2"/><g class="reel"><circle cx="21" cy="17.5" r="5"/><path d="M21 12.5v10M16 17.5h10"/></g><g class="reel"><circle cx="43" cy="17.5" r="5"/><path d="M43 12.5v10M38 17.5h10"/></g><path d="M20 37l4-7h16l4 7"/></svg><span id="hudVhsText">SAVING</span></div>
     <div class="boss" id="hudBoss"><b>THE EPXIRTYPE</b><div class="segs" id="hudBossSegs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="sub" id="hudSub"></div>
-    <div class="dialog" id="hudDialog"><b id="hudDialogName"></b><span id="hudDialogText"></span></div>
+    <div class="dialog" id="hudDialog"><b id="hudDialogName"></b><span id="hudDialogText"></span><i id="hudDialogSkip"></i></div>
     <div id="handWheel"><div class="ring"></div>
       <div class="slot s0"><i></i><span>ROSE</span></div><div class="slot s1"><i></i><span>PRESSURE</span></div>
       <div class="slot s2"><i></i><span>STITCHER</span></div><div class="slot s3"><i></i><span>LANTERN</span></div>

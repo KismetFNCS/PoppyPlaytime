@@ -37,7 +37,7 @@ const Control = {
   lever: null, tubes: [], cabTube: null, crtLight: null, fuseLight: null, panelLight: null,
   eye: { x: 0, y: 0, tx: 0, ty: 0, blink: 1, dil: 1, nextT: 0, lock: 0 }, gTo: null, gFace: null,
   crtCv: null, crtC: null, small: null, smallC: null, assets: null,
-  falls: [], camK: 0, cam0: V3.create(), lookK: V3.create(), paintAt: -1, kx: V3.create(-1, 0, 0), ky: V3.create(0, -0.08, -1), kz: V3.create(0, -1, 0.08),
+  op: -1, falls: [], camK: 0, cam0: V3.create(), lookK: V3.create(), paintAt: -1, kx: V3.create(-1, 0, 0), ky: V3.create(0, -0.08, -1), kz: V3.create(0, -1, 0.08),
   tmp: V3.create(), tmp2: V3.create(), N: V3.create(0, 0, 1), S: V3.create(0, 0, -1), E: V3.create(1, 0, 0), p: V3.create(),
 
   // ---------------------------------------------------------------- build (Ward.build calls this)
@@ -121,7 +121,7 @@ const Control = {
   // ---------------------------------------------------------------- the story
   reset() {
     this.stage = 0; this.fitT = -1; this.wakeT = -1; this.hasFuse = false; this.hack = 0; this.hackT = 0; this.red = 0; this.boomT = -1;
-    this.said = {}; this.gTo = null; this.gFace = null; this.falls.length = 0; this.camK = 0; this.blown = false;
+    this.said = {}; this.op = -1; this.gTo = null; this.gFace = null; this.falls.length = 0; this.camK = 0; this.blown = false;
     const E = this.eye; E.x = E.y = E.tx = E.ty = 0; E.blink = 1; E.dil = 1; E.nextT = 0; E.lock = 0;
     if (this.lever) { this.lever.pulled = false; this.lever.wrench = 0; this.lever.angle = LEVER_UP; this.lever.grab = null; }
     this.lights(0);
@@ -137,8 +137,12 @@ const Control = {
     const P = typeof Cast !== 'undefined' && Cast.plush;
     if (P) { const m = C.morsel[0]; P.mode = 'REUNION'; P.hidden = false; V3.set(P.pos, m[0], 0, m[1]); P.sector = 0; P.yaw = Math.PI / 2 + 0.5; P.walk = 0; P.wave = 0; }
     this.objective();
-    Dialogue.say('THIMBLE', '(whispering) This is it, bud. The mainframe core. Every door, every lift, every light on this level runs through this room.');
-    Dialogue.say('THIMBLE', 'The backup grid\'s dead, though. Somebody pulled the fuse out of the breaker panel. There are always spares in the racks - listen for the buzz.');
+    // the game opens in the dark on Harlan's voice; the dead monitor flickers up with his face, and goes dead again
+    this.op = 0;
+    Dialogue.say('USHER', 'Well now. This is a rather interesting turn of events.', DLG_HOLD);
+    Dialogue.say('THIMBLE', '(whispering) ...You heard that too, right, bud? The speakers in here have been dead for years.');
+    Dialogue.say('THIMBLE', '(whispering) This is it. The mainframe core. Every door, every lift, every light on this level runs through this room.');
+    Dialogue.say('THIMBLE', 'The backup grid\'s dead, though. Somebody pulled the fuse out of the breaker panel. There are always spares in the racks - listen for the buzz.', DLG_WALK);
   },
   objective() {
     const s = this.stage;
@@ -187,6 +191,7 @@ const Control = {
   update(dt) {
     if (!this.on()) return;
     const C = CONTROL, t = Game.time, P = typeof Cast !== 'undefined' && Cast.plush;
+    if (this.op >= 0) this.opening(dt);
     // the fuse buzzes in its drawer
     if (this.stage === 1 && Math.floor(t * 0.9) !== Math.floor((t - dt) * 0.9)) sfx('fuseHum', V3.set(this.tmp, C.fuse[0], C.fuse[1], C.fuse[2]));
     // fitting it: the door swings open, the fuse goes into its clips, the door shuts, the handle throws - live
@@ -216,13 +221,32 @@ const Control = {
         if (d < 0.05) { this.gTo = null; P.walk = 0; }
         else { const st = Math.min(d, dt * 1.5); P.pos[0] += dx / d * st; P.pos[2] += dz / d * st; P.yaw += wrapAngle(Math.atan2(-dx, -dz) - P.yaw) * Math.min(1, dt * 8); P.walk = 1; }
       } else {
-        const tg = this.stage === 5 && this.hack >= 1 ? C.crt : Player.eyePos;
+        const tg = this.hack >= 1 ? C.crt : Player.eyePos;
         P.yaw += wrapAngle(Math.atan2(-(tg[0] - P.pos[0]), -(tg[2] - P.pos[2])) - P.yaw) * Math.min(1, dt * 2.5);
         P.walk = 0;
       }
     }
     // the overload
     if (this.stage === 5) this.updateOverload(dt);
+  },
+  // the first thing in the game: a dead room, a dead screen, and him on it for as long as his one line lasts
+  opening(dt) {
+    const C = CONTROL, o0 = this.op, o = (this.op += dt), at = s => o0 < s && o >= s, c = V3.set(this.tmp, C.crt[0], C.crt[1], C.crt[2]), cur = Dialogue.current, l = this.crtLight;
+    // close on the screen, creeping closer; when he is gone the view falls back to your own eyes across the room
+    if (!Cine.holding()) { Cine.cut(V3.set(this.tmp2, C.crt[0] + 0.16, C.crt[1] - 0.05, C.crt[2] + 1.02), c); Cine.fov = 52; }
+    const k = smoothstep(0, 6.5, o); V3.set(Cine.eye, C.crt[0] + 0.16 - 0.12 * k, C.crt[1] - 0.05 + 0.035 * k, C.crt[2] + 1.02 - 0.42 * k);
+    const [y, p] = Cine.aim(Cine.eye, c); Cine.yaw = y + 0.006 * Math.sin(o * 0.9); Cine.pitch = p + 0.004 * Math.sin(o * 1.3 + 1);
+    if (this.hack) this.hackT += dt;
+    if (at(1.1)) { this.hack = 1; this.hackT = 0; l.base = 1.4; l.color[0] = l.color[1] = l.color[2] = 0.9; sfx('staticBurst', c); }
+    if (at(1.75)) { this.hack = 2; this.hackT = 0; l.color[0] = 0.9; l.color[1] = 0.85; l.color[2] = 1.0; sfx('usherGlitch', c); }
+    if (Input.justPressed.has('Enter') || Input.padJust(1)) Dialogue.skip();
+    if (o > 2.4 && this.hack === 2 && (!cur || cur.speaker !== 'USHER') || o > 12) this.openingOver();
+  },
+  openingOver() {
+    if (this.op < 0) return;
+    const c = V3.set(this.tmp, CONTROL.crt[0], CONTROL.crt[1], CONTROL.crt[2]), l = this.crtLight;
+    this.op = -1; this.hack = 0; this.hackT = 0; l.base = 0; for (let i = 0; i < 3; i++) l.color[i] = l.col0[i];
+    sfx('usherGlitch', c); sfx('click', c); Cine.release(1.5);
   },
   // the system's eye: it wanders, glances, now and then fixes on you; once the grid is thrown it stops on you
   updateEye(dt) {

@@ -267,7 +267,7 @@ const Express = {
     if (at(3.6)) {
       const p = V3.set(this.p, ESC.track, 0.6, W0 - 0.6); this.fire = { t: 0, z: W0 - 0.6 };
       for (const n of ['spark', 'ember', 'debris']) Particles.burst(p, 60, n); Lights.pulse(p, 1.0, 0.55, 0.2, 40, 16, 1.6, 0);
-      sfx('crash', p); sfx('collapse', p); sfx('shatter', p); Player.addTrauma(1); Cine.shake = 1.6; Dialogue.clear();
+      sfx('crash', p); sfx('collapse', p); sfx('shatter', p); Player.addTrauma(1); Cine.shake = 1.6; Dialogue.clear(true);
       M.active = false; M.visible = false; M.cine = null; M.tuck = 0; M.groundAt = null; M.hunch = 0; D.gone0 = true;
     }
     if (at(5.4)) Dialogue.say('MARIGOLD', '(a long breath) ...Is it over?', DLG_FORCE);

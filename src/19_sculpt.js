@@ -2011,26 +2011,16 @@ const SCULPTS = {
     }
     return SDF.mesh(n, [-0.42, -0.02, -0.42], [0.42, 0.7, 0.42], 74);
   },
-  // Mister Thimble (ally): soft, round, well-loved plush bear in auburn/chestnut fur, a slate vest with
-  // brass buttons, a pale belly, sewn-on patches and cross-stitched seams, chubby legs and bean-toed feet
+  // Mister Thimble (ally): soft, round, well-loved plush bear in auburn/chestnut fur (his vest is a garment of its
+  // own: th_vest, 22_tailor.js), a pale belly, sewn-on patches and cross-stitched seams, chubby legs and bean-toed feet
   th_body: () => {
-    const F = MAT.furTan, R = MAT.lining, W = MAT.furTan, D = MAT.rubber, V = MAT.clothTeal, n = [
+    const F = MAT.furTan, R = MAT.lining, W = MAT.furTan, D = MAT.rubber, n = [
       { t: 'ell', c: [0, 1.0, 0], r: [0.41, 0.5, 0.34], m: F, n: [0.018, 9] },
       { t: 'ell', c: [0, 0.92, -0.17], r: [0.27, 0.32, 0.16], m: W, k: 0.08, n: [0.008, 30] },
-      { t: 'ell', c: [0, 1.08, 0], r: [0.43, 0.41, 0.36], m: V, k: 0.01, n: [0.006, 30] },
-      { t: 'box', c: [0, 0.62, 0], h: [0.6, 0.2, 0.6], op: 's', k: 0.01, sm: F },
       { t: 'ell', c: [0, 1.44, -0.3], r: [0.13, 0.15, 0.14], op: 's', k: 0.03, sm: W },
-      // (the vest buttons up the front: one edge laid over the other, a loose hem)
-      { t: 'box', c: [0.075, 1.0, -0.352], h: [0.012, 0.26, 0.012], rr: 0.006, rot: [0, 0, 0.02], m: V, k: 0.02 },
-      { t: 'tor', c: [0, 0.8, 0], R: 0.345, r: 0.02, m: MAT.vest, k: 0.02, n: [0.01, 14] },
-      { t: 'cap', a: [-0.3, 1.27, 0], b: [-0.42, 1.08, 0], r: 0.12, op: 's', k: 0.04, sm: F },
-      { t: 'cap', a: [0.3, 1.27, 0], b: [0.42, 1.08, 0], r: 0.12, op: 's', k: 0.04, sm: F },
       { t: 'box', c: [0.1, 1.5, 0.2], h: [0.04, 0.055, 0.004], rot: [0.3, 0.4, 0.2], m: W, k: 0.004 }
     ];
-    for (let i = 0; i < 4; i++) for (const sx of [-1, 1]) n.push({ t: 'cyl', c: [sx * 0.125, 1.32 - i * 0.13, -0.33 + i * 0.012], r: 0.019, h: 0.006, rot: [0, Math.PI / 2, 0], m: MAT.copper, k: 0.004 });
     // sewn-on patches and cross-stitched side seams
-    n.push({ t: 'box', c: [-0.25, 0.78, -0.25], h: [0.09, 0.075, 0.015], rr: 0.014, rot: [0.5, -0.5, 0.2], m: MAT.clothWine, k: 0.008 });
-    n.push({ t: 'box', c: [0.28, 0.82, -0.2], h: [0.08, 0.08, 0.015], rr: 0.014, rot: [0.4, 0.6, -0.3], m: W, k: 0.008 });
     for (let i = 0; i < 8; i++) {
       const yy = 0.68 + i * 0.09, side = i % 2 ? 1 : -1;
       const rr = Math.sqrt(Math.max(0.05, 1 - ((yy - 1.0) / 0.5) ** 2));
@@ -2046,48 +2036,20 @@ const SCULPTS = {
       for (const t of [-1, 0, 1]) n.push({ t: 'cap', a: [sx * 0.24 + t * 0.055, 0.2, -0.24], b: [sx * 0.24 + t * 0.055, 0.12, -0.33], r: 0.005, m: MAT.paint });
       n.push({ t: 'cap', a: [sx * 0.4, 0.55, -0.02], b: [sx * 0.42, 0.68, -0.02], r: 0.004, m: MAT.paint, k: 0.002 });
     }
-    // grey stripes running down the green vest
-    for (let i = -3; i <= 3; i++) {
-      const x = i * 0.1 + (i > 0 ? 0.03 : i < 0 ? -0.03 : 0);
-      if (Math.abs(x) < 0.08) continue;
-      for (let j = 0; j < 6; j++) {
-        const y0 = 0.75 + j * 0.12, y1 = y0 + 0.12;
-        const z0 = -0.362 * Math.sqrt(Math.max(0.02, 1 - (x / 0.43) ** 2 - ((y0 - 1.08) / 0.41) ** 2)), z1 = -0.362 * Math.sqrt(Math.max(0.02, 1 - (x / 0.43) ** 2 - ((y1 - 1.08) / 0.41) ** 2));
-        n.push({ t: 'cap', a: [x, y0, z0], b: [x, y1, z1], r: 0.008, m: MAT.vest, k: 0.002 });
-      }
-    }
     // a dark grey neckerchief knotted at the collar, with red fur tufts poking out round the neck
     n.push({ t: 'tor', c: [0, 1.5, -0.02], R: 0.2, r: 0.04, m: MAT.vest, k: 0.02, n: [0.004, 40] });
     for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; n.push({ t: 'cap', a: [Math.cos(a) * 0.2, 1.52, Math.sin(a) * 0.2], b: [Math.cos(a) * 0.27, 1.5, Math.sin(a) * 0.26], r: 0.025, r2: 0.006, m: MAT.hairRed, k: 0.008 }); }
-    // the satchel strap: a worn leather belt from the +x shoulder down across the chest to the -x hip, a big
-    // gold coin badge with a smiley face pinned on it, and a brown leather satchel hanging at the hip
-    for (let i = 0; i < 8; i++) {
-      const t0 = i / 8, t1 = (i + 1) / 8, P0 = [0.3 - t0 * 0.7, 1.46 - t0 * 0.7], P1 = [0.3 - t1 * 0.7, 1.46 - t1 * 0.7];
-      const zf = (x, y) => -0.375 * Math.sqrt(Math.max(0.05, 1 - (x / 0.45) ** 2 - ((y - 1.08) / 0.43) ** 2));
-      n.push({ t: 'cap', a: [P0[0], P0[1], zf(P0[0], P0[1])], b: [P1[0], P1[1], zf(P1[0], P1[1])], r: 0.036, m: MAT.vest, k: 0.006 });
-      if (i % 2) n.push({ t: 'cap', a: [P0[0] + 0.012, P0[1] + 0.012, zf(P0[0], P0[1]) - 0.034], b: [P0[0] - 0.02, P0[1] - 0.02, zf(P0[0], P0[1]) - 0.034], r: 0.004, m: MAT.porcelain });
-    }
-    // its buckle, two big sewn buttons down the vest, staples up the breastbone, red fur out of the armholes
-    for (const [a, b] of [[[-0.03, 1.06], [0.05, 1.14]], [[0.05, 1.14], [0.0, 1.19]], [[0.0, 1.19], [-0.08, 1.11]], [[-0.08, 1.11], [-0.03, 1.06]]]) n.push({ t: 'cap', a: [a[0], a[1], -0.405], b: [b[0], b[1], -0.405], r: 0.011, m: MAT.steel, k: 0.002 });
-    for (const y of [0.98, 0.84]) { const z = -0.34 - 0.02 * (y > 0.9 ? 1 : 0); n.push({ t: 'cyl', c: [0.02, y, z - 0.012], r: 0.034, h: 0.01, rr: 0.004, rot: [0, Math.PI / 2, 0], m: MAT.copper, k: 0.003 }); for (const e of [-0.01, 0.01]) n.push({ t: 'sph', c: [0.02 + e, y, z - 0.026], r: 0.006, op: 's', sm: D }); }
+    // red fur out of the armholes
     for (let i = 0; i < 26; i++) { const sx = i % 2 ? 1 : -1, a = (i >> 1) / 13 * Math.PI * 2; n.push({ t: 'cap', a: [sx * 0.37, 1.3 + Math.cos(a) * 0.12, Math.sin(a) * 0.12], b: [sx * (0.42 + (i % 3) * 0.012), 1.3 + Math.cos(a) * 0.17, Math.sin(a) * 0.17], r: 0.022, r2: 0.006, m: MAT.hairRed, k: 0.01, n: [0.006, 60] }); }
-    n.push({ t: 'tor', c: [0.13, 1.28, -0.384], R: 0.074, r: 0.011, rot: [0, Math.PI / 2, 0], m: MAT.copper, k: 0.004 });
-    n.push({ t: 'cyl', c: [0.13, 1.28, -0.372], r: 0.076, h: 0.014, rot: [0.25, Math.PI / 2, 0], m: MAT.copper, k: 0.004 });
-    for (const ex of [-0.018, 0.018]) n.push({ t: 'sph', c: [0.13 + ex, 1.295, -0.385], r: 0.008, m: D });
-    n.push({ t: 'tor', c: [0.13, 1.272, -0.384], R: 0.022, r: 0.005, rot: [0, Math.PI / 2, 0], m: D });
-    n.push({ t: 'box', c: [-0.43, 0.8, -0.02], h: [0.06, 0.13, 0.16], rr: 0.035, m: MAT.burnt, k: 0.02, n: [0.004, 40] });
-    n.push({ t: 'box', c: [-0.45, 0.88, -0.02], h: [0.05, 0.06, 0.165], rr: 0.03, m: MAT.burnt, k: 0.01 });
-    n.push({ t: 'box', c: [-0.5, 0.82, -0.02], h: [0.008, 0.02, 0.025], m: MAT.copper, k: 0.002 });
-    n.push({ t: 'cap', a: [-0.38, 0.92, -0.12], b: [-0.42, 1.2, 0.18], r: 0.024, m: MAT.burnt, k: 0.006 });
-    n.push({ t: 'box', c: [-0.2, 1.2, -0.33], h: [0.065, 0.05, 0.012], rr: 0.008, rot: [0.25, -0.3, 0], m: V, k: 0.006 });
-    n.push({ t: 'box', c: [-0.2, 1.255, -0.33], h: [0.04, 0.02, 0.01], rr: 0.005, rot: [0.25, -0.3, 0.2], m: MAT.lining, k: 0.003 });
+    n.push({ t: 'box', c: [-0.54, 0.8, 0.03], h: [0.055, 0.12, 0.15], rr: 0.035, m: MAT.burnt, k: 0.02, n: [0.004, 40] });
+    n.push({ t: 'box', c: [-0.555, 0.875, 0.03], h: [0.05, 0.055, 0.155], rr: 0.03, m: MAT.burnt, k: 0.01 });
+    n.push({ t: 'box', c: [-0.607, 0.82, 0.03], h: [0.008, 0.02, 0.025], m: MAT.copper, k: 0.002 });
     n.push({ t: 'sph', c: [0, 0.78, 0.33], r: 0.09, m: F, k: 0.04, n: [0.012, 12] });
     for (const [x, y, z] of [[0.3, 0.5, -0.12], [-0.28, 0.42, -0.14], [0.22, 0.25, -0.17], [-0.2, 0.2, -0.16], [0.36, 1.2, 0.2], [-0.35, 1.0, 0.24]]) {
       n.push({ t: 'cap', a: [x - 0.014, y - 0.014, z], b: [x + 0.014, y + 0.014, z], r: 0.005, m: MAT.paint, k: 0.002 });
       n.push({ t: 'cap', a: [x - 0.014, y + 0.014, z], b: [x + 0.014, y - 0.014, z], r: 0.005, m: MAT.paint, k: 0.002 });
     }
     for (const [x, y, z] of [[0.33, 0.62, -0.1], [-0.12, 0.3, -0.18]]) n.push({ t: 'sph', c: [x, y, z], r: 0.022, op: 's', k: 0.006, sm: D });
-    n.push({ t: 'cap', a: [-0.02, 0.86, -0.33], b: [0.02, 0.9, -0.33], r: 0.005, m: MAT.paint }); n.push({ t: 'cap', a: [0.02, 0.86, -0.33], b: [-0.02, 0.9, -0.33], r: 0.005, m: MAT.paint });
     return SDF.mesh(n, [-0.62, -0.05, -0.62], [0.62, 1.62, 0.52], 88);
   },
   th_head_shut: () => sculptThimbleHead(0),

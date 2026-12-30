@@ -72,52 +72,51 @@ const Collapse = {
     if (this.phase !== 'control') return;
     Dialogue.clear();
     this.phase = 'overload'; this.si = 0; this.st0 = false;
-    const U = 'USHER', T = 'THIMBLE', H = 'HARLAN';
     this.steps = [
       // every cabinet roars up at once; the eye on the CRT stops on you; snow; his face
       { fn() { Control.cue('surge'); }, wait: 1.8 },
       { fn() { Control.cue('stare'); }, wait: 1.5 },
       { fn() { Control.cue('snow'); }, wait: 1.2 },
-      { fn() { Control.cue('face'); }, say: [[U, '(the screen crackles) Well now. This is a rather interesting turn of events.']] },
-      { say: [[T, 'Harlan! I\'d know that crackly voice anywhere! You\'re supposed to be rotting down here with the rest of the junk!']] },
-      { say: [[U, 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
-      { say: [[T, 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
-      { say: [[U, '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine.']] },
-      { fn() { Control.cue('count'); }, say: [[U, 'Forcing a system overload. Three... two...']] },
+      { fn() { Control.cue('face'); }, say: [['USHER', '(the screen crackles) There. Much better. Now I can see the both of you.']] },
+      { say: [['THIMBLE', 'Harlan! I\'d know that crackly voice anywhere! You\'re supposed to be rotting down here with the rest of the junk!']] },
+      { say: [['USHER', 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
+      { say: [['THIMBLE', 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
+      { say: [['USHER', '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine.']] },
+      { fn() { Control.cue('count'); }, say: [['USHER', 'Forcing a system overload. Three... two...']] },
       // the blast, the ceiling coming down on you, black
-      { fn() { Control.cue('boom'); Dialogue.say(T, '(screaming) The ceiling\'s coming down! Bud, jump!'); }, wait: 2.4 },
+      { fn() { Control.cue('boom'); Dialogue.say('THIMBLE', '(screaming) The ceiling\'s coming down! Bud, jump!'); }, wait: 2.4 },
       { fn() { this.phase = 'black'; Control.cue('dark'); for (const h of GrabPack.hands) GrabPack.dock(h); sfx('heartbeat', null); }, wait: 2.6 },
       // you come round on the gurney in the corridor, and he is pushing it
       { fn() { this.hackStart(); const P = typeof Cast !== 'undefined' && Cast.plush; if (P) P.hidden = true; this.stretcherStart(); },
-        say: [[H, 'Look what the collapse dragged into my ward. Broken. Bleeding on my floor.'],
-              [H, '(he pulls a strap tight) Did you really think you could play the hero without getting your hands dirty? Don\'t close your eyes just yet. We have a great deal of work to do.']], open: 'corner' },
+        say: [['HARLAN', 'Look what the collapse dragged into my ward. Broken. Bleeding on my floor.'],
+              ['HARLAN', '(he pulls a strap tight) Did you really think you could play the hero without getting your hands dirty? Don\'t close your eyes just yet. We have a great deal of work to do.']], open: 'corner' },
       { until() { return this.g && this.g.seg >= 1; } },
       { fn() { this.morselStart(); },
-        say: [[T, '(far behind, echoing down the hall) Harlan! Harlan, you leave him alone! He\'s not one of your experiments!'],
-              [H, '(quietly, to himself) Ah. The little one followed. Of course he did.'],
-              [H, 'Hold still. This part is going to be loud.']], open: 'door' },
-      { fn() { this.g.boost = 1; Dialogue.say(T, '(running, closer) Harlan! Stop! Stop the stretcher!'); }, until() { return this.g.slammed; }, max: 20 },
-      { say: [[T, '(behind the steel) Harlan—']] },
+        say: [['THIMBLE', '(far behind, echoing down the hall) Harlan! Harlan, you leave him alone! He\'s not one of your experiments!'],
+              ['HARLAN', '(quietly, to himself) Ah. The little one followed. Of course he did.'],
+              ['HARLAN', 'Hold still. This part is going to be loud.']], open: 'door' },
+      { fn() { this.g.boost = 1; Dialogue.say('THIMBLE', '(running, closer) Harlan! Stop! Stop the stretcher!'); }, until() { return this.g.slammed; }, max: 20 },
+      { say: [['THIMBLE', '(behind the steel) Harlan—']] },
       { wait: 1.0 },
-      { say: [[H, 'He\'ll tire himself out. They always do. That door is rated for a freight loader. His little fists will give out long before the hinges do.'],
-              [H, 'Now. Where were we.']], open: 'park' },
+      { say: [['HARLAN', 'He\'ll tire himself out. They always do. That door is rated for a freight loader. His little fists will give out long before the hinges do.'],
+              ['HARLAN', 'Now. Where were we.']], open: 'park' },
       { until() { return this.g.parked; }, max: 30 },
       // the trauma ward: every screen in it is him too
       { fn() { this.phase = 'room'; this.g.roomT = 0; Ward.sync = 1; sfx('usherGlitch', V3.set(this.tmp, 24, 2.4, -219)); sfx('staticBurst', this.tmp); },
-        say: [[H, 'Before we begin, I need you to answer a question. And I need you to be honest with me, because I will know if you are not.'],
-              [H, 'The Omni Hand. Where is it?']] },
+        say: [['HARLAN', 'Before we begin, I need you to answer a question. And I need you to be honest with me, because I will know if you are not.'],
+              ['HARLAN', 'The Omni Hand. Where is it?']] },
       { fn() { sfx('heartbeat', null); }, wait: 2.2 },
-      { say: [[H, 'Don\'t insult me by playing dead. You were carrying its signature when the collapse pulled you out of the sub-levels. The hand that opens everything. Every lock, every grid, every door.'],
-              [H, 'It was in the containment wing, and now it isn\'t, and you are the only thing down here I can\'t account for.'],
-              [H, '(the calm cracking) Answer me. Where. Is. The. Omni Hand.']] },
+      { say: [['HARLAN', 'Don\'t insult me by playing dead. You were carrying its signature when the collapse pulled you out of the sub-levels. The hand that opens everything. Every lock, every grid, every door.'],
+              ['HARLAN', 'It was in the containment wing, and now it isn\'t, and you are the only thing down here I can\'t account for.'],
+              ['HARLAN', '(the calm cracking) Answer me. Where. Is. The. Omni Hand.']] },
       { fn() { sfx('heartbeat', null); }, wait: 1.4 },
       { fn() { this.tray = 0; }, wait: 1.2 },
-      { say: [[H, '(shouting) Do you have any idea what that hand cost me? I built this place from the sub-floor up, and they took it from me. All of it. And the one thing I kept, the one thing that was mine, is gone, and you are going to tell me where it is!']] },
+      { say: [['HARLAN', '(shouting) Do you have any idea what that hand cost me? I built this place from the sub-floor up, and they took it from me. All of it. And the one thing I kept, the one thing that was mine, is gone, and you are going to tell me where it is!']] },
       { wait: 1.3 },
       { fn() { this.g.calm = 1; Ward.sync = 0; sfx('staticBurst', V3.set(this.tmp, 24, 2.4, -219)); },
-        say: [[H, '(quiet again, almost embarrassed) No. No, that\'s not how this works. Forgive me. I\'ve been awake for a very long time, and I am not at my best.'],
-              [H, 'You\'re no good to me dead. And you\'re no good to me unconscious. We\'ll do this properly. The way I was trained.']] },
-      { fn() { this.g.lean = 0.0001; }, say: [[H, '(softly, almost kind, bending close) Rest. When you wake up, we\'ll try again. And this time, you\'ll have had time to think about your answer.']] },
+        say: [['HARLAN', '(quiet again, almost embarrassed) No. No, that\'s not how this works. Forgive me. I\'ve been awake for a very long time, and I am not at my best.'],
+              ['HARLAN', 'You\'re no good to me dead. And you\'re no good to me unconscious. We\'ll do this properly. The way I was trained.']] },
+      { fn() { this.g.lean = 0.0001; }, say: [['HARLAN', '(softly, almost kind, bending close) Rest. When you wake up, we\'ll try again. And this time, you\'ll have had time to think about your answer.']] },
       { fn() { this.phase = 'out'; sfx('heartbeat', null); }, wait: 2.6 },
       { fn() { this.finish(); } }
     ];
@@ -209,7 +208,7 @@ const Collapse = {
     if (this.phase === 'control') {
       // free in the control room: the view swims up out of the dark
       if (!Game.isGameplay()) return;
-      this.fadeK = Math.max(0, this.fadeK - dt * 0.5);
+      if (!(Control.op >= 0 && Control.op < 0.9)) this.fadeK = Math.max(0, this.fadeK - dt * 0.5);
       Renderer.post.fade = Game.fadeIn = Math.max(Game.fadeIn, this.fadeK);
       Control.update(dt);
       return;

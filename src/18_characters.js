@@ -246,11 +246,11 @@ const Cast = {
     if (P.mode === 'FOLLOW' || Buddy.owns(P.mode)) { if (!Buddy.update(dt, P)) this.followPlayer(dt); }
     else P.walk = damp(P.walk, 0, 8, dt);
     P.sector = Level.sectorAt(P.pos[0], P.pos[2]);
-    P.phase += dt * (2 + P.walk * 9);
+    P.phase += dt * (2 + P.walk * 9 + Math.max(0, (P.speed || 0) - 4) * 1.9);
     // he looks at you; while plugging he glances at the socket
     const tx = P.plugState === 1 ? sk[0] : eye[0], tz = P.plugState === 1 ? sk[2] : eye[2];
     const want = clamp(wrapAngle(Math.atan2(-(tx - P.pos[0]), -(tz - P.pos[2])) - P.yaw), -1.3, 1.3);
-    if (P.mode !== 'EXPLORE') P.headYaw = damp(P.headYaw, d < 16 || P.plugState === 1 ? want : 0, 3, dt);
+    if (P.mode !== 'ROAM') P.headYaw = damp(P.headYaw, d < 16 || P.plugState === 1 ? want : 0, 3, dt);
     if (P.mode === 'WAIT' && Game.stage >= 2 && d < 8 && Streaming.visible[P.sector]) {
       P.talked = true; P.wave = 1; P.mode = 'FOLLOW';
       Dialogue.say('THIMBLE', 'There you are! Don\'t wander off like that - this place eats people who wander.');
@@ -274,32 +274,28 @@ const Cast = {
     }
   },
 
-  // walk along the player's breadcrumb trail, a couple of metres behind them
+  // with you: he keeps up however fast you go and whatever is in between (Walker.follow, 42_walkers.js); in the cable car
+  // he rides beside you
   followPlayer(dt) {
-    const P = this.plush, T = Companion.trail, b = Player.body.pos;
-    const target = Companion.trailPoint(2.4, this.tmp);
-    const dx = target[0] - P.pos[0], dz = target[2] - P.pos[2], dist = Math.hypot(dx, dz);
-    const dp = Math.hypot(b[0] - P.pos[0], b[2] - P.pos[2]);
-    // fell far behind and you can't see him: he catches up out of sight (through the vents)
-    V3.set(this.tmp2, P.pos[0] - Player.eyePos[0], 0.9, P.pos[2] - Player.eyePos[2]);
-    const seen = V3.dot(this.tmp2, Renderer.camFwd) / (Math.hypot(this.tmp2[0], this.tmp2[2]) || 1) > 0.35 && Streaming.visible[P.sector];
-    if ((dp > 11 && !seen) || dp > 24 || P.fell) {
-      const back = Companion.trailPoint(3.5, this.tmp2);
-      V3.copy(P.pos, back); P.vy = 0; P.fell = false;
-      return;
-    }
-    let speed = 0;
-    if (dist > 0.25 && dp > 1.5) {
-      speed = Math.min(dist * 2.2, dp > 6 ? 6.2 : 4.0);
-      CharPhys.move(P, P.pos, dx / dist * speed * dt, dz / dist * speed * dt, 0.3, dt);
-      P.yaw = P.yaw + wrapAngle(Math.atan2(-dx, -dz) - P.yaw) * Math.min(1, dt * 8);
-    } else {
-      CharPhys.move(P, P.pos, 0, 0, 0.3, dt);
-      P.yaw = P.yaw + wrapAngle(Math.atan2(-(b[0] - P.pos[0]), -(b[2] - P.pos[2])) - P.yaw) * Math.min(1, dt * 3);
-    }
-    // bump into him and you push him along (he can't be walked through)
+    const P = this.plush, b = Player.body.pos;
+    if (this.plushRides(P, dt)) return;
+    const sp = Walker.follow(P, dt);
+    if (sp < 0.2 && !(P.asideT > 0)) P.yaw = P.yaw + wrapAngle(Math.atan2(-(b[0] - P.pos[0]), -(b[2] - P.pos[2])) - P.yaw) * Math.min(1, dt * 3);
+    // bump into him and he steps out of your way (he can't be walked through)
     CharPhys.shove(P, P.pos, 0.32, dt);
-    P.walk = damp(P.walk, clamp(speed / 4, 0, 1), 8, dt);
+    P.speed = sp; P.walk = damp(P.walk, clamp(sp / 4, 0, 1), 8, dt);
+  },
+  // aboard the cable car with you: a place of his own by the rail, across from yours
+  plushRides(P, dt) {
+    const c = typeof CableCar !== 'undefined' && CableCar.riding();
+    if (!c) { P.car = null; return false; }
+    const b = Player.body.pos;
+    if (P.car !== c) { P.car = c; P.seat = [b[0] - c.pos[0] > 0 ? -0.62 : 0.62, b[2] - c.pos[2] > 0 ? -0.7 : 0.7]; }
+    P.pos[0] = c.pos[0] + P.seat[0]; P.pos[1] = c.pos[1]; P.pos[2] = c.pos[2] + P.seat[1]; P.vy = 0; P.walk = damp(P.walk, 0, 8, dt); P.speed = 0; Walker.forget(P);
+    // out over the rail, then round at you, then out again
+    const look = Math.sin(Game.time * 0.35) > -0.2 ? Math.atan2(0, -Math.sign(P.seat[1])) : Math.atan2(-(b[0] - P.pos[0]), -(b[2] - P.pos[2]));
+    P.yaw += wrapAngle(look - P.yaw) * Math.min(1, dt * 2);
+    return true;
   },
 
   // by the foundry shutter during the chase: plug the needle into the broken socket; the surge overloads
@@ -852,6 +848,7 @@ const Cast = {
     this.pt(a, p, yaw, 0, bob * S, 0);
     let it = R.push('th_body', MAT.furTan);
     if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.09 * P.walk + (1 - hop) * 0.03 * P.walk + Math.sin(ff * 4.5) * 0.05 * rock + Q.lean, waddle + Q.roll, S * (1 - Q.sq * 0.5), S * up, S * (1 - Q.sq * 0.5));
+    const vs = it && R.push('th_vest', MAT.clothGreen); if (vs) { vs.model.set(it.model); vs.tint[0] = 1.08; vs.tint[1] = 0.9; vs.tint[2] = 1.25; }
     // his staff is slung across his back; it only comes into his left paw when he plugs it into something
     // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
     // waves when he greets you
@@ -1057,6 +1054,10 @@ function nameless(speaker, text) {
 }
 const VOICE_MALE = /david|mark|guy|ryan|christopher|eric|daniel|george|brian|andrew|davis|tony|fred|alex|tom|james|william|liam|oliver|thomas|arthur|male|man\b/i;
 const VOICE_FEMALE = /zira|aria|jenny|sonia|libby|michelle|samantha|karen|moira|tessa|victoria|emma|ava|ana\b|susan|hazel|serena|kate|fiona|joanna|salli|kimberly|ivy|female|woman/i;
+// words written one way and said another. Mr. Morsel's "I'm not a her—" is him breaking off in the middle of "hero",
+// so it is said "I'm not a here—" (tools/voices/render.py keeps the same list)
+const SAID_AS = [[/\bnot a her\b/gi, 'not a here']];
+const saidAs = t => { for (const [a, b] of SAID_AS) t = t.replace(a, b); return t; };
 const Voices = {
   ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
   // owner: who started what is being spoken ('dialogue' or 'vhs'), so a tape only stops its own voice
@@ -1101,7 +1102,7 @@ const Voices = {
   hasClips() { return typeof VOICE_CLIPS !== 'undefined'; },
   // the same key the renderer uses: FNV-1a over speaker|text, stage directions and punctuation dropped
   clipKey(speaker, text) {
-    const t = (speaker + '|' + text.replace(/\([^)]*\)/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+    const t = (speaker + '|' + saidAs(text).replace(/\([^)]*\)/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
     let h = 0x811c9dc5;
     for (const ch of t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(36);
@@ -1111,7 +1112,7 @@ const Voices = {
   decoding: new Map(),
   // (own: this line in the player's own voice, from Settings > Voices. A character with its own voice never slips
   // back into the built-in one half way through a scene: if the recording won't play, the line stays a subtitle)
-  decode(k, own) {
+  decode(k, own, again) {
     if (own && !this.bufs.has(own.key)) {
       const busy = this.decoding.get(own.key);
       if (busy) return busy;
@@ -1135,9 +1136,15 @@ const Voices = {
       const bin = atob(b64), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       pr = Audio.ctx.decodeAudioData(bytes.buffer).then(buf => {
-        this.decoding.delete(k); this.keep(k, buf);
+        this.decoding.delete(k); this.good = true; this.keep(k, buf);
         return buf;
-      }, () => { this.decoding.delete(k); this.noOpus = true; return null; });
+      }, () => {
+        // (one that fails is tried once more: a decoder short of memory for a moment must not cost a character its
+        // voice. Only a browser that can play none of them is written off)
+        this.decoding.delete(k); this.bad = (this.bad || 0) + 1;
+        if (!this.good && this.bad > 3) this.noOpus = true;
+        return again || this.noOpus ? null : this.decode(k, null, true);
+      });
     } catch (e) { return null; }
     this.decoding.set(k, pr);
     return pr;
@@ -1150,9 +1157,10 @@ const Voices = {
   // make first ({key, make}), or nothing but its subtitle ({mute})
   ownLine(speaker, text) { return typeof VoiceLab !== 'undefined' && Audio.ctx ? VoiceLab.plan(speaker, text) : null; },
   // how long a line waits for its sound before it goes on without it (ms)
-  patience: 2000,
+  patience: 6000, missed: new Set(),
   // a line was queued: have its recording ready by the time it is spoken
   prefetch(speaker, text) {
+    if (this.hasClips() && speaker !== 'PIP' && !VOICE_CLIPS[this.clipKey(speaker, text)]) this.missed.add(speaker + '|' + text);   // (none ever should be: the harness looks)
     if (!this.enabled()) return;
     const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
     if (own) { if (!own.mute) this.decode(k, own); return; }
@@ -1161,16 +1169,24 @@ const Voices = {
   },
   playClip(speaker, text, opts) {
     if (!this.hasClips() || typeof Audio === 'undefined' || !Audio.ctx) return false;
-    const k = this.clipKey(speaker, text), own = this.ownLine(speaker, text);
+    const k = this.clipKey(speaker, text);
+    let own = this.ownLine(speaker, text);
     if (own && own.mute) { VoiceLab.gap(); return 'mute'; }
     if (!own && !VOICE_CLIPS[k]) return false;
     const req = ++this.req, vol = opts && opts.vol !== undefined ? opts.vol : 1;
     this.mode = 'clip'; this.pending = true; this.clipEnd = 0;
     this.startedAt = performance.now(); this.owner = (opts && opts.owner) || 'dialogue';
-    this.patience = own && own.make ? VoiceLab.LIVE_WAIT : 2000;
+    this.patience = own && own.make ? VoiceLab.LIVE_WAIT : 6000;
     const start = (buf) => {
       if (req !== this.req) return;
-      if (!buf && own) { this.pending = false; this.mode = null; this.owner = null; this.startedAt = -1; VoiceLab.gap(); return; }
+      if (!buf && own) {
+        // the player's own voice for it won't come: the built-in one says it, so the line is still heard (unless
+        // SETTINGS > VOICES asks for subtitles only)
+        const std = Settings.values.lineGaps !== 'text' && VOICE_CLIPS[k] ? this.decode(k) : null;
+        own = null; VoiceLab.gap();
+        if (std) { std.then(b => start(b)); return; }
+        this.pending = false; this.mode = null; this.owner = null; this.startedAt = -1; return;
+      }
       if (!buf) { this.pending = false; this.mode = null; this.speakTTS(speaker, text, opts); return; }   // this browser can't play it
       const ctx = Audio.ctx, src = ctx.createBufferSource(), g = ctx.createGain();
       src.buffer = buf; g.gain.value = clamp(vol, 0, 1.5);
@@ -1219,7 +1235,7 @@ const Voices = {
     // only the words, said the way they are punctuated - never the punctuation itself: stage directions out,
     // dashes and dot-dot-dots become pauses, quotes and stray symbols go, and a run of ?! becomes the one
     // mark the voice uses for its tone
-    const clean = text.replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\u2013|\s-\s|--/g, ', ')
+    const clean = saidAs(text).replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\u2013|\s-\s|--/g, ', ')
       .replace(/\.{2,}|\u2026/g, ', ').replace(/["\u201c\u201d*_~#\[\]{}<>|\\/]/g, ' ').replace(/([?!])[?!.]+/g, '$1')
       .replace(/\s*,\s*([,.?!])/g, '$1').replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s+/g, ' ').trim();
     if (!clean) return false;
@@ -1261,6 +1277,22 @@ const Voices = {
     if (this.mode !== 'clip' || !this.src || !this.src.buffer || typeof Audio === 'undefined' || !Audio.ctx) return -1;
     const d = this.src.buffer.duration || 1;
     return clamp((Audio.ctx.currentTime - (this.clipEnd - d)) / d, 0, 1);
+  },
+  // seconds of the recording still to come (0: none playing)
+  left() { return this.mode === 'clip' && !this.pending && this.src && Audio.ctx ? Math.max(0, this.clipEnd - Audio.ctx.currentTime) : 0; },
+  // the next moment (on the audio clock) the voice draws breath: the first tenth of a second of quiet in the recording
+  // from here on, no more than `within` s away - or, with no such pause, the quietest moment in that stretch
+  pauseIn(within) {
+    const b = this.src && this.src.buffer; if (!b || this.mode !== 'clip' || !Audio.ctx) return 0;
+    const d = b.getChannelData(0), sr = b.sampleRate, now = b.duration - (this.clipEnd - Audio.ctx.currentTime), w = Math.floor(sr * 0.02);
+    let top = 0, run = 0, best = 1e9, bestAt = 0;
+    for (let i = 0; i < d.length; i += 37) { const v = Math.abs(d[i]); if (v > top) top = v; }
+    for (let i = Math.floor((now + 0.03) * sr), n = Math.min(d.length, Math.floor((now + within) * sr)); i + w < n; i += w) {
+      let m = 0; for (let j = i; j < i + w; j += 3) { const v = Math.abs(d[j]); if (v > m) m = v; }
+      if (m < top * 0.05) { if (++run >= 5) return Audio.ctx.currentTime + i / sr - now; } else run = 0;
+      if (m < best) { best = m; bestAt = i / sr - now; }
+    }
+    return bestAt > 0 ? Audio.ctx.currentTime + bestAt : 0;
   },
   // where in a line of the Prototype's a new stolen voice takes over, as fractions of the words said: it is cut
   // the way tools/voices/render.py cuts it (stolen_pieces) - at its punctuation, and every few words inside a
@@ -1326,14 +1358,33 @@ Voices.init();
 //   the next line comes straight in; ' — ' inside a line is a break in the thought; '...' at the end trails off
 //   (the voice slows and fades on the last phrase and the line hangs a moment longer).
 // Queued lines from an earlier stage are dropped when the stage changes.
+//   HOLDING YOU: an important conversation acts like a cutscene without a camera - you can look around, but your
+//   feet and hands wait until it is over (Dialogue.holding(), asked by Game.simulate). Important is: Harlan
+//   talking to you, a scene line in more than one part, or a long one. A short remark, a bark, chatter, anything
+//   said with opts.walk, and everything said while you are chased, hunted, on a live tether or in a scene that
+//   already has the camera is walk-and-talk: it plays while you carry on.
+//   CUTTING OFF: a voice that has to give way stops at its next pause (Voices.pauseIn), never inside a word, and
+//   one with a couple of seconds left simply finishes first. Only opts.cut and clear(true) break it dead.
 // =====================================================================================
+const DLG_WALK = { walk: true }, DLG_HOLD = { hold: true };
+const DLG_HARLAN = { USHER: 1, HARLAN: 1, RADIO: 1 };
 const DLG_FORCE = { force: true }, DLG_NONE = {}, DLG_BARK = { prio: 'bark' }, DLG_AMBIENT = { prio: 'ambient' }, DLG_CUT = { cut: true }, DLG_TAPE = { tape: true, force: true };
 const Dialogue = {
   queue: [], current: null, chars: 0, acc: 0, hold: 0, el: null, nameEl: null, textEl: null, shown: '',
   CHAT_GAP: 7, quietT: 99, frame: 0, stage: -1,
   // VHS: scene lines waiting for the tape to end; seconds since the last tape ended
   held: [], TAPE_QUIET: 8, tapeT: 99,
-  init() { this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText'); },
+  init() {
+    this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText');
+    const s = this.skipEl = document.getElementById('hudDialogSkip');
+    if (s) s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (Game.talkLock) this.skip(); });
+  },
+  // while a line has you standing still to listen: how to get past it
+  heldHint(on) {
+    if (this.heldOn === on || !this.skipEl) return;
+    this.heldOn = on; this.el.classList.toggle('held', on);
+    if (on) this.skipEl.textContent = Input.isTouchDevice() ? 'TAP HERE TO SKIP' : navigator.getGamepads && Array.from(navigator.getGamepads() || []).some(g => g) ? '[ENTER] OR (B) TO SKIP' : '[ENTER] TO SKIP';
+  },
   tapeOn() { return typeof VHS !== 'undefined' && !!VHS.tape; },
   canChat() { return !this.scriptOnly && !this.current && !this.queue.length && this.quietT > this.CHAT_GAP && !this.tapeOn() && this.tapeT > this.TAPE_QUIET; },
   // a tape starts: it gets the floor. The line being spoken is cut off, chatter is dropped, and scene lines that
@@ -1359,7 +1410,7 @@ const Dialogue = {
       if (prio !== 'scene' || this.held.length >= 12) return false;
       if (typeof Game !== 'undefined' && !Game.nameKnown) text = nameless(speaker, text);
       if (speaker === 'PIP') return false;
-      this.held.push({ speaker, text, prio, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
+      this.held.push({ speaker, text, prio, walk: !!o.walk, hold: !!o.hold, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
       Voices.prefetch(speaker, text);
       return true;
     }
@@ -1378,10 +1429,11 @@ const Dialogue = {
       // the scene wants the floor: chatter waiting its turn is dropped, chatter being spoken stops mid-word
       if (this.queue.length) this.queue = this.queue.filter(q => q.prio === 'scene');
       const c = this.current;
-      if (c && !c.cutAt && (c.prio !== 'scene' || (o.cut && c.frame !== this.frame))) this.cutOff();
+      if (c && !c.cutAt && o.cut && c.frame !== this.frame) this.cutOff(true);
+      else if (c && !c.cutAt && c.prio !== 'scene') this.cutOff();
     }
     if (this.queue.length >= 40) return false;
-    this.queue.push({ speaker, text, prio, tape: !!o.tape, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
+    this.queue.push({ speaker, text, prio, tape: !!o.tape, walk: !!o.walk, hold: !!o.hold, frame: this.frame, stage: typeof Game !== 'undefined' ? Game.stage : 0 });
     Voices.prefetch(speaker, text);
     return true;
   },
@@ -1391,9 +1443,19 @@ const Dialogue = {
     for (const [sp, line] of lines) { this.say(sp, line, first ? { prio: 'ambient' } : { prio: 'ambient', group: true }); first = false; }
     return true;
   },
-  // stop the line being spoken where the voice (or, with voices off, the typing) has got to, ending it in a dash
-  cutOff() {
+  // stop the line being spoken. hard: dead, where the voice (or, with voices off, the typing) has got to, ending it
+  // in a dash. Otherwise it is let go gently: with little left it just finishes, else it stops at its next pause
+  cutOff(hard) {
     const c = this.current; if (!c || c.cutAt) return;
+    if (!hard) {
+      const left = Voices.left();
+      if (c.voiced === 'clip' && left > 0) {
+        if (left < this.LET_FINISH) return;
+        if (c.endAt) return;
+        const at = Voices.pauseIn(this.LET_FINISH);
+        if (at > 0) { c.endAt = at; return; }
+      } else if (c.voiced !== 'clip' && this.chars > c.text.length * 0.55) return;
+    }
     let n = this.chars;
     if (c.spokeAt && Voices.active('dialogue')) n = Math.min(n, this.spokenIndex(c.text, Math.floor((performance.now() - c.spokeAt) / 1000 * 14.5)));
     else if (this.chars >= c.text.length) { this.endLine(); return; }   // all said already, just hanging on screen
@@ -1403,6 +1465,34 @@ const Dialogue = {
     if (head.replace(/\s*\([^)]*\)?\s*/g, '').length < 2) { Voices.stopOwn('dialogue'); this.endLine(); return; }
     c.text = head + '—'; c.cutAt = true; this.chars = c.text.length; this.hold = 0;
     Voices.stopOwn('dialogue');
+  },
+  LET_FINISH: 2.4,
+  // the pause has come: the voice stops there, and so does the subtitle (at the last whole phrase it reached)
+  letGo() {
+    const c = this.current, pr = Math.max(0, Voices.clipProgress());
+    let n = clamp(Math.round(c.text.length * pr), 3, c.text.length);
+    const p = c.text.slice(0, n + 6).search(/[,.;:!?—][^,.;:!?—]*$/); if (p > n - 14 && p > 2) n = p;
+    c.text = c.text.slice(0, n).replace(/[\s,.;:!?—-]+$/, '') + '—'; c.cutAt = true; c.endAt = 0; this.chars = c.text.length; this.hold = 0.1;
+    Voices.stopOwn('dialogue');
+  },
+  // ---- the cutscene that is only somebody talking ----
+  // is what is being said now worth standing still for?
+  weighty() {
+    const c = this.current; if (!c || c.prio !== 'scene' || c.tape || c.walk) return false;
+    if (c.hold || c.speaker === 'USHER' || c.speaker === 'HARLAN' && c.text.length > 60) return true;
+    let n = 1, len = c.text.length;
+    for (const q of this.queue) if (q.prio === 'scene' && !q.walk) { n++; len += q.text.length; }
+    return n >= 2 ? len > 70 : len > (DLG_HARLAN[c.speaker] ? 80 : 125);
+  },
+  // (latched: once a conversation has you it keeps you to its end, however short its last line is)
+  holdOn: false,
+  holding(allowed) {
+    if (!allowed) { this.holdOn = false; return false; }
+    const c = this.current;
+    if (!c) { if (!this.queue.length || this.queue[0].prio !== 'scene') this.holdOn = false; return this.holdOn; }
+    if (c.walk || c.prio !== 'scene' || c.tape) this.holdOn = false;
+    else if (!this.holdOn) this.holdOn = this.weighty();
+    return this.holdOn;
   },
   // where in the line's text the voice is after n spoken characters (stage directions are not spoken)
   spokenIndex(text, n) {
@@ -1414,8 +1504,8 @@ const Dialogue = {
     return i;
   },
   endLine() { this.current = null; this.quietT = 0; },
-  // a scripted moment taking over: drop what was waiting and cut off the line being spoken
-  clear() { this.queue.length = 0; this.cutOff(); },
+  // a scripted moment taking over: drop what was waiting; the line being spoken stops at its next pause (hard: dead)
+  clear(hard) { this.queue.length = 0; this.cutOff(hard); },
   // hard stop (new game, death, loading a checkpoint, leaving a tape)
   reset() { this.queue.length = 0; this.held.length = 0; this.current = null; this.scriptOnly = false; this.quietT = this.CHAT_GAP - 3; Voices.stop(); this.render(); },
   // skip the line being spoken; a second press soon after skips the rest of the conversation
@@ -1450,6 +1540,7 @@ const Dialogue = {
       // voice, is all there the moment the voice stops, and the line ends a breath after it - however slowly
       // the frames are coming (typing at a fixed rate per frame let a line on a slow machine hang on seconds
       // after its voice had finished, and the whole scene drifted later and later behind what was happening)
+      if (c.endAt && !c.cutAt && (Voices.mode !== 'clip' || Audio.ctx.currentTime >= c.endAt)) this.letGo();
       const clipLine = !c.cutAt && c.voiced === 'clip' && Voices.mode === 'clip' && Voices.owner === 'dialogue';
       if (clipLine && !Voices.pending && Voices.clipEnd > 0 && this.chars < c.text.length) {
         const pr = Voices.clipProgress(), want = Voices.active('dialogue') ? Math.ceil(c.text.length * Math.min(1, pr * 1.12 + 0.04)) : c.text.length;
@@ -1457,7 +1548,7 @@ const Dialogue = {
       }
       if (c.cutAt) {
         // cut off: the broken-off line hangs a beat, then whoever cut in takes over
-        this.hold += dt; if (this.hold > 0.45) this.endLine();
+        this.hold += dt; if (this.hold > 0.4) this.endLine();
       } else if (clipLine && this.chars >= c.text.length) {
         const selfCut = /—\s*$/.test(c.text), trail = /\.\.\.\s*$/.test(c.text);
         const breath = selfCut ? 0.05 : trail ? 0.7 : 0.3, shown = (performance.now() - c.spokeAt) / 1000;

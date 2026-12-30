@@ -237,6 +237,7 @@ const Player = {
     P.hurt = damp(P.hurt, low * (0.5 + 0.5 * this.beat) + (this.hurtTimer > 1.9 ? 0.35 : 0), 10, dt);
   },
   scald(src, dt) {
+    if (Game.talkLock) return;   // (a conversation has you standing still: nothing may burn you for it)
     if (this.scaldCool <= 0) { this.snapTether(); sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
     this.health -= 55 * dt;
     this.hurtTimer = 2.2;

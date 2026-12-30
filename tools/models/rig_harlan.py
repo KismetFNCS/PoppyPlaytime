@@ -2,7 +2,7 @@
 # The model comes as one welded skin with no skeleton: cloak, arms, legs and set all in one surface. This finds which
 # points are cloak and which are machine (seeds along the limbs and on the pale cloth, grown over the surface), gives
 # every point its two bones and weight, cuts the few triangles where the cloak is stuck to a hand or a leg, and lifts
-# the front of the hood clear of the television's glass so a whole 4:3 picture fits it.
+# the front of the hood clear of the television's glass so a whole 4:3 picture fits it, and sinks the glass into the set.
 # usage: python3 tools/models/rig_harlan.py <in.glb> <out.glb> [<rigged full model.glb>]   (needs numpy, Pillow)
 # With a third file the bones are copied from that model's nearest point instead (the light copy).
 # Bones: 0 pelvis 1 chest 2 set 3/4 +x thigh/shin 5/6 -x thigh/shin 7/8 +x arm/forearm 9/10 -x arm/forearm
@@ -103,6 +103,24 @@ def hood(V):
     up = np.where(y < e, lo + (y - lo) * (g - lo) / (e - lo), g + (y - e) * (hi - g) / (hi - e))
     k = sm(-.085, -.12, z) * sm(.215, .175, abs(x)) * ((y > lo) & (y < hi)); V = V.copy(); V[:, 1] = y + (up - y) * k; return V
 
+def glass(V, I):
+    # the television's own glass: the smooth sheet inside the bezel (grown from its middle over the triangles that face
+    # forward). It bulged out past the bezel; it is sunk 12 mm into the set with only a slight curve, so the picture the
+    # game lays on it (MODEL_DEFS.wanderer.screen) sits IN the television
+    n = np.cross(V[I[:, 1]] - V[I[:, 0]], V[I[:, 2]] - V[I[:, 0]]); n /= np.linalg.norm(n, axis=1)[:, None] + 1e-9; c = V[I].mean(1)
+    key = {}; W = np.array([key.setdefault(tuple(v), len(key)) for v in np.round(V * 2e4).astype(int)]); F = W[I]; nb = {}
+    for k, t in enumerate(F):
+        for a in t: nb.setdefault(a, []).append(k)
+    ok = (abs(n[:, 2]) > .93) & (c[:, 2] > -.17) & (c[:, 2] < -.11) & (c[:, 1] > 1.76) & (c[:, 1] < 2.03) & (abs(c[:, 0]) < .15)
+    st = [k for k in np.where(ok)[0] if abs(c[k, 0]) < .05 and abs(c[k, 1] - 1.89) < .05 and c[k, 2] < -.14]; seen = set(st)
+    while st:
+        for a in F[st.pop()]:
+            for q in nb[a]:
+                if ok[q] and q not in seen: seen.add(q); st.append(q)
+    m = np.isin(W, np.unique(F[sorted(seen)])); x0, x1, y0 = V[m, 0].min(), V[m, 0].max(), V[m, 1].min(); V = V.copy()
+    u, v = (V[m, 0] - (x0 + x1) / 2) / ((x1 - x0) / 2), np.clip((V[m, 1] - 1.898) / .107, -1, 1)
+    V[m, 2] = -.1185 - .0075 * (1 - u * u) * (1 - v * v); print('glass', len(seen), 'triangles, x %.3f..%.3f from y %.3f' % (x0, x1, y0)); return V
+
 j, P, N, UV, I, img, _ = load(sys.argv[1]); V = to(P)
 if len(sys.argv) > 3:
     _, Q, _, _, _, _, QB = load(sys.argv[3]); R = to(Q); B = np.zeros((len(V), 4)); V2 = hood(V)
@@ -110,4 +128,4 @@ if len(sys.argv) > 3:
     f = B[:, 3][I]; fy = V[I][:, :, 1].mean(1); has = lambda k: (f == k).any(1)
     keep = ~((has(3) & has(1)) | (has(3) & has(0) & (fy < 1.36)) | (has(0) & (has(1) | has(2))) | (has(3) & has(2) & (fy < 1.2)))
 else: B, keep = bones(V, UV, I, img)
-save(sys.argv[2], j, back(hood(V)), N, UV, I[keep], img, B); print('wrote', sys.argv[2], len(V), 'points', int(keep.sum()), 'triangles')
+save(sys.argv[2], j, back(glass(hood(V), I)), N, UV, I[keep], img, B); print('wrote', sys.argv[2], len(V), 'points', int(keep.sum()), 'triangles')
