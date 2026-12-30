@@ -93,7 +93,7 @@ const Express = {
   next(ph) { const D = Escape.ride; D.ph = ph; D.t = 0; D.mt = 0; },
   // your own eyes, held by the scene
   pov(x, y, z, look, k) {
-    V3.set(Cine.eye, x, y, z); Cine.moveDur = 0; Cine.track = null; Cine.on = true; Cine.w = 1; Cine.wTarget = 1;
+    V3.set(Cine.eye, x, y, z); V3.copy(Cine.focus, look); Cine.S = null; Cine.moveDur = 0; Cine.track = null; Cine.on = true; Cine.w = 1; Cine.wTarget = 1;
     const [yw, p] = Cine.aim(Cine.eye, look); Cine.yaw += wrapAngle(yw - Cine.yaw) * k; Cine.pitch += (p - Cine.pitch) * k; Cine.roll = Escape.ride ? Escape.ride.sway : 0;
   },
   friends(dt, D) {

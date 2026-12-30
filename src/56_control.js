@@ -233,7 +233,7 @@ const Control = {
   opening(dt) {
     const C = CONTROL, o0 = this.op, o = (this.op += dt), at = s => o0 < s && o >= s, c = V3.set(this.tmp, C.crt[0], C.crt[1], C.crt[2]), cur = Dialogue.current, l = this.crtLight;
     // close on the screen, creeping closer; when he is gone the view falls back to your own eyes across the room
-    if (!Cine.holding()) { Cine.cut(V3.set(this.tmp2, C.crt[0] + 0.16, C.crt[1] - 0.05, C.crt[2] + 1.02), c); Cine.fov = 52; }
+    if (!Cine.holding()) { Cine.cut(V3.set(this.tmp2, C.crt[0] + 0.16, C.crt[1] - 0.05, C.crt[2] + 1.02), c); Cine.fov = 52; Cine.setLight(0, 0); }
     const k = smoothstep(0, 6.5, o); V3.set(Cine.eye, C.crt[0] + 0.16 - 0.12 * k, C.crt[1] - 0.05 + 0.035 * k, C.crt[2] + 1.02 - 0.42 * k);
     const [y, p] = Cine.aim(Cine.eye, c); Cine.yaw = y + 0.006 * Math.sin(o * 0.9); Cine.pitch = p + 0.004 * Math.sin(o * 1.3 + 1);
     if (this.hack) this.hackT += dt;

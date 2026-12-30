@@ -16,6 +16,9 @@ if (!shell.includes(marker)) throw new Error('shell.html is missing the script m
 const mdir = join(root, 'assets', 'models');
 const models = existsSync(mdir) ? readdirSync(mdir).filter(f => /^[a-z0-9_]+\.glb$/.test(f)).sort() : [];
 const blobs = models.map(f => '<script type="application/octet-stream" class="glb-model" data-name="' + f.replace(/\.glb$/, '') + '">' + readFileSync(join(mdir, f)).toString('base64') + '</script>').join('\n');
-const out = shell.replace(marker, () => blobs + '\n<script>\n' + body + '\n</script>');
+// the front door's pictures and lettering: {{ui:name}} in shell.html becomes that file of assets/ui as a data address
+const MIME = { webp: 'image/webp', woff2: 'font/woff2' };
+const page = shell.replace(/\{\{ui:([a-z0-9_]+\.([a-z0-9]+))\}\}/g, (m, f, x) => 'data:' + MIME[x] + ';base64,' + readFileSync(join(root, 'assets', 'ui', f)).toString('base64'));
+const out = page.replace(marker, () => blobs + '\n<script>\n' + body + '\n</script>');
 writeFileSync(join(root, 'index.html'), out);
 console.log('built index.html from ' + modules.length + ' modules and ' + models.length + ' models, ' + out.split('\n').length + ' lines, ' + (out.length / 1048576).toFixed(1) + ' MB');

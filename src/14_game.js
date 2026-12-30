@@ -213,7 +213,7 @@ const Game = {
   nameKnown: false,
   lampPos: V3.create(), lampSet: false, armPort: [V3.create(), V3.create()], armPortSet: [false, false], vmK: [1, 1], vmHit: makeHit(), handPort: [V3.create(), V3.create()], handPortSet: [false, false],
   state: null, stage: 0, time: 0, muted: false, threat: 0, aimHot: false, invulnerable: false,
-  menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
+  frontFrames: 0, menuTime: 0, settingsReturn: STATE.MAIN_MENU, resumeState: STATE.GAMEPLAY_ACTIVE, failTimer: 0, jumpTimer: 0,
   hasSave: false, chaseActive: false, victoryTimer: -1, fadeIn: 0, failReason: '', talkLock: false, dialogueLock: true,
   fracture: new Float32Array([0, -100, 0, 0]), fractureAmt: 0,
   scene: null, aimHit: makeHit(), menuEye: V3.create(),
@@ -874,19 +874,11 @@ const Game = {
   menuUpdate(dt) {
     this.menuTime += dt;
     const C = Level.menuCam, t = this.menuTime;
-    // the factory title page shows the 3D factory exterior; the chapter screens show the Spoolwright
-    if (UI.menuPage === 'title') {
-      this.scene.fogDensity = TITLE_ATMOS.fogDensity; this.scene.atmos = TITLE_ATMOS;
-      TitleScene.update(dt, t);
-      if (typeof MenuTheme !== 'undefined') MenuTheme.keep();
-      Audio.updateDrone(typeof MenuTheme !== 'undefined' && MenuTheme.on ? 0 : 0.15, true); Audio.updateChase(false); Audio.updateEmitters(false, false);
-      Audio.updateListener(TitleScene.tmp, Renderer.camFwd, Renderer.camUp);
-      return;
-    }
+    // (the title page is a still picture: nothing in the room behind it needs to move)
     this.scene.fogDensity = LIGHTING.fogDensity; this.scene.atmos = null;
     V3.set(this.menuEye, C.pos[0] + Math.sin(t * 0.21) * 0.08, C.pos[1] + Math.sin(t * 0.33) * 0.04, C.pos[2]);
     this.applyCamera(this.menuEye, C.yaw + Math.sin(t * 0.17) * 0.02, C.pitch + Math.sin(t * 0.23) * 0.01, 0);
-    Monster.update(dt);
+    if (UI.menuPage !== 'title') Monster.update(dt);
     Streaming.visible.fill(0); Streaming.visible[3] = 1;
     Lights.threatLevel = 0;
     Lights.update(dt, this.time + t, Streaming.visible);
@@ -989,7 +981,6 @@ const Game = {
     Boss.submit(vis);
     // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
     const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
-    if (overMenu && UI.menuPage === 'title') TitleScene.submit();
     if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands) this.submitHands();
@@ -2193,7 +2184,12 @@ const Game = {
   },
 
   render() {
+    // the main menu's picture covers the whole screen: behind it a few frames are drawn, so the first real one is
+    // ready when it is wanted, and then the graphics card rests
+    const front = UI.front();
     if (!Renderer.ok || state === STATE.BOOT_LOADING) return;
+    if (front && ++this.frontFrames > 6) return;
+    if (!front) this.frontFrames = 0;
     // the chapter select: each card shows one of our characters, rendered live (one card per frame)
     const cards = (state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU)) && UI.menuPage === 'chapters' && ChapterCards.prepare();
     this.submitScene();
@@ -2313,11 +2309,13 @@ function basisMatrix(o, p, r, u, f, sx, sy, sz) {
 
 // ---------- staged boot loader: synthesizes assets across frames so the bar advances ----------
 const Loader = {
-  phase: 0, layer: 0, done: false,
+  phase: 0, layer: 0, done: false, wait: 0,
   step() {
     try {
-      // loaded: wait for the opening credits to finish (or be skipped), then the main menu
-      if (this.phase === 4) { if (Splash.over()) setState(STATE.MAIN_MENU); return; }
+      Splash.tick();
+      if (this.wait++ < 3) return;   // (the first page is on the screen before the heavy work starts)
+      // loaded: wait for the pages before it and the loading screen to have had their time, then the main menu
+      if (this.phase === 4) { if (Splash.over() && Splash.left()) setState(STATE.MAIN_MENU); return; }
       if (this.phase === 0) { UI.setLoading(0.03, 'Building factory geometry...'); Level.build(); this.phase = 1; return; }
       if (this.phase === 1) {
         if (!Renderer.albedoData) Renderer.allocMaterialData();
@@ -2349,8 +2347,7 @@ const Loader = {
         Admin.init();
         this.done = true;
         this.phase = 4;
-        Splash.ready();
-        if (Splash.over()) setState(STATE.MAIN_MENU);
+        if (Splash.auto()) setState(STATE.MAIN_MENU);
         window.__TEST__.ready = true;
         Assets.loadStartup();
         Models.boot();

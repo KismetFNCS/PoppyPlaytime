@@ -893,23 +893,69 @@ const VHS = {
 // ---------- settings ----------
 const pct = v => Math.round(v * 100) + '%';
 // =====================================================================================
-// BOOT SPLASH: a made-up studio's logo ("Moth Entertainment"), the opening credits and the title card play
-// while the game builds in the background; any key or click skips to the title card. When both the
-// loading and the credits are done, it goes to the main menu. Automated test runs skip it entirely.
+// THE START OF THE GAME, page by page, while the factory is built behind it (the pictures are css in shell.html):
+//   1 the warning (waits for a key: that first press is also what lets the browser play sound)
+//   2 MOTH ENTERTAINMENT   3 CLAUDE GAME STUDIO   4 how the game saves   5 the loading screen, with the title song
+// A key turns the page. When the game is built the moth goes up into the light, and the light clears onto the main
+// menu's picture. Automated test runs go straight through.
 // =====================================================================================
-const SPLASH_LEN = 17.6;
+const SPLASH_PAGES = [0, 0, 6.8, 5.2, 5.4], SPLASH_ROOM = 6.4, SPLASH_LEAVE = 0.98;
 const Splash = {
-  t0: -1, skipped: false,
-  auto() { return /[?&](test=1|nosplash)/.test(location.search) || (typeof navigator !== 'undefined' && navigator.webdriver); },
+  page: 0, t0: 0, tOut: -1, hurry: false,
+  auto() { return /[?&](test=1|nosplash)/.test(location.search) || (typeof navigator !== 'undefined' && navigator.webdriver && !/[?&]splash/.test(location.search)); },
   start() {
-    const el = document.getElementById('loading'); if (!el) return;
-    this.t0 = performance.now(); this.skipped = this.auto();
-    el.classList.add('play'); if (this.skipped) el.classList.add('skip');
-    const skip = () => { if (!this.skipped) { this.skipped = true; el.classList.add('skip'); } };
-    window.addEventListener('keydown', skip, { once: true }); window.addEventListener('pointerdown', skip, { once: true });
+    const el = this.el = document.getElementById('loading'); if (!el) return;
+    this.tOut = -1; this.hurry = false;
+    if (this.auto()) { this.turn(5); return; }
+    this.turn(1);
+    const press = e => {
+      if (this.tOut >= 0 || state !== STATE.BOOT_LOADING) { window.removeEventListener('keydown', press); window.removeEventListener('pointerdown', press); return; }
+      if (e.repeat || this.age() < 0.25) return;
+      Audio.init();
+      if (this.page < 5) this.turn(this.page + 1); else this.hurry = true;
+    };
+    window.addEventListener('keydown', press); window.addEventListener('pointerdown', press);
   },
-  over() { return this.skipped || this.t0 < 0 || (performance.now() - this.t0) / 1000 > SPLASH_LEN; },
-  ready() { const el = document.getElementById('loading'); if (el) el.classList.add('ready'); }
+  age() { return (performance.now() - this.t0) / 1000; },
+  turn(n) {
+    for (let k = 1; k <= 5; k++) this.el.classList.toggle('s' + k, k === n);
+    this.page = n; this.t0 = performance.now();
+    if (n === 5) this.el.classList.add('play');
+    const sound = [null, null, 'bootMoth', 'bootClaude', 'tapeInsert', null][n], A = typeof Audio !== 'undefined' ? Audio : null;
+    if (sound && A && A.ctx) { if (A.ctx.state === 'running') sfx(sound); else A.ctx.resume().then(() => { if (this.page === n) sfx(sound); }, () => {}); }
+  },
+  // every frame of the loading: turns the page when it has run its time, keeps the song playing over the last one
+  tick() {
+    if (this.auto() || !this.el) return;
+    const len = SPLASH_PAGES[this.page];
+    if (this.page > 1 && this.page < 5 && this.age() > len) this.turn(this.page + 1);
+    if (typeof MenuTheme !== 'undefined' && Audio.ctx && Audio.ctx.state === 'running') { if (this.page === 5) MenuTheme.keep(); else MenuTheme.prepare(); }
+    UI.paintLoading();
+  },
+  // how much of the bar may show: it fills over a few seconds even when everything was ready long before
+  cap() { return this.auto() ? 1 : this.page < 5 ? 0 : smoothstep(0.4, 4.6, this.age()); },
+  over() { return this.auto() || (this.page === 5 && (this.hurry || this.age() > SPLASH_ROOM)); },
+  // the way out; true once the menu can take over
+  left() {
+    if (this.auto() || !this.el) return true;
+    if (this.tOut < 0) { this.tOut = performance.now(); document.getElementById('facade').classList.add('on'); this.el.classList.add('leave'); }
+    return (performance.now() - this.tOut) / 1000 > SPLASH_LEAVE;
+  }
+};
+// wings in the dark, then something very large and low arriving under them
+SFX.bootMoth = function (t) {
+  const out = Audio.buses.ui, ctx = Audio.ctx;
+  for (let i = 0; i < 34; i++) { const k = i / 34, v = 0.16 * Math.sin(Math.PI * Math.min(1, k * 1.15)) + 0.01; Audio.noise(t + 0.1 + i * 0.052 + Math.random() * 0.008, 0.045, v, 420 + 380 * Math.sin(k * 9) + Math.random() * 160, 'bandpass', out, 0.9); }
+  Audio.tone(t + 0.5, 'sine', 41, 36, 5.2, 0.5, out, 2.2); Audio.tone(t + 0.5, 'triangle', 82.4, 81.6, 5.0, 0.1, out, 2.4);
+  Audio.tone(t + 0.9, 'sine', 123.5, 122.4, 4.6, 0.07, out, 2.2); Audio.tone(t + 1.6, 'sine', 174.6, 172.8, 3.8, 0.05, out, 1.6);
+  Audio.noise(t + 0.4, 5.0, 0.05, 180, 'lowpass', out);
+  if (Audio.verbIn && ctx) Audio.tone(t + 2.6, 'sine', 698, 692, 2.6, 0.02, out, 0.5);
+};
+// three soft warm notes and a breath of air
+SFX.bootClaude = function (t) {
+  const out = Audio.buses.ui;
+  [[0.15, 293.7], [0.42, 440], [0.7, 659.3], [1.02, 880]].forEach(([d, f], i) => { Audio.tone(t + d, 'sine', f, f * 0.999, 3.2 - d * 0.6, 0.12 - i * 0.018, out, 0.02); Audio.tone(t + d, 'triangle', f * 2, f * 1.998, 1.6, 0.018, out, 0.03); });
+  Audio.tone(t + 0.1, 'sine', 146.8, 146.4, 3.8, 0.1, out, 0.6); Audio.noise(t, 1.6, 0.02, 5200, 'highpass', out);
 };
 
 const Settings = {
@@ -1223,7 +1269,7 @@ const UI = {
       Game.uiAction(b.getAttribute('data-act'));
     });
     for (const b of document.querySelectorAll('#menu .mbtn')) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(b.parentNode.children, b)); });
-    for (const sel of ['#titlePage .mbtn', '#chapterPage .mbtn']) for (const b of document.querySelectorAll(sel)) b.addEventListener('pointerenter', () => { sfx('uiHover'); this.selectMenu(Array.prototype.indexOf.call(this.menuButtons(), b)); });
+    for (const sel of ['#titlePage .mbtn', '#chapterPage .mbtn']) for (const b of document.querySelectorAll(sel)) b.addEventListener('pointerenter', () => { sfx('uiHover'); document.getElementById('titlePage').classList.remove('keys'); this.selectMenu(Array.prototype.indexOf.call(this.menuButtons(), b)); });
     for (const id of ['touchL', 'touchR', 'touchJ', 'touchE', 'touchS', 'touchP', 'touchC', 'touchW', 'touchX', 'touchZ', 'touchF', 'touchB', 'touchG']) {
       const el = document.getElementById(id);
       el.addEventListener('pointerdown', e => { e.preventDefault(); Input.touchButton(id, true); });
@@ -1278,8 +1324,19 @@ const UI = {
     }
   },
   menuButtons() { return document.querySelectorAll(this.menuPage === 'title' ? '#titlePage .mbtn' : this.menuPage === 'chapters' ? '#chapterPage .mbtn' : '#menu .mbtn'); },
+  // the factory picture: up on the title page, and darkened behind the settings and credits opened from it
+  front() {
+    if (state === STATE.BOOT_LOADING) return true;
+    const on = this.menuPage === 'title' && (state === STATE.MAIN_MENU || state === STATE.CREDITS || (state === STATE.SETTINGS_PANEL && Game.settingsReturn === STATE.MAIN_MENU)), dim = on && state !== STATE.MAIN_MENU;
+    if (on !== this.frontOn || dim !== this.frontDim) {
+      this.frontOn = on; this.frontDim = dim;
+      const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim);
+    }
+    return on;
+  },
   setMenuPage(p) {
     this.menuPage = p;
+    document.getElementById('titlePage').classList.remove('keys');
     document.getElementById('titlePage').classList.toggle('on', p === 'title');
     document.getElementById('chapterPage').classList.toggle('on', p === 'chapters');
     document.getElementById('menu').classList.toggle('titleMode', p !== 'ch6');
@@ -1295,6 +1352,7 @@ const UI = {
     const btns = this.menuButtons();
     let i = this.menuIndex;
     for (let k = 0; k < btns.length; k++) { i = (i + dir + btns.length) % btns.length; if (!btns[i].disabled) break; }
+    document.getElementById('titlePage').classList.add('keys');
     this.selectMenu(i);
     sfx('uiHover');
   },
@@ -1304,8 +1362,12 @@ const UI = {
     if (b && !b.disabled) { sfx('uiClick'); Game.uiAction(b.getAttribute('data-act')); }
   },
   setObjective(text) { this.objective = text; this.objectiveTimer = 9; },
-  // the boot loader's progress: a quiet percentage in the corner of the splash (the details go to the console)
-  setLoading(frac, msg) { const pc = Math.round(frac * 100); this.el.loadBar.style.width = pc + '%'; this.el.loadMsg.textContent = pc >= 100 ? 'READY' : 'LOADING ' + pc + '%'; this.loadDetail = msg || this.loadDetail; },
+  // the boot loader's progress
+  setLoading(frac, msg) { this.loadFrac = frac; this.loadDetail = msg || this.loadDetail; this.paintLoading(); },
+  paintLoading() {
+    const pc = Math.round(Math.min(this.loadFrac || 0, Splash.cap()) * 100); if (pc === this.loadShown) return;
+    this.loadShown = pc; this.el.loadBar.style.width = pc + '%'; this.el.loadMsg.textContent = pc >= 100 ? 'READY' : 'LOADING ' + pc + '%';
+  },
 
   // Change-driven HUD writes (no DOM writes when nothing changed)
   // a place name faded in over the middle of the screen for a few seconds (A BETTER PLACE)

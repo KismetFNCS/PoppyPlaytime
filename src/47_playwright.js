@@ -331,7 +331,7 @@ const MenuTheme = {
   // fade out once nobody is asking for it (you left the menu)
   watch() {
     const A = Audio;
-    if (!A.ctx || !this.src || A.ctx.currentTime < this.wantUntil) return;
+    if (!A.ctx || !this.src || A.ctx.currentTime < this.wantUntil || (typeof state !== 'undefined' && state === STATE.BOOT_LOADING)) return;
     const t = A.ctx.currentTime, s = this.src, g = this.gain;
     g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(Math.max(0.0001, g.gain.value), t); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.2);
     s.stop(t + 1.3); this.src = null; this.gain = null;

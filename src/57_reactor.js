@@ -535,7 +535,7 @@ const Reactor = {
     }
     if (t > 3.4 && t < 5.4) {
       this.pulseAt(clamp((t - 3.5) / 1.7, 0, 1), this.tmp2);
-      const [y, p] = Cine.aim(Cine.eye, this.tmp2), k = Math.min(1, dt * 9);
+      V3.copy(Cine.focus, this.tmp2); const [y, p] = Cine.aim(Cine.eye, this.tmp2), k = Math.min(1, dt * 9);
       Cine.yaw += wrapAngle(y - Cine.yaw) * k; Cine.pitch += (p - Cine.pitch) * k;
       if (Math.floor(t * 8) !== Math.floor(t0 * 8)) { sfx('cableArc', this.tmp2); Lights.pulse(this.tmp2, 0.5, 0.85, 1.0, 5, 3, 0.25, 0); }
       Cine.shake = Math.max(Cine.shake || 0, 0.1);

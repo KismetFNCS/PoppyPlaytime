@@ -321,7 +321,7 @@ const HarlanHost = {
   beat(n) { this.hs = n; this.ht = 0; this.h0 = false; },
   // your own eyes, held: from (eye) toward a point, easing round to it
   look(p, k, roll) {
-    V3.copy(Cine.eye, this.eye); Cine.moveDur = 0; Cine.track = null; Cine.on = true; Cine.w = 1; Cine.wTarget = 1;
+    V3.copy(Cine.eye, this.eye); V3.copy(Cine.focus, p); Cine.S = null; Cine.moveDur = 0; Cine.track = null; Cine.on = true; Cine.w = 1; Cine.wTarget = 1;
     const [y, q] = Cine.aim(this.eye, p); Cine.yaw += wrapAngle(y - Cine.yaw) * k; Cine.pitch += (q - Cine.pitch) * k; Cine.roll += ((roll || 0) - Cine.roll) * k;
   },
   tickBetray(dt) {

@@ -255,7 +255,9 @@ async function runAll() {
     // ---------------- menu ----------------
     setState(STATE.MAIN_MENU); UI.menuPage = 'title'; UI.setMenuPage('title'); T.step(DT, 2);
     check('menu: boots to the factory title page', UI.menuPage === 'title' && document.getElementById('titlePage').classList.contains('on'), UI.menuPage);
-    check('menu: the title page shows the 3D factory (sector 11 in view)', Streaming.visible[TITLE_SECTOR] === 1 && (Level.batches.find(B => B.sector === TITLE_SECTOR) || { data: { indices: [] } }).data.indices.length > 1000, Array.from(Streaming.visible).join(''));
+    { const f = document.getElementById('facade'), r = f.querySelector('.stage').getBoundingClientRect(), pic = getComputedStyle(f.querySelector('.stage')).backgroundImage, words = Array.from(document.querySelectorAll('#titlePage .mbtn')).map(b => b.textContent).join(' ');
+      check('menu: the title page is the still picture of the factory, over the whole screen, with its four words', f.classList.contains('on') && !f.classList.contains('dim') && r.left <= 0.5 && r.top <= 0.5 && r.right >= innerWidth - 0.5 && r.bottom >= innerHeight - 0.5 && pic.indexOf('data:image/webp') >= 0 && words === 'PLAY LOAD SETTINGS QUIT', words + ' ' + [r.left, r.top, r.right, r.bottom].map(Math.round).join(','));
+      Game.uiAction('settings'); T.step(DT, 1); UI.front(); check('menu: the picture stays, darkened, behind the settings opened from it', f.classList.contains('on') && f.classList.contains('dim')); Game.uiAction('settingsBack'); T.step(DT, 1); UI.front(); }
     Game.uiAction('play'); T.step(DT, 1);
     check('menu: PLAY opens the six-chapter select', UI.menuPage === 'chapters' && document.querySelectorAll('#chapterPage .card').length === 6, UI.menuPage);
     check('menu: only chapter 6 is playable', document.querySelectorAll('#chapterPage .card.locked').length === 5 && document.querySelector('#chapterPage .card.live').dataset.act === 'chapter6');

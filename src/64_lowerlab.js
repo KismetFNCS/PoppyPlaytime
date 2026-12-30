@@ -773,7 +773,7 @@ const LowerLab = {
   push(e0, e1, l0, l1, k, fov) {
     const q = clamp(k, 0, 1), f = q * q * (3 - 2 * q);
     for (let i = 0; i < 3; i++) { this.c[i] = lerp(e0[i], e1[i], f); this.d[i] = lerp(l0[i], l1[i], f); }
-    V3.copy(Cine.eye, this.c); const [y, p] = Cine.aim(this.c, this.d); Cine.yaw = y; Cine.pitch = p; if (fov) Cine.fov = fov;
+    V3.copy(Cine.eye, this.c); V3.copy(Cine.focus, this.d); const [y, p] = Cine.aim(this.c, this.d); Cine.yaw = y; Cine.pitch = p; if (fov) Cine.fov = fov;
   },
   // the line being said, and whether it has just changed
   cue() { const c = Dialogue.current, n = c !== this.cueC; this.cueC = c; return [c ? c.text : '', n && !!c, c ? c.speaker : '']; },

@@ -108,10 +108,12 @@
   #maskOverlay .fog { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 35% at 50% 85%, rgba(220,225,230,0.55), rgba(220,225,230,0) 70%); opacity: 0; }
   #gasOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 29; opacity: 0; background: radial-gradient(ellipse at center, rgba(190,20,16,0.28), rgba(100,4,4,0.8)); }
   /* VHS cassette icon shown while the game saves or loads */
-  #hudVhs { position: absolute; right: 2.6vw; bottom: 5vh; display: none; align-items: center; gap: 10px; color: var(--accent); font: bold clamp(11px, 1.5vh, 15px) ui-monospace, Consolas, monospace; letter-spacing: 0.15em; opacity: 0.9; }
-  #hudVhs.on { display: flex; }
-  html.dev-mobile #hudVhs { right: auto; bottom: auto; left: 2.4vw; top: 9vh; }
-  #hudVhs .reel { transform-box: fill-box; transform-origin: center; animation: vhsSpin 0.8s linear infinite; }
+  /* the game is saving (or loading): the cassette, top right, its reels turning */
+  #hudVhs { position: absolute; right: 2.8vw; top: 4.6vh; display: none; font-size: clamp(64px, 13vh, 150px); filter: drop-shadow(0 0 0.5vh rgba(0,0,0,0.85)); }
+  #hudVhs.on { display: block; animation: vhsIn 260ms ease-out; }
+  @keyframes vhsIn { from { opacity: 0; } to { opacity: 1; } }
+  #hudVhs #hudVhsText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font-size: 10px; }
+  html.dev-mobile #hudVhs { font-size: clamp(56px, 17vmin, 96px); }
   @keyframes vhsSpin { to { transform: rotate(360deg); } }
   #hud .cable { position: absolute; left: 50%; bottom: 3.5vh; transform: translateX(-50%); width: min(40vw, 380px); display: none; font-size: clamp(14px, 1.7vh, 18px); text-align: center; color: var(--live); }
   #hud .cable .bar { height: 6px; margin-top: 0.5vh; background: var(--panelFill); border: 1px solid var(--live); }
@@ -172,57 +174,156 @@
   #handWheel .slot { pointer-events: auto; }
 
   /* ---------- failure / victory / loading ---------- */
-  #fail .big, #win .big, #loading .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
+  #fail .big, #win .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
   #win .big { color: var(--titleText); font-size: clamp(22px, 6vh, 70px); }
-  #fail .small, #win .small, #loading .small { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); font-size: clamp(14px, 2.4vh, 26px); color: var(--hudText); letter-spacing: 0.1em; text-align: center; width: 90vw; }
-  /* ---- boot: studio logo, opening credits, title card (timeline: logo 0.4-4.6 s, cards every 3.6 s, title from 15.8 s) ---- */
-  #loading { background: rgb(0,0,0); overflow: hidden; }
-  #loading .card { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; opacity: 0; pointer-events: none; }
-  #loading.play .card { animation: spCard 3.4s ease-in-out both; }
-  #loading.play #spLogo { animation: spLogo 4.4s ease-in-out 0.4s both; }
-  #loading.play #spFan { animation-delay: 5.0s; }
-  #loading.play #spCredits { animation-delay: 8.6s; }
-  #loading.play #spWarn { animation-delay: 12.2s; }
-  #loading.play #spTitle { animation: spTitle 1.6s ease-out 15.8s both; }
-  #loading.skip .card { animation: none !important; opacity: 0; }
-  #loading.skip #spTitle { opacity: 1; }
-  @keyframes spCard { 0% { opacity: 0; transform: translateY(1.2vh) scale(0.98); } 18%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; transform: scale(1.02); } }
-  @keyframes spLogo { 0% { opacity: 0; transform: scale(0.94); } 8% { opacity: 0.7; } 10% { opacity: 0.1; } 13% { opacity: 1; transform: scale(0.97); } 52% { transform: scale(1.0); } 85% { opacity: 1; transform: scale(1.03); } 100% { opacity: 0; transform: scale(1.05); } }
-  @keyframes spTitle { 0% { opacity: 0; transform: scale(1.08); } 100% { opacity: 1; transform: none; } }
-  #loading .moth { width: min(50vw, 46vh); height: auto; overflow: visible; }
-  #loading .moth .w { fill: rgb(28,10,22); stroke: var(--danger); stroke-width: 2.2; stroke-linejoin: round; }
-  #loading .moth .body { fill: rgb(18,6,14); stroke: var(--danger); stroke-width: 2; }
-  #loading .moth .stripe { stroke: var(--accent); stroke-width: 2.4; fill: none; }
-  #loading .moth .ant path { fill: none; stroke: var(--danger); stroke-width: 2; stroke-linecap: round; }
-  #loading .moth .ring { fill: none; stroke: var(--accent); stroke-width: 2.4; }
-  #loading .moth .pupil { fill: rgb(240,236,228); }
-  #loading .moth .glint { fill: rgb(0,0,0); }
-  #loading .moth .wing { transform-box: view-box; transform-origin: 100px 76px; }
-  #loading.play .moth .wl { animation: spFlapL 4.4s ease-in-out 0.4s both; }
-  #loading.play .moth .wr { animation: spFlapR 4.4s ease-in-out 0.4s both; }
-  @keyframes spFlapL { 0%, 20% { transform: rotate(-14deg) scaleX(0.55); } 34% { transform: none; } 42% { transform: scaleX(0.7); } 50%, 100% { transform: none; } }
-  @keyframes spFlapR { 0%, 20% { transform: rotate(14deg) scaleX(0.55); } 34% { transform: none; } 42% { transform: scaleX(0.7); } 50%, 100% { transform: none; } }
-  /* the eye-spots on its wings open late, like it has noticed you */
-  #loading .moth .spot { transform-box: fill-box; transform-origin: center; }
-  #loading.play .moth .spot .pupil, #loading.play .moth .spot .glint { animation: spBlink 4.4s steps(1) 0.4s both; }
-  @keyframes spBlink { 0%, 55% { opacity: 0; } 56%, 100% { opacity: 1; } }
-  #loading .word { margin-top: 1.6vh; font-family: Impact, 'Arial Black', sans-serif; font-style: italic; font-weight: 900; font-size: clamp(40px, 13vh, 150px); line-height: 0.9; letter-spacing: 0.04em; color: rgb(244,238,230);
-    text-shadow: 0.35vh 0 var(--chromaA), -0.35vh 0 var(--chromaB), 0 0.9vh 2.4vh rgba(0,0,0,0.9); transform: skewX(-6deg); }
-  #loading .sub { margin-top: 1.2vh; font-size: clamp(11px, 2vh, 20px); letter-spacing: 0.32em; color: var(--accent); }
-  #loading .h { font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(22px, 5vh, 54px); letter-spacing: 0.1em; color: rgb(244,238,230); margin: 1.2vh 0; }
-  #loading .p { font-size: clamp(13px, 2.3vh, 24px); line-height: 1.6; letter-spacing: 0.06em; color: rgb(196,188,184); max-width: 80vw; }
-  #loading .p.dim { color: rgb(150,120,128); font-size: clamp(11px, 1.9vh, 19px); }
-  #loading .k { margin-top: 2.6vh; font-size: clamp(11px, 1.8vh, 18px); letter-spacing: 0.4em; color: var(--accent); }
-  #loading .v { margin-top: 0.8vh; font-family: Impact, 'Arial Black', sans-serif; font-size: clamp(16px, 3.4vh, 36px); line-height: 1.25; letter-spacing: 0.08em; color: rgb(244,238,230); }
-  #loading .t { font-family: Impact, 'Arial Black', sans-serif; font-weight: 900; font-size: clamp(20px, min(10vh, 7vw), 120px); letter-spacing: 0.12em; color: rgb(244,238,230); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
-  #loading .ch { margin-top: 1.4vh; font-size: clamp(9px, min(2.6vh, 2.8vw), 28px); letter-spacing: 0.32em; white-space: nowrap; color: var(--danger); }
-  #spSkip { position: absolute; left: 3vw; bottom: 3.4vh; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.32); }
-  #loading.skip #spSkip, #loading.ready #spSkip { display: none; }
-  #spLoad { position: absolute; right: 3vw; bottom: 3vh; display: flex; align-items: center; gap: 0.8vw; font-size: clamp(10px, 1.6vh, 15px); letter-spacing: 0.2em; color: rgba(255,255,255,0.5); }
-  #spLoad .reel { width: 2.2vh; height: 2.2vh; border-radius: 50%; border: 0.35vh dashed var(--danger); animation: spSpin 1.6s linear infinite; }
-  @keyframes spSpin { to { transform: rotate(360deg); } }
-  #spLoad .barwrap { width: min(14vw, 160px); height: 3px; background: rgba(255,255,255,0.12); }
-  #spLoad .barwrap i { display: block; height: 100%; width: 0; background: var(--danger); transition: width 200ms; }
+  #fail .small, #win .small { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); font-size: clamp(14px, 2.4vh, 26px); color: var(--hudText); letter-spacing: 0.1em; text-align: center; width: 90vw; }
+  /* ---- the pictures and the lettering of the front door (assets/ui, baked in by tools/build.mjs) ---- */
+  @font-face { font-family: 'Posie Tape'; src: url({{ui:tape.woff2}}) format('woff2'); }
+  :root { --tape: 'Posie Tape', ui-monospace, Consolas, monospace; --picFactory: url({{ui:factory.webp}}); --picLogo: url({{ui:logo.webp}}); --picWing: url({{ui:wing.webp}}); --picBody: url({{ui:body.webp}}); --picWord: url({{ui:word.webp}}); }
+
+  /* ---- the loading screen. A dark room, a bulb on a cord, and a moth that comes to it. It is only transforms and
+     fades, which the browser runs by itself, so it stays smooth while the game builds the factory behind it.
+     .play starts its clock, when the pages before it are done ---- */
+  #loading { background: rgb(5,4,6); overflow: hidden; transition: opacity 520ms ease-in 420ms; --m: min(50vh, 62vw); }
+  #loading .room, #loading .lay { position: absolute; inset: 0; }
+  #loading .wall { background: radial-gradient(ellipse 62vh 70vh at 50% 30%, rgb(92,62,38) 0%, rgb(54,34,24) 34%, rgb(20,13,13) 70%, rgba(5,4,6,0) 100%); }
+  #loading .halo { background: radial-gradient(circle 40vh at 50% 11vh, rgba(255,226,164,0.62) 0%, rgba(255,178,92,0.26) 30%, rgba(255,150,70,0) 100%); }
+  #loading .lit { opacity: 0; }
+  #loading.play .lit { animation: mlOn 1.5s linear 0.5s both, mlHum 5.3s linear 2.4s infinite; }
+  @keyframes mlOn { 0% { opacity: 0; } 8% { opacity: 0.6; } 16%, 34% { opacity: 0.06; } 48% { opacity: 0.8; } 60% { opacity: 0.55; } 80%, 100% { opacity: 1; } }
+  @keyframes mlHum { 0%, 61% { opacity: 1; } 63% { opacity: 0.8; } 66%, 100% { opacity: 1; } }
+  #loading .hang { position: absolute; left: 50%; top: -2vh; width: 0; height: 13vh; transform-origin: 50% 0; }
+  #loading.play .hang { animation: mlSwing 6.4s ease-in-out infinite; }
+  @keyframes mlSwing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+  #loading .cord { position: absolute; left: -1px; top: 0; width: 2px; height: 8.6vh; background: rgb(24,18,18); }
+  #loading .cap { position: absolute; left: -1.15vh; top: 8.2vh; width: 2.3vh; height: 2.1vh; border-radius: 0.5vh 0.5vh 0.2vh 0.2vh; background: linear-gradient(90deg, rgb(48,34,22), rgb(158,118,64) 38%, rgb(74,52,30) 78%, rgb(30,20,16)); }
+  #loading .glass { position: absolute; left: -2.1vh; top: 10vh; width: 4.2vh; height: 5vh; border-radius: 46% 46% 50% 50% / 38% 38% 62% 62%; background: radial-gradient(circle at 50% 52%, rgb(255,250,226) 0 16%, rgb(255,220,142) 34%, rgb(232,150,62) 72%, rgb(140,78,34) 100%); box-shadow: 0 0 5vh 1.4vh rgba(255,190,104,0.6); }
+  #loading .glass.cold { background: radial-gradient(circle at 42% 40%, rgb(70,58,52), rgb(30,24,24) 70%, rgb(18,14,16)); box-shadow: none; }
+  /* the moth: two painted wings hinged on a painted body. fx and fy carry it in (each along its own axis, so the way in is a curve) */
+  #loading .fx, #loading .fy { position: absolute; inset: 0; }
+  #loading .bug { position: absolute; left: 50%; top: 41vh; width: var(--m); height: var(--m); margin: calc(var(--m) * -0.5) 0 0 calc(var(--m) * -0.5); perspective: 130vh; }
+  #loading.play .fx { animation: mlFx 2.5s cubic-bezier(0.3,0.1,0.3,1) 1.3s both; }
+  #loading.play .fy { animation: mlFy 2.5s cubic-bezier(0.45,0,0.4,1) 1.3s both; }
+  @keyframes mlFx { 0% { transform: translateX(74vw); } 30% { transform: translateX(-24vw); } 62% { transform: translateX(13vw); } 84% { transform: translateX(-2.4vw); } 100% { transform: none; } }
+  @keyframes mlFy { 0% { transform: translateY(30vh) scale(0.46) rotate(-34deg); } 22% { transform: translateY(-15vh) scale(0.6) rotate(-16deg); } 44% { transform: translateY(13vh) scale(0.76) rotate(24deg); } 70% { transform: translateY(-13vh) scale(0.94) rotate(-8deg); } 88% { transform: translateY(2vh) scale(1.03) rotate(2deg); } 100% { transform: none; } }
+  #loading .wing { position: absolute; top: 0; height: 100%; width: 84.4%; left: 50%; transform-origin: 0 50%; }
+  #loading .side { position: absolute; inset: 0; }
+  #loading .side.l { transform: scaleX(-1); }
+  #loading.play .wing { animation: mlFlap 74ms ease-in-out 1.3s 34 alternate both; }
+  @keyframes mlFlap { from { transform: rotateY(12deg); } to { transform: rotateY(76deg); } }
+  #loading .rest { position: absolute; inset: 0; background: var(--picWing) 0 0/100% 100% no-repeat; transform-origin: 0 50%; }
+  #loading.play .rest { animation: mlRest 4.6s ease-in-out 3.8s infinite; }
+  @keyframes mlRest { 0%, 100% { transform: none; } 46% { transform: rotateY(30deg); } 58% { transform: rotateY(24deg); } }
+  #loading .bod { position: absolute; left: 50%; top: 18%; width: 40%; height: 84.4%; margin-left: -20%; background: var(--picBody) 0 0/100% 100% no-repeat; }
+  /* its shadow, thrown up on the wall behind, a little late */
+  #loading .shade { opacity: 0.5; transform: translate(1.2vh, 3.4vh) scale(1.34); }
+  #loading .shade .rest, #loading .shade .bod { filter: brightness(0) blur(1.5vh); }
+  #loading .shade .rest { opacity: 0.62; }
+  /* the eyes on its wings: shut slits, then open, then on you */
+  #loading .eye { position: absolute; left: 51.6%; top: 33.3%; width: 10.4%; height: 8.8%; margin: -4.4% 0 0 -5.2%; border-radius: 50%; overflow: hidden; }
+  #loading .eye.low { left: 30.5%; top: 72%; width: 9.6%; height: 8.1%; margin: -4.05% 0 0 -4.8%; }
+  #loading .eye i { position: absolute; inset: 9%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgb(10,4,6) 0 25%, rgb(255,206,112) 29%, rgb(236,118,34) 48%, rgb(120,26,14) 66%, rgba(40,6,6,0) 76%); }
+  #loading .eye i::after { content: ''; position: absolute; left: 58%; top: 22%; width: 15%; height: 15%; border-radius: 50%; background: rgb(255,248,232); }
+  #loading .side.l .eye i::after { left: 27%; }
+  #loading.play .eye i { animation: mlOpen 900ms cubic-bezier(0.2,0.9,0.3,1) 4.5s both, mlLook 7.4s linear 5.4s infinite; }
+  #loading.play .side.l .eye i { animation-name: mlOpen, mlLookL; }
+  #loading.play .eye.low i { animation-delay: 4.9s, 5.8s; }
+  @keyframes mlOpen { 0% { opacity: 0; transform: scaleY(0.02); } 20% { opacity: 1; transform: scaleY(0.05); } 55% { transform: scaleY(0.09); } 100% { opacity: 1; transform: none; } }
+  @keyframes mlLook { 0%, 22% { opacity: 1; transform: none; } 24%, 41% { transform: translateX(13%); } 43%, 60% { transform: translateX(-13%); } 62%, 78% { transform: none; } 79.4% { transform: scaleY(0.04); } 81%, 83% { transform: none; } 84.2% { transform: scaleY(0.04); } 86%, 100% { opacity: 1; transform: none; } }
+  @keyframes mlLookL { 0%, 22% { opacity: 1; transform: none; } 24%, 41% { transform: translateX(-13%); } 43%, 60% { transform: translateX(13%); } 62%, 78% { transform: none; } 79.4% { transform: scaleY(0.04); } 81%, 83% { transform: none; } 84.2% { transform: scaleY(0.04); } 86%, 100% { opacity: 1; transform: none; } }
+  /* dust off its wings, sifting down through the light */
+  #loading .motes i { position: absolute; width: 0.42vh; height: 0.42vh; border-radius: 50%; background: rgb(255,214,150); opacity: 0; }
+  #loading.play .motes i { animation: mlMote 7s linear infinite; }
+  @keyframes mlMote { 0% { opacity: 0; transform: none; } 12% { opacity: 0.75; } 50% { transform: translate(2.4vh, 22vh); } 84% { opacity: 0.35; } 100% { opacity: 0; transform: translate(-1.4vh, 46vh); } }
+  #loading .vig { background: radial-gradient(ellipse 78% 78% at 50% 44%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.82) 100%); }
+  /* the pages that come first, one after another (Splash in 13_vhs_ui.js turns them): the warning, the studio, the second
+     studio, how the game saves, and then the room above with the loading bar. Each page runs its own short clock */
+  #loading .page { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgb(0,0,0); text-align: center; }
+  #loading.s1 #pgWarn, #loading.s2 #pgMoth, #loading.s3 #pgClaude, #loading.s4 #pgSave { display: flex; }
+  #loading .room, #loading .chap, #spLoad { display: none; }
+  #loading.s5 .room, #loading.s5 .chap, #loading.s5 #spLoad { display: block; }
+  #loading .page, #loading .page h2, #loading .page p { font-family: 'Avenir Next', 'Century Gothic', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
+  #loading .page h2 { margin: 0; padding: 0 0.1em 0.12em; font-weight: 800; letter-spacing: 0.02em; font-size: clamp(20px, min(5vh, 6vw), 60px); line-height: 1.1; }
+  /* the warning */
+  #pgWarn { animation: pgIn 900ms ease-out both; }
+  @keyframes pgIn { from { opacity: 0; } to { opacity: 1; } }
+  #pgWarn h2 { color: rgb(238,52,52); border-bottom: max(2px, 0.3vh) solid rgb(176,30,34); }
+  #pgWarn .t { width: min(150vh, 86vw); margin-top: 3.6vh; text-align: left; }
+  #pgWarn p { margin: 0 0 3vh; font-size: clamp(11px, min(2.95vh, 3.3vw), 34px); line-height: 1.42; color: rgb(236,236,236); }
+  #pgWarn .f { position: absolute; left: 4vw; bottom: 3vh; font-size: clamp(9px, min(1.6vh, 2.2vw), 18px); line-height: 1.5; color: rgb(124,124,124); text-align: left; max-width: 60vw; }
+  @media (max-aspect-ratio: 1/1) { #pgWarn .f { left: 7vw; max-width: 86vw; bottom: 8vh; } #pgWarn .t { margin-bottom: 9vh; } }
+  #spSkip { position: absolute; right: 3vw; bottom: 3vh; font-family: var(--tape); font-size: clamp(10px, min(2vh, 3vw), 24px); color: rgba(236,236,236,0.4); display: none; }
+  #loading.s1 #spSkip { display: block; color: rgb(236,236,236); animation: pgBlink 1.6s ease-in-out 1.2s infinite both; }
+  @keyframes pgBlink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
+  #spSkip .fin { display: none; } @media (hover: none) { #spSkip .key { display: none; } #spSkip .fin { display: inline; } }
+  /* MOTH ENTERTAINMENT: comes in through the lines of an old tape, and never stops growing until it has faded away */
+  #pgMoth .lock { position: relative; --m: min(47vh, 50vw); width: calc(var(--m) * 1.24); display: flex; flex-direction: column; align-items: center; will-change: transform, opacity; animation: pgGrow 6.8s linear both; }
+  @keyframes pgGrow { 0% { opacity: 0; transform: scale(0.74); } 9% { opacity: 1; } 70% { opacity: 1; } 96%, 100% { opacity: 0; } 100% { transform: scale(1.14); } }
+  #pgMoth .bug { position: relative; left: auto; top: auto; margin: 0; filter: drop-shadow(-0.32vh 0.14vh 0 rgb(226,46,112)) drop-shadow(0.32vh 0.1vh 0 rgb(108,206,52)); }
+  #pgMoth .word { width: 100%; aspect-ratio: 900 / 254; margin-top: calc(var(--m) * -0.045); background: var(--picWord) 0 0/100% 100% no-repeat; filter: brightness(1.12) drop-shadow(-0.42vh 0.18vh 0 rgb(226,46,112)) drop-shadow(0.42vh 0.12vh 0 rgb(108,206,52)); }
+  #pgMoth .sub { margin-top: 1.7vh; font-weight: 500; font-size: calc(var(--m) * 0.074); letter-spacing: 0.27em; text-indent: 0.27em; color: rgb(240,240,240); }
+  #pgMoth .eye i { animation: mlOpen 900ms cubic-bezier(0.2,0.9,0.3,1) 2.5s both; }
+  #pgMoth .eye.low i { animation-delay: 2.9s; }
+  #loading .lines { position: absolute; inset: -2vh 0; background: repeating-linear-gradient(180deg, rgb(0,0,0) 0 1.05vh, rgba(0,0,0,0) 1.05vh 2vh); animation: pgLines 1.5s ease-in 0.35s both; }
+  @keyframes pgLines { 0% { opacity: 1; transform: none; } 45% { opacity: 0.86; transform: translateY(1vh); } 100% { opacity: 0; transform: translateY(2vh); } }
+  #loading .fine { position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(0,0,0,0.26) 0 1px, rgba(0,0,0,0) 1px 4px); }
+  /* CLAUDE GAME STUDIO */
+  #pgClaude .lock { display: flex; align-items: center; gap: min(4.4vh, 4vw); --u: min(1vh, 1.25vw); will-change: transform, opacity; animation: pgGrow2 5.2s linear both; }
+  @keyframes pgGrow2 { 0% { opacity: 0; transform: scale(0.9); } 12% { opacity: 1; } 78% { opacity: 1; } 98%, 100% { opacity: 0; } 100% { transform: scale(1.03); } }
+  #pgClaude .burst { width: calc(var(--u) * 27); height: calc(var(--u) * 27); animation: pgTurn 5.2s cubic-bezier(0.16,0.8,0.3,1) both; }
+  @keyframes pgTurn { 0% { transform: rotate(-70deg) scale(0.3); } 45% { transform: rotate(0deg) scale(1); } 100% { transform: rotate(7deg) scale(1); } }
+  #pgClaude .n { font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif; font-weight: 600; font-size: calc(var(--u) * 17); line-height: 0.95; letter-spacing: -0.02em; color: rgb(238,234,226); text-align: left; }
+  #pgClaude .g { margin-top: calc(var(--u) * 1.6); font-size: calc(var(--u) * 3.3); letter-spacing: 0.44em; color: rgb(214,210,202); text-align: left; white-space: nowrap; }
+  /* GAME SAVING, and the cassette (the same one turns in the corner of the screen when the game saves) */
+  #pgSave { animation: pgHold 5.4s linear both; }
+  @keyframes pgHold { 0% { opacity: 0; } 11% { opacity: 1; } 86% { opacity: 1; } 99%, 100% { opacity: 0; } }
+  #pgSave h2 { color: rgb(12,152,92); border-bottom: max(2px, 0.3vh) solid rgb(10,112,70); }
+  #pgSave p { margin: 5vh 0 5.4vh; font-size: clamp(11px, min(2.6vh, 2.9vw), 30px); line-height: 1.45; color: rgb(226,226,226); max-width: 90vw; }
+  .vhs { position: relative; display: block; width: 1em; height: 0.59em; }
+  .vhs svg { position: absolute; display: block; overflow: visible; }
+  .vhs .sh, .vhs .lb { left: 0; top: 0; width: 100%; height: 100%; }
+  .vhs .hub { width: 10.46%; height: 17.73%; top: 50.55%; animation: vhsSpin 2.4s linear infinite; }
+  .vhs .hub.a { left: 24.75%; } .vhs .hub.b { left: 64.95%; animation-duration: 1.5s; }
+  #pgSave .vhs { font-size: min(21vh, 40vw); }
+  /* what is being loaded, under the moth */
+  #loading .chap { position: absolute; left: 0; right: 0; top: 71vh; text-align: center; font-family: var(--tape); }
+  #loading.play .chap { animation: pgIn 1.2s ease-out 4s both; }
+  #loading .chap b { display: block; font-weight: 400; font-size: clamp(11px, min(2vh, 3vw), 24px); letter-spacing: 0.24em; text-indent: 0.24em; color: rgb(236,172,88); }
+  #loading .chap i { display: block; font-style: normal; margin-top: 1vh; font-size: clamp(18px, min(4.6vh, 6.4vw), 56px); color: rgb(246,238,222); }
+  #spLoad { position: absolute; left: 50%; bottom: 5.4vh; width: min(58vh, 76vw); transform: translateX(-50%); font-family: var(--tape); font-size: clamp(11px, 2vh, 25px); color: rgb(246,238,222); text-align: center; }
+  #spLoad .barwrap { margin-top: 0.9vh; height: clamp(12px, 2.1vh, 28px); padding: max(2px, 0.28vh); box-sizing: border-box; border: max(1.5px, 0.2vh) solid rgb(226,208,180); }
+  #spLoad .barwrap i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, rgb(244,178,88) 0 1.5vh, rgba(0,0,0,0) 1.5vh 1.8vh); transition: width 200ms; }
+  /* loaded: it goes up into the light, and the light takes the room */
+  #loading.leave { opacity: 0; }
+  #loading.leave .flood { opacity: 1; transition: opacity 420ms ease-in; }
+  #loading .flood { background: radial-gradient(circle at 50% 12vh, rgb(255,250,226) 0, rgb(255,226,120) 34%, rgb(246,176,54) 100%); opacity: 0; }
+  #loading.leave .bug { transform: translateY(-31vh) scale(0.3); transition: transform 460ms cubic-bezier(0.6,0,0.9,0.5); }
+  #loading.leave .rest { animation: mlFlap 70ms ease-in-out infinite alternate; }
+  #loading.leave .chap, #loading.leave #spLoad { animation: none; opacity: 0; transition: opacity 180ms; }
+
+  /* ---- the factory on the main menu: the player's own picture, the logo laid over it as its own sharp layer ---- */
+  #facade { position: absolute; inset: 0; display: none; overflow: hidden; background: rgb(30,10,8); }
+  #facade.on { display: block; }
+  #facade .stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); background: var(--picFactory) 0 0/100% 100% no-repeat; }
+  #facade .logo { position: absolute; left: 50%; top: 3.9vh; width: min(64.8vh, 88vw); aspect-ratio: 1254 / 631; transform: translateX(-48.5%); }
+  #facade .logo i { position: absolute; inset: 0; background: var(--picLogo) 0 0/100% 100% no-repeat; }
+  /* an old tape of it: the odd knock to the logo, lines and a soft bar rolling through */
+  #facade .logo i.g { opacity: 0; animation: fcGhost 7.3s steps(1) infinite; }
+  #facade .logo i.g.b { animation-name: fcGhostB; }
+  #facade .logo i.m { animation: fcKnock 7.3s steps(1) infinite; }
+  #facade .logo i.g.a { filter: brightness(0.7) sepia(1) hue-rotate(130deg) saturate(6); }
+  #facade .logo i.g.b { filter: brightness(0.7) sepia(1) hue-rotate(-50deg) saturate(7); }
+  @keyframes fcKnock { 0%, 100% { transform: none; } 61% { transform: translate(-0.5vh, 0); } 61.8% { transform: translate(0.7vh, 0.1vh) skewX(-2deg); } 62.5% { transform: translate(-0.2vh, 0); } 63.1% { transform: none; } }
+  @keyframes fcGhost { 0%, 100% { opacity: 0; } 61% { opacity: 0.7; transform: translate(-1.2vh, 0); } 61.8% { opacity: 0.55; transform: translate(1.4vh, 0.2vh); } 62.5% { opacity: 0.35; transform: translate(-0.6vh, 0); } 63.1% { opacity: 0; } }
+  @keyframes fcGhostB { 0%, 100% { opacity: 0; } 61% { opacity: 0.7; transform: translate(1.2vh, 0); } 61.8% { opacity: 0.55; transform: translate(-0.4vh, -0.2vh); } 62.5% { opacity: 0.35; transform: translate(0.6vh, 0); } 63.1% { opacity: 0; } }
+  #facade .scan { position: absolute; left: 0; right: 0; top: -8px; bottom: 0; background: repeating-linear-gradient(180deg, rgba(40,10,0,0.045) 0 1px, rgba(0,0,0,0) 1px 4px); animation: fcScan 900ms steps(4) infinite; }
+  @keyframes fcScan { to { transform: translateY(4px); } }
+  #facade .bar { position: absolute; left: 0; right: 0; top: 0; height: 16vh; background: linear-gradient(180deg, rgba(255,250,210,0), rgba(255,250,210,0.13) 60%, rgba(120,30,20,0.12) 78%, rgba(0,0,0,0)); animation: fcBar 8.6s linear infinite; }
+  @keyframes fcBar { 0% { transform: translateY(-20vh); } 70%, 100% { transform: translateY(104vh); } }
+  #facade .grain { position: absolute; inset: -80px; opacity: 0.10; animation: fcGrain 480ms steps(1) infinite; }
+  @keyframes fcGrain { 0% { transform: none; } 20% { transform: translate(-37px, 22px); } 40% { transform: translate(29px, -41px); } 60% { transform: translate(-13px, -27px); } 80% { transform: translate(43px, 35px); } }
+  #facade .dark { position: absolute; inset: 0; background: rgba(12,4,6,0.78); opacity: 0; transition: opacity 260ms; }
+  #facade.dim .dark { opacity: 1; } #facade.dim .logo { display: none; }
 
   /* ---------- VHS transmission ---------- */
   #vhs { background: var(--void); }
@@ -264,20 +365,20 @@
   #menu.titleMode > * { visibility: hidden; }
   #titlePage, #chapterPage { position: absolute; inset: 0; display: none; z-index: 5; }
   #titlePage.on, #chapterPage.on { display: block; animation: fadein 420ms ease-out; }
-  #titlePage { background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0) 72%, rgba(20,8,12,0.75) 100%); overflow: hidden; }
-  #titlePage svg.sky { display: none; }
-  #titlePage .logo { position: absolute; left: 50%; top: 7vh; transform: translateX(-50%) rotate(-2deg); text-align: center; white-space: nowrap; }
-  #titlePage .logo b { display: block; font-size: clamp(24px, min(11vh, 12vw), 140px); font-weight: 900; letter-spacing: 0.02em; color: rgb(246,240,232); text-shadow: 0.5vh 0.5vh 0 rgb(170,40,72), -0.3vh -0.2vh 0 rgb(30,140,140); font-style: italic; }
-  #titlePage .logo i { display: block; font-size: clamp(13px, min(5vh, 5.4vw), 64px); font-weight: 900; letter-spacing: 0.24em; color: rgb(190,46,82); text-shadow: 0.3vh 0.3vh 0 rgb(246,240,232); font-style: normal; margin-top: -1vh; }
-  #titlePage .tbtns { position: absolute; left: 0; right: 0; bottom: 6vh; display: flex; justify-content: center; gap: 7vw; }
-  /* a phone held upright: the title buttons stack in a column instead of running off the sides */
+  /* the four words stand where the picture has them: their left edges across the road, their middle 93 % of the way down */
+  #titlePage .mbtn { position: absolute; bottom: calc(7vh - 0.6 * var(--f) - max(0px, (44px - 1.2 * var(--f)) / 2)); --f: clamp(13px, min(4.39vh, 2.47vw), 92px); width: auto; height: auto; min-height: 44px; padding: 0; background: none; border: 0; text-align: left; white-space: nowrap; font-family: var(--tape); font-size: var(--f); line-height: 1.2; letter-spacing: 0; color: rgb(254,250,246); -webkit-text-stroke: 0.03em rgb(38,12,14);
+    text-shadow: 0.058em 0 0 rgb(38,12,14), -0.058em 0 0 rgb(38,12,14), 0 0.058em 0 rgb(38,12,14), 0 -0.058em 0 rgb(38,12,14), 0.04em 0.04em 0 rgb(38,12,14), -0.04em 0.04em 0 rgb(38,12,14), 0.04em -0.04em 0 rgb(38,12,14), -0.04em -0.04em 0 rgb(38,12,14); }
+  #titlePage .mbtn:nth-child(1) { left: 12.4%; } #titlePage .mbtn:nth-child(2) { left: 30.7%; } #titlePage .mbtn:nth-child(3) { left: 49.2%; } #titlePage .mbtn:nth-child(4) { left: 76.2%; }
+  #titlePage .mbtn:active { transform: translateY(0.3vh); background: none; }
+  #titlePage .mbtn:hover, #titlePage .mbtn:focus-visible, #titlePage.keys .mbtn.sel { color: rgb(255,222,58); background: none; box-shadow: none; }
+  #titlePage .mbtn::before { content: '\25b6'; position: absolute; right: 100%; top: 50%; transform: translateY(-50%); margin-right: 0.1em; opacity: 0; font-size: 0.8em; }
+  #titlePage .mbtn:hover::before, #titlePage .mbtn:focus-visible::before, #titlePage.keys .mbtn.sel::before { opacity: 1; }
+  /* a phone held upright: the words stack in a column over the road */
   @media (max-aspect-ratio: 1/1) {
-    #titlePage .tbtns { flex-direction: column; align-items: center; gap: 0.6vh; bottom: 5vh; }
-    #titlePage .mbtn { font-size: clamp(18px, 3.6vh, 40px); }
-    #titlePage .logo { top: 9vh; }
+    #titlePage .mbtn, #titlePage .mbtn:nth-child(n) { left: 50%; transform: translateX(-50%); --f: clamp(20px, 3.6vh, 44px); }
+    #titlePage .mbtn:nth-child(1) { bottom: 25vh; } #titlePage .mbtn:nth-child(2) { bottom: 18.5vh; } #titlePage .mbtn:nth-child(3) { bottom: 12vh; } #titlePage .mbtn:nth-child(4) { bottom: 5.5vh; }
+    #facade .logo { top: 9vh; }
   }
-  #titlePage .mbtn { width: auto; height: auto; min-height: 44px; padding: 0.6vh 1.2vw; background: none; border: 0; text-align: center; color: rgb(246,240,232); font-size: clamp(15px, min(4.4vh, 4.6vw), 52px); letter-spacing: 0.1em; text-shadow: 0 0.4vh 0 rgb(40,14,22); }
-  #titlePage .mbtn.sel, #titlePage .mbtn:hover { color: rgb(255,214,120); background: none; transform: scale(1.06); }
   #chapterPage { background: radial-gradient(ellipse at 50% 40%, rgb(26,24,28), rgb(6,6,8) 80%); }
   #chapterPage h1 { position: absolute; left: 50%; top: 9vh; transform: translateX(-50%); margin: 0; font-size: clamp(22px, 6vh, 64px); font-weight: 600; letter-spacing: 0.14em; color: rgb(236,236,236); white-space: nowrap; }
   #chapterPage .cards { position: absolute; left: 50%; top: 22vh; transform: translateX(-50%); display: flex; gap: 0.6vw; }
@@ -403,49 +504,34 @@
 <body>
 <canvas id="game" tabindex="0" aria-label="Game view"></canvas>
 <div id="ui">
+  <div id="facade"><div class="stage"></div><div class="grain"></div><div class="scan"></div><div class="bar"></div><div class="logo" role="img" aria-label="Posie Playwright"><i class="g a"></i><i class="g b"></i><i class="m"></i></div><div class="dark"></div></div>
   <div id="loading" class="screen">
-    <!-- the boot sequence: a made-up studio's logo, the opening credits, then the title card while the game finishes
-         loading (it all plays in CSS, so it stays smooth while the main thread builds the factory) -->
-    <div class="card" id="spLogo">
-      <svg class="moth" viewBox="0 0 200 150" aria-hidden="true">
-        <g class="ant"><path d="M96 38 C90 22 80 14 70 15 C66 16 66 21 70 21"/><path d="M104 38 C110 22 120 14 130 15 C134 16 134 21 130 21"/></g>
-        <g class="wing wl">
-          <path class="w" d="M94 54 C72 22 34 14 18 34 C8 50 30 76 94 76 Z"/>
-          <path class="w" d="M94 80 C62 84 34 100 42 120 C52 138 84 118 96 94 Z"/>
-          <g class="spot"><circle class="ring" cx="50" cy="48" r="12"/><circle class="pupil" cx="50" cy="48" r="5.5"/><circle class="glint" cx="47.5" cy="45.5" r="1.8"/></g>
-          <circle class="ring" cx="60" cy="112" r="5"/>
-        </g>
-        <g class="wing wr">
-          <path class="w" d="M106 54 C128 22 166 14 182 34 C192 50 170 76 106 76 Z"/>
-          <path class="w" d="M106 80 C138 84 166 100 158 120 C148 138 116 118 104 94 Z"/>
-          <g class="spot"><circle class="ring" cx="150" cy="48" r="12"/><circle class="pupil" cx="150" cy="48" r="5.5"/><circle class="glint" cx="147.5" cy="45.5" r="1.8"/></g>
-          <circle class="ring" cx="140" cy="112" r="5"/>
-        </g>
-        <ellipse class="body" cx="100" cy="76" rx="7.5" ry="32"/><circle class="body" cx="100" cy="41" r="7.5"/>
-        <path class="stripe" d="M93 66 H107 M93 78 H107 M94 90 H106"/>
-      </svg>
-      <div class="word">MOTH</div>
-      <div class="sub">E N T E R T A I N M E N T</div>
+    <div class="room" aria-hidden="true">
+      <div class="lay wall lit"></div>
+      <div class="lay shade"><div class="fx"><div class="fy"><div class="bug"><div class="side r"><div class="wing"><div class="rest"></div></div></div><div class="side l"><div class="wing"><div class="rest"></div></div></div><div class="bod"></div></div></div></div></div>
+      <div class="lay halo lit"></div>
+      <div class="hang"><i class="cord"></i><i class="cap"></i><i class="glass cold"></i><i class="glass lit"></i></div>
+      <div class="lay"><div class="fx"><div class="fy"><div class="bug"><div class="side r"><div class="wing"><div class="rest"><b class="eye"><i></i></b><b class="eye low"><i></i></b></div></div></div><div class="side l"><div class="wing"><div class="rest"><b class="eye"><i></i></b><b class="eye low"><i></i></b></div></div></div><div class="bod"></div></div></div></div></div>
+      <div class="lay motes"><i style="left:41%;top:22vh;animation-delay:1.9s;animation-duration:7.2s"></i><i style="left:46%;top:30vh;animation-delay:3.1s;animation-duration:8.4s"></i><i style="left:53%;top:18vh;animation-delay:2.3s;animation-duration:6.6s"></i><i style="left:57%;top:27vh;animation-delay:4.4s;animation-duration:7.8s"></i><i style="left:38%;top:34vh;animation-delay:5.2s;animation-duration:9.0s"></i><i style="left:62%;top:24vh;animation-delay:3.7s;animation-duration:8.1s"></i><i style="left:49%;top:38vh;animation-delay:6.1s;animation-duration:7.0s"></i><i style="left:44%;top:15vh;animation-delay:2.8s;animation-duration:9.6s"></i><i style="left:55%;top:41vh;animation-delay:5.6s;animation-duration:8.7s"></i><i style="left:59%;top:36vh;animation-delay:7.0s;animation-duration:7.5s"></i></div>
+      <div class="lay vig"></div>
     </div>
-    <div class="card" id="spFan">
-      <div class="h">A FAN-MADE HORROR GAME</div>
-      <div class="p">Moth Entertainment is a made-up studio.<br>This game is not affiliated with any real company.</div>
+    <div class="chap"><b>CHAPTER 6</b><i>A BETTER PLACE</i></div>
+    <div id="spLoad"><span id="loadMsg">LOADING 0%</span><div class="barwrap"><i id="loadBar"></i></div></div>
+    <div class="page" id="pgWarn">
+      <h2>WARNING</h2>
+      <div class="t">
+        <p>A very small percentage of people may have a seizure when they see certain light patterns or flashing lights, including some of the visual effects in video games. This can happen even to people with no history of epilepsy or seizures. If you or anyone in your family has an epileptic condition, please talk to a doctor before playing.</p>
+        <p>Stop playing at once and see a doctor if you notice any of these while playing: dizziness, altered vision, eye or muscle twitches, loss of awareness, disorientation, any involuntary movement, or convulsions.</p>
+        <p>Parents should watch for these symptoms in their children, or ask about them. Children and teenagers are more likely than adults to have these seizures.</p>
+        <p>To lower the risk: sit farther from the screen, use a smaller screen, play in a well-lit room, take regular breaks, and do not play when you are drowsy or tired.</p>
+      </div>
+      <div class="f">This is a fan-made horror game with blood, loud noises and flashing lights. The studios named next are made up for it, and it is not affiliated with any real company.</div>
     </div>
-    <div class="card" id="spCredits">
-      <div class="k">CREATED BY</div><div class="v">THE POSIE PLAYWRIGHT FAN TEAM</div>
-      <div class="k">STARRING</div><div class="v">MR. MORSEL &middot; POSIE PLAYWRIGHT &middot; LOVEY &middot; STARBY<br>HARLAN SMITHERS &middot; CHERUBIN CLARA &middot; SCYTHE-HOUND SAMUEL<br>AND THE EPXIRTYPE</div>
-    </div>
-    <div class="card" id="spWarn">
-      <div class="p">Every model, texture, sound and song is built live in your browser.</div>
-      <div class="h">HEADPHONES RECOMMENDED</div>
-      <div class="p dim">Contains horror, blood, loud noises and flashing lights.</div>
-    </div>
-    <div class="card" id="spTitle">
-      <div class="t">POSIE PLAYWRIGHT</div>
-      <div class="ch">CHAPTER 6 : A BETTER PLACE</div>
-    </div>
-    <div id="spSkip">[ANY KEY] SKIP</div>
-    <div id="spLoad"><i class="reel"></i><span id="loadMsg">LOADING 0%</span><div class="barwrap"><i id="loadBar"></i></div></div>
+    <div class="page" id="pgMoth"><div class="lock"><div class="bug"><div class="side r"><div class="wing"><div class="rest"><b class="eye"><i></i></b><b class="eye low"><i></i></b></div></div></div><div class="side l"><div class="wing"><div class="rest"><b class="eye"><i></i></b><b class="eye low"><i></i></b></div></div></div><div class="bod"></div></div><div class="word" role="img" aria-label="Moth"></div><div class="sub">ENTERTAINMENT</div></div><div class="lines"></div><div class="fine"></div></div>
+    <div class="page" id="pgClaude"><div class="lock"><svg class="burst" viewBox="0 0 100 100" aria-hidden="true"><path fill="rgb(217,119,87)" d="M53.1 52.4 L88.1 52.6 Q93.1 47.6 87.6 43.2 L52.9 47.2 Z M51.6 53.6 L81.8 70.6 Q88.5 68.7 85.9 62.2 L53.8 49.0 Z M48.9 53.8 L64.0 92.2 Q70.9 94.8 73.3 87.9 L53.6 51.6 Z M47.6 53.1 L47.9 92.0 Q52.7 97.0 57.0 91.5 L52.8 52.8 Z M46.3 51.6 L29.3 82.1 Q31.0 88.8 37.3 86.1 L51.0 53.8 Z M46.2 48.9 L7.5 64.0 Q4.9 70.9 11.8 73.4 L48.4 53.6 Z M47.2 47.2 L11.6 43.0 Q6.1 47.2 11.0 52.1 L46.8 52.4 Z M48.8 46.2 L15.6 22.8 Q8.4 24.5 10.1 31.7 L46.1 50.6 Z M51.1 46.2 L38.2 13.8 Q31.5 11.2 29.3 18.0 L46.4 48.4 Z M52.7 47.1 L55.9 8.6 Q51.7 3.3 47.1 8.3 L47.5 46.9 Z M53.7 48.7 L73.3 19.8 Q71.3 12.6 64.1 14.5 L49.2 46.1 Z M53.8 51.0 L89.8 36.0 Q92.5 29.6 85.8 27.8 L51.6 46.4 Z"/><circle cx="50" cy="50" r="8" fill="rgb(217,119,87)"/></svg><div><div class="n">claude</div><div class="g">game studio</div></div></div><div class="lines"></div><div class="fine"></div></div>
+    <div class="page" id="pgSave"><h2>GAME SAVING</h2><p>This game saves your progress by itself.<br>Do not close the game or turn off your device while the save icon is showing.</p><span class="vhs"><svg class="sh" viewBox="38 38 1224 722"><path fill="rgba(0,0,0,0.72)" d="M48 50H1252V747H48Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M52 205V62Q52 50 64 50H1238Q1250 50 1250 62V205"/><path d="M72 155H1228V208L1250 236V735Q1250 747 1238 747H62Q50 747 50 735V236L72 208Z"/><path opacity="0.36" stroke-width="9" d="M74 250V726H1228V250M94 180V234M1208 180V234"/><path d="M182 320L200 415M1078 320L1020 470"/></g><g fill="rgb(255,255,255)"><path d="M648 76L676 103L648 130L620 103Z"/><path d="M240 335H412V601H240Q203 542 197 478L202 408Q216 360 240 335Z"/><path d="M890 342H897A125 125 0 0 1 897 592H890Z"/></g></svg><svg class="hub a" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="hub b" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="lb" viewBox="38 38 1224 722"><path fill="rgb(0,0,0)" d="M417 322H883V611H417Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M150 315H410Q425 315 425 330V603Q425 618 410 618H150Q104 588 104 466Q104 342 150 315Z"/><path d="M1152 315H892Q877 315 877 330V603Q877 618 892 618H1152Q1198 588 1198 466Q1198 342 1152 315Z"/><rect x="450" y="315" width="405" height="303" rx="15"/><path d="M454 348H851"/></g><path stroke="rgb(255,255,255)" stroke-width="20" stroke-linecap="round" d="M486 580H816"/></svg></span></div>
+    <div id="spSkip"><span class="key">[ANY KEY] CONTINUE</span><span class="fin">[TAP] CONTINUE</span></div>
+    <div class="lay flood"></div>
   </div>
   <div id="menu" class="screen">
     <div class="chapter" id="menuChapter">CHAPTER 6</div>
@@ -464,27 +550,10 @@
     <div id="levelPanel"><h3>LEVEL SELECT</h3><div class="lvgrid"><button class="lvbtn" data-act="level:0">THE WARD</button><button class="lvbtn" data-act="level:1">A BETTER PLACE</button><button class="lvbtn" data-act="level:2">THE PRODUCTION FLOOR</button><button class="lvbtn" data-act="level:3">THE LOWER LAB CORRIDORS</button><button class="lvbtn" data-act="level:4">THE CORE REACTOR</button><button class="lvbtn" data-act="level:5">SUNNYSIDE HOME</button></div><button class="lvbtn back" data-act="levelsBack">BACK</button></div>
   </div>
   <div id="titlePage">
-    <svg class="sky" viewBox="0 0 1600 620" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <g fill="rgb(70,26,36)">
-        <rect x="60" y="210" width="60" height="410"/><rect x="190" y="150" width="46" height="470"/><rect x="1330" y="170" width="54" height="450"/><rect x="1460" y="230" width="40" height="390"/>
-        <rect x="740" y="60" width="90" height="560"/><rect x="900" y="200" width="44" height="420"/><rect x="560" y="240" width="40" height="380"/>
-      </g>
-      <g fill="rgb(150,44,70)"><rect x="740" y="120" width="90" height="34"/><rect x="740" y="220" width="90" height="34"/><rect x="740" y="320" width="90" height="34"/></g>
-      <g fill="rgb(28,96,100)"><rect x="60" y="250" width="60" height="18"/><rect x="1330" y="210" width="54" height="18"/><rect x="190" y="190" width="46" height="16"/></g>
-      <path fill="rgb(54,20,30)" d="M0 620V400l90-60v60l90-60v60l90-60v60l90-60v60l90-60v260zM1000 620V380l110-70v70l110-70v70l110-70v70l110-70v70l70-40v270z"/>
-      <path fill="rgb(40,14,22)" d="M0 620V470h1600v150z"/>
-      <path fill="rgb(28,96,100)" d="M640 470a160 120 0 0 1 320 0z"/>
-      <circle cx="800" cy="410" r="34" fill="rgb(226,160,62)"/>
-      <g fill="rgb(226,160,62)" opacity="0.8"><rect x="30" y="500" width="22" height="16"/><rect x="120" y="500" width="22" height="16"/><rect x="210" y="500" width="22" height="16"/><rect x="1060" y="500" width="22" height="16"/><rect x="1180" y="500" width="22" height="16"/><rect x="1300" y="500" width="22" height="16"/><rect x="1420" y="500" width="22" height="16"/></g>
-      <path stroke="rgb(226,160,62)" stroke-width="6" stroke-dasharray="30 26" d="M800 620V560"/>
-    </svg>
-    <div class="logo"><b>POSIE</b><i>PLAYWRIGHT</i></div>
-    <div class="tbtns">
-      <button class="mbtn" data-act="play">PLAY</button>
-      <button class="mbtn" data-act="load">LOAD</button>
-      <button class="mbtn" data-act="settings">SETTINGS</button>
-      <button class="mbtn" data-act="quit">QUIT</button>
-    </div>
+    <button class="mbtn" data-act="play">PLAY</button>
+    <button class="mbtn" data-act="load">LOAD</button>
+    <button class="mbtn" data-act="settings">SETTINGS</button>
+    <button class="mbtn" data-act="quit">QUIT</button>
   </div>
   <div id="chapterPage">
     <h1>[ SELECT CHAPTER ]</h1>
@@ -541,7 +610,7 @@
     <div class="objective" id="hudObjective"><b>OBJECTIVE</b><span id="hudObjText"></span></div>
     <div class="cross" id="hudCross"><svg class="lockHand" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 21c-1.5-1.5-3-4-3-6.5V10a1.2 1.2 0 0 1 2.4 0v3h.6V4.5a1.2 1.2 0 0 1 2.4 0V11h.6V3.2a1.2 1.2 0 0 1 2.4 0V11h.6V4.2a1.2 1.2 0 0 1 2.4 0V12h.6V7.5a1.2 1.2 0 0 1 2.4 0V14c0 3-1.4 5.4-3 7z"/></svg><svg class="pressArc" id="pressArc" viewBox="0 0 58 58" aria-hidden="true"><path class="trk" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="pg" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="py" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/><path class="pr" d="M4 29 A25 25 0 0 1 54 29" pathLength="100"/></svg></div>
     <div class="prompt" id="hudPrompt"></div>
-    <div id="hudVhs"><svg width="64" height="40" viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="60" height="34" rx="3"/><rect x="12" y="10" width="40" height="15" rx="2"/><g class="reel"><circle cx="21" cy="17.5" r="5"/><path d="M21 12.5v10M16 17.5h10"/></g><g class="reel"><circle cx="43" cy="17.5" r="5"/><path d="M43 12.5v10M38 17.5h10"/></g><path d="M20 37l4-7h16l4 7"/></svg><span id="hudVhsText">SAVING</span></div>
+    <div id="hudVhs" role="status"><span class="vhs"><svg class="sh" viewBox="38 38 1224 722"><path fill="rgba(0,0,0,0.72)" d="M48 50H1252V747H48Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M52 205V62Q52 50 64 50H1238Q1250 50 1250 62V205"/><path d="M72 155H1228V208L1250 236V735Q1250 747 1238 747H62Q50 747 50 735V236L72 208Z"/><path opacity="0.36" stroke-width="9" d="M74 250V726H1228V250M94 180V234M1208 180V234"/><path d="M182 320L200 415M1078 320L1020 470"/></g><g fill="rgb(255,255,255)"><path d="M648 76L676 103L648 130L620 103Z"/><path d="M240 335H412V601H240Q203 542 197 478L202 408Q216 360 240 335Z"/><path d="M890 342H897A125 125 0 0 1 897 592H890Z"/></g></svg><svg class="hub a" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="hub b" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="lb" viewBox="38 38 1224 722"><path fill="rgb(0,0,0)" d="M417 322H883V611H417Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M150 315H410Q425 315 425 330V603Q425 618 410 618H150Q104 588 104 466Q104 342 150 315Z"/><path d="M1152 315H892Q877 315 877 330V603Q877 618 892 618H1152Q1198 588 1198 466Q1198 342 1152 315Z"/><rect x="450" y="315" width="405" height="303" rx="15"/><path d="M454 348H851"/></g><path stroke="rgb(255,255,255)" stroke-width="20" stroke-linecap="round" d="M486 580H816"/></svg></span><span id="hudVhsText">SAVING</span></div>
     <div class="boss" id="hudBoss"><b>THE EPXIRTYPE</b><div class="segs" id="hudBossSegs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="sub" id="hudSub"></div>
     <div class="dialog" id="hudDialog"><b id="hudDialogName"></b><span id="hudDialogText"></span><i id="hudDialogSkip"></i></div>
