@@ -1330,7 +1330,7 @@ const UI = {
     const on = this.menuPage === 'title' && (state === STATE.MAIN_MENU || state === STATE.CREDITS || (state === STATE.SETTINGS_PANEL && Game.settingsReturn === STATE.MAIN_MENU)), dim = on && state !== STATE.MAIN_MENU;
     if (on !== this.frontOn || dim !== this.frontDim) {
       this.frontOn = on; this.frontDim = dim;
-      const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim);
+      const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim); document.body.classList.toggle('front', on && !dim);
     }
     return on;
   },

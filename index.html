@@ -304,6 +304,7 @@
   /* ---- the factory on the main menu: the player's own picture, the logo laid over it as its own sharp layer ---- */
   #facade { position: absolute; inset: 0; display: none; overflow: hidden; background: rgb(30,10,8); }
   #facade.on { display: block; }
+  body.front #adminBtn { display: none !important; }   /* (nothing sits on the picture; the button is on every other page) */
   #facade .stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); background: var(--picFactory) 0 0/100% 100% no-repeat; }
   #facade .logo { position: absolute; left: 50%; top: 3.9vh; width: min(64.8vh, 88vw); aspect-ratio: 1254 / 631; transform: translateX(-48.5%); }
   #facade .logo i { position: absolute; inset: 0; background: var(--picLogo) 0 0/100% 100% no-repeat; }
@@ -10137,7 +10138,7 @@ const UI = {
     const on = this.menuPage === 'title' && (state === STATE.MAIN_MENU || state === STATE.CREDITS || (state === STATE.SETTINGS_PANEL && Game.settingsReturn === STATE.MAIN_MENU)), dim = on && state !== STATE.MAIN_MENU;
     if (on !== this.frontOn || dim !== this.frontDim) {
       this.frontOn = on; this.frontDim = dim;
-      const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim);
+      const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim); document.body.classList.toggle('front', on && !dim);
     }
     return on;
   },
