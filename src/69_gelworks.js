@@ -154,15 +154,15 @@ const Gel = {
   hit(b) {
     if (!b.web) return false;
     GrabPack.showHint(b.frozenT > 0 ? 'FROZEN SOLID - clamp the PRESSURE hand on and blast it before it thaws' : 'ROPES OF GEL - your hand comes back sticky. Burn it: FIRE in the CONDUIT (the flame beacon)');
-    this.tell('web', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.');
+    if (this.tell('web')) Dialogue.say('THIMBLE', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.', DLG_BARK);
     return true;
   },
   // a word from whoever is with you, once
-  tell(k, line, who) {
-    if (this.said[k]) return; const P = Cast.plush, b = Player.body.pos;
-    if (!who && !(P && !P.hidden && Math.hypot(P.pos[0] - b[0], P.pos[2] - b[2]) < 14)) return;
-    if (who && !Escape.riding()) return;
-    this.said[k] = true; if (who) Dialogue.say('MARIGOLD', line, DLG_BARK); else Dialogue.say('THIMBLE', line, DLG_BARK);
+  tell(k, who) {
+    if (who) k += 'P'; if (this.said[k]) return false; const P = Cast.plush, b = Player.body.pos;
+    if (!who && !(P && !P.hidden && Math.hypot(P.pos[0] - b[0], P.pos[2] - b[2]) < 14)) return false;
+    if (who && !Escape.riding()) return false;
+    return this.said[k] = true;
   },
 
   // ---------------------------------------------------------------- [E]: the tap and the mouse
@@ -172,11 +172,11 @@ const Gel = {
     const S = Streaming.current, e = Player.eyePos, f = Renderer.camFwd;
     const look = (x, y, z, r) => { V3.set(this.tmp, x - e[0], y - e[1], z - e[2]); const d = V3.len(this.tmp); return d < r && V3.dot(this.tmp, f) / d > 0.8; };
     for (const t of this.taps) if (t.S === S && t.fill < 0 && !this.can && look(t.x, 0.85, t.z, 2.1)) {
-      this.prompt = '[E] FILL THE CAN'; if (pressed) { t.fill = 0; sfx('gearRatchet', V3.set(this.tmp, t.x, 1.1, t.z)); this.tell('tap', 'Careful with that. It\'s not paint. It\'s what they woke us up with.'); }
+      this.prompt = '[E] FILL THE CAN'; if (pressed) { t.fill = 0; sfx('gearRatchet', V3.set(this.tmp, t.x, 1.1, t.z)); if (this.tell('tap')) Dialogue.say('THIMBLE', 'Careful with that. It\'s not paint. It\'s what they woke us up with.', DLG_BARK); }
     }
     for (const c of this.cages) if (c.S === S && c.m.st === 0 && look(c.m.x, 0.3, c.m.z, 2.3)) {
       this.prompt = this.can ? '[E] POUR IN THE GEL' : 'A TIN MOUSE, RUN DOWN. Its tank is dry';
-      if (!this.can) this.tell('dry', 'Oh, look at him. Dry as a bone. Somebody ought to fill him up, bud. There\'ll be a tap on one of the tanks.');
+      if (!this.can) if (this.tell('dry')) Dialogue.say('THIMBLE', 'Oh, look at him. Dry as a bone. Somebody ought to fill him up, bud. There\'ll be a tap on one of the tanks.', DLG_BARK);
       if (pressed && this.can) { this.can = 0; this.pour = { c, t: 0 }; sfx('gelPour', V3.set(this.tmp, c.m.x, 0.5, c.m.z)); }
     }
   },
@@ -197,7 +197,7 @@ const Gel = {
       if (u * u + v * v > 0.85) continue;
       if (p.ice > 0) { slide = true; continue; }
       Player.gelT = 0.18;
-      this.tell('pool', 'Eugh, mind your feet! That stuff grabs hold.');
+      if (this.tell('pool')) Dialogue.say('THIMBLE', 'Eugh, mind your feet! That stuff grabs hold.', DLG_BARK);
       const mv = Math.hypot(Player.body.vel[0], Player.body.vel[2]);
       if (mv > 0.4 && this.squelchT <= 0) { this.squelchT = 0.52; V3.set(this.tmp, b[0], 0.05, b[2]); sfx('gelSquelch', this.tmp); EventBus.emit(EV.NOISE, b[0], 0, b[2], 11, 0); }
     }
@@ -210,7 +210,7 @@ const Gel = {
         if (w.S === S && gameRng() < dt * 40) { const o = (gameRng() - 0.5) * w.w; V3.set(this.tmp, w.x + (w.ax ? o : 0), w.h * (0.1 + gameRng() * 0.85 * (1 - k * 0.6)), w.z + (w.ax ? 0 : o)); Particles.burst(this.tmp, 1, gameRng() < 0.65 ? 'flame' : gameRng() < 0.6 ? 'ember' : 'steam'); }
         if (k >= 1) { w.b.broken = true; w.b.collider.enabled = false; V3.set(this.tmp, w.x, 0.3, w.z); sfx('gelSquelch', this.tmp); }
       } else if (w.b.frozenT > 0) { w.b.frozenT = Math.max(0, w.b.frozenT - dt); if (!w.b.frozenT && w.S === S) GrabPack.showHint('IT THAWED - freeze it again'); }
-      else if (w.S === S && live && Math.hypot(b[0] - w.x, b[2] - w.z) < 3.4) this.tell('web', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.');
+      else if (w.S === S && live && Math.hypot(b[0] - w.x, b[2] - w.z) < 3.4) if (this.tell('web')) Dialogue.say('THIMBLE', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.', DLG_BARK);
     }
     // falls: they hold while they are frozen, creak at the end, and go
     for (const f of this.falls) {
@@ -221,7 +221,7 @@ const Gel = {
       } else {
         const on = this.on(f, 0.3); f.block.enabled = !on;
         if (on && f.S === S) { Player.gelT = 0.2; b[0] += f.dx * dt * 1.5; }
-        if (f.S === S && live && !on && Math.hypot(b[0] - (f.x + f.dx * f.len), b[2] - f.z) < 5) this.tell('fall', 'It\'s pouring right over the edge up there. Freeze that, bud, and you\'ve got yourself some stairs.');
+        if (f.S === S && live && !on && Math.hypot(b[0] - (f.x + f.dx * f.len), b[2] - f.z) < 5) if (this.tell('fall')) Dialogue.say('THIMBLE', 'It\'s pouring right over the edge up there. Freeze that, bud, and you\'ve got yourself some stairs.', DLG_BARK);
       }
       if (Streaming.visible[f.S] && f.ice <= 0 && gameRng() < dt * 5) { V3.set(this.tmp, f.x - f.dx * 0.05, f.h + 0.15, f.z + (gameRng() - 0.5) * 0.3); if (gameRng() < 0.25 && f.S === S) sfx('gelDrip', this.tmp); }
     }
@@ -248,7 +248,7 @@ const Gel = {
     if (m.st < 6) m.life = damp(m.life, 1, 1.6, dt);
     if (m.st === 1) {
       if (at(0.5) || at(1.0) || at(1.3)) sfx('dollTick', P);
-      if (at(1.5)) { sfx('tinSqueak', P); this.tell('wake', 'One scoop. That\'s all it ever took. One scoop, and there\'s somebody home.'); this.tell('wake', 'That was the first thing I ever felt, you know. Cold. And then everything, all at once.', true); }
+      if (at(1.5)) { sfx('tinSqueak', P); if (this.tell('wake')) Dialogue.say('THIMBLE', 'One scoop. That\'s all it ever took. One scoop, and there\'s somebody home.', DLG_BARK); if (this.tell('wake', true)) Dialogue.say('MARIGOLD', 'That was the first thing I ever felt, you know. Cold. And then everything, all at once.', DLG_BARK); }
       if (m.t > 1.5) turn(Player.body.pos[0], Player.body.pos[2], 5);
       if (m.t > 3.2) { m.st = 2; m.t = 0; m.k = 1; sfx('tinSqueak', P); }
     } else if (m.st === 2 || m.st === 4) {
@@ -270,7 +270,7 @@ const Gel = {
     } else if (m.st === 6) {
       m.life = damp(m.life, 0, 0.9, dt);
       if (at(0.2) || at(0.7) || at(1.4) || at(2.4)) sfx('dollTick', P);
-      if (at(2.8)) { this.tell('dry2', 'And there he goes. One scoop doesn\'t last. They gave Oliver a whole tank.'); this.tell('dry2', 'Good night, little one. You did so well.', true); }
+      if (at(2.8)) { if (this.tell('dry2')) Dialogue.say('THIMBLE', 'And there he goes. One scoop doesn\'t last. They gave Oliver a whole tank.', DLG_BARK); if (this.tell('dry2', true)) Dialogue.say('MARIGOLD', 'Good night, little one. You did so well.', DLG_BARK); }
     }
     if (m.st >= 3 && !c.door.enabled) c.open = damp(c.open, 1, 2.4, dt);
   },

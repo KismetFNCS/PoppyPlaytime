@@ -229,7 +229,7 @@ const Cages = {
   },
   // the middle of a cage's occupant's head (for looks and shots)
   headOf(k, o) {
-    const c = this.c[k];
+    const c = this.c[k], real = k === 'morsel' ? this.moO && this.st >= 2 && this.moHd : k === 'lovey' ? this.lvB && this.lvB.hd : k === 'hugsley' ? this.hgB && this.hgB.hd : null; if (real) return V3.copy(o, real);
     const y = k === 'lovey' ? 3.05 : k === 'hugsley' ? 2.75 : k === 'posie' ? 0.85 : 1.08;
     return this.W(c, o, 0, y, 0);
   },
@@ -345,6 +345,8 @@ const Cages = {
   },
 
   // ---------------------------------------------------------------- the scene, beat by beat
+  // is the scene on one of these beats?
+  is(...n) { const B = this.st === 4 && this.BEATS[this.beat]; return !!B && n.includes(B.n); },
   scene(dt) {
     const B = this.BEATS[this.beat];
     if (!B) return;
@@ -353,7 +355,7 @@ const Cages = {
     if (B.tick) B.tick.call(this, t, t0, dt);
     this.walkProto(dt);
     if (this.lamp) this.lamp.base = 1.6;
-    if (this.key) this.key.base = this.beat >= 11 ? Math.max(0, this.key.base - dt * 0.5) : 1.5;
+    if (this.key) this.key.base = this.is('leave') ? Math.max(0, this.key.base - dt * 0.5) : 1.5;
     if (t >= B.d && !(B.talk && Dialogue.busy())) this.next();
   },
   // a shot: eye and look (arrays or functions of the scene)
@@ -400,6 +402,24 @@ const Cages = {
     const bar = this.local(this.b, this.W(this.c.morsel, this.e, this.front(this.g)[0] * 0.62 - 0.25 * this.front(this.g)[2], 0.55, this.front(this.g)[2] * 0.62 + 0.25 * this.front(this.g)[0]));
     M.cine.l = [bar[0] + 0.05, bar[1], bar[2] + 0.06, bar[0] + 0.3, bar[1] + 0.1, bar[2] - 0.4, 0.8];
   },
+  // the claw laid along his throat: in between the bars from the side (k: 0 drawn back, 1 there), its flat of blades under his
+  // chin; press: how hard. The bony hand has hold of the bars above him
+  clawNeck(k, press) {
+    const M = Monster, L = this.loc, N = this.local(L, this.moNk || this.chest(this.a)), T = Game.time, e = k * k * (3 - 2 * k), q = Math.sin(T * 9) * 0.004 * press, f = this.front(this.g);
+    const to = [N[0] + 0.36, N[1] - 0.1 + press * 0.02 + q, N[2] + 0.24], from = [0.85, 2.95, -0.95]; if (!M.cine) M.cine = {};
+    const h = [0, 1, 2].map(i => from[i] + (to[i] - from[i]) * e); h[0] += Math.sin(e * Math.PI) * 0.18;
+    M.cine.r = [h[0], h[1], h[2], N[0] - 0.12, N[1] + 0.02 + press * 0.02 + q, N[2] + 0.02, 0.25 + 0.75 * e];
+    const bar = this.local(this.b, this.W(this.c.morsel, this.e, f[0] * 0.62 + 0.3 * f[2], 1.28, f[2] * 0.62 - 0.3 * f[0])), g = Math.min(1, e * 1.5);
+    M.cine.l = [-0.75 + (bar[0] - 0.02 + 0.75) * g, 2.4 + (bar[1] - 2.4) * g, -1.0 + (bar[2] + 0.06 + 1.0) * g, bar[0] - 0.3, bar[1] + 0.1, bar[2] - 0.4, 0.75 * g];
+  },
+  // a directed shot in this scene (see Cine.shot)
+  film(o) { Cine.shot(o); },
+  // the two of them face to face, from the side (d: how far off, up, k: whose side of the middle, 0 Mr. Morsel's .. 1 Oliver's)
+  mask(o) { const h = Monster.head; return h && Math.hypot(h[0] - Monster.pos[0], h[2] - Monster.pos[2]) < 2 ? V3.copy(o, h) : this.protoEye(o); },
+  pair(o, d, up, k) {
+    const m = this.headOf('morsel', this.pa || (this.pa = V3.create())), p = this.mask(this.pb || (this.pb = V3.create())), x = p[0] - m[0], z = p[2] - m[2], l = Math.hypot(x, z) || 1;
+    return V3.set(o, m[0] + x * k + z / l * -d, (m[1] * (1 - k) + p[1] * k) + up, m[2] + z * k + x / l * d);
+  },
   // the stab envelope at time t for a list of strike times (a quick wind-back, a hard thrust, a short hold)
   env(t, list) {
     let e = 0;
@@ -412,36 +432,36 @@ const Cages = {
   },
 
   BEATS: [
-    // 0. through the arch: the cages hanging in the dark under the dome, Oliver over Lovey's
-    { d: 5.0, start() {
-        V3.set(this.t, -12.8, 1.6, -352.4); V3.set(this.t2, -15.4, 4.0, -360.5); Cine.rush(this.t, this.t2, 1.6);
+    // through the arch: the cages hanging in the dark under the dome, Oliver over Lovey's
+    { n: 'arrive', d: 5.2, start() {
+        V3.set(this.t, -13.2, 1.5, -352.6); V3.set(this.t2, -15.4, 3.7, -360.5); Cine.rush(this.t, this.t2, 4.6); Cine.setLight(0.5, 0.6);
         sfx('bells', V3.set(this.a, -16, 4, -360)); sfx('drone');
       }, tick(t) { this.idleProto(0); this.poseLoveyBars(0.2); } },
-    // 1. Posie, at her bars
-    { d: 2.6, talk: true, say: [['MARIGOLD', 'Oliver, please! Stop! She was only trying to get me out!']],
-      start() { this.shot([-20.6, 3.05, -360.3], [-22.39, 5.35, -362.94]); }, tick() { this.poseLoveyBars(0.25); } },
-    // 2. him, over Lovey's shoulder
-    { d: 2.4, talk: true, say: [['SPOOLWRIGHT', 'She opened your door. She put her hands on what is mine.'], ['SPOOLWRIGHT', 'Let me show you what happens to toys that touch my things.']],
-      start() { const M = Monster; this.shot([-19.25, 2.55, -357.3], this.protoEye(this.a)); M.lookAt = this.headOf('lovey', this.look); },
+    // Posie, at her bars
+    { n: 'plead', d: 2.6, talk: true, say: [['MARIGOLD', 'Oliver, please! Stop! She was only trying to get me out!']],
+      start() { this.film({ eye: [-20.7, 4.55, -361.35], eye2: [-20.95, 4.75, -361.6], look: o => this.headOf('posie', o), d: 4, fov: 48, side: 1 }); }, tick() { this.poseLoveyBars(0.25); } },
+    // him, over Lovey's shoulder
+    { n: 'mine', d: 2.4, talk: true, say: [['SPOOLWRIGHT', 'She opened your door. She put her hands on what is mine.'], ['SPOOLWRIGHT', 'Let me show you what happens to toys that touch my things.']],
+      start() { const M = Monster; M.lookAt = this.headOf('lovey', this.look); this.film({ eye: [-19.35, 2.35, -357.15], eye2: [-18.95, 2.5, -357.45], look: o => this.protoEye(o), d: 7, fov: 60, fov2: 50 }); },
       tick(t) { this.poseLoveyBars(0.3 + Math.min(0.3, t * 0.04)); this.lv.up = 0; } },
-    // 3. Mr. Morsel, banging on his bars
-    { d: 3.0, talk: true, say: [['THIMBLE', 'HEY! Hey, Oliver! Over here, you walking junk drawer!'], ['THIMBLE', 'Yeah, you! Big hat! I\'m talking to YOU!']],
-      start() { this.shot([-13.46, 3.15, -358.7], [-12.13, 3.45, -358.68]); this.mPose = 'bang'; },
-      tick(t, t0) { this.poseLoveyBars(0.6); if (Math.floor(t * 2.6) !== Math.floor(t0 * 2.6)) { const c = this.c.morsel; sfx('clamp', c.o); this.knock(c, (gameRng() - 0.5) * 0.004, (gameRng() - 0.5) * 0.004, 0.05); } } },
-    // 4. he doesn't even look round: the claw goes back - and Lovey comes up off the floor, snarling
-    { d: 3.4, start() { this.shot([-14.4, 1.45, -354.3], [-17.0, 3.0, -359.5]); this.mPose = 'grip'; },
+    // Mr. Morsel, banging on his bars
+    { n: 'bang', d: 3.0, talk: true, say: [['THIMBLE', 'HEY! Hey, Oliver! Over here, you walking junk drawer!'], ['THIMBLE', 'Yeah, you! Big hat! I\'m talking to YOU!']],
+      start() { this.film({ eye: [-13.75, 3.35, -358.35], eye2: [-13.5, 3.55, -358.45], look: o => this.headOf('morsel', o), d: 5, fov: 58, hand: 1.8 }); this.mPose = 'bang'; },
+      tick(t, t0) { this.poseLoveyBars(0.6); if (Math.floor(t * 2.6) !== Math.floor(t0 * 2.6)) { const c = this.c.morsel; sfx('clamp', c.o); Cine.shake = Math.max(Cine.shake, 0.25); this.knock(c, (gameRng() - 0.5) * 0.004, (gameRng() - 0.5) * 0.004, 0.05); } } },
+    // he doesn't even look round: the claw goes back - and Lovey comes up off the floor, snarling
+    { n: 'rise', d: 3.4, start() { this.film({ eye: [-14.5, 1.15, -355.0], eye2: [-15.1, 1.05, -355.7], look: [-17.1, 2.35, -359.4], look2: [-17.3, 2.75, -359.4], d: 3.4, fov: 64 }); this.mPose = 'grip'; },
       tick(t, t0) {
         this.poseLoveyBars(Math.min(1, 0.6 + t * 0.35));
-        if (t0 < 0.7 && t >= 0.7) { sfx('loveySnarl', this.headOf('lovey', this.a)); this.lv.snarl = 1; }
+        if (t0 < 0.7 && t >= 0.7) { sfx('loveySnarl', this.headOf('lovey', this.a)); this.lv.snarl = 1; Cine.shake = 0.5; }
         this.lv.up = Math.min(1, Math.max(0, (t - 0.6) / 0.4));
         if (t0 < 1.6 && t >= 1.6) sfx('protoWindUp', Monster.pos);
       } },
-    // 5. the words
-    { d: 2.0, talk: true, say: [['THIMBLE', 'She doesn\'t love you, Oliver. Nobody ever did.'], ['THIMBLE', 'That\'s why you wear everybody else\'s arms. It\'s the only way anybody\'ll ever hold you.']],
-      start() { this.shot([-12.99, 3.5, -358.79], [-12.1, 3.6, -358.67]); this.mPose = 'talk'; },
+    // the words
+    { n: 'words', d: 2.0, talk: true, say: [['THIMBLE', 'She doesn\'t love you, Oliver. Nobody ever did.'], ['THIMBLE', 'That\'s why you wear everybody else\'s arms. It\'s the only way anybody\'ll ever hold you.']],
+      start() { this.film({ eye: [-13.35, 3.72, -358.95], eye2: [-13.0, 3.76, -358.85], look: o => this.headOf('morsel', o), d: 8, fov: 54, fov2: 44 }); this.mPose = 'talk'; },
       tick() { this.poseLoveyBars(1.0); } },
-    // 6. everything stops. Then his head comes round, slowly - and snaps
-    { d: 4.2, talk: true, start() { const M = Monster; this.shot([-11.03, 3.75, -357.9], this.protoEye(this.a)); this.mPose = 'grip'; this.freeze = 1; M.lookAt = this.headOf('lovey', this.look); },
+    // everything stops. Then his head comes round, slowly - and snaps
+    { n: 'turn', d: 4.2, talk: true, start() { const M = Monster; this.mPose = 'grip'; this.freeze = 1; M.lookAt = this.headOf('lovey', this.look); this.film({ eye: [-11.0, 3.95, -357.75], look: o => this.protoEye(o), d: 3.6, fov: 58, fov2: 32, ease: 'in', hand: 0.6 }); },
       tick(t, t0) {
         const M = Monster;
         this.poseLoveyBars(1.0);
@@ -452,23 +472,62 @@ const Cages = {
         M.lookYaw = clamp(wrapAngle(Math.atan2(-dx, -dz) - M.yaw), -1.5, 1.5); M.lookPitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)), -0.7, 0.7);
         if (t < 2.55) M.lookRoll = damp(M.lookRoll || 0, 0, 4, 1 / 60);
         M.snapTimer = 1;
-        if (t0 < 2.55 && t >= 2.55) { sfx('headSnap', M.head); sfx('boneCrack', M.head); M.lookRoll = 0.9; M.twitch = 1; M.twitchPart = 0; }
+        if (t0 < 2.55 && t >= 2.55) { sfx('headSnap', M.head); sfx('boneCrack', M.head); M.lookRoll = 0.9; M.twitch = 1; M.twitchPart = 0; Cine.shake = 0.6; }
         if (t0 < 3.0 && t >= 3.0) Dialogue.say('SPOOLWRIGHT', '...Say that again.', DLG_FORCE);
         if (t > 2.55) M.lookRoll = damp(M.lookRoll, 0.35, 3, 1 / 60);
       } },
-    // 7. a look over at you - and then back at him
-    { d: 1.2, talk: true, say: [['THIMBLE', '(glancing over at the arch - at you - very quietly) Run, bud.'], ['THIMBLE', '(turning back to him, chin up) You heard me.']],
-      start() { this.shot([-12.1, 3.35, -356.5], [-11.94, 3.5, -358.61]); this.mPose = 'glance'; this.freeze = 0; },
+    // a look over at you - and then back at him
+    { n: 'glance', d: 1.2, talk: true, say: [['THIMBLE', '(glancing over at the arch - at you - very quietly) Run, bud.'], ['THIMBLE', '(turning back to him, chin up) You heard me.']],
+      start() { this.film({ eye: [-12.35, 3.55, -356.9], eye2: [-12.3, 3.6, -357.1], look: o => this.headOf('morsel', o), d: 5, fov: 46, side: 1 }); this.mPose = 'glance'; this.freeze = 0; },
       tick() { this.poseLoveyBars(0.8); if (Dialogue.current && Dialogue.current.text.indexOf('You heard') >= 0) this.mPose = 'defy'; } },
-    // 8. through his eyes: the lunge, and the claw through the bars
-    { d: 6.6, start() {
+    // he leaves Lovey. He takes his time: past the camera in the grass, and round behind Mr. Morsel, to the side his
+    // empty eye is on
+    { n: 'circle', d: 6.4, talk: true, start() {
+        const M = Monster; M.cine = null; this.mPose = 'track'; M.lookAt = this.headOf('morsel', this.look); this.mTo = [-12.75, -361.15, 1.75]; this.w2 = false; sfx('protoStep', M.pos); sfx('bells', M.pos);
+        this.film({ eye: [-13.9, 0.32, -357.1], eye2: [-13.6, 0.3, -357.3], look: o => { this.protoEye(o); o[1] -= 0.8; return o; }, d: 2.6, fov: 74, lag: 4, rim: 1.1 });
+      }, tick(t, t0) {
+        const M = Monster, at = s => t0 < s && t >= s; M.lookAt = this.headOf('morsel', this.look);
+        if (at(2.4)) this.film({ eye: [-11.05, 4.05, -357.65], eye2: [-10.95, 4.0, -357.85], look: o => this.protoEye(o), d: 4, fov: 62, fov2: 54, lag: 5 });
+        if (at(2.7)) sfx('protoClicks', M.pos);
+        if (at(3.1)) Dialogue.say('MARIGOLD', 'Mr. Morsel! Your blind side!', DLG_FORCE);
+        if (at(3.5)) this.mTo = [CAGES.strike[0], CAGES.strike[1], 1.15, this.yawTo(CAGES.strike, this.c.morsel)];
+        for (const q of [3.6, 4.1, 4.55, 5.0]) if (at(q)) { sfx('metalTap', this.c.morsel.o); this.knock(this.c.morsel, 0, 0, 0.05); }
+      } },
+    // the claw slides in between the bars and comes to rest along his throat
+    { n: 'neck', d: 2.2, talk: true, start() {
+        const M = Monster, c = this.c.morsel; this.mTo = [CAGES.strike[0], CAGES.strike[1], 1.4, this.yawTo(CAGES.strike, c)]; M.lookAt = this.headOf('morsel', this.look); this.mPose = 'track';
+        this.film({ eye: o => this.pair(o, 2.1, 0.0, 0.42), eye2: o => this.pair(o, 1.8, 0.0, 0.4), look: o => this.pair(o, 0, -0.08, 0.46), d: 7, fov: 58, fov2: 50, hand: 0.8 });
+      }, tick(t, t0) {
+        const M = Monster, at = s => t0 < s && t >= s; M.lookAt = this.headOf('morsel', this.look); this.clawNeck(clamp((t - 0.35) / 1.0, 0, 1), t > 1.35 ? 1 : 0);
+        if (at(0.35)) sfx('surgeonShing', this.moNk || this.c.morsel.o); if (at(1.15)) this.mPose = 'neck'; if (at(1.35)) { sfx('metalTap', this.moNk); sfx('heartbeat'); }
+        if (at(2.0)) Dialogue.say('THIMBLE', '(his chin up off the blades, not blinking) He can\'t wrong-side me twice.', DLG_FORCE);
+      } },
+    // over Oliver's shoulder, to her
+    { n: 'promise', d: 3.0, talk: true, say: [['THIMBLE', '(past the claw, up to her cage; gently) Don\'t worry, Posie. We don\'t have to be what they made us.']],
+      start() { this.mPose = 'posie'; const h = o => this.headOf('morsel', o); this.film({ eye: o => { h(o); o[0] -= 0.94; o[1] -= 0.05; o[2] += 0.62; return o; }, eye2: o => { h(o); o[0] -= 0.82; o[1] -= 0.03; o[2] += 0.52; return o; }, look: h, d: 5, fov: 46, fov2: 42,hand: 0.6 }); },
+      tick(t, t0) {
+        this.clawNeck(1, 1); if (t0 < 1 && t >= 1) sfx('heartbeat');
+        // (and she hears it)
+        if (t0 < 3.1 && t >= 3.1) this.film({ eye: [-20.85, 4.95, -361.75], eye2: [-21.05, 5.05, -361.9], look: o => this.headOf('posie', o), d: 5, fov: 40, side: 1, hand: 0.6 });
+      } },
+    // and then his one eye comes back down to Oliver
+    { n: 'word', d: 3.6, talk: true, say: [['THIMBLE', '(level, right into his face) They made you a monster, Oliver. You\'re the one who stayed one.']],
+      start() { this.mPose = 'word'; this.film({ eye: o => this.pair(o, 1.75, -0.12, 0.3), eye2: o => this.pair(o, 1.45, -0.12, 0.3), look: o => this.pair(o, 0, -0.04, 0.36), d: 6, fov: 52, fov2: 46, hand: 0.6 }); this.sT = 0; },
+      tick(t, t0) {
+        const M = Monster, talking = Dialogue.current && Dialogue.current.speaker === 'THIMBLE'; M.lookAt = this.headOf('morsel', this.look);
+        if (!this.sT && t > 1 && !talking) { this.sT = t; this.film({ eye: o => { this.mask(o); o[0] += 0.72; o[1] -= 0.12; o[2] += 1.62; return o; }, look: o => this.mask(o), d: 2.4, fov: 50, fov2: 38, ease: 'in', hand: 0.5, tint: [1.0, 0.72, 0.5] }); }
+        const u = this.sT ? t - this.sT : 0, u0 = this.sT ? t0 - this.sT : 0, at = s => u0 < s && u >= s;
+        this.clawNeck(1 - clamp((u - 1.6) / 0.5, 0, 1), 1); if (at(0.7)) { M.lookRoll = -0.5; M.twitch = 1; sfx('boneCrack', M.head); } if (at(0.9)) Dialogue.say('SPOOLWRIGHT', '(his own small voice, shaking) ...Stop it.', DLG_FORCE); if (at(1.6)) { sfx('protoWindUp', M.pos); M.lookRoll = 0.6; }
+      } },
+    // through his eyes: the lunge, and the claw through the bars
+    { n: 'fury', d: 6.6, start() {
         const M = Monster;
         this.mPose = 'stabbed'; this.freeze = 0;
         M.hideBody = true; M.lookAt = this.headOf('morsel', this.look);
         this.mTo = [CAGES.strike[0], CAGES.strike[1], 3.6, this.yawTo(CAGES.strike, this.c.morsel)];
         this.stabs = [1.05, 1.8, 2.4, 2.9, 3.3, 3.65, 3.98, 4.3, 4.62]; this.stabI = 0;
         sfx('screech', M.pos); sfx('protoStep', M.pos);
-        this.protoEye(this.a); this.chest(this.b); Cine.cut(this.a, this.b);
+        this.protoEye(this.a); this.chest(this.b); Cine.cut(this.a, this.b); Cine.setLight(1, 0.6, [1.0, 0.7, 0.55]); Cine.hand = 0.5;
         this.fall = null;
       },
       tick(t, t0) {
@@ -482,7 +541,7 @@ const Cages = {
         aim[1] += 0.18;
         if (t < 5.0) {
           const jolt = e * 0.12;
-          V3.sub(this.d, aim, eye); V3.normalize(this.d, this.d);
+          V3.copy(Cine.focus, aim); V3.sub(this.d, aim, eye); V3.normalize(this.d, this.d);
           V3.addScaled(eye, eye, this.d, jolt);
           const [y, p] = Cine.aim(eye, aim);
           V3.copy(Cine.eye, eye); Cine.yaw = y + Math.sin(t * 13) * 0.01; Cine.pitch = p; Cine.roll = (M.lookRoll || 0) * 0.25 + Math.sin(t * 7) * 0.03;
@@ -504,11 +563,11 @@ const Cages = {
           const [y2, p2] = Cine.aim(F.land, look);
           Cine.yaw = F.yaw + wrapAngle(y2 - F.yaw) * u; Cine.pitch = F.pitch + (p2 - F.pitch) * Math.min(1, u * 1.2);
           Cine.roll = F.roll + (0.5 - F.roll) * u;
-          if (t0 < 5.85 && t >= 5.85) { sfx('thump', F.land); sfx('land', F.land); Cine.shake = 1.2; M.hideBody = false; }
+          if (t0 < 5.85 && t >= 5.85) { sfx('thump', F.land); sfx('land', F.land); Cine.shake = 1.2; M.hideBody = false; this.headOf('morsel', Cine.focus); }
         }
       } },
-    // 9. from the grass: the stabbing goes on above you until he stops moving
-    { d: 8.6, talk: true, start() { this.stabs = [0.35, 1.05, 1.85, 2.9, 5.9, 7.7]; this.stabI = 0; this.mPose = 'stabbed'; Monster.hideBody = false; },
+    // from the grass: the stabbing goes on above you until he stops moving
+    { n: 'grass', d: 8.6, talk: true, start() { Cine.setLight(1.5, 1.3); this.headOf('morsel', Cine.focus); this.stabs = [0.35, 1.05, 1.85, 2.9, 5.9, 7.7]; this.stabI = 0; this.mPose = 'stabbed'; Monster.hideBody = false; },
       tick(t, t0) {
         const M = Monster, e = this.env(t, this.stabs);
         this.claw(e, t < 4 ? 1 : 0.4);
@@ -518,17 +577,17 @@ const Cages = {
         this.armOut = Math.min(1, Math.max(0, (t - 4.2) / 1.6));
         Cine.roll += (0.48 + Math.sin(t * 0.9) * 0.02 - Cine.roll) * 0.05;
       } },
-    // 10. after: the claw comes out of him. Posie; and his own small voice
-    { d: 2.6, talk: true, say: [['MARIGOLD', '(barely a whisper) Oliver... what have you done...'], ['SPOOLWRIGHT', '(a small, flat child\'s voice - his own) ...He shouldn\'t have said that.']],
-      start() { const M = Monster; this.shot([-14.25, 1.7, -351.9], [-12.9, 3.0, -359.0]); M.lookAt = this.headOf('posie', this.look); this.dead = 1; this.armOut = 1; },
+    // after: the claw comes out of him. Posie; and his own small voice
+    { n: 'after', d: 2.6, talk: true, say: [['MARIGOLD', '(barely a whisper) Oliver... what have you done...'], ['SPOOLWRIGHT', '(a small, flat child\'s voice - his own) ...He shouldn\'t have said that.']],
+      start() { const M = Monster; this.film({ eye: [-14.25, 1.5, -353.4], eye2: [-14.35, 1.6, -352.4], look: [-12.9, 2.9, -359.0], subject: [-12.6, 3.4, -358.9], d: 8, fov: 60 }); M.lookAt = this.headOf('posie', this.look); this.dead = 1; this.armOut = 1; },
       tick(t) {
         const M = Monster, k = Math.min(1, t / 1.4);
         this.claw(0, 0.2);
         M.cine.r[1] -= k * 0.9; M.cine.r[0] += k * 0.1; M.cine.r[6] = 1 - k;
         M.cine.l = null;
       } },
-    // 11. he walks away into the dark behind the pillar
-    { d: 4.6, start() { this.mTo = [CAGES.leave[0], CAGES.leave[1], 1.3]; sfx('bells', Monster.pos); Monster.cine = null; },
+    // he walks away into the dark behind the pillar
+    { n: 'leave', d: 4.6, start() { this.mTo = [CAGES.leave[0], CAGES.leave[1], 1.3]; sfx('bells', Monster.pos); Monster.cine = null; },
       tick(t) { if (t > 3.8) { Monster.active = false; Monster.visible = false; } } }
   ],
 
@@ -566,10 +625,10 @@ const Cages = {
     // the stabs: red at the edges, the colour pulled apart
     this.sf = Math.max(0, this.sf - 1 / 30);
     this.jerk = Math.max(0, this.jerk - 1 / 18);
-    if (this.st === 4 && (this.beat === 8 || this.beat === 9)) {
+    if (this.is('fury', 'grass')) {
       const P = Renderer.post;
-      P.hurt = Math.max(P.hurt || 0, 0.04 + this.sf * 0.4);
-      P.fear = Math.max(P.fear || 0, this.beat === 8 ? 0.35 : 0.22);
+      P.hurt = Math.max(P.hurt || 0, 0.03 + this.sf * 0.26);
+      P.fear = Math.max(P.fear || 0, this.is('fury') ? 0.09 : 0.04);
       P.redWave = Math.max(P.redWave || 0, this.sf * 0.25);
     }
   },
@@ -673,7 +732,7 @@ const Cages = {
       yaw = Math.atan2(-wx, -wz);
       talk = speaking && this.dead < 0.5;
       const pose = this.st >= 5 ? 'dead' : this.mPose || 'grip', j = this.jerk, rx = Math.cos(yaw), rz = -Math.sin(yaw), fx = -Math.sin(yaw), fz = -Math.cos(yaw);
-      o.g = Morsel.stand(own.gait, o.p, yaw, 0.02);
+      o.g = Gait.stand(own.gait, o.p, yaw, 0.02);
       // a point on the front of the bars (s across to his right, y up from the cage floor); and his paw round the
       // nearest real bar to it
       const onBar = (s, y, out) => { const q = this.W(c, out, 0, y, 0); q[0] += fx * (c.r - 0.03) + rx * s; q[2] += fz * (c.r - 0.03) + rz * s; return q; };
@@ -691,6 +750,14 @@ const Cages = {
         const br = Math.sin(T * 2.4); o.lean = -0.07 + j * 0.32 + br * 0.012; hp = 0.08 + j * 0.25; o.side = Math.sin(T * 0.7) * 0.03;
         if (pose === 'glance') { hy = 1.3; hp = 0.12; o.twist = 0.3; }
         if (pose === 'defy') { hp = 0.22; o.sq = 0.05; o.lean = 0.02; }
+        // turning after Oliver as he comes round him; the claw at his throat, his chin lifted off it; past it, to Posie;
+        // and then his one eye on Oliver, his neck leant into the blades
+        const kt = 1 - Math.exp(-dt * 5), M = Monster, at = this.neckAt || (this.neckAt = { y: 0, p: 0.1, l: -0.07 }); let wy = 0, wp = 0.08, wl = -0.07;
+        if (pose === 'track') { wy = clamp(wrapAngle(Math.atan2(-(M.pos[0] - o.p[0]), -(M.pos[2] - o.p[2])) - yaw), -1.4, 1.4); wp = 0.2; o.twist = wy * 0.25; }
+        if (pose === 'neck') { wy = 0.16; wp = 0.36; wl = 0.1; o.low = -0.03; o.sq = 0.03; hr = 0.16 + Math.sin(T * 23) * 0.012; }
+        if (pose === 'posie') { wy = -0.12; wp = 0.42; wl = 0.05; hr = 0.1 + Math.sin(T * 1.1) * 0.04; }
+        if (pose === 'word') { wy = 0.05; wp = 0.26; wl = -0.1; hr = -0.06; }
+        at.y += (wy - at.y) * kt; at.p += (wp - at.p) * kt; at.l += (wl - at.l) * kt; if (pose === 'track' || pose === 'neck' || pose === 'posie' || pose === 'word') { hy = at.y; hp = at.p + br * 0.01; o.lean = at.l + br * 0.012; }
         if (pose === 'talk') { hr = Math.sin(T * 2.2) * 0.12; hp = 0.08 + Math.sin(T * 4.4) * 0.04; o.twist = Math.sin(T * 1.6) * 0.09; }
         // (each blow lifts him on his toes)
         if (pose === 'stabbed') { o.lean = 0.12 + j * 0.3; hp = 0.3 + j * 0.3; hr = Math.sin(T * 31) * 0.1 * j; o.low = 0.05 - j * 0.09; o.roll = Math.sin(T * 27) * 0.05 * j; for (const f2 of own.gait.f) f2.pitch = -0.5 * j; }
@@ -708,13 +775,13 @@ const Cages = {
     o.yaw = yaw; Morsel.pose(o).draw(); if (bat) Bat.drawHeld(this.mo, Morsel);
     // the head and his one glass eye (the flower button in it dims as he goes)
     const hyaw = yaw + hy + o.twist * 0.4, life = 1 - Math.min(1, this.dead * 1.3), er = this.earPose || (this.earPose = { b: [1.1, 1.1], u: [-0.1, 0] }), bl = T % 3.7;
-    const HM = Morsel.head(hyaw, hp + o.tip + o.lean * 0.6, hr + o.roll + o.tipR);
+    const HM = Morsel.head(hyaw, hp + o.tip + o.lean * 0.6, hr + o.roll + o.tipR); this.moHd = V3.set(this.moHd || V3.create(), HM[12] + HM[4] * 0.1, HM[13] + HM[5] * 0.1, HM[14] + HM[6] * 0.1); Morsel.at(this.moNk || (this.moNk = V3.create()), 0, 1.5, -0.2);
     // (his ears are laid back the whole time; as he goes they sink)
-    for (let i = 0; i < 2; i++) { er.b[i] = 1.15 - 0.55 * (1 - life) + Math.sin(T * 41 + i) * 0.02 * life; er.u[i] = -0.1 - 0.75 * (1 - life) + Math.sin(T * 1.3 + i * 2) * 0.04 * life; }
+    for (let i = 0; i < 2; i++) { er.b[i] = 1.15 - 0.55 * (1 - life) + Math.sin(T * 41 + i) * 0.02 * life; er.b[i] = this.mPose === 'posie' ? er.b[i] * 0.45 : er.b[i]; er.u[i] = -0.1 - 0.75 * (1 - life) + Math.sin(T * 1.3 + i * 2) * 0.04 * life; }
     Cast.morselHead(HM, hyaw, { mouth: talk ? Cast.lips(T) : bat && this.mo.sw ? 1 : 0, blink: bl < 0.16 ? Math.sin(bl / 0.16 * Math.PI) * life : 0, lid: (1 - life) * 0.95, life, ears: er });
     // the holes the claw left: dark torn spots on his chest, stuffing poking out of them
-    if (this.st >= 4 && (this.beat >= 8 || this.st >= 5)) {
-      const holes = this.st >= 5 ? 6 : Math.min(6, (this.beat === 8 ? this.stabI : 9 + this.stabI) >> 1); let it;
+    if (this.st >= 5 || this.is('fury', 'grass', 'after', 'leave')) {
+      const holes = this.st >= 5 ? 6 : Math.min(6, (this.is('fury') ? this.stabI : this.is('grass') ? 9 + this.stabI : 12) >> 1); let it;
       for (let k = 0; k < holes; k++) {
         Morsel.at(A, -0.16 + (k % 3) * 0.13, 1.02 + ((k * 7) % 4) * 0.09, -0.4);
         it = R.trs('sphereLow', MAT.lining, A[0], A[1], A[2], yaw, 0, 0, 0.03, 0.035, 0.02, false); if (it) { it.tint[0] = 0.45; it.tint[1] = 0.12; it.tint[2] = 0.1; }
@@ -728,81 +795,35 @@ const Cages = {
 
   // LOVEY on the floor of her cage: hunched over, her one arm on the bars - until she comes up snarling
   drawLovey() {
-    const R = RenderQueue, c = this.c.lovey, K = 0.86, T = Game.time, lv = this.lv, A = this.a, B = this.b;
-    const scene = this.st === 4 && this.beat >= 0;
-    const up = lv.up || 0, snarl = lv.snarl > 0.5 && scene && this.beat >= 4 && this.beat <= 7;
+    const c = this.c.lovey, T = Game.time, lv = this.lv, B = this.lvB || (this.lvB = Bigs.make('lv')), o = B.o || (B.o = { p: V3.create(), look: {}, at: [0, 0, 0] });
+    const up = lv.up || 0, snarl = lv.snarl > 0.5 && this.is('rise', 'words', 'turn', 'glance', 'fury', 'grass');
     // she faces Oliver while he is there; after, the way his claw went
-    const M = Monster, tx = M.active ? M.pos[0] : CAGES.strike[0], tz = M.active ? M.pos[2] : CAGES.strike[1];
-    const p = this.W(c, this.f, 0, 0.07, 0);
-    const yaw = Math.atan2(-(tx - p[0]), -(tz - p[2])) + (this.st >= 5 ? 0.6 : 0);
-    const cower = this.st >= 5 ? 0.6 : 1 - up;
-    const pitch = -0.08 - cower * 0.16 + Math.sin(T * 0.9) * 0.01, roll = Math.sin(T * 0.6) * 0.015;
-    let it = R.push('lv_body', MAT.furMagenta);
-    if (!it) return;
-    M4.compose(it.model, p[0], p[1], p[2], yaw, pitch, roll, K, K, K);
-    it.tint[0] = LOVEY_TINT[0]; it.tint[1] = LOVEY_TINT[1]; it.tint[2] = LOVEY_TINT[2];
-    const BM = it.model;
-    // her head: bowed, then up and the mouth open
-    V3.set(this.loc, 0, 2.94, 0); M4.transformPoint(A, BM, this.loc);
-    const look = this.beat >= 6 && this.beat <= 9 && scene ? 0.7 : 0;
-    const mesh = snarl && Sculpt.ready('lv_head_snarl') ? 'lv_head_snarl' : 'lv_head';
-    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.furMagenta) : null;
-    if (it) {
-      M4.compose(it.model, A[0], A[1], A[2], yaw + look + Math.sin(T * 0.4) * 0.05, pitch - cower * 0.35 + up * 0.12 + (snarl ? Math.sin(T * 30) * 0.015 : 0), roll + (1 - up) * 0.12, 1.5 * K, 1.5 * K, 1.5 * K);
-      it.tint[0] = LOVEY_TINT[0]; it.tint[1] = LOVEY_TINT[1]; it.tint[2] = LOVEY_TINT[2];
-    }
+    const M = Monster, tx = M.active ? M.pos[0] : CAGES.strike[0], tz = M.active ? M.pos[2] : CAGES.strike[1], p = this.W(c, o.p, 0, 0.07, 0), yaw = Math.atan2(-(tx - p[0]), -(tz - p[2])) + (this.st >= 5 ? 0.6 : 0);
+    // folded up small round the place where her arm was, shaking; then on her feet, at the bars, her mouth open
+    const cw = this.st >= 5 ? 0.6 : 1 - up, look = this.is('turn', 'glance', 'fury', 'grass') ? 0.7 : 0; o.yaw = yaw; o.stand = true; o.snarl = snarl;
+    o.low = 0.05 + cw * 0.5; o.lean = -0.06 - cw * 0.5 - (snarl ? 0.2 : 0); o.roll = cw * 0.05; o.shake = 0.35 + cw * 0.5 + (snarl ? 0.8 : 0); o.twist = cw * -0.2; o.side = snarl ? Math.sin(T * 5) * 0.03 : 0;
+    o.look.yaw = look + Math.sin(T * 0.4) * 0.06 + cw * Math.sin(T * 0.23) * 0.2; o.look.pitch = 0.05 - cw * 0.25 + up * 0.18 + (snarl ? 0.15 : 0); o.look.roll = (1 - up) * 0.16;
     // her one arm (the right): its hand on the bars in front of her
-    V3.set(this.loc, 0.38, 2.74, 0); M4.transformPoint(A, BM, this.loc);
-    const bar = this.W(c, B, 0, 1.55 + up * 0.5, 0);
-    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    bar[0] += fx * (c.r - 0.08) + rx * 0.32; bar[2] += fz * (c.r - 0.08) + rz * 0.32;
-    V3.sub(this.d, bar, A); V3.normalize(this.d, this.d);
-    V3.addScaled(B, A, this.d, -K);
-    for (const m of ['lv_arm', 'lv_hand']) {
-      it = Sculpt.ready(m) ? R.push(m, m === 'lv_arm' ? MAT.furMagenta : MAT.paint) : null;
-      if (!it) continue;
-      M4.segment(it.model, A, B, K);
-      if (m === 'lv_arm') { it.tint[0] = LOVEY_TINT[0]; it.tint[1] = LOVEY_TINT[1]; it.tint[2] = LOVEY_TINT[2]; } else { it.tint[0] = 1.0; it.tint[1] = 0.95; it.tint[2] = 0.8; }
-    }
+    const s = cw > 0.75 ? null : this.barAt(c, yaw, 0.34, 1.35 + up * 0.75, this.b2 || (this.b2 = V3.create())); o.hand = s; o.grip = s ? c.U : null;
+    Bigs.pose(B, o).draw(B, snarl);
+  },
+  // the bar of cage c nearest to s across and y up, looking out along yaw
+  barAt(c, yaw, s, y, out) {
+    const w = this.W(c, this.g, 0, y, 0), e = this.e; w[0] += -Math.sin(yaw) * c.r + Math.cos(yaw) * s; w[2] += -Math.cos(yaw) * c.r - Math.sin(yaw) * s; let best = 1e9;
+    for (let i = 0; i < c.n; i++) { const a = i / c.n * Math.PI * 2; this.W(c, e, Math.cos(a) * c.r, y, Math.sin(a) * c.r); const d = Math.hypot(e[0] - w[0], e[2] - w[2]); if (d < best) { best = d; V3.copy(out, e); } } return out;
   },
 
   // HUGSLEY in his: made on the same pattern as Lovey, standing, his one arm (the left) up holding the bars near
   // the top. His head follows Oliver, and while Oliver is at Mr. Morsel his mouth is open in a snarl.
   drawHugsley() {
-    const R = RenderQueue, c = this.c.hugsley, K = 0.86, T = Game.time, A = this.a, B = this.b;
-    const p = this.W(c, this.f, 0, 0.07, 0);
-    const yaw = Math.atan2(-(-15 - p[0]), -(-361 - p[2]));
-    const M = Monster, tgt = M.active ? M.pos : this.c.morsel.o;
-    const want = wrapAngle(Math.atan2(-(tgt[0] - p[0]), -(tgt[2] - p[2])) - yaw);
-    this.hgLook = damp(this.hgLook || 0, clamp(want, -0.9, 0.9), 2, 1 / 60);
-    const snarl = this.st === 4 && this.beat >= 6 && this.beat <= 9;
-    const pitch = -0.1 + Math.sin(T * 0.7) * 0.012, roll = -0.03 + Math.sin(T * 0.5) * 0.012;
-    let it = R.push('hg_body', MAT.clothTeal);
-    if (!it) return;
-    M4.compose(it.model, p[0], p[1], p[2], yaw, pitch, roll, K, K, K);
-    it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18;
-    const BM = it.model;
-    V3.set(this.loc, 0, 2.94, 0); M4.transformPoint(A, BM, this.loc);
-    const mesh = snarl && Sculpt.ready('hg_head_snarl') ? 'hg_head_snarl' : 'hg_head';
-    it = Sculpt.ready(mesh) ? R.push(mesh, MAT.clothTeal) : null;
-    if (it) {
-      M4.compose(it.model, A[0], A[1], A[2], yaw + this.hgLook, pitch - 0.12 + (snarl ? Math.sin(T * 26) * 0.012 : 0), roll + 0.06 + Math.sin(T * 0.4) * 0.03, 1.5 * K, 1.5 * K, 1.5 * K);
-      it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18;
-    }
-    // his arm, up to the bars ahead of him on his left, as high as it reaches (his hand grips about 1.9 arm-lengths out)
-    V3.set(this.loc, -0.38, 2.74, 0); M4.transformPoint(A, BM, this.loc);
-    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
-    const ctr = this.W(c, B, 0, 0, 0), bx = ctr[0] + (fx * 0.8 - rx * 0.6) * (c.r - 0.12), bz = ctr[2] + (fz * 0.8 - rz * 0.6) * (c.r - 0.12);
-    const reach = K * 1.9, hz = Math.hypot(bx - A[0], bz - A[2]);
-    const by = Math.min(ctr[1] + c.h - 0.18, A[1] + Math.sqrt(Math.max(0.04, reach * reach - hz * hz)));
-    V3.set(this.d, bx - A[0], by - A[1], bz - A[2]); const L = V3.len(this.d); V3.scale(this.d, this.d, 1 / (L || 1));
-    V3.addScaled(B, A, this.d, -clamp(L / 1.9, K * 0.8, K));
-    for (const m of ['lv_arm', 'lv_hand']) {
-      it = Sculpt.ready(m) ? R.push(m, m === 'lv_arm' ? MAT.clothTeal : MAT.furLight) : null;
-      if (!it) continue;
-      M4.segment(it.model, A, B, K);
-      if (m === 'lv_arm') { it.tint[0] = it.tint[1] = 1.22; it.tint[2] = 1.18; } else { it.tint[0] = it.tint[1] = it.tint[2] = 1.15; }
-    }
+    const c = this.c.hugsley, T = Game.time, B = this.hgB || (this.hgB = Bigs.make('hg')), o = B.o || (B.o = { p: V3.create(), look: {} }), p = this.W(c, o.p, 0, 0.07, 0), yaw = Math.atan2(-(-15 - p[0]), -(-361 - p[2]));
+    const M = Monster, tgt = M.active ? M.pos : this.c.morsel.o, want = wrapAngle(Math.atan2(-(tgt[0] - p[0]), -(tgt[2] - p[2])) - yaw), snarl = this.is('turn', 'glance', 'circle', 'fury', 'grass');
+    // he hangs his weight on the bar he has hold of and rocks the whole cage with it; when it is Mr. Morsel's turn he
+    // throws himself at the bars
+    const ram = snarl ? Math.max(0, Math.sin(T * 6.5)) ** 3 : 0; o.yaw = yaw; o.stand = true; o.wide = 0.08; o.snarl = snarl; o.lean = -0.1 - 0.16 * ram + (snarl ? 0.06 : 0); o.low = 0.06 + 0.1 * ram + (snarl ? 0.08 : 0); o.side = -0.06 + Math.sin(T * 0.8) * 0.04; o.roll = 0.05 + Math.sin(T * 0.8) * 0.03; o.twist = clamp(want, -0.9, 0.9) * 0.3; o.shake = snarl ? 1 : 0.1;
+    o.look.yaw = clamp(want, -0.9, 0.9); o.look.pitch = -0.05 + ram * 0.12; o.look.roll = 0.06 + Math.sin(T * 0.4) * 0.04;
+    o.hand = this.barAt(c, yaw, -0.36, Math.min(c.h - 0.35, 3.05), this.b3 || (this.b3 = V3.create())); o.grip = c.U;
+    Bigs.pose(B, o).draw(B, snarl);
   },
 
   // POSIE in hers: up close to the bars, looking down at what he is doing
@@ -813,7 +834,7 @@ const Cages = {
     const M = Monster, tgt = M.active ? M.pos : this.c.morsel.o;
     D.yaw = Math.atan2(-(tgt[0] - D.pos[0]), -(tgt[2] - D.pos[2]));
     D.pos[0] += -Math.sin(D.yaw) * 0.14; D.pos[2] += -Math.cos(D.yaw) * 0.14;
-    D.headYaw = 0; D.headPitch = -0.35 + (this.st === 4 && this.beat === 1 ? 0.15 : 0);
+    D.headYaw = 0; D.headPitch = -0.35 + (this.is('plead') ? 0.15 : 0);
     Cast.submitDoll();
     V3.copy(D.pos, sp); D.yaw = sy; D.headYaw = shy; D.headPitch = shp;
   }

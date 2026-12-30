@@ -530,7 +530,7 @@ const Monster = {
     this.tickT = (this.tickT || 0.8) - dt;
     if (this.tickT <= 0) { this.tickT = 0.8; if (near && hunting) sfx('protoTick', this.pos); }
     this.ventT = (this.ventT || 7) - dt;
-    if (this.ventT <= 0) { this.ventT = 7 + gameRng() * 6; if (near) { sfx('protoVent', this.head); Particles.burst(this.head, 6, 'steam'); } }
+    if (this.ventT <= 0) { this.ventT = 7 + gameRng() * 6; if (near && !Cine.holding()) { sfx('protoVent', this.head); Particles.burst(this.head, 6, 'steam'); } }
     this.grindT = (this.grindT || 5) - dt;
     if (this.grindT <= 0) { this.grindT = 4 + gameRng() * 5; if (near && Math.abs(this.turnRate || 0) > 0.8) sfx('protoGrind', this.pos); else if (near && gameRng() < 0.35) sfx(gameRng() < 0.5 ? 'protoClicks' : 'protoGrind', this.head); }
     this.updateLook(dt);

@@ -146,7 +146,7 @@ const Escape = {
     for (const l of this.lamps) l.base = 0;
     this.put(this.hugP, CAGES.cages.hugsley[0], CAGES.cages.hugsley[1], -1.2); this.put(this.lovP, CAGES.cages.lovey[0], CAGES.cages.lovey[1], 0);
   },
-  put(p, x, z, yaw) { p.x = x; p.z = z; p.yaw = yaw; p.path = null; p.ph = 0; p.face = null; p.grip = null; p.snarl = false; p.y = 0; p.lean = 0; p.hop = 0; },
+  put(p, x, z, yaw) { p.x = x; p.z = z; p.yaw = yaw; p.path = null; p.ph = 0; p.face = null; p.grip = null; p.snarl = false; p.y = 0; p.lean = 0; p.hop = 0; if (p.B) { p.B.on = false; p.B.G.on = false; } },
   flag() { return Math.max(this.st >= 6 ? 4 : this.st >= 4 ? 3 : this.pos >= 4 ? 2 : this.st >= 2 ? 1 : 0, 0); },
   restore() {
     this.reset();
@@ -403,33 +403,22 @@ const Escape = {
     const to = p.path[0], dx = to[0] - p.x, dz = to[1] - p.z, d = Math.hypot(dx, dz), m = Math.min(d, p.sp * dt);
     p.w = damp(p.w || 0, 1, 8, dt);
     if (d > 0.001) { p.x += dx / d * m; p.z += dz / d * m; p.yaw += wrapAngle(Math.atan2(-dx, -dz) - p.yaw) * Math.min(1, dt * 6); }
-    const f0 = Math.floor(p.ph); p.ph += m * 0.95; if (Math.floor(p.ph) !== f0) sfx('protoStep', V3.set(this.v, p.x, p.y || 0, p.z), 0.35);
+    p.ph += m * 0.95;
     if (d - m < 0.05) { p.path.shift(); if (!p.path.length) p.path = null; }
   },
   // k: 'lv' or 'hg'. Standing free: a plush's rocking walk, the head on what it is looking at, the one arm hanging,
   // or on something (hand: a world point)
+  UP: [0, 1, 0],
   drawBig(k, p, hand) {
-    const R = RenderQueue, K = 0.86, T = Game.time, A = this.a, B = this.b, lv = k === 'lv', mat = lv ? MAT.furMagenta : MAT.clothTeal, tn = lv ? LOVEY_TINT : [1.22, 1.22, 1.18], w = p.w || 0, s = Math.sin(p.ph * Math.PI);
-    let it = R.push(k + '_body', mat); if (!it) return;
-    const y = (p.y || 0) + Math.abs(s) * 0.07 * w + (p.hop || 0), pitch = -0.05 - 0.05 * w - (p.lean || 0) + Math.sin(T * 0.9 + (lv ? 0 : 2)) * 0.01, roll = s * 0.075 * w + (p.shake ? Math.sin(T * 38) * 0.012 * p.shake : 0);
-    M4.compose(it.model, p.x, y, p.z, p.yaw + s * 0.05 * w, pitch, roll, K, K, K); it.tint[0] = tn[0]; it.tint[1] = tn[1]; it.tint[2] = tn[2];
-    const BM = it.model;
-    V3.set(this.loc, 0, 2.94, 0); M4.transformPoint(A, BM, this.loc);
+    const B = p.B || (p.B = Bigs.make(k)), o = B.o || (B.o = { p: V3.create(), look: {} }), T = Game.time, lv = k === 'lv', w = p.w || 0, dk = p.lean || 0, hop = p.hop || 0;
+    V3.set(o.p, p.x, p.y || 0, p.z); o.yaw = p.yaw; o.ride = w < 0.06; o.air = hop > 0.12; o.kick = 0.6; o.hop = hop; o.snarl = p.snarl; o.shake = p.shake || (p.snarl ? 0.6 : 0);
+    // (hauling on something, or down under a beam: the knees do it)
+    const duck = clamp((dk - 0.3) / 0.7, 0, 1); o.low = duck * 0.72 + (hand ? 0.1 + dk * 0.7 * (1 - duck) : 0) + (p.snarl ? 0.08 : 0); o.lean = -dk * (0.6 - 0.1 * duck) - (p.snarl ? 0.08 : 0); o.wide = 0.05; o.twist = hand ? (lv ? 1 : -1) * dk * 0.6 : 0;
     // the head: at you, unless there is something else to look at
-    const lk = p.look || Player.body.pos, hy = clamp(wrapAngle(Math.atan2(-(lk[0] - p.x), -(lk[2] - p.z)) - p.yaw), -0.85, 0.85); p.hy = damp(p.hy || 0, p.headP ? 0 : hy, 3, 1 / 60);
-    const mesh = p.snarl && Sculpt.ready(k + '_head_snarl') ? k + '_head_snarl' : k + '_head';
-    it = Sculpt.ready(mesh) ? R.push(mesh, mat) : null;
-    if (it) { M4.compose(it.model, A[0], A[1], A[2], p.yaw + p.hy, pitch - 0.1 + (p.headP || 0) + (p.snarl ? Math.sin(T * 28) * 0.014 : 0), roll + Math.sin(T * 0.5 + (lv ? 0 : 1)) * 0.03, 1.5 * K, 1.5 * K, 1.5 * K); it.tint[0] = tn[0]; it.tint[1] = tn[1]; it.tint[2] = tn[2]; }
-    // the one arm (hers the right, his the left): swinging as they walk, or stretched out to what it holds
-    const sd = lv ? 1 : -1;
-    V3.set(this.loc, 0.38 * sd, 2.74, 0); M4.transformPoint(A, BM, this.loc);
-    if (hand) V3.sub(this.d, hand, A); else { V3.set(this.loc, (0.38 + 0.42) * sd, 1.15, -0.35 * w * s * sd - 0.12); M4.transformPoint(B, BM, this.loc); V3.sub(this.d, B, A); }
-    const L = V3.len(this.d) || 1; V3.scale(this.d, this.d, 1 / L); V3.addScaled(B, A, this.d, -(hand ? clamp(L / 1.9, K * 0.8, K * 1.12) : K));
-    for (const m of ['lv_arm', 'lv_hand']) {
-      it = Sculpt.ready(m) ? R.push(m, m === 'lv_arm' ? mat : lv ? MAT.paint : MAT.furLight) : null; if (!it) continue;
-      M4.segment(it.model, A, B, K);
-      if (m === 'lv_arm') { it.tint[0] = tn[0]; it.tint[1] = tn[1]; it.tint[2] = tn[2]; } else if (lv) { it.tint[0] = 1.0; it.tint[1] = 0.95; it.tint[2] = 0.8; } else it.tint[0] = it.tint[1] = it.tint[2] = 1.15;
-    }
+    const lk = p.look || Player.body.pos, dx = lk[0] - p.x, dz = lk[2] - p.z, up = clamp(Math.atan2((lk[1] || 0) + 1.4 - (p.y || 0) - 3.0 + o.low * 0.8, Math.hypot(dx, dz) + 0.6), -0.7, 0.3), roam = Math.sin(T * 0.31 + (lv ? 0 : 2)) * 0.12;
+    o.look.yaw = p.headP ? 0 : clamp(wrapAngle(Math.atan2(-dx, -dz) - p.yaw), -1, 1) + roam; o.look.pitch = p.headP ? p.headP - 0.1 : up * 0.6 + 0.04; o.look.roll = Math.sin(T * 0.5 + (lv ? 0 : 1)) * 0.06 + (lv ? 0.05 : 0);
+    o.hand = hand || null; o.grip = hand && p.bar ? p.bar : null; o.curl = hand && !p.bar ? 0.75 : undefined;
+    Bigs.pose(B, o).draw(B, p.snarl);
   },
 
   // ---------------------------------------------------------------- Posie on your shoulder
@@ -471,7 +460,7 @@ const Escape = {
     if (Game.stage !== CAGES.S && !(typeof Ending !== 'undefined' && Ending.active && Ending.active())) return;
     if (Game.stage === CAGES.S && Cages.st >= 5) {
       const H = this.hugP, V = this.lovP;
-      if (this.hug >= 3 && !(this.ride && this.ride.gone)) { let hand = null; if (H.grip === 1) hand = V3.set(this.w, Cages.c.lovey.x + 0.72 + this.bars * 0.25, 2.2, Cages.c.lovey.z + 0.76); else if (H.grip === 2) hand = V3.set(this.w, 10.0, 0.25 + this.door.open * 2.6, H.z + 0.5); else if (H.grip === 3) hand = H.hand; this.drawBig('hg', H, hand); }
+      H.bar = H.grip === 1 ? this.UP : null; if (this.hug >= 3 && !(this.ride && this.ride.gone)) { let hand = null; if (H.grip === 1) hand = V3.set(this.w, Cages.c.lovey.x + 0.72 + this.bars * 0.25, 2.2, Cages.c.lovey.z + 0.76); else if (H.grip === 2) hand = V3.set(this.w, 10.0, 0.25 + this.door.open * 2.6, H.z + 0.5); else if (H.grip === 3) hand = H.hand; this.drawBig('hg', H, hand); }
       if (this.lov >= 2 && !(this.ride && this.ride.gone)) this.drawBig('lv', V, V.grip === 3 ? V.hand : null);
       this.drawPosie();
     }

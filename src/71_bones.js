@@ -81,6 +81,13 @@ const Bones = {
     let px = pole[0] - dx * k, py = pole[1] - dy * k, pz = pole[2] - dz * k; const l = Math.hypot(px, py, pz) || 1; px /= l; py /= l; pz /= l;
     out[0] = a[0] + dx * c + px * h; out[1] = a[1] + dy * c + py * h; out[2] = a[2] + dz * c + pz * h; return out;
   },
+  // two bones and the half-turned one between them: from a by way of k to b, resting along (x0..) and (x1..), the bend
+  // facing `pole`; v0 is where the pole pointed at rest
+  limb(r, q0, qm, q1, a, k, b, pole, x0, y0, z0, x1, y1, z1, v0, s) {
+    const u = this._u, w = this._w, R = this._R, Q = this._Q; V3.set(u, x0, y0, z0); V3.sub(w, k, a); R3.align(R, u, v0, w, pole); this.put(r, q0, R, a[0], a[1], a[2], s, s, s);
+    V3.set(u, x1, y1, z1); V3.sub(w, b, k); R3.align(Q, u, v0, w, pole); this.put(r, q1, Q, k[0], k[1], k[2], s, s, s); R3.mix(this._N, R, Q, 0.5); this.put(r, qm, this._N, k[0], k[1], k[2], s * 1.03, s, s * 1.03);
+  },
+  _u: V3.create(), _w: V3.create(), _R: R3.make(), _Q: R3.make(), _N: R3.make(),
   // ---------------------------------------------------------------- the mesh's own bone numbers and weights
   // SKINS[name](x, y, z, w): add bones with w(bone, amount). The four strongest are kept
   bind(name, mesh) {
@@ -176,6 +183,9 @@ const Gait = {
     G.sway = -Math.cos(Math.PI * 2 * (G.ph - sf * 0.5)) * k * (1 - 0.6 * G.runK);
     G.sf = sf; return G;
   },
+  // feet that just stand under them (in a cage, say); and feet the floor carries along with it (a lift, a train)
+  stand(G, p, yaw, wide) { G.on = false; G.move = G.runK = G.sway = G.bob = G.turn = G.v = 0; for (const f of G.f) { this.home(f.p, G, f, p, yaw); const c = Math.cos(yaw), s = Math.sin(yaw), e = f.s * (wide || 0); f.p[0] += c * e; f.p[2] -= s * e; f.yaw = yaw - f.s * G.toe; f.pitch = f.y = 0; f.sw = false; } return G; },
+  carry(G, p) { if (!G.on) return; const x = p[0] - G.px, y = p[1] - G.py, z = p[2] - G.pz; if (Math.abs(x) + Math.abs(y) + Math.abs(z) > 1.2) return; G.px += x; G.py += y; G.pz += z; for (const f of G.f) for (const q of [f.p, f.from, f.to]) { q[0] += x; q[1] += y; q[2] += z; } },
   swing(G, f, yaw, lift) {
     const u = f.u, e = u * u * (3 - 2 * u), h = Math.sin(Math.min(1, u * 1.08) * Math.PI);
     f.p[0] = f.from[0] + (f.to[0] - f.from[0]) * e; f.p[2] = f.from[2] + (f.to[2] - f.from[2]) * e;

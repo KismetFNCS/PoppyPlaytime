@@ -784,7 +784,7 @@ const Cast = {
     // his feet: planted while he is on the floor; carried along when it is the floor that moves (a lift, the cable
     // car); hanging while he is in the air
     const G = P.gait || (P.gait = Morsel.gait()), air = P.vy > 1.2 || P.vy < -3;
-    if (P.walk < 0.06 && G.on) { const dx = P.pos[0] - G.px, dy = P.pos[1] - G.py, dz = P.pos[2] - G.pz; if (Math.abs(dx) + Math.abs(dy) + Math.abs(dz) < 1.2) { G.px += dx; G.py += dy; G.pz += dz; for (const f of G.f) { f.p[0] += dx; f.p[1] += dy; f.p[2] += dz; f.from[0] += dx; f.from[1] += dy; f.from[2] += dz; f.to[0] += dx; f.to[1] += dy; f.to[2] += dz; } } }
+    if (P.walk < 0.06) Gait.carry(G, P.pos);
     if (air) G.on = false; else Gait.update(G, P.pos, yaw, dt); P.phase = G.ph * Math.PI * 2;
     // a look round, a scratch, a rock on his heels, now and then
     const fu = T / 7.5, fk = Math.floor(fu), ff = (fu - fk) * 7.5, fh = Math.sin(fk * 57.3 + 1.7) * 43758.5453, kind = Math.floor((fh - Math.floor(fh)) * 3), env = calm * Math.min(1, ff / 0.35, Math.max(0, 2.4 - ff) / 0.35) * still * (1 - P.spk) * (P.sw ? 0 : 1);

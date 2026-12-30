@@ -29,8 +29,8 @@ const Particles = {
         p.max = 0.3 + gameRng() * 0.6; p.size = 0.006 + gameRng() * 0.006; p.grow = 0; p.alpha = 1; p.additive = true;
         { const h = 0.7 + gameRng() * 0.5; V3.set(p.color, 11.0 * h, 4.6 * h, 1.1 * h); } p.drag = 0.9; p.gravity = 9.8; break;
       case PKIND.STEAM:
-        p.max = 1.2 + gameRng() * 0.9; p.size = 0.2; p.grow = 0.75; p.alpha = 0.42; p.additive = false; p.spin *= 0.4;
-        V3.set(p.color, 0.5, 0.52, 0.55); p.drag = 1.7; p.gravity = -1.1; break;
+        p.max = 1.2 + gameRng() * 0.9; p.size = 0.14; p.grow = 0.62; p.alpha = 0.32; p.additive = false; p.spin *= 0.4;
+        V3.set(p.color, 0.3, 0.315, 0.33); p.drag = 1.7; p.gravity = -1.1; break;
       case PKIND.DUST:
         p.max = 4 + gameRng() * 4; p.size = 0.012 + gameRng() * 0.01; p.grow = 0; p.alpha = 0.6; p.additive = true;
         V3.set(p.color, 0.35, 0.33, 0.3); p.drag = 0.2; p.gravity = -0.01; break;
@@ -68,9 +68,9 @@ const Particles = {
   // how much light falls on a puff or a chip: the lamps round it, your torch, a little of the dark. Done a few times a
   // second for each, not every frame
   light(p) {
-    let r = 0.2, g = 0.2, b = 0.21; const L = Lights.visible, P = p.pos;
+    let r = 0.1, g = 0.1, b = 0.105; const L = Lights.visible, P = p.pos;
     for (let i = 0; i < L.count && i < 18; i++) {
-      const l = L.items[i], dx = l.pos[0] - P[0], dy = l.pos[1] - P[1], dz = l.pos[2] - P[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), k = 1 - d / l.radius;
+      const l = L.items[i]; if (l.own) continue; const dx = l.pos[0] - P[0], dy = l.pos[1] - P[1], dz = l.pos[2] - P[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), k = 1 - d / l.radius;
       if (k <= 0) continue; const w = k * k * l.current * 0.5; r += l.color[0] * w; g += l.color[1] * w; b += l.color[2] * w;
     }
     if (Player.flashOn) {
@@ -167,7 +167,7 @@ const Lights = {
   monsterGlow: { pos: V3.create(), color: new Float32Array([1.0, 0.07, 0.04]), current: 0, base: 1.8, radius: 2.8, scatter: 0.25, fixture: 'none', sector: 0 },
   update(dt, time, sectorVisible) {
     const list = this.visible;
-    list.count = 0;
+    list.count = 0; if (Game.isGameplay()) Cine.light(list, dt);
     // two passes: the lamps of the sector you are standing in first, then the ones seen through its doorways (the
     // renderer stops at the quality preset's light budget, so a busy neighbour must not crowd out the room you're in)
     const here = Streaming.current, NL = Level.lightEntities.length;
