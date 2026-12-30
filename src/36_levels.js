@@ -288,6 +288,12 @@ const Layouts = {
     L.screen(S, 9.5, 1.35, -125.55, 0, 0.45, 1);
     L.geom(S, -2.2, 3.15, -127.84, 2.2, 3.7, -127.8, MAT.toyYellow);
 
+    // a storage loft over the west end of the lobby, its ladder long gone: gel from a split pipe pours down over the
+    // end of it (GelWorks), and that is the only way up
+    L.catwalk(S, -14.6, -127.85, -7.6, -126.4, 2.3); L.rail(S, -14.6, -126.4, -7.6, -126.4, 2.3); L.rail(S, -14.6, -127.85, -14.6, -126.4, 2.3);
+    for (const x of [-14.5, -11.1, -7.8]) L.pipeY(S, x, -126.5, 0, 2.1, 0.05, MAT.steel);
+    for (const [x, w, h, m] of [[-12.6, 0.5, 0.42, MAT.wood], [-11.9, 0.36, 0.3, MAT.canvas], [-10.2, 0.6, 0.5, MAT.wood], [-14.0, 0.4, 0.34, MAT.paintMetal]]) L.geom(S, x - w / 2, 2.3, -127.8, x + w / 2, 2.3 + h, -127.4, m);
+
     // SPECIMEN STORE (west, z -140..-128): two racks of jars, cold cabinets on the west wall, a tank in the corner
     this.jarRack(L, S, -13.6, -6.2, -131.6, 2.4); this.jarRack(L, S, -13.6, -6.2, -136.0, 2.4);
     for (let z = -129.4; z > -138.5; z -= 1.1) {

@@ -265,7 +265,6 @@ const Cast = {
     const pulse = P.plugState === 2 ? 0.6 + 0.5 * Math.sin(Game.time * 19) : P.plugState === 4 ? 0.3 + 0.3 * Math.sin(Game.time * 7) : 0;
     const dark = P.mode === 'FOLLOW' && !Player.flashOn ? 1.2 : 0;
     P.eyeGlow = damp(P.eyeGlow, 0.55 + 0.12 * Math.sin(Game.time * 2) + pulse + dark + P.eyePulse * 1.4, 6, dt);
-    this.poseStaff();
     if (this.plushCollider) {
       // the grab target follows the staff between his paw and the socket
       const c = this.plushCollider, st = this.staff;
@@ -673,33 +672,6 @@ const Cast = {
     if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
   },
 
-  // where the needle staff is this frame (also used by the socket check)
-  poseStaff() {
-    const P = this.plush, p = P.pos, yaw = P.yaw, S = PLUSH_SCALE, st = this.staff, sk = this.plushSocket;
-    if (P.mode === 'STAFF') {
-      // swinging it like a bat, two-handed in his left paw: raised high, then whipped forward and down
-      const a = (P.swingT || 0) > 0 ? 0.35 + (1 - P.swingT / 0.5) * 1.9 : 0.4, fx = -Math.sin(yaw), fz = -Math.cos(yaw), LEN = 1.4 * S;
-      this.pt(st.paw, p, yaw, -0.55 * S, 1.2 * S, -0.15 * S);
-      const vx = fx * Math.sin(a), vy = Math.cos(a), vz = fz * Math.sin(a);
-      V3.set(st.dir, -vx, -vy, -vz);
-      V3.set(st.top, st.paw[0] + vx * 0.95 * S, st.paw[1] + vy * 0.95 * S, st.paw[2] + vz * 0.95 * S);
-      V3.set(st.tip, st.top[0] + st.dir[0] * LEN, st.top[1] + st.dir[1] * LEN, st.top[2] + st.dir[2] * LEN);
-      return;
-    }
-    const e = P.plug;
-    const rx = -0.66 * S, ry = 0.78 * S, rz = -0.18 * S, qx = -0.7 * S, qy = 1.25 * S, qz = 0.25 * S;
-    const swing = Math.sin(P.phase) * 0.14 * P.walk * S;
-    this.pt(st.paw, p, yaw, rx + (qx - rx) * e, ry + (qy - ry) * e + Math.sin(Game.time * 1.6) * 0.012 * S, rz + (qz - rz) * e + swing);
-    V3.set(this.local, sk[0] - st.paw[0], sk[1] - st.paw[1], sk[2] - st.paw[2]);
-    const reach = Math.hypot(this.local[0], this.local[1], this.local[2]) || 1;
-    const dx = this.local[0] / reach * e, dy = -(1 - e) + this.local[1] / reach * e, dz = this.local[2] / reach * e;
-    const dl = Math.hypot(dx, dy, dz) || 1;
-    V3.set(st.dir, dx / dl, dy / dl, dz / dl);
-    const below = 0.6 * S * (1 - e) + reach * e, LEN = 1.4 * S;
-    V3.set(st.tip, st.paw[0] + st.dir[0] * below, st.paw[1] + st.dir[1] * below, st.paw[2] + st.dir[2] * below);
-    V3.set(st.top, st.tip[0] - st.dir[0] * LEN, st.tip[1] - st.dir[1] * LEN, st.tip[2] - st.dir[2] * LEN);
-  },
-
   // the broken socket box on the shutter wall (lamp red until it is powered, then violet)
   submitSocket() {
     const P = this.plush, R = RenderQueue, sk = this.plushSocket;
@@ -709,39 +681,8 @@ const Cast = {
     const it = R.trs('sphereLow', MAT.screen, sk[0] + 0.12, sk[1] + 0.15, sk[2] + 0.03, 0, 0, 0, 0.025, 0.025, 0.02, false);
     if (it) { const on = P.plugState >= 2 && P.plugState !== 3; it.emis[0] = on ? 0.5 * P.eyeGlow : 0.9; it.emis[1] = on ? 0.08 : 0.05; it.emis[2] = on ? 1.0 * P.eyeGlow : 0.03; }
   },
-  // Morsel's plug staff (from top to plug end): a scuffed baseball on top, a dark collar, a knurled steel grip,
-  // red and yellow wires wrapped round it and running down to a navy battery pack strapped on with gold-orange
-  // tape, a grey lower shaft, and a black plug with two copper prongs at the bottom
-  drawStaff(top, tip, S) {
-    const R = RenderQueue, A = _cast.a || (_cast.a = V3.create()), B = _cast.b || (_cast.b = V3.create()), d = _cast.d || (_cast.d = V3.create()), side = _cast.s || (_cast.s = V3.create());
-    V3.sub(d, tip, top); const L = V3.len(d) || 1; V3.scale(d, d, 1 / L);
-    // a sideways vector (for the battery pack and the prongs)
-    side[0] = d[2]; side[1] = 0; side[2] = -d[0]; if (Math.hypot(side[0], side[2]) < 0.2) V3.set(side, 1, 0, 0); V3.normalize(side, side);
-    const at = (t, out, off) => { V3.addScaled(out, top, d, t * L); if (off) V3.addScaled(out, out, side, off); return out; };
-    const seg = (mesh, mat, t0, t1, r, col, off) => { at(t0, A, off); at(t1, B, off); const it = mesh === 'box' ? R.segBox(mat, A, B, r) : R.seg(mesh, mat, A, B, r); if (it && col) { it.tint[0] = col[0]; it.tint[1] = col[1]; it.tint[2] = col[2]; } return it; };
-    // the baseball, with a red stitched seam round it
-    at(-0.01, A);
-    let it = R.trs('sphere', MAT.porcelain, A[0], A[1], A[2], 0, 0, 0, 0.085 * S, 0.085 * S, 0.085 * S);
-    if (it) { it.tint[0] = 1.25; it.tint[1] = 1.2; it.tint[2] = 1.1; }
-    for (const tilt of [0.5, -0.5]) { V3.set(B, Math.sin(tilt), 0.3, Math.cos(tilt)); V3.normalize(B, B); const sm = R.push('torus', MAT.clothWine, false); if (sm) { ringMatrix(sm.model, A, B, 0.083 * S); sm.model[4] *= 0.25; sm.model[5] *= 0.25; sm.model[6] *= 0.25; sm.tint[0] = 2.2; sm.tint[1] = 0.4; sm.tint[2] = 0.4; } }
-    seg('cyl', MAT.rubber, 0.03, 0.07, 0.04 * S);
-    // the knurled grip: dark steel with tight ridges
-    seg('cyl', MAT.steel, 0.07, 0.34, 0.032 * S, [0.45, 0.45, 0.5]);
-    for (let k = 0; k < 9; k++) { at(0.09 + k * 0.028, A); const r = R.push('torus', MAT.steel, false); if (r) { ringMatrix(r.model, A, d, 0.034 * S); r.model[4] *= 0.3; r.model[5] *= 0.3; r.model[6] *= 0.3; r.tint[0] = r.tint[1] = r.tint[2] = 0.4; } }
-    // wires wrapped round below the grip, then running down to the battery
-    for (const [t, col] of [[0.35, [2.0, 0.25, 0.2]], [0.37, [2.0, 1.6, 0.25]], [0.39, [2.0, 0.25, 0.2]]]) { at(t, A); const w = R.push('torus', MAT.rubber, false); if (w) { ringMatrix(w.model, A, d, 0.036 * S); w.model[4] *= 0.4; w.model[5] *= 0.4; w.model[6] *= 0.4; w.tint[0] = col[0]; w.tint[1] = col[1]; w.tint[2] = col[2]; } }
-    seg('cylLow', MAT.rubber, 0.3, 0.46, 0.008 * S, [2.0, 0.25, 0.2], 0.045 * S);
-    seg('cylLow', MAT.rubber, 0.32, 0.47, 0.008 * S, [2.0, 1.6, 0.25], 0.055 * S);
-    // the shaft runs on through the battery pack
-    seg('cyl', MAT.steel, 0.34, 0.86, 0.026 * S, [0.85, 0.86, 0.9]);
-    // the battery pack: a navy box strapped to the shaft with gold-orange tape
-    seg('box', MAT.rubber, 0.42, 0.62, 0.075 * S, [0.4, 0.55, 1.1], 0.04 * S);
-    for (const t of [0.46, 0.58]) seg('box', MAT.paint, t, t + 0.025, 0.08 * S, [1.3, 1.0, 0.4], 0.035 * S);
-    // the plug: a black rubber body, a copper collar and two flat copper prongs
-    seg('cyl', MAT.rubber, 0.86, 0.96, 0.042 * S);
-    seg('cyl', MAT.copper, 0.85, 0.87, 0.045 * S, [1.4, 1.0, 0.5]);
-    for (const o of [-0.016, 0.016]) seg('box', MAT.copper, 0.96, 1.04, 0.01 * S, [1.5, 1.1, 0.5], o * S);
-  },
+  // Mr. Morsel's bat lying about or in somebody else's scene: its ball at `top`, running toward `tip` (Bat, 70_bat.js)
+  drawStaff(top, tip, S) { const d = this.bd || (this.bd = V3.create()), u = this.bu || (this.bu = V3.create()); V3.sub(d, tip, top); V3.normalize(d, d); V3.set(u, -d[2] * 0.6, 1, d[0] * 0.6); Bat.draw(top, d, u, 0, Bat.parts); },
   // MR. MORSEL'S ACTS: little performances laid over the way he stands and walks. Each gives, for its time t (and k,
   // t as a fraction), where his two paws are (l, r: x y z in his own units; the shoulders are at 0.42, 1.33), and what
   // the rest of him does: hop, spin, lean (forward -), roll, side, sq (stretch +, squash -), hy hp hr (the head)
@@ -825,7 +766,7 @@ const Cast = {
   },
   submitPlush() {
     const P = this.plush, R = RenderQueue, S = PLUSH_SCALE; let p = P.pos, yaw = P.yaw;
-    const a = this.tmp, b = this.tmp2, st = this.staff, sk = this.plushSocket;
+    const a = this.tmp, b = this.tmp2;
     if (!Sculpt.ready('th_body')) return;
     // MR. MORSEL's own way of moving: he marches - chest out, head up, both arms swinging high in time with a
     // little hop on every step; he talks with his free paw (it comes up palm-up, then out to the side, on the
@@ -834,7 +775,7 @@ const Cast = {
     const T = Game.time, dtD = Math.min(0.1, Math.max(0, T - (P.drawT || T))); P.drawT = T;
     const D = Dialogue.current, speaking = D && D.speaker === 'THIMBLE' && Dialogue.chars < D.text.length ? 1 : 0;
     P.spk = (P.spk || 0) + (speaking - (P.spk || 0)) * Math.min(1, dtD * 6);
-    const inHand = P.plug > 0.02 || P.mode === 'SHUTTER' || P.plugState > 0 || P.mode === 'STAFF';
+    const inHand = !!P.job;
     const still = Math.max(0, 1 - P.walk * 3) * (inHand ? 0 : 1) * (1 - Math.min(1, P.wave * 3));
     const fu = T / 7.5, fk = Math.floor(fu), ff = (fu - fk) * 7.5, fh = Math.sin(fk * 57.3 + 1.7) * 43758.5453, kind = Math.floor((fh - Math.floor(fh)) * 3);
     const Q = this.plushAct(P, dtD, still, D), calm = 1 - Q.w;
@@ -849,18 +790,14 @@ const Cast = {
     let it = R.push('th_body', MAT.furTan);
     if (it) M4.compose(it.model, a[0], a[1], a[2], yaw, 0.09 * P.walk + (1 - hop) * 0.03 * P.walk + Math.sin(ff * 4.5) * 0.05 * rock + Q.lean, waddle + Q.roll, S * (1 - Q.sq * 0.5), S * up, S * (1 - Q.sq * 0.5));
     const vs = it && R.push('th_vest', MAT.clothGreen); if (vs) { vs.model.set(it.model); vs.tint[0] = 1.08; vs.tint[1] = 0.9; vs.tint[2] = 1.25; }
-    // his staff is slung across his back; it only comes into his left paw when he plugs it into something
-    // arms: the left holds the staff (or hangs free while it is on his back), the right hangs relaxed and
-    // waves when he greets you
+    // arms: the left has the bat (his cane, or in both paws when he has a job for it: Bat.hold), the right hangs
+    // relaxed and waves when he greets you
+    Bat.hold(P, p, yaw, S, bob, Q, dtD, still);
     for (const sx of [-1, 1]) {
       // (the shoulders go where the body's lean, roll and stretch take them)
       const sh = 1.33 * up; this.pt(a, p, yaw, (sx * 0.42 - sh * Math.sin(Q.roll)) * S, (sh + sx * 0.42 * Math.sin(Q.roll) + bob) * S, sh * Math.sin(Q.lean) * S);
-      if (sx < 0 && inHand) V3.copy(b, st.paw);
-      else if (sx < 0) {
-        const m = Math.sin(P.phase) * P.walk;
-        const x = -0.6, y = 0.62 + Math.max(0, -m) * 0.12, z = -0.06 + m * 0.18, w = Q.w, l = Q.l;
-        this.pt(b, p, yaw, (x + (l[0] - Q.roll * l[1] - x) * w) * S, (y + (l[1] * up - y) * w + bob) * S, (z + (l[2] + Q.lean * l[1] - z) * w) * S);
-      } else {
+      if (sx < 0) V3.copy(b, Bat.paw);
+      else {
         const w = Math.min(1, P.wave * 3), sw = Math.sin(T * 9) * 0.12 * w, m = -Math.sin(P.phase) * P.walk;
         // the talking paw: palm up in front of him, then out to the side, then down, a beat each
         const tb = T / 0.85, tk = Math.floor(tb), tf = Math.min(1, (tb - tk) / 0.25), sm = tf * tf * (3 - 2 * tf);
@@ -872,6 +809,7 @@ const Cast = {
         x += (0.4 - x) * scratch; y += (1.86 + Math.sin(T * 14) * 0.035 - y) * scratch; z += (-0.02 - z) * scratch;
         if (!inHand) { const w1 = Q.w * (1 - w), l = Q.r; x += (l[0] - Q.roll * l[1] - x) * w1; y += (l[1] * up - y) * w1; z += (l[2] + Q.lean * l[1] - z) * w1; }
         this.pt(b, p, yaw, x * S, (y + bob) * S, z * S);
+        if (Bat.offW > 0) V3.lerp(b, b, Bat.off, Bat.offW);
       }
       // the paw sits 0.9 along the arm mesh
       V3.set(this.local, b[0] - a[0], b[1] - a[1], b[2] - a[2]);
@@ -880,29 +818,7 @@ const Cast = {
       it = R.push('th_arm', MAT.furTan);
       if (it) M4.segment(it.model, a, b, S * 0.85);
     }
-    if (inHand) {
-      this.drawStaff(st.top, st.tip, S);
-      // a leather wrap where he grips it
-      const n = st.dir;
-      V3.set(a, st.paw[0] - n[0] * 0.09, st.paw[1] - n[1] * 0.09, st.paw[2] - n[2] * 0.09);
-      V3.set(b, st.paw[0] + n[0] * 0.09, st.paw[1] + n[1] * 0.09, st.paw[2] + n[2] * 0.09);
-      R.seg('cyl', MAT.rubber, a, b, 0.05 * S);
-    } else {
-      // on his back: the baseball over his right shoulder, the plug down by his left hip, held by two
-      // leather loops on a strap
-      const top = this.staffTop || (this.staffTop = V3.create()), tip = this.staffTip || (this.staffTip = V3.create());
-      this.pt(top, p, yaw, 0.3 * S, (1.6 * up + bob) * S, (0.47 + 1.6 * Math.sin(Q.lean)) * S);
-      this.pt(tip, p, yaw, -0.2 * S, (0.68 * up + bob) * S, (0.43 + 0.68 * Math.sin(Q.lean)) * S);
-      this.drawStaff(top, tip, S);
-      for (const t of [0.3, 0.68]) {
-        V3.lerp(a, top, tip, t); V3.sub(b, tip, top); V3.normalize(b, b);
-        const lp = R.push('torus', MAT.clothWine); if (lp) { ringMatrix(lp.model, a, b, 0.05 * S); lp.tint[0] = 0.7; lp.tint[1] = 0.45; lp.tint[2] = 0.3; }
-      }
-    }
-    if ((P.plugState === 2 || P.plugState === 4) && Math.sin(Game.time * 23) > 0.6) {
-      it = R.trs('sphereLow', MAT.screen, sk[0], sk[1], sk[2] + 0.05, 0, 0, 0, 0.05, 0.05, 0.05, false);
-      if (it) { it.emis[0] = 0.8; it.emis[1] = 0.5; it.emis[2] = 1.6; }
-    }
+    Bat.drawHeld(P, yaw);
     // head: a friendly little tilt; the stitched smile parts into an open mouth only while he speaks
     // (held up while he marches, nodding while he talks, cocked into the scratch, turning to have a look round)
     const hy = yaw + P.headYaw * calm + Q.hy + Math.sin(ff * 2.6) * 0.65 * lookRound;

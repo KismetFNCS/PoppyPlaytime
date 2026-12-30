@@ -501,7 +501,7 @@ const Gear = {
 
   // ---------- pickups ----------
   // a caged pickup opens when the receptacle named by its lock has been powered
-  locked(p) { if (p.lockIf && p.lockIf.indexOf('plush:') === 0) return !Plush.landed(+p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('ward:') === 0) return !Ward.flags[p.lockIf.slice(5)]; if (p.lockIf && p.lockIf.indexOf('ekit:') === 0) return !ElementKit.isOpen(p.lockIf.slice(5));
+  locked(p) { if (p.lockIf && p.lockIf.indexOf('plush:') === 0) return !Plush.landed(+p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('gel:') === 0) return !Gel.isOpen(+p.lockIf.slice(4)); if (p.lockIf && p.lockIf.indexOf('smoke:') === 0) return !Puzzles.cleared(+p.lockIf.slice(6)); if (p.lockIf && p.lockIf.indexOf('ward:') === 0) return !Ward.flags[p.lockIf.slice(5)]; if (p.lockIf && p.lockIf.indexOf('ekit:') === 0) return !ElementKit.isOpen(p.lockIf.slice(5));
     if (p.lockIf && p.lockIf.indexOf('work:') === 0) return !HandWork.isDone(p.lockIf.slice(5)); if (p.lockIf && p.lockIf.indexOf('panel:') === 0) { const b = Level.namedPanels[p.lockIf.slice(6)]; return !!(b && !b.broken); } if (p.lockIf && p.lockIf.indexOf('keypad:') === 0) return !Puzzles.isOpen(+p.lockIf.slice(7)); if (p.lockIf && p.lockIf.indexOf('push:') === 0) { const c = Level.namedPush[p.lockIf.slice(5)]; return !!(c && !c.moved); } if (!p.lock) return false; const r = Level.receptacles.find(q => q.action === p.lock); return !(r && r.powered); },
   nearestPickup() {
     let best = null, bd = 2.4;
@@ -516,9 +516,11 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
+  promptFor(p) { return p.kind === 'vhs' ? '[E] TAKE THE TAPE' : p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
   take(p) {
     p.taken = true;
+    // a loose tape: it goes in your bag, and you watch it from the pause screen's VHS TAPES tab
+    if (p.kind === 'vhs') { const T = TAPES[p.type]; Inventory.keep('tapes', p.type); sfx('pickup'); Pip.react('stars', 2.5); GrabPack.showHint('TAPE FOUND: ' + (T ? T.title : '') + ' - watch it under VHS TAPES on the pause screen'); return; }
     if (p.kind === 'note') { Inventory.readNote(p.note); if (p.note === 7) Game.revealName('file'); return; }
     if (p.kind === 'collect') {
       sfx('pickup'); Pip.react('stars', 2);
@@ -693,7 +695,7 @@ const Gear = {
   // ---------- gas ----------
   inGas(p) {
     // (the smog hugs the floor: up on a ledge you are above it)
-    for (const z of GAS_ZONES) if (!z.off && p[0] > z.x0 && p[0] < z.x1 && p[2] > z.z0 && p[2] < z.z1 && p[1] < (z.top || 3.0)) return z;
+    for (const z of GAS_ZONES) if ((!z.off || z.fade > 0.4) && p[0] > z.x0 && p[0] < z.x1 && p[2] > z.z0 && p[2] < z.z1 && p[1] < (z.top || 3.0)) return z;
     return null;
   },
   updateGas(dt) {
@@ -716,11 +718,20 @@ const Gear = {
     }
     // the smog itself: drifting puffs
     for (const zz of GAS_ZONES) {
-      if (zz.off || !Streaming.visible[zz.sector] || gameRng() > dt * 14 * Math.max(1, (zz.x1 - zz.x0) * (zz.z1 - zz.z0) / 40)) continue;
-      V3.set(this.tmp, zz.x0 + gameRng() * (zz.x1 - zz.x0), 0.3 + gameRng() * 1.6, zz.z0 + gameRng() * (zz.z1 - zz.z0));
-      // dense blood-red smog (a deep core puff and a brighter scarlet wisp)
-      for (let k = 0; k < 2; k++) { const q = Particles.spawn(PKIND.STEAM, this.tmp[0] + (gameRng() - 0.5) * 0.6, this.tmp[1], this.tmp[2] + (gameRng() - 0.5) * 0.6); if (q) { q.size = 0.9; q.grow = 1.4; q.max = 4; q.alpha = k ? 0.42 : 0.6; if (k) V3.set(q.color, 1.0, 0.1, 0.06); else V3.set(q.color, 0.78, 0.02, 0.02); } }
+      const F = zz.fade === undefined ? (zz.off ? 0 : 1) : zz.fade; if (F <= 0 || !Streaming.visible[zz.sector]) continue;
+      // it wells up out of the grates in thick curling heads, hot red at the mouth...
+      if (zz.grates && !zz.off) for (const g of zz.grates) if (gameRng() < dt * 9) this.smoke(g[0] + (gameRng() - 0.5) * 0.5, 0.12, g[1] + (gameRng() - 0.5) * 0.5, 0.34, 0.75, 3.4, 0.62, true, 0.9 + gameRng() * 0.6);
+      // and it hangs about the room in banks: heavy and dark low down, thinner and brighter over your head
+      if (gameRng() > dt * 9 * F * Math.max(1, Math.min(4, (zz.x1 - zz.x0) * (zz.z1 - zz.z0) / 45))) continue;
+      const y = Math.pow(gameRng(), 1.6) * Math.min(3, (zz.top || 3) - 0.6), hi = y / 3;
+      this.smoke(zz.x0 + gameRng() * (zz.x1 - zz.x0), 0.25 + y, zz.z0 + gameRng() * (zz.z1 - zz.z0), 0.8, 0.5 + gameRng() * 0.4, 5.5, 0.5 - hi * 0.2, false, 0);
     }
+  },
+  smoke(x, y, z, size, grow, life, alpha, hot, up) {
+    const q = Particles.spawn(PKIND.STEAM, x, y, z); if (!q) return;
+    q.size = size; q.grow = grow; q.max = life * (0.8 + gameRng() * 0.4); q.alpha = alpha; q.spin = (gameRng() - 0.5) * 0.5; q.gravity = hot ? -0.35 : -0.03; q.drag = 0.7;
+    V3.set(q.vel, (gameRng() - 0.5) * 0.35, up, (gameRng() - 0.5) * 0.35);
+    const k = 0.75 + gameRng() * 0.4; if (hot) V3.set(q.color, 0.62 * k, 0.045 * k, 0.03 * k); else V3.set(q.color, 0.36 * k, 0.022 * k, 0.022 * k);
   },
 
   // ---------- blacklight secrets ----------
@@ -832,9 +843,9 @@ const Gear = {
     const el = this.element; if (!el || el === 'SHOCK' || !(this.charge > 0)) return false;
     this.charge = 0; this.element = null;
     const near = (x, z, r) => Math.hypot(x - pos[0], z - pos[2]) < r;
-    const kit = ElementKit.burst(el, pos); let hit = kit;
+    const kit = ElementKit.burst(el, pos) + Gel.burst(el, pos); let hit = kit;
     if (el === 'FIRE') {
-      sfx('flameBurst', pos); Particles.burst(pos, 34, 'spark'); Particles.burst(pos, 12, 'steam'); Lights.pulse(pos, 1.0, 0.45, 0.1, 7, 5, 0.7, 0);
+      sfx('flameBurst', pos); Particles.burst(pos, 16, 'flame'); Particles.burst(pos, 22, 'ember'); Particles.burst(pos, 10, 'spark'); Particles.burst(pos, 6, 'steam'); Lights.pulse(pos, 1.0, 0.45, 0.1, 7, 5, 0.7, 0);
       for (const b of Level.breakables) {
         if (b.broken || b.kind !== 'panel') continue;
         const dx = Math.max(0, Math.abs(pos[0] - b.c[0]) - b.h[0]), dy = Math.max(0, Math.abs(pos[1] - b.c[1]) - b.h[1]), dz = Math.max(0, Math.abs(pos[2] - b.c[2]) - b.h[2]);
@@ -897,6 +908,24 @@ const Gear = {
   },
 
   // ---------- rendering ----------
+  // a VHS tape lying flat, in its owner's colours with its label on (`g`: how much it glints)
+  drawTape(id, tx, ty, tz, tyaw, g) {
+    const R = RenderQueue;
+    // the shell in its owner's colour (Harlan's black with grey accents)
+    const TP = TAPES[id], sc = TapeFaces.shell(TP);
+    const it = Sculpt.ready('vhs_tape') ? R.trs('vhs_tape', MAT.plastic, tx, ty, tz, tyaw, 0, 0, 1, 1, 1) : R.trs('box', MAT.plastic, tx, ty + 0.0125, tz, tyaw, 0, 0, 0.19, 0.025, 0.105);
+    if (it) { it.tint[0] = sc[0]; it.tint[1] = sc[1]; it.tint[2] = sc[2]; it.emis[0] = g; it.emis[1] = g * 0.7; it.emis[2] = g * 0.2; }
+    if (TP && TP.owner === 'harlan') for (const o of [-0.08, 0.08]) { const a = R.trs('box', MAT.plastic, tx + Math.cos(tyaw) * o, ty + 0.0125, tz - Math.sin(tyaw) * o, tyaw, 0, 0, 0.018, 0.027, 0.107); if (a) { a.tint[0] = a.tint[1] = 0.55; a.tint[2] = 0.58; } }
+    // the masking-tape strip with the owner's name, laid along the top label, a little crooked
+    const lab = Gear.tapeLabels && Gear.tapeLabels[(TP && TP.owner) || 'company'];
+    if (lab) {
+      const ly = tyaw + (((id * 37) % 11) - 5) * 0.012, cl = Math.cos(ly), sl = Math.sin(ly), cy0 = Math.cos(tyaw), sy0 = Math.sin(tyaw);
+      V3.set(_gt.fe, tx - sy0 * 0.033, ty + (Sculpt.ready('vhs_tape') ? 0.0268 : 0.0256), tz - cy0 * 0.033);
+      V3.set(_gt.fT, cl, 0, -sl); V3.set(_gt.fU, sl, 0, cl); V3.set(_gt.fN, 0, -1, 0);
+      basisMatrix(_gt.m, _gt.fe, _gt.fT, _gt.fU, _gt.fN, 0.13, 0.032, 1);
+      const q = AssetQueue.push(lab, _gt.m, false); if (q) { q.tint[3] = 0.04 + g * 0.25; }
+    }
+  },
   submit(vis) {
     const R = RenderQueue, t = Game.time;
     // flare pellets: a white-hot core in an orange glow
@@ -924,6 +953,7 @@ const Gear = {
         if (w) R.trs('sphereLow', MAT.paint, P[0] + w[0] * 0.01, P[1] + 0.12, P[2] + w[1] * 0.01, 0, 0, 0, 0.012, 0.012, 0.012, false);
         continue;
       }
+      if (p.kind === 'vhs') { this.drawTape(p.type, p.pos[0], p.pos[1], p.pos[2], p.pos[0] * 3.7, 0.12 + 0.12 * Math.sin(t * 3)); continue; }
       if (p.kind === 'key' && p.key.indexOf('CELL') === 0) {
         // the POWER CELL standing on its stand (in its glass case until that is cracked), its core pulsing - brighter
         // while you are hunting it
@@ -1178,3 +1208,4 @@ const Flares = {
 };
 
 const _gear = { n: V3.create(), r: V3.create(), u: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), u2: V3.create() };
+const _gt = { m: M4.create(), fe: V3.create(), fT: V3.create(), fU: V3.create(), fN: V3.create() };

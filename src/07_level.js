@@ -523,6 +523,7 @@ const Level = {
     HandWork.build(this);
     Squeeze.build(this);
     Models.build(this);
+    Puzzles.build(this); Gel.build(this);
 
     this.finishBatches();
     Physics.buildBVH();

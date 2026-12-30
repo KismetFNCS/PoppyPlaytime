@@ -3,12 +3,15 @@
 // =====================================================================================
 
 const PARTICLE_MAX = 900;
-const PKIND = { SPARK: 0, STEAM: 1, DUST: 2, DEBRIS: 3, EMBER: 4 };
+const PKIND = { SPARK: 0, STEAM: 1, DUST: 2, DEBRIS: 3, EMBER: 4, FLAME: 5, PUFF: 6 };
+// which of the sprite shader's looks each kind wears (see VS_PARTICLE), and floats per sprite vertex
+const PLOOK = [2, 1, 0, 3, 5, 4, 1];
+const SPRITE_F = 17;
 
 const Particles = {
   pool: makePool(PARTICLE_MAX, () => ({
     pos: V3.create(), vel: V3.create(), life: 0, max: 1, size: 0.1, grow: 0, color: V3.create(), alpha: 1,
-    rot: 0, spin: 0, kind: 0, drag: 0, gravity: 0, additive: true
+    rot: 0, spin: 0, kind: 0, drag: 0, gravity: 0, additive: true, seed: 0, lit: V3.create(1, 1, 1), litT: 0
   })),
   count: 0,
   dustAcc: 0,
@@ -20,37 +23,61 @@ const Particles = {
     const p = this.pool.spawn();
     if (!p) return null;
     V3.set(p.pos, x, y, z); V3.set(p.vel, 0, 0, 0);
-    p.kind = kind; p.life = 0; p.rot = gameRng() * 6.28; p.spin = (gameRng() - 0.5) * 2;
+    p.kind = kind; p.life = 0; p.rot = gameRng() * 6.28; p.spin = (gameRng() - 0.5) * 2; p.seed = gameRng(); p.litT = 0;
     switch (kind) {
       case PKIND.SPARK:
-        p.max = 0.25 + gameRng() * 0.35; p.size = 0.025; p.grow = -0.03; p.alpha = 1; p.additive = true;
-        V3.set(p.color, 6.0, 2.6, 0.7); p.drag = 0.6; p.gravity = 9.8; break;
+        p.max = 0.3 + gameRng() * 0.6; p.size = 0.006 + gameRng() * 0.006; p.grow = 0; p.alpha = 1; p.additive = true;
+        { const h = 0.7 + gameRng() * 0.5; V3.set(p.color, 11.0 * h, 4.6 * h, 1.1 * h); } p.drag = 0.9; p.gravity = 9.8; break;
       case PKIND.STEAM:
-        p.max = 1.1 + gameRng() * 0.7; p.size = 0.25; p.grow = 1.2; p.alpha = 0.35; p.additive = false;
-        V3.set(p.color, 0.42, 0.44, 0.47); p.drag = 1.4; p.gravity = -1.6; break;
+        p.max = 1.2 + gameRng() * 0.9; p.size = 0.2; p.grow = 0.75; p.alpha = 0.42; p.additive = false; p.spin *= 0.4;
+        V3.set(p.color, 0.5, 0.52, 0.55); p.drag = 1.7; p.gravity = -1.1; break;
       case PKIND.DUST:
         p.max = 4 + gameRng() * 4; p.size = 0.012 + gameRng() * 0.01; p.grow = 0; p.alpha = 0.6; p.additive = true;
         V3.set(p.color, 0.35, 0.33, 0.3); p.drag = 0.2; p.gravity = -0.01; break;
       case PKIND.DEBRIS:
-        p.max = 1.2 + gameRng(); p.size = 0.05 + gameRng() * 0.05; p.grow = 0; p.alpha = 0.9; p.additive = false;
-        V3.set(p.color, 0.03, 0.03, 0.03); p.drag = 0.3; p.gravity = 9.8; break;
+        p.max = 1.6 + gameRng() * 1.4; p.size = 0.012 + gameRng() * gameRng() * 0.045; p.grow = 0; p.alpha = 1; p.additive = false; p.spin *= 7;
+        { const h = 0.05 + gameRng() * 0.13; V3.set(p.color, h * 1.12, h, h * 0.86); } p.drag = 0.25; p.gravity = 9.8; break;
       case PKIND.EMBER:
-        p.max = 0.8 + gameRng() * 0.6; p.size = 0.03; p.grow = 0; p.alpha = 1; p.additive = true;
-        V3.set(p.color, 4.0, 3.2, 0.8); p.drag = 0.8; p.gravity = -0.5; break;
+        p.max = 0.9 + gameRng() * 1.1; p.size = 0.022 + gameRng() * 0.014; p.grow = -0.006; p.alpha = 1; p.additive = true;
+        V3.set(p.color, 7.0, 2.6, 0.5); p.drag = 0.8; p.gravity = -0.7; break;
+      case PKIND.FLAME:
+        p.max = 0.35 + gameRng() * 0.3; p.size = 0.16 + gameRng() * 0.12; p.grow = 0.12; p.alpha = 0.9; p.additive = true; p.spin = 0;
+        V3.set(p.color, 2.6, 2.4, 2.2); p.drag = 1.2; p.gravity = -2.2; break;
+      case PKIND.PUFF:
+        p.max = 1.3 + gameRng() * 1.2; p.size = 0.12; p.grow = 0.42; p.alpha = 0.34; p.additive = false; p.spin *= 0.4;
+        V3.set(p.color, 0.42, 0.38, 0.33); p.drag = 2.6; p.gravity = -0.05; break;
     }
     return p;
   },
 
+  // sparks, debris, embers, steam, flame or dust thrown out from a point. Anything that breaks raises a little dust
   burst(pos, n, type) {
-    const kind = type === 'spark' ? PKIND.SPARK : type === 'debris' ? PKIND.DEBRIS : type === 'ember' ? PKIND.EMBER : PKIND.STEAM;
+    const kind = type === 'spark' ? PKIND.SPARK : type === 'debris' ? PKIND.DEBRIS : type === 'ember' ? PKIND.EMBER : type === 'flame' ? PKIND.FLAME : type === 'dust' ? PKIND.PUFF : PKIND.STEAM;
     for (let i = 0; i < n; i++) {
       const p = this.spawn(kind, pos[0], pos[1], pos[2]);
       if (!p) return;
-      const sp = kind === PKIND.SPARK ? 3 + gameRng() * 5 : kind === PKIND.DEBRIS ? 2 + gameRng() * 4 : 1 + gameRng() * 2;
+      const sp = kind === PKIND.SPARK ? 1.5 + gameRng() * gameRng() * 8 : kind === PKIND.DEBRIS ? 1.2 + gameRng() * 4 : kind === PKIND.FLAME ? 0.3 + gameRng() * 0.7 : kind === PKIND.PUFF ? 0.4 + gameRng() * 1.4 : 0.6 + gameRng() * 1.8;
       V3.set(p.vel, (gameRng() - 0.5) * 2, gameRng() * 1.4 - 0.2, (gameRng() - 0.5) * 2);
       V3.normalize(p.vel, p.vel);
       V3.scale(p.vel, p.vel, sp);
+      if (kind === PKIND.STEAM || kind === PKIND.PUFF || kind === PKIND.FLAME) V3.addScaled(p.pos, p.pos, p.vel, 0.05 + gameRng() * 0.06);
     }
+    if (kind === PKIND.DEBRIS && n >= 8) this.burst(pos, Math.min(10, Math.round(n / 4)), 'dust');
+  },
+
+  // how much light falls on a puff or a chip: the lamps round it, your torch, a little of the dark. Done a few times a
+  // second for each, not every frame
+  light(p) {
+    let r = 0.2, g = 0.2, b = 0.21; const L = Lights.visible, P = p.pos;
+    for (let i = 0; i < L.count && i < 18; i++) {
+      const l = L.items[i], dx = l.pos[0] - P[0], dy = l.pos[1] - P[1], dz = l.pos[2] - P[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz), k = 1 - d / l.radius;
+      if (k <= 0) continue; const w = k * k * l.current * 0.5; r += l.color[0] * w; g += l.color[1] * w; b += l.color[2] * w;
+    }
+    if (Player.flashOn) {
+      const e = Player.cam.eye, f = Renderer.camFwd, dx = P[0] - e[0], dy = P[1] - e[1], dz = P[2] - e[2], d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1, c = (dx * f[0] + dy * f[1] + dz * f[2]) / d;
+      if (c > 0.86 && d < 16) { const w = smoothstep(0.86, 0.97, c) * (1 - d / 16) * 0.55; r += w; g += w * 0.96; b += w * 0.9; }
+    }
+    const m = Math.max(r, g, b), k = m > 1.5 ? 1.5 / m : 1; V3.set(p.lit, r * k, g * k, b * k);
   },
 
   update(dt, camPos) {
@@ -72,25 +99,28 @@ const Particles = {
       const k = Math.exp(-p.drag * dt);
       p.vel[0] *= k; p.vel[1] *= k; p.vel[2] *= k;
       V3.addScaled(p.pos, p.pos, p.vel, dt);
-      if (p.pos[1] < 0.02 && p.vel[1] < 0) { p.pos[1] = 0.02; p.vel[1] *= -0.3; p.vel[0] *= 0.6; p.vel[2] *= 0.6; }
-      p.size = Math.max(0.005, p.size + p.grow * dt);
+      // the floor: sparks skip off it, chips clatter and stop turning
+      if (p.pos[1] < 0.02 && p.vel[1] < 0) { p.pos[1] = 0.02; p.vel[1] *= p.kind === PKIND.SPARK ? -0.45 : -0.3; p.vel[0] *= 0.6; p.vel[2] *= 0.6; if (p.kind === PKIND.DEBRIS) p.spin *= 0.4; }
+      p.size = Math.max(0.004, p.size + p.grow * dt);
       p.rot += p.spin * dt;
+      if (!p.additive) { p.litT -= dt; if (p.litT <= 0) { p.litT = 0.12 + p.seed * 0.1; this.light(p); } }
       n++;
     }
     this.count = n + Lights.haloCount();
   },
 
-  // Writes 6 vertices per sprite: center(3) corner(3: x, y, rot) color(4) size(1). Returns sprite count.
+  // Writes 6 vertices per sprite: center(3) corner(3: x, y, rot) color(4) size(1) look(3) velocity(3). Returns the count.
   writeStream(out) {
     SpriteWriter.out = out; SpriteWriter.n = 0;
     const items = this.pool.items;
     for (let i = 0; i < items.length && SpriteWriter.n < PARTICLE_MAX; i++) {
       const p = items[i];
       if (!p.active) continue;
-      const t = p.life / p.max;
-      const fade = p.kind === PKIND.DUST ? Math.sin(t * Math.PI) : (1 - t) * (p.kind === PKIND.STEAM ? smoothstep(0, 0.15, t) : 1);
-      const a = p.alpha * fade;
-      SpriteWriter.put(p.pos[0], p.pos[1], p.pos[2], p.color[0], p.color[1], p.color[2], p.additive ? -a : a, p.size, p.rot);
+      const t = p.life / p.max, look = PLOOK[p.kind];
+      const fade = p.kind === PKIND.DUST ? Math.sin(t * Math.PI) : look === 1 ? smoothstep(0, 0.12, t) * (1 - smoothstep(0.55, 1, t)) : look === 3 ? 1 - smoothstep(0.8, 1, t) : look === 4 ? smoothstep(0, 0.15, t) * (1 - t) : look === 5 ? (1 - t) * (0.65 + 0.35 * Math.sin(p.seed * 40 + p.life * 23)) : 1 - t * t;
+      const a = p.alpha * fade, c = p.color, l = p.lit;
+      if (p.additive) SpriteWriter.put(p.pos[0], p.pos[1], p.pos[2], c[0], c[1], c[2], -a, p.size, p.rot, look, p.seed, t, p.vel);
+      else SpriteWriter.put(p.pos[0], p.pos[1], p.pos[2], c[0] * l[0], c[1] * l[1], c[2] * l[2], a, p.size, p.rot, look, p.seed, t, p.vel);
     }
     Lights.writeHalos(PARTICLE_MAX);
     return SpriteWriter.n;
@@ -99,13 +129,15 @@ const Particles = {
 // Allocation-free sprite emitter shared by particles and light halos.
 const SpriteWriter = {
   out: null, n: 0,
-  put(x, y, z, r, g, b, a, size, rot) {
+  put(x, y, z, r, g, b, a, size, rot, look, seed, age, vel) {
     const out = this.out;
     for (let v = 0; v < 6; v++) {
-      const o = (this.n * 6 + v) * 11;
+      const o = (this.n * 6 + v) * SPRITE_F;
       out[o] = x; out[o + 1] = y; out[o + 2] = z;
       out[o + 3] = QUAD_CORNERS[v * 2]; out[o + 4] = QUAD_CORNERS[v * 2 + 1]; out[o + 5] = rot;
       out[o + 6] = r; out[o + 7] = g; out[o + 8] = b; out[o + 9] = a; out[o + 10] = size;
+      out[o + 11] = look || 0; out[o + 12] = seed || 0; out[o + 13] = age || 0;
+      out[o + 14] = vel ? vel[0] : 0; out[o + 15] = vel ? vel[1] : 0; out[o + 16] = vel ? vel[2] : 0;
     }
     this.n++;
   }

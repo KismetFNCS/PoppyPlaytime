@@ -2367,6 +2367,7 @@ const Sculpt = {
     if (this.built >= SCULPT_ORDER.length) return true;
     const name = SCULPT_ORDER[this.built++];
     PRIM[name] = SCULPTS[name]();
+    Bones.bind(name, PRIM[name]);
     if (Renderer.ok) Renderer.meshes[name] = Renderer.uploadMesh(PRIM[name]);
     return this.built >= SCULPT_ORDER.length;
   },

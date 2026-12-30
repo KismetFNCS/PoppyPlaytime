@@ -10,8 +10,21 @@
 //   Colours: the smoke uses the existing smog colour; valve wheel and button red #c8281e, switch box grey
 //   #6a6e72, keypad lamp green #3cd25a when it opens, red #dc3a2a for a wrong code.
 // =====================================================================================
-// (the old floors' smoke rooms and keypad rooms are gone with them: the new levels list their own)
-const SMOKE_SECTORS = [];
+// Each cloud fills a room (or a corner of a hall) that has something in it: a gas-proof wall cabinet, sealed while
+// the smoke is in the air, that comes unlocked when it clears. zone: x0, z0, x1, z1; grates; the shut-off: its kind,
+// where it is and which way it faces; the cabinet: where, which way, and what is inside.
+const SMOKE_ROOMS = [
+  // A Better Place: the secret room behind the lodge (the tank in there has been leaking for years)
+  { S: 1, zone: [171.7, -284.3, 185.9, -274.7], top: 3.2, grates: [[178.4, -277.2], [182.4, -281.2]], ctl: ['button', 183.7, 1.4, -271.9, 0, 1], box: [177.4, 1.2, -274.6, 0, -1], item: { kind: 'vhs', type: 10, label: 'TAPE' } },
+  // the Production Floor: the stock racks in dispatch, its valve on the hall side of the racks
+  { S: 2, zone: [-25.7, -109.7, -12.9, -95.0], top: 4, grates: [[-23.9, -98.6], [-17.6, -98.4], [-17.6, -106.4]], ctl: ['valve', -18.4, 1.3, -92.16, 0, -1], box: [-19.6, 1.2, -109.99, 0, 1], item: { kind: 'vhs', type: 11, label: 'TAPE' } },
+  // the Lower Lab: the specimen store, its breaker out in the corridor
+  { S: 3, zone: [-15.8, -139.8, -2.7, -128.2], top: 3.6, grates: [[-4.6, -133.8], [-10.0, -133.8]], ctl: ['switch', -2.35, 1.35, -134.6, 1, 0], box: [-4.4, 1.2, -128.15, 0, -1], item: { kind: 'vhs', type: 12, label: 'TAPE' } },
+  // the Core: the generators in the south-west, the valve on a standpipe before them
+  { S: 4, zone: [-32.0, -319.7, -22.2, -304.4], top: 4, grates: [[-27, -305.6], [-22.9, -310.5], [-27, -317]], ctl: ['valve', -21.2, 1.3, -303.6, 0, 1], box: [-26.8, 1.2, -319.98, 0, 1], item: { kind: 'vhs', type: 13, label: 'TAPE' } },
+  // Sunnyside Home: the boiler room, its button outside by the door
+  { S: 5, zone: [-11.8, -389.8, -4.2, -383.2], top: 3.2, grates: [[-9.9, -384.2], [-5.7, -384.6]], ctl: ['button', -6.5, 1.35, -382.85, 0, 1], box: [-11.84, 1.2, -384.9, 1, 0], item: { kind: 'vhs', type: 14, label: 'TAPE' } }
+];
 // the keypad puzzle:
 //   CIPHER   (Fabrication Line) a glow-ink key, A=1 B=2 ... I=9, and a word scrawled under it: spell the word
 //            in numbers. HIDE = 8 9 4 5
@@ -25,7 +38,7 @@ const KEYPAD_TIPS = {
 };
 
 const Puzzles = {
-  shutoffs: [], keypads: [], target: null, active: null, entry: '', flashT: 0, flashOk: false, said: {},
+  shutoffs: [], keypads: [], cabinets: [], target: null, active: null, entry: '', flashT: 0, flashOk: false, said: {},
   tmp: V3.create(), tmp2: V3.create(), hit: { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null },
 
   // the nearest wall from (x, y, z) along (dx, dz): where it is and which way it faces
@@ -34,28 +47,28 @@ const Puzzles = {
     if (!Physics.raycast(this.tmp, this.tmp2, max || 20, LAYER.SOLID, this.hit)) return null;
     return { x: this.hit.point[0], z: this.hit.point[2], nx: -dx, nz: -dz, d: this.hit.t };
   },
+  // the smoke rooms: their clouds, shut-offs and cabinets (from Level.build, while the walls are still going up)
+  build(L) {
+    GAS_ZONES.length = 0; this.cabinets.length = 0;
+    SMOKE_ROOMS.forEach((D, i) => {
+      const S = D.S, [x0, z0, x1, z1] = D.zone, [kind, cx, cy, cz, nx, nz] = D.ctl, [bx, by, bz, mx, mz] = D.box;
+      const zone = { sector: S, x0, z0, x1, z1, top: D.top, off: false, fade: 1, grates: D.grates, ctl: null };
+      zone.ctl = { kind, sector: S, pos: V3.create(cx + nx * 0.05, cy, cz + nz * 0.05), n: V3.create(nx, 0, nz), t: 0, busy: false, zone };
+      GAS_ZONES.push(zone);
+      // the cabinet: an open-fronted steel box on the wall (submit draws its door)
+      const w = 0.38, d = 0.42, B = (u0, u1, y0, y1, v0, v1) => { const X = [bx + mz * u0 + mx * v0, bx + mz * u1 + mx * v1], Z = [bz + mx * u0 + mz * v0, bz + mx * u1 + mz * v1]; L.solid(S, Math.min(X[0], X[1]), by + y0, Math.min(Z[0], Z[1]), Math.max(X[0], X[1]), by + y1, Math.max(Z[0], Z[1]), MAT.steel, SURFACE.METAL); };
+      B(-w, w, -0.35, -0.3, 0, d); B(-w, w, 0.3, 0.35, 0, d); B(-w, -w + 0.04, -0.3, 0.3, 0, d); B(w - 0.04, w, -0.3, 0.3, 0, d); B(-w, w, -0.3, 0.3, 0, 0.03);
+      const door = Physics.addBox(Math.min(bx + mz * w + mx * d, bx - mz * w + mx * (d + 0.04)), by - 0.35, Math.min(bz + mx * w + mz * d, bz - mx * w + mz * (d + 0.04)), Math.max(bx + mz * w + mx * d, bx - mz * w + mx * (d + 0.04)), by + 0.35, Math.max(bz + mx * w + mz * d, bz - mx * w + mz * (d + 0.04)), LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
+      this.cabinets.push({ sector: S, zone, door, i, safe: { pos: V3.create(bx + mx * (d + 0.01), by, bz + mz * (d + 0.01)), n: V3.create(mx, 0, mz), ang: 0 } });
+      PICKUP_SPOTS.push(Object.assign({ sector: S, pos: [bx + mx * 0.22, by - 0.29, bz + mz * 0.22], lockIf: 'smoke:' + i }, D.item));
+    });
+  },
+  cleared(i) { const c = this.cabinets[i]; return !!c && c.safe.ang > 0.6; },
   // called once the level geometry is built (the walls can be found with rays)
   place(L) {
     this.shutoffs.length = 0; this.keypads.length = 0;
     for (const f of KEYPAD_FIXED) this.keypads.push(Object.assign({}, f, { open: false, wrong: 0, pos: V3.create(f.pos[0], f.pos[1], f.pos[2]), n: V3.create(f.n[0], f.n[1], f.n[2]) }));
-    const kinds = ['valve', 'switch', 'button'];
-    SMOKE_SECTORS.forEach((S, i) => {
-      const sec0 = Level.sectors[S]; if (!sec0) return; const sec = sec0.core || sec0;
-      const cx = (sec.min[0] + sec.max[0]) / 2, len = sec.max[2] - sec.min[2];
-      const zc = sec.min[2] + len * 0.45, hz = Math.min(2.4, len * 0.12);
-      // how far the floor really runs across at that point
-      const wl = this.wall(cx, 1.0, zc, -1, 0), wr = this.wall(cx, 1.0, zc, 1, 0);
-      if (!wl || !wr) return;
-      const zone = { sector: S, x0: wl.x + 0.3, z0: zc - hz, x1: wr.x - 0.3, z1: zc + hz, off: false, ctl: null };
-      // the shut-off: on the left-hand wall, a couple of metres before the cloud on the way in
-      const zs = zone.z1 + 2.0, w = this.wall(cx, 1.3, zs, -1, 0) || this.wall(cx, 1.3, zs, 1, 0);
-      if (!w || Level.sectorAt(w.x + w.nx * 0.5, zs) !== S) return;
-      zone.ctl = { kind: kinds[i % 3], sector: S, pos: V3.create(w.x + w.nx * 0.12, 1.3, zs), n: V3.create(w.nx, 0, w.nz), t: 0, busy: false, zone };
-      // the vent grates feeding it
-      zone.grates = [[zone.x0 + (zone.x1 - zone.x0) * 0.3, zc], [zone.x0 + (zone.x1 - zone.x0) * 0.7, zc + hz * 0.4]];
-      GAS_ZONES.push(zone);
-      this.shutoffs.push(zone.ctl);
-    });
+    for (const z of GAS_ZONES) if (z.ctl) this.shutoffs.push(z.ctl);
     for (const [S, type, code, c, label] of KEYPAD_ROOMS) {
       const sec0 = Level.sectors[S]; if (!sec0) continue; const sec = sec0.core || sec0;
       const cx = (sec.min[0] + sec.max[0]) / 2, len = sec.max[2] - sec.min[2], zk = sec.min[2] + len * 0.72;
@@ -78,7 +91,8 @@ const Puzzles = {
   },
   isOpen(i) { const k = this.keypads[i]; return !!(k && k.open); },
   reset() {
-    for (const z of GAS_ZONES) z.off = false;
+    for (const z of GAS_ZONES) { z.off = false; z.fade = 1; }
+    for (const c of this.cabinets) { c.safe.ang = 0; c.door.enabled = true; }
     for (const c of this.shutoffs) { c.t = 0; c.busy = false; }
     for (const k of this.keypads) { k.open = false; k.wrong = 0; }
     this.active = null; this.entry = ''; this.target = null;
@@ -93,6 +107,8 @@ const Puzzles = {
     const e = Player.eyePos, f = Renderer.camFwd, sec = Streaming.current;
     this.flashT = Math.max(0, this.flashT - dt);
     for (const k of this.keypads) if (k.safe) { const was = k.safe.ang; k.safe.ang = damp(k.safe.ang, k.open ? 1.9 : 0, 2.6, dt); if (was < 0.02 && k.safe.ang >= 0.02) sfx('doorStart', k.safe.pos); }
+    // the gas cabinets: sealed while the smoke is in the air, and their doors swing out once it has thinned away
+    for (const c of this.cabinets) { const z = c.zone; z.fade = clamp(z.fade + (z.off ? -dt / 5 : dt / 2), 0, 1); const was = c.safe.ang; c.safe.ang = damp(c.safe.ang, z.off && z.fade < 0.35 ? 1.9 : 0, 2.6, dt); if (was < 0.02 && c.safe.ang >= 0.02) { sfx('lockerOpen', c.safe.pos); c.door.enabled = false; } }
     // the shut-offs turning
     for (const c of this.shutoffs) if (c.busy) {
       c.t = Math.min(1, c.t + dt / (c.kind === 'button' ? 0.35 : c.gear ? 0.9 : 1.3));
@@ -199,22 +215,29 @@ const Puzzles = {
       box(MAT.screen, p, n, 0, 0.11, 0.065, 0.16, 0.05, 0.01, [0.3, 0.6, 0.3], lamp);
       for (let r = 0; r < 4; r++) for (let q = 0; q < 3; q++) box(MAT.paint, p, n, -0.05 + q * 0.05, 0.05 - r * 0.05, 0.065, 0.038, 0.035, 0.012, [0.85, 0.85, 0.82]);
       // the safe's door, hinged on its left edge, with a dial and a handle
-      if (k.safe) {
-        const S2 = k.safe, sn = S2.n; frame(sn);
-        const a = S2.ang, ca = Math.cos(a), sa = Math.sin(a), r = _pz.r;
-        V3.set(_pz.a, ca * r[0] + sa * sn[0], 0, ca * r[2] + sa * sn[2]); V3.set(_pz.b, -sa * r[0] + ca * sn[0], 0, -sa * r[2] + ca * sn[2]);
-        const hx = S2.pos[0] - r[0] * 0.38, hz = S2.pos[2] - r[2] * 0.38;
-        const part = (mat, u, v, w, sx, sy, sz, col) => {
-          V3.set(_pz.p, hx + _pz.a[0] * u + _pz.b[0] * w, S2.pos[1] + v, hz + _pz.a[2] * u + _pz.b[2] * w);
-          const q = R.push('box', mat, true); if (q) { basisMatrix(q.model, _pz.p, _pz.a, _pz.u, _pz.b, sx, sy, sz); if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } }
-        };
-        part(MAT.steel, 0.38, 0, 0.02, 0.76, 0.7, 0.05, [0.62, 0.64, 0.7]);
-        part(MAT.rubber, 0.42, 0.05, 0.05, 0.14, 0.14, 0.02, null);
-        part(MAT.steel, 0.42, 0.05, 0.065, 0.03, 0.12, 0.015, [1.1, 1.1, 1.1]);
-        part(MAT.steel, 0.64, -0.12, 0.06, 0.04, 0.2, 0.03, [1.1, 1.1, 1.1]);
-        part(MAT.hazard, 0.38, 0.3, 0.046, 0.7, 0.04, 0.01, null);
-      }
+      if (k.safe) this.drawSafe(k.safe);
     }
+    // the gas cabinets, a lamp on each door: red while it is sealed, green when it lets go
+    for (const c of this.cabinets) {
+      if (!vis[c.sector]) continue; this.drawSafe(c.safe); const on = !c.zone.off;
+      box(MAT.screen, c.safe.pos, c.safe.n, 0, 0.42, -0.2, 0.09, 0.05, 0.05, on ? [1, 0.2, 0.15] : [0.2, 1, 0.3], on ? [1.6, 0.18, 0.1] : [0.2, 1.4, 0.3]);
+    }
+  },
+  // a safe's (or a cabinet's) door on its left edge, with a dial, a handle and a hazard strip
+  drawSafe(S2) {
+    const R = RenderQueue, sn = S2.n; V3.set(_pz.u, 0, 1, 0); V3.cross(_pz.r, _pz.u, sn); V3.normalize(_pz.r, _pz.r);
+    const a = S2.ang, ca = Math.cos(a), sa = Math.sin(a), r = _pz.r;
+    V3.set(_pz.a, ca * r[0] + sa * sn[0], 0, ca * r[2] + sa * sn[2]); V3.set(_pz.b, -sa * r[0] + ca * sn[0], 0, -sa * r[2] + ca * sn[2]);
+    const hx = S2.pos[0] - r[0] * 0.38, hz = S2.pos[2] - r[2] * 0.38;
+    const part = (mat, u, v, w, sx, sy, sz, col) => {
+      V3.set(_pz.p, hx + _pz.a[0] * u + _pz.b[0] * w, S2.pos[1] + v, hz + _pz.a[2] * u + _pz.b[2] * w);
+      const q = R.push('box', mat, true); if (q) { basisMatrix(q.model, _pz.p, _pz.a, _pz.u, _pz.b, sx, sy, sz); if (col) { q.tint[0] = col[0]; q.tint[1] = col[1]; q.tint[2] = col[2]; } }
+    };
+    part(MAT.steel, 0.38, 0, 0.02, 0.76, 0.7, 0.05, [0.62, 0.64, 0.7]);
+    part(MAT.rubber, 0.42, 0.05, 0.05, 0.14, 0.14, 0.02, null);
+    part(MAT.steel, 0.42, 0.05, 0.065, 0.03, 0.12, 0.015, [1.1, 1.1, 1.1]);
+    part(MAT.steel, 0.64, -0.12, 0.06, 0.04, 0.2, 0.03, [1.1, 1.1, 1.1]);
+    part(MAT.hazard, 0.38, 0.3, 0.046, 0.7, 0.04, 0.01, null);
   }
 };
 const _pz = { r: V3.create(), u: V3.create(), p: V3.create(), q: V3.create(), m: M4.create(), a: V3.create(), b: V3.create() };

@@ -25,6 +25,7 @@ uniform mat4 uViewProj;
 uniform mat4 uModel;
 uniform float uMatOverride;
 uniform int uObjSpace;
+uniform float uTexK;   // how much finer than life the materials are laid on this item (small props: 5)
 out vec3 vWorld;
 out vec3 vTexPos;
 out vec3 vObjNormal;
@@ -33,7 +34,7 @@ void main() {
   vec4 w = uModel * vec4(aPos, 1.0);
   vWorld = w.xyz;
   vec3 sc = vec3(length(uModel[0].xyz), length(uModel[1].xyz), length(uModel[2].xyz));
-  vTexPos = uObjSpace == 1 ? aPos * sc : w.xyz;
+  vTexPos = uObjSpace == 1 ? aPos * sc * uTexK : w.xyz;
   vObjNormal = aNor;
   vMat = aMat < -0.5 ? int(uMatOverride + 0.5) : int(aMat + 0.5);
   gl_Position = uViewProj * w;
@@ -51,6 +52,7 @@ uniform vec3 uEmisAdd;
 uniform vec4 uFracture;   // xyz = center, w = radius
 uniform float uFractureAmt;
 uniform float uTime;
+uniform vec3 uCamPos;
 in vec3 vWorld;
 in vec3 vTexPos;
 in vec3 vObjNormal;
@@ -94,7 +96,16 @@ void main() {
   float rough = clamp(A.a * roughMul, 0.05, 1.0);
   float metal = B.x;
   vec3 emis = uEmisAdd + albedo * uTint.a;
-  if (B.w > 0.5 && B.w < 1.5) {
+  if (B.w > 3.5) {
+    // gel: a wet skin over something you can see a little way into. Smooth swells with no grain, dark where it is
+    // thick and looked straight into, lit orange through its thin edges, and a soft sheen of the room on top
+    pn = normalize(mix(n, pn, 0.16));
+    vec3 V = normalize(uCamPos - vWorld), wg = normalize(uNormalMat * pn); float nv = clamp(dot(wg, V), 0.0, 1.0), thin = pow(1.0 - nv, 2.2);
+    vec3 r = reflect(-V, wg); float bub = smoothstep(0.62, 0.8, alb.r);
+    albedo *= mix(vec3(0.62, 0.5, 0.55), vec3(1.25, 1.3, 1.0), clamp(thin * 0.9 + bub * 0.35, 0.0, 1.0));
+    rough = 0.2 + 0.1 * bub;
+    emis += uTint.rgb * vec3(0.07, 0.014, 0.008) * thin + vec3(0.03, 0.026, 0.026) * (0.1 + 0.9 * thin) * smoothstep(0.1, 0.75, r.y) + vec3(0.03) * thin * smoothstep(0.82, 0.95, abs(r.x));
+  } else if (B.w > 0.5 && B.w < 1.5) {
     // concrete fracture: crack distance field widens near an impact point
     float local = uFracture.w > 0.0 ? 1.0 - smoothstep(uFracture.w * 0.4, uFracture.w, distance(vWorld, uFracture.xyz)) : 0.0;
     float width = 0.035 + 0.22 * clamp(uFractureAmt * local, 0.0, 1.0);
@@ -161,6 +172,22 @@ uniform mat4 uModel;
 void main() { gl_Position = uViewProj * uModel * vec4(aPos, 1.0); }`;
 const FS_SHADOW = SHADER_COMMON + `
 void main() {}`;
+// the same two programs for a sculpt with a skeleton (Bones, 71_bones.js): every vertex follows up to four bones,
+// each a 3x4 matrix in the model's own space. The materials stay laid on the resting shape, so the cloth and fur
+// never swim as a limb bends; only the light sees the bent normal
+const SKIN_IN = `
+layout(location=3) in vec4 aBone;
+layout(location=4) in vec4 aWeight;
+uniform vec4 uBones[90];
+mat3x4 skinOf() {
+  mat3x4 m = mat3x4(0.0);
+  for (int i = 0; i < 4; i++) { int b = int(aBone[i] + 0.5) * 3; m += aWeight[i] * mat3x4(uBones[b], uBones[b + 1], uBones[b + 2]); }
+  return m;
+}
+`;
+const VS_GBUF_SKIN = VS_GBUF.replace('void main() {', SKIN_IN + 'out mat3 vSkin;\nvoid main() {\n  mat3x4 K = skinOf(); vec3 sp = vec4(aPos, 1.0) * K; vSkin = transpose(mat3(K));').replace('uModel * vec4(aPos, 1.0)', 'uModel * vec4(sp, 1.0)');
+const FS_GBUF_SKIN = FS_GBUF.replace('in vec3 vObjNormal;', 'in vec3 vObjNormal;\nin mat3 vSkin;').split('uNormalMat * pn').join('uNormalMat * (vSkin * pn)');
+const VS_SHADOW_SKIN = VS_SHADOW.replace('void main() {', SKIN_IN + 'void main() {').replace('vec4(aPos, 1.0)', 'vec4(vec4(aPos, 1.0) * skinOf(), 1.0)');
 
 const VS_FULL = SHADER_COMMON + `
 out vec2 vUv;
@@ -392,24 +419,37 @@ void main() {
   oColor = vec4(color * uHdrEncode, 1.0);
 }`;
 
+// Sprites, six looks (aKind): 0 a soft round glow (halos, dust motes), 1 smoke and steam (a billow cut out of
+// noise, eaten away as it ages, lit from above), 2 a spark (a hot streak along the way it is flying), 3 a chip (a
+// hard-edged flake, turning), 4 a tongue of flame, 5 an ember (a hot point in a small glow)
 const VS_PARTICLE = SHADER_COMMON + `
 layout(location=0) in vec3 aCenter;
 layout(location=1) in vec3 aCorner;   // xy corner, z rotation
 layout(location=2) in vec4 aColor;    // rgb * intensity, a alpha
 layout(location=3) in float aSize;
+layout(location=4) in vec3 aLook;     // x kind, y seed, z age 0..1
+layout(location=5) in vec3 aVel;
 uniform mat4 uViewProj;
 uniform vec3 uCamRight;
 uniform vec3 uCamUp;
 uniform vec3 uCamPos;
 out vec4 vColor;
 out vec2 vCorner;
+out vec2 vTurned;
 out float vDist;
+flat out vec3 vLook;
 void main() {
   float c = cos(aCorner.z), s = sin(aCorner.z);
   vec2 k = vec2(aCorner.x * c - aCorner.y * s, aCorner.x * s + aCorner.y * c);
-  vec3 w = aCenter + (uCamRight * k.x + uCamUp * k.y) * aSize;
-  vColor = aColor;
-  vCorner = aCorner.xy;
+  vec3 w;
+  if (aLook.x > 1.5 && aLook.x < 2.5) {
+    vec2 d = vec2(dot(aVel, uCamRight), dot(aVel, uCamUp)); float l = length(d);
+    d = l > 1e-3 ? d / l : vec2(0.0, 1.0);
+    w = aCenter + (uCamRight * d.x + uCamUp * d.y) * aCorner.y * (aSize + l * 0.016) + (uCamRight * -d.y + uCamUp * d.x) * aCorner.x * aSize;
+  } else if (aLook.x > 3.5 && aLook.x < 4.5) {
+    w = aCenter + uCamRight * aCorner.x * aSize * 0.7 + vec3(0.0, 1.0, 0.0) * (aCorner.y + 0.7) * aSize * 1.25;
+  } else w = aCenter + (uCamRight * k.x + uCamUp * k.y) * aSize;
+  vColor = aColor; vCorner = aCorner.xy; vTurned = k; vLook = aLook;
   vDist = distance(w, uCamPos);
   gl_Position = uViewProj * vec4(w, 1.0);
 }`;
@@ -417,25 +457,52 @@ const FS_PARTICLE = SHADER_COMMON + `
 uniform vec2 uFog;
 uniform float uHdrEncode;
 uniform sampler2D uDepth;
+uniform sampler2D uNoise;
 uniform vec2 uNearFar;
 in vec4 vColor;
 in vec2 vCorner;
+in vec2 vTurned;
 in float vDist;
+flat in vec3 vLook;
 out vec4 oColor;
 float linDepth(float d) { float z = d * 2.0 - 1.0; return 2.0 * uNearFar.x * uNearFar.y / (uNearFar.y + uNearFar.x - z * (uNearFar.y - uNearFar.x)); }
 void main() {
   // manual depth test against the G-buffer + soft fade near intersecting geometry
   float scene = linDepth(texelFetch(uDepth, ivec2(gl_FragCoord.xy), 0).r);
   float self = linDepth(gl_FragCoord.z);
-  float soft = clamp((scene - self) / 0.35, 0.0, 1.0);
+  int kind = int(vLook.x + 0.5); float seed = vLook.y, age = vLook.z;
+  float soft = clamp((scene - self) / (kind == 1 ? 0.5 : kind == 3 || kind == 2 ? 0.02 : 0.35), 0.0, 1.0);
   if (soft <= 0.0) discard;
-  float r = length(vCorner);
-  float a = smoothstep(1.0, 0.0, r) * soft;
-  a *= a;
+  float r = length(vCorner), a; vec3 col = vColor.rgb;
+  if (kind == 1) {
+    vec2 q = vCorner * 0.17 + vec2(seed, seed * 1.7);
+    float n = textureLod(uNoise, q, 0.0).r, m = textureLod(uNoise, q * 2.7 + vec2(n * 0.12, age * 0.06), 0.0).g;
+    float d = r + (n - 0.5) * 1.0 + (m - 0.5) * 0.45;
+    float body = smoothstep(1.0, 0.15, d) * smoothstep(1.0, 0.72, r);
+    a = smoothstep(age * 0.5, age * 0.5 + 0.55, body * (0.6 + 0.75 * m)) * soft * smoothstep(0.25, 1.1, vDist);
+    col *= (0.5 + 0.85 * m) * (0.86 + 0.26 * vTurned.y) * mix(1.12, 0.9, body);
+  } else if (kind == 2) {
+    float x = vCorner.x, y = vCorner.y;
+    a = exp(-x * x * 7.0) * smoothstep(-1.0, 0.7, y) * smoothstep(1.0, 0.8, y) * soft;
+    col = mix(col, vec3(dot(col, vec3(0.45))), 0.5 * smoothstep(0.35, 0.95, y) * (1.0 - age));
+  } else if (kind == 3) {
+    float an = atan(vCorner.y, vCorner.x), e = 0.62 + 0.3 * textureLod(uNoise, vec2(floor(an * 1.27 + seed * 9.0) * 0.137, seed), 0.0).r;
+    a = smoothstep(e, e - 0.12, r) * soft;
+    col *= 0.7 + 0.6 * textureLod(uNoise, vCorner * 0.1 + seed, 0.0).g + 0.25 * vTurned.y;
+  } else if (kind == 4) {
+    float y = vCorner.y * 0.5 + 0.5, n = textureLod(uNoise, vec2(vCorner.x * 0.16 + seed, y * 0.16 - age * 0.35 + seed), 0.0).r, m = textureLod(uNoise, vec2(vCorner.x * 0.4 - seed, y * 0.35 - age * 0.9), 0.0).g;
+    float w = (1.0 - y) * 0.85 * smoothstep(0.0, 0.16, y) + 0.06, x = abs(vCorner.x + (n - 0.5) * 1.3 * y);
+    float f = smoothstep(w, w * 0.25, x) * smoothstep(1.0, 0.45, y + (m - 0.5) * 0.7 + age * 0.35);
+    a = f * soft; col *= mix(vec3(1.0, 0.24, 0.05), vec3(1.25, 0.86, 0.42), f * f * (1.0 - y * 0.7));
+  } else if (kind == 5) {
+    a = (exp(-r * r * 26.0) + 0.16 * smoothstep(1.0, 0.0, r)) * soft;
+  } else {
+    a = smoothstep(1.0, 0.0, r); a *= a * soft * soft;
+  }
   float T = exp(-uFog.x * vDist);
   float al = abs(vColor.a);
   // negative alpha marks additive sprites: they add light without occluding
-  oColor = vec4(vColor.rgb * a * al * T * uHdrEncode, vColor.a < 0.0 ? 0.0 : a * al);
+  oColor = vec4(col * a * al * T * uHdrEncode, vColor.a < 0.0 ? 0.0 : a * al);
 }`;
 
 const FS_BRIGHT = SHADER_COMMON + `
@@ -621,6 +688,8 @@ const Renderer = {
     this.progs.gbuf = this.program(VS_GBUF, FS_GBUF, 'gbuf');
     this.progs.gbufTex = this.program(VS_GBUF_TEX, FS_GBUF_TEX, 'gbufTex');
     this.progs.shadow = this.program(VS_SHADOW, FS_SHADOW, 'shadow');
+    this.progs.gbufSkin = this.program(VS_GBUF_SKIN, FS_GBUF_SKIN, 'gbufSkin');
+    this.progs.shadowSkin = this.program(VS_SHADOW_SKIN, FS_SHADOW, 'shadowSkin');
     this.progs.ssao = this.program(VS_FULL, FS_SSAO, 'ssao');
     this.progs.blur4 = this.program(VS_FULL, FS_BLUR4, 'blur4');
     this.progs.ambient = this.program(VS_FULL, FS_AMBIENT, 'ambient');
@@ -633,16 +702,14 @@ const Renderer = {
     this.white = this.makeTex(1, 1, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]), gl.NEAREST);
     for (const k in PRIM) this.meshes[k] = this.uploadMesh(PRIM[k]);
     // particle stream: 6 vertices per particle, 11 floats per vertex
-    this.particleData = new Float32Array(PARTICLE_MAX * 6 * 11);
+    this.particleData = new Float32Array(PARTICLE_MAX * 6 * SPRITE_F);
     this.particleVao = gl.createVertexArray();
     gl.bindVertexArray(this.particleVao);
     this.particleVbo = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.particleVbo);
     gl.bufferData(gl.ARRAY_BUFFER, this.particleData.byteLength, gl.DYNAMIC_DRAW);
-    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 44, 0);
-    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 44, 12);
-    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 44, 24);
-    gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 1, gl.FLOAT, false, 44, 40);
+    [[3, 0], [3, 12], [4, 24], [1, 40], [3, 44], [3, 56]].forEach(([n, o], i) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, gl.FLOAT, false, SPRITE_F * 4, o); });
+    this.noiseTex = this.makeNoise();
     // cable tube stream
     this.cableVao = gl.createVertexArray();
     gl.bindVertexArray(this.cableVao);
@@ -750,6 +817,16 @@ const Renderer = {
     if (this.gl) this.allocTargets();
   },
 
+  // a tiling cloud of noise for the smoke and flames: slow swells in red, a finer curdle in green
+  makeNoise() {
+    const gl = this.gl, N = 128, px = new Uint8Array(N * N * 4), cell = (p, s) => { const g = new Float32Array(p * p); for (let i = 0; i < p * p; i++) g[i] = SDF.hash3(i % p, (i / p) | 0, s); return (x, y) => { const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, U = u * u * (3 - 2 * u), V = v * v * (3 - 2 * v), G = (a, b) => g[((b % p + p) % p) * p + (a % p + p) % p]; return lerp(lerp(G(X, Y), G(X + 1, Y), U), lerp(G(X, Y + 1), G(X + 1, Y + 1), U), V); }; };
+    const o = [4, 8, 16, 32, 64].map((p, i) => [p, cell(p, 11 + i * 7)]), f = (x, y, a, b) => { let v = 0, w = 0, k = 1; for (let i = a; i <= b; i++) { v += o[i][1](x * o[i][0] / N, y * o[i][0] / N) * k; w += k; k *= 0.55; } return clamp((v / w - 0.5) * 1.9 + 0.5, 0, 1); };
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = (y * N + x) * 4; px[i] = f(x, y, 0, 3) * 255; px[i + 1] = f(x + 31, y + 77, 1, 4) * 255; px[i + 2] = 0; px[i + 3] = 255; }
+    const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, N, N, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    return t;
+  },
   allocTargets() {
     const gl = this.gl;
     if (!gl || !this.width) return;
@@ -801,6 +878,12 @@ const Renderer = {
     gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
     gl.bufferData(gl.ARRAY_BUFFER, data.vertices, gl.STATIC_DRAW);
     this.bindStdAttribs();
+    if (data.skin) {
+      // (four bone numbers and four weights to a vertex, a byte each)
+      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data.skin, gl.STATIC_DRAW);
+      gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3, 4, gl.UNSIGNED_BYTE, false, 8, 0);
+      gl.enableVertexAttribArray(4); gl.vertexAttribPointer(4, 4, gl.UNSIGNED_BYTE, true, 8, 4);
+    }
     const ibo = gl.createBuffer();
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo);
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, data.indices, gl.STATIC_DRAW);
@@ -847,22 +930,46 @@ const Renderer = {
     this.textureLevel = level;
   },
   uploadMaterialUniforms() {
-    const gl = this.gl, p = this.progs.gbuf;
+    const gl = this.gl;
     // (sized for up to 48 materials, matching the shader's uMatA/uMatB/uMatE arrays)
     const A = new Float32Array(48 * 4), B = new Float32Array(48 * 4), E = new Float32Array(48 * 3);
     for (let i = 0; i < MATERIALS.length; i++) {
       const m = MATERIALS[i], base = hexToLinear(m.base), em = hexToLinear(m.emis);
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;
-      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : 0;
+      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : 0;
       B[i * 4] = m.metal; B[i * 4 + 1] = m.tile; B[i * 4 + 2] = m.emisStr; B[i * 4 + 3] = flag;
       E[i * 3] = em[0]; E[i * 3 + 1] = em[1]; E[i * 3 + 2] = em[2];
     }
-    gl.useProgram(p);
-    gl.uniform4fv(this.u('gbuf', 'uMatA'), A);
-    gl.uniform4fv(this.u('gbuf', 'uMatB'), B);
-    gl.uniform3fv(this.u('gbuf', 'uMatE'), E);
-    gl.uniform1i(this.u('gbuf', 'uAlbedoTex'), 0);
-    gl.uniform1i(this.u('gbuf', 'uNormalTex'), 1);
+    for (const g of ['gbuf', 'gbufSkin']) {
+      gl.useProgram(this.progs[g]);
+      gl.uniform4fv(this.u(g, 'uMatA'), A);
+      gl.uniform4fv(this.u(g, 'uMatB'), B);
+      gl.uniform3fv(this.u(g, 'uMatE'), E);
+      gl.uniform1i(this.u(g, 'uAlbedoTex'), 0);
+      gl.uniform1i(this.u(g, 'uNormalTex'), 1);
+    }
+  },
+  // what every item in the G-buffer pass shares this frame
+  gbufFrame(g, scene, time) {
+    const gl = this.gl; gl.useProgram(this.progs[g]);
+    gl.uniformMatrix4fv(this.u(g, 'uViewProj'), false, this.viewProj);
+    gl.uniform1f(this.u(g, 'uTime'), time);
+    gl.uniform3fv(this.u(g, 'uCamPos'), this.camPos);
+    gl.uniform4f(this.u(g, 'uFracture'), scene.fracture[0], scene.fracture[1], scene.fracture[2], scene.fracture[3]);
+    gl.uniform1f(this.u(g, 'uFractureAmt'), scene.fractureAmt);
+  },
+  gbufItem(g, it, mesh) {
+    const gl = this.gl;
+    gl.uniformMatrix4fv(this.u(g, 'uModel'), false, it.model);
+    gl.uniformMatrix3fv(this.u(g, 'uNormalMat'), false, this.computeNormalMat(it.model));
+    gl.uniform1f(this.u(g, 'uMatOverride'), it.mat);
+    gl.uniform1i(this.u(g, 'uObjSpace'), 1);
+    gl.uniform1f(this.u(g, 'uTexK'), it.tk || 1);
+    gl.uniform4f(this.u(g, 'uTint'), it.tint[0], it.tint[1], it.tint[2], it.tint[3]);
+    gl.uniform3f(this.u(g, 'uEmisAdd'), it.emis[0], it.emis[1], it.emis[2]);
+    gl.bindVertexArray(mesh.vao);
+    gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
+    this.stats.draws++; this.stats.tris += mesh.count / 3;
   },
 
   // ---------- camera ----------
@@ -996,12 +1103,24 @@ const Renderer = {
         const Q = RenderQueue;
         for (let i = 0; i < Q.count; i++) {
           const it = Q.items[i];
-          if (!it.castShadow) continue;
+          if (!it.castShadow || it.skin) continue;
           gl.uniformMatrix4fv(this.u('shadow', 'uModel'), false, it.model);
           const mesh = this.meshes[it.mesh];
           gl.bindVertexArray(mesh.vao);
           gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
           this.stats.draws++;
+        }
+        if (Q.skins) {
+          gl.useProgram(this.progs.shadowSkin);
+          gl.uniformMatrix4fv(this.u('shadowSkin', 'uViewProj'), false, this.shadowVP);
+          for (let i = 0; i < Q.count; i++) {
+            const it = Q.items[i], mesh = this.meshes[it.mesh];
+            if (!it.castShadow || !it.skin || !mesh) continue;
+            gl.uniform4fv(this.u('shadowSkin', 'uBones'), it.skin);
+            gl.uniformMatrix4fv(this.u('shadowSkin', 'uModel'), false, it.model);
+            gl.bindVertexArray(mesh.vao); gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0); this.stats.draws++;
+          }
+          gl.useProgram(this.progs.shadow);
         }
         // imported glTF meshes
         const AQ = AssetQueue;
@@ -1031,14 +1150,9 @@ const Renderer = {
     gl.disable(gl.BLEND);
     gl.clearColor(0, 0, 0, 0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    const gp = this.progs.gbuf;
-    gl.useProgram(gp);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.albedoArray);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D_ARRAY, this.normalArray);
-    gl.uniformMatrix4fv(this.u('gbuf', 'uViewProj'), false, this.viewProj);
-    gl.uniform1f(this.u('gbuf', 'uTime'), time);
-    gl.uniform4f(this.u('gbuf', 'uFracture'), scene.fracture[0], scene.fracture[1], scene.fracture[2], scene.fracture[3]);
-    gl.uniform1f(this.u('gbuf', 'uFractureAmt'), scene.fractureAmt);
+    this.gbufFrame('gbuf', scene, time);
     // static sector batches
     gl.uniformMatrix4fv(this.u('gbuf', 'uModel'), false, this.identity);
     gl.uniformMatrix3fv(this.u('gbuf', 'uNormalMat'), false, this.identity3);
@@ -1055,20 +1169,16 @@ const Renderer = {
     }
     // dynamic objects
     const Q = RenderQueue;
-    for (let i = 0; i < Q.count; i++) {
-      const it = Q.items[i];
-      const mesh = this.meshes[it.mesh];
-      if (!mesh) continue;
-      gl.uniformMatrix4fv(this.u('gbuf', 'uModel'), false, it.model);
-      gl.uniformMatrix3fv(this.u('gbuf', 'uNormalMat'), false, this.computeNormalMat(it.model));
-      gl.uniform1f(this.u('gbuf', 'uMatOverride'), it.mat);
-      gl.uniform1i(this.u('gbuf', 'uObjSpace'), 1);
-      gl.uniform4f(this.u('gbuf', 'uTint'), it.tint[0], it.tint[1], it.tint[2], it.tint[3]);
-      gl.uniform3f(this.u('gbuf', 'uEmisAdd'), it.emis[0], it.emis[1], it.emis[2]);
-      gl.bindVertexArray(mesh.vao);
-      gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
-      this.stats.draws++; this.stats.tris += mesh.count / 3;
+    if (Q.skins) {
+      // (the ones with a skeleton, through their own program)
+      this.gbufFrame('gbufSkin', scene, time);
+      for (let i = 0; i < Q.count; i++) {
+        const it = Q.items[i], mesh = it.skin && this.meshes[it.mesh];
+        if (mesh) { gl.uniform4fv(this.u('gbufSkin', 'uBones'), it.skin); this.gbufItem('gbufSkin', it, mesh); }
+      }
+      gl.useProgram(this.progs.gbuf);
     }
+    for (let i = 0; i < Q.count; i++) { const it = Q.items[i], mesh = !it.skin && this.meshes[it.mesh]; if (mesh) this.gbufItem('gbuf', it, mesh); }
     // cables (dynamic tube stream)
     if (CableMesh.indexCount > 0) {
       gl.bindVertexArray(this.cableVao);
@@ -1202,6 +1312,7 @@ const Renderer = {
       gl.useProgram(this.progs.particle);
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, T.depth);
       gl.uniform1i(this.u('particle', 'uDepth'), 3);
+      gl.activeTexture(gl.TEXTURE4); gl.bindTexture(gl.TEXTURE_2D, this.noiseTex); gl.uniform1i(this.u('particle', 'uNoise'), 4);
       gl.uniform2f(this.u('particle', 'uNearFar'), SCALE.near, SCALE.far);
       gl.uniformMatrix4fv(this.u('particle', 'uViewProj'), false, this.viewProj);
       gl.uniform3fv(this.u('particle', 'uCamRight'), this.camRight);
@@ -1212,7 +1323,7 @@ const Renderer = {
       const n = Particles.writeStream(this.particleData);
       gl.bindVertexArray(this.particleVao);
       gl.bindBuffer(gl.ARRAY_BUFFER, this.particleVbo);
-      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.particleData, 0, n * 6 * 11);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, this.particleData, 0, n * 6 * SPRITE_F);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); // premultiplied: additive glows have alpha 0
       gl.drawArrays(gl.TRIANGLES, 0, n * 6);
       this.stats.draws++;
@@ -1325,15 +1436,17 @@ function inverseToneMapHex(hex, exposure, out) {
 const RenderQueue = {
   items: [], count: 0, cap: 3500,   // (busy rooms plus both GrabPack arms and Starby need well over a thousand)
   init() {
-    for (let i = 0; i < this.cap; i++) this.items.push({ mesh: 'box', model: M4.create(), mat: 0, tint: new Float32Array([1, 1, 1, 0]), emis: new Float32Array(3), castShadow: true });
+    for (let i = 0; i < this.cap; i++) this.items.push({ mesh: 'box', model: M4.create(), mat: 0, tk: 1, skin: null, tint: new Float32Array([1, 1, 1, 0]), emis: new Float32Array(3), castShadow: true });
   },
-  begin() { this.count = 0; },
+  begin() { this.count = 0; this.skins = 0; },
+  // (skin: this item's bone matrices, for a sculpt with a skeleton - see Bones; skins counts them)
+  skins: 0,
   push(mesh, mat, castShadow) {
     if (this.count >= this.cap) { if (!this.warned) { this.warned = true; console.warn('RenderQueue full: ' + this.cap + ' items - later draws are dropped'); } return null; }
     const it = this.items[this.count++];
     it.mesh = mesh; it.mat = mat; it.castShadow = castShadow !== false;
     it.tint[0] = 1; it.tint[1] = 1; it.tint[2] = 1; it.tint[3] = 0;
-    it.emis[0] = 0; it.emis[1] = 0; it.emis[2] = 0;
+    it.emis[0] = 0; it.emis[1] = 0; it.emis[2] = 0; it.tk = 1; it.skin = null;
     return it;
   },
   // Convenience: TRS draw

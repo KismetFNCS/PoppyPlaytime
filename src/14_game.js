@@ -219,7 +219,7 @@ const Game = {
   scene: null, aimHit: makeHit(), menuEye: V3.create(),
   checkpoint: {
     valid: false, stage: 0, pos: V3.create(0, 0, 5.5), yaw: 0, doors: new Float32Array(48), doorLocked: new Uint8Array(48),
-    receptacles: new Uint8Array(64), levers: new Uint8Array(64), pegsLocked: new Uint8Array(64), tapes: new Uint8Array(16), pickups: new Uint8Array(32),
+    receptacles: new Uint8Array(64), levers: new Uint8Array(64), pegsLocked: new Uint8Array(64), tapes: new Uint8Array(32), pickups: new Uint8Array(96),
     triggers: new Uint8Array(32), steamActive: 1, monsterMode: 0,
     // morsel: Mr. Morsel was with you (he comes back with you); reactor: how far the transfer bay got (Reactor.flag);
     // cages: how far Sunnyside's cage scene got (Cages.flag)
@@ -367,7 +367,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -462,7 +462,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandWork.sync(); ElementKit.sync();
+    Gear.syncFromPickups(); HandWork.sync(); ElementKit.sync(); Gel.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -577,6 +577,7 @@ const Game = {
     Squeeze.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target);
     Chapter.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target && !Squeeze.target);
     LowerLab.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Squeeze.target);
+    Gel.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active);
     Reactor.use(usePressed); HarlanHost.take(usePressed); Escape.use(usePressed);
     Level.updatePushables(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock) {
@@ -603,7 +604,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); Cages.update(dt); Escape.update(dt); LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); HarlanHost.update(dt); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); Cages.update(dt); Escape.update(dt); LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); HarlanHost.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -1151,7 +1152,7 @@ const Game = {
     }
     for (const p of Level.pushables) if (vis[p.sector]) this.drawCrate(p);
     for (const o of Level.elements) if (vis[o.sector]) this.drawElementSource(o);
-    ElementKit.submit(vis);
+    ElementKit.submit(vis); Gel.submit(vis);
     Puzzles.submit(vis);
     Dread.submit(vis);
     // the bars themselves
@@ -1401,20 +1402,7 @@ const Game = {
         continue;
       }
       const g = 0.12 + 0.12 * Math.sin(t * 3);
-      // the shell in its owner's colour (Harlan's black with grey accents)
-      const TP = TAPES[tp.tapeId], sc = TapeFaces.shell(TP);
-      const it = Sculpt.ready('vhs_tape') ? R.trs('vhs_tape', MAT.plastic, tx, ty, tz, tyaw, 0, 0, 1, 1, 1) : R.trs('box', MAT.plastic, tx, ty + 0.0125, tz, tyaw, 0, 0, 0.19, 0.025, 0.105);
-      if (it) { it.tint[0] = sc[0]; it.tint[1] = sc[1]; it.tint[2] = sc[2]; it.emis[0] = g; it.emis[1] = g * 0.7; it.emis[2] = g * 0.2; }
-      if (TP && TP.owner === 'harlan') for (const o of [-0.08, 0.08]) { const a = R.trs('box', MAT.plastic, tx + Math.cos(tyaw) * o, ty + 0.0125, tz - Math.sin(tyaw) * o, tyaw, 0, 0, 0.018, 0.027, 0.107); if (a) { a.tint[0] = a.tint[1] = 0.55; a.tint[2] = 0.58; } }
-      // the masking-tape strip with the owner's name, laid along the top label, a little crooked
-      const lab = Gear.tapeLabels && Gear.tapeLabels[(TP && TP.owner) || 'company'];
-      if (lab) {
-        const ly = tyaw + (((tp.tapeId * 37) % 11) - 5) * 0.012, cl = Math.cos(ly), sl = Math.sin(ly), cy0 = Math.cos(tyaw), sy0 = Math.sin(tyaw);
-        V3.set(_g.fe, tx - sy0 * 0.033, ty + (Sculpt.ready('vhs_tape') ? 0.0268 : 0.0256), tz - cy0 * 0.033);
-        V3.set(_g.fT, cl, 0, -sl); V3.set(_g.fU, sl, 0, cl); V3.set(_g.fN, 0, -1, 0);
-        basisMatrix(_g.m, _g.fe, _g.fT, _g.fU, _g.fN, 0.13, 0.032, 1);
-        const q = AssetQueue.push(lab, _g.m, false); if (q) { q.tint[3] = 0.04 + g * 0.25; }
-      }
+      Gear.drawTape(tp.tapeId, tx, ty, tz, tyaw, g);
     }
   },
 

@@ -98,7 +98,7 @@ const Inventory = {
       // your own tapes' colour: purple or orange
       { const b = document.createElement('div'); b.className = 'it tape'; b.textContent = 'YOUR TAPES (RICH): ' + (TapeFaces.richOrange() ? 'ORANGE' : 'PURPLE') + '   [CLICK TO SWITCH]'; b.addEventListener('click', () => { TapeFaces.toggleRich(); sfx('uiClick'); this.render(); }); list.appendChild(b); }
       const seen = new Set();
-      for (const t of Level.tapes) if (this.hasTape(t.tapeId) && TAPES[t.tapeId] && !seen.has(t.tapeId)) { seen.add(t.tapeId); item(TAPES[t.tapeId].title, (TAPES[t.tapeId].label || '') + '   [CLICK TO WATCH]'); const el = list.lastChild; el.classList.add('tape');
+      for (const t of Level.tapes.concat(this.keptAll().tapes.map(id => ({ tapeId: id })))) if (this.hasTape(t.tapeId) && TAPES[t.tapeId] && !seen.has(t.tapeId)) { seen.add(t.tapeId); item(TAPES[t.tapeId].title, (TAPES[t.tapeId].label || '') + '   [CLICK TO WATCH]'); const el = list.lastChild; el.classList.add('tape');
         { const sc = TapeFaces.shell(TAPES[t.tapeId]), chip = document.createElement('i'); chip.style.cssText = 'display:inline-block;width:1.6em;height:0.9em;margin-right:0.6em;vertical-align:middle;border:1px solid rgba(255,255,255,0.35);background:rgb(' + sc.map(v => Math.min(255, (v * 255) | 0)).join(',') + ')' + (TAPES[t.tapeId].owner === 'harlan' ? ';box-shadow:inset 0 0 0 3px rgb(150,150,155)' : ''); el.insertBefore(chip, el.firstChild); } el.addEventListener('click', () => { sfx('tapeInsert'); Game.watchTape(t.tapeId); }); }
       if (list.children.length <= 1) item('NO TAPES FOUND YET');
     } else if (T === 'NOTES') {

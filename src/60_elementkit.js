@@ -247,7 +247,8 @@ const ElementKit = {
   },
   // a gel plug hit by a hand that is not a PRESSURE blast on frozen gel
   gelHit(b, pos) {
-    sfx('handHitFlesh', pos); Particles.burst(pos, 6, 'debris');
+    sfx('handHitFlesh', pos); sfx('gelSquelch', pos);
+    if (Gel.hit(b)) return;
     GrabPack.showHint(b.frozenT > 0 ? 'FROZEN SOLID - swap to the PRESSURE hand, clamp on and blast it before it thaws'
       : 'ROSE GEL - it just swallows the hit. Freeze it with the CONDUIT (ICE beacon, the snowflake) first');
     if (b.kit) this.tell(b.kit);
@@ -289,7 +290,7 @@ const ElementKit = {
       // the rope burns for 1.8 s, then the doors swing open
       if (C.burnT >= 0 && C.burnT < 2) {
         C.burnT += dt;
-        if (Streaming.visible[C.sector] && gameRng() < 0.6) { const P = this.local(C.sp, (gameRng() - 0.5) * 0.3, EK.D + 0.08, 1.05 + gameRng() * 0.25, this.tmp); Particles.burst(P, 1, 'spark'); if (gameRng() < 0.3) Particles.burst(P, 1, 'steam'); }
+        if (Streaming.visible[C.sector] && gameRng() < 0.6) { const P = this.local(C.sp, (gameRng() - 0.5) * 0.3, EK.D + 0.08, 1.05 + gameRng() * 0.25, this.tmp); Particles.burst(P, 1, gameRng() < 0.8 ? 'flame' : 'ember'); if (gameRng() < 0.2) Particles.burst(P, 1, 'steam'); }
         if (C.burnT < 1.8) { const P = this.local(C.sp, 0, EK.D + 0.3, 1.15, this.tmp); Lights.pulse(P, 1.0, 0.5, 0.12, 1.6 + gameRng(), 3, 0.05, 0); }
         if (C.burnT >= 1.8 && !C.opening && C.open === 0) { C.opening = true; sfx('creak', this.local(C.sp, 0, EK.D, 1.0, this.tmp)); GrabPack.showHint('THE ROPE BURNS AWAY - the doors swing open'); }
       }
