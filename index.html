@@ -111,6 +111,7 @@
   /* the game is saving (or loading): the cassette, top right, its reels turning */
   #hudVhs { position: absolute; right: 2.8vw; top: 4.6vh; display: none; font-size: clamp(64px, 13vh, 150px); filter: drop-shadow(0 0 0.5vh rgba(0,0,0,0.85)); }
   #hudVhs.on { display: block; animation: vhsIn 260ms ease-out; }
+  body:has(#hudVhs.on) #adminBtn { visibility: hidden; }
   @keyframes vhsIn { from { opacity: 0; } to { opacity: 1; } }
   #hudVhs #hudVhsText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font-size: 10px; }
   html.dev-mobile #hudVhs { font-size: clamp(56px, 17vmin, 96px); }
