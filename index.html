@@ -2021,11 +2021,16 @@ const TexSynth = {
       out[3] = 0.5 + peel * 0.03 + cloud * 0.03;
       out[4] = 1; out[5] = 0.88 + run * 0.3 + scuff * 0.35;
     },
-    // a glove's moulded shell: matte, handled, the colour rubbed thin in clouds, fine scratches and grime in the low spots
-    glove(s, t, out) {
-      const c = TexSynth.fbm(s, t, 5, 4, 551), g0 = TexSynth.fbm(s, t, 80, 2, 552), wear = smoothstep(0.56, 0.74, TexSynth.fbm(s, t, 9, 4, 553)), sc = TexSynth.fbmA(s, t, 7, 120, 2, 554) > 0.87 ? 1 : 0;
-      const g = 0.98 - smoothstep(0.45, 0.8, c) * 0.26 + wear * 0.06 - sc * 0.12 + (g0 - 0.5) * 0.06;
-      out[0] = g; out[1] = g; out[2] = g; out[3] = 0.5 + g0 * 0.03 - sc * 0.02; out[4] = 1; out[5] = 0.92 + c * 0.2 - wear * 0.18 + sc * 0.15;
+    // the hands' moulded shell after years of work: the colour rubbed bright where it is handled, grime sunk in the
+    // low clouds, long smears, scratches through to brighter paint, chips knocked out down to the black rubber
+    gloveShell(s, t, out) {
+      const f = TexSynth.fbm(s, t, 6, 5, 551), g0 = TexSynth.fbm(s, t, 80, 2, 552), wear = smoothstep(0.52, 0.7, TexSynth.fbm(s, t, 10, 4, 553));
+      const grime = smoothstep(0.46, 0.7, f), smear = smoothstep(0.55, 0.8, TexSynth.fbmA(s, t, 14, 4, 4, 556));
+      const sc = smoothstep(0.76, 0.84, TexSynth.fbmA(s, t, 6, 110, 2, 554)) * smoothstep(0.34, 0.56, TexSynth.fbm(s, t, 7, 2, 557));
+      const c0 = TexSynth.fbm(s, t, 26, 4, 555) + (f - 0.5) * 0.35, chip = smoothstep(0.742, 0.76, c0), rim = smoothstep(0.7, 0.742, c0) * (1 - chip);
+      let g = 0.74 + wear * 0.13 + (g0 - 0.5) * 0.1; g *= (1 - grime * 0.42) * (1 - smear * 0.24); g = g + sc * 0.24 + rim * 0.12; g = lerp(g, 0.16, chip);
+      out[0] = g; out[1] = g * lerp(1, 0.96, grime); out[2] = g * lerp(1, 0.88, grime);
+      out[3] = 0.5 + g0 * 0.05 - sc * 0.05 - chip * 0.13 + wear * 0.02; out[4] = 1; out[5] = 0.98 + grime * 0.38 - wear * 0.3 - sc * 0.1 + chip * 0.2;
     },
     // power-floated concrete: cloudy, stained, drag marks, no stones and no cracks
     slab(s, t, out) {
@@ -2131,7 +2136,7 @@ const TexSynth = {
     ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5],
     ['lens', 1.0],
     ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
-    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['glove', 0.6]
+    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.
@@ -11797,7 +11802,7 @@ const Game = {
       V3.addScaled(_g.hp, _g.hp, fwd, h.recoil * 0.05 + 0.07);
       // docked: raised, fingers up and leaning in a little, backs of the gloves toward the camera
       V3.scale(_g.hf, fwd, VM_HAND[s].fwd); V3.addScaled(_g.hf, _g.hf, up, 0.95); V3.addScaled(_g.hf, _g.hf, right, -side * VM_HAND[s].lean); V3.normalize(_g.hf, _g.hf);
-      V3.scale(_g.hu, fwd, -1); V3.addScaled(_g.hu, _g.hu, right, -side * VM_HAND[s].turn); V3.normalize(_g.hu, _g.hu);
+      V3.scale(_g.hu, fwd, -1);
       // the FLARE is held like a pistol, side-on: barrel pointing in toward the middle of the view, thumb up,
       // and its pipe runs straight on out of the round port at the back of the gun to the bottom-right corner
       const gunHeld = !lost && docked && s === 1 && HAND_TYPES[Gear.cur].id === 'FLARE' && Sculpt.ready('flare_gun');
@@ -11841,12 +11846,11 @@ const Game = {
         V3.copy(_g.pd, fwd); V3.addScaled(_g.pd, _g.pd, up, 0.3); V3.addScaled(_g.pd, _g.pd, right, -side * 0.12); V3.normalize(_g.pd, _g.pd);
       }
       else {
-        // the arm comes in from the side, low, and takes the hand by the socket on the back of its heel: across the
-        // view rather than straight ahead, as in the player's picture (LAUNCHER: which way it runs)
+        // the arm runs FORWARD from the bottom corner and its cup seats on the big round socket on the back of the
+        // glove (LAUNCHER: which way it runs, where on the glove it lands, how big it is drawn)
         V3.scale(_g.pd, fwd, LAUNCHER.f); V3.addScaled(_g.pd, _g.pd, up, LAUNCHER.u); V3.addScaled(_g.pd, _g.pd, right, -side * LAUNCHER.in); V3.normalize(_g.pd, _g.pd);
-        const V = VM_SCALE, K = GLOVE.sock;
-        V3.addScaled(_g.port, _g.hp, _g.r, K[0] * -side * V[0]); V3.addScaled(_g.port, _g.port, _g.u, LAUNCHER.out * V[1]); V3.addScaled(_g.port, _g.port, _g.hf, K[1] * V[2]);
-        V3.addScaled(_g.port, _g.port, _g.pd, LAUNCHER.sink);
+        V3.addScaled(_g.port, _g.hp, _g.hf, (GLOVE.sock[1] + LAUNCHER.at[1]) * VM_SCALE[2]); V3.addScaled(_g.port, _g.port, _g.u, LAUNCHER.at[0] * VM_SCALE[1]);
+        V3.addScaled(_g.port, _g.port, _g.pd, -LAUNCHER.sink); V3.addScaled(_g.port, _g.port, right, LAUNCHER.off[s]);
       }
       // the arm itself (25_launcher.js). It rides the same pose as the hand (sway, the swap dip), kicks back when it
       // fires, and while a hand is out its cable pays out of the cup and the cog behind it spins
@@ -11860,7 +11864,11 @@ const Game = {
       // Starby rides on the left arm just below the wrist, small, screen toward you (he is also the lamp)
       // (on the end of the arm at the lower left of the glove, facing you, his top point tipped toward the hand -
       // measured off the player's reference: about as wide as the palm, centred a little left of it at the wrist)
-      if (s === 0) this.drawStarby(_g.aw, _g.ad, cam.eye, right, up, fwd);
+      if (s === 0) {
+        // (his own spot over the glove's wrist, whatever the arm under him does)
+        const F = STARBY_AT.from; V3.addScaled(_g.sa, _g.hp, _g.hf, F[1] * VM_SCALE[2]); V3.addScaled(_g.sa, _g.sa, _g.u, F[0] * VM_SCALE[1]); V3.addScaled(_g.sa, _g.sa, _g.ad, -F[2]); V3.addScaled(_g.sa, _g.sa, right, F[3]);
+        this.drawStarby(_g.aw, _g.ad, cam.eye, right, up, fwd, gunHeld ? _g.aw : _g.sa);
+      }
       if (lost) { this.drawStub(_g.aw, _g.ad, s); this.vmPull(s, q0, a0, cam.eye); continue; }
       if (docked) {
         // the rubber ball the glove turns on, seated in the arm's cup and the socket on the back of the hand
@@ -12002,11 +12010,11 @@ const Game = {
   // Starby, clamped on the end of the left arm where it takes the hand, over the heel of the glove, his screen up
   // toward you, as in the player's picture. He is the flashlight, so the lamp is moved onto him (in front of him, so
   // his own casing never sits in its blinding first few centimetres).
-  drawStarby(P, hf, eye, right, up, fwd) {
+  drawStarby(P, hf, eye, right, up, fwd, at) {
     const A = _arm, SA = STARBY_AT, S = SA.size, R = RenderQueue;
     V3.scale(A.d, hf, -1);
     // his spot: over the arm's cup, a little back along it, nudged across and up
-    V3.addScaled(A.s, P, A.d, SA.back); V3.addScaled(A.s, A.s, right, SA.across); V3.addScaled(A.s, A.s, up, SA.up);
+    V3.addScaled(A.s, at || P, A.d, SA.back); V3.addScaled(A.s, A.s, right, SA.across); V3.addScaled(A.s, A.s, up, SA.up);
     // his face: tipped up and a little aside from your eye, so you see his edge below
     V3.sub(A.e, eye, A.s); V3.normalize(A.e, A.e);
     V3.scale(A.n, up, SA.face[0]); V3.addScaled(A.n, A.n, A.e, SA.face[1]); V3.addScaled(A.n, A.n, right, SA.face[2]); V3.normalize(A.n, A.n);
@@ -12227,14 +12235,14 @@ const Game = {
       for (const F of FJ.fingers) { if (!open) break; const n = F.pts.length - 1; rod('cyl', MAT.paintMetal, along(F, n - 1, 0.55, 0), F.pts[n], F.w * 0.55, [0.86, 0.86, 0.9]); ball(MAT.paintMetal, F.pts[n], F.w * 0.54, [0.86, 0.86, 0.9]); }
       for (let k = 0; k < 4; k++) put('box', MAT.rubber, -0.018 + k * 0.012, 0.041, -0.05, 0.005, 0.003, 0.02, [0.16, 0.16, 0.17]);
     } else if (id === 'CONDUIT') {
-      // the CONDUIT, off the player's picture: a dull orange glove, worn grey steel caps on its fingertips, a thin
-      // steel rod down the back of every finger and the thumb, pinned at each joint, and a shield-shaped screen in
-      // the middle of its back. Empty, the rods are bare steel and the screen shows a plain face; holding an element
+      // the CONDUIT, its old design on the new glove: worn mustard-orange, dark grey caps on its fingertips, a grey
+      // tube down the back of every finger and the thumb under little steel clamps, notched tabs down the thumb's
+      // side, and its rounded screen, in a shield-shaped frame. Empty, the tubes are grey and the screen shows a plain face; holding an element
       // they glow its colour and the screen shows its sign: electric green, fire orange, ice blue.
       const el = Gear.charge > 0 ? Gear.element : null, ec = CONDUIT_COL[el || 'NONE'];
       const pulse = el ? Math.min(1, Gear.charge / 5) * (0.8 + 0.2 * Math.sin(Game.time * 9)) : 0;
-      const tcol = el ? ec : [0.42, 0.44, 0.47], tem = el ? [ec[0] * 1.4 * pulse, ec[1] * 1.4 * pulse, ec[2] * 1.4 * pulse] : null;
-      const CAP = [0.2, 0.21, 0.22], PIN = [0.5, 0.52, 0.55], DK = [0.09, 0.075, 0.06];
+      const tcol = el ? ec : [0.5, 0.5, 0.52], tem = el ? [ec[0] * 1.4 * pulse, ec[1] * 1.4 * pulse, ec[2] * 1.4 * pulse] : null;
+      const CAP = [0.2, 0.195, 0.19], DK = [0.09, 0.075, 0.06];
       for (const F of digits) {
         const n = F.pts.length - 1, d = F.dirs[n - 1], top = F.th / 2, R1 = F.w * 0.512, L = Math.hypot(F.pts[n][0] - F.pts[n - 1][0], F.pts[n][1] - F.pts[n - 1][1], F.pts[n][2] - F.pts[n - 1][2]);
         // the cap: a sleeve with a rolled lip, and its round end
@@ -12245,11 +12253,11 @@ const Game = {
         const thumb = F === FJ.thumb, P = [];
         P.push(along(F, n - 1, 0.42, top + 0.0045)); for (let j = n - 1; j > 0; j--) P.push(along(F, j, 0.02, top + 0.0058));
         const r0 = F.pts[0], d0 = F.dirs[0], back = thumb ? 0.02 : 0.004; P.push([r0[0] - d0[0] * back, 0.0405, r0[2] - d0[2] * back]);
-        for (let k = 0; k < P.length - 1; k++) rod('cylLow', el ? MAT.screen : MAT.chrome, P[k], P[k + 1], 0.0025, tcol, tem);
-        P.forEach((q, k) => { ball(MAT.chrome, q, k === 0 || k === P.length - 1 ? 0.0042 : 0.0048, PIN); if (k && k < P.length - 1) rod('cylLow', MAT.steel, [q[0], q[1] - 0.006, q[2]], q, 0.0034, PIN); });
+        for (let k = 0; k < P.length - 1; k++) { rod('cyl', el ? MAT.screen : MAT.plastic, P[k], P[k + 1], 0.0042, tcol, tem); ball(el ? MAT.screen : MAT.plastic, P[k + 1], 0.0042, tcol, tem); }
+        P.forEach((q, k) => { if (k === 0) return; put('box', MAT.steel, q[0], q[1] - 0.0005, q[2] + (k === P.length - 1 ? 0.006 : 0), 0.0135, 0.0085, 0.0075, [0.3, 0.3, 0.32]); });
       }
-      // two little slots let into the back, and the seam plate by the thumb
-      for (const [x, z, w, l] of [[0.043, 0.0, 0.013, 0.005], [0.043, -0.0085, 0.013, 0.0035], [0.06, -0.066, 0.004, 0.012], [0.0545, -0.066, 0.003, 0.012]]) put('box', MAT.rubber, x, 0.0383, z, w, 0.003, l, DK);
+      // three notched tabs down the thumb's side of the back
+      for (const z of [-0.047, -0.067, -0.087]) put('box', MAT.rubber, 0.053, 0.0372, z, 0.0165, 0.0045, 0.0058, DK);
       // the screen: a raised shield of a bezel with the sign on a canvas behind glass (its corners cut away)
       if (Gear.conduitAsset) {
         const SX = -0.014, SZ = -0.028;
@@ -12258,7 +12266,7 @@ const Game = {
         V3.scale(WD, u, -1);
         for (let k = 0; k < 4; k++) {
           V3.set(_g.e, SX, 0.0385 + k * 0.0022, SZ); M4.transformPoint(W0, model, _g.e);
-          basisMatrix(_g.m, W0, r, f, WD, (0.062 - k * 0.001) * rs, (0.064 - k * 0.001) * rs, 1);
+          basisMatrix(_g.m, W0, r, f, WD, (0.069 - k * 0.001) * rs, (0.067 - k * 0.001) * rs, 1);
           const q = AssetQueue.push(k < 3 ? Gear.conduitEdge : Gear.conduitAsset, _g.m, false); if (q) q.tint[3] = lift;
         }
       }
@@ -12322,7 +12330,7 @@ const Game = {
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.glove : HT.mat;
     const V = vs || VM_ONE; _g.vs = V;   // per-axis scale (the first-person hands are a little wider)
     // withered, grimy gloves: darker than new
-    const tr = side === 0 ? 0.045 : HT.tint[0], tg = side === 0 ? 0.13 : HT.tint[1], tb = side === 0 ? 0.62 : HT.tint[2];   // the left hand: always a deep, plain blue
+    const tr = side === 0 ? 0.095 : HT.tint[0], tg = side === 0 ? 0.215 : HT.tint[1], tb = side === 0 ? 0.76 : HT.tint[2];   // the left hand: always worn blue
     // right-handed basis (r = up x f) so back-face culling keeps the outside of the glove
     V3.cross(_g.r, upRef, f); V3.normalize(_g.r, _g.r);
     V3.cross(_g.u, f, _g.r); V3.normalize(_g.u, _g.u);
@@ -12461,18 +12469,19 @@ const Game = {
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers).
 // Back on the first layout's proportions (1.28 / 1.15 / 1.2), then a tenth smaller at the player's call
-const VM_SCALE = [1.1, 1.035, 1.1], VM_ONE = [1, 1, 1];
-// Starby on the end of the left arm (measured off the player's picture): how far back along the arm from its cup,
-// across (toward the middle of the view) and up; off: how far out of the arm his middle sits; faceX: how far his eyes
-// and smile sit off the middle of his screen; his size; face: how he is aimed (weights of up, toward your eye, right);
-// roll: his top leaning left (radians)
-const STARBY_AT = { back: 0.02, across: -0.018, up: 0.01, off: 0.07, faceX: 0, size: 0.61, face: [0.42, 0.85, 0.12], roll: 0.24 };
-// the docked hands, measured off the player's picture: each one's place across, up and forward of your eye (x, y,
-// z), its fingers up, tipped forward this much (fwd) and leaning in toward the middle of the view this much (lean),
-// the back of the glove toward you, turned (turn) to face your eye rather than square to the view
+const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
+// Starby on his old mount on the left arm by the wrist (the player's call, twice): how far back along the arm from its
+// cup, across (toward the middle of the view) and up; off: how far out of the arm his middle sits; faceX: how far his
+// eyes and smile sit off the middle of his screen; from: the spot over the glove he is measured from (out of its back,
+// along the fingers, back along the arm, right); his size; face: how he is aimed (weights of up, toward your eye,
+// right); roll: his top leaning left (radians)
+const STARBY_AT = { from: [0.012, -0.14, 0.03, 0.014], back: 0.07, across: 0.03, up: 0.025, off: 0.08, faceX: 0, size: 0.8, face: [0.5, 0.85, 0.25], roll: 0.7 };
+// the docked hands, wide apart and well out in front of you: each one's place across, up and forward of your eye (x,
+// y, z), its fingers up, tipped forward this much (fwd) and leaning in toward the middle of the view this much
+// (lean), the back of the glove toward you
 const VM_HAND = [
-  { x: -0.215, y: -0.236, z: 0.51, fwd: 0.0, lean: 0.0, turn: 0.45 },   // the left (blue) hand
-  { x: 0.215, y: -0.236, z: 0.51, fwd: 0.0, lean: 0.0, turn: 0.45 }     // the right (red) hand
+  { x: -0.3, y: -0.235, z: 0.6, fwd: 0.0, lean: 0.0 },   // the left (blue) hand
+  { x: 0.3, y: -0.235, z: 0.6, fwd: 0.0, lean: 0.0 }     // the right (red) hand
 ];
 // how far the blue and red hands are turned on their sides in your view (radians; 1.57 is fully on edge).
 // Replaces the single GLOVE_SIDEWAYS value with one per hand:
@@ -12482,7 +12491,7 @@ const GLOVE_ROLL = [0.30, 0.15];
 const FLARE_VM = 1.2;   // the FLARE gun is drawn this much bigger than the gloves in your hand
 const _armT = [V3.create(), V3.create()];
 const _arm = { a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), u: V3.create(), n: V3.create(), s: V3.create(), f: V3.create() };
-const _g = { aw: V3.create(), ad: V3.create(),
+const _g = { aw: V3.create(), ad: V3.create(), sa: V3.create(),
   port: V3.create(), wrist: V3.create(), pd: V3.create(), v: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), r: V3.create(), u: V3.create(),
   fe: V3.create(), fu: V3.create(), fT: V3.create(), fN: V3.create(), fU: V3.create(),
   m: M4.create(), hp: V3.create(), hf: V3.create(), hu: V3.create(), up: V3.create(0, 1, 0), p0: V3.create(), p1: V3.create(), p2: V3.create(), p3: V3.create(),
@@ -18900,7 +18909,7 @@ const WHEEL_R = 0.37, WHEEL_VH = 62;
 // the FLARE: shots per load, how long the empty gauge takes to go dark, and how long it takes to grow back
 const FLARE_SHOTS = 5, FLARE_DRAIN = 0.8, FLARE_REFILL = 3.4;
 const HAND_TYPES = [
-  { id: 'ROSE', mat: MAT.glove, tint: [0.7, 0.055, 0.045], glow: null, stun: 1.3, cool: 0.18, desc: 'your old red hand - a solid slap that staggers; it carries power, clamps grab plates, and drags green-marked crates toward you' },
+  { id: 'ROSE', mat: MAT.glove, tint: [0.84, 0.075, 0.058], glow: null, stun: 1.3, cool: 0.18, desc: 'your old red hand - a solid slap that staggers; it carries power, clamps grab plates, and drags green-marked crates toward you' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
@@ -18912,7 +18921,7 @@ const HAND_TYPES = [
   //   CONDUIT   the grey blank-stare hand: fire it into a BEACON (flame, green bolt or snowflake - see
   //             ElementKit) or a live node and it holds that element for 20 s
   //   ANCHOR    (retired - see RETIRED_HANDS) the old harpoon hand
-  { id: 'CONDUIT', mat: MAT.glove, tint: [0.62, 0.25, 0.06], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes rose gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
+  { id: 'CONDUIT', mat: MAT.glove, tint: [0.86, 0.56, 0.12], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes rose gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  (retired with the spring pads - see RETIRED_HANDS) the old coiled-piston jump hand
@@ -19757,9 +19766,9 @@ const Gear = {
     const bg = { NONE: '#c3c8c4', SHOCK: '#5ccf55', FIRE: '#e2552a', ICE: '#5cc6e2' }[key];
     // a shield: broad across the top with its corners cut off, drawing in to a flat foot
     const shield = m => { const X = q => m + (W - 2 * m) * q, Y = q => m + (H - 2 * m) * q; c.beginPath(); c.moveTo(X(0.16), Y(0)); c.lineTo(X(0.84), Y(0)); c.lineTo(X(1), Y(0.17)); c.lineTo(X(0.87), Y(0.93)); c.lineTo(X(0.8), Y(1)); c.lineTo(X(0.2), Y(1)); c.lineTo(X(0.13), Y(0.93)); c.lineTo(X(0), Y(0.17)); c.closePath(); };
-    c.fillStyle = 'rgb(108,58,22)'; shield(1); c.fill(); c.fillStyle = 'rgb(52,30,18)'; shield(W * 0.055); c.fill();
+    c.fillStyle = 'rgb(74,77,82)'; shield(1); c.fill(); c.fillStyle = 'rgb(24,25,28)'; shield(W * 0.045); c.fill();
     if (force === 'edge') return;
-    c.fillStyle = bg; shield(W * 0.095); c.fill();
+    c.fillStyle = bg; c.beginPath(); c.roundRect(W * 0.17, H * 0.12, W * 0.66, H * 0.7, 11); c.fill();
     const ink = key === 'NONE' ? '#6b706d' : '#fff7e8';
     c.fillStyle = ink; c.strokeStyle = key === 'NONE' ? '#6b706d' : '#7a2a10'; c.lineWidth = 4; c.lineCap = 'round';
     const cx = W / 2, cy = H / 2 + 2;
@@ -20700,9 +20709,11 @@ const Chapter = {
 // hand's cable runs.)
 // =====================================================================================
 const LAUNCHER = {
-  // the way each arm runs, hand-ward: forward, up, and in toward the middle of the view; how far its cup sits
-  // out from the back of the hand and sinks toward it; the ball joint in it (radius, how far back); how thick and how long it is drawn; where its cog sits
-  f: 0.1, u: 0.44, in: 0.89, out: 0.06, sink: 0.004, boot: [0.036, 0.004], size: [0.9, 0.78], neck: 0.066,
+  // the way each arm runs, hand-ward: forward, up, and in toward the middle of the view; where its cup lands on the
+  // glove, measured from the socket on its back (out of the back, along the fingers) and how far short of that it stops;
+  // each arm's step to the right (left, right); the ball joint in the cup (radius, how far back); how thick and how
+  // long it is drawn; where its cog sits
+  f: 1, u: 0.24, in: 0.4, at: [0.046, -0.012], sink: 0, off: [0.004, 0.016], boot: [0.036, 0.004], size: [1.15, 1.15], neck: 0.066,
   make() {
     const V = [], I = [], SEG = 40;
     const vert = (x, y, z, nx, ny, nz, m) => { V.push(x, y, z, nx, ny, nz, m); return V.length / 7 - 1; };

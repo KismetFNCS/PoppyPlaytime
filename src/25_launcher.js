@@ -8,9 +8,11 @@
 // hand's cable runs.)
 // =====================================================================================
 const LAUNCHER = {
-  // the way each arm runs, hand-ward: forward, up, and in toward the middle of the view; how far its cup sits
-  // out from the back of the hand and sinks toward it; the ball joint in it (radius, how far back); how thick and how long it is drawn; where its cog sits
-  f: 0.1, u: 0.44, in: 0.89, out: 0.06, sink: 0.004, boot: [0.036, 0.004], size: [0.9, 0.78], neck: 0.066,
+  // the way each arm runs, hand-ward: forward, up, and in toward the middle of the view; where its cup lands on the
+  // glove, measured from the socket on its back (out of the back, along the fingers) and how far short of that it stops;
+  // each arm's step to the right (left, right); the ball joint in the cup (radius, how far back); how thick and how
+  // long it is drawn; where its cog sits
+  f: 1, u: 0.24, in: 0.4, at: [0.046, -0.012], sink: 0, off: [0.004, 0.016], boot: [0.036, 0.004], size: [1.15, 1.15], neck: 0.066,
   make() {
     const V = [], I = [], SEG = 40;
     const vert = (x, y, z, nx, ny, nz, m) => { V.push(x, y, z, nx, ny, nz, m); return V.length / 7 - 1; };

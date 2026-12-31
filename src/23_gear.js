@@ -18,7 +18,7 @@ const WHEEL_R = 0.37, WHEEL_VH = 62;
 // the FLARE: shots per load, how long the empty gauge takes to go dark, and how long it takes to grow back
 const FLARE_SHOTS = 5, FLARE_DRAIN = 0.8, FLARE_REFILL = 3.4;
 const HAND_TYPES = [
-  { id: 'ROSE', mat: MAT.glove, tint: [0.7, 0.055, 0.045], glow: null, stun: 1.3, cool: 0.18, desc: 'your old red hand - a solid slap that staggers; it carries power, clamps grab plates, and drags green-marked crates toward you' },
+  { id: 'ROSE', mat: MAT.glove, tint: [0.84, 0.075, 0.058], glow: null, stun: 1.3, cool: 0.18, desc: 'your old red hand - a solid slap that staggers; it carries power, clamps grab plates, and drags green-marked crates toward you' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
@@ -30,7 +30,7 @@ const HAND_TYPES = [
   //   CONDUIT   the grey blank-stare hand: fire it into a BEACON (flame, green bolt or snowflake - see
   //             ElementKit) or a live node and it holds that element for 20 s
   //   ANCHOR    (retired - see RETIRED_HANDS) the old harpoon hand
-  { id: 'CONDUIT', mat: MAT.glove, tint: [0.62, 0.25, 0.06], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes rose gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
+  { id: 'CONDUIT', mat: MAT.glove, tint: [0.86, 0.56, 0.12], glow: null, stun: 1.0, cool: 0.5, desc: 'fire it into a beacon and it holds that element for 20 s: the green bolt gives ELECTRIC (wakes a charge socket), the flame gives FIRE (burns rope bows off tied doors, and boards), the snowflake gives ICE (freezes rose gel - then break it with PRESSURE - and steam vents); fire or ice also stun monsters' },
   { id: 'ANCHOR', mat: MAT.rustIron, tint: [1.0, 0.95, 1.0], glow: null, stun: 4.5, cool: 1.6, desc: 'harpoons the Prototype and chains him to the floor for 4.5 s' },
   // Act III hands (our own designs):
   //   SPRING  (retired with the spring pads - see RETIRED_HANDS) the old coiled-piston jump hand
@@ -875,9 +875,9 @@ const Gear = {
     const bg = { NONE: '#c3c8c4', SHOCK: '#5ccf55', FIRE: '#e2552a', ICE: '#5cc6e2' }[key];
     // a shield: broad across the top with its corners cut off, drawing in to a flat foot
     const shield = m => { const X = q => m + (W - 2 * m) * q, Y = q => m + (H - 2 * m) * q; c.beginPath(); c.moveTo(X(0.16), Y(0)); c.lineTo(X(0.84), Y(0)); c.lineTo(X(1), Y(0.17)); c.lineTo(X(0.87), Y(0.93)); c.lineTo(X(0.8), Y(1)); c.lineTo(X(0.2), Y(1)); c.lineTo(X(0.13), Y(0.93)); c.lineTo(X(0), Y(0.17)); c.closePath(); };
-    c.fillStyle = 'rgb(108,58,22)'; shield(1); c.fill(); c.fillStyle = 'rgb(52,30,18)'; shield(W * 0.055); c.fill();
+    c.fillStyle = 'rgb(74,77,82)'; shield(1); c.fill(); c.fillStyle = 'rgb(24,25,28)'; shield(W * 0.045); c.fill();
     if (force === 'edge') return;
-    c.fillStyle = bg; shield(W * 0.095); c.fill();
+    c.fillStyle = bg; c.beginPath(); c.roundRect(W * 0.17, H * 0.12, W * 0.66, H * 0.7, 11); c.fill();
     const ink = key === 'NONE' ? '#6b706d' : '#fff7e8';
     c.fillStyle = ink; c.strokeStyle = key === 'NONE' ? '#6b706d' : '#7a2a10'; c.lineWidth = 4; c.lineCap = 'round';
     const cx = W / 2, cy = H / 2 + 2;

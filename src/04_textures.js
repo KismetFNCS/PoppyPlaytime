@@ -383,11 +383,16 @@ const TexSynth = {
       out[3] = 0.5 + peel * 0.03 + cloud * 0.03;
       out[4] = 1; out[5] = 0.88 + run * 0.3 + scuff * 0.35;
     },
-    // a glove's moulded shell: matte, handled, the colour rubbed thin in clouds, fine scratches and grime in the low spots
-    glove(s, t, out) {
-      const c = TexSynth.fbm(s, t, 5, 4, 551), g0 = TexSynth.fbm(s, t, 80, 2, 552), wear = smoothstep(0.56, 0.74, TexSynth.fbm(s, t, 9, 4, 553)), sc = TexSynth.fbmA(s, t, 7, 120, 2, 554) > 0.87 ? 1 : 0;
-      const g = 0.98 - smoothstep(0.45, 0.8, c) * 0.26 + wear * 0.06 - sc * 0.12 + (g0 - 0.5) * 0.06;
-      out[0] = g; out[1] = g; out[2] = g; out[3] = 0.5 + g0 * 0.03 - sc * 0.02; out[4] = 1; out[5] = 0.92 + c * 0.2 - wear * 0.18 + sc * 0.15;
+    // the hands' moulded shell after years of work: the colour rubbed bright where it is handled, grime sunk in the
+    // low clouds, long smears, scratches through to brighter paint, chips knocked out down to the black rubber
+    gloveShell(s, t, out) {
+      const f = TexSynth.fbm(s, t, 6, 5, 551), g0 = TexSynth.fbm(s, t, 80, 2, 552), wear = smoothstep(0.52, 0.7, TexSynth.fbm(s, t, 10, 4, 553));
+      const grime = smoothstep(0.46, 0.7, f), smear = smoothstep(0.55, 0.8, TexSynth.fbmA(s, t, 14, 4, 4, 556));
+      const sc = smoothstep(0.76, 0.84, TexSynth.fbmA(s, t, 6, 110, 2, 554)) * smoothstep(0.34, 0.56, TexSynth.fbm(s, t, 7, 2, 557));
+      const c0 = TexSynth.fbm(s, t, 26, 4, 555) + (f - 0.5) * 0.35, chip = smoothstep(0.742, 0.76, c0), rim = smoothstep(0.7, 0.742, c0) * (1 - chip);
+      let g = 0.74 + wear * 0.13 + (g0 - 0.5) * 0.1; g *= (1 - grime * 0.42) * (1 - smear * 0.24); g = g + sc * 0.24 + rim * 0.12; g = lerp(g, 0.16, chip);
+      out[0] = g; out[1] = g * lerp(1, 0.96, grime); out[2] = g * lerp(1, 0.88, grime);
+      out[3] = 0.5 + g0 * 0.05 - sc * 0.05 - chip * 0.13 + wear * 0.02; out[4] = 1; out[5] = 0.98 + grime * 0.38 - wear * 0.3 - sc * 0.1 + chip * 0.2;
     },
     // power-floated concrete: cloudy, stained, drag marks, no stones and no cracks
     slab(s, t, out) {
@@ -493,7 +498,7 @@ const TexSynth = {
     ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5],
     ['lens', 1.0],
     ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
-    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['glove', 0.6]
+    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.
