@@ -23,7 +23,7 @@ const CAGES = {
   },
   top: 19.8,                      // the chains meet the dome's ribs up here
   proto: [-16.35, -360.25],       // Oliver at Lovey's cage
-  strike: [-13.76, -359.29],      // where he stands to put the claw through Mr. Morsel's bars
+  strike: [-15.31, -359.87],      // where he stands to put the claw through Mr. Morsel's bars
   leave: [-15.6, -375.0],         // and where he goes when it's done (behind the pillar, into the dark)
   arch: -348.9,                   // walk past the arch and the scene starts
   staff: [-14.2, -342.9]          // where the staff falls
@@ -224,7 +224,10 @@ const Cages = {
   // a world point -> Oliver's own frame (x to his right, y up from his feet, z behind him), as bodyPoint uses
   local(o, w) {
     const M = Monster, k = 1 / M.k, c = Math.cos(M.yaw) * k, s = Math.sin(M.yaw) * k, dx = w[0] - M.pos[0], dz = w[2] - M.pos[2];
-    o[0] = dx * c - dz * s; o[1] = (w[1] - M.pos[1]) * k - (M.bodyBob || 0); o[2] = dx * s + dz * c;
+    o[0] = dx * c - dz * s;
+    // (and out of his lean)
+    const y = (w[1] - M.pos[1]) * k - (M.bodyBob || 0) - 1.35, z = dx * s + dz * c, cl = Math.cos(M.lean), sl = Math.sin(M.lean);
+    o[1] = 1.35 + y * cl + z * sl; o[2] = z * cl - y * sl;
     return o;
   },
   // the middle of a cage's occupant's head (for looks and shots)
@@ -354,6 +357,9 @@ const Cages = {
     if (!this.b0) { this.b0 = true; if (B.start) B.start.call(this); if (B.say) for (const [w, l] of B.say) Dialogue.say(w, l, DLG_FORCE); }
     if (B.tick) B.tick.call(this, t, t0, dt);
     this.walkProto(dt);
+    // (he is twice as tall as the cage hangs: he bends right down to put his face level with Mr. Morsel's)
+    const bn = this.BEATS[this.beat] ? this.BEATS[this.beat].n : '', bow = /neck|promise|word|fury/.test(bn) ? 1 : bn === 'circle' && t > 2.4 ? 0.5 : 0;
+    Monster.bow(-0.35 * bow, 1.3 * bow, dt, bow ? 2.6 : 1.6);
     if (this.lamp) this.lamp.base = 1.6;
     if (this.key) this.key.base = this.is('leave') ? Math.max(0, this.key.base - dt * 0.5) : 1.5;
     if (t >= B.d && !(B.talk && Dialogue.busy())) this.next();
@@ -496,7 +502,7 @@ const Cages = {
     // the claw slides in between the bars and comes to rest along his throat
     { n: 'neck', d: 2.2, talk: true, start() {
         const M = Monster, c = this.c.morsel; this.mTo = [CAGES.strike[0], CAGES.strike[1], 1.4, this.yawTo(CAGES.strike, c)]; M.lookAt = this.headOf('morsel', this.look); this.mPose = 'track';
-        this.film({ eye: o => this.pair(o, 2.1, 0.0, 0.42), eye2: o => this.pair(o, 1.8, 0.0, 0.4), look: o => this.pair(o, 0, -0.08, 0.46), d: 7, fov: 58, fov2: 50, hand: 0.8 });
+        this.film({ eye: o => this.pair(o, 2.5, 0.0, -0.22), eye2: o => this.pair(o, 2.15, 0.0, -0.2), look: o => this.pair(o, 0, -0.1, 0.56), d: 7, fov: 62, fov2: 54, hand: 0.8 });
       }, tick(t, t0) {
         const M = Monster, at = s => t0 < s && t >= s; M.lookAt = this.headOf('morsel', this.look); this.clawNeck(clamp((t - 0.35) / 1.0, 0, 1), t > 1.35 ? 1 : 0);
         if (at(0.35)) sfx('surgeonShing', this.moNk || this.c.morsel.o); if (at(1.15)) this.mPose = 'neck'; if (at(1.35)) { sfx('metalTap', this.moNk); sfx('heartbeat'); }
@@ -512,10 +518,10 @@ const Cages = {
       } },
     // and then his one eye comes back down to Oliver
     { n: 'word', d: 3.6, talk: true, say: [['THIMBLE', '(level, right into his face) They made you a monster, Oliver. You\'re the one who stayed one.']],
-      start() { this.mPose = 'word'; this.film({ eye: o => this.pair(o, 1.75, -0.12, 0.3), eye2: o => this.pair(o, 1.45, -0.12, 0.3), look: o => this.pair(o, 0, -0.04, 0.36), d: 6, fov: 52, fov2: 46, hand: 0.6 }); this.sT = 0; },
+      start() { this.mPose = 'word'; this.film({ eye: o => this.pair(o, 1.9, -0.15, -0.14), eye2: o => this.pair(o, 1.65, -0.15, -0.12), look: o => this.pair(o, 0, -0.04, 0.46), d: 6, fov: 60, fov2: 52, hand: 0.6 }); this.sT = 0; },
       tick(t, t0) {
         const M = Monster, talking = Dialogue.current && Dialogue.current.speaker === 'THIMBLE'; M.lookAt = this.headOf('morsel', this.look);
-        if (!this.sT && t > 1 && !talking) { this.sT = t; this.film({ eye: o => { this.mask(o); o[0] += 0.72; o[1] -= 0.12; o[2] += 1.62; return o; }, look: o => this.mask(o), d: 2.4, fov: 50, fov2: 38, ease: 'in', hand: 0.5, tint: [1.0, 0.72, 0.5] }); }
+        if (!this.sT && t > 1 && !talking) { this.sT = t; this.film({ eye: o => { this.mask(o); o[0] += 1.05; o[1] -= 0.12; o[2] += 2.2; return o; }, look: o => this.mask(o), d: 2.4, fov: 50, fov2: 38, ease: 'in', hand: 0.5, tint: [1.0, 0.72, 0.5] }); }
         const u = this.sT ? t - this.sT : 0, u0 = this.sT ? t0 - this.sT : 0, at = s => u0 < s && u >= s;
         this.clawNeck(1 - clamp((u - 1.6) / 0.5, 0, 1), 1); if (at(0.7)) { M.lookRoll = -0.5; M.twitch = 1; sfx('boneCrack', M.head); } if (at(0.9)) Dialogue.say('SPOOLWRIGHT', '(his own small voice, shaking) ...Stop it.', DLG_FORCE); if (at(1.6)) { sfx('protoWindUp', M.pos); M.lookRoll = 0.6; }
       } },
@@ -554,7 +560,7 @@ const Cages = {
           if (!F.land) {
             // (it lands out on the lawn to one side, clear of his legs: him and the cage side on, above you)
             const c = this.c.morsel, ax = c.x - M.pos[0], az = c.z - M.pos[2], al = Math.hypot(ax, az) || 1;
-            F.land = V3.create((M.pos[0] + c.x) * 0.5 - az / al * 3.5, 0.2, (M.pos[2] + c.z) * 0.5 + ax / al * 3.5);
+            F.land = V3.create((M.pos[0] + c.x) * 0.5 - az / al * 5.2, 0.2, (M.pos[2] + c.z) * 0.5 + ax / al * 5.2);
             sfx('creak', F.from);
           }
           V3.lerp(Cine.eye, F.from, F.land, g);

@@ -138,7 +138,9 @@ const Express = {
   runner(dt, D, sp) {
     const E = Escape, M = Monster, z = E.wagZ(0) - ESC.len / 2 - D.gap - 1.1;
     if (!M.active) { Cages.puppet(ESC.track, z, Math.PI); M.tuck = 0.72; M.groundAt = () => ESC.bed; M.pos[1] = ESC.bed; M.snapLegs(); }
-    M.pos[0] = ESC.track + Math.sin(E.t * 1.9) * 0.22; M.pos[1] = ESC.bed; M.pos[2] = z; M.yaw = Math.PI + Math.sin(E.t * 2.6) * 0.06; M.speed = 7; M.vel[0] = 0; M.vel[2] = 7; M.hunch = 0.35;
+    M.pos[0] = ESC.track + Math.sin(E.t * 1.9) * 0.22; M.pos[1] = ESC.bed; M.pos[2] = z; M.yaw = Math.PI + Math.sin(E.t * 2.6) * 0.06; M.speed = 7; M.vel[0] = 0; M.vel[2] = 7;
+    // (the tunnel is too low for him: he runs folded over, his long neck stretched out ahead at the height of the wagon)
+    M.sizeTo = 1.45; if (D.mode === 'fall') M.bow(-0.1, 1.5, dt, 5); else M.bow(-0.5, 1.05, dt, 5);
     // the ground runs back under him
     for (const l of M.legs) { l.foot[2] -= sp * dt; l.from[2] -= sp * dt; if (l.foot[2] < z - 3.4) { M.footHome(l, l.foot); l.stepping = false; l.t = 1; } }
     M.lookAt = V3.copy(this.look || (this.look = V3.create()), Player.cam.eye);
@@ -166,7 +168,12 @@ const Express = {
       const s = Math.sin(E.t * 9), c = M.cine = M.cine || {}, sw = D.mode === 'swing', wind = sw ? smoothstep(0, 0.8, m) : 0, y = 2.65;
       const x = sw ? (1.7 * wind + 0.8 * (1 - wind)) * (1 - D.swing) - 1.6 * D.swing : 0.85, z = sw ? -1.4 - 2.4 * D.swing * (1 - Math.abs(D.swing - 0.5)) - 0.9 * wind : -1.3 + s * 0.35;
       c.r = [x, sw ? y + 0.5 * wind * (1 - D.swing) : 1.7, z, x - (sw ? 0.6 : 0), sw ? y - 0.2 : 1.35, z - 0.5, sw ? 0.15 : 0]; c.l = [-0.85, 1.65, -1.3 - s * 0.35, -0.85, 1.3, -1.9 - s * 0.35, 0.3];
-      if (D.mode === 'fall') { M.lookRoll = damp(M.lookRoll || 0, Math.sin(m * 17) * 0.9, 9, dt); M.hunch = 1.2; }
+      // (the swing crosses the wagon at the same height and as far in, however big he is)
+      if (sw) for (const i of [0, 3]) {
+        const cy = Math.cos(M.yaw), sy = Math.sin(M.yaw), w = V3.set(this.p, M.pos[0] + c.r[i] * cy + c.r[i + 2] * sy, M.pos[1] + c.r[i + 1], M.pos[2] - c.r[i] * sy + c.r[i + 2] * cy), o = Cages.local(this.q || (this.q = V3.create()), w);
+        c.r[i] = o[0]; c.r[i + 1] = o[1]; c.r[i + 2] = o[2];
+      }
+      if (D.mode === 'fall') { M.lookRoll = damp(M.lookRoll || 0, Math.sin(m * 17) * 0.9, 9, dt); }
       if (gameRng() < dt * 9) { this.p[0] = M.pos[0]; this.p[1] = ESC.bed + 0.1; this.p[2] = M.pos[2]; Particles.burst(this.p, 3, 'spark'); }
       Lights.pulse(V3.set(this.p, ESC.track, 1.6, M.pos[2] + 2.2), 1.0, 0.2, 0.1, 6, 1.1, 0.1, 0);
     }
@@ -195,7 +202,7 @@ const Express = {
   aboard() {
     const E = Escape, D = E.ride, M = Monster, b = Player.body.pos;
     this.next(2); D.hold = true; D.pull = 0; D.left = EXP.pinTime; D.swing = 0; this.beams.length = 0; UI.setObjective('');
-    M.cine = null; M.hunch = 0.35; M.lookRoll = 0;
+    M.cine = null; M.lookRoll = 0;
     V3.set(b, ESC.track, 0.02, E.wagZ(1) - 1.0); Player.yaw = 0; Player.pitch = 0;
     V3.set(Cine.eye, ESC.track, 1.62, b[2]); Cine.yaw = 0; Cine.pitch = 0; Cine.fov = 0;
     for (const f of [E.hugP, E.lovP]) { f.mv = true; f.lean = 0; }
@@ -208,7 +215,7 @@ const Express = {
       const k = clamp((t - 0.85) / 0.9, 0, 1); D.gap = damp(D.gap, 5.5, 3, dt); this.runner(dt, D, E.speed);
       if (k > 0) { M.pos[2] += (sit - M.pos[2]) * k; M.pos[1] = ESC.bed * (1 - k) + Math.sin(k * Math.PI) * 0.9; M.groundAt = () => M.pos[1] * 0.9; for (const l of M.legs) { M.footHome(l, l.foot); } }
       const s = k; M.cine = { r: [1.0, 2.6 + s * 0.3, -1.3, 1.0, 2.2, -2.2, 0], l: [-1.0, 2.6 + s * 0.3, -1.3, -1.0, 2.2, -2.2, 0.2] };
-    } else { M.pos[0] = ESC.track; M.pos[1] = 0; M.pos[2] = sit; M.yaw = Math.PI; M.speed = 0; M.vel[2] = 0; M.groundAt = null; M.tuck = 0.56; }
+    } else { M.pos[0] = ESC.track; M.pos[1] = 0; M.pos[2] = sit; M.yaw = Math.PI; M.speed = 0; M.vel[2] = 0; M.groundAt = null; M.tuck = 0.5; M.sizeTo = 1.3; M.bow(-0.42, 0.95, dt, 4); }
     if (at(0.85)) { sfx('screech', M.pos); }
     if (at(land)) { M.snapLegs(); sfx('crash', M.pos); sfx('metalCrush', M.pos); Player.addTrauma(1); Cine.shake = 1.2; Particles.burst(M.pos, 30, 'debris'); Particles.burst(M.pos, 24, 'spark'); }
     M.lookAt = V3.copy(this.look || (this.look = V3.create()), Player.cam.eye);
@@ -268,7 +275,7 @@ const Express = {
       const p = V3.set(this.p, ESC.track, 0.6, W0 - 0.6); this.fire = { t: 0, z: W0 - 0.6 };
       for (const n of ['spark', 'ember', 'debris']) Particles.burst(p, 60, n); Lights.pulse(p, 1.0, 0.55, 0.2, 40, 16, 1.6, 0);
       sfx('crash', p); sfx('collapse', p); sfx('shatter', p); Player.addTrauma(1); Cine.shake = 1.6; Dialogue.clear(true);
-      M.active = false; M.visible = false; M.cine = null; M.tuck = 0; M.groundAt = null; M.hunch = 0; D.gone0 = true;
+      M.active = false; M.visible = false; M.cine = null; M.tuck = 0; M.groundAt = null; M.hunch = 0; M.lean = 0; M.sizeTo = 0; D.gone0 = true;
     }
     if (at(5.4)) Dialogue.say('MARIGOLD', '(a long breath) ...Is it over?', DLG_FORCE);
     if (at(7.6)) { Cine.release(0.8); D.hold = false; Player.yaw = 0; Player.pitch = 0; }

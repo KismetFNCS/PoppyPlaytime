@@ -380,6 +380,7 @@ const Ruin = {
     for (let i = 0; i < 3; i++) {
       const el = RUIN.rods[i] + Math.sin(t * 1.3 + i) * 0.03 + this.wing * (0.2 + i * 0.1), y0 = 2.12 + i * 0.11 + M.riseNow, L = 1.35;
       M.bodyPoint(A, 0.14, y0, -0.3); M.bodyPoint(B, 0.14 + Math.cos(el) * L, y0 + Math.sin(el) * L, -0.02); M.bodyPoint(X, 0.14 + Math.cos(el - 0.35) * L * 1.85, y0 + Math.sin(el - 0.2) * L * 1.8, 0.28);
+      const top = M.pos[1] + (M.room || 99) / M.kd - 0.08; B[1] = Math.min(B[1], top - 0.12 * i); X[1] = Math.min(X[1], top - 0.12 * i);   // (folded down under a low roof)
       this.tint(R.seg('cyl', MAT.steel, A, B, 0.021), 0.16); this.tint(R.seg('cyl', MAT.steel, B, X, 0.014), 0.16);
       this.tint(R.trs('sphereLow', MAT.steel, B[0], B[1], B[2], 0, 0, 0, 0.036, 0.036, 0.036), 0.3); this.tint(R.trs('sphereLow', MAT.steel, A[0], A[1], A[2], 0, 0, 0, 0.05, 0.05, 0.05), 0.3);
     }
@@ -407,8 +408,14 @@ const Ruin = {
     V3.lerp(this.joints.neck, B, M.head, 0.4); this.wires(this.joints.neck, 4, 0.45, 1);
     this.drawHead(M, hy, hp, hr, 1.26);
     // arms: posed by a scene (M.ruinArms: {l, r} = {w, f, u, curl}), or hanging and reaching
-    const P = M.ruinArms;
+    // (M.cine: the needle claw and the bony hand of the scenes before the ending, see Cages.local)
+    const P = M.ruinArms, K = M.cine;
     if (M.kill.on) M.submitKillArms();
+    else if (K && (K.r || K.l) && !P) {
+      const r = K.r, l = K.l;
+      if (r) M.drawKillArm(1, r[0], r[1], r[2], r[3], r[4], r[5], r[6], false); else this.rest(M, 1);
+      if (l) M.drawKillArm(-1, l[0], l[1], l[2], l[3], l[4], l[5], 0, true, l[6]); else this.rest(M, -1);
+    }
     else for (const side of [-1, 1]) { const p = P && (side < 0 ? P.l : P.r); if (p) this.arm(M, side, M.un(p.w, this.uw), p.f, p.u, p.curl, p.s); else this.rest(M, side); }
     M.submitLegs();
     M.bodyPoint(this.joints.hip, 0.36, 1.42, 0.05);

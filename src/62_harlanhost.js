@@ -419,11 +419,13 @@ const HarlanHost = {
     // 5. he lets go of you. You are on the floor, looking up at his back; and it comes in under the arch
     { d: 5.4, talk: true, start() {
         const h = this.hb; h.x = -15.55; h.z = -345.65; h.yaw = 0; h.p = this.pose({ a: [0.5, 0.5], f: [0.9, 0.9], out: 0.12, h: 0.12 });
-        Cages.puppet(-15, -353.4, Math.PI); Monster.riseNow = 0; Monster.hunch = 0.25; Cages.mTo = [-15, -348.35, 1.15];
+        Cages.puppet(-15, -353.4, Math.PI); Monster.lean = -0.9; Monster.hunch = 1.3; Monster.riseNow = -0.8; Cages.mTo = [-15, -348.35, 1.15];
         this.dropT = 0; sfx('thump', this.eye); sfx('land', this.eye); Cine.shake = 1.1; Cages.mo.pitch = 0;
       },
       tick(t, dt, at) {
         const M = Monster, k = Math.min(1, t / 0.4), e = k * k;
+        // he is too tall for the arch: he comes through under it with his neck stretched out, and stands up on your side of it
+        if (M.pos[2] < -348.7) M.bow(-0.9, 1.3, dt); else M.bow(0, 0.25, dt, 1.9);
         this.choke = 0;
         this.fill(-14.0, 3.4, -346.6, 6, 1.1, true);
         V3.set(this.eye, -15 + 0.75 * e, 1.92 - 1.4 * e, HOST.held[1] - 0.3 + 0.95 * e);
@@ -440,7 +442,7 @@ const HarlanHost = {
     { d: 1.5, talk: true, say: [['HARLAN', '(backing away, both hands up) Oliver. Oliver, listen to me. The hands. I was getting them for you. We can share it. All of it.'],
         ['SPOOLWRIGHT', 'You signed my papers, Harlan. Every room on that corridor. You never once came down to look.']],
       tick(t, dt) {
-        const M = Monster; Lights.blackout = 0.34 + (Math.sin(t * 29) > 0.95 ? 0.3 : 0);
+        const M = Monster; Lights.blackout = 0.34 + (Math.sin(t * 29) > 0.95 ? 0.3 : 0); M.bow(0, 0.4, dt, 1.9);
         this.fill(-14.0, 3.4, -346.6, 6, 1.1, true);
         if (t < 6) this.walkH(-15.5, -345.4, 0.12, dt); this.hold(); M.lookAt = this.hhead(Cages.look); M.cine.r = [0.95, 1.7, -0.5, 1.2, 1.0, -0.9, 0];
         this.toPose({ arm: [1.0, 1.0], fore: [1.1, 1.1], ar: 0.14, hp: 0.28, hy: 0.06 * Math.sin(t * 5), chest: 0.08 }, dt * 4);
@@ -458,7 +460,7 @@ const HarlanHost = {
     // 8. the thing he has had in his coat the whole time
     { d: 4.6, start() { V3.set(this.tmp, -12.55, 1.75, -345.0); V3.set(this.tmp2, -14.95, 1.95, -346.4); Cine.cut(this.tmp, this.tmp2); Cine.fov = 66; this.inj = { mode: 'HAND', g: 0 }; Dialogue.clear(); Dialogue.say('HARLAN', '(his hand coming out of his coat, green light in it) Three doses! I only ever needed ONE!', DLG_FORCE); sfx('servoWhine', this.hhead(this.t3)); },
       tick(t, dt, at) {
-        const M = Monster, h = this.hb; Lights.blackout = 0.22; this.hold(); M.lookAt = this.hhead(Cages.look); this.fill(-13.2, 2.9, -344.6, 5, 1.3);
+        const M = Monster, h = this.hb; Lights.blackout = 0.22; M.bow(-0.3, 0.85, dt, 1.6); this.hold(); M.lookAt = this.hhead(Cages.look); this.fill(-13.2, 2.9, -344.6, 5, 1.3);
         const up = Math.min(1, t / 0.6), go = clamp((t - 1.9) / 0.35, 0, 1), caught = t > 2.3;
         if (this.inj && this.inj.mode === 'HAND') this.inj.g = up * (0.7 + 0.2 * Math.sin(t * 9));
         this.toPose(caught ? { arm: [0.6, 1.75], fore: [1.2, 0.05], chest: 0.12, hp: 0.3, hr: Math.sin(t * 31) * 0.1 } : go > 0 ? { arm: [0.4, 1.9], fore: [0.8, 0.0], chest: -0.25, hp: 0.35 } : { arm: [0.8, 1.15], fore: [1.0, 1.5], chest: 0.02, hp: 0.25, ar: 0.02 }, Math.min(1, dt * (go > 0 ? 16 : 6)));
@@ -481,7 +483,7 @@ const HarlanHost = {
         Dialogue.say('HARLAN', '(his set wrenching round to you) Loveitz! The star! Hold it up! Let me back in, let me IN—', DLG_FORCE); this.star = 1; this.hb.p.hy = 0;
       },
       tick(t, dt, at) {
-        const M = Monster, h = this.hb; Lights.blackout = 0.28; this.hold(); M.lookAt = this.hhead(Cages.look); this.fill(-13.6, 1.6, -344.2, 5, 1.2);
+        const M = Monster, h = this.hb; Lights.blackout = 0.28; M.bow(-0.3, 0.85, dt, 1.6); this.hold(); M.lookAt = this.hhead(Cages.look); this.fill(-13.6, 1.6, -344.2, 5, 1.2);
         // he twists round as far as his neck will go; the claw goes back, and through the set
         const w = clamp((t - 2.2) / 0.8, 0, 1), s = clamp((t - 3.3) / 0.1, 0, 1);
         h.yaw += (2.2 * Math.min(1, t / 0.8) - h.yaw) * Math.min(1, dt * 5);
@@ -499,18 +501,18 @@ const HarlanHost = {
     // 10. his own words, in his own voice, and then the floor
     { d: 4.8, talk: true, say: [['SPOOLWRIGHT', '(in Harlan\'s voice) I am sorry. I do mean it.']],
       tick(t, dt, at) {
-        const M = Monster, h = this.hb, dr = clamp((t - 3.6) / 0.55, 0, 1); Lights.blackout = 0.28; this.fill(-13.6, 1.8, -344.2, 5, 1.0); this.hold(); h.scr = 2;
+        const M = Monster, h = this.hb, dr = clamp((t - 3.6) / 0.55, 0, 1); Lights.blackout = 0.28; M.bow(-0.35, 0.9, dt, 1.6); this.fill(-13.6, 1.8, -344.2, 5, 1.0); this.hold(); h.scr = 2;
         if (t < 3.6) { h.y = 0.42 + 0.02 * Math.sin(t * 2); const L = Cages.local(this.tmp, this.hhead(this.t3)); M.lookAt = this.hhead(Cages.look); M.cine.r = [L[0] + 0.06, L[1] + 0.08, L[2] + 0.4, L[0], L[1], L[2] - 0.3, 1]; M.lookRoll = damp(M.lookRoll || 0, -0.35, 2, dt); }
         else { M.cine.r = [0.95, 1.9, -0.6, 1.2, 1.0, -0.9, 0.2]; this.fallen(dr); M.lookAt = V3.set(Cages.look, h.x, 0.2, h.z); }
         if (at(2.6)) sfx('laugh', M.pos);
         if (at(4.1)) { sfx('collapse', V3.set(this.t3, h.x, 0.1, h.z)); sfx('metalCrush', this.t3); Cine.shake = 0.9; Particles.burst(this.t3, 10, 'spark'); this.star = 0; }
-        V3.set(this.tmp2, -14.8, t < 3.6 ? 2.2 : 1.6, -346.7); this.look(this.tmp2, dt * 3, 0);
+        V3.set(this.tmp2, -14.8, t < 3.6 ? 2.75 : 2.0, -346.7); this.look(this.tmp2, dt * 3, 0);
       } },
     // 11. he bends down to look at you. Then he takes Mr. Morsel away into the dark
     { d: 7.4, talk: true, start() { Dialogue.say('SPOOLWRIGHT', '(every voice, very softly) You, I am keeping for last.', DLG_FORCE); },
       tick(t, dt, at) {
         const M = Monster, dn = smoothstep(0.1, 1.3, t) * (1 - smoothstep(3.6, 4.4, t)); this.hold(2.2);
-        M.riseNow = -0.75 * dn; M.hunch = 0.25 + 0.5 * dn; M.lookAt = V3.copy(Cages.look, this.eye); M.cine.r = [1.0, 1.3, -0.9, 1.1, 0.4, -1.3, 0];
+        M.lean = -0.6 * dn; M.hunch = 0.3 + 0.85 * dn; M.lookAt = V3.copy(Cages.look, this.eye); M.cine.r = [1.0, 1.3, -0.9, 1.1, 0.4, -1.3, 0];
         if (at(3.2)) sfx('breathRattle', M.pos);
         if (at(4.2)) { Cages.mTo = [-15.4, -356.5, 2.6]; sfx('bells', M.pos); }
         if (at(5.0)) Dialogue.say('THIMBLE', '(being carried off into the dark) Bud! BUD!', DLG_FORCE);

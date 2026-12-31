@@ -626,11 +626,16 @@ const Monster = {
   BASE: 1.555, BURNT: 1.765, FOLD: 3.42,
   size() {
     const g = this.groundAt ? this.groundAt(this.pos[0], this.pos[2]) : 0, room = Level.ceilingAt(this.pos[0], this.pos[2]) - (Number.isFinite(g) ? g : 0);
+    this.room = room;
     const want = this.kill.on ? 1.22 : Math.min(this.sizeTo || (this.ruined ? this.BURNT : this.BASE), Math.max(0.95, room / this.FOLD)), dt = Game.time - this.kT;
     if (dt < 0 || dt > 0.6 || V3.distXZ(this.pos, this.kAt) > 2.5) this.k = want; else this.k = damp(this.k, want, 2.2, dt);
     this.kT = Game.time; V3.copy(this.kAt, this.pos);
     return this.k;
   },
+  // from the overcharge in the Lower Lab onward he is the burnt one (ruinAs: a test, or a scene, says which)
+  burnt() { return this.ruinAs !== undefined ? this.ruinAs : Game.state !== STATE.MAIN_MENU && typeof LowerLab !== 'undefined' && LowerLab.hurt(); },
+  // he folds himself down (lean below 0: his front goes down and his long neck comes forward)
+  bow(lean, hunch, dt, rate) { this.lean = damp(this.lean, lean, rate || 2.6, dt); this.hunch = damp(this.hunch || 0, hunch, rate || 2.6, dt); },
   // a world point -> where it is while he is being drawn at his sculpted size, and back
   un(p, o) { for (let i = 0; i < 3; i++) o[i] = this.pos[i] + (p[i] - this.pos[i]) / this.kd; return o; },
   up(p) { for (let i = 0; i < 3; i++) p[i] = this.pos[i] + (p[i] - this.pos[i]) * this.kd; return p; },
@@ -698,6 +703,7 @@ const Monster = {
   submit(jumpscare) {
     // (hideBody: a cutscene is looking out through its eyes, so only its arm is drawn, by the scene)
     if (!this.visible || this.hideBody) return;
+    this.ruined = this.burnt();
     const R = RenderQueue, n0 = R.count, k = this.kd = this.size(), p = this.pos;
     this.k = 1; try { this.draw(jumpscare); } finally { this.k = k; }
     for (let i = n0; i < R.count; i++) { const m = R.items[i].model; for (let j = 0; j < 12; j++) if (j % 4 !== 3) m[j] *= k; for (let j = 0; j < 3; j++) m[12 + j] = p[j] + (m[12 + j] - p[j]) * k; }
@@ -1043,7 +1049,8 @@ const Monster = {
     this.bodyPoint(H, (side * 0.3 + hx) * 0.5 + side * 0.3, (2.39 + this.rise() + hy) * 0.5 - 0.12, (-0.47 + hz) * 0.5 + 0.08);
     R.trs('sphere', MAT.clothWine, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1);
     R.seg('cyl', MAT.steel, B, H, 0.045);
-    this.puffSleeve(B, H, side);
+    if (!this.ruined) this.puffSleeve(B, H, side);
+    else { R.seg('box', MAT.steel, B, H, 0.06); V3.lerp(L.a, B, H, 0.1); V3.lerp(L.b, B, H, 0.9); L.a[1] -= 0.07; L.b[1] -= 0.06; R.seg('cylLow', MAT.copper, L.a, L.b, 0.022); Ruin.wires(H, 3, 0.35, side * 2); }
     R.trs('sphere', MAT.copper, H[0], H[1], H[2], 0, 0, 0, 0.075, 0.075, 0.075);
     if (bony) {
       // bone-white forearm wrapped in red cables
