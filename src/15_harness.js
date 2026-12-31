@@ -234,6 +234,7 @@ async function runAll() {
     // ---------------- boot ----------------
     check('boot: no script errors', T.getBootErrors().length === 0, T.getBootErrors().join(' | '));
     check('boot: ready flag set', T.ready === true);
+    check('boot: every sculpted shape came ready-made (else: node tools/bake_sculpts.mjs)', SDF.missed === 0, SDF.missed + ' carved here');
     check('boot: no runtime error', T.getLastError() === null, T.getLastError());
     check('boot: WebGL2 deferred pipeline online', Renderer.ok && !!Renderer.targets, 'hdr ' + (Renderer.hdrFloat ? 'float' : 'rgba8'));
     check('boot: BVH built over static colliders', Physics.bvh && Physics.bvh.nodeCount > 10, Physics.bvh && Physics.bvh.nodeCount);

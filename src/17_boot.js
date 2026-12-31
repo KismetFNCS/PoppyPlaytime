@@ -94,6 +94,7 @@ function frame(now) {
   const t0 = performance.now();
   try {
     if (typeof Audio !== 'undefined' && Audio.ctx) Audio.watch(dt);
+    if (!Loader.done) Loader.step();
     // (behind the black loading screen the level is drawn but its clock stands still)
     if (Entering.hold()) Input.endFrame(); else if (autoRun && !Renderer.lost) update(dt);
     if (!Renderer.lost) render();

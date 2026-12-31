@@ -19,6 +19,9 @@ const blobs = models.map(f => '<script type="application/octet-stream" class="gl
 // the front door's pictures and lettering: {{ui:name}} in shell.html becomes that file of assets/ui as a data address
 const MIME = { webp: 'image/webp', woff2: 'font/woff2' };
 const page = shell.replace(/\{\{ui:([a-z0-9_]+\.([a-z0-9]+))\}\}/g, (m, f, x) => 'data:' + MIME[x] + ';base64,' + readFileSync(join(root, 'assets', 'ui', f)).toString('base64'));
-const out = page.replace(marker, () => blobs + '\n<script>\n' + body + '\n</script>');
+// the sculpted meshes, carved beforehand (tools/bake_sculpts.mjs)
+const sfile = join(root, 'assets', 'sculpts.bin');
+const sculpts = existsSync(sfile) ? '\n<script type="application/octet-stream" id="sculptBake">' + readFileSync(sfile).toString('base64') + '</script>' : '';
+const out = page.replace(marker, () => blobs + sculpts + '\n<script>\n' + body + '\n</script>');
 writeFileSync(join(root, 'index.html'), out);
 console.log('built index.html from ' + modules.length + ' modules and ' + models.length + ' models, ' + out.split('\n').length + ' lines, ' + (out.length / 1048576).toFixed(1) + ' MB');

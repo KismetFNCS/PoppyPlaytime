@@ -147,8 +147,13 @@ const SDF = {
 
   // Naive Surface Nets over [min, max] with roughly `res` cells on the longest axis.
   // (on the MOBILE preset every sculpted model is meshed coarser: far fewer triangles, a faster load)
-  resMul: 1,
+  // (every mesh the game asks for is baked into the page, keyed by its whole recipe - tools/bake_sculpts.mjs - and
+  // unpacked instead of being carved here; a recipe that isn't in there is carved, so nothing can be out of date)
+  resMul: 1, baked: null, rec: null, missed: 0, code: 0,
   mesh(nodes, min, max, res) {
+    const key = this.baked || this.rec ? this.key(nodes, min, max, res) : '', got = this.baked && this.baked.at[key];
+    if (got) return this.unpack(got);
+    this.missed++;
     res = Math.max(28, Math.round(res * this.resMul));
     this.prepare(nodes);
     const ext = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2]);
@@ -173,6 +178,7 @@ const SDF = {
     const verts = [], idx = [];
     const e = h * 0.5;
     const corner = new Float32Array(8);
+    const rec = this.rec && { key, nx, ny, nz, h, min: [min[0], min[1], min[2]], cell: [], frac: [], face: null };
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       let mask = 0;
       for (let c = 0; c < 8; c++) {
@@ -194,6 +200,7 @@ const SDF = {
         cnt++;
       }
       const x = min[0] + (i + px / cnt) * h, y = min[1] + (j + py / cnt) * h, z = min[2] + (k + pz / cnt) * h;
+      if (rec) { rec.cell.push((k * ny + j) * nx + i); rec.frac.push(px / cnt, py / cnt, pz / cnt); }
       // smooth normal from the field gradient; material from the field at the vertex
       const gx = this.eval(nodes, x + e, y, z) - this.eval(nodes, x - e, y, z);
       const gy = this.eval(nodes, x, y + e, z) - this.eval(nodes, x, y - e, z);
@@ -204,21 +211,77 @@ const SDF = {
       verts.push(x, y, z, gx / gl, gy / gl, gz / gl, this.mat);
     }
     const cv = (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz ? -1 : cellVert[(k * ny + j) * nx + i]);
-    const quad = (a, b, c, d, flip) => {
+    if (rec) rec.face = new Uint8Array(verts.length / 7);
+    // (ax: the grid edge the face stands across; c is the cell the face is written down with)
+    const quad = (a, b, c, d, flip, ax) => {
       if (a < 0 || b < 0 || c < 0 || d < 0) return;
+      if (rec) rec.face[c] += (flip ? 2 : 1) * [1, 3, 9][ax];
       if (flip) idx.push(a, c, b, a, d, c); else idx.push(a, b, c, a, c, d);
     };
     for (let k = 0; k < sz; k++) for (let j = 0; j < sy; j++) for (let i = 0; i < sx; i++) {
       const v0 = V(i, j, k);
-      if (i < nx) { const v1 = V(i + 1, j, k); if ((v0 < 0) !== (v1 < 0)) quad(cv(i, j - 1, k - 1), cv(i, j, k - 1), cv(i, j, k), cv(i, j - 1, k), v0 >= 0); }
-      if (j < ny) { const v1 = V(i, j + 1, k); if ((v0 < 0) !== (v1 < 0)) quad(cv(i - 1, j, k - 1), cv(i - 1, j, k), cv(i, j, k), cv(i, j, k - 1), v0 >= 0); }
-      if (k < nz) { const v1 = V(i, j, k + 1); if ((v0 < 0) !== (v1 < 0)) quad(cv(i - 1, j - 1, k), cv(i, j - 1, k), cv(i, j, k), cv(i - 1, j, k), v0 >= 0); }
+      if (i < nx) { const v1 = V(i + 1, j, k); if ((v0 < 0) !== (v1 < 0)) quad(cv(i, j - 1, k - 1), cv(i, j, k - 1), cv(i, j, k), cv(i, j - 1, k), v0 >= 0, 0); }
+      if (j < ny) { const v1 = V(i, j + 1, k); if ((v0 < 0) !== (v1 < 0)) quad(cv(i - 1, j, k - 1), cv(i - 1, j, k), cv(i, j, k), cv(i, j, k - 1), v0 >= 0, 1); }
+      if (k < nz) { const v1 = V(i, j, k + 1); if ((v0 < 0) !== (v1 < 0)) quad(cv(i - 1, j - 1, k), cv(i, j - 1, k), cv(i, j, k), cv(i - 1, j, k), v0 >= 0, 2); }
     }
     const vertices = new Float32Array(verts);
     const indices = vertices.length / 7 > 65535 ? new Uint32Array(idx) : new Uint16Array(idx);
+    if (rec) { rec.vertices = vertices; rec.indices = idx; this.rec.push(rec); }
+    return { vertices, indices };
+  },
+
+  // the recipe as a short name: its shapes, its box, its fineness, and the carving code itself
+  key(nodes, min, max, res) {
+    const fnv = s => { let a = 2166136261, b = 5381; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 16777619); b = (Math.imul(b, 33) + c) | 0; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
+    if (!this.code) this.code = fnv([this.shape, this.eval, this.mesh, this.noise3, this.hash3, this.smin].join(''));
+    return fnv(this.code + JSON.stringify([nodes, Array.from(min), Array.from(max), res], SDF_KEYS));
+  },
+  // the baked file (raw deflate; the layout is in tools/bake_sculpts.mjs) opened up; false where the browser can't
+  async open(b64) {
+    if (typeof DecompressionStream === 'undefined') return false;
+    const bin = atob(b64), z = new Uint8Array(bin.length); for (let i = 0; i < z.length; i++) z[i] = bin.charCodeAt(i);
+    const u = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+    const tl = new DataView(u.buffer).getUint32(0, true), T = JSON.parse(new TextDecoder().decode(u.subarray(4, 4 + tl))), at = {}, V = T.verts;
+    let o = 4 + tl, v = 0; const cut = n => { const q = u.subarray(o, o + n); o += n; return q; };
+    const S = { cell: cut(V), face: cut(V), fx: cut(V), fy: cut(V), fz: cut(V), n0: cut(V), n1: cut(V), mat: cut(V), far: cut(T.far * 4) };
+    const far = new DataView(S.far.buffer, S.far.byteOffset, S.far.byteLength);
+    for (const m of T.meshes) { m.at = v; v += m.v; at[m.key] = m; }
+    this.baked = { S, far, at };
+    return true;
+  },
+  unpack(m) {
+    const { S, far } = this.baked, N = m.v, [nx, ny, nz] = m.g, h = m.h, a = m.at, L = nx * ny * nz;
+    if (!this.map || this.map.length < L) this.map = new Int32Array(Math.max(L, 1 << 20)).fill(-1);
+    const map = this.map, vertices = new Float32Array(N * 7), at = new Int32Array(N);
+    let c = -1, f = m.f, x = 0, y = 0, z = 0, p = 0, q = 0, faces = 0;
+    for (let i = 0, o = 0; i < N; i++, o += 7) {
+      const s = a + i, d = S.cell[s]; c += d < 255 ? d + 1 : far.getUint32(4 * f++, true); at[i] = c; map[c] = i;
+      const ci = c % nx, cj = ((c / nx) | 0) % ny, ck = (c / (nx * ny)) | 0;
+      x = (x + S.fx[s]) & 63; y = (y + S.fy[s]) & 63; z = (z + S.fz[s]) & 63;
+      vertices[o] = m.min[0] + (ci + x / 63) * h; vertices[o + 1] = m.min[1] + (cj + y / 63) * h; vertices[o + 2] = m.min[2] + (ck + z / 63) * h;
+      p = (p + S.n0[s]) & 255; q = (q + S.n1[s]) & 255;
+      let u = p / 127.5 - 1, w = q / 127.5 - 1; const t = 1 - Math.abs(u) - Math.abs(w);
+      if (t < 0) { const ou = (1 - Math.abs(w)) * (u >= 0 ? 1 : -1); w = (1 - Math.abs(u)) * (w >= 0 ? 1 : -1); u = ou; }
+      const l = 1 / Math.sqrt(u * u + w * w + t * t); vertices[o + 3] = u * l; vertices[o + 4] = w * l; vertices[o + 5] = t * l;
+      vertices[o + 6] = S.mat[s] - 1;
+      const g = S.face[s]; faces += (g % 3 > 0) + ((g / 3 | 0) % 3 > 0) + (g > 8);
+    }
+    // the faces, in the order they were first written: by grid point, then across x, y and z
+    const indices = N > 65535 ? new Uint32Array(faces * 6) : new Uint16Array(faces * 6), X = 1, Y = nx, Z = nx * ny;
+    let n = 0;
+    const quad = (A, B, C, D, flip) => { indices[n++] = A; indices[n++] = flip ? C : B; indices[n++] = flip ? B : C; indices[n++] = A; indices[n++] = flip ? D : C; indices[n++] = flip ? C : D; };
+    for (let i = 0; i < N; i++) {
+      const g = S.face[a + i]; if (!g) continue; const e = at[i], g0 = g % 3, g1 = (g / 3 | 0) % 3, g2 = g / 9 | 0;
+      if (g0) quad(map[e - Y - Z], map[e - Z], i, map[e - Y], g0 === 2);
+      if (g1) quad(map[e - X - Z], map[e - X], i, map[e - Z], g1 === 2);
+      if (g2) quad(map[e - X - Y], map[e - Y], i, map[e - X], g2 === 2);
+    }
+    for (let i = 0; i < N; i++) map[at[i]] = -1;
     return { vertices, indices };
   }
 };
+// everything a shape can be told, for the recipe's name (what prepare() works out from it is left out)
+const SDF_KEYS = ['t', 'c', 'r', 'h', 'R', 'a', 'b', 'r2', 'rr', 'rot', 'm', 'k', 'n', 'op', 'sm', 'rt', 'wb', 'wt', 'sk'];
 const SN_EDGES = new Uint8Array([0, 1, 2, 3, 4, 5, 6, 7, 0, 2, 1, 3, 4, 6, 5, 7, 0, 4, 1, 5, 2, 6, 3, 7]);
 
 // THE BASE GLOVE every GrabPack hand is built on, after the player's red and blue hand sheets: a big, thick, square

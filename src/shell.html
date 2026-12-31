@@ -208,67 +208,27 @@
   @font-face { font-family: 'Posie Tape'; src: url({{ui:tape.woff2}}) format('woff2'); }
   :root { --tape: 'Posie Tape', ui-monospace, Consolas, monospace; --sans: 'Posie Sans', 'Helvetica Neue', Arial, sans-serif; --picCh6: url({{ui:chapter6.webp}}); --picSel: url({{ui:sel.webp}}); --picBand: url({{ui:band.webp}}); --picRun: url({{ui:runner.webp}}); --picC1: url({{ui:card1.webp}}); --picC2: url({{ui:card2.webp}}); --picC3: url({{ui:card3.webp}}); --picC4: url({{ui:card4.webp}}); --picC5: url({{ui:card5.webp}}); --picC6: url({{ui:card6.webp}}); --picFactory: url({{ui:factory.webp}}); --picLogo: url({{ui:logo.webp}}); --picWing: url({{ui:wing.webp}}); --picBody: url({{ui:body.webp}}); --picWord: url({{ui:word.webp}}); }
 
-  /* ---- the loading screen. A dark room, a bulb on a cord, and a moth that comes to it. It is only transforms and
-     fades, which the browser runs by itself, so it stays smooth while the game builds the factory behind it.
-     .play starts its clock, when the pages before it are done ---- */
-  #loading { background: rgb(5,4,6); overflow: hidden; transition: opacity 520ms ease-in 420ms; --m: min(50vh, 62vw); }
-  #loading .room, #loading .lay { position: absolute; inset: 0; }
-  #loading .wall { background: radial-gradient(ellipse 62vh 70vh at 50% 30%, rgb(92,62,38) 0%, rgb(54,34,24) 34%, rgb(20,13,13) 70%, rgba(5,4,6,0) 100%); }
-  #loading .halo { background: radial-gradient(circle 40vh at 50% 11vh, rgba(255,226,164,0.62) 0%, rgba(255,178,92,0.26) 30%, rgba(255,150,70,0) 100%); }
-  #loading .lit { opacity: 0; }
-  #loading.play .lit { animation: mlOn 1.5s linear 0.5s both, mlHum 5.3s linear 2.4s infinite; }
-  @keyframes mlOn { 0% { opacity: 0; } 8% { opacity: 0.6; } 16%, 34% { opacity: 0.06; } 48% { opacity: 0.8; } 60% { opacity: 0.55; } 80%, 100% { opacity: 1; } }
-  @keyframes mlHum { 0%, 61% { opacity: 1; } 63% { opacity: 0.8; } 66%, 100% { opacity: 1; } }
-  #loading .hang { position: absolute; left: 50%; top: -2vh; width: 0; height: 13vh; transform-origin: 50% 0; }
-  #loading.play .hang { animation: mlSwing 6.4s ease-in-out infinite; }
-  @keyframes mlSwing { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
-  #loading .cord { position: absolute; left: -1px; top: 0; width: 2px; height: 8.6vh; background: rgb(24,18,18); }
-  #loading .cap { position: absolute; left: -1.15vh; top: 8.2vh; width: 2.3vh; height: 2.1vh; border-radius: 0.5vh 0.5vh 0.2vh 0.2vh; background: linear-gradient(90deg, rgb(48,34,22), rgb(158,118,64) 38%, rgb(74,52,30) 78%, rgb(30,20,16)); }
-  #loading .glass { position: absolute; left: -2.1vh; top: 10vh; width: 4.2vh; height: 5vh; border-radius: 46% 46% 50% 50% / 38% 38% 62% 62%; background: radial-gradient(circle at 50% 52%, rgb(255,250,226) 0 16%, rgb(255,220,142) 34%, rgb(232,150,62) 72%, rgb(140,78,34) 100%); box-shadow: 0 0 5vh 1.4vh rgba(255,190,104,0.6); }
-  #loading .glass.cold { background: radial-gradient(circle at 42% 40%, rgb(70,58,52), rgb(30,24,24) 70%, rgb(18,14,16)); box-shadow: none; }
-  /* the moth: two painted wings hinged on a painted body. fx and fy carry it in (each along its own axis, so the way in is a curve) */
-  #loading .fx, #loading .fy { position: absolute; inset: 0; }
+  /* ---- the pages before the main menu, one after another (Splash in 13_vhs_ui.js turns them): the warning, the studio,
+     the second studio, how the game saves. Each runs its own short clock; only transforms and fades, which the browser
+     runs by itself, so they stay smooth while the game builds the factory behind them ---- */
+  #loading { background: rgb(0,0,0); overflow: hidden; transition: opacity 420ms ease-in; }
+  #loading.leave { opacity: 0; }
+  /* the moth of MOTH ENTERTAINMENT: two painted wings hinged on a painted body */
   #loading .bug { position: absolute; left: 50%; top: 41vh; width: var(--m); height: var(--m); margin: calc(var(--m) * -0.5) 0 0 calc(var(--m) * -0.5); perspective: 130vh; }
-  #loading.play .fx { animation: mlFx 2.5s cubic-bezier(0.3,0.1,0.3,1) 1.3s both; }
-  #loading.play .fy { animation: mlFy 2.5s cubic-bezier(0.45,0,0.4,1) 1.3s both; }
-  @keyframes mlFx { 0% { transform: translateX(74vw); } 30% { transform: translateX(-24vw); } 62% { transform: translateX(13vw); } 84% { transform: translateX(-2.4vw); } 100% { transform: none; } }
-  @keyframes mlFy { 0% { transform: translateY(30vh) scale(0.46) rotate(-34deg); } 22% { transform: translateY(-15vh) scale(0.6) rotate(-16deg); } 44% { transform: translateY(13vh) scale(0.76) rotate(24deg); } 70% { transform: translateY(-13vh) scale(0.94) rotate(-8deg); } 88% { transform: translateY(2vh) scale(1.03) rotate(2deg); } 100% { transform: none; } }
   #loading .wing { position: absolute; top: 0; height: 100%; width: 84.4%; left: 50%; transform-origin: 0 50%; }
   #loading .side { position: absolute; inset: 0; }
   #loading .side.l { transform: scaleX(-1); }
-  #loading.play .wing { animation: mlFlap 74ms ease-in-out 1.3s 34 alternate both; }
-  @keyframes mlFlap { from { transform: rotateY(12deg); } to { transform: rotateY(76deg); } }
   #loading .rest { position: absolute; inset: 0; background: var(--picWing) 0 0/100% 100% no-repeat; transform-origin: 0 50%; }
-  #loading.play .rest { animation: mlRest 4.6s ease-in-out 3.8s infinite; }
-  @keyframes mlRest { 0%, 100% { transform: none; } 46% { transform: rotateY(30deg); } 58% { transform: rotateY(24deg); } }
   #loading .bod { position: absolute; left: 50%; top: 18%; width: 40%; height: 84.4%; margin-left: -20%; background: var(--picBody) 0 0/100% 100% no-repeat; }
-  /* its shadow, thrown up on the wall behind, a little late */
-  #loading .shade { opacity: 0.5; transform: translate(1.2vh, 3.4vh) scale(1.34); }
-  #loading .shade .rest, #loading .shade .bod { filter: brightness(0) blur(1.5vh); }
-  #loading .shade .rest { opacity: 0.62; }
-  /* the eyes on its wings: shut slits, then open, then on you */
+  /* the eyes on its wings: shut slits, then open */
   #loading .eye { position: absolute; left: 51.6%; top: 33.3%; width: 10.4%; height: 8.8%; margin: -4.4% 0 0 -5.2%; border-radius: 50%; overflow: hidden; }
   #loading .eye.low { left: 30.5%; top: 72%; width: 9.6%; height: 8.1%; margin: -4.05% 0 0 -4.8%; }
   #loading .eye i { position: absolute; inset: 9%; border-radius: 50%; opacity: 0; background: radial-gradient(circle, rgb(10,4,6) 0 25%, rgb(255,206,112) 29%, rgb(236,118,34) 48%, rgb(120,26,14) 66%, rgba(40,6,6,0) 76%); }
   #loading .eye i::after { content: ''; position: absolute; left: 58%; top: 22%; width: 15%; height: 15%; border-radius: 50%; background: rgb(255,248,232); }
   #loading .side.l .eye i::after { left: 27%; }
-  #loading.play .eye i { animation: mlOpen 900ms cubic-bezier(0.2,0.9,0.3,1) 4.5s both, mlLook 7.4s linear 5.4s infinite; }
-  #loading.play .side.l .eye i { animation-name: mlOpen, mlLookL; }
-  #loading.play .eye.low i { animation-delay: 4.9s, 5.8s; }
   @keyframes mlOpen { 0% { opacity: 0; transform: scaleY(0.02); } 20% { opacity: 1; transform: scaleY(0.05); } 55% { transform: scaleY(0.09); } 100% { opacity: 1; transform: none; } }
-  @keyframes mlLook { 0%, 22% { opacity: 1; transform: none; } 24%, 41% { transform: translateX(13%); } 43%, 60% { transform: translateX(-13%); } 62%, 78% { transform: none; } 79.4% { transform: scaleY(0.04); } 81%, 83% { transform: none; } 84.2% { transform: scaleY(0.04); } 86%, 100% { opacity: 1; transform: none; } }
-  @keyframes mlLookL { 0%, 22% { opacity: 1; transform: none; } 24%, 41% { transform: translateX(-13%); } 43%, 60% { transform: translateX(13%); } 62%, 78% { transform: none; } 79.4% { transform: scaleY(0.04); } 81%, 83% { transform: none; } 84.2% { transform: scaleY(0.04); } 86%, 100% { opacity: 1; transform: none; } }
-  /* dust off its wings, sifting down through the light */
-  #loading .motes i { position: absolute; width: 0.42vh; height: 0.42vh; border-radius: 50%; background: rgb(255,214,150); opacity: 0; }
-  #loading.play .motes i { animation: mlMote 7s linear infinite; }
-  @keyframes mlMote { 0% { opacity: 0; transform: none; } 12% { opacity: 0.75; } 50% { transform: translate(2.4vh, 22vh); } 84% { opacity: 0.35; } 100% { opacity: 0; transform: translate(-1.4vh, 46vh); } }
-  #loading .vig { background: radial-gradient(ellipse 78% 78% at 50% 44%, rgba(0,0,0,0) 46%, rgba(0,0,0,0.82) 100%); }
-  /* the pages that come first, one after another (Splash in 13_vhs_ui.js turns them): the warning, the studio, the second
-     studio, how the game saves, and then the room above with the loading bar. Each page runs its own short clock */
   #loading .page { position: absolute; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; background: rgb(0,0,0); text-align: center; }
   #loading.s1 #pgWarn, #loading.s2 #pgMoth, #loading.s3 #pgClaude, #loading.s4 #pgSave { display: flex; }
-  #loading .room, #loading .chap, #spLoad { display: none; }
-  #loading.s5 .room, #loading.s5 .chap, #loading.s5 #spLoad { display: block; }
   #loading .page, #loading .page h2, #loading .page p { font-family: 'Avenir Next', 'Century Gothic', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif; }
   #loading .page h2 { margin: 0; padding: 0 0.1em 0.12em; font-weight: 800; letter-spacing: 0.02em; font-size: clamp(20px, min(5vh, 6vw), 60px); line-height: 1.1; }
   /* the warning */
@@ -312,27 +272,12 @@
   .vhs .hub { width: 10.46%; height: 17.73%; top: 50.55%; animation: vhsSpin 2.4s linear infinite; }
   .vhs .hub.a { left: 24.75%; } .vhs .hub.b { left: 64.95%; animation-duration: 1.5s; }
   #pgSave .vhs { font-size: min(21vh, 40vw); }
-  /* what is being loaded, under the moth */
-  #loading .chap { position: absolute; left: 0; right: 0; top: 71vh; text-align: center; font-family: var(--tape); }
-  #loading.play .chap { animation: pgIn 1.2s ease-out 4s both; }
-  #loading .chap b { display: block; font-weight: 400; font-size: clamp(11px, min(2vh, 3vw), 24px); letter-spacing: 0.24em; text-indent: 0.24em; color: rgb(236,172,88); }
-  #loading .chap i { display: block; font-style: normal; margin-top: 1vh; font-size: clamp(18px, min(4.6vh, 6.4vw), 56px); color: rgb(246,238,222); }
-  #spLoad { position: absolute; left: 50%; bottom: 5.4vh; width: min(58vh, 76vw); transform: translateX(-50%); font-family: var(--tape); font-size: clamp(11px, 2vh, 25px); color: rgb(246,238,222); text-align: center; }
-  #spLoad .barwrap { margin-top: 0.9vh; height: clamp(12px, 2.1vh, 28px); padding: max(2px, 0.28vh); box-sizing: border-box; border: max(1.5px, 0.2vh) solid rgb(226,208,180); }
-  #spLoad .barwrap i { display: block; height: 100%; width: 0; background: repeating-linear-gradient(90deg, rgb(244,178,88) 0 1.5vh, rgba(0,0,0,0) 1.5vh 1.8vh); transition: width 200ms; }
-  /* loaded: it goes up into the light, and the light takes the room */
-  #loading.leave { opacity: 0; }
-  #loading.leave .flood { opacity: 1; transition: opacity 420ms ease-in; }
-  #loading .flood { background: radial-gradient(circle at 50% 12vh, rgb(255,250,226) 0, rgb(255,226,120) 34%, rgb(246,176,54) 100%); opacity: 0; }
-  #loading.leave .bug { transform: translateY(-31vh) scale(0.3); transition: transform 460ms cubic-bezier(0.6,0,0.9,0.5); }
-  #loading.leave .rest { animation: mlFlap 70ms ease-in-out infinite alternate; }
-  #loading.leave .chap, #loading.leave #spLoad { animation: none; opacity: 0; transition: opacity 180ms; }
 
   /* ---- the factory on the main menu: the player's own picture, the logo laid over it as its own sharp layer ---- */
   #facade { position: absolute; inset: 0; display: none; overflow: hidden; background: rgb(30,10,8); }
   #facade.on { display: block; }
   body.still { background: rgb(0,0,0); } body.still #game { visibility: hidden; }   /* (a menu picture is up: black behind it while it fades) */
-  body.front #adminBtn { display: none !important; }   /* (nothing sits on the menu pictures; the button is there in the game) */
+  body.front #adminBtn, body.entering #adminBtn { display: none !important; }   /* (nothing sits on the menu pictures or the black loading screen; the button is there in the game) */
   #facade .stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); background: var(--picFactory) 0 0/100% 100% no-repeat; }
   #facade .logo { position: absolute; left: 50%; top: 3.9vh; width: min(64.8vh, 88vw); aspect-ratio: 1254 / 631; transform: translateX(-48.5%); }
   #facade .logo i { position: absolute; inset: 0; background: var(--picLogo) 0 0/100% 100% no-repeat; }
@@ -541,22 +486,11 @@
   #invList .it.tape { cursor: pointer; } #invList .it.tape:hover { color: rgb(255,255,255); }
 </style>
 </head>
-<body>
+<body class="front">
 <canvas id="game" tabindex="0" aria-label="Game view"></canvas>
 <div id="ui">
   <div id="facade"><div class="stage"></div><div class="grain"></div><div class="scan"></div><div class="bar"></div><div class="logo" role="img" aria-label="Posie Playwright"><i class="g a"></i><i class="g b"></i><i class="m"></i></div><div class="dark"></div></div>
   <div id="loading" class="screen">
-    <div class="room" aria-hidden="true">
-      <div class="lay wall lit"></div>
-      <div class="lay shade"><div class="fx"><div class="fy"><div class="bug"><div class="side r"><div class="wing"><div class="rest"></div></div></div><div class="side l"><div class="wing"><div class="rest"></div></div></div><div class="bod"></div></div></div></div></div>
-      <div class="lay halo lit"></div>
-      <div class="hang"><i class="cord"></i><i class="cap"></i><i class="glass cold"></i><i class="glass lit"></i></div>
-      <div class="lay"><div class="fx"><div class="fy"><div class="bug"><div class="side r"><div class="wing"><div class="rest"><b class="eye"><i></i></b><b class="eye low"><i></i></b></div></div></div><div class="side l"><div class="wing"><div class="rest"><b class="eye"><i></i></b><b class="eye low"><i></i></b></div></div></div><div class="bod"></div></div></div></div></div>
-      <div class="lay motes"><i style="left:41%;top:22vh;animation-delay:1.9s;animation-duration:7.2s"></i><i style="left:46%;top:30vh;animation-delay:3.1s;animation-duration:8.4s"></i><i style="left:53%;top:18vh;animation-delay:2.3s;animation-duration:6.6s"></i><i style="left:57%;top:27vh;animation-delay:4.4s;animation-duration:7.8s"></i><i style="left:38%;top:34vh;animation-delay:5.2s;animation-duration:9.0s"></i><i style="left:62%;top:24vh;animation-delay:3.7s;animation-duration:8.1s"></i><i style="left:49%;top:38vh;animation-delay:6.1s;animation-duration:7.0s"></i><i style="left:44%;top:15vh;animation-delay:2.8s;animation-duration:9.6s"></i><i style="left:55%;top:41vh;animation-delay:5.6s;animation-duration:8.7s"></i><i style="left:59%;top:36vh;animation-delay:7.0s;animation-duration:7.5s"></i></div>
-      <div class="lay vig"></div>
-    </div>
-    <div class="chap"><b>CHAPTER 6</b><i>A BETTER PLACE</i></div>
-    <div id="spLoad"><span id="loadMsg">LOADING 0%</span><div class="barwrap"><i id="loadBar"></i></div></div>
     <div class="page" id="pgWarn">
       <h2>WARNING</h2>
       <div class="t">
@@ -571,7 +505,6 @@
     <div class="page" id="pgClaude"><div class="lock"><svg class="burst" viewBox="0 0 100 100" aria-hidden="true"><path fill="rgb(217,119,87)" d="M53.1 52.4 L88.1 52.6 Q93.1 47.6 87.6 43.2 L52.9 47.2 Z M51.6 53.6 L81.8 70.6 Q88.5 68.7 85.9 62.2 L53.8 49.0 Z M48.9 53.8 L64.0 92.2 Q70.9 94.8 73.3 87.9 L53.6 51.6 Z M47.6 53.1 L47.9 92.0 Q52.7 97.0 57.0 91.5 L52.8 52.8 Z M46.3 51.6 L29.3 82.1 Q31.0 88.8 37.3 86.1 L51.0 53.8 Z M46.2 48.9 L7.5 64.0 Q4.9 70.9 11.8 73.4 L48.4 53.6 Z M47.2 47.2 L11.6 43.0 Q6.1 47.2 11.0 52.1 L46.8 52.4 Z M48.8 46.2 L15.6 22.8 Q8.4 24.5 10.1 31.7 L46.1 50.6 Z M51.1 46.2 L38.2 13.8 Q31.5 11.2 29.3 18.0 L46.4 48.4 Z M52.7 47.1 L55.9 8.6 Q51.7 3.3 47.1 8.3 L47.5 46.9 Z M53.7 48.7 L73.3 19.8 Q71.3 12.6 64.1 14.5 L49.2 46.1 Z M53.8 51.0 L89.8 36.0 Q92.5 29.6 85.8 27.8 L51.6 46.4 Z"/><circle cx="50" cy="50" r="8" fill="rgb(217,119,87)"/></svg><div><div class="n">claude</div><div class="g">game studio</div></div></div><div class="lines"></div><div class="fine"></div></div>
     <div class="page" id="pgSave"><h2>GAME SAVING</h2><p>This game saves your progress by itself.<br>Do not close the game or turn off your device while the save icon is showing.</p><span class="vhs"><svg class="sh" viewBox="38 38 1224 722"><path fill="rgba(0,0,0,0.72)" d="M48 50H1252V747H48Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M52 205V62Q52 50 64 50H1238Q1250 50 1250 62V205"/><path d="M72 155H1228V208L1250 236V735Q1250 747 1238 747H62Q50 747 50 735V236L72 208Z"/><path opacity="0.36" stroke-width="9" d="M74 250V726H1228V250M94 180V234M1208 180V234"/><path d="M182 320L200 415M1078 320L1020 470"/></g><g fill="rgb(255,255,255)"><path d="M648 76L676 103L648 130L620 103Z"/><path d="M240 335H412V601H240Q203 542 197 478L202 408Q216 360 240 335Z"/><path d="M890 342H897A125 125 0 0 1 897 592H890Z"/></g></svg><svg class="hub a" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="hub b" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="lb" viewBox="38 38 1224 722"><path fill="rgb(0,0,0)" d="M417 322H883V611H417Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M150 315H410Q425 315 425 330V603Q425 618 410 618H150Q104 588 104 466Q104 342 150 315Z"/><path d="M1152 315H892Q877 315 877 330V603Q877 618 892 618H1152Q1198 588 1198 466Q1198 342 1152 315Z"/><rect x="450" y="315" width="405" height="303" rx="15"/><path d="M454 348H851"/></g><path stroke="rgb(255,255,255)" stroke-width="20" stroke-linecap="round" d="M486 580H816"/></svg></span></div>
     <div id="spSkip"><span class="key">[ANY KEY] CONTINUE</span><span class="fin">[TAP] CONTINUE</span></div>
-    <div class="lay flood"></div>
   </div>
   <div id="menu" class="screen">
     <div id="ch6"><div class="stage"><i class="glow" style="left:37.6%;top:75.2%;width:3.6%;height:6.4%"></i><i class="glow" style="left:58.5%;top:75.2%;width:3.6%;height:6.4%;animation-delay:-2.1s"></i></div><div class="dark"></div></div>
@@ -623,6 +556,7 @@
       <h2>CREDITS</h2>
       <p><span class="k">ENGINE, SHADERS, AUDIO SYNTHESIS</span><br>Procedural runtime &mdash; the sounds and most meshes and textures generated in code</p>
       <p><span class="k">CHERUBIN CLARA MODEL</span><br>&ldquo;Cherubs Prediction Rigged&rdquo; by Unschooling with Fin (Sketchfab), licensed CC BY 4.0 &mdash; baked to its rest pose, mis-scaled clothes re-fitted, the body tucked under the overalls, one flower ring left out</p>
+      <p><span class="k">LETTERING</span><br>Inter by Rasmus Andersson, SIL Open Font License 1.1</p>
       <p><span class="k">SETTING</span><br>Posie Playwright, Sector 06: Salvage (an original fictional factory)</p>
       <p><span class="k">ENTITY DESIGN</span><br>Experiment 6-06 &ldquo;The Epxirtype&rdquo;</p>
       <p><span class="k">INSPIRATION</span><br>A fan tribute to the industrial toy-factory horror genre. Not affiliated with any studio.</p>

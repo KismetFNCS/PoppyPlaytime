@@ -82,8 +82,8 @@ while you keep moving; walk away to stop it. On some tapes Harlan Smithers break
 ends. In the records office every monitor on the rack plays the same tape.
 
 **Boot:** the game opens on a made-up studio logo (Moth Entertainment, a moth whose wing-spots open like eyes),
-then the opening credits and the title card while everything builds in the background, with a small loading
-percentage in the corner. Any key or click skips to the title card; the menu opens once loading is done.
+then the studio pages and how the game saves, and straight to the main menu
+while everything builds in the background. Any key or click turns a page.
 
 **The boss fight:** the freight lift drops into **The Loom**, a machine hall with pillars for cover and four live power nodes on the walls. Latch one hand onto a live node, then strike the Epxirtype with your other hand to shock it. Each shock stuns it and burns out that node for the rest of the phase. It takes six shocks over three phases: it hunts you, gets faster, and finally starts pouncing (it crouches first, so dodge sideways). Between phases it retreats into the ceiling ducts and drops back in from another vent.
 
@@ -527,7 +527,8 @@ src/12_player.js    input (keyboard/mouse/pointer-lock/gamepad/touch), player co
 src/13_vhs_ui.js    VHS transmission archive, settings, menus, HUD, F1/F2 overlays
 src/14_game.js      global state machine, director, checkpoints, jumpscare/failure/victory, scene submit
 src/15_harness.js   __TEST__ / __TEST_FIDELITY__ hooks and the embedded self-test (F9)
-src/19_sculpt.js    signed-distance-field sculpting + Surface Nets meshing for the characters
+src/19_sculpt.js    signed-distance-field sculpting + Surface Nets meshing for the characters (the meshes are carved
+                    beforehand by tools/bake_sculpts.mjs and baked in; run it after changing a sculpt)
 src/20_boss.js      the Epxirtype boss fight in the Loom (phases, shocks, pounce, defeat)
 src/21_companion.js Morsel's companion chatter and reactions, the foundry ambush scene, Loom banter
 src/18_characters.js  Harlan Smithers, Posie, Mr. Morsel and the STARBY HUD companion

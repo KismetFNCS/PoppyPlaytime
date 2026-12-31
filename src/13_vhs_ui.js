@@ -895,51 +895,47 @@ const pct = v => Math.round(v * 100) + '%';
 // =====================================================================================
 // THE START OF THE GAME, page by page, while the factory is built behind it (the pictures are css in shell.html):
 //   1 the warning (waits for a key: that first press is also what lets the browser play sound)
-//   2 MOTH ENTERTAINMENT   3 CLAUDE GAME STUDIO   4 how the game saves   5 the loading screen, with the title song
-// A key turns the page. When the game is built the moth goes up into the light, and the light clears onto the main
-// menu's picture. Automated test runs go straight through.
+//   2 MOTH ENTERTAINMENT   3 CLAUDE GAME STUDIO   4 how the game saves
+// and then the main menu, straight away: its song starts there, and if the factory isn't quite finished the Loader
+// carries on behind the menu's picture (Entering's black screen waits for it if you are quicker). A key turns the
+// page. Automated test runs see none of it: they get the menu once everything is ready.
 // =====================================================================================
-const SPLASH_PAGES = [0, 0, 6.8, 5.2, 5.4], SPLASH_ROOM = 6.4, SPLASH_LEAVE = 0.98;
+const SPLASH_PAGES = [0, 0, 6.8, 5.2, 5.4], SPLASH_LEAVE = 0.42;
 const Splash = {
-  page: 0, t0: 0, tOut: -1, hurry: false,
+  page: 0, t0: 0, tOut: -1,
   auto() { return /[?&](test=1|nosplash)/.test(location.search) || (typeof navigator !== 'undefined' && navigator.webdriver && !/[?&]splash/.test(location.search)); },
   start() {
     const el = this.el = document.getElementById('loading'); if (!el) return;
-    this.tOut = -1; this.hurry = false;
-    if (this.auto()) { this.turn(5); return; }
+    this.tOut = -1;
+    if (this.auto()) return;
     this.turn(1);
     const press = e => {
       if (this.tOut >= 0 || state !== STATE.BOOT_LOADING) { window.removeEventListener('keydown', press); window.removeEventListener('pointerdown', press); return; }
       if (e.repeat || this.age() < 0.25) return;
       Audio.init();
-      if (this.page < 5) this.turn(this.page + 1); else this.hurry = true;
+      this.turn(this.page + 1);
     };
     window.addEventListener('keydown', press); window.addEventListener('pointerdown', press);
   },
   age() { return (performance.now() - this.t0) / 1000; },
   turn(n) {
-    for (let k = 1; k <= 5; k++) this.el.classList.toggle('s' + k, k === n);
+    if (n > 4) { this.leave(); return; }
+    for (let k = 1; k <= 4; k++) this.el.classList.toggle('s' + k, k === n);
     this.page = n; this.t0 = performance.now();
-    if (n === 5) this.el.classList.add('play');
-    const sound = [null, null, 'bootMoth', 'bootClaude', 'tapeInsert', null][n], A = typeof Audio !== 'undefined' ? Audio : null;
+    const sound = [null, null, 'bootMoth', 'bootClaude', 'tapeInsert'][n], A = typeof Audio !== 'undefined' ? Audio : null;
     if (sound && A && A.ctx) { if (A.ctx.state === 'running') sfx(sound); else A.ctx.resume().then(() => { if (this.page === n) sfx(sound); }, () => {}); }
   },
-  // every frame of the loading: turns the page when it has run its time, keeps the song playing over the last one
-  tick() {
-    if (this.auto() || !this.el) return;
-    const len = SPLASH_PAGES[this.page];
-    if (this.page > 1 && this.page < 5 && this.age() > len) this.turn(this.page + 1);
-    if (typeof MenuTheme !== 'undefined' && Audio.ctx && Audio.ctx.state === 'running') { if (this.page === 5) MenuTheme.keep(); else MenuTheme.prepare(); }
-    UI.paintLoading();
+  // the last page fades and the main menu's picture is there behind it
+  leave() {
+    if (this.tOut >= 0) return;
+    this.tOut = performance.now(); document.getElementById('facade').classList.add('on'); this.el.classList.add('leave');
   },
-  // how much of the bar may show: it fills over a few seconds even when everything was ready long before
-  cap() { return this.auto() ? 1 : this.page < 5 ? 0 : smoothstep(0.4, 4.6, this.age()); },
-  over() { return this.auto() || (this.page === 5 && (this.hurry || this.age() > SPLASH_ROOM)); },
-  // the way out; true once the menu can take over
-  left() {
-    if (this.auto() || !this.el) return true;
-    if (this.tOut < 0) { this.tOut = performance.now(); document.getElementById('facade').classList.add('on'); this.el.classList.add('leave'); }
-    return (performance.now() - this.tOut) / 1000 > SPLASH_LEAVE;
+  // every frame of the pages: turns one when it has run its time and gets the menu's song ready; then the menu
+  tick() {
+    if (this.auto() || !this.el) { if (Loader.done) setState(STATE.MAIN_MENU); return; }
+    if (this.tOut >= 0) { if ((performance.now() - this.tOut) / 1000 > SPLASH_LEAVE) setState(STATE.MAIN_MENU); return; }
+    if (this.page > 1 && this.age() > SPLASH_PAGES[this.page]) this.turn(this.page + 1);
+    if (typeof MenuTheme !== 'undefined' && Audio.ctx && Audio.ctx.state === 'running') MenuTheme.prepare();
   }
 };
 // wings in the dark, then something very large and low arriving under them
@@ -1260,7 +1256,7 @@ const UI = {
   el: {}, objective: '', objectiveTimer: 0, menuIndex: 1, lastHud: { l: -1, r: -1, cable: -1, prompt: '', sub: '', hot: false, obj: '' },
   init() {
     for (const s of this.screens) this.el[s] = document.getElementById(s);
-    for (const id of ['hudObjText', 'hudObjective', 'hudPrompt', 'hudSub', 'hudHandL', 'hudHandR', 'hudCable', 'hudCableText', 'hudCableBar', 'hudCross', 'loadBar', 'loadMsg', 'btnContinue', 'btnMute']) this.el[id] = document.getElementById(id);
+    for (const id of ['hudObjText', 'hudObjective', 'hudPrompt', 'hudSub', 'hudHandL', 'hudHandR', 'hudCable', 'hudCableText', 'hudCableBar', 'hudCross', 'btnContinue', 'btnMute']) this.el[id] = document.getElementById(id);
     document.getElementById('ui').addEventListener('click', e => {
       const b = e.target.closest('[data-act]');
       if (!b) return;
@@ -1333,7 +1329,7 @@ const UI = {
     if (key !== this.frontKey) {
       this.frontKey = key;
       const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim);
-      document.getElementById('menu').classList.toggle('quiet', quiet); document.body.classList.toggle('front', up && menu); document.body.classList.toggle('still', up);
+      document.getElementById('menu').classList.toggle('quiet', quiet); document.body.classList.toggle('front', up); document.body.classList.toggle('still', up);
     }
     return up;
   },
@@ -1366,12 +1362,6 @@ const UI = {
   },
   setObjective(text) { this.objective = text; this.objectiveTimer = 9; },
   // the boot loader's progress
-  setLoading(frac, msg) { this.loadFrac = frac; this.loadDetail = msg || this.loadDetail; this.paintLoading(); },
-  paintLoading() {
-    const pc = Math.round(Math.min(this.loadFrac || 0, Splash.cap()) * 100); if (pc === this.loadShown) return;
-    this.loadShown = pc; this.el.loadBar.style.width = pc + '%'; this.el.loadMsg.textContent = pc >= 100 ? 'READY' : 'LOADING ' + pc + '%';
-  },
-
   // Change-driven HUD writes (no DOM writes when nothing changed)
   // a place name faded in over the middle of the screen for a few seconds (A BETTER PLACE)
   showAreaTitle(text) {
@@ -1500,25 +1490,26 @@ function hexA(hex, a) { const c = hexToRgb(hex); return 'rgba(' + c[0] + ',' + c
 // own clock stands still until it lifts, so nothing is said or happens under it.
 const ENTER_MIN = 2.8;   // seconds it stays up at the least, so it reads as a screen and not a flicker
 const Entering = {
-  up: false, held: false, t0: 0, frames: 0, el: null,
+  up: false, held: false, ran: false, fn: null, t0: 0, frames: 0, el: null,
   // fn sets the level up and changes the state; automated runs go straight in (?entering=1 shows it there too)
   go(fn) {
     if (Splash.auto() && !/[?&]entering=1/.test(location.search)) { fn(); return; }
     if (this.up) return;
     const el = this.el = this.el || document.getElementById('entering');
-    this.up = this.held = true; this.ran = false; this.frames = 0; this.t0 = performance.now();
-    el.classList.remove('out'); el.classList.add('on'); void el.offsetWidth; el.classList.add('up');
-    setTimeout(() => { this.ran = true; try { fn(); } catch (err) { this.lift(); fatal(err); } }, 260);
+    this.up = this.held = true; this.ran = false; this.frames = 0; this.t0 = performance.now(); this.fn = fn;
+    el.classList.remove('out'); el.classList.add('on'); void el.offsetWidth; el.classList.add('up'); document.body.classList.add('entering');
   },
   // every frame (boot's frame loop): true while the game is held
   hold() {
     if (!this.up || !this.held) return false;
+    // (black by now, and the factory finished: set the level up)
+    if (!this.ran && Loader.done && performance.now() - this.t0 > 260) { this.ran = true; const fn = this.fn; this.fn = null; try { fn(); } catch (err) { this.lift(); fatal(err); } return this.held; }
     if (this.ran && ++this.frames > 8 && performance.now() - this.t0 > ENTER_MIN * 1000) { this.lift(); return false; }
     return true;
   },
   lift() {
     this.held = false; const el = this.el;
-    el.classList.add('out'); el.classList.remove('up');
+    el.classList.add('out'); el.classList.remove('up'); document.body.classList.remove('entering');
     setTimeout(() => { el.classList.remove('on', 'out'); this.up = false; }, 460);
   }
 };

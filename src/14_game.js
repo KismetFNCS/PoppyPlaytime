@@ -84,9 +84,9 @@ const CHECKPOINT_POSES = [
 
 let state = null;
 const HANDLERS = {
-  BOOT_LOADING: { enter() { UI.show('loading'); Splash.start(); }, exit() { UI.hide('loading'); }, update(dt) { Loader.step(); } },
+  BOOT_LOADING: { enter() { UI.show('loading'); Splash.start(); }, exit() { UI.hide('loading'); }, update(dt) { Splash.tick(); } },
   MAIN_MENU: {
-    enter() { UI.show('menu'); Input.exitLock(); Monster.setMenuPose(); Game.menuTime = 0; Game.refreshContinue(); UI.setMenuPage(UI.menuBooted ? UI.menuPage : 'title'); UI.menuBooted = true; Renderer.post.fade = 0; },
+    enter() { UI.show('menu'); Input.exitLock(); if (Loader.done) Monster.setMenuPose(); Game.menuTime = 0; Game.refreshContinue(); UI.setMenuPage(UI.menuBooted ? UI.menuPage : 'title'); UI.menuBooted = true; Renderer.post.fade = 0; },
     exit() { UI.hide('menu'); UI.hideMenuPages(); },
     update(dt) {
       if (Input.justPressed.has('ArrowDown') || Input.justPressed.has('KeyS') || Input.justPressed.has('ArrowRight') || Input.justPressed.has('KeyD')) UI.menuNav(1);
@@ -873,6 +873,7 @@ const Game = {
   },
   menuUpdate(dt) {
     this.menuTime += dt;
+    if (!Loader.done) { if (typeof MenuTheme !== 'undefined') MenuTheme.keep(); return; }   // (the factory is still being built behind the picture)
     const C = Level.menuCam, t = this.menuTime;
     // (the title page is a still picture: nothing in the room behind it needs to move)
     this.scene.fogDensity = LIGHTING.fogDensity; this.scene.atmos = null;
@@ -2184,7 +2185,7 @@ const Game = {
     // the menus are pictures that cover the whole screen: behind them a few frames are drawn, so the first real one
     // is ready when it is wanted, and then the graphics card rests
     const front = UI.front();
-    if (!Renderer.ok || state === STATE.BOOT_LOADING) return;
+    if (!Renderer.ok || !Loader.done || state === STATE.BOOT_LOADING) return;
     if (front && ++this.frontFrames > 6) return;
     if (!front) this.frontFrames = 0;
     this.submitScene();
@@ -2300,52 +2301,50 @@ function basisMatrix(o, p, r, u, f, sx, sy, sz) {
   return o;
 }
 
-// ---------- staged boot loader: synthesizes assets across frames so the bar advances ----------
+// ---------- staged boot loader: builds the factory a slice at a time, so the pages in front of it stay smooth ----------
+const LOAD_SLICE = 26;   // ms of work to a frame
 const Loader = {
-  phase: 0, layer: 0, done: false, wait: 0,
+  phase: 0, layer: 0, done: false, wait: 0, baking: null, t: {},
+  // every frame until it is done (boot's frame loop), whatever is on the screen
   step() {
+    if (this.done) return;
     try {
-      Splash.tick();
       if (this.wait++ < 3) return;   // (the first page is on the screen before the heavy work starts)
-      // loaded: wait for the pages before it and the loading screen to have had their time, then the main menu
-      if (this.phase === 4) { if (Splash.over() && Splash.left()) setState(STATE.MAIN_MENU); return; }
-      if (this.phase === 0) { UI.setLoading(0.03, 'Building factory geometry...'); Level.build(); this.phase = 1; return; }
-      if (this.phase === 1) {
+      const t0 = performance.now(), more = () => performance.now() - t0 < LOAD_SLICE;
+      if (!this.baking) {
+        // the sculpted meshes, carved beforehand (tools/bake_sculpts.mjs); without them they are carved here, slowly
+        const el = document.getElementById('sculptBake');
+        this.baking = el ? SDF.open(el.textContent).catch(err => { console.warn('[sculpt] the baked shapes would not open: ' + err); return false; }) : Promise.resolve(false);
+        this.baking.then(() => { this.baked = true; if (el) el.remove(); });
+        return;
+      }
+      if (this.phase === 0) { Level.build(); this.phase = 1; }
+      else if (this.phase === 1) {
         if (!Renderer.albedoData) Renderer.allocMaterialData();
-        TexSynth.buildLayer(this.layer, Renderer.albedoData, Renderer.normalData);
-        this.layer++;
-        UI.setLoading(0.05 + 0.85 * this.layer / MATERIALS.length, 'Synthesizing material ' + this.layer + '/' + MATERIALS.length + ': ' + MATERIALS[this.layer - 1].name);
-        if (this.layer >= MATERIALS.length) this.phase = 5;
-        return;
-      }
-      if (this.phase === 5) {
-        if (Sculpt.step()) this.phase = 2;
-        UI.setLoading(0.9 + 0.05 * Sculpt.built / SCULPT_ORDER.length, 'Sculpting characters ' + Sculpt.built + '/' + SCULPT_ORDER.length + '...');
-        return;
-      }
-      if (this.phase === 2) {
-        UI.setLoading(0.95, 'Uploading to GPU...');
+        while (this.layer < MATERIALS.length && more()) TexSynth.buildLayer(this.layer++, Renderer.albedoData, Renderer.normalData);
+        if (this.layer >= MATERIALS.length) this.phase = 2;
+      } else if (this.phase === 2) {
+        if (this.baked) while (more()) if (Sculpt.step()) { this.phase = 3; SDF.map = null; break; }
+      } else if (this.phase === 3) {
         Renderer.uploadMaterialArrays();
         Level.uploadBatches();
         Assets.uploadPending();
+        this.phase = 4;
+      } else if (this.phase === 4) {
         Monster.init();
         Cast.init();
         Gear.init();
         if (Audio.ctx && !Audio.emittersBuilt) Audio.buildEmitters();
-        this.phase = 3;
-        return;
-      }
-      if (this.phase === 3) {
-        UI.setLoading(1, 'Ready.');
         Admin.init();
         this.done = true;
-        this.phase = 4;
-        if (Splash.auto()) setState(STATE.MAIN_MENU);
+        Monster.setMenuPose();
+        if (Splash.auto() && state === STATE.BOOT_LOADING) setState(STATE.MAIN_MENU);
         window.__TEST__.ready = true;
         Assets.loadStartup();
         Models.boot();
         if (/[?&]test=1/.test(location.search)) runAll();
       }
-    } catch (err) { fatal(err); }
+      this.t[this.phase] = Math.round(performance.now());
+    } catch (err) { this.done = true; fatal(err); }
   }
 };
