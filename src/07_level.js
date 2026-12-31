@@ -519,7 +519,6 @@ const Level = {
     this.reset();
     Ward.build(this);
     Chapter.build(this);
-    TitleScene.build(this);
     HandWork.build(this);
     Squeeze.build(this);
     Models.build(this);

@@ -127,18 +127,16 @@
 // ============================================================
 // UI CONTRACT
 // ============================================================
-// ELEMENT: menuChapter (MAIN_MENU)  center x 9.0%, y 11.2%, height 3.4% vh, color #f2f2f2
-//   Typography: monospace, regular, uppercase, letter-spacing 0.08em. Tolerance 3%.
-//   Source: [SAMPLED] 1.jpg "CHAPTER 6" spans x 58-222 px of 1365, baseline row 86/768.
-// ELEMENT: menuTitle (MAIN_MENU)  left 4.0%, center y 19.1%, height 7.4% vh, color #f2f2f2, weight 800
-//   Source: [SAMPLED] 1.jpg title row 147/768; white sampled #fcfcfd at (12%, 19%).
-// ELEMENT: menuRule (MAIN_MENU)  y 25.6%, width 44%, gradient #9aa4b5 -> transparent
-//   Source: [SAMPLED] 1.jpg rule at row 197/768 spanning x 0-605 px.
-// ELEMENT: menuDesc (MAIN_MENU)  left 4.3%, top 30%, condensed sans bold, color #e0e0e0
-//   Source: [ESTIMATED] 1.jpg description block rows 232-325.
-// ELEMENT: btnContinue..btnQuit (MAIN_MENU)  x 4.75%-27.35%, first center y 63.7%, height 5.3%, gap 0.7%
-//   Fill #2c2c2b at 0.62 alpha, hover #4a4a48, active #5c5c5a, border #bdbdbd, text #e6e6e6.
-//   Source: [SAMPLED] 1.jpg button fill (15%, 64%) = #2c2c2b; selected fill (20%, 63.5%) = #30302e; button rows 470-692.
+// ELEMENT: the chapter 6 page (MAIN_MENU), to the player's own picture of it, 1324 x 736 (the picture itself is
+//   assets/ui/chapter6.webp with its words taken off; the words here are live and stand where they stood)
+//   menuChapter left 8.8%, center y 9.6%, bold sans, color #ffffff
+//   menuTitle left 8.8%, center y 16.1%, weight 800, color #560862
+//   Source: [SAMPLED] 363.webp: purple letters (85,7,97), underline at row 150, x 116-566.
+// ELEMENT: btnContinue..btnQuit (MAIN_MENU)  left 11.5%, first center y 57.5%, 6.44% apart, tape letters #c4c4c6
+//   Source: [SAMPLED] 363.webp: rows 423, 470, 517, 565, 612, 660 of 736.
+// (the title page's picture is the element #facade; the panels below open over it, darkened)
+// Panel letters and buttons (settings, credits, pause): title #f2f2f2, text #e0e0e0, rule #9aa4b5; button #2c2c2b,
+//   hover #4a4a48, pressed #5c5c5a, letters #e6e6e6.   Source: [ASSUMED] one quiet grey set for every panel.
 // ELEMENT: clean gameplay screen - no crosshair, no objective text, no cassette icon, no hand chips (the
 //   objective lives on the pause screen). Kept hidden in the DOM: crosshair #d8dde6 / hot #4fe3ff, hand chips
 //   teal #2fb8b0 / rose #f4a3a8.
@@ -309,13 +307,11 @@ const PALETTE = {
 // Source: [ASSUMED] relay linked green #5cff9a reads distinct from the amber idle state (never color alone: idle pegs also pulse).
 
 const UI_CONTRACT = [
-  { name: 'menuChapter', selector: '#menuChapter', state: 'MAIN_MENU', cxPct: 9.0, cyPct: 11.2, hPct: 3.4, color: '#f2f2f2', tolPct: 3, leftAligned: true, leftPct: 4.2 },
-  { name: 'menuTitle', selector: '#menuTitle', state: 'MAIN_MENU', cxPct: 21.0, cyPct: 19.1, hPct: 7.4, color: '#f2f2f2', tolPct: 3, leftAligned: true, leftPct: 4.0 },
-  { name: 'btnContinue', selector: '#btnContinue', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 63.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'btnNew', selector: '#btnNew', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 69.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'btnSettings', selector: '#btnSettings', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 75.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'btnCredits', selector: '#btnCredits', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 81.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 },
-  { name: 'btnQuit', selector: '#btnQuit', state: 'MAIN_MENU', cxPct: 16.05, cyPct: 87.7, hPct: 5.3, color: '#e6e6e6', tolPct: 3 }
+  { name: 'menuChapter', selector: '#menuChapter', state: 'MAIN_MENU', cxPct: 12.9, cyPct: 9.6, hPct: 3.1, color: '#ffffff', tolPct: 3, leftAligned: true, leftPct: 8.8 },
+  { name: 'menuTitle', selector: '#menuTitle', state: 'MAIN_MENU', cxPct: 25.8, cyPct: 16.1, hPct: 9.3, color: '#560862', tolPct: 3, leftAligned: true, leftPct: 8.7 },
+  { name: 'btnContinue', selector: '#btnContinue', state: 'MAIN_MENU', cxPct: 20.8, cyPct: 57.5, hPct: 6.4, color: '#c4c4c6', tolPct: 3 },
+  { name: 'btnNew', selector: '#btnNew', state: 'MAIN_MENU', cxPct: 20.8, cyPct: 63.9, hPct: 6.4, color: '#c4c4c6', tolPct: 3 },
+  { name: 'btnSettings', selector: '#btnSettings', state: 'MAIN_MENU', cxPct: 20.8, cyPct: 76.8, hPct: 6.4, color: '#c4c4c6', tolPct: 3 },
 ];
 
 const FEEL = {
@@ -375,9 +371,9 @@ const KEY_ACTIONS = [
 const ANCHORS = [
   { id: 1, desc: 'void/fog pixel equals #06090e (max channel diff)', target: 0, tol: 6, heavy: true, measure: () => anchorFogDiff() },
   { id: 2, desc: 'projection FOV equals settings FOV (deg)', target: 90, tol: 0.5, measure: () => anchorFov() },
-  { id: 3, desc: 'menu first button center y (%)', target: 63.7, tol: 3, measure: () => anchorDomCy('#btnContinue') },
-  { id: 4, desc: 'menu title center y (%)', target: 19.1, tol: 3, measure: () => anchorDomCy('#menuTitle') },
+  { id: 3, desc: 'menu first button center y (%)', target: 57.5, tol: 3, measure: () => anchorDomCy('#btnContinue') },
+  { id: 4, desc: 'menu title center y (%)', target: 16.1, tol: 3, measure: () => anchorDomCy('#menuTitle') },
   { id: 5, desc: 'player eye height (m)', target: 1.62, tol: 0.05, measure: () => anchorEyeHeight() },
   { id: 6, desc: 'GPU ambient sky uniform vs contract (linear diff)', target: 0, tol: 0.002, measure: () => anchorAmbientDiff() },
-  { id: 7, desc: 'menu hero: creature mask screen x (%)', target: 62, tol: 10, measure: () => anchorHeroX() }
+  { id: 7, desc: 'menu last button center y (%)', target: 89.7, tol: 3, measure: () => anchorDomCy('#btnQuit') }
 ];

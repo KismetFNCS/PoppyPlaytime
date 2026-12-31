@@ -265,10 +265,10 @@ const Game = {
     setState(STATE.GAMEPLAY_ACTIVE);
   },
   uiAction(act) {
-    if (typeof act === 'string' && act.indexOf('level:') === 0) { sfx('tapeInsert'); this.startAtStage(parseInt(act.slice(6), 10)); return; }
+    if (typeof act === 'string' && act.indexOf('level:') === 0) { sfx('tapeInsert'); Entering.go(() => this.startAtStage(parseInt(act.slice(6), 10))); return; }
     switch (act) {
-      case 'new': this.startNewGame(); break;
-      case 'continue': if (this.hasSave) this.continueGame(); break;
+      case 'new': Entering.go(() => this.startNewGame()); break;
+      case 'continue': if (this.hasSave) Entering.go(() => { document.getElementById('levelPanel').classList.remove('on'); this.continueGame(); }); break;
       case 'settings': this.settingsReturn = state === STATE.PAUSED ? STATE.PAUSED : STATE.MAIN_MENU; setState(STATE.SETTINGS_PANEL); break;
       case 'settingsBack': sfx('uiBack'); setState(this.settingsReturn); break;
       case 'credits': setState(STATE.CREDITS); break;
@@ -279,10 +279,10 @@ const Game = {
       case 'checkpoint': if (state === STATE.PAUSED) { this.restoreCheckpoint(); setState(STATE.GAMEPLAY_ACTIVE); } break;
       case 'mainmenu': UI.menuPage = 'ch6'; setState(STATE.MAIN_MENU); break;
       case 'play': sfx('uiClick'); UI.setMenuPage('chapters'); break;
-      case 'load': this.refreshContinue(); if (this.hasSave) this.continueGame(); else UI.setMenuPage('chapters'); break;
+      case 'load': this.refreshContinue(); if (this.hasSave) Entering.go(() => this.continueGame()); else UI.setMenuPage('chapters'); break;
       case 'exitChapters': sfx('uiBack'); UI.setMenuPage('title'); break;
       case 'chapter6': sfx('tapeInsert'); UI.setMenuPage('ch6'); break;
-      case 'levels': document.getElementById('levelPanel').classList.add('on'); break;
+      case 'levels': this.refreshContinue(); document.getElementById('btnLastSave').disabled = !this.hasSave; document.getElementById('levelPanel').classList.add('on'); break;
       case 'levelsBack': sfx('uiBack'); document.getElementById('levelPanel').classList.remove('on'); break;
       case 'lockedChapter': {
         sfx('deny');
@@ -290,7 +290,7 @@ const Game = {
         if (b) { b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); }
         break;
       }
-      case 'loadGame': if (state === STATE.PAUSED) { this.refreshContinue(); if (this.hasSave) this.continueGame(); } break;
+      case 'loadGame': if (state === STATE.PAUSED) { this.refreshContinue(); if (this.hasSave) Entering.go(() => this.continueGame()); } break;
       case 'mute': this.toggleMute(); break;
       case 'rewind': if (state === STATE.FAILURE_STATE) { this.restoreCheckpoint(); setState(STATE.GAMEPLAY_ACTIVE); } break;
       case 'winDone': if (state === STATE.VICTORY) setState(STATE.MAIN_MENU); break;
@@ -979,9 +979,6 @@ const Game = {
     Cast.submit(vis);
     Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
-    // (the menu backdrop stays whole behind the settings panel when it was opened from the main menu)
-    const overMenu = state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU);
-    if (overMenu && UI.menuPage === 'chapters') ChapterCards.submitActors();
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
@@ -2184,18 +2181,14 @@ const Game = {
   },
 
   render() {
-    // the main menu's picture covers the whole screen: behind it a few frames are drawn, so the first real one is
-    // ready when it is wanted, and then the graphics card rests
+    // the menus are pictures that cover the whole screen: behind them a few frames are drawn, so the first real one
+    // is ready when it is wanted, and then the graphics card rests
     const front = UI.front();
     if (!Renderer.ok || state === STATE.BOOT_LOADING) return;
     if (front && ++this.frontFrames > 6) return;
     if (!front) this.frontFrames = 0;
-    // the chapter select: each card shows one of our characters, rendered live (one card per frame)
-    const cards = (state === STATE.MAIN_MENU || (state === STATE.SETTINGS_PANEL && this.settingsReturn === STATE.MAIN_MENU)) && UI.menuPage === 'chapters' && ChapterCards.prepare();
     this.submitScene();
-    if (cards) ChapterCards.light(this.scene);
     Renderer.render(this.scene, this.time + this.menuTime);
-    if (cards) ChapterCards.capture();
   }
 };
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers).

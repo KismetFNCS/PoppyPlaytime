@@ -16,17 +16,41 @@
   @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
   /* ---------- main menu (layout from UI CONTRACT) ---------- */
-  #menu .chapter { position: absolute; left: 4.2vw; top: 8.6vh; font-size: clamp(14px, 3.4vh, 40px); letter-spacing: 0.08em; color: var(--titleText); text-shadow: 0 0 1.2vh var(--textGlow); }
-  #menu .title { position: absolute; left: 4.0vw; top: 13.2vh; font-size: clamp(22px, min(7.4vh, 8.6vw), 92px); font-weight: 800; letter-spacing: 0.04em; color: var(--titleText); white-space: nowrap; text-shadow: 0 0 2vh var(--textGlow); }
-  #menu .rule { position: absolute; left: 0; top: 25.6vh; width: 44vw; height: 2px; background: linear-gradient(90deg, var(--ruleColor), var(--ruleFade)); }
-  #menu .desc { position: absolute; left: 4.3vw; top: 30vh; width: min(36vw, 560px); font-family: 'Arial Narrow', 'Roboto Condensed', 'Helvetica Neue', Arial, sans-serif; font-weight: 700; font-size: clamp(14px, 2.35vh, 26px); line-height: 1.18; color: var(--descText); text-shadow: 0 1px 2px var(--void); }
-  #menu .buttons { position: absolute; left: 4.75vw; top: min(61.1vh, calc(100vh - 5 * max(5.3vh, 44px) - 2.8vh - 2vh)); width: 22.6vw; min-width: 200px; display: flex; flex-direction: column; gap: 0.7vh; }
+  #menu { --v: min(1vh, 0.5559vw); }
+  #menu .chapter { position: absolute; left: calc(15.76 * var(--v)); top: calc(8.0 * var(--v)); font: 700 calc(2.62 * var(--v))/1.2 var(--sans); color: rgb(255,255,255); }
+  #menu .title { position: absolute; left: calc(15.5 * var(--v)); top: calc(11.45 * var(--v)); font: 800 calc(7.79 * var(--v))/1.2 var(--sans); letter-spacing: 0; color: rgb(86,8,98); white-space: nowrap; transform: scaleX(1.082); transform-origin: 0 0; text-shadow: 0 0.04em 0.18em rgba(0,0,0,0.85), 0 0 0.35em rgba(0,0,0,0.5); }
+  #menu .rule { position: absolute; left: calc(15.8 * var(--v)); top: calc(20.25 * var(--v)); width: calc(61.2 * var(--v)); height: max(1px, calc(0.22 * var(--v))); background: rgb(84,14,96); box-shadow: 0 0 calc(0.6 * var(--v)) rgba(0,0,0,0.7); }
+  #menu .desc { position: absolute; left: calc(16 * var(--v)); top: calc(23.66 * var(--v)); font: 400 calc(2.07 * var(--v))/1.38 var(--sans); white-space: nowrap; transform: scaleX(0.875); transform-origin: 0 0; color: rgb(244,244,246); text-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  #menu .buttons { position: absolute; left: calc(19.9 * var(--v)); top: calc(54.25 * var(--v)); width: auto; display: flex; flex-direction: column; }
   .mbtn { display: block; width: 100%; height: 5.3vh; min-height: 44px; padding: 0 0 0 1.3vw; text-align: left; background: var(--btnFill); color: var(--btnText); border: 1.5px solid var(--btnBorder); font: inherit; font-size: clamp(14px, 2.6vh, 30px); letter-spacing: 0.06em; cursor: pointer; transition: background 140ms ease-out, color 140ms ease-out, transform 140ms ease-out; }
   .mbtn:hover, .mbtn:focus-visible, .mbtn.sel { background: var(--btnHover); outline: none; }
   .mbtn:focus-visible { box-shadow: 0 0 0 2px var(--focusRing); }
   .mbtn:active { transform: translateX(0.4vw); background: var(--btnActive); }
   .mbtn:disabled { opacity: 0.38; cursor: default; }
-  #menu .ver { position: absolute; right: 2vw; bottom: 2vh; font-size: clamp(14px, 1.6vh, 18px); color: var(--dimText); }
+  #menu .buttons .mbtn { position: relative; width: auto; min-width: calc(34 * var(--v)); height: calc(6.44 * var(--v)); min-height: 0; margin: 0; padding: 0 0 0 calc(0.75 * var(--v)); background: none; border: 0; box-shadow: none; transform: none; font: 400 calc(2.11 * var(--v))/1 var(--tape); letter-spacing: 0; color: rgb(196,196,198); -webkit-text-stroke: 0.028em rgba(16,18,26,0.9); }
+  #menu .buttons .mbtn:hover, #menu .buttons .mbtn:focus-visible, #menu .buttons .mbtn.sel { background: none; box-shadow: none; color: rgb(255,255,255); }
+  #menu .buttons .mbtn::before { content: '\25b6'; position: absolute; right: 100%; top: 50%; transform: translateY(-50%); font-size: 0.8em; color: rgb(190,60,210); opacity: 0; }
+  #menu .buttons .mbtn:hover::before, #menu .buttons .mbtn:focus-visible::before, #menu .buttons .mbtn.sel::before { opacity: 1; }
+  #menu .buttons .mbtn:disabled { opacity: 0.4; } #menu .buttons .mbtn:disabled::before { opacity: 0; }
+  /* a phone held upright: the picture's words stack over it at a size a thumb can use */
+  @media (max-aspect-ratio: 1/1) {
+    #menu { --v: min(0.62vh, 1.16vw); } #menu .chapter { left: 6vw; top: 7vh; } #menu .title { left: 5.8vw; top: 9vh; } #menu .rule { left: 6vw; top: 16vh; } #menu .desc br { display: none; } #menu .desc { left: 6vw; top: 18vh; width: 84vw; white-space: normal; transform: none; font-size: max(14px, calc(2.6 * var(--v))); }
+    #menu .buttons { left: 8vw; top: 46vh; } #menu .buttons .mbtn { height: max(44px, 6.4vh); font-size: max(18px, 2.4vh); }
+  }
+  @media (max-height: 480px) { #menu .buttons { top: calc(46 * var(--v)); } #menu .buttons .mbtn { height: max(32px, calc(7.6 * var(--v))); font-size: calc(2.9 * var(--v)); } #menu .desc { font-size: calc(2.5 * var(--v)); } }
+
+  /* going into the game: black, the word breathing its dots at the bottom left, him running at the bottom right (1366 x 768) */
+  #entering { position: fixed; inset: 0; z-index: 48; display: none; background: rgb(0,0,0); opacity: 0; transition: opacity 220ms linear; }
+  #entering.on { display: block; } #entering.up { opacity: 1; } #entering.out { transition-duration: 420ms; }
+  #entering { --e: min(1vh, 0.5622vw); }
+  #entering .w { position: absolute; left: calc(7.9 * var(--e)); bottom: calc(10.2 * var(--e)); width: calc(33 * var(--e)); height: 0; font: 400 max(17px, calc(5.6 * var(--e)))/1 'DejaVu Sans Mono', Menlo, Consolas, 'Liberation Mono', monospace; color: rgb(184,20,226); text-shadow: 0 0 0.12em rgba(200,40,255,0.45); white-space: nowrap; }
+  /* (the word with none, one, two and three dots lie over each other, each centred, and take turns: opacity only, so it runs on while the level is being set up) */
+  #entering .w span { position: absolute; left: 50%; top: 0; transform: translate(-50%, -50%); opacity: 0; animation: enDots 1.8s steps(1) infinite; }
+  #entering .w span:nth-child(2) { animation-delay: -1.35s; } #entering .w span:nth-child(3) { animation-delay: -0.9s; } #entering .w span:nth-child(4) { animation-delay: -0.45s; }
+  @keyframes enDots { 0% { opacity: 1; } 25%, 100% { opacity: 0; } }
+  #entering .r { position: absolute; right: calc(1.6 * var(--e)); bottom: calc(1.6 * var(--e)); height: calc(31 * var(--e)); aspect-ratio: var(--runW) / var(--runH); overflow: hidden; --runW: 296; --runH: 320; }
+  #entering .r i { position: absolute; left: 0; top: 0; height: 100%; width: 1200%; background: var(--picRun) 0 0/100% 100% no-repeat; animation: enRun 660ms steps(12) infinite; will-change: transform; }
+  @keyframes enRun { to { transform: translateX(-100%); } }
 
   /* ---------- generic panels ---------- */
   .panel { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(92vw, 760px); max-height: 88vh; overflow: auto; padding: 3vh 3vw; background: var(--panelFill); border: 1.5px solid var(--btnBorder); box-sizing: border-box; }
@@ -42,6 +66,7 @@
   #levelPanel .lvgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1vh 1vw; }
   .lvbtn { min-height: 44px; font: inherit; font-size: clamp(12px, 1.9vh, 18px); letter-spacing: 0.08em; background: rgba(30,24,28,0.9); color: rgb(232,226,214); border: 1px solid rgba(255,255,255,0.25); cursor: pointer; }
   .lvbtn:hover { border-color: rgb(255,214,120); color: rgb(255,214,120); }
+  .lvbtn.last { display: block; margin: 0 0 1.6vh; padding: 0 3vw; border-color: rgba(255,214,120,0.6); } .lvbtn:disabled { opacity: 0.35; cursor: default; }
   .lvbtn.back { margin-top: 2vh; padding: 0 3vw; }
   #skipHint { position: absolute; right: 3%; bottom: 14%; padding: 6px 14px; font-size: clamp(12px, 1.9vh, 18px); letter-spacing: 0.14em; color: rgb(232,232,232); background: rgba(0,0,0,0.55); border: 1px solid rgba(255,255,255,0.35); display: none; }
   #skipHint b { color: var(--accent); margin-right: 6px; }
@@ -108,11 +133,11 @@
   #maskOverlay .fog { position: absolute; inset: 0; background: radial-gradient(ellipse 60% 35% at 50% 85%, rgba(220,225,230,0.55), rgba(220,225,230,0) 70%); opacity: 0; }
   #gasOverlay { position: fixed; inset: 0; pointer-events: none; z-index: 29; opacity: 0; background: radial-gradient(ellipse at center, rgba(190,20,16,0.28), rgba(100,4,4,0.8)); }
   /* VHS cassette icon shown while the game saves or loads */
-  /* the game is saving (or loading): the cassette, top right, its reels turning */
-  #hudVhs { position: absolute; right: 2.8vw; top: 4.6vh; display: none; font-size: clamp(64px, 13vh, 150px); filter: drop-shadow(0 0 0.5vh rgba(0,0,0,0.85)); }
-  #hudVhs.on { display: block; animation: vhsIn 260ms ease-out; }
-  body:has(#hudVhs.on) #adminBtn { visibility: hidden; }
-  @keyframes vhsIn { from { opacity: 0; } to { opacity: 1; } }
+  /* the game is saving (or loading): the cassette, top left, its reels turning, its picture flickering like a worn tape */
+  #hudVhs { position: absolute; left: 2.8vw; top: 4.6vh; display: none; font-size: clamp(64px, 13vh, 150px); filter: drop-shadow(0 0 0.5vh rgba(0,0,0,0.85)); }
+  body:has(#hudVhs.on) #hud .objective { top: calc(6vh + clamp(48px, 9.4vh, 110px)); }   /* (the objective stands under the cassette while it is there) */
+  #hudVhs.on { display: block; animation: vhsFlick 1.15s linear infinite; }
+  @keyframes vhsFlick { 0%, 100% { opacity: 1; transform: none; } 6% { opacity: 0.25; } 9% { opacity: 1; } 21% { opacity: 0.9; } 23% { opacity: 0.05; transform: translateX(0.03em); } 26% { opacity: 0.8; transform: none; } 28% { opacity: 0.3; } 31% { opacity: 1; } 52% { opacity: 1; } 54% { opacity: 0.4; transform: translateX(-0.02em); } 56% { opacity: 1; transform: none; } 71% { opacity: 0.85; } 73% { opacity: 0; } 77% { opacity: 0; } 79% { opacity: 1; } 90% { opacity: 0.65; } 93% { opacity: 1; } }
   #hudVhs #hudVhsText { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); font-size: 10px; }
   html.dev-mobile #hudVhs { font-size: clamp(56px, 17vmin, 96px); }
   @keyframes vhsSpin { to { transform: rotate(360deg); } }
@@ -179,8 +204,9 @@
   #win .big { color: var(--titleText); font-size: clamp(22px, 6vh, 70px); }
   #fail .small, #win .small { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); font-size: clamp(14px, 2.4vh, 26px); color: var(--hudText); letter-spacing: 0.1em; text-align: center; width: 90vw; }
   /* ---- the pictures and the lettering of the front door (assets/ui, baked in by tools/build.mjs) ---- */
+  @font-face { font-family: 'Posie Sans'; src: url({{ui:sans.woff2}}) format('woff2'); font-weight: 100 900; }
   @font-face { font-family: 'Posie Tape'; src: url({{ui:tape.woff2}}) format('woff2'); }
-  :root { --tape: 'Posie Tape', ui-monospace, Consolas, monospace; --picFactory: url({{ui:factory.webp}}); --picLogo: url({{ui:logo.webp}}); --picWing: url({{ui:wing.webp}}); --picBody: url({{ui:body.webp}}); --picWord: url({{ui:word.webp}}); }
+  :root { --tape: 'Posie Tape', ui-monospace, Consolas, monospace; --sans: 'Posie Sans', 'Helvetica Neue', Arial, sans-serif; --picCh6: url({{ui:chapter6.webp}}); --picSel: url({{ui:sel.webp}}); --picBand: url({{ui:band.webp}}); --picRun: url({{ui:runner.webp}}); --picC1: url({{ui:card1.webp}}); --picC2: url({{ui:card2.webp}}); --picC3: url({{ui:card3.webp}}); --picC4: url({{ui:card4.webp}}); --picC5: url({{ui:card5.webp}}); --picC6: url({{ui:card6.webp}}); --picFactory: url({{ui:factory.webp}}); --picLogo: url({{ui:logo.webp}}); --picWing: url({{ui:wing.webp}}); --picBody: url({{ui:body.webp}}); --picWord: url({{ui:word.webp}}); }
 
   /* ---- the loading screen. A dark room, a bulb on a cord, and a moth that comes to it. It is only transforms and
      fades, which the browser runs by itself, so it stays smooth while the game builds the factory behind it.
@@ -305,7 +331,8 @@
   /* ---- the factory on the main menu: the player's own picture, the logo laid over it as its own sharp layer ---- */
   #facade { position: absolute; inset: 0; display: none; overflow: hidden; background: rgb(30,10,8); }
   #facade.on { display: block; }
-  body.front #adminBtn { display: none !important; }   /* (nothing sits on the picture; the button is on every other page) */
+  body.still { background: rgb(0,0,0); } body.still #game { visibility: hidden; }   /* (a menu picture is up: black behind it while it fades) */
+  body.front #adminBtn { display: none !important; }   /* (nothing sits on the menu pictures; the button is there in the game) */
   #facade .stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); background: var(--picFactory) 0 0/100% 100% no-repeat; }
   #facade .logo { position: absolute; left: 50%; top: 3.9vh; width: min(64.8vh, 88vw); aspect-ratio: 1254 / 631; transform: translateX(-48.5%); }
   #facade .logo i { position: absolute; inset: 0; background: var(--picLogo) 0 0/100% 100% no-repeat; }
@@ -356,11 +383,7 @@
   #fid .ctrl { position: absolute; right: 1vw; bottom: 1vh; padding: 8px; background: var(--reportBg); pointer-events: auto; }
   #fid img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; opacity: 0.5; }
   @media (max-width: 700px) {
-    #menu .desc { width: 86vw; top: 29vh; }
-    #menu .buttons { width: 60vw; left: 6vw; }
-    #menu .rule { width: 86vw; }
     .row { grid-template-columns: 1fr 1.2fr 3.5em; }
-    #menu .ver { display: none; }
   }
 
   /* ---- title page (factory) and chapter select ---- */
@@ -381,29 +404,44 @@
     #titlePage .mbtn:nth-child(1) { bottom: 25vh; } #titlePage .mbtn:nth-child(2) { bottom: 18.5vh; } #titlePage .mbtn:nth-child(3) { bottom: 12vh; } #titlePage .mbtn:nth-child(4) { bottom: 5.5vh; }
     #facade .logo { top: 9vh; }
   }
-  #chapterPage { background: radial-gradient(ellipse at 50% 40%, rgb(26,24,28), rgb(6,6,8) 80%); }
-  #chapterPage h1 { position: absolute; left: 50%; top: 9vh; transform: translateX(-50%); margin: 0; font-size: clamp(22px, 6vh, 64px); font-weight: 600; letter-spacing: 0.14em; color: rgb(236,236,236); white-space: nowrap; }
-  #chapterPage .cards { position: absolute; left: 50%; top: 22vh; transform: translateX(-50%); display: flex; gap: 0.6vw; }
-  #chapterPage .mbtn.card { position: relative; width: 14.4vw; min-width: 96px; height: 60vh; padding: 0; border: 1.5px solid rgb(210,210,210); text-align: center; overflow: hidden; background: linear-gradient(180deg, rgb(40,36,40), rgb(12,10,12)); }
-  #chapterPage .card svg { position: absolute; left: 50%; top: 14%; width: 74%; transform: translateX(-50%); opacity: 0.9; }
-  #chapterPage .card .cn { position: absolute; left: 0; right: 0; bottom: 19%; font-size: clamp(12px, 2.2vh, 24px); letter-spacing: 0.08em; color: rgb(236,236,236); }
-  #chapterPage .card .ct { position: absolute; left: 4%; right: 4%; bottom: 9%; font-size: clamp(11px, 2.1vh, 22px); color: rgb(236,236,236); white-space: normal; line-height: 1.15; }
-  #chapterPage .card canvas.cv { position: absolute; inset: 0; width: 100%; height: 100%; }
-  #chapterPage .card::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,0) 55%, rgba(0,0,0,0.85) 88%); z-index: 1; }
-  #chapterPage .card .cn, #chapterPage .card .ct { z-index: 2; }
-  #chapterPage .card.locked { filter: grayscale(1) brightness(0.82) contrast(1.12); }
-  #chapterPage .card.locked:hover, #chapterPage .card.locked.sel { filter: grayscale(0.85) brightness(0.95) contrast(1.1); }
-  #chapterPage .card:nth-child(1)::before { background: linear-gradient(180deg, rgba(40,80,200,0.28), rgba(0,0,0,0) 45%, rgba(0,0,0,0.85) 88%); }
-  #chapterPage .card:nth-child(2)::before { background: linear-gradient(180deg, rgba(220,80,170,0.28), rgba(0,0,0,0) 45%, rgba(0,0,0,0.85) 88%); }
-  #chapterPage .card:nth-child(3)::before { background: linear-gradient(180deg, rgba(170,20,60,0.32), rgba(0,0,0,0) 45%, rgba(0,0,0,0.85) 88%); }
-  #chapterPage .card:nth-child(4)::before { background: linear-gradient(180deg, rgba(40,170,140,0.28), rgba(0,0,0,0) 45%, rgba(0,0,0,0.85) 88%); }
-  #chapterPage .card:nth-child(5)::before { background: linear-gradient(180deg, rgba(150,10,20,0.34), rgba(0,0,0,0) 45%, rgba(0,0,0,0.85) 88%); }
-  #chapterPage .card.locked::after { z-index: 2; content: 'SEALED'; position: absolute; left: 0; right: 0; top: 3%; font-size: clamp(12px, 2vh, 20px); letter-spacing: 0.3em; color: rgb(200,200,200); }
-  #chapterPage .card.live { background: linear-gradient(180deg, rgb(110,30,52), rgb(18,60,64)); box-shadow: 0 0 2.4vh rgb(190,46,82); }
-  #chapterPage .card.sel { border-color: rgb(255,214,120); transform: translateY(-1vh); }
+  /* the chapter select, to the player's picture of it (1344 x 759): --u is a hundredth of the picture's height */
+  #chapterPage { --u: min(1vh, 0.5647vw); --card: rgb(128,128,128); background: rgb(0,0,0); overflow: hidden; }
+  #chapterPage .dead { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.07vh); height: max(100vh, 56.47vw); transform: translate(-50%, -50%); background: var(--picSel) 0 0/100% 100% no-repeat; }
+  #chapterPage .band { position: absolute; left: 0; bottom: 0; width: 200%; height: calc(13.7 * var(--u)); background: var(--picBand) 0 0/calc(177.07 * var(--u)) 100% repeat-x; animation: cpBand 1.9s steps(1) infinite; pointer-events: none; }
+  #chapterPage .band.b { bottom: calc(2.2 * var(--u)); opacity: 0.5; animation: cpBand 1.3s steps(1) -0.6s infinite reverse; }
+  @keyframes cpBand { 0% { transform: none; } 14% { transform: translateX(-17.3%); } 27% { transform: translateX(-4.1%) scaleY(1.06); } 41% { transform: translateX(-31.7%); opacity: 0.75; } 55% { transform: translateX(-9.9%); } 68% { transform: translateX(-40.2%); opacity: 0.9; } 82% { transform: translateX(-23.6%) scaleY(0.94); } 93% { transform: translateX(-12.4%); } }
+  #chapterPage .roll { position: absolute; left: 0; right: 0; top: 0; height: 22vh; background: linear-gradient(180deg, rgba(255,255,255,0), rgba(255,255,255,0.035) 70%, rgba(255,255,255,0)); animation: fcBar 7.4s linear infinite; pointer-events: none; }
+  #chapterPage h1 { position: absolute; left: 50%; top: calc(50% - 40.2 * var(--u)); transform: translate(-50%, -50%); margin: 0; font: 400 calc(4.36 * var(--u))/1 var(--tape); color: rgb(255,255,255); white-space: nowrap; }
+  #chapterPage h1 i { position: absolute; top: 50%; width: calc(1.05 * var(--u)); height: calc(5.9 * var(--u)); transform: translateY(-50%); border: calc(0.78 * var(--u)) solid rgb(88,88,88); }
+  #chapterPage h1 i.l { right: calc(100% + 0.9 * var(--u)); border-right: 0; } #chapterPage h1 i.r { left: calc(100% + 0.3 * var(--u)); border-left: 0; }
+  #chapterPage .cards { position: absolute; left: 50%; top: 50%; width: calc(171.7 * var(--u)); height: calc(51.6 * var(--u)); transform: translate(-50%, -50%); }
+  #chapterPage .mbtn.card { position: absolute; top: 0; height: 100%; min-width: 0; margin: 0; padding: 0; overflow: hidden; text-align: center; background: var(--pic) 50% 50%/cover no-repeat; border: max(1px, calc(0.3 * var(--u))) solid var(--card); border-radius: 0; box-shadow: none; transform: none; font: 400 calc(2.06 * var(--u))/1 var(--tape); letter-spacing: 0; color: rgb(236,236,236); }
+  #chapterPage .card:nth-child(1) { --pic: var(--picC1); left: 0; width: 17.35%; } #chapterPage .card:nth-child(2) { --pic: var(--picC2); left: 18.12%; width: 15.35%; }
+  #chapterPage .card:nth-child(3) { --pic: var(--picC3); left: 34.31%; width: 15.27%; } #chapterPage .card:nth-child(4) { --pic: var(--picC4); left: 50.35%; width: 15.35%; }
+  #chapterPage .card:nth-child(5) { --pic: var(--picC5); left: 66.54%; width: 16.35%; } #chapterPage .card:nth-child(6) { --pic: var(--picC6); left: 83.65%; width: 16.35%; --card: rgb(236,236,236); }
+  #chapterPage .card .cn, #chapterPage .card .ct { position: absolute; left: -10%; right: -10%; transform: translateY(-50%); white-space: nowrap; -webkit-text-stroke: 0.02em rgb(0,0,0); paint-order: normal; }
+  #chapterPage .card .cn { top: 78.4%; } #chapterPage .card .ct { top: 89.2%; }
+  #chapterPage .card::after { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgba(0,0,0,0.13) 0 1px, rgba(0,0,0,0) 1px 3px); pointer-events: none; }
+  #chapterPage .card.locked:hover, #chapterPage .card.locked.sel { filter: brightness(1.28); }
+  #chapterPage .card.live:hover, #chapterPage .card.live.sel { box-shadow: 0 0 calc(3 * var(--u)) rgba(225,40,30,0.55); filter: brightness(1.12); border-color: rgb(255,255,255); }
   #chapterPage .card.shake { animation: shake 300ms; }
   @keyframes shake { 25% { transform: translateX(-0.6vw); } 75% { transform: translateX(0.6vw); } }
-  #chapterPage .exit { position: absolute; left: 50%; bottom: 5vh; transform: translateX(-50%); width: auto; padding: 0 2vw; background: none; border: 0; text-align: center; color: rgb(200,200,200); }
+  #chapterPage .mbtn.exit { position: absolute; left: 50%; top: calc(50% + 43.4 * var(--u)); transform: translate(-50%, -50%); width: auto; min-width: calc(16 * var(--u)); min-height: 44px; margin: 0; padding: 0; background: none; border: 0; box-shadow: none; text-align: center; font: 400 calc(2.4 * var(--u))/1 var(--tape); letter-spacing: 0; color: rgb(178,178,178); }
+  #chapterPage .exit:hover, #chapterPage .exit.sel { color: rgb(255,255,255); }
+  /* a phone held upright: three cards to a row */
+  @media (max-aspect-ratio: 1/1) {
+    #chapterPage { --u: min(0.62vh, 1.02vw); } #chapterPage h1 { top: 11vh; } #chapterPage .mbtn.exit { top: 92vh; font-size: 20px; }
+    #chapterPage .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.4vw; width: 94vw; height: auto; }
+    #chapterPage .mbtn.card { position: relative; left: 0; width: 100%; height: 30vh; font-size: calc(1.92 * var(--u)); }
+  }
+
+  /* chapter 6's own page, to the player's picture (1324 x 736): --v is a hundredth of its height; the words stand where they stand in it */
+  #ch6 { position: absolute; inset: 0; overflow: hidden; background: rgb(6,7,11); }
+  #ch6 .stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 179.9vh); height: max(100vh, 55.59vw); transform: translate(-50%, -50%); background: var(--picCh6) 0 0/100% 100% no-repeat; }
+  #ch6 .glow { position: absolute; border-radius: 50%; background: radial-gradient(circle, rgba(255,190,110,0.5), rgba(255,150,70,0) 70%); mix-blend-mode: screen; animation: c6Lamp 5.3s infinite; }
+  @keyframes c6Lamp { 0%, 100% { opacity: 0.75; } 22% { opacity: 1; } 47% { opacity: 0.6; } 49% { opacity: 0.15; } 51% { opacity: 0.8; } 76% { opacity: 0.95; } }
+  #ch6 .dark { position: absolute; inset: 0; background: rgba(2,2,5,0.72); opacity: 0; transition: opacity 260ms; }
+  #menu.quiet { display: block; } #menu.quiet > :not(#ch6) { display: none; } #menu.quiet #ch6 .dark { opacity: 1; } #menu.titleMode #ch6 { display: none; }
   /* ---- pause menu: header + left-aligned list over the frozen game ---- */
   #pause { background: linear-gradient(90deg, rgba(6,8,10,0.8), rgba(6,8,10,0.3) 60%, rgba(6,8,10,0.15)); backdrop-filter: blur(12px); }
   /* the inventory side takes the mouse: tabs, tapes (click to watch) and notes (click to read full screen) */
@@ -536,20 +574,20 @@
     <div class="lay flood"></div>
   </div>
   <div id="menu" class="screen">
+    <div id="ch6"><div class="stage"><i class="glow" style="left:37.6%;top:75.2%;width:3.6%;height:6.4%"></i><i class="glow" style="left:58.5%;top:75.2%;width:3.6%;height:6.4%;animation-delay:-2.1s"></i></div><div class="dark"></div></div>
     <div class="chapter" id="menuChapter">CHAPTER 6</div>
-    <div class="title" id="menuTitle">&lsquo;A BETTER PLACE&rsquo;</div>
+    <div class="title" id="menuTitle">BETTER PLACE</div>
     <div class="rule" id="menuRule"></div>
-    <div class="desc" id="menuDesc">Far below the flooded salvage floors, the machines that stitched Posie Playwright's toys are stirring again. Restore the power, follow the tapes, and outrun the thing that learned to sew itself back together.</div>
+    <div class="desc" id="menuDesc">Deeply injured and with no allies left, the sliver of hope of ever<br> escaping the Playwright Factory begins to fade. You fear the<br> Prototype's artificial facade and the role you play in his plan.</div>
     <div class="buttons" id="menuButtons">
       <button class="mbtn" id="btnContinue" data-act="continue">CONTINUE</button>
       <button class="mbtn" id="btnNew" data-act="new">NEW GAME</button>
+      <button class="mbtn" id="btnLevels" data-act="levels">LOAD GAME</button>
       <button class="mbtn" id="btnSettings" data-act="settings">SETTINGS</button>
       <button class="mbtn" id="btnCredits" data-act="credits">CREDITS</button>
       <button class="mbtn" id="btnQuit" data-act="quit">QUIT</button>
-      <button class="mbtn" id="btnLevels" data-act="levels">LEVEL SELECT</button>
     </div>
-    <div class="ver">fan-made engine slice &middot; F9 self-test</div>
-    <div id="levelPanel"><h3>LEVEL SELECT</h3><div class="lvgrid"><button class="lvbtn" data-act="level:0">THE WARD</button><button class="lvbtn" data-act="level:1">A BETTER PLACE</button><button class="lvbtn" data-act="level:2">THE PRODUCTION FLOOR</button><button class="lvbtn" data-act="level:3">THE LOWER LAB CORRIDORS</button><button class="lvbtn" data-act="level:4">THE CORE REACTOR</button><button class="lvbtn" data-act="level:5">SUNNYSIDE HOME</button></div><button class="lvbtn back" data-act="levelsBack">BACK</button></div>
+    <div id="levelPanel"><h3>LOAD GAME</h3><button class="lvbtn last" id="btnLastSave" data-act="continue">LAST SAVE</button><div class="lvgrid"><button class="lvbtn" data-act="level:0">THE WARD</button><button class="lvbtn" data-act="level:1">A BETTER PLACE</button><button class="lvbtn" data-act="level:2">THE PRODUCTION FLOOR</button><button class="lvbtn" data-act="level:3">THE LOWER LAB CORRIDORS</button><button class="lvbtn" data-act="level:4">THE CORE REACTOR</button><button class="lvbtn" data-act="level:5">SUNNYSIDE HOME</button></div><button class="lvbtn back" data-act="levelsBack">BACK</button></div>
   </div>
   <div id="titlePage">
     <button class="mbtn" data-act="play">PLAY</button>
@@ -558,14 +596,15 @@
     <button class="mbtn" data-act="quit">QUIT</button>
   </div>
   <div id="chapterPage">
-    <h1>[ SELECT CHAPTER ]</h1>
+    <div class="dead"></div><div class="band"></div><div class="band b"></div><div class="roll"></div>
+    <h1><i class="l"></i>SELECT CHAPTER<i class="r"></i></h1>
     <div class="cards">
-      <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="none" stroke="rgb(200,200,200)" stroke-width="6"/><path d="M30 60q20 18 40 0" stroke="rgb(200,200,200)" stroke-width="6" fill="none"/></svg><span class="cn">CHAPTER 1</span><span class="ct">&lsquo;THE NIGHT SHIFT&rsquo;</span></button>
-      <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><rect x="26" y="18" width="48" height="64" rx="8" fill="none" stroke="rgb(200,200,200)" stroke-width="6"/><path d="M26 40h48M26 60h48" stroke="rgb(200,200,200)" stroke-width="6"/></svg><span class="cn">CHAPTER 2</span><span class="ct">&lsquo;PAPER SMILES&rsquo;</span></button>
-      <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><path d="M50 14l10 30h30l-24 18 9 30-25-18-25 18 9-30-24-18h30z" fill="none" stroke="rgb(200,200,200)" stroke-width="5"/></svg><span class="cn">CHAPTER 3</span><span class="ct">&lsquo;LIGHTS OUT&rsquo;</span></button>
-      <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><path d="M20 80L80 20M28 72l-8 8M70 24a8 8 0 1 1 6 6" stroke="rgb(200,200,200)" stroke-width="6" fill="none"/></svg><span class="cn">CHAPTER 4</span><span class="ct">&lsquo;THE STITCHING ROOM&rsquo;</span></button>
-      <button class="mbtn card locked" data-act="lockedChapter"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="18" fill="none" stroke="rgb(200,200,200)" stroke-width="6"/><path d="M50 14v14M50 72v14M14 50h14M72 50h14M25 25l10 10M65 65l10 10M75 25L65 35M35 65L25 75" stroke="rgb(200,200,200)" stroke-width="6"/></svg><span class="cn">CHAPTER 5</span><span class="ct">&lsquo;SPARE PARTS&rsquo;</span></button>
-      <button class="mbtn card live" data-act="chapter6"><svg viewBox="0 0 100 100"><path d="M18 34q4-24 32-24t32 24q-14-8-16 2-8-14-16-14t-16 14q-2-10-16-2z" fill="rgb(30,140,140)"/><circle cx="18" cy="34" r="5" fill="rgb(226,160,62)"/><circle cx="82" cy="34" r="5" fill="rgb(226,160,62)"/><circle cx="50" cy="60" r="26" fill="rgb(236,230,220)"/><circle cx="40" cy="54" r="7" fill="rgb(12,10,12)"/><circle cx="60" cy="54" r="7" fill="rgb(12,10,12)"/><circle cx="40" cy="54" r="2" fill="rgb(255,200,60)"/><path d="M30 66q20 16 40 0z" fill="rgb(12,10,12)"/><path d="M34 67h32M38 67v6M44 67v8M50 67v8M56 67v8M62 67v6" stroke="rgb(236,230,220)" stroke-width="2"/></svg><span class="cn">CHAPTER 6</span><span class="ct">&lsquo;A BETTER PLACE&rsquo;</span></button>
+      <button class="mbtn card locked" data-act="lockedChapter"><span class="cn">CHAPTER 1</span><span class="ct">"A TIGHT SQUEEZE"</span></button>
+      <button class="mbtn card locked" data-act="lockedChapter"><span class="cn">CHAPTER 2</span><span class="ct">"FLY IN A WEB"</span></button>
+      <button class="mbtn card locked" data-act="lockedChapter"><span class="cn">CHAPTER 3</span><span class="ct">"DEEP SLEEP"</span></button>
+      <button class="mbtn card locked" data-act="lockedChapter"><span class="cn">CHAPTER 4</span><span class="ct">"SAFE HAVEN"</span></button>
+      <button class="mbtn card locked" data-act="lockedChapter"><span class="cn">CHAPTER 5</span><span class="ct">"BROKEN THINGS"</span></button>
+      <button class="mbtn card live" data-act="chapter6"><span class="cn">CHAPTER 6</span><span class="ct">"A BETTER PLACE"</span></button>
     </div>
     <button class="mbtn exit" data-act="exitChapters">EXIT</button>
   </div>
@@ -659,6 +698,7 @@
 </div>
 <div id="debug"></div>
 <div id="fid"><div class="grid"></div><div class="anch" id="fidAnchors"></div><div class="ctrl"><label>Load reference <input type="file" id="fidFile" accept="image/*"></label><br><label>Opacity <input type="range" id="fidOpacity" min="0" max="100" value="50"></label><label><input type="checkbox" id="fidSplit"> split</label></div></div>
+<div id="entering" aria-hidden="true"><div class="w"><span>Loading</span><span>Loading.</span><span>Loading..</span><span>Loading...</span></div><div class="r"><i></i></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="upgradeBanner" role="status" aria-live="polite"><div class="k"></div><div class="n"></div></div>
 <pre id="fatal"></pre>

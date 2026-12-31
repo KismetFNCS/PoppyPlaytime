@@ -1324,15 +1324,18 @@ const UI = {
     }
   },
   menuButtons() { return document.querySelectorAll(this.menuPage === 'title' ? '#titlePage .mbtn' : this.menuPage === 'chapters' ? '#chapterPage .mbtn' : '#menu .mbtn'); },
-  // the factory picture: up on the title page, and darkened behind the settings and credits opened from it
+  // the menus are still pictures: the factory on the title page, the cards, the chapter's own page - and the picture
+  // stays, darkened, behind the settings and credits opened from it. True while one covers the whole screen.
   front() {
     if (state === STATE.BOOT_LOADING) return true;
-    const on = this.menuPage === 'title' && (state === STATE.MAIN_MENU || state === STATE.CREDITS || (state === STATE.SETTINGS_PANEL && Game.settingsReturn === STATE.MAIN_MENU)), dim = on && state !== STATE.MAIN_MENU;
-    if (on !== this.frontOn || dim !== this.frontDim) {
-      this.frontOn = on; this.frontDim = dim;
-      const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim); document.body.classList.toggle('front', on && !dim);
+    const menu = state === STATE.MAIN_MENU, up = menu || state === STATE.CREDITS || (state === STATE.SETTINGS_PANEL && Game.settingsReturn === STATE.MAIN_MENU);
+    const on = up && this.menuPage === 'title', dim = on && !menu, quiet = up && !menu && this.menuPage === 'ch6', key = (up ? 1 : 0) + (on ? 2 : 0) + (dim ? 4 : 0) + (quiet ? 8 : 0);
+    if (key !== this.frontKey) {
+      this.frontKey = key;
+      const c = document.getElementById('facade').classList; c.toggle('on', on); c.toggle('dim', dim);
+      document.getElementById('menu').classList.toggle('quiet', quiet); document.body.classList.toggle('front', up && menu); document.body.classList.toggle('still', up);
     }
-    return on;
+    return up;
   },
   setMenuPage(p) {
     this.menuPage = p;
@@ -1476,7 +1479,7 @@ const UI = {
     if (!rows.length) rows.push('none loaded - the procedural models are in use');
     for (const r of rows) { const li = document.createElement('li'); li.textContent = r; ul.appendChild(li); }
   },
-  // VHS cassette icon (reels spinning) while a checkpoint saves or loads
+  // VHS cassette icon (top left, reels turning, flickering) while a checkpoint saves or loads
   vhsIcon(text) {
     const el = document.getElementById('hudVhs'), tx = document.getElementById('hudVhsText');
     if (!el) return;
@@ -1491,6 +1494,34 @@ const UI = {
   setMuteLabel() { const b = this.el.btnMute; b.textContent = Game.muted ? 'SOUND OFF' : 'SOUND ON'; b.classList.toggle('off', Game.muted); b.setAttribute('aria-label', Game.muted ? 'Turn sound on' : 'Turn sound off'); }
 };
 function hexA(hex, a) { const c = hexToRgb(hex); return 'rgba(' + c[0] + ',' + c[1] + ',' + c[2] + ',' + a + ')'; }
+
+// ---------- going into the game: a black screen, the word and its dots, our Prototype running in white ----------
+// The level is set up behind it (the heavy work, and the first frames with everything new in them), and the game's
+// own clock stands still until it lifts, so nothing is said or happens under it.
+const ENTER_MIN = 2.8;   // seconds it stays up at the least, so it reads as a screen and not a flicker
+const Entering = {
+  up: false, held: false, t0: 0, frames: 0, el: null,
+  // fn sets the level up and changes the state; automated runs go straight in (?entering=1 shows it there too)
+  go(fn) {
+    if (Splash.auto() && !/[?&]entering=1/.test(location.search)) { fn(); return; }
+    if (this.up) return;
+    const el = this.el = this.el || document.getElementById('entering');
+    this.up = this.held = true; this.ran = false; this.frames = 0; this.t0 = performance.now();
+    el.classList.remove('out'); el.classList.add('on'); void el.offsetWidth; el.classList.add('up');
+    setTimeout(() => { this.ran = true; try { fn(); } catch (err) { this.lift(); fatal(err); } }, 260);
+  },
+  // every frame (boot's frame loop): true while the game is held
+  hold() {
+    if (!this.up || !this.held) return false;
+    if (this.ran && ++this.frames > 8 && performance.now() - this.t0 > ENTER_MIN * 1000) { this.lift(); return false; }
+    return true;
+  },
+  lift() {
+    this.held = false; const el = this.el;
+    el.classList.add('out'); el.classList.remove('up');
+    setTimeout(() => { el.classList.remove('on', 'out'); this.up = false; }, 460);
+  }
+};
 
 // ---------- F1 debug overlay ----------
 const DebugOverlay = {

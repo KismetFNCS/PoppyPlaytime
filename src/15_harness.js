@@ -38,13 +38,6 @@ function anchorAmbientDiff() {
   const k = LIGHTING.ambientIntensity;
   return Math.max(Math.abs(u[0] / k - want[0]), Math.abs(u[1] / k - want[1]), Math.abs(u[2] / k - want[2]));
 }
-function anchorHeroX() {
-  const m = Renderer.viewProj, h = Monster.head;
-  const w = m[3] * h[0] + m[7] * h[1] + m[11] * h[2] + m[15];
-  if (w <= 0) return NaN;
-  const x = (m[0] * h[0] + m[4] * h[1] + m[8] * h[2] + m[12]) / w;
-  return (x * 0.5 + 0.5) * 100;
-}
 const _t = { v: V3.create(), lastFogPixel: null };
 
 window.__TEST__ = {
@@ -260,16 +253,16 @@ async function runAll() {
       Game.uiAction('settings'); T.step(DT, 1); UI.front(); check('menu: the picture stays, darkened, behind the settings opened from it', f.classList.contains('on') && f.classList.contains('dim')); Game.uiAction('settingsBack'); T.step(DT, 1); UI.front(); }
     Game.uiAction('play'); T.step(DT, 1);
     check('menu: PLAY opens the six-chapter select', UI.menuPage === 'chapters' && document.querySelectorAll('#chapterPage .card').length === 6, UI.menuPage);
+    check('menu: every card is its own picture', new Set(Array.from(document.querySelectorAll('#chapterPage .card')).map(c => getComputedStyle(c).backgroundImage).filter(b => b.indexOf('data:image/webp') >= 0)).size === 6);
     check('menu: only chapter 6 is playable', document.querySelectorAll('#chapterPage .card.locked').length === 5 && document.querySelector('#chapterPage .card.live').dataset.act === 'chapter6');
     UI.selectMenu(0); T.clearSfxLog(); UI.menuActivate(); T.step(DT, 1);
     check('menu: a sealed chapter refuses (deny)', UI.menuPage === 'chapters' && T.getSfxLog().includes('deny'), UI.menuPage);
     Game.uiAction('chapter6'); T.step(DT, 1);
-    check('menu: chapter 6 opens its screen with the Epxirtype behind it', UI.menuPage === 'ch6' && !document.getElementById('chapterPage').classList.contains('on'), UI.menuPage);
+    { const r = document.querySelector('#ch6 .stage').getBoundingClientRect(); check('menu: chapter 6 opens its own page: the picture of the gate over the whole screen, with its words', UI.menuPage === 'ch6' && !document.getElementById('chapterPage').classList.contains('on') && r.left <= 0.5 && r.top <= 0.5 && r.right >= innerWidth - 0.5 && r.bottom >= innerHeight - 0.5 && document.getElementById('menuTitle').textContent === 'BETTER PLACE', UI.menuPage); }
     T.gotoMenu();
     T.step(DT, 2);
     check('menu: state is MAIN_MENU', T.getState() === 'MAIN_MENU', T.getState());
     checkUI('MAIN_MENU');
-    check('menu: the Epxirtype looms in the menu backdrop', Monster.visible && Monster.state === MSTATE.MENU_POSE, Monster.state);
     check('menu: arrow navigation moves selection', (() => { const a = UI.menuIndex; tap('ArrowDown'); const b = UI.menuIndex; tap('ArrowUp'); return b !== a; })());
     Game.uiAction('settings'); T.step(DT, 1);
     check('settings: panel opens from menu', T.getState() === 'SETTINGS_PANEL', T.getState());
