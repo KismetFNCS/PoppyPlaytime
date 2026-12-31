@@ -437,14 +437,14 @@ const Ruin = {
     // the three stolen arms: grey, washed out and quite dead
     const from = R.count;
     for (let k = 0; k < 3; k++) {
-      const h = RUIN.arms[k], smooth = k === 2, AW = 1.2, sw = Math.sin(t * 1.1 + k * 2) * 0.03, nm = smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm';
+      const h = RUIN.arms[k], AW = 1.2, sw = Math.sin(t * 1.1 + k * 2) * 0.03, nm = 'sp_trophyArmSmooth', hm = 'sp_trophyHandSmooth';
+      if (k < 2) { M.low(A, h[0], h[1] + 0.12, h[2]); Proto.limp(k ? 0 : 1, V3.copy(this.d, A), yaw, 0.66, Proto.floor(M), k ? [0.52, 0.46, 0.48] : [0.55, 0.6, 0.72]); continue; }
       if (!Sculpt.ready(nm)) continue;
       M.low(A, h[0], h[1], h[2]); M.low(B, h[0] * 1.25 + sw, h[1] - 1.3, h[2] - 0.12 + Math.min(1, M.speed / 6) * 0.7); B[1] = Math.max(M.pos[1] + 0.05, B[1]);
       V3.sub(this.d, B, A); const L = V3.len(this.d); V3.scale(this.d, this.d, 1 / L);
-      it = R.push(nm, smooth ? MAT.handRose : k === 1 ? MAT.furMagenta : MAT.furLight); if (it) M4.segment(it.model, A, B, AW);
-      this.tint(it, smooth ? 0.5 : k === 1 ? 0.62 : 0.3, smooth ? 0.44 : k === 1 ? 0.5 : 0.36, smooth ? 0.46 : k === 1 ? 0.54 : 0.44);
-      const hs = 1.35, hm = smooth ? 'sp_trophyHandSmooth' : 'sp_trophyHand'; V3.addScaled(X, A, this.d, 0.77 * L - 0.76 * hs); V3.addScaled(this.e, X, this.d, hs);
-      it = Sculpt.ready(hm) ? R.push(hm, smooth ? MAT.handRose : MAT.furLight) : null; if (it) M4.segment(it.model, X, this.e, hs); this.tint(it, 0.5, 0.47, 0.44);
+      it = R.push(nm, MAT.handRose); if (it) M4.segment(it.model, A, B, AW); this.tint(it, 0.5, 0.44, 0.46);
+      const hs = 1.35; V3.addScaled(X, A, this.d, 0.77 * L - 0.76 * hs); V3.addScaled(this.e, X, this.d, hs);
+      it = Sculpt.ready(hm) ? R.push(hm, MAT.handRose) : null; if (it) M4.segment(it.model, X, this.e, hs); this.tint(it, 0.5, 0.47, 0.44);
     }
     M.trophyFrom = from; M.trophyTo = R.count;
     // the neck: a burnt cable bundle with half its strands hanging loose

@@ -43,7 +43,7 @@
   // ---------------------------------------------------------------- her hair
   // one big soft mass of it, parted on the broken side and thrown over to the other. a goes along the parting from the
   // forehead to the nape, s from the root over the top and down; l is how far out in the mass (1 the outside of it)
-  const HK = { r: [D(16, 38), D(28, 64), [0.16, 0.98, -0.02], [0.14, 0.85, 0.5], [0.16, 0.6, 0.8], [0.45, 0.45, 0.8]], m: [D(-15, 25), D(-36, 40), [-0.72, 0.7, -0.1], [-0.65, 0.55, 0.55], [-0.2, 0.4, 0.9], [0.45, 0.15, 0.9]], e: [D(-52, -15), D(-68, -8), [-1, -0.08, 0.05], [-0.72, -0.15, 0.7], [-0.2, -0.2, 0.97], [0.5, -0.25, 0.85]], q: [[0.1, 0.17], [0.4, 0.3], [0.62, 0.31], [0.58, 0.27], [0.42, 0.21], [0.24, 0.13]] };
+  const HK = { r: [D(16, 38), D(28, 64), [0.16, 0.98, -0.02], [0.14, 0.85, 0.5], [0.16, 0.6, 0.8], [0.45, 0.45, 0.8]], m: [D(-20, 13), D(-38, 34), [-0.72, 0.7, -0.1], [-0.65, 0.55, 0.55], [-0.2, 0.4, 0.9], [0.45, 0.15, 0.9]], e: [D(-42.5, -21), D(-58, -14), [-1, -0.08, 0.05], [-0.72, -0.15, 0.7], [-0.2, -0.2, 0.97], [0.5, -0.25, 0.85]], q: [[0.1, 0.17], [0.4, 0.3], [0.62, 0.31], [0.58, 0.27], [0.42, 0.21], [0.24, 0.13]] };
   const hairAt = (a, s, l, o) => {
     const r = nrm(smooth3(HK.r, a)), m = nrm(smooth3(HK.m, a)), e = nrm(smooth3(HK.e, a)), [L, H] = smooth3(HK.q, a), k = o || {}, ov = 0.62, t = Math.min(1, s / ov), d = nrm([0, 1, 2].map(i => (1 - t) ** 2 * r[i] + 2 * t * (1 - t) * (2 * m[i] - 0.5 * (r[i] + e[i])) + t * t * e[i]));
     const lift = 0.015 + (L * (k.L === undefined ? 1 : k.L) * Math.sin(Math.min(1, t * 1.7) * PI / 2) + 0.03) * l, p = onD(d, 1 + lift);
@@ -52,21 +52,34 @@
     return p;
   };
   const taper = r => t => r * (0.35 + 0.65 * smoothstep(0, 0.2, t)) * (1 - t * t * t * 0.85);
-  const mass = (g, seed, a0, a1, n, o) => {
-    const r = makeRng(seed), H = MAT.dollHair, K = MAT.dollRoot, h = i => { const v = Math.sin(i * 91.3) * 4371.7; return v - Math.floor(v); }, dk = o.dk === undefined ? 0.3 : o.dk;
-    // the body of it: a thick quilted shell, so no light comes through
-    sheet(g, { nu: Math.round(54 * (a1 - a0)) + 8, nv: 18, thick: 0.012, at: (u, v, q) => put(q, hairAt(a0 + (a1 - a0) * u, v * 0.96, 0.78 + 0.1 * Math.sin(u * (a1 - a0) * 74 + Math.sin(v * 7) * 1.6), { L: o.L, H: o.H * 0.94, w: 0.017, n: 2.6, ph: u * (a1 - a0) * 19 })), mat: (u, v) => v < dk + 0.12 + 0.2 * h(Math.floor(u * 60)) ? K : H }, [0, -0.06, 0], 0.5, 0.35);
-    // locks lying over it: the strands of one wave together and draw in to a curl at its end
-    const NL = Math.round(34 * (a1 - a0)), per = Math.round(n / NL);
+  // her curls. A dark shell so no light comes through; over it NL locks, each a broad glossy ribbon that lies flat and
+  // rolls in long waves over her crown, then turns over and winds itself into a big loose ringlet where it hangs
+  const curls = (g, seed, a0, a1, NL, o) => {
+    const r = makeRng(seed), H = MAT.dollHair, D = MAT.hairRed, K = MAT.dollRoot, A = a1 - a0, N = o.n || 54, nu = 6;
+    const wave = (a, t) => Math.sin(t * 9.4 + a * 4.4 + 0.7 * Math.sin(a * 9)), base = (a, t, l, H1, z) => { const k = smoothstep(0.04, 0.3, t), w = z === undefined ? 1 : z, p = hairAt(clamp(a + 0.042 * w * wave(a, t) * k, 0, 1), t, l, { L: o.L, H: H1 }), b = 0.021 * w * wave(a + 0.25, t + 0.15) * k, d = nrm([p[0], p[1] * 0.6, p[2]]); return [p[0] + d[0] * b, p[1] + d[1] * b, p[2] + d[2] * b]; };
+    sheet(g, { nu: Math.round(50 * A) + 8, nv: 20, thick: 0.012, at: (u, v, q) => put(q, base(a0 + A * u, v * 0.92, 0.7, o.H * 0.9)), mat: (u, v) => (v < 0.1 ? K : D) }, [0, -0.06, 0], 0.5, 0.35);
     for (let c = 0; c < NL; c++) {
-      const ac = (c + 0.5) / NL, lc = 0.9 + r() * 0.2, W = 0.024 + r() * 0.02, nn = 2.0 + r() * 1.1, ph = c * 2.4 + r(), Hc = o.H * (0.82 + r() * 0.34), d = dk * (0.5 + r() * 1.1);
-      for (let i = 0; i < per; i++) { const da = (i + r()) / per - 0.5, dl = (r() - 0.5) * 0.17, k = { L: o.L, H: Hc * (0.94 + r() * 0.12), w: W, n: nn, ph: ph + da * 0.9 }; g.tube(line(19, t => hairAt(a0 + (a1 - a0) * (ac + da * 1.25 / NL * (1 - 0.72 * smoothstep(0.45, 1, t))), t, lc + dl * (1 - 0.7 * smoothstep(0.5, 1, t)) - da * da * 0.25, k)), taper(0.0036 + r() * 0.0034), t => t < d + dl ? K : H, false, 3); }
+      const top = c % 5 < 3, ac = a0 + A * clamp((c * 0.618 % 1) + (r() - 0.5) * 0.02, 0.004, 0.996), lc = top ? 1.0 + r() * 0.2 : 0.8 + r() * 0.12, R1 = (0.024 + r() * 0.014) * (o.R || 1), dir = r() < 0.5 ? -1 : 1, ph = r() * 6.28, Hc = o.H * (0.66 + r() * 0.5), W = (0.052 + r() * 0.026) * (o.W || 1), cut = 0.05 + r() * 0.07, dark = r() < 0.2, turns = (1.35 + r() * 0.75) * (o.turns || 1), s0 = 0.34 + r() * 0.12, tip = 0.25 + r() * 0.5;
+      const ax = [], T = [], O = [], Sd = [], M = N + 8;
+      for (let i = 0; i <= M; i++) ax.push(base(ac, i / M, lc, Hc, 1));
+      for (let i = 0; i <= M; i++) {
+        const p = ax[i], q = ax[Math.min(M, i + 1)], b = ax[Math.max(0, i - 1)], t = nrm([q[0] - b[0], q[1] - b[1], q[2] - b[2]]), h = smoothstep(0.5, 0.7, i / M); let v = nrm([p[0], p[1] * (1 - h) + 0.02, p[2]]); const d = v[0] * t[0] + v[1] * t[1] + v[2] * t[2];
+        v = nrm([v[0] - t[0] * d, v[1] - t[1] * d, v[2] - t[2] * d]); T.push(t); O.push(v); Sd.push([t[1] * v[2] - t[2] * v[1], t[2] * v[0] - t[0] * v[2], t[0] * v[1] - t[1] * v[0]]);
+      }
+      const at = (u, v, out) => {
+        u = 0.5 - 0.5 * Math.cos(clamp(u, 0, 1) * PI); const t = clamp(v, 0, 1), x = t * M, i = Math.min(M - 1, Math.floor(x)), f = x - i, k = smoothstep(s0, s0 + 0.3, t), fl = 0.5 * k + 0.25 * smoothstep(0.7, 1, t), R = R1 * k * (1 - 0.3 * smoothstep(0.85, 1, t)) + 0.002, q = u * 2 - 1, w = W * (0.3 + 0.7 * smoothstep(0, 0.16, t)) * (1 - 0.12 * k) * (1 - 0.9 * Math.pow(t, 9)) * 0.5, th = ph * k + dir * 6.2832 * (turns * Math.max(0, t - s0) / (1 - s0) + tip * Math.pow(Math.max(0, (t - 0.6) / 0.4), 1.7)), cs = Math.cos(th), sn = Math.sin(th), bul = 0.0075 * (1 - q * q) + 0.0012 * Math.cos(q * 9.4);
+        for (let e = 0; e < 3; e++) { const a = ax[i][e] + (ax[i + 1][e] - ax[i][e]) * f, n = O[i][e] + (O[i + 1][e] - O[i][e]) * f, s1 = Sd[i][e] + (Sd[i + 1][e] - Sd[i][e]) * f, tt = T[i][e] + (T[i + 1][e] - T[i][e]) * f, rad = n * cs + s1 * sn; out[e] = a + rad * (R + bul * (0.35 + 0.65 * k)) + n * bul * (1 - k) * 0.65 + (s1 * (1 - fl) + tt * fl) * q * w; }
+        return out;
+      };
+      const m0 = ax[Math.floor(M * 0.2)], o0 = O[Math.floor(M * 0.2)];
+      sheet(g, { nu, nv: N, thick: 0.0035, at, mat: (u, v) => (v < cut || (u < 0.17 && v < 0.97) ? K : dark ? D : H) }, [m0[0] - o0[0] * 0.05, m0[1] - o0[1] * 0.05, m0[2] - o0[2] * 0.05], 0.5, 0.2);
     }
-    // loose hairs standing off it, curling every way
-    for (let i = 0; i < n * 1.1; i++) { const a = a0 + (a1 - a0) * r(), s0 = r() * 0.72, l = 0.98 + r() * 0.2, k = { L: o.L, H: o.H * (0.85 + r() * 0.3), w: 0.022 + r() * 0.03, n: 5 + r() * 7, ph: r() * 6.28 }, up = r() * 0.14; g.tube(line(10, t => hairAt(a, Math.min(1, s0 + t * 0.32), l + t * up, k)), 0.0009, r() < 0.35 ? K : H, false, 3); }
+    // fine loose ones that will not stay in, each a spring of its own
+    for (let i = 0; i < NL * (o.fly || 1.3); i++) { const a = a0 + A * r(), s0 = 0.2 + r() * 0.6, l = 1.05 + r() * 0.1, R = 0.012 + r() * 0.02, n = 1.6 + r() * 2.4, ph = r() * 6.28, up = 0.1 + r() * 0.25, H1 = o.H * (0.85 + r() * 0.35); g.tube(line(26, t => { const p = base(a, Math.min(1, s0 + t * 0.26), l + t * up, H1), th = ph + t * n * 6.2832, w = R * (0.2 + 0.8 * t); return [p[0] + Math.cos(th) * w, p[1] + Math.sin(th * 1.02) * w * 0.8, p[2] + Math.sin(th) * w]; }), 0.0013, r() < 0.3 ? D : H, false, 3); }
   };
-  // what hangs down behind the broken side: thin, stringy
-  const strings = (g, seed, n, roots, ends, hang, r0) => { const r = makeRng(seed); for (let i = 0; i < n; i++) { const t0 = (i + r()) / n, A = nrm(mixv(roots[0], roots[1], t0)), B = nrm(mixv(ends[0], ends[1], t0)), h = hang * (0.65 + r() * 0.6), ph = r() * 6, w = 0.006 + r() * 0.007; g.tube(line(15, t => { const q = Math.min(1, t / 0.45), p = onD(nrm(mixv(A, B, q)), 1.03 + 0.04 * Math.sin(q * PI)), k = Math.max(0, (t - 0.45) / 0.55); p[1] -= k * h; p[0] += Math.sin(t * 17 + ph) * w * t; p[2] += Math.cos(t * 15 + ph) * w * t; return p; }), taper(r0 * (0.6 + r() * 0.8)), t => t < 0.25 + r() * 0.1 ? MAT.dollRoot : MAT.dollHair, false, 4); } };
+  // what hangs down behind the broken side: thin, but it curls too
+  const strings = (g, seed, n, roots, ends, hang, r0) => { const r = makeRng(seed); for (let i = 0; i < n; i++) { const t0 = (i + r()) / n, A = nrm(mixv(roots[0], roots[1], t0)), B = nrm(mixv(ends[0], ends[1], t0)), h = hang * (0.65 + r() * 0.6), c = Math.floor(t0 * n / 4), ph = c * 1.9 + r() * 0.7, w = 0.013 + 0.008 * hash1(c) + r() * 0.003, f = 15 + 7 * hash1(c + 5), m = r() < 0.25 ? MAT.hairRed : MAT.dollHair; g.tube(line(24, t => { const q = Math.min(1, t / 0.4), p = onD(nrm(mixv(A, B, q)), 1.03 + 0.04 * Math.sin(q * PI)), k = Math.max(0, (t - 0.4) / 0.6), v = w * (0.15 + 0.85 * k); p[1] -= k * h; p[0] += Math.sin(t * f + ph) * v; p[2] += Math.cos(t * f + ph) * v; return p; }), taper(r0 * (0.6 + r() * 0.8)), t => t < 0.2 + r() * 0.1 ? MAT.dollRoot : m, false, 4); } };
+  const hash1 = i => { const v = Math.sin(i * 91.3 + 2.1) * 4371.7; return v - Math.floor(v); };
 
   const parts = {
     po_head: () => {
@@ -135,7 +148,7 @@
       g.tube(ring(EYED, 14.8, 0.985, 0, 36), 0.0058, SK1, true, 6); g.tube(ring(EYED, 13.6, 0.985, 0.0033, 36), 0.0024, DK, true, 5);
       g.tube(line(12, t => P(-11 - t * 30, 8 + Math.sin(t * PI * 0.8) * 6 - t * 2, 1, 0.001)), t => 0.0034 * Math.sin((t * 0.84 + 0.1) * PI), DK, false, 5);
       g.tube(ring(EYED, 12.0, 0.985, 0.001, 26, PI * 0.98, PI * 2.1), t => 0.0052 * Math.sin((t * 0.88 + 0.06) * PI), LIP, false, 6);
-      { const X = nrm(cross([0, 1, 0], EYED)), Y = cross(EYED, X); for (let i = 0; i < 11; i++) { const a = -2.75 + i * 0.235, q = r => onD(nrm([0, 1, 2].map(j => EYED[j] * Math.cos(r * RD) + (X[j] * Math.cos(a + (r - 13) * 0.012) + Y[j] * Math.sin(a + (r - 13) * 0.012)) * Math.sin(r * RD))), 1, 0.003 + (r - 13) * 0.0003); g.tube([q(14), q(17.5 + (i % 3) * 1.4)], t => 0.0013 * (1.1 - t), DK, false, 3); } }
+      { const X = nrm(cross([0, 1, 0], EYED)), Y = cross(EYED, X); for (let i = 0; i < 11; i++) { const a = -2.75 + i * 0.235, q = r => onD(nrm([0, 1, 2].map(j => EYED[j] * Math.cos(r * RD) + (X[j] * Math.cos(a + (r - 13) * 0.012) + Y[j] * Math.sin(a + (r - 13) * 0.012)) * Math.sin(r * RD))), 1, 0.003 + (r - 13) * 0.0003); g.tube([q(13.4), q(16), q(18.6 + (i % 3) * 1.4)], t => 0.0023 * (1.06 - t), DK, false, 4); } }
       for (let i = 0; i < 34; i++) { const az = -44 + rng() * 50, la = -24 - rng() * 17; if (apart(D(az, la), EYED) < 15 || inHole(D(az, la))) continue; const p = P(az, la, 1, 0.0035), q = P(az, la, 1, 0.02); g.disc(p, [q[0] - p[0], q[1] - p[1], q[2] - p[2]], 0.001 + rng() * 0.0011, 0.0022, MAT.burnt); }
       // ---- frayed copper and red wire out of the temple and the jaw
       for (const [A, b, c, d, m] of [[P(64, 22, 0.95), [0.27, 0.11, -0.12], [0.285, 0.05, -0.1], P(88, 2, 1.0), MAT.copper], [P(60, 28, 0.95), [0.26, 0.15, -0.1], [0.28, 0.1, -0.05], P(98, 24, 1), DK], [P(46, -46, 0.94), [0.16, -0.23, -0.16], [0.2, -0.25, -0.08], P(66, -64, 0.95), MAT.copper], [P(40, -47, 0.94), [0.12, -0.25, -0.16], [0.14, -0.27, -0.09], P(52, -72, 0.95), MAT.lining], [P(36, 30, 0.95), [0.17, 0.13, -0.21], [0.19, 0.09, -0.2], P(58, 16, 0.96), MAT.copper]]) g.tube(line(12, t => { const u = 1 - t; return [0, 1, 2].map(i => A[i] * u * u * u + 3 * b[i] * u * u * t + 3 * c[i] * u * t * t + d[i] * t * t * t); }), 0.0018, m, false, 4);
@@ -152,13 +165,15 @@
     po_lid: () => {
       const g = Tailor.make(), R = 0.0572, DK = MAT.rubber, dir = (a, e, r, o) => { o[0] = Math.sin(a) * Math.cos(e) * r; o[1] = Math.sin(e) * r; o[2] = -Math.cos(a) * Math.cos(e) * r; return o; }, edge = a => 0.42 - 0.5 * (a / 1.35) ** 2 + a * 0.1;
       sheet(g, { nu: 24, nv: 13, thick: 0.004, at: (u, v, o) => { const a = (u - 0.5) * 2.7, e0 = edge(a); return dir(a, 1.45 + (e0 - 1.45) * v, R * (1 + 0.025 * smoothstep(0.75, 1, v)), o); }, mat: (u, v) => v > 0.92 ? DK : v > 0.72 ? MAT.clothWine : MAT.dollSkin }, [0, 0, 0]);
-      for (let i = 0; i < 15; i++) { const a = -1.22 + i * 0.174, e = edge(a), l = 0.015 + 0.007 * Math.sin(i * 2.3); g.tube(line(4, t => dir(a * (1 + 0.16 * t), e + t * t * 0.32 - t * 0.05, R * 1.02 + l * t, [0, 0, 0])), t => 0.0014 * (1.1 - t), DK, false, 3); }
+      // thick lashes, sweeping up and out, longest at the outer corner; a heavy dark line where they are set
+      g.tube(line(26, t => { const a = -1.3 + t * 2.6; return dir(a, edge(a) - 0.015, R * 1.035, [0, 0, 0]); }), t => 0.0026 + 0.0016 * Math.sin(t * PI), DK, false, 5);
+      for (let i = 0; i < 17; i++) { const a = -1.3 + i * 0.1625, e = edge(a), l = 0.021 + 0.008 * Math.abs(Math.sin(i * 1.9)) + 0.007 * smoothstep(0.1, 1.3, -a); g.tube(line(7, t => dir(a * (1 + 0.2 * t), e + t * t * 0.5 - t * 0.1, R * 1.03 + l * t * (1 - 0.18 * t), [0, 0, 0])), t => 0.0031 * Math.pow(1.02 - t, 0.75), DK, false, 5); }
       return g.mesh();
     },
     // her hair let down; and as much of it as shows while the hood is up
-    po_hair: () => { const g = Tailor.make(); mass(g, 21, 0, 1, 270, { L: 1, H: 1 }); strings(g, 5, 16, [[0.5, 0.6, 0.65], [0.62, 0.6, 0.3]], [[0.75, -0.3, 0.62], [0.96, -0.2, 0.1]], 0.2, 0.0048); return g.mesh(); },
+    po_hair: () => { const g = Tailor.make(); curls(g, 21, 0, 1, 64, { L: 1, H: 1 }); strings(g, 5, 16, [[0.5, 0.6, 0.65], [0.62, 0.6, 0.3]], [[0.75, -0.3, 0.62], [0.96, -0.2, 0.1]], 0.2, 0.0048); return g.mesh(); },
     po_hairin: () => {
-      const g = Tailor.make(); mass(g, 33, 0, 0.36, 64, { L: 0.4, H: 0.56, dk: 0.12 });
+      const g = Tailor.make(); curls(g, 33, 0, 0.36, 18, { L: 0.4, H: 0.56, R: 0.8, n: 30, fly: 0.8 });
       strings(g, 6, 40, [D(38, 18), D(74, 22)], [D(45, -6), D(92, -14)], 0.17, 0.0088); strings(g, 9, 9, [D(42, 20), D(54, 20)], [D(47, -14), D(60, -14)], 0.3, 0.0058);  return g.mesh();
     },
     // the hood, up: a great soft sack of heavy cloth, its brim pulled down low and crooked across her eyes, bulging
@@ -195,7 +210,7 @@
       // the big buttons down her left edge, each sewn on; the slashed holes for them down the other
       for (let i = 0; i < 6; i++) {
         const v = 0.24 + i * 0.112, p = at(0.026, v, [0, 0, 0]), q = at(0.05, v, [0, 0, 0]), w = at(0.026, v + 0.02, [0, 0, 0]), x = nrm([q[0] - p[0], q[1] - p[1], q[2] - p[2]]), y = nrm([w[0] - p[0], w[1] - p[1], w[2] - p[2]]); let n = nrm(cross(x, y)); if (n[0] * p[0] + n[2] * p[2] < 0) n = n.map(k => -k);
-        const c = p.map((k, j) => k + n[j] * 0.003); g.disc(c, n, 0.0175, 0.008, MAT.vest); g.disc(c.map((k, j) => k + n[j] * 0.008), n, 0.0125, 0.0008, MAT.steel); const s = (a, b) => c.map((k, j) => k + n[j] * 0.0098 + x[j] * a - y[j] * b); g.tube([s(-0.0085, 0.002), s(0.0085, -0.002)], 0.0022, MAT.canvas, false, 4);
+        const c = p.map((k, j) => k + n[j] * 0.003); g.disc(c, n, 0.0215, 0.009, MAT.panelWhite); g.disc(c.map((k, j) => k + n[j] * 0.009), n, 0.0155, 0.0008, MAT.vest); const s = (a, b) => c.map((k, j) => k + n[j] * 0.0108 + x[j] * a - y[j] * b); g.tube([s(-0.0085, 0.002), s(0.0085, -0.002)], 0.0022, MAT.canvas, false, 4);
         if (i < 5) { const A = at(0.915, v + 0.01, [0, 0, 0]), M = at(0.945, v + 0.004, [0, 0, 0]), B = at(0.972, v + 0.014, [0, 0, 0]); g.tube([A, M, B].map(z => [z[0] * 1.016, z[1], z[2] * 1.016]), t => 0.0052 * Math.sin((t * 0.9 + 0.05) * PI), MAT.screen, false, 5); }
       }
       // the clamp at her throat: two bent steel jaws through the cloth, the hinge and the finger rings
@@ -318,7 +333,7 @@ const Posie = {
     const to = this.force !== null ? this.force : this.want, was = this.h; this.h = to > this.h ? Math.min(to, this.h + dt / 1.15) : Math.max(to, this.h - dt / 1.0);
     if ((was > 0.5) !== (this.h > 0.5)) this.bounce = 1; this.bounce = damp(this.bounce, 0, 5, dt);
     // ---- toward the pose, never a snap
-    const q = { lean: 0, roll: 0, tw: 0, hy: 0, hp: 0, hr: 0, sq: 0, up: 0 }, ck = !this.bare(), br = Math.sin(this.t * 1.5), rest = ck ? [0.125, 0.3, -0.205] : [0.168, 0.305, -0.07];
+    const q = { lean: 0, roll: 0, tw: 0, hy: 0, hp: 0, hr: 0, sq: 0, up: 0 }, ck = !this.bare(), br = Math.sin(this.t * 1.5), rest = ck ? [0.14, 0.3, -0.215] : [0.2, 0.325, -0.055];
     q.l = [-rest[0], rest[1] + br * 0.003, rest[2]]; q.r = [rest[0], rest[1] + br * 0.003, rest[2]];
     if (this.act) this.act.f(this.act.t, q);
     // (both hands go up to the brim, take hold and carry it back over her head, or forward again)
@@ -347,7 +362,7 @@ const Posie = {
     const push = (name, mat, M, r, g, b) => { const it = R.push(name, mat); if (it) { it.model.set(M); if (r !== undefined) { it.tint[0] = r; it.tint[1] = g; it.tint[2] = b; } } return it; };
     // ---- her body: leaning from the feet, shifting her weight
     const sway = Math.sin(this.t * 0.9) * 0.012, s = 1 + o.sq + Math.sin(this.t * 1.5) * 0.0025; M4.compose(m, p[0], p[1], p[2], D.yaw + o.tw, o.lean, o.roll + sway, 1 - (s - 1) * 0.5, s, 1 - (s - 1) * 0.5);
-    push('po_blue', MAT.dollCloth, m, 1.0, 1.15, 1.9); push('po_skirt', MAT.dollDress, m);
+    push('po_blue', MAT.dollCloth, m, 1.0, 1.15, 1.9); push('po_skirt', MAT.dollDress, m, 0.84, 0.82, 0.8);
     for (const x of [-1, 1]) { M4.compose(n, x * 0.055, 0, x * 0.006, -x * 0.16, 0, 0, 1, 1, 1); M4.multiply(n, m, n); push('po_leg', MAT.rubber, n); }
     // ---- arms
     for (const x of [-1, 1]) {
@@ -364,15 +379,15 @@ const Posie = {
     const E = V3.set(this.a, -0.0776, -0.044, -0.151); M4.transformPoint(this.b, hm, E); V3.copy(D.eyePos, this.b); let ex = this.sx, ey = this.sy;
     if (!loose) { const c = Player.cam.eye, dx = c[0] - this.b[0], dy = c[1] - this.b[1], dz = c[2] - this.b[2], lx = dx * hm[0] + dy * hm[1] + dz * hm[2], ly = dx * hm[4] + dy * hm[5] + dz * hm[6], lz = dx * hm[8] + dy * hm[9] + dz * hm[10]; if (lz < 0) { ex += clamp(Math.atan2(-lx, -lz), -0.42, 0.42); ey += clamp(Math.atan2(ly, Math.hypot(lx, lz)), -0.3, 0.3); } }
     this.ex = damp(this.ex, clamp(ex, -0.45, 0.45), 18, 1 / 60); this.ey = damp(this.ey, clamp(ey, -0.32, 0.32), 18, 1 / 60);
-    M4.compose(n, E[0], E[1], E[2], this.ex, this.ey, 0, 1, 1, 1); M4.multiply(n, hm, n); let it = push('po_eye', MAT.lens, n); if (it) { const g = up ? 1 : 0.35; it.emis[0] = 0.03 * g; it.emis[1] = 0.08 * g; it.emis[2] = 0.13 * g; }
+    M4.compose(n, E[0], E[1], E[2], this.ex, this.ey, 0, 1, 1, 1); M4.multiply(n, hm, n); let it = push('po_eye', MAT.lens, n, 0.86, 0.74, 0.96); if (it) { const g = up ? 1 : 0.35; it.emis[0] = 0.03 * g; it.emis[1] = 0.08 * g; it.emis[2] = 0.13 * g; }
     const own = this.t % 4.7, bl = Math.max(D.blink || 0, own < 0.17 ? 1 - Math.abs(own - 0.085) / 0.085 : 0, h > 0 && h < 1 ? 0.35 : 0); M4.compose(n, E[0], E[1], E[2], 0, this.ey * 0.55 - 0.86 * bl - 0.05, 0, 1, 1, 1); M4.multiply(n, hm, n); push('po_lid', MAT.dollSkin, n);
     // ---- hair and hood. Up: only what is tucked in shows. On its way: the hood turns back about her ears, and the hair
     // springs out as it clears her crown
     if (up) {
-      const a = 1 - smoothstep(0.5, 1, h), z = 1 - 0.12 * a; push('po_hairin', MAT.dollHair, hm);
+      const a = 1 - smoothstep(0.5, 1, h), z = 1 - 0.12 * a; push('po_hairin', MAT.dollHair, hm, 1.0, 1.55, 0.85);
       M4.compose(n, 0, 0.1 * a, 0.09 * a, 0, 0.95 * a + 0.02 * this.bounce * Math.sin(T * 20), 0, z, z, z); M4.multiply(n, hm, n); push('po_hood', MAT.dollCloth, n);
     } else {
-      const j = this.bounce, z = 1 - 0.13 * j; M4.compose(n, 0, 0, 0, 0.05 * Math.sin(T * 14) * j - clamp(o.hy * 0.05, -0.05, 0.05), 0, 0.03 * Math.sin(T * 11) * j + 0.006 * Math.sin(this.t * 1.1), z, z, z); M4.multiply(n, hm, n); push('po_hair', MAT.dollHair, n);
+      const j = this.bounce, z = 1 - 0.13 * j; M4.compose(n, 0, 0, 0, 0.05 * Math.sin(T * 14) * j - clamp(o.hy * 0.05, -0.05, 0.05), 0, 0.03 * Math.sin(T * 11) * j + 0.006 * Math.sin(this.t * 1.1), z, z, z); M4.multiply(n, hm, n); push('po_hair', MAT.dollHair, n, 1.0, 1.55, 0.85);
       if (ck) { const a = 1 - smoothstep(0, 0.5, h) * 0.35, y = 0.05 * (1 - a) * 3; M4.compose(n, 0, y, 0.02 * (1 - a), hy * 0.25, 0, 0, a, 1 + (1 - a) * 0.8, a); n[13] += 0.51 * (1 - 1 - (1 - a) * 0.8); M4.multiply(n, m, n); push('po_hoodd', MAT.dollCloth, n); }
     }
     // ---- an orange spark out of the hole in her cheek

@@ -43,9 +43,7 @@ void main() {
 const FS_GBUF = SHADER_COMMON + `
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
-uniform vec4 uMatA[64];
-uniform vec4 uMatB[64];
-uniform vec3 uMatE[64];
+uniform highp sampler2D uMatTex;   // one column a material: base + rough, metal + tile + glow + kind, glow colour
 uniform mat3 uNormalMat;
 uniform vec4 uTint;
 uniform vec3 uEmisAdd;
@@ -62,8 +60,8 @@ layout(location=1) out vec4 oNormal;
 layout(location=2) out vec4 oEmis;
 void main() {
   int m = vMat;
-  vec4 A = uMatA[m];
-  vec4 B = uMatB[m];
+  vec4 A = texelFetch(uMatTex, ivec2(m, 0), 0);
+  vec4 B = texelFetch(uMatTex, ivec2(m, 1), 0);
   vec3 n = normalize(vObjNormal);
   vec3 bw = pow(abs(n), vec3(4.0));
   bw /= (bw.x + bw.y + bw.z + 1e-5);
@@ -116,7 +114,7 @@ void main() {
     pn = normalize(pn - n * crack * 0.6 + vec3(alb.a - 0.5) * crack);
   } else if (B.w > 1.5) {
     float pulse = B.w > 2.5 ? 1.0 : 0.82 + 0.18 * sin(uTime * 2.4 + vWorld.x * 0.7);
-    emis += uMatE[m] * B.z * alb.a * pulse;
+    emis += texelFetch(uMatTex, ivec2(m, 2), 0).rgb * B.z * alb.a * pulse;
   }
   vec3 wn = normalize(uNormalMat * pn);
   oAlbedo = vec4(sqrt(clamp(albedo, 0.0, 1.0)), rough);
@@ -933,20 +931,22 @@ const Renderer = {
   },
   uploadMaterialUniforms() {
     const gl = this.gl;
-    // (sized for up to 64 materials, matching the shader's uMatA/uMatB/uMatE arrays)
-    const A = new Float32Array(64 * 4), B = new Float32Array(64 * 4), E = new Float32Array(64 * 3);
+    // (a small texture, not uniform arrays: as many materials as we like, on any graphics chip)
+    const N = MATERIALS.length, D = new Float32Array(N * 12), A = D.subarray(0, N * 4), B = D.subarray(N * 4, N * 8), E = D.subarray(N * 8);
     for (let i = 0; i < MATERIALS.length; i++) {
       const m = MATERIALS[i], base = hexToLinear(m.base), em = hexToLinear(m.emis);
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;
       const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : m.paint ? -1 : 0;
       B[i * 4] = m.metal; B[i * 4 + 1] = m.tile; B[i * 4 + 2] = m.emisStr; B[i * 4 + 3] = flag;
-      E[i * 3] = em[0]; E[i * 3 + 1] = em[1]; E[i * 3 + 2] = em[2];
+      E[i * 4] = em[0]; E[i * 4 + 1] = em[1]; E[i * 4 + 2] = em[2];
     }
+    gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 3, 0, gl.RGBA, gl.FLOAT, D);
+    for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    gl.activeTexture(gl.TEXTURE0);
     for (const g of ['gbuf', 'gbufSkin']) {
       gl.useProgram(this.progs[g]);
-      gl.uniform4fv(this.u(g, 'uMatA'), A);
-      gl.uniform4fv(this.u(g, 'uMatB'), B);
-      gl.uniform3fv(this.u(g, 'uMatE'), E);
+      gl.uniform1i(this.u(g, 'uMatTex'), 7);
       gl.uniform1i(this.u(g, 'uAlbedoTex'), 0);
       gl.uniform1i(this.u(g, 'uNormalTex'), 1);
     }

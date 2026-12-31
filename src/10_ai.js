@@ -21,15 +21,6 @@ function btCondition(fn) { return { tick(ctx) { return fn(ctx) ? BT.SUCCESS : BT
 function btAction(fn) { return { tick(ctx) { return fn(ctx); } }; }
 
 const LEG_COUNT = 6;
-const TAPE_SEGS = 16;
-// fur sac tufts: local x, y, z, radius, blue (1) or violet (0)
-// stolen plush arms: shoulder attachment points (local) and per-arm fur tint (teal, rose, pink)
-const TROPHY_ARMS = new Float32Array([-0.28, 1.0, -0.45, 0.27, 0.97, -0.42, 0.04, 0.9, -0.36]);
-const TROPHY_TINT = [[0.32, 1.25, 1.15], [1.7, 0.55, 0.68], [1, 1, 1]];
-const FUR_SAC = new Float32Array([
-  0, 1.5, 0.95, 0.62, 0, -0.32, 1.42, 0.8, 0.42, 1, 0.32, 1.44, 0.82, 0.42, 0, 0, 1.72, 0.85, 0.45, 0,
-  0, 1.38, 1.4, 0.45, 1, -0.22, 1.25, 1.55, 0.3, 0, 0.24, 1.3, 1.5, 0.3, 1, 0, 1.15, 1.75, 0.28, 0
-]);
 const Monster = {
   state: MSTATE.DORMANT, stateTime: 0, active: false, scripted: false, visible: false,
   pos: V3.create(0, 0, 0), vel: V3.create(), yaw: 0, speed: 0, targetSpeed: 0,
@@ -58,7 +49,7 @@ const Monster = {
       this.legs.push({
         hip: V3.create(hips[i][0], 1.35 + hips[i][1], hips[i][2]), rest: V3.create(feet[i][0], 0, feet[i][1]),
         foot: V3.create(), from: V3.create(), to: V3.create(), t: 1, stepping: false, group: (i === 0 || i === 3 || i === 4) ? 0 : 1,
-        a: 1.35, b: 1.65
+        a: 1.35, b: 2.0   // (a long shin, so his knees stand up above his hips)
       });
     }
     const M = this;
@@ -720,7 +711,7 @@ const Monster = {
     // he ducks under low ceilings instead of putting his hood through them
     const g = this.groundAt ? this.groundAt(this.pos[0], this.pos[2]) : 0, room = (Level.ceilingAt(this.pos[0], this.pos[2]) - (Number.isFinite(g) ? g : 0)) / this.kd;
     this.riseNow = damp(this.riseNow === undefined ? 0.5 : this.riseNow, Math.max(clamp(room - 4.35, -0.95, 0.5) - (this.hunch || 0), -1.35), 3, 1 / 60);
-    this.drop = clamp(-this.riseNow * 0.62 - 0.1 - Math.min(0, this.lean) * 0.3, 0, 0.5);
+    this.drop = clamp(-this.riseNow * 0.62 - 0.1 - Math.min(0, this.lean) * 0.3, -0.2, 0.5);
     return this.riseNow;
   },
   submit(jumpscare) {
@@ -747,143 +738,12 @@ const Monster = {
       return;
     }
     const B = this.tmp, H = this.tmp2, X = this.tmp3;
-    // ---- sculpted torso: lumpy fur sac, spool drum, copper flanges, bone ribcage and spine ----
-    let it;
-    if (Sculpt.ready('sp_body')) {
-      it = R.push('sp_body', MAT.furViolet);
-      if (it) { M4.compose(it.model, this.pos[0], this.pos[1] + 1.35 + this.bodyBob - this.drop, this.pos[2], yaw, lean * 0.32 + (this.spineJerk || 0) * 0.1, (this.spineJerk || 0) * 0.08, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.66; it.tint[2] = 0.62; }
-    }
-    // yellow measuring tape trailing from the rear like a shredded tail
-    this.low(B, 0, 1.3, 1.85);
-    V3.copy(_mh.tapePrev, B);
-    for (let k = 1; k <= TAPE_SEGS; k++) {
-      const t = k / TAPE_SEGS;
-      const sway = Math.sin(this.breathe * 3.1 - k * 0.45) * 0.18 * t + Math.sin(this.breathe * 1.3 + k) * 0.05;
-      this.low(H, sway, 1.3 - t * 1.6, 1.85 + t * 2.4 + this.speed * t * 0.25);
-      H[1] = Math.max(0.012, H[1]);
-      const strip = R.push('box', MAT.paint, false);
-      if (strip) {
-        M4.segment(strip.model, _mh.tapePrev, H, 1);
-        strip.model[0] *= 0.026; strip.model[1] *= 0.026; strip.model[2] *= 0.026;
-        strip.model[8] *= 0.0025; strip.model[9] *= 0.0025; strip.model[10] *= 0.0025;
-        M4.multiply(strip.model, strip.model, _mh.boxUp);
-        strip.tint[0] = 1.5; strip.tint[1] = 1.35; strip.tint[2] = 0.45;
-      }
-      V3.copy(_mh.tapePrev, H);
-    }
-
-    // glowing red pressure tanks strapped on top of the sac
-    for (const sx of [-0.16, 0.16]) {
-      this.low(B, sx, 1.95, 0.55); this.low(H, sx, 1.95, 0.95);
-      let tk = R.seg('cyl', MAT.screen, B, H, 0.085);
-      if (tk) { tk.tint[0] = 1.0; tk.tint[1] = 0.12; tk.tint[2] = 0.1; tk.emis[0] = 1.1 + Math.sin(this.breathe * 4 + sx) * 0.3; tk.emis[1] = 0.05; tk.emis[2] = 0.04; }
-      this.low(X, sx, 1.95, 0.5); R.seg('cyl', MAT.steel, X, B, 0.095);
-      this.low(X, sx, 1.95, 1.0); R.seg('cyl', MAT.steel, H, X, 0.095);
-    }
-    // two more canisters slung low on the flanks
-    for (const sx of [-0.5, 0.5]) {
-      this.low(B, sx, 1.62, 0.3); this.low(H, sx * 1.04, 1.78, 0.68);
-      let tk = R.seg('cyl', MAT.screen, B, H, 0.07);
-      if (tk) { tk.tint[0] = 1.0; tk.tint[1] = 0.12; tk.tint[2] = 0.1; tk.emis[0] = 0.9 + Math.sin(this.breathe * 3.3 + sx * 4) * 0.3; tk.emis[1] = 0.04; tk.emis[2] = 0.03; }
-      this.low(X, sx * 0.99, 1.6, 0.25); R.seg('cyl', MAT.steel, X, B, 0.08);
-    }
-    this.low(B, 0, 1.92, 0.75);
-    R.trs('box', MAT.rubber, B[0], B[1], B[2], yaw, lean, 0, 0.48, 0.03, 0.06);
-    // red gas swirling inside the open ribcage (it also casts a red light, see Lights.monsterGlow)
-    for (let k = 0; k < 3; k++) {
-      const ph = this.breathe * (1.7 + k * 0.6) + k * 2.1;
-      this.low(B, Math.sin(ph) * 0.1, 1.42 + Math.cos(ph * 1.3) * 0.06, -0.15 + k * 0.15);
-      const r = 0.3 + 0.05 * Math.sin(ph * 2);
-      it = R.trs('sphere', MAT.screen, B[0], B[1], B[2], yaw + ph, lean, 0, r, r * 0.9, r, false);
-      if (it) { it.tint[0] = 1.0; it.tint[1] = 0.1; it.tint[2] = 0.08; const g = 0.9 + 0.35 * Math.sin(ph * 3); it.emis[0] = g; it.emis[1] = g * 0.06; it.emis[2] = g * 0.04; }
-    }
-    // amber core lamp in the chest housing
-    this.low(B, 0, 1.62, -0.53);
-    it = R.trs('sphere', MAT.screen, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1, false);
-    if (it) { it.tint[0] = 1.0; it.tint[1] = 0.75; it.tint[2] = 0.3; const g = 1.6 + Math.sin(this.breathe * 3) * 0.5; it.emis[0] = g; it.emis[1] = g * 0.75; it.emis[2] = g * 0.15; }
-    // torn plush flaps hanging from the flanks (remains of the toy skin)
-    for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) {
-      this.low(B, sx * 0.48, 1.2, -0.15 + k * 0.28);
-      this.low(H, sx * (0.55 + Math.sin(this.breathe * 2 + k) * 0.03), 0.72 - k * 0.08, -0.12 + k * 0.3);
-      it = R.push('box', k === 1 ? MAT.furBlue : MAT.furViolet);
-      if (it) { M4.segment(it.model, H, B, 1); it.model[0] *= 0.16; it.model[1] *= 0.16; it.model[2] *= 0.16; it.model[8] *= 0.035; it.model[9] *= 0.035; it.model[10] *= 0.035; M4.multiply(it.model, it.model, _mh.boxUp); }
-    }
-    // ---- upper torso: a tattered tailor's coat over a skeletal frame ----
-    this.low(B, 0, 1.75, -0.38);
-    this.bodyPoint(this.chest, 0, 2.25 + this.rise(), -0.48);
-    R.seg('cyl', MAT.steel, B, this.chest, 0.045);
-    // a thin segmented spine of vertebrae and gold brackets holding the torso up high over the base
-    for (let k = 1; k < 6; k++) {
-      V3.lerp(X, B, this.chest, k / 6);
-      R.trs('box', k % 2 ? MAT.porcelain : MAT.paint, X[0], X[1], X[2], yaw, lean, 0, k % 2 ? 0.13 : 0.18, 0.05, k % 2 ? 0.1 : 0.05);
-    }
-    if (Sculpt.ready('sp_coat')) {
-      it = R.push('sp_coat', MAT.clothWine);
-      if (it) M4.compose(it.model, this.chest[0], this.chest[1], this.chest[2], yaw + Math.sin(this.breathe * 1.1) * 0.05, lean * 0.6 - 0.08, Math.sin(this.headTilt) * 0.08, 1, 1, 1);
-      if (it) { it.tint[0] = 0.9; it.tint[1] = 0.74; it.tint[2] = 0.64; }
-    }
-    // two brass bobbin pins jutting out of red rubber sockets in the back of the coat
-    for (const sx of [-0.09, 0.09]) {
-      this.bodyPoint(B, sx, 2.12 + this.rise(), -0.26); this.bodyPoint(H, sx, 2.2 + this.rise(), 0.02);
-      const sk = R.trs('sphere', MAT.rubber, B[0], B[1], B[2], yaw, 0, 0, 0.06, 0.06, 0.045); if (sk) { sk.tint[0] = 3.2; sk.tint[1] = 0.5; sk.tint[2] = 0.45; }
-      const pin = R.seg('cyl', MAT.copper, B, H, 0.024); if (pin) { pin.tint[0] = 1.8; pin.tint[1] = 1.4; pin.tint[2] = 0.55; }
-      const cap = R.trs('sphere', MAT.copper, H[0], H[1], H[2], 0, 0, 0, 0.028, 0.028, 0.028); if (cap) { cap.tint[0] = 1.8; cap.tint[1] = 1.4; cap.tint[2] = 0.55; }
-    }
-    // a coil of frayed red rope looped round the collar, its end hanging down the front
-    {
-      this.bodyPoint(B, 0.12, 2.36 + this.rise(), -0.66); this.bodyPoint(H, 1, 2.36 + this.rise(), -0.66); V3.sub(H, H, B); V3.normalize(H, H);
-      for (let k = 0; k < 3; k++) {
-        this.bodyPoint(X, 0.1 + k * 0.025, 2.33 + this.rise() - k * 0.02, -0.68 - k * 0.01);
-        const lp = R.push('torus', MAT.rubber); if (lp) { ringMatrix(lp.model, X, H, 0.07 - k * 0.008); lp.model[4] *= 0.5; lp.model[5] *= 0.5; lp.model[6] *= 0.5; lp.tint[0] = 3.4; lp.tint[1] = 0.45; lp.tint[2] = 0.4; }
-      }
-      this.bodyPoint(B, 0.14, 2.28 + this.rise(), -0.7);
-      this.bodyPoint(X, 0.17 + Math.sin(this.breathe * 2) * 0.02, 1.98 + this.rise(), -0.72);
-      const rp = R.seg('cylLow', MAT.rubber, B, X, 0.016); if (rp) { rp.tint[0] = 3.4; rp.tint[1] = 0.45; rp.tint[2] = 0.4; }
-    }
-    this.trophyFrom = RenderQueue.count;
-    // three stolen toy arms, limp and DEAD, hanging straight down off his chest with their knuckles on the floor
-    // and swinging behind him as he moves: a teal fur arm and a rose fur arm with yellow fur hands (a black patch on each palm), and a long
-    // smooth pink arm with thin fingers and a blue ring at the wrist. No life in them - they only drag.
-    const AW = 1.3;
-    for (let k = 0; k < 3; k++) {
-      const ax = TROPHY_ARMS[k * 3], ay = TROPHY_ARMS[k * 3 + 1], az = TROPHY_ARMS[k * 3 + 2];
-      const drag = Math.min(1, this.speed / 5) * 0.75, sway = Math.sin(this.breathe * 1.3 + k * 2.1) * 0.035;
-      const smooth = k === 2;
-      this.bodyPoint(B, ax * 1.3, ay + 0.34, az - (smooth ? 0.12 : 0.02));
-      this.bodyPoint(H, ax * 1.75 + sway, 0.1, az - (smooth ? 0.2 : 0.1) + drag + sway);
-      V3.sub(_mh.dir, H, B); const L = V3.len(_mh.dir); V3.scale(_mh.dir, _mh.dir, 1 / L);
-      // Lovey's arm in her very own fur; Hugsley's in the same shaggy fur, teal
-      it = Sculpt.ready(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm') ? R.push(smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm', smooth ? MAT.handRose : k === 1 ? MAT.furMagenta : MAT.furLight) : null;
-      if (!it) continue;
-      M4.segment(it.model, B, H, AW);
-      if (!smooth) { const c = k === 1 ? LOVEY_TINT : TROPHY_TINT[k]; it.tint[0] = c[0]; it.tint[1] = c[1]; it.tint[2] = c[2]; }
-      // the hand, at full size (not stretched with the arm), its wrist meeting the end of the sleeve
-      const hs = 1.55, wristAt = (smooth ? 0.76 : 0.78) * L, hm = smooth ? 'sp_trophyHandSmooth' : Sculpt.ready('sp_trophyHandLv') ? 'sp_trophyHandLv' : 'sp_trophyHand';
-      V3.addScaled(X, B, _mh.dir, wristAt - 0.76 * hs);
-      V3.addScaled(this.tmp4 || (this.tmp4 = V3.create()), X, _mh.dir, hs);
-      const hd = Sculpt.ready(hm) ? R.push(hm, smooth ? MAT.handRose : hm === 'sp_trophyHandLv' ? MAT.paint : MAT.furLight) : null;
-      if (hd) {
-        M4.segment(hd.model, X, this.tmp4, hs);
-        if (smooth) { hd.tint[0] = 0.95; hd.tint[1] = 0.8; hd.tint[2] = 0.85; } else if (hm === 'sp_trophyHandLv') { hd.tint[0] = 1.0; hd.tint[1] = 0.95; hd.tint[2] = 0.8; } else { hd.tint[0] = 2.3; hd.tint[1] = 1.95; hd.tint[2] = 0.45; }   // her yellow
-      }
-      if (smooth) {
-        V3.addScaled(X, B, _mh.dir, wristAt - 0.02);
-        const rg = R.push('torus', MAT.handTeal);
-        if (rg) { ringMatrix(rg.model, X, _mh.dir, 0.075); rg.tint[0] = 0.45; rg.tint[1] = 0.75; rg.tint[2] = 1.8; }
-      }
-    }
-    this.trophyTo = RenderQueue.count;
+    // ---- chassis, trunk, lamp and coat; then the arms he took, hanging off the front of him (79_proto.js) ----
+    let it; Proto.body(this); this.trophyFrom = R.count; Proto.limbs(this); this.trophyTo = R.count;
     // ---- neck: segmented cable bundle up to the mask ----
-    this.bodyPoint(B, 0, 2.49 + this.rise(), -0.5);
+    this.bodyPoint(B, 0, 2.56 + this.rise(), -0.47);
     const hx = 0;   // the neck holds still; only the mask moves
-    this.bodyPoint(this.head, hx, 3.33 + this.rise() + this.flinchAmt * 0.2, -0.74);
-    // (no beads on the neck: just a scorched rubber cable bundle)
-    R.seg('cyl', MAT.rubber, B, this.head, 0.05);
-    for (const off of [-0.05, 0.05]) {
-      this.bodyPoint(X, off, 2.45 + this.rise(), -0.45);
-      it = R.seg('cylLow', MAT.rubber, X, this.head, 0.014);
-      if (it) { it.tint[0] = 3.5; it.tint[1] = 0.5; it.tint[2] = 0.5; }
-    }
+    this.bodyPoint(this.head, hx, 3.33 + this.rise() + this.flinchAmt * 0.2, -0.74); Proto.neck(B, this.head);
     {
       // the mask turns up to ~30 degrees inside the hood; anything past that, the hood goes too
       this.servo(); const my = clamp(this.sv[0], -0.55, 0.55), mp = clamp(this.sv[1], -0.35, 0.35);
@@ -903,22 +763,20 @@ const Monster = {
       return this.submitLegs();
     }
     for (const side of [-1, 1]) {
-      this.bodyPoint(B, side * 0.3, 2.39 + this.rise(), -0.47);
-      const reach = this.armReach;
+      this.bodyPoint(B, side * Proto.SH[0], Proto.SH[1] + this.rise(), Proto.SH[2]);
+      const reach = this.armReach, rs = this.rise(), tall = side > 0 ? smoothstep(-0.35, 0.35, rs) * (1 - reach) : 0, brt = Math.sin(this.breathe * 1.3 + side) * 0.03;
       // elbow and wrist in body-local space; on the chapter-6 card his right hand is raised in front of him,
       // holding Posie up by the top of her head
       const hold = this.cardHold && side === 1, cy = 2.25 + this.rise();
-      const ex = hold ? 0.8 : side * (1.05 - reach * 0.4), ey = hold ? cy - 0.05 : 1.85 + this.rise() * 0.5 + reach * 0.6 + Math.sin(this.breathe * 3 + side) * 0.08 + (this.shrug || 0) * side * 0.22, ez = hold ? -0.75 : -0.9 - reach * 0.7;
-      const hlx = hold ? 0.5 : side * (0.75 - reach * 0.4), hly = hold ? cy + 0.55 : 1.45 + reach * 0.9, hlz = hold ? -1.2 : -1.55 - reach * 0.9;
+      const ex = hold ? 0.8 : side * (0.82 - reach * 0.17 + tall * 0.06), ey = hold ? cy - 0.05 : 2.02 + rs * 0.72 + reach * 0.43 + brt * 2 + (this.shrug || 0) * side * 0.22 + tall * 0.05, ez = hold ? -0.75 : -0.62 - reach * 0.98;
+      const hlx = hold ? 0.5 : lerp(side * (0.86 - reach * 0.51), 1.32 + brt, tall), hly = hold ? cy + 0.55 : lerp(1.5 + rs * 0.2 + brt + reach * 0.85, 2.42 + rs + brt * 2, tall), hlz = hold ? -1.2 : lerp(-1.18 - reach * 1.27, -1.12, tall);
       this.bodyPoint(H, ex, ey, ez);
-      R.trs('sphere', MAT.clothWine, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1);
-      R.seg('cyl', MAT.steel, B, H, 0.045);
-      this.puffSleeve(B, H, side);
+      Proto.sleeve(B, H, side);
       this.bodyPoint(X, hlx, hly, hlz);
-      this.boneForearm(H, X);
+      Proto.fore(H, X);
       R.trs('sphere', MAT.copper, H[0], H[1], H[2], 0, 0, 0, 0.075, 0.075, 0.075);
       R.trs('sphereLow', MAT.copper, X[0], X[1], X[2], 0, 0, 0, 0.055, 0.055, 0.055);
-      this.needleHand(side, hlx, hly, hlz, ex, ey, ez, hold ? 0.15 : reach);
+      this.needleHand(side, hlx, hly, hlz, ex, ey, ez, hold ? 0.15 : reach, tall);
       if (hold) {
         // Posie dangles from his grip by her head, facing you
         const D = Cast.doll, sp = V3.create(D.pos[0], D.pos[1], D.pos[2]), sy = D.yaw, shy = D.headYaw, shp = D.headPitch;
@@ -944,9 +802,11 @@ const Monster = {
       const t = Q.items[i].tint, mask = Q.items[i].mat === MAT.porcelain, arm = i >= this.trophyFrom && i < this.trophyTo;
       // (unevenly: some pieces caught it worse than others)
       const uneven = 0.86 + 0.28 * Math.abs(Math.sin((i - from) * 12.9898));
+      if (Q.items[i].mesh.charCodeAt(0) === 112 && Q.items[i].mesh.startsWith('pt_')) { t[0] *= 0.88; t[1] *= 0.86; t[2] *= 0.86; continue; }
+      if (Q.items[i].mesh === 'sp_bell') { t[0] *= 0.8; t[1] *= 0.72; t[2] *= 0.6; continue; }   // (79_proto.js: made that way)
       if (arm) {
         // (the fur's own colour fades too, not just the tint laid over it: worked out from what you would see)
-        const b = this.matBase(Q.items[i].mat), r = t[0] * b[0], g = t[1] * b[1], u = t[2] * b[2], l = 0.35 * r + 0.45 * g + 0.2 * u, k = 0.62, d = 0.5 * uneven;
+        const b = this.matBase(Q.items[i].mat), r = t[0] * b[0], g = t[1] * b[1], u = t[2] * b[2], l = 0.35 * r + 0.45 * g + 0.2 * u, k = 0.12, d = 0.98 * uneven;
         t[0] = (r + (l * 1.04 - r) * k) * d / b[0]; t[1] = (g + (l * 0.97 - g) * k) * d / b[1]; t[2] = (u + (l * 0.9 - u) * k) * d / b[2];
         continue;
       }
@@ -965,12 +825,12 @@ const Monster = {
   // a long mechanical needle hand: a steel wrist hub, then four long chrome finger rods, each in three
   // segments linked by polished ball joints and ending in a fine needle, plus one longer thumb needle.
   // (hand and elbow given in body-local coordinates)
-  needleHand(side, hx, hy, hz, ex, ey, ez, reach) {
+  needleHand(side, hx, hy, hz, ex, ey, ez, reach, tall) {
     const R = RenderQueue, L = _mh.kl;
     let dx = hx - ex, dy = hy - ey, dz = hz - ez;
     const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
     // the fingers droop toward the floor unless it is reaching for you
-    const droop = 0.75 * (1 - reach);
+    const droop = 0.75 * (1 - reach) * (1 - 2.1 * (tall || 0));
     let fx = dx, fy = dy - droop, fz = dz; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
     let lx = -fz, lz = fx; const ll = Math.hypot(lx, lz) || 1; lx /= ll; lz /= ll;
     this.bodyPoint(L.a, hx, hy, hz);
@@ -1029,63 +889,16 @@ const Monster = {
     const gx = -0.8 + 0.42 * K.grab, gy = cy - 0.5 + 0.68 * K.grab, gz = cz + 1.0 - 0.52 * K.grab;
     this.drawKillArm(-1, gx, gy, gz, 0, cy, cz, 0, true, K.grab);
   },
-  // three puffed, segmented motley sleeve pieces down the upper arm, each with an orange cuff ring
-  puffSleeve(B, H, side) {
-    const R = RenderQueue, d = _mh.dir, r = _mh.sr, f = _mh.sf, c = _mh.sc;
-    V3.sub(d, H, B); const len = V3.len(d) || 1; V3.scale(d, d, 1 / len);
-    V3.set(r, -d[2], 0, d[0]); if (V3.len(r) < 1e-3) V3.set(r, 1, 0, 0); V3.normalize(r, r);
-    V3.cross(f, r, d);
-    // a row of flared, stuffed puffs down the arm - rose, teal, gold - ending in a strapped gold cuff
-    const mats = [MAT.clothWine, MAT.clothTeal, MAT.paint, MAT.clothTeal];
-    for (let k = 0; k < 4; k++) {
-      V3.lerp(c, B, H, 0.04 + k * 0.23);
-      const sp = Sculpt.ready('sp_puff'), it = R.push(sp ? 'sp_puff' : 'sphere', mats[k]);
-      if (it) { const w = 0.1 - k * 0.006; basisMatrix(it.model, c, r, d, f, w, len * 0.22, w); if (mats[k] === MAT.paint) { it.tint[0] = 1.15; it.tint[1] = 0.95; it.tint[2] = 0.6; } }
-    }
-    V3.lerp(c, B, H, 0.97);
-    const cuff = R.push('cyl', MAT.paint); if (cuff) { basisMatrix(cuff.model, c, r, d, f, 0.075, 0.07, 0.075); cuff.tint[0] = 1.3; cuff.tint[1] = 1.05; cuff.tint[2] = 0.5; }
-    const strap = R.push('torus', MAT.rubber); if (strap) ringMatrix(strap.model, c, d, 0.08);
-  },
-  // the forearm: a chrome steel strut with collars, a long bone strapped beside it, red wires wound round both
-  boneForearm(H, X) {
-    const R = RenderQueue, L = _mh.kl;
-    const st = R.seg('cyl', MAT.steel, H, X, 0.028); if (st) { st.tint[0] = 1.9; st.tint[1] = 1.9; st.tint[2] = 2.0; }
-    V3.sub(L.a, X, H); const len = V3.len(L.a) || 1; V3.scale(L.a, L.a, 1 / len);
-    for (const t of [0.12, 0.5, 0.86]) { V3.lerp(L.b, H, X, t); const rg = R.push('torus', MAT.steel); if (rg) { ringMatrix(rg.model, L.b, L.a, 0.04); rg.tint[0] = rg.tint[1] = rg.tint[2] = 1.6; } }
-    // the bone rides just above the strut
-    V3.lerp(L.b, H, X, 0.06); L.b[1] += 0.06; V3.lerp(L.c, H, X, 0.9); L.c[1] += 0.055;
-    const bn = Sculpt.ready('sp_bone') ? R.push('sp_bone', MAT.porcelain) : null;
-    if (bn) { M4.segment(bn.model, L.b, L.c, 0.024); bn.tint[0] = 1.0; bn.tint[1] = 0.86; bn.tint[2] = 0.78; }
-    else R.seg('cyl', MAT.porcelain, L.b, L.c, 0.022);
-    for (let k = 0; k < 3; k++) {
-      const ph = k * 2.1;
-      V3.lerp(L.b, H, X, 0.1); L.b[1] += Math.cos(ph) * 0.05; L.b[0] += Math.sin(ph) * 0.05;
-      V3.lerp(L.c, H, X, 0.92); L.c[1] += Math.cos(ph + 1.5) * 0.045; L.c[0] += Math.sin(ph + 1.5) * 0.045;
-      const cb = R.seg('cylLow', MAT.rubber, L.b, L.c, 0.009);
-      if (cb) { cb.tint[0] = 4.2; cb.tint[1] = 0.55; cb.tint[2] = 0.5; }
-    }
-  },
   drawKillArm(side, hx, hy, hz, cx, cy, cz, join, bony, grab) {
     const R = RenderQueue, B = this.tmp, H = this.tmp2, X = this.tmp3, L = _mh.kl;
-    this.bodyPoint(B, side * 0.3, 2.39 + this.rise(), -0.47);
+    const sx = this.ruined ? 0.3 : Proto.SH[0], sy = this.ruined ? 2.39 : Proto.SH[1];
+    this.bodyPoint(B, side * sx, sy + this.rise(), -0.47);
     this.bodyPoint(X, hx, hy, hz);
-    this.bodyPoint(H, (side * 0.3 + hx) * 0.5 + side * 0.3, (2.39 + this.rise() + hy) * 0.5 - 0.12, (-0.47 + hz) * 0.5 + 0.08);
-    R.trs('sphere', MAT.clothWine, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1);
-    R.seg('cyl', MAT.steel, B, H, 0.045);
-    if (!this.ruined) this.puffSleeve(B, H, side);
-    else { R.seg('box', MAT.steel, B, H, 0.06); V3.lerp(L.a, B, H, 0.1); V3.lerp(L.b, B, H, 0.9); L.a[1] -= 0.07; L.b[1] -= 0.06; R.seg('cylLow', MAT.copper, L.a, L.b, 0.022); Ruin.wires(H, 3, 0.35, side * 2); }
+    this.bodyPoint(H, (side * sx + hx) * 0.5 + side * 0.3, (sy + this.rise() + hy) * 0.5 - 0.12, (-0.47 + hz) * 0.5 + 0.08);
+    if (!this.ruined) Proto.sleeve(B, H, side);
+    else { R.trs('sphere', MAT.clothWine, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1); R.seg('cyl', MAT.steel, B, H, 0.045); R.seg('box', MAT.steel, B, H, 0.06); V3.lerp(L.a, B, H, 0.1); V3.lerp(L.b, B, H, 0.9); L.a[1] -= 0.07; L.b[1] -= 0.06; R.seg('cylLow', MAT.copper, L.a, L.b, 0.022); Ruin.wires(H, 3, 0.35, side * 2); }
     R.trs('sphere', MAT.copper, H[0], H[1], H[2], 0, 0, 0, 0.075, 0.075, 0.075);
-    if (bony) {
-      // bone-white forearm wrapped in red cables
-      R.seg('cyl', MAT.porcelain, H, X, 0.042);
-      for (let k = 0; k < 3; k++) {
-        const ph = k * 2.1;
-        V3.lerp(L.b, H, X, 0.15); L.b[1] += Math.cos(ph) * 0.05; L.b[0] += Math.sin(ph) * 0.05;
-        V3.lerp(L.c, H, X, 0.9); L.c[1] += Math.cos(ph + 1.5) * 0.045; L.c[0] += Math.sin(ph + 1.5) * 0.045;
-        const c = R.seg('cylLow', MAT.rubber, L.b, L.c, 0.011);
-        if (c) { c.tint[0] = 4.2; c.tint[1] = 0.55; c.tint[2] = 0.5; }
-      }
-    } else this.boneForearm(H, X);
+    Proto.fore(H, X);
     // palm plate and knuckles, oriented toward your face
     let dx = cx - hx, dy = cy - hy, dz = cz - hz;
     const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
@@ -1130,8 +943,7 @@ const Monster = {
 
   // ---- legs: plated femur with a copper piston, heavy knee joint, blade foot, red tendon cables ----
   submitLegs() {
-    const R = RenderQueue, B = this.tmp, H = this.tmp2, X = this.tmp3, yaw = this.yaw;
-    let it;
+    const yaw = this.yaw;
     for (const l of this.legs) {
       this.low(this.hipW, l.hip[0], l.hip[1], l.hip[2]);
       const side = l.hip[0] < 0 ? -1 : 1;
@@ -1139,32 +951,7 @@ const Monster = {
       this.solveKnee(this.hipW, foot, l.a, l.b, side, this.kneeW);
       const hip = this.hipW, knee = this.kneeW;
       if (this.ruined) { const i = this.legs.indexOf(l), o = Ruin.legs[i] || (Ruin.legs[i] = { h: V3.create(), k: V3.create() }); V3.copy(o.h, hip); V3.copy(o.k, knee); }
-      R.trs('sphere', MAT.steel, hip[0], hip[1], hip[2], 0, 0, 0, 0.13, 0.13, 0.13);
-      it = R.push(Sculpt.ready('sp_femur') ? 'sp_femur' : 'cyl', MAT.steel);
-      if (it) { M4.segment(it.model, hip, knee, Sculpt.ready('sp_femur') ? 1.3 : 0.1); }
-      // piston riding along the femur
-      V3.lerp(B, hip, knee, 0.15); V3.lerp(H, hip, knee, 0.8); B[1] += 0.09; H[1] += 0.09;
-      R.seg('cylLow', MAT.copper, B, H, 0.03);
-      // knee: joint drum + bolt
-      R.trs('sphere', MAT.steel, knee[0], knee[1], knee[2], 0, 0, 0, 0.15, 0.15, 0.15);
-      R.trs('cyl', MAT.rustIron, knee[0], knee[1] - 0.06, knee[2], this.yaw, 0, Math.PI / 2, 0.11, 0.34, 0.11);
-      R.trs('cyl', MAT.copper, knee[0], knee[1] - 0.04, knee[2], this.yaw, 0, Math.PI / 2, 0.06, 0.28, 0.06);
-      // tibia: ribbed shaft flaring into a hooked blade
-      it = R.push(Sculpt.ready('sp_tibia') ? 'sp_tibia' : 'cyl', MAT.steel);
-      if (it) M4.segment(it.model, knee, foot, Sculpt.ready('sp_tibia') ? 1.25 : 0.075);
-      // red tendon cables spanning hip -> shin
-      for (const off of [-0.07, 0.07]) {
-        V3.set(B, hip[0] + off * side, hip[1] - 0.05, hip[2] + off);
-        V3.lerp(H, knee, foot, 0.35); H[0] += off * side; H[2] += off;
-        V3.lerp(X, B, knee, 0.5); X[1] += 0.12;
-        let tn = R.seg('cylLow', MAT.rubber, B, X, 0.016);
-        if (tn) { tn.tint[0] = 4.5; tn.tint[1] = 0.6; tn.tint[2] = 0.55; }
-        tn = R.seg('cylLow', MAT.rubber, X, H, 0.016);
-        if (tn) { tn.tint[0] = 4.5; tn.tint[1] = 0.6; tn.tint[2] = 0.55; }
-      }
-      // a fur tuft caught on the upper leg
-      V3.lerp(B, hip, knee, 0.3);
-      R.trs('sphereLow', l.group ? MAT.furViolet : MAT.furBlue, B[0], B[1], B[2], yaw, 0, 0, 0.14, 0.13, 0.19);
+      Proto.leg(hip, knee, foot, side, yaw);
     }
   },
 
@@ -1243,16 +1030,7 @@ const Monster = {
           if (ed < rr && ed > 1e-4) { b[0] = hc[0] + ex / ed * rr; b[1] = hc[1] + ey / ed * rr; b[2] = hc[2] + ez / ed * rr; }
         }
       }
-      // draw: tapered cloth tube segments with soft joints, a dark seam down the top, then the brass stem and bell
-      const mat = k === 'up' ? MAT.clothTeal : k === 'left' ? MAT.paint : MAT.clothWine, r0 = (k === 'up' ? 0.15 : 0.14) * 0.9 * s;
-      const tint = q => { if (q) { if (mat === MAT.paint) { q.tint[0] = 0.85; q.tint[1] = 0.62; q.tint[2] = 0.34; } else { q.tint[0] = 0.74; q.tint[1] = 0.66; q.tint[2] = 0.6; } } return q; };
-      for (let i = 0; i < N; i++) {
-        const ra = r0 * (1 - i / N) + 0.01 * s, rb = r0 * (1 - (i + 1) / N) + 0.01 * s;
-        tint(R.seg('cyl', mat, ch.p[i], ch.p[i + 1], (ra + rb) * 0.5));
-        tint(R.trs('sphere', mat, ch.p[i + 1][0], ch.p[i + 1][1], ch.p[i + 1][2], 0, 0, 0, rb, rb, rb));
-        V3.set(_mh.ha, ch.p[i][0], ch.p[i][1] + ra * 0.92, ch.p[i][2]); V3.set(_mh.hb, ch.p[i + 1][0], ch.p[i + 1][1] + rb * 0.92, ch.p[i + 1][2]);
-        R.seg('cylLow', MAT.rubber, _mh.ha, _mh.hb, 0.0045 * s, false);
-      }
+      Proto.tail(t, ch.p, s, yaw);
       const e = ch.p[N], d = ch.p[N - 1], ux = e[0] - d[0], uy = e[1] - d[1], uz = e[2] - d[2], ul = Math.hypot(ux, uy, uz) || 1;
       V3.set(_mh.ha, e[0] + ux / ul * 0.07 * s, e[1] + uy / ul * 0.07 * s, e[2] + uz / ul * 0.07 * s);
       const st = R.seg('cylLow', MAT.copper, e, _mh.ha, 0.016 * s); if (st) { st.tint[0] = 1.7; st.tint[1] = 1.35; st.tint[2] = 0.6; }
@@ -1293,7 +1071,6 @@ const _mh = {
   hc: V3.create(), ha: V3.create(), hb: V3.create(), wf: V3.create(), wr: V3.create(), wu: V3.create(),
   dir: V3.create(), sr: V3.create(), sf: V3.create(), sc: V3.create(),
   kl: { a: V3.create(), b: V3.create(), c: V3.create() }, ce: V3.create(), ft: V3.create(),
-  tapePrev: V3.create(),
   boxUp: (() => { const m = M4.create(); m[13] = 0.5; return m; })(),
   groupStepping: new Uint8Array(2), spheres: [V3.create(), V3.create()], radii: new Float32Array([1.0, 0.6]), local: V3.create(), pole: V3.create(),
   centerY: (() => { const m = M4.create(); m[13] = -0.5; return m; })(),

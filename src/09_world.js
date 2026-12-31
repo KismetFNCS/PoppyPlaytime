@@ -230,7 +230,9 @@ const Lights = {
     const killing = Monster.kill.on && state === STATE.JUMPSCARE;
     if (Monster.visible && !Assets.slot('monster') && (Game.isGameplay() || killing)) {
       // during the kill the red glow sits between its face and yours, lighting the hands and the spike
-      if (killing) { V3.copy(G.pos, Player.cam.eye); V3.addScaled(G.pos, G.pos, Renderer.camFwd, 0.55); G.pos[1] += 0.25; } else Monster.bodyPoint(G.pos, 0, 1.42, -0.2);
+      if (killing) { V3.copy(G.pos, Player.cam.eye); V3.addScaled(G.pos, G.pos, Renderer.camFwd, 0.55); G.pos[1] += 0.25; } else { Monster.bodyPoint(G.pos, 0, 2.0 + (Monster.riseNow || 0) * 0.6, -0.95); }
+      // (his lamp: pale and warm; the burnt one still glows red from the inside)
+      const C = G.color, z = killing || Monster.ruined; C[0] = 1; C[1] = z ? 0.07 : 0.78; C[2] = z ? 0.04 : 0.42; G.base = z ? 1.8 : 0.8;
       G.sector = Level.sectorAt(G.pos[0], G.pos[2]);
       G.current = sectorVisible[G.sector] ? G.base * (0.8 + 0.25 * Math.sin(time * 4.3) + 0.1 * Math.sin(time * 11)) : 0;
       if (G.current > 0) {

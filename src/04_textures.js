@@ -535,6 +535,34 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.75 + brown * 0.6 + black * 0.4 + dirt * 0.3;
     },
+    // blue paint laid thick on leather and cloth: crazed all over, flaked off in scabs to the brown under it, scuffed pale
+    jesterBlue(s, t, out) {
+      const F = TexSynth, big = F.fbm(s, t, 4, 4, 741), gr = F.fbm(s, t, 30, 3, 742), w = F.worley(s, t, 15, 743), w2 = F.worley(s, t, 5, 744), run = F.fbmA(s, t, 16, 3, 3, 745);
+      const e = w[1] - w[0], crack = (1 - smoothstep(0, 0.045, e)) * smoothstep(0.42, 0.68, big + (gr - 0.5) * 0.4) * 0.8, fold = (1 - smoothstep(0, 0.03, w2[1] - w2[0])) * smoothstep(0.55, 0.8, big) * 0.3, fl = smoothstep(0.615, 0.655, F.fbm(s, t, 7, 5, 746) + (e < 0.14 ? 0.05 : 0)), sc = smoothstep(0.6, 0.8, run) * 0.4, soot = smoothstep(0.5, 0.78, F.fbm(s, t, 3, 3, 747));
+      let r = 0.05, g = 0.165, b = 0.32; const k = 0.62 + big * 0.7; r *= k; g *= k; b *= k; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); b = lerp(b, B, q); };
+      mix(sc, 0.3, 0.34, 0.36); mix(fl, 0.13 + gr * 0.06, 0.075 + gr * 0.03, 0.045); mix(Math.max(crack, fold), 0.03, 0.025, 0.022); mix(soot * 0.75, 0.025, 0.024, 0.026);
+      const v = 0.8 + gr * 0.4; out[0] = r * v; out[1] = g * v; out[2] = b * v; out[3] = 0.6 - fl * 0.2 - crack * 0.35 - fold * 0.2 + gr * 0.12; out[4] = 1; out[5] = 0.8 + fl * 0.35 + soot * 0.3 - sc * 0.4;
+    },
+    // his legs: red-brown primer over cast iron, chipped to black metal, bleeding orange, greasy
+    spiderIron(s, t, out) {
+      const F = TexSynth, big = F.fbm(s, t, 4, 4, 751), gr = F.fbm(s, t, 34, 3, 752), ch = F.fbm(s, t, 9, 5, 753), run = F.fbmA(s, t, 24, 3, 3, 754), rs = F.fbm(s, t, 6, 4, 755);
+      const chip = smoothstep(0.52, 0.56, ch), rust = smoothstep(0.5, 0.72, rs) * (0.5 + gr), gre = smoothstep(0.52, 0.75, run) * 0.8, dark = smoothstep(0.55, 0.3, big) * 0.6;
+      let r = 0.24, g = 0.085, b = 0.055; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); b = lerp(b, B, q); };
+      mix(chip, 0.075, 0.07, 0.07); mix(clamp(rust, 0, 1) * 0.75, 0.36, 0.13, 0.04); mix(gre, 0.028, 0.024, 0.022); mix(dark, 0.03, 0.026, 0.026);
+      const sc = F.valueNoise(s * 20, t * 220, 20, 756) > 0.93 && chip > 0.5 ? 0.35 : 0; mix(sc, 0.5, 0.48, 0.46);
+      const v = 0.75 + gr * 0.5; out[0] = r * v; out[1] = g * v; out[2] = b * v; out[3] = 0.62 - chip * 0.16 + gr * 0.16 + rust * 0.1; out[4] = 1; out[5] = 0.95 - chip * 0.3 - gre * 0.35 + rust * 0.7;
+    },
+    // old cloth that has been rained on, burnt and slept in: wrinkles, a coarse weave, shiny grease on the high places
+    oldRag(s, t, out) {
+      const F = TexSynth, wv = Math.sin(s * 6.2832 * 58) * Math.sin(t * 6.2832 * 58) * 0.5 + 0.5, wr = F.fbmA(s, t, 5, 11, 4, 761), big = F.fbm(s, t, 3, 4, 762), gr = F.fbm(s, t, 28, 3, 763), rid = 1 - Math.abs(wr * 2 - 1), soot = smoothstep(0.48, 0.72, F.fbm(s, t, 5, 4, 764));
+      let k = (0.3 + rid * 0.62) * (0.5 + big * 0.75) * (0.82 + wv * 0.18); const pale = smoothstep(0.82, 0.97, rid) * 0.35; k = lerp(k, 1.1, pale) * (1 - soot * 0.72);
+      out[0] = Math.min(1, k * 1.05); out[1] = Math.min(1, k); out[2] = Math.min(1, k * 0.96); out[3] = rid * 0.7 + wv * 0.08 + gr * 0.14; out[4] = 1; out[5] = 1.05 - pale * 0.9 + soot * 0.1;
+    },
+    oldBone(s, t, out) {
+      const F = TexSynth, g1 = F.fbmA(s, t, 6, 26, 4, 771), big = F.fbm(s, t, 4, 4, 772), pit = F.fbm(s, t, 34, 2, 773), w = F.worley(s, t, 7, 774), ck = (1 - smoothstep(0, 0.035, w[1] - w[0])) * smoothstep(0.4, 0.6, big), dirt = smoothstep(0.5, 0.74, F.fbm(s, t, 7, 5, 775)), p = pit > 0.72 ? 1 : 0;
+      let r = 0.78 + g1 * 0.4, g = 0.74 + g1 * 0.38, b = 0.66 + g1 * 0.36; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); b = lerp(b, B, q); }; mix(dirt * 0.78, 0.22, 0.13, 0.08); mix(Math.max(ck, p * 0.6), 0.08, 0.05, 0.035); mix(smoothstep(0.6, 0.35, big) * 0.5, 0.3, 0.2, 0.14);
+      out[0] = Math.min(1, r); out[1] = Math.min(1, g); out[2] = Math.min(1, b); out[3] = 0.6 + g1 * 0.2 - ck * 0.4 - p * 0.2; out[4] = 1; out[5] = 0.8 + dirt * 0.5;
+    },
     // Posie's face, painted: half a metre a repeat, the middle of her head at the middle of it (0, 0 is the wrap)
     dollSkin(s, t, out) {
       const x = (s > 0.5 ? s - 1 : s) * 0.5, y = (t > 0.5 ? t - 1 : t) * 0.5, F = TexSynth, cl = F.fbm(s, t, 4, 4, 701), gr = F.fbm(s, t, 26, 3, 702);
@@ -598,7 +626,8 @@ const TexSynth = {
     ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
     ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1],
     ['brick', 2.6], ['corrug', 2.4], ['plaster', 1.6], ['wardTile', 1.7], ['card', 0.9],
-    ['scorched', 2.2], ['dollSkin', 0.9], ['dollHair', 2.0], ['dollCloth', 1.5], ['dollDress', 1.6], ['dollHair', 2.0]
+    ['scorched', 2.2], ['dollSkin', 0.9], ['dollHair', 2.0], ['dollCloth', 1.5], ['dollDress', 1.6], ['dollHair', 2.0],
+    ['jesterBlue', 2.4], ['spiderIron', 2.2], ['oldRag', 2.4], ['oldRag', 2.4], ['oldBone', 2.0]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.

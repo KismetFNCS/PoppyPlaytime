@@ -349,13 +349,10 @@ Object.assign(FinaleArt, {
     WRECK.legs.forEach(([hx, hy, hz, t, s, lt, ls], i) => {
       P(a, hx, hy, hz); D(e, ...t); D(f, ...s); const tw = i === 1 && Ending.st >= 20 ? 0.05 * Math.max(0, noise1(T * 3.1) - 0.72) * 6 : 0; f[1] += tw; V3.normalize(f, f); V3.addScaled(b, a, e, lt); V3.addScaled(c, b, f, ls);
       this.tint(R.trs('sphere', MAT.steel, a[0], a[1], a[2], 0, 0, 0, 0.23, 0.23, 0.23), 0.3);
-      it = R.push('sp_femur', MAT.steel); if (it) M4.segment(it.model, a, b, 1.3 * k); this.tint(it, 0.34); it = R.push('sp_tibia', MAT.steel); if (it) M4.segment(it.model, b, c, 1.25 * k); this.tint(it, 0.3);
-      this.tint(R.trs('sphere', MAT.steel, b[0], b[1], b[2], 0, 0, 0, 0.25, 0.25, 0.25), 0.32); this.tint(R.trs('cyl', MAT.copper, b[0], b[1] - 0.1, b[2], 0.4 + i, 0, Math.PI / 2, 0.12, 0.44, 0.12), 0.5);
-      V3.lerp(d, a, b, 0.2); V3.lerp(g, a, b, 0.85); d[1] += 0.14; g[1] += 0.14; this.tint(R.seg('cylLow', MAT.copper, d, g, 0.045), 0.55);
-      for (const q of [-0.1, 0.1]) { V3.lerp(d, a, b, 0.5); d[0] += q; d[1] -= 0.16; V3.lerp(g, b, c, 0.32); g[0] += q; this.tint(R.seg('cylLow', MAT.rubber, a, d, 0.024), 1.6, 0.3, 0.25); this.tint(R.seg('cylLow', MAT.rubber, d, g, 0.024), 1.6, 0.3, 0.25); }
+      V3.set(g, 0, 1, 0.12); this.tint(Proto.seg('pt_femur', MAT.spiderIron, a, b, 1.35, 1.14 * k, g), 0.5, 0.46, 0.44); this.tint(Proto.seg('pt_shin', MAT.spiderIron, b, c, 1.65, 1.2 * k, g), 0.5, 0.46, 0.44);
     });
     // the one that came off, across the boards
-    P(a, -2.3, 0.16, 2.5); P(b, -4.0, 0.2, 2.3); P(c, -5.2, 0.08, 1.1); it = R.push('sp_femur', MAT.steel); if (it) M4.segment(it.model, a, b, 1.3 * k); this.tint(it, 0.34); it = R.push('sp_tibia', MAT.steel); if (it) M4.segment(it.model, b, c, 1.2 * k); this.tint(it, 0.3); this.tint(R.trs('sphere', MAT.steel, b[0], b[1], b[2], 0, 0, 0, 0.22, 0.2, 0.22), 0.32);
+    P(a, -2.3, 0.16, 2.5); P(b, -4.0, 0.2, 2.3); P(c, -5.2, 0.08, 1.1); V3.set(g, 0, 1, 0.3); this.tint(Proto.seg('pt_femur', MAT.spiderIron, a, b, 1.35, 1.14 * k, g), 0.5, 0.46, 0.44); this.tint(Proto.seg('pt_shin', MAT.spiderIron, b, c, 1.65, 1.15 * k, g), 0.5, 0.46, 0.44);
     P(a, -2.2, 0.18, 2.5); Ruin.wires(a, 4, 0.12, 2);
     // the arms, thrown out: one toward you with its fingers curled up, one behind him
     for (const [s, sh, el, wr, fd, cu] of WRECK.arms) {
@@ -366,9 +363,9 @@ Object.assign(FinaleArt, {
     for (const [p, q, w] of WRECK.rods) { P(a, ...p); P(b, ...q); P(c, ...w); this.tint(R.seg('cyl', MAT.steel, a, b, 0.037), 0.16); this.tint(R.seg('cyl', MAT.steel, b, c, 0.025), 0.16); this.tint(R.trs('sphereLow', MAT.steel, b[0], b[1], b[2], 0, 0, 0, 0.063, 0.063, 0.063), 0.3); }
     const from = R.count;
     WRECK.dead.forEach(([p, q], i) => {
-      const smooth = i === 2, nm = smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm', hm = smooth ? 'sp_trophyHandSmooth' : 'sp_trophyHand', hs = 1.35 * k; if (!Sculpt.ready(nm)) return; P(a, ...p); P(b, ...q); V3.sub(d, b, a); const L = V3.len(d); V3.scale(d, d, 1 / L);
-      it = R.push(nm, smooth ? MAT.handRose : i === 1 ? MAT.furMagenta : MAT.furLight); if (it) M4.segment(it.model, a, b, 1.2 * k); this.tint(it, smooth ? 0.5 : i === 1 ? 0.62 : 0.3, smooth ? 0.44 : i === 1 ? 0.5 : 0.36, smooth ? 0.46 : i === 1 ? 0.54 : 0.44);
-      if (Sculpt.ready(hm)) { V3.addScaled(c, a, d, 0.77 * L - 0.76 * hs); V3.addScaled(e, c, d, hs); it = R.push(hm, smooth ? MAT.handRose : MAT.furLight); if (it) M4.segment(it.model, c, e, hs); this.tint(it, 0.5, 0.47, 0.44); }
+      const nm = 'sp_trophyArmSmooth', hm = 'sp_trophyHandSmooth', hs = 1.35 * k; P(a, ...p); P(b, ...q); if (i < 2) { Proto.lay(i ? 0 : 1, a, b, i ? [0.52, 0.46, 0.48] : [0.55, 0.6, 0.72]); return; } if (!Sculpt.ready(nm)) return; V3.sub(d, b, a); const L = V3.len(d); V3.scale(d, d, 1 / L);
+      it = R.push(nm, MAT.handRose); if (it) M4.segment(it.model, a, b, 1.2 * k); this.tint(it, 0.5, 0.44, 0.46);
+      if (Sculpt.ready(hm)) { V3.addScaled(c, a, d, 0.77 * L - 0.76 * hs); V3.addScaled(e, c, d, hs); it = R.push(hm, MAT.handRose); if (it) M4.segment(it.model, c, e, hs); this.tint(it, 0.5, 0.47, 0.44); }
     });
     const to = R.count;
     // his heart of a brain, thrown clear of the hollow and gone grey, still on its lead

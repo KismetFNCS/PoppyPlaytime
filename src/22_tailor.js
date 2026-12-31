@@ -54,6 +54,8 @@ const Tailor = {
         for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
           const m = cell(i, j); if (m < 0) continue;
           const a = id(i, j), b = id(i + 1, j), c = id(i + 1, j + 1), d = id(i, j + 1);
+          // (solid: a closed thing nobody sees the inside of has only its outer side)
+          if (o.solid) { const A = vx(a, m, 0), B = vx(b, m, 0), C = vx(c, m, 0), D = vx(d, m, 0); if (!o.flip) { tri(A, B, C); tri(A, C, D); } else { tri(A, C, B); tri(A, D, C); } continue; }
           const A = vx(a, m, 0), B = vx(b, m, 0), C = vx(c, m, 0), D = vx(d, m, 0), a1 = vx(a, m, 1), b1 = vx(b, m, 1), c1 = vx(c, m, 1), d1 = vx(d, m, 1);
           // (u x v is the outer side, unless flipped)
           if (!o.flip) { tri(A, B, C); tri(A, C, D); tri(a1, c1, b1); tri(a1, d1, c1); } else { tri(A, C, B); tri(A, D, C); tri(a1, b1, c1); tri(a1, c1, d1); }

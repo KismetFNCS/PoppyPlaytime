@@ -311,7 +311,15 @@ const MATERIALS = [
   { name: 'dollHair', base: '#b4220e', rough: 0.55, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0, paint: 1 },
   { name: 'dollCloth', base: '#22344d', rough: 0.95, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 },
   { name: 'dollDress', base: '#cfc3b2', rough: 0.92, metal: 0.0, tile: 2.2, emis: '#000000', emisStr: 0, paint: 1 },
-  { name: 'dollRoot', base: '#2c0a09', rough: 0.92, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0, paint: 1 }
+  { name: 'dollRoot', base: '#2c0a09', rough: 0.92, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0, paint: 1 },
+  // Source: [ASSUMED] the Prototype's own five: jesterBlue (#c4bdb4 under it, the cracked blue paint of his coat), spiderIron
+  // (#c4bdb4, rust-red primer, bare black iron and grease on his machine legs), oldRag (#6a5240, brown cloth and
+  // leather worn to a shine), oldRed (#6e1d17, the same gone from red) and oldBone (#b2946c, his ribs)
+  { name: 'jesterBlue', base: '#c4bdb4', rough: 0.62, metal: 0.0, tile: 1.7, emis: '#000000', emisStr: 0 },
+  { name: 'spiderIron', base: '#c4bdb4', rough: 0.5, metal: 0.35, tile: 1.5, emis: '#000000', emisStr: 0 },
+  { name: 'oldRag', base: '#6a5240', rough: 0.9, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
+  { name: 'oldRed', base: '#6e1d17', rough: 0.82, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
+  { name: 'oldBone', base: '#b2946c', rough: 0.6, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;
