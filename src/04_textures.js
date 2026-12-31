@@ -383,6 +383,12 @@ const TexSynth = {
       out[3] = 0.5 + peel * 0.03 + cloud * 0.03;
       out[4] = 1; out[5] = 0.88 + run * 0.3 + scuff * 0.35;
     },
+    // a glove's moulded shell: matte, handled, the colour rubbed thin in clouds, fine scratches and grime in the low spots
+    glove(s, t, out) {
+      const c = TexSynth.fbm(s, t, 5, 4, 551), g0 = TexSynth.fbm(s, t, 80, 2, 552), wear = smoothstep(0.56, 0.74, TexSynth.fbm(s, t, 9, 4, 553)), sc = TexSynth.fbmA(s, t, 7, 120, 2, 554) > 0.87 ? 1 : 0;
+      const g = 0.98 - smoothstep(0.45, 0.8, c) * 0.26 + wear * 0.06 - sc * 0.12 + (g0 - 0.5) * 0.06;
+      out[0] = g; out[1] = g; out[2] = g; out[3] = 0.5 + g0 * 0.03 - sc * 0.02; out[4] = 1; out[5] = 0.92 + c * 0.2 - wear * 0.18 + sc * 0.15;
+    },
     // power-floated concrete: cloudy, stained, drag marks, no stones and no cracks
     slab(s, t, out) {
       const c = TexSynth.fbm(s, t, 4, 5, 541), g0 = TexSynth.fbm(s, t, 64, 2, 542), st = smoothstep(0.55, 0.75, TexSynth.fbm(s, t, 7, 3, 543)), drag = smoothstep(0.7, 0.9, TexSynth.fbmA(s, t, 60, 3, 2, 544));
@@ -487,7 +493,7 @@ const TexSynth = {
     ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5],
     ['lens', 1.0],
     ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
-    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8]
+    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['glove', 0.6]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.

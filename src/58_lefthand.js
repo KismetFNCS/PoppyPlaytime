@@ -1,9 +1,9 @@
 // =====================================================================================
 // THE LEFT HAND: your BLUE hand on the GrabPack 3.0, the whole chapter through (there is no other left hand).
-//   It is the only hand the blue scanners read. Three short, fat tubes stand up off the back of its knuckles: grey
-//   and empty all game, until the final fight in the Core Reactor, where they are loaded with the negation
-//   formula (LeftHand.formula, 0-3 doses) - bottle green and glowing - and each dose you fire into the Prototype
-//   empties one of them.
+//   It is the only hand the blue scanners read. A plain blue glove, like the one in the player's picture, until you
+//   take the negation formula off Harlan: from then on three short, fat tubes stand on its knuckles, loaded with it
+//   (LeftHand.formula, 0-3 doses) - bottle green and glowing - and each dose you fire into the Prototype empties
+//   one of them, grey.
 //   Colours: the tubes are painted steel, olive-grey (0.5 / 0.49 / 0.41) with lighter cut ends; loaded, bottle
 //   green (0.2 / 0.62 / 0.26).
 // =====================================================================================
@@ -12,7 +12,7 @@
 // how much each fans out
 const KNUCKLE_TUBES = { L: 0.06, R: 0.018, lift: 0.35, x: [-0.04, -0.009, 0.022], y: 0.03, z: [0.03, 0.036, 0.032], fan: [0.12, 0, -0.12] };
 // the same tubes on the game's own sculpted blue glove (19_sculpt GLOVE: its index, middle and ring fingers
-// stand at x -0.0385 / -0.002 / 0.033, the knuckles run across at z 0.018 and the back of the hand is at y 0.038),
+// stand at GLOVE.fx, the knuckles run across at z 0.018 and the back of the hand is at y 0.038),
 // a little slimmer so each one sits within its finger's width
 const SCULPT_TUBES = { L: 0.058, R: 0.0152, lift: 0.35, x: GLOVE.fx.slice(0, 3), y: 0.04, z: [0.012, 0.016, 0.012], fan: [0.1, 0, -0.1] };
 const LeftHand = {
@@ -43,10 +43,11 @@ const LeftHand = {
     M4.multiply(it.model, M, this.L);
     return it;
   },
-  // the glove's fittings: the three tubes on its knuckles
-  fittings(M, it, shadow) { this.tubes(M, shadow); },
+  // the glove's fittings: the three tubes on its knuckles, once there is a formula to put in them
+  tubed() { return this.formula > 0 || (typeof HarlanHost !== 'undefined' && HarlanHost.negation()); },
+  fittings(M, it, shadow) { if (this.tubed()) this.tubes(M, shadow); },
   // on the game's own sculpted blue glove: the same tubes on its knuckles (SCULPT_TUBES)
-  fittingsSculpt(M, shadow) { this.tubes(M, shadow, SCULPT_TUBES); },
+  fittingsSculpt(M, shadow) { if (this.tubed()) this.tubes(M, shadow, SCULPT_TUBES); },
   // the three tubes (ref 298): fat cylinders, about a finger wide, one on the knuckle of each of the index, middle
   // and ring fingers, lying back along the back of the hand toward the wrist and lifted a little off it, fanning
   // out slightly. Each has a rounded end on the knuckle, a steel collar, a dark band, a bright rim and a flat cut
