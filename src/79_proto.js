@@ -292,7 +292,7 @@ const Proto = {
   limbs(M) {
     if (!this.tr) return; const f0 = this.floor(M);
     for (const k of [0, 1]) { V3.set(_mh.local, (k ? -1 : 1) * 0.158, 0.1, -0.185); M4.transformPoint(this.C, this.tr, _mh.local); V3.copy(this.P, this.C); this.limp(k, this.P, M.yaw, 0.7, f0, k ? this.BLUE : null); }
-V3.set(_mh.local, 0.52, 0.1, -0.2); M4.transformPoint(this.C, this.tr, _mh.local); V3.copy(this.P, this.C); this.thin(this.P, M.yaw, 1.0, f0, 0.95, 0.72, 0.8);
+V3.set(_mh.local, 0, 0.07, -0.25); M4.transformPoint(this.C, this.tr, _mh.local); V3.copy(this.P, this.C); this.thin(this.P, M.yaw, 1.0, f0, 0.95, 0.72, 0.8);
   },
   // a sleeve: blue, then brown, stuffed and tied off, then a great roll of a cuff; and the machine arm out of the end of it
   sleeve(B, H, side) {
@@ -306,7 +306,7 @@ V3.set(_mh.local, 0.52, 0.1, -0.2); M4.transformPoint(this.C, this.tr, _mh.local
     const o = this.c; V3.set(o, side * Math.cos(yaw) * 0.8, 0.6, -side * Math.sin(yaw) * 0.8); this.seg('pt_femur', MAT.spiderIron, hip, knee, 1.35, 1.14, o); V3.set(o, side * Math.cos(yaw), 0.25, -side * Math.sin(yaw)); this.seg('pt_shin', MAT.spiderIron, knee, foot, 1.65, 1.2, o);
   },
   // a tail of his cap along the eight points of its chain
-  tails: [0, 1, 2].map(() => Bones.make(Array.from({ length: 7 }, (_, i) => [i - 1, 0, -i / 7, 0]))), T0: [[0.5, 1.15, 2.5], [1.75, 1.6, 1.15], [1.0, 1.0, 1.0]], Q: R3.make(),
+  tails: [0, 1, 2].map(() => Bones.make(Array.from({ length: 7 }, (_, i) => [i - 1, 0, -i / 7, 0]))), T0: [[0.4, 1.15, 3.0], [5.2, 3.9, 0.35], [1.0, 1.0, 1.0]], Q: R3.make(),
   tail(t, p, s, yaw) {
     const r = this.tails[t], u = V3.set(this.X, 0, -1, 0), v = V3.set(this.Y, 1, 0, 0), n = V3.set(this.e, Math.cos(yaw), 0.1, -Math.sin(yaw)), d = this.d, w = 0.92 * s;
     for (let i = 0; i < 7; i++) { V3.sub(d, p[i + 1], p[i]); const l = V3.len(d) || 0.01; R3.align(this.Q, u, v, d, n); V3.set(n, this.Q[0], this.Q[1], this.Q[2]); Bones.put(r, i, this.Q, p[i][0], p[i][1], p[i][2], w, l * 7, w); }

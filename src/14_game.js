@@ -639,7 +639,7 @@ const Game = {
     this.fadeIn = Math.max(0, this.fadeIn - dt * 1.6);
     Renderer.post.fade = this.fadeIn;
     Renderer.post.flash = Math.max(0, Renderer.post.flash - dt * 2);
-    this.fractureAmt = Math.max(this.chaseActive ? 0.35 : 0, this.fractureAmt - dt * 0.05);
+    this.fractureAmt = Math.max(this.chaseActive ? 0.35 : 0, this.fractureAmt - dt * 0.05); Foley.tick(dt);
     // sub-state routing (no allocation; transitions only on change)
     const chase = this.chaseActive || Boss.active || Monster.state === MSTATE.LINE_OF_SIGHT_CHASE;
     const next = chase ? STATE.CHASE_SEQUENCE : GrabPack.tetheredHand() ? STATE.INTERACTIVE_PUZZLE : STATE.GAMEPLAY_ACTIVE;
@@ -908,6 +908,7 @@ const Game = {
     this.placeJumpscareMonster(3.4); Monster.snapLegs();
     Player.lockTarget = Monster.head;
     Player.lockAmt = 0;
+    Drill.on = false; if (Monster.burnt()) Drill.begin();   // (the burnt one has his own way of doing it: 80_drill.js)
     this.fracture[0] = Player.cam.eye[0]; this.fracture[1] = Player.cam.eye[1]; this.fracture[2] = Player.cam.eye[2]; this.fracture[3] = 3; this.fractureAmt = 1;
   },
   placeJumpscareMonster(dist) {
@@ -920,6 +921,7 @@ const Game = {
     Monster.bodyPoint(Monster.head, 0, 3.18 + Monster.rise(), -0.8);
   },
   updateJumpscare(dt) {
+    if (Drill.on) return Drill.update(dt);
     this.jumpTimer += dt;
     const t = this.jumpTimer;
     // 0-0.95 s: it walks up to you, claw raised out to the side, needles fanned
@@ -1000,7 +1002,7 @@ const Game = {
       sc.flash.on = Player.flashOn;
       sc.flash.intensity = LIGHTING.flashIntensity * (1 - 0.6 * Math.max(0, noise1(this.time * 11) - 0.7) * this.threat);
       // the lamp stutters during the jumpscare so the mask reads in red emergency light, not a white-out
-      if (state === STATE.JUMPSCARE) sc.flash.intensity *= noise1(this.jumpTimer * 45) > 0.1 ? 0.28 : 0.04;
+      if (state === STATE.JUMPSCARE) sc.flash.intensity *= Drill.on ? 0.2 : noise1(this.jumpTimer * 45) > 0.1 ? 0.28 : 0.04;
       // (your lamp IS Starby: wired into the transfer console he shines on nothing but the panel)
       if (Reactor.docked && Cine.on) sc.flash.intensity *= 0.1;
       // (the pack gone: a pocket penlight, held at the shoulder)

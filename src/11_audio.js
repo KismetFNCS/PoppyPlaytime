@@ -75,7 +75,7 @@ const Audio = {
     this.applyVolumes();
     this.buildDrone();
     if (Loader.phase >= 2) this.buildEmitters();
-    this.ready = true;
+    this.ready = true; if (typeof Foley !== 'undefined') Foley.load();
     ctx.resume().catch(() => {});
     // the browser can suspend or interrupt the context (tab switch, focus loss, headphones unplugged, a phone
     // call, the screen dimming): pick it straight back up on the next input or when the page is visible again.

@@ -243,7 +243,7 @@ const Express = {
     // the clock
     D.left -= dt;
     if (D.left < 6 && !D.w1) { D.w1 = true; Dialogue.say('MARIGOLD', 'Hugsley\'s slipping! Pull! PULL!', DLG_FORCE); }
-    if (D.left <= 0) { M.cine = null; Player.kill('EPXIRTYPE'); }
+    if (D.left <= 0) { M.cine = null; Drill.take(); }
   },
   uncouple() {
     const E = Escape, D = E.ride;

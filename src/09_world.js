@@ -233,6 +233,8 @@ const Lights = {
       if (killing) { V3.copy(G.pos, Player.cam.eye); V3.addScaled(G.pos, G.pos, Renderer.camFwd, 0.55); G.pos[1] += 0.25; } else { Monster.bodyPoint(G.pos, 0, 2.0 + (Monster.riseNow || 0) * 0.6, -0.95); }
       // (his lamp: pale and warm; the burnt one still glows red from the inside)
       const C = G.color, z = killing || Monster.ruined; C[0] = 1; C[1] = z ? 0.07 : 0.78; C[2] = z ? 0.04 : 0.42; G.base = z ? 1.8 : 0.8;
+      // (the drill: a work light on the bit instead, going red as it goes in)
+      if (killing && Drill.on) { const b = Drill.bore; C[1] = 0.6 - 0.45 * b; C[2] = 0.36 - 0.3 * b; G.base = 1.15 + 0.7 * b + 1.6 * Drill.far; V3.copy(G.pos, Player.cam.eye); V3.addScaled(G.pos, G.pos, Drill.F, 2.0 * Drill.far); G.pos[1] += 0.7 * Drill.far; V3.addScaled(G.pos, G.pos, Drill.F, 0.12); V3.addScaled(G.pos, G.pos, Drill.Rt, 0.2); G.pos[1] += 0.34; }
       G.sector = Level.sectorAt(G.pos[0], G.pos[2]);
       G.current = sectorVisible[G.sector] ? G.base * (0.8 + 0.25 * Math.sin(time * 4.3) + 0.1 * Math.sin(time * 11)) : 0;
       if (G.current > 0) {

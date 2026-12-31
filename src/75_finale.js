@@ -301,7 +301,7 @@ const Ending = {
   s19(dt, t) {
     const M = Monster, e = Player.cam.eye, dx = M.pos[0] - e[0], dz = M.pos[2] - e[2]; M.speed = 0; M.yaw += wrapAngle(Math.atan2(dx, dz) - M.yaw) * Math.min(1, dt * 14); M.armReach = 1; M.jaw = 1; M.bow(-0.62, 1.2, dt, 9);
     this.pov(e[0], e[1] + 0.25 * Math.min(1, t * 3), e[2], M.head, Math.min(1, dt * 16), Math.sin(t * 22) * 0.06); Cine.fov = lerp(75, 48, smoothstep(0, 0.7, t)); if (this.at(0.55)) { sfx('scream', M.pos); this.quake(0.6); }
-    if (t > 1.05) { Cine.stop(); const f = this.want; this.go(f === 2 ? 14 : 13); Player.kill('EPXIRTYPE'); if (Game.isGameplay()) { this.st = 13; this.hs = Math.max(0, this.ps - 9); M.hunch = 0.7; } }
+    if (t > 1.05) { Cine.stop(); const f = this.want; this.go(f === 2 ? 14 : 13); Drill.take(); if (Game.isGameplay()) { this.st = 13; this.hs = Math.max(0, this.ps - 9); M.hunch = 0.7; } }
   },
 
   // ---- 14: the platform. Nothing. Then something
@@ -386,7 +386,7 @@ const Ending = {
     // squeezing, all the while
     this.grip += dt * (this.sink > 0 ? -1 : 1); this.grip = Math.max(0, this.grip); Renderer.post.fear = clamp((this.grip - 5) / 9, 0, 1); if (this.grip > 8 && Math.floor(this.grip) !== Math.floor(this.grip - dt)) { sfx('heartbeat', M.pos); this.quake(0.12); }
     if (this.at(5) && D === 0) Dialogue.say('MARIGOLD', 'Hold on! Hold on, wait for it... when it spins!', DLG_WALK);
-    if (this.grip > 19 && !Admin.god) { sfx('boneCrack'); Player.kill('EPXIRTYPE'); return; }
+    if (this.grip > 19 && !Admin.god) { sfx('boneCrack'); Drill.take(); return; }
     // the blue hand
     const press = (I.justPressed.has('KeyE') || I.mouseJust[0] || I.justPressed.has('KeyQ') || I.padJust(2) || I.padJust(6)) && t > 0.4;
     if (this.sink > 0) this.sinking(dt);

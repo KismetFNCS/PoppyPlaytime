@@ -437,14 +437,9 @@ const Ruin = {
     // the three stolen arms: grey, washed out and quite dead
     const from = R.count;
     for (let k = 0; k < 3; k++) {
-      const h = RUIN.arms[k], AW = 1.2, sw = Math.sin(t * 1.1 + k * 2) * 0.03, nm = 'sp_trophyArmSmooth', hm = 'sp_trophyHandSmooth';
+      const h = RUIN.arms[k];
       if (k < 2) { M.low(A, h[0], h[1] + 0.12, h[2]); Proto.limp(k ? 0 : 1, V3.copy(this.d, A), yaw, 0.66, Proto.floor(M), k ? [0.52, 0.46, 0.48] : [0.55, 0.6, 0.72]); continue; }
-      if (!Sculpt.ready(nm)) continue;
-      M.low(A, h[0], h[1], h[2]); M.low(B, h[0] * 1.25 + sw, h[1] - 1.3, h[2] - 0.12 + Math.min(1, M.speed / 6) * 0.7); B[1] = Math.max(M.pos[1] + 0.05, B[1]);
-      V3.sub(this.d, B, A); const L = V3.len(this.d); V3.scale(this.d, this.d, 1 / L);
-      it = R.push(nm, MAT.handRose); if (it) M4.segment(it.model, A, B, AW); this.tint(it, 0.5, 0.44, 0.46);
-      const hs = 1.35; V3.addScaled(X, A, this.d, 0.77 * L - 0.76 * hs); V3.addScaled(this.e, X, this.d, hs);
-      it = Sculpt.ready(hm) ? R.push(hm, MAT.handRose) : null; if (it) M4.segment(it.model, X, this.e, hs); this.tint(it, 0.5, 0.47, 0.44);
+      M.low(A, 0, 1.2, -0.42); Proto.thin(V3.copy(this.d, A), yaw, 0.95, Proto.floor(M), 0.5, 0.44, 0.46);
     }
     M.trophyFrom = from; M.trophyTo = R.count;
     // the neck: a burnt cable bundle with half its strands hanging loose
@@ -470,7 +465,7 @@ const Ruin = {
     M.submitLegs();
     M.low(this.joints.hip, 0.36, 1.42, 0.05);
     // burnt black all over: what the fire left has no colour but its glow (the stolen arms were tinted above)
-    for (let i = q0; i < R.count; i++) { if (i >= from && i < M.trophyTo) continue; const c = R.items[i].tint, mk = R.items[i].mat === MAT.porcelain, l = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2], k = mk ? 0.9 : 0.62; for (let j = 0; j < 3; j++) c[j] = (c[j] * 0.35 + l * 0.65) * k; }
+    for (let i = q0; i < R.count; i++) { if (i >= from && i < M.trophyTo) continue; const c = R.items[i].tint, mk = R.items[i].mat === MAT.porcelain; if (R.items[i].mesh === 'pt_tail') { c[0] *= 0.8; c[1] *= 0.78; c[2] *= 0.8; continue; } const l = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2], k = mk ? 0.9 : 0.62; for (let j = 0; j < 3; j++) c[j] = (c[j] * 0.35 + l * 0.65) * k; }
     this.toys(M);
     // the injected joints: the formula creeping out of the wound in green threads
     for (let i = 0; i < 3; i++) if (this.veins[i] > 0.01) this.vein(i === 0 ? this.eyeAt : i === 1 ? this.brainAt : this.joints[this.joint || 'neck'], this.veins[i], i);

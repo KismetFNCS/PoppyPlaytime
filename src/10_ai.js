@@ -877,6 +877,7 @@ const Monster = {
     }
   },
   submitKillArms() {
+    if (Drill.on) return Drill.arms(this);
     const K = this.kill, L = _mh.kl;
     // where your eyes are in its local space
     const ce = this.un(Player.cam.eye, _mh.ce), cy = ce[1] - this.pos[1] - this.bodyBob, cz = -Math.hypot(ce[0] - this.pos[0], ce[2] - this.pos[2]);
@@ -1002,7 +1003,6 @@ const Monster = {
     this.headLocal(mh, 0.03, 0.47 - 0.02, 0.1, _mh.hc);   // collision centre: the crown of the hood
     const keys = ['up', 'left', 'right'], N = HAT_SEGS;
     for (let t = 0; t < 3; t++) {
-      if (this.ruined && t === 1) continue;   // (one of them burnt off with that side of the hood)
       const k = keys[t], ch = HT.tails[t], P = HAT_TIPS[k];
       // the rest shape: the tail centreline resampled into N+1 points from the end of its sewn stub
       for (let i = 0; i <= N; i++) {
