@@ -126,8 +126,8 @@ const Ward = {
   flags: {}, said: {}, cage: null, prompt: '', target: null, hatchOpen: 0, vent: -1, scene: -1, sync: 0, blastT: -1,
   build(L) {
     const S = 0, DH = SCALE.doorHeight, T = WARD, K = MedKit;
-    L.sector(S, 'THE WARD', 1.75, -256.75, 44.25, -195.25, 5.5);
-    // (the system control room, where a new game opens, is sealed off north of the corridor: 56_control.js)
+    L.sector(S, 'THE WARD', 1.75, -268.5, 44.6, -195.25, 9.5);
+    // (the system control hall, where a new game opens, is sealed off north of the corridor: 56_control.js)
     Control.build(L);
     K.seed = 4711;
     const plaster = MAT.porcelain, tile = MAT.wardTile, lino = MAT.lino, ceil = MAT.concrete;
@@ -541,7 +541,6 @@ const Ward = {
 
   // the blast-door socket closes the circuit: the doors grind open in three stages
   action(id) {
-    if (id === 'CONTROL_GRID') { Collapse.overload(); return true; }
     if (id !== 'WARD_BLAST') return false;
     this.blastT = 0; this.flags.blast = true;
     Dialogue.say('RADIO', '(a burst of static) Listen to it scream. Told you that heap would hold together. Mostly.');

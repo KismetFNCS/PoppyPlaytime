@@ -1,9 +1,9 @@
 // =====================================================================================
 // THE COLLAPSE (the Ward's opening, brought back from the master doc's prologue at the player's call):
-//   SYSTEM CONTROL (56_control.js): a new game opens on your feet in the system control room with Mr. Morsel
-//     ("Giblet"). Fit the spare fuse, throw the backup grid lever - and Harlan hacks the CRT in the open cabinet:
-//     "Well now. This is a rather interesting turn of events." Giblet shouts back at him. "Forcing a system
-//     overload. Three... two..." The room blows, the ceiling comes down, black.
+//   SYSTEM CONTROL (56_control.js): a new game opens in the control hall, at once, on Harlan's face: "Well now. This
+//     is a rather interesting turn of events." Mr. Morsel ("Giblet") shouts back at him, and while the two have it out
+//     you are loose in the hall. "Forcing a system overload. Three... two... one." The hall blows, the roof comes
+//     down, black.
 //   STRETCHER: you come round strapped flat on a gurney in the Ward's corridor - and Harlan is pushing it, in
 //     the flesh: the ragged body with a television for a head, his face on its glass. He wheels you up the
 //     corridor and the link hall. Giblet comes running after you, shouting;
@@ -41,7 +41,7 @@ const Collapse = {
     if (typeof Ward !== 'undefined') for (const e of Ward.eyes || []) e.dead = false;
     if (typeof Control !== 'undefined') Control.reset();
   },
-  // (while you are free in the control room nothing is held: you walk, look and use your hands)
+  // (while you are loose in the control hall nothing is held: you walk, look and use your hands)
   holding() { return this.phase !== '' && this.phase !== 'done' && this.phase !== 'control'; },
   done() { return this.phase === 'done'; },
   // Harlan's own body (the screen-headed wanderer): only out while this scene walks him
@@ -53,7 +53,7 @@ const Collapse = {
   run(dt) {
     const st = this.steps && this.steps[this.si];
     if (!st) return;
-    if (!this.st0) { this.st0 = true; this.wt = 0; if (st.fn) st.fn.call(this); if (st.say) for (const [s, l] of st.say) Dialogue.say(s, l); }
+    if (!this.st0) { this.st0 = true; this.wt = 0; if (st.fn) st.fn.call(this); if (st.say) for (const [s, l] of st.say) Dialogue.say(s, l, st.walk ? DLG_WALK : undefined); }
     this.wt += dt;
     const idle = !Dialogue.current && !Dialogue.queue.length;
     const ok = st.say ? idle && this.wt > 0.3 : st.wait !== undefined ? this.wt >= st.wait : st.until ? st.until.call(this) : true;
@@ -67,24 +67,20 @@ const Collapse = {
     Ward.wakeT = -1;
     Control.begin();
   },
-  // the backup grid lever thrown (Ward.action 'CONTROL_GRID'): the overload, the fall, then the gurney
-  overload() {
+  // the rest of the conversation in the control hall, with you walking about in it; then the overload, the fall, and
+  // the gurney
+  talk() {
     if (this.phase !== 'control') return;
-    Dialogue.clear();
-    this.phase = 'overload'; this.si = 0; this.st0 = false;
+    this.si = 0; this.st0 = false;
     this.steps = [
-      // every cabinet roars up at once; the eye on the CRT stops on you; snow; his face
-      { fn() { Control.cue('surge'); }, wait: 1.8 },
-      { fn() { Control.cue('stare'); }, wait: 1.5 },
-      { fn() { Control.cue('snow'); }, wait: 1.2 },
-      { fn() { Control.cue('face'); }, say: [['USHER', '(the screen crackles) There. Much better. Now I can see the both of you.']] },
-      { say: [['THIMBLE', 'Harlan! I\'d know that crackly voice anywhere! You\'re supposed to be rotting down here with the rest of the junk!']] },
-      { say: [['USHER', 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
-      { say: [['THIMBLE', 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
-      { say: [['USHER', '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine.']] },
-      { fn() { Control.cue('count'); }, say: [['USHER', 'Forcing a system overload. Three... two...']] },
+      { until() { return !Dialogue.current && !Dialogue.queue.length; }, max: 14 },
+      { walk: true, say: [['USHER', 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
+      { walk: true, say: [['THIMBLE', 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
+      { walk: true, say: [['USHER', '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine.']] },
+      { fn() { Control.cue('count'); }, walk: true, say: [['USHER', 'Forcing a system overload. Three... two... one.']] },
+      { fn() { this.phase = 'overload'; } },
       // the blast, the ceiling coming down on you, black
-      { fn() { Control.cue('boom'); Dialogue.say('THIMBLE', '(screaming) The ceiling\'s coming down! Bud, jump!'); }, wait: 2.4 },
+      { fn() { Control.cue('boom'); Dialogue.say('THIMBLE', '(screaming) The ceiling\'s coming down! Bud, jump!'); }, wait: 2.7 },
       { fn() { this.phase = 'black'; Control.cue('dark'); for (const h of GrabPack.hands) GrabPack.dock(h); sfx('heartbeat', null); }, wait: 2.6 },
       // you come round on the gurney in the corridor, and he is pushing it
       { fn() { this.hackStart(); const P = typeof Cast !== 'undefined' && Cast.plush; if (P) P.hidden = true; this.stretcherStart(); },
@@ -206,11 +202,11 @@ const Collapse = {
   // ---------------------------------------------------------------- every frame
   update(dt) {
     if (this.phase === 'control') {
-      // free in the control room: the view swims up out of the dark
+      // the hall comes up out of the loading screen's dark, quickly
       if (!Game.isGameplay()) return;
-      if (!(Control.op >= 0 && Control.op < 0.9)) this.fadeK = Math.max(0, this.fadeK - dt * 0.5);
+      this.fadeK = Math.max(0, this.fadeK - dt * 1.4);
       Renderer.post.fade = Game.fadeIn = Math.max(Game.fadeIn, this.fadeK);
-      Control.update(dt);
+      Control.update(dt); this.run(dt);
       return;
     }
     if (!this.holding()) { this.afterwards(); return; }
@@ -220,7 +216,6 @@ const Collapse = {
       Control.update(dt); Control.camera(dt);
       this.fadeK = Math.max(0, this.fadeK - dt * 0.45);
       Renderer.post.fade = Game.fadeIn = Math.max(Game.fadeIn, this.fadeK);
-      if (Control.hack >= 2 && Control.boomT < 0) Renderer.post.navyWant = 1;
       return;
     }
     if (this.phase === 'hack' || this.phase === 'stretcher' || this.phase === 'room' || this.phase === 'out') this.updateGurney(dt);

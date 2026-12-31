@@ -281,7 +281,15 @@ const MATERIALS = [
   { name: 'lino', base: '#b5ae9c', rough: 0.55, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 },
   { name: 'chrome', base: '#c2c6ca', rough: 0.3, metal: 0.8, tile: 1.5, emis: '#000000', emisStr: 0 },
   { name: 'enamel', base: '#c9c0a6', rough: 0.5, metal: 0.15, tile: 1.5, emis: '#000000', emisStr: 0 },
-  { name: 'vinyl', base: '#4e6e66', rough: 0.55, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0 }
+  { name: 'vinyl', base: '#4e6e66', rough: 0.55, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] the system control hall, from the player's four pictures: panelWhite (#bccbd6, the pale blue-white
+  // enamel of the cabinets and of the lower half of every stack), panelOlive (#4c5a26, the olive green above it) and
+  // slab (#6a6e72, a big power-floated concrete floor, stained and scuffed but smooth) and panelYellow (#bd8a22, the
+  // sheet-steel yellow of the container and the dead doors)
+  { name: 'panelWhite', base: '#bccbd6', rough: 0.55, metal: 0.1, tile: 0.4, emis: '#000000', emisStr: 0 },
+  { name: 'panelOlive', base: '#4c5a26', rough: 0.65, metal: 0.05, tile: 0.4, emis: '#000000', emisStr: 0 },
+  { name: 'slab', base: '#6a6e72', rough: 0.62, metal: 0.0, tile: 0.22, emis: '#000000', emisStr: 0 },
+  { name: 'panelYellow', base: '#bd8a22', rough: 0.6, metal: 0.05, tile: 0.4, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

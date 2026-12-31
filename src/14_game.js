@@ -317,11 +317,10 @@ const Game = {
 
   startNewGame() {
     this.resetGame(); Inventory.forget();
-    // the chapter opens strapped to a gurney in the Ward's corridor (Collapse), then on the trauma ward floor
+    // straight in: the control hall and Harlan's "Well now..." (Control), then the gurney in the Ward (Collapse)
     this.saveCheckpoint(0);
     Collapse.start();
-    VHS.play(0, () => { setState(STATE.GAMEPLAY_ACTIVE); });
-    setState(STATE.CINEMATIC_VHS);
+    setState(STATE.GAMEPLAY_ACTIVE);
   },
   continueGame() {
     const cp = loadJSON('checkpoint');
@@ -734,7 +733,7 @@ const Game = {
   speakerAt(who, out) {
     if (who === 'THIMBLE') { const P = Cast.plush; return P && !P.hidden && P.sector === Streaming.current ? V3.set(out, P.pos[0], P.pos[1] + 0.75, P.pos[2]) : null; }
     if (who === 'SPOOLWRIGHT') return Monster.active && Monster.visible ? V3.copy(out, Monster.head) : null;
-    if (who === 'USHER' && Control.on() && Control.hack) return V3.set(out, CONTROL.crt[0], CONTROL.crt[1], CONTROL.crt[2]);
+    if (who === 'USHER' && Control.on() && Control.hack) return Control.voiceAt(out);
     if (who === 'HARLAN') { const C = HarlanHost.harlan && HarlanHost.harlan(); return C && !(C.gone > 0) && C.sector === Streaming.current ? V3.set(out, C.pos[0], C.pos[1] + 1.85, C.pos[2]) : null; }
     return null;
   },

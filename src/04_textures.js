@@ -375,6 +375,20 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.85 + grime * 0.6 + streak * 0.2 + (chip || scratch ? 0.35 : 0) + rust * 0.9;
     },
+    // a big enamelled sheet: flat and even, a little handled. Faint runs down it, a few scuffs, dirt gathered in clouds
+    panel(s, t, out) {
+      const cloud = TexSynth.fbm(s, t, 3, 4, 531), run = smoothstep(0.58, 0.85, TexSynth.fbmA(s, t, 26, 2, 3, 532)), peel = TexSynth.fbm(s, t, 56, 2, 533);
+      const scuff = TexSynth.fbmA(s, t, 5, 90, 2, 534) > 0.88 ? 1 : 0, g = 0.99 - smoothstep(0.42, 0.85, cloud) * 0.2 - run * 0.1 - scuff * 0.1 + peel * 0.03;
+      out[0] = g; out[1] = g * 0.995; out[2] = g * 0.98;
+      out[3] = 0.5 + peel * 0.03 + cloud * 0.03;
+      out[4] = 1; out[5] = 0.88 + run * 0.3 + scuff * 0.35;
+    },
+    // power-floated concrete: cloudy, stained, drag marks, no stones and no cracks
+    slab(s, t, out) {
+      const c = TexSynth.fbm(s, t, 4, 5, 541), g0 = TexSynth.fbm(s, t, 64, 2, 542), st = smoothstep(0.55, 0.75, TexSynth.fbm(s, t, 7, 3, 543)), drag = smoothstep(0.7, 0.9, TexSynth.fbmA(s, t, 60, 3, 2, 544));
+      const g = 0.72 + c * 0.34 + (g0 - 0.5) * 0.1 - st * 0.2 - drag * 0.08;
+      out[0] = g; out[1] = g; out[2] = g * 0.985; out[3] = 0.5 + c * 0.05 + g0 * 0.05; out[4] = 1; out[5] = 0.8 + c * 0.35 - st * 0.25 + drag * 0.2;
+    },
     // moulded plastic: almost smooth, a faint swirl from the mould, a few light scuffs; very glossy
     plastic(s, t, out) {
       const swirl = TexSynth.fbm(s, t, 3, 3, 511);
@@ -472,7 +486,8 @@ const TexSynth = {
     ['concrete', 5.0], ['rubber', 0.5],
     ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5],
     ['lens', 1.0],
-    ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5]
+    ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
+    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.

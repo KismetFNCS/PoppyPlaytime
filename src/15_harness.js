@@ -319,37 +319,27 @@ async function runAll() {
     tap('Escape');
 
     await breathe();
-    // ---------------- new game + VHS intro ----------------
+    // ---------------- new game: straight into the opening ----------------
     T.clearSfxLog();
     Game.uiAction('new'); T.step(DT, 1);
-    check('new game: intro tape plays (CINEMATIC_VHS)', T.getState() === 'CINEMATIC_VHS', T.getState());
-    check('vhs: tape insert sound', T.getSfxLog().includes('tapeInsert'), T.getSfxLog().join(','));
-    T.step(DT, 30);
-    check('vhs: typewriter reveals text', VHS.chars > 0, VHS.chars);
-    for (let i = 0; i < 1500 && VHS.line < 1 && T.getState() === 'CINEMATIC_VHS'; i++) T.step(DT, 1);
-    check('vhs: the tape advances on its own', VHS.line >= 1, 'line ' + VHS.line);
-    tap('Escape'); tap('Enter');
-    check('vhs: cutscene tapes cannot be skipped', T.getState() === 'CINEMATIC_VHS', T.getState());
-    VHS.finish(); T.step(DT, 2);
-    check('vhs: when the tape ends you are in the game', T.getState() === 'GAMEPLAY_ACTIVE', T.getState());
-    // ---------------- the opening: the control room, the overload, then the Ward ----------------
-    check('opening: a new game starts in the control room (stage 0, sector 0)', Game.stage === 0 && Streaming.current === 0 && Collapse.phase === 'control' && !Collapse.holding(), 'stage ' + Game.stage + ' sector ' + Streaming.current + ' ' + Collapse.phase);
-    // the game's first words are Harlan's, and an important line has you standing still until it is over
-    check("opening: Harlan's line is the first thing said", !!Dialogue.current && Dialogue.current.speaker === 'USHER' && /rather interesting turn of events/.test(Dialogue.current.text), Dialogue.current ? Dialogue.current.speaker : 'nobody');
-    Game.dialogueLock = true; T.step(DT, 3);
-    const ox = Player.body.pos[0], oz = Player.body.pos[2];
-    T.simulateKey('KeyW', true); T.step(DT, 30); T.simulateKey('KeyW', false);
-    check('talking: an important line holds you still', (Game.talkLock || Cine.holding()) && Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz) < 0.05, 'lock ' + Game.talkLock);
+    check('new game: straight into the game, no tape first', T.getState() === 'GAMEPLAY_ACTIVE' && !VHS.tape, T.getState());
+    // ---------------- the opening: the control hall, the overload, then the Ward ----------------
+    check('opening: a new game starts in the control hall (stage 0, sector 0)', Game.stage === 0 && Streaming.current === 0 && Collapse.phase === 'control' && Control.op >= 0 && Control.inRoom(Player.body.pos, 0), 'stage ' + Game.stage + ' sector ' + Streaming.current + ' ' + Collapse.phase);
+    for (let i = 0; i < 120 && !Dialogue.current; i++) T.step(DT, 1);
+    check("opening: Harlan's line is the first thing said, and nobody had to touch anything", !!Dialogue.current && Dialogue.current.speaker === 'USHER' && /rather interesting turn of events/.test(Dialogue.current.text), Dialogue.current ? Dialogue.current.speaker : 'nobody');
+    Game.dialogueLock = true;
     for (let i = 0; i < 60 && Dialogue.current && Dialogue.current.speaker === 'USHER'; i++) { tap('Enter'); T.step(DT, 2); }
     check('talking: [ENTER] skips the line', !Dialogue.current || Dialogue.current.speaker !== 'USHER');
-    Dialogue.reset(); Dialogue.say('THIMBLE', '(whispering) This is it. The mainframe core. Every door, every lift, every light on this level runs through this room.', DLG_WALK); T.step(DT, 5);
-    check('talking: walk-and-talk lines leave you free to move', !!Dialogue.current && !Game.talkLock);
-    for (let i = 0; i < 200 && Cine.on; i++) T.step(DT, 1);
-    Dialogue.reset(); Dialogue.say('USHER', 'You were not scheduled for this floor.', DLG_HOLD); T.step(DT, 3);
-    check('talking: and Harlan has you standing still to hear him out', Game.talkLock, 'state ' + T.getState());
-    Game.dialogueLock = false; Dialogue.reset();
-    Collapse.overload(); T.step(DT, 30);
-    check('opening: the backup lever overloads the room, and the scene takes hold of you', Collapse.holding(), Collapse.phase);
+    for (let i = 0; i < 400 && (Control.op >= 0 || Cine.on); i++) T.step(DT, 1);
+    for (let i = 0; i < 400 && !(Dialogue.current && Dialogue.current.speaker === 'USHER'); i++) T.step(DT, 1);
+    {
+      const ox = Player.body.pos[0], oz = Player.body.pos[2]; Player.yaw = -Math.PI / 2;
+      T.simulateKey('KeyW', true); T.step(DT, 40); T.simulateKey('KeyW', false);
+      check('opening: while Harlan talks on you are free to walk the hall', !Game.talkLock && !Collapse.holding() && Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz) > 1, 'lock ' + Game.talkLock + ' moved ' + Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz).toFixed(2));
+    }
+    Game.dialogueLock = false;
+    for (let i = 0; i < 40 && Collapse.phase === 'control'; i++) { Dialogue.reset(); T.step(DT, 14); }
+    check('opening: he counts down, and the overload brings the roof in on you', Collapse.phase === 'overload' && Collapse.holding() && Control.boomT >= 0, Collapse.phase);
     Collapse.skip(); T.step(DT, 1);
     check('opening: skipping it drops you on the trauma ward floor', Collapse.phase === 'done' && !Collapse.holding() && Player.body.pos[0] > 16 && Player.body.pos[0] < 32 && Player.body.pos[2] > -233 && Player.body.pos[2] < -218, Array.from(Player.body.pos).map(v => v.toFixed(1)).join());
     check('ward: you come round first (the view is held)', Ward.holding(), Ward.wakeT);
