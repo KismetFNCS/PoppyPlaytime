@@ -291,7 +291,15 @@ const MATERIALS = [
   { name: 'panelOlive', base: '#4c5a26', rough: 0.65, metal: 0.05, tile: 0.4, emis: '#000000', emisStr: 0 },
   { name: 'slab', base: '#6a6e72', rough: 0.62, metal: 0.0, tile: 0.22, emis: '#000000', emisStr: 0 },
   { name: 'panelYellow', base: '#bd8a22', rough: 0.6, metal: 0.05, tile: 0.4, emis: '#000000', emisStr: 0 },
-  { name: 'glove', base: '#e6e4e0', rough: 0.66, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 }
+  { name: 'glove', base: '#e6e4e0', rough: 0.66, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] what the levels are walled and stocked with: brick (#9c6a52, sooty factory brick with old cream
+  // paint still on it in places), corrug (#8a9296, rusting corrugated sheet), plaster (#c6bfa8, painted plaster,
+  // damp and peeling), tileWhite (#ccd4d2, the Lower Lab's white wall tiles) and card (#ad875c, cardboard cartons)
+  { name: 'brick', base: '#9c6a52', rough: 0.88, metal: 0.0, tile: 0.5, emis: '#000000', emisStr: 0 },
+  { name: 'corrug', base: '#8a9296', rough: 0.55, metal: 0.35, tile: 0.5, emis: '#000000', emisStr: 0 },
+  { name: 'plaster', base: '#c6bfa8', rough: 0.86, metal: 0.0, tile: 0.35, emis: '#000000', emisStr: 0 },
+  { name: 'tileWhite', base: '#ccd4d2', rough: 0.28, metal: 0.0, tile: 0.9, emis: '#000000', emisStr: 0 },
+  { name: 'card', base: '#ad875c', rough: 0.92, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

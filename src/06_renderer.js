@@ -43,9 +43,9 @@ void main() {
 const FS_GBUF = SHADER_COMMON + `
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
-uniform vec4 uMatA[56];
-uniform vec4 uMatB[56];
-uniform vec3 uMatE[56];
+uniform vec4 uMatA[60];
+uniform vec4 uMatB[60];
+uniform vec3 uMatE[60];
 uniform mat3 uNormalMat;
 uniform vec4 uTint;
 uniform vec3 uEmisAdd;
@@ -724,6 +724,7 @@ const Renderer = {
     if (this.albedoData) this.uploadMaterialArrays();
     if (Level.batches.length) Level.uploadBatches();
     if (typeof Assets !== 'undefined') Assets.reupload();
+    if (typeof Dress !== 'undefined' && Dress.asset) { Dress.asset = null; Dress.upload(); }
     if (typeof Cast !== 'undefined' && Cast.screen) Cast.reupload();
     this.uploadMaterialUniforms();
     this.allocTargets();
@@ -931,8 +932,8 @@ const Renderer = {
   },
   uploadMaterialUniforms() {
     const gl = this.gl;
-    // (sized for up to 56 materials, matching the shader's uMatA/uMatB/uMatE arrays)
-    const A = new Float32Array(56 * 4), B = new Float32Array(56 * 4), E = new Float32Array(56 * 3);
+    // (sized for up to 60 materials, matching the shader's uMatA/uMatB/uMatE arrays)
+    const A = new Float32Array(60 * 4), B = new Float32Array(60 * 4), E = new Float32Array(60 * 3);
     for (let i = 0; i < MATERIALS.length; i++) {
       const m = MATERIALS[i], base = hexToLinear(m.base), em = hexToLinear(m.emis);
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;

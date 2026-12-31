@@ -250,21 +250,21 @@ const Chapter = {
       null,
       // A BETTER PLACE: polished boards, cream walls, a warm lounge light
       [MAT.wood, MAT.paint, MAT.paintMetal, SURFACE.WOOD, [1.0, 0.86, 0.68]],
-      // THE PRODUCTION FLOOR: concrete, rusted plate, a steel roof; sodium-orange work lamps
-      [MAT.concrete, MAT.rustIron, MAT.steel, SURFACE.CONCRETE, [1.0, 0.72, 0.42]],
-      // THE LOWER LAB CORRIDORS: concrete under white tile; cold strip light
-      [MAT.concrete, MAT.porcelain, MAT.concrete, SURFACE.CONCRETE, [0.78, 0.92, 1.0]],
-      // THE CORE REACTOR: grating over the drop, bare concrete, a steel roof far above
-      [MAT.grating, MAT.concrete, MAT.steel, SURFACE.METAL, [0.7, 0.95, 0.85]],
-      // SUNNYSIDE HOME: boards and painted walls under the dome
-      [MAT.wood, MAT.paint, MAT.steel, SURFACE.WOOD, [1.0, 0.9, 0.75]]
-    ][S];
+      // THE PRODUCTION FLOOR: a stained slab, sooty brick with corrugated sheet above it; sodium-orange work lamps
+      [MAT.slab, [MAT.brick, MAT.corrug, 6, MAT.rustIron], MAT.steel, SURFACE.CONCRETE, [1.0, 0.76, 0.48]],
+      // THE LOWER LAB CORRIDORS: linoleum, white tile to head height and damp plaster over it; cold strip light
+      [MAT.lino, [MAT.tileWhite, MAT.plaster, 2.2, MAT.steel], MAT.concrete, SURFACE.CONCRETE, [0.78, 0.92, 1.0]],
+      // THE CORE REACTOR: a poured slab, concrete walls sheeted from seven metres up, a steel roof far above
+      [MAT.slab, [MAT.concrete, MAT.corrug, 7, MAT.rustIron], MAT.steel, SURFACE.METAL, [0.8, 0.95, 0.88]],
+      // SUNNYSIDE HOME: boards, a mint dado and cream plaster under the dome
+      [MAT.wood, [MAT.toyMint, MAT.plaster, 1.3, MAT.clothCream], MAT.steel, SURFACE.WOOD, [1.0, 0.9, 0.75]]
+    ][S], [pow, reach] = [[], [], [11.5, 18], [4.2, 13], [19, 25], []][S];
     L.room(S, x0, z0, x1, z1, h, look[0], look[1], look[2], lv.openings || {}, look[3]);
     // the lights: a grid of them across the ceiling, hung a little below it
     const nx = Math.max(1, Math.round((x1 - x0) / 14)), nz = Math.max(1, Math.round((z1 - z0) / 14)), ly = lv.lightY || Math.min(h - 0.4, 7);
     if (lv.lights !== false) for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) {
       const x = x0 + (x1 - x0) * (i + 0.5) / nx, z = z0 + (z1 - z0) * (k + 0.5) / nz;
-      L.light(S, x, ly, z, look[4], 2.6, 12, 0, h > 8 ? 'cage' : 'none', 0.3);
+      L.light(S, x, ly, z, look[4], pow, reach, 0, h > 8 ? 'cage' : 'none', 0.3).grid = true;
     }
     L.vent(S, x1 - 0.02, 0.7, cz + 4, -1, 0);
     L.vent(S, x0 + 0.02, 0.7, cz - 4, 1, 0);

@@ -130,7 +130,7 @@ const Ward = {
     // (the system control hall, where a new game opens, is sealed off north of the corridor: 56_control.js)
     Control.build(L);
     K.seed = 4711;
-    const plaster = MAT.porcelain, tile = MAT.wardTile, lino = MAT.lino, ceil = MAT.concrete;
+    const plaster = MAT.plaster, tile = MAT.wardTile, lino = MAT.lino, ceil = MAT.concrete;
     // a glazed tile dado round a room's walls up to `top` (not across its openings, nor `skip` spans), with a
     // rounded cream rail along its top
     const dado = (R, ops, top, skip) => {

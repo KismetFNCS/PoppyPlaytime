@@ -400,6 +400,45 @@ const TexSynth = {
       const g = 0.72 + c * 0.34 + (g0 - 0.5) * 0.1 - st * 0.2 - drag * 0.08;
       out[0] = g; out[1] = g; out[2] = g * 0.985; out[3] = 0.5 + c * 0.05 + g0 * 0.05; out[4] = 1; out[5] = 0.8 + c * 0.35 - st * 0.25 + drag * 0.2;
     },
+    // factory brick in stretcher bond: every brick its own shade, soft joints, soot running down it, old cream paint
+    // left on it in ragged patches, a few bricks spalled
+    brick(s, t, out) {
+      const R = 24, C = 8, v = t * R, iv = Math.floor(v), u = s * C + (iv % 2) * 0.5, iu = Math.floor(u) % C, fu = u - Math.floor(u), fv = v - iv;
+      const e = Math.min(Math.min(fu, 1 - fu) * 3, fv, 1 - fv), wob = TexSynth.fbm(s, t, 48, 2, 611), joint = smoothstep(0.05 + wob * 0.05, 0.16, e);
+      const id = TexSynth.latticeHash(iu, iv, R, 612), id2 = TexSynth.latticeHash(iu, iv, R, 613), grain = TexSynth.fbm(s, t, 64, 3, 614);
+      const soot = smoothstep(0.42, 0.8, TexSynth.fbmA(s, t, 7, 2, 4, 615)), patch = TexSynth.fbm(s, t, 5, 5, 616) + (grain - 0.5) * 0.2, cream = smoothstep(0.6, 0.63, patch) * joint;
+      const spall = id2 > 0.95 ? smoothstep(0.45, 0.6, TexSynth.fbm(s, t, 20, 2, 617)) : 0;
+      let g = (0.5 + id * 0.26 + (grain - 0.5) * 0.24) * (1 - soot * 0.42) * (1 - spall * 0.3);
+      let r = g * 1.04, gg = g * (0.95 - id2 * 0.08), b = g * (0.94 - id2 * 0.1);
+      const m = 0.4 + wob * 0.1 - soot * 0.12; r = lerp(m * 0.86, r, joint); gg = lerp(m, gg, joint); b = lerp(m * 1.12, b, joint);
+      const cp = (0.92 + (grain - 0.5) * 0.2) * (1 - soot * 0.45); r = lerp(r, cp * 0.86, cream); gg = lerp(gg, cp, cream); b = lerp(b, cp, cream);
+      out[0] = r; out[1] = gg; out[2] = b;
+      out[3] = 0.25 + joint * 0.4 + grain * 0.12 - spall * 0.22 + cream * 0.04; out[4] = 1; out[5] = 1 - cream * 0.2 + soot * 0.05;
+    },
+    // corrugated sheet: sixteen ribs a repeat, a lapped joint with its row of bolts, rust creeping down from it
+    corrug(s, t, out) {
+      const rib = 0.5 + 0.5 * Math.cos(s * 16 * Math.PI * 2), lap = t < 0.018 ? 1 : 0, below = 1 - t, n = TexSynth.fbm(s, t, 6, 5, 621), run = TexSynth.fbmA(s, t, 32, 2, 3, 622);
+      const bolt = Math.hypot(((s * 8) % 1 - 0.5) * 2, (t - 0.035) * 32) < 0.24 ? 1 : 0, rust = smoothstep(0.5, 0.72, n * 0.55 + run * 0.35 + (below > 0.8 ? 0 : 0.1) + (t < 0.25 ? (0.25 - t) * 0.9 : 0));
+      let g = 0.74 + rib * 0.16 + (n - 0.5) * 0.18; g *= lap ? 0.45 : 1; g *= 1 - bolt * 0.35;
+      out[0] = lerp(g, g * 0.86, rust); out[1] = lerp(g, g * 0.5, rust); out[2] = lerp(g, g * 0.3, rust);
+      out[3] = 0.2 + rib * 0.6 + bolt * 0.12 - lap * 0.12; out[4] = 1; out[5] = 0.9 + rust * 0.8;
+    },
+    // painted plaster: rolled paint gone chalky, tide marks where the damp came through, blisters peeled to the
+    // grey render, hairline settling cracks here and there
+    plaster(s, t, out) {
+      const c = TexSynth.fbm(s, t, 4, 5, 631), f = TexSynth.fbm(s, t, 72, 2, 632), damp = TexSynth.fbm(s, t, 3, 4, 633), peel = TexSynth.fbm(s, t, 9, 5, 634), run = TexSynth.fbmA(s, t, 18, 2, 3, 635);
+      const off = smoothstep(0.665, 0.675, peel), rim = smoothstep(0.64, 0.665, peel) * (1 - off), tide = Math.max(0, 1 - Math.abs(damp - 0.56) * 34), wet = smoothstep(0.56, 0.7, damp);
+      const w = TexSynth.worley(s, t, 4, 636), hair = (1 - smoothstep(0.0, 0.012, w[1] - w[0])) * smoothstep(0.5, 0.6, c);
+      let g = 0.84 + (c - 0.5) * 0.18 + (f - 0.5) * 0.07 - wet * 0.16 - tide * 0.12 - smoothstep(0.6, 0.85, run) * 0.13 + rim * 0.08; g = lerp(g, 0.5 + f * 0.12, off); g *= 1 - hair * 0.45;
+      out[0] = g; out[1] = g * lerp(1, 0.965, wet); out[2] = g * lerp(lerp(1, 0.88, Math.max(wet, tide)), 1.12, off);
+      out[3] = 0.55 + f * 0.05 + rim * 0.12 - off * 0.2 - hair * 0.2; out[4] = 1; out[5] = 1.02 - wet * 0.25;
+    },
+    // cardboard: the flutes showing faintly through the liner, scuffs, damp spots
+    card(s, t, out) {
+      const fl = 0.5 + 0.5 * Math.sin(t * 64 * Math.PI * 2), c = TexSynth.fbm(s, t, 5, 4, 641), fib = TexSynth.fbmA(s, t, 90, 6, 3, 642), sp = smoothstep(0.62, 0.74, TexSynth.fbm(s, t, 8, 4, 643));
+      const g = (0.8 + (c - 0.5) * 0.2 + (fib - 0.5) * 0.16 + fl * 0.03) * (1 - sp * 0.26);
+      out[0] = g; out[1] = g * 0.985; out[2] = g * 0.95; out[3] = 0.5 + fl * 0.05 + fib * 0.05; out[4] = 1; out[5] = 1 - sp * 0.1;
+    },
     // moulded plastic: almost smooth, a faint swirl from the mould, a few light scuffs; very glossy
     plastic(s, t, out) {
       const swirl = TexSynth.fbm(s, t, 3, 3, 511);
@@ -498,15 +537,19 @@ const TexSynth = {
     ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5], ['paint', 2.5],
     ['lens', 1.0],
     ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
-    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1]
+    ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1],
+    ['brick', 2.6], ['corrug', 2.4], ['plaster', 1.6], ['wardTile', 1.7], ['card', 0.9]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.
   buildLayer(layer, albedo, normal) {
     const N = TEX_SIZE, plan = this.layerPlan[layer], recipe = this.recipes[plan[0]], strength = plan[1];
+    const base = layer * N * N * 4;
+    // (the same surface in another colour: copied, not worked out again)
+    const twin = layer === 6 ? -1 : this.layerPlan.findIndex((p, i) => i < layer && i !== 6 && p[0] === plan[0] && p[1] === strength);
+    if (twin >= 0) { const from = twin * N * N * 4; albedo.copyWithin(base, from, from + N * N * 4); normal.copyWithin(base, from, from + N * N * 4); return; }
     const height = new Float32Array(N * N);
     const out = new Float32Array(6);
-    const base = layer * N * N * 4;
     const seedShift = layer === 6 ? 0.37 : 0; // blue fur uses a shifted domain so it differs from violet
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const s = ((x + 0.5) / N + seedShift) % 1, t = (y + 0.5) / N;

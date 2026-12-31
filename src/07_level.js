@@ -215,7 +215,14 @@ const Level = {
   },
 
   // Solid box: geometry in the sector batch + a static collider.
+  // (mat may be a two-tone wall: [below, above, the height they meet at, the rail's material])
   solid(sector, x0, y0, z0, x1, y1, z1, mat, surface, layer, noGeom) {
+    if (Array.isArray(mat)) {
+      const ys = mat[2], lo = Math.min(y0, y1), hi = Math.max(y0, y1), ax = Math.min(x0, x1), bx = Math.max(x0, x1), az = Math.min(z0, z1), bz = Math.max(z0, z1);
+      if (hi <= ys) this.geom(sector, ax, lo, az, bx, hi, bz, mat[0]); else if (lo >= ys) this.geom(sector, ax, lo, az, bx, hi, bz, mat[1]);
+      else { this.geom(sector, ax, lo, az, bx, ys, bz, mat[0]); this.geom(sector, ax, ys, az, bx, hi, bz, mat[1]); this.geom(sector, ax - 0.014, ys - 0.045, az - 0.014, bx + 0.014, ys + 0.03, bz + 0.014, mat[3] === undefined ? MAT.steel : mat[3]); }
+      return Physics.addBox(x0, y0, z0, x1, y1, z1, layer || LAYER.WORLD_STATIC, surface || SURFACE.CONCRETE, -1, false, sector);
+    }
     if (!noGeom) this.builders[sector].box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), mat);
     return Physics.addBox(x0, y0, z0, x1, y1, z1, layer || LAYER.WORLD_STATIC, surface || SURFACE.CONCRETE, -1, false, sector);
   },
@@ -419,14 +426,12 @@ const Level = {
     const n = stack || 1;
     for (let i = 0; i < n; i++) {
       const o = (i % 2) * 0.12;
-      this.solid(sector, x - s / 2 + o, i * s, z - s / 2 - o, x + s / 2 + o, (i + 1) * s, z + s / 2 - o, MAT.wood, SURFACE.WOOD);
-      this.geom(sector, x - s / 2 - 0.02 + o, i * s + s * 0.42, z - s / 2 - 0.02 - o, x + s / 2 + 0.02 + o, i * s + s * 0.58, z + s / 2 + 0.02 - o, MAT.steel);
+      this.solid(sector, x - s / 2 + o, i * s, z - s / 2 - o, x + s / 2 + o, (i + 1) * s, z + s / 2 - o, MAT.wood, SURFACE.WOOD, 0, true);
+      Dress.on(this, sector, x * 3 + z + i).at(x + o, z - o, i * 0.06, i * s).crate1(s, i + Math.round(Math.abs(x)));
     }
   },
   tank(sector, x, z, r, h) {
-    this.builders[sector].cylinder(x, z, 0, h, r, 18, MAT.rustIron);
-    this.builders[sector].cylinder(x, z, h, h + 0.25, r * 0.55, 12, MAT.steel);
-    this.builders[sector].cylinder(x, z, 0.4, 0.55, r + 0.06, 18, MAT.steel, null, false);
+    const s = this.sectors[sector]; Dress.on(this, sector, x + z).at(x, z, Math.atan2((s.min[0] + s.max[0]) / 2 - x, (s.min[2] + s.max[2]) / 2 - z)).tank1(r, h);
     this.solid(sector, x - r * 0.85, 0, z - r * 0.85, x + r * 0.85, h, z + r * 0.85, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
   },
   pipeX(sector, x0, x1, y, z, r, mat) {
@@ -441,14 +446,9 @@ const Level = {
   },
   pipeY(sector, x, z, y0, y1, r, mat) { this.builders[sector].cylinder(x, z, y0, y1, r, 10, mat || MAT.rustIron, null, false); },
   conveyor(sector, x0, z0, x1, z1) {
-    this.solid(sector, x0, 0, z0, x1, 0.85, z1, MAT.steel, SURFACE.METAL);
-    this.geom(sector, x0 - 0.02, 0.85, z0 + 0.08, x1 + 0.02, 0.9, z1 - 0.08, MAT.rubber);
+    this.solid(sector, x0, 0, z0, x1, 0.85, z1, MAT.steel, SURFACE.METAL, 0, true);
     const alongX = (x1 - x0) > (z1 - z0);
-    const len = alongX ? x1 - x0 : z1 - z0;
-    for (let i = 0.5; i < len; i += 1.5) {
-      if (alongX) this.geom(sector, x0 + i - 0.06, 0, z0 - 0.08, x0 + i + 0.06, 0.8, z1 + 0.08, MAT.hazard);
-      else this.geom(sector, x0 - 0.08, 0, z0 + i - 0.06, x1 + 0.08, 0.8, z0 + i + 0.06, MAT.hazard);
-    }
+    Dress.on(this, sector, x0).at((x0 + x1) / 2, (z0 + z1) / 2, alongX ? Math.PI / 2 : 0).belt1(alongX ? z1 - z0 : x1 - x0, alongX ? x1 - x0 : z1 - z0);
   },
   spoolMachine(sector, x, z) {
     this.solid(sector, x - 1.0, 0, z - 0.8, x + 1.0, 1.1, z + 0.8, MAT.steel, SURFACE.METAL);
@@ -492,31 +492,20 @@ const Level = {
     else for (let x = x0; x < x1; x += 1.5) this.geom(sector, x, y - 0.24, z0, x + 0.06, y - 0.12, z1, MAT.steel);
   },
   shelf(sector, x0, z0, x1, z1, h) {
-    for (let y = 0.6; y < h; y += 1.0) this.geom(sector, x0, y, z0, x1, y + 0.06, z1, MAT.rustIron);
     this.solid(sector, x0, 0, z0, x1, h, z1, MAT.rustIron, SURFACE.METAL, LAYER.WORLD_STATIC, true);
-    for (const px of [x0, x1 - 0.08]) for (const pz of [z0, z1 - 0.08]) this.geom(sector, px, 0, pz, px + 0.08, h, pz + 0.08, MAT.steel);
-    // boxed toys on the shelves
-    const rng = makeRng(Math.floor(x0 * 13 + z0 * 7) >>> 0);
-    for (let y = 0.66; y < h - 0.4; y += 1.0) {
-      const alongX = (x1 - x0) > (z1 - z0);
-      const len = alongX ? x1 - x0 : z1 - z0;
-      for (let t = 0.2; t < len - 0.5; t += 0.5 + rng() * 0.4) {
-        const w = 0.25 + rng() * 0.2, hh = 0.2 + rng() * 0.4, mat = rng() < 0.5 ? MAT.paint : MAT.wood;
-        if (alongX) this.geom(sector, x0 + t, y, z0 + 0.05, x0 + t + w, y + hh, z1 - 0.05, mat);
-        else this.geom(sector, x0 + 0.05, y, z0 + t, x1 - 0.05, y + hh, z0 + t + w, mat);
-      }
-    }
+    const alongX = (x1 - x0) > (z1 - z0);
+    Dress.on(this, sector, x0 * 13 + z0 * 7).at((x0 + x1) / 2, (z0 + z1) / 2, alongX ? 0 : Math.PI / 2).shelf1(alongX ? x1 - x0 : z1 - z0, alongX ? z1 - z0 : x1 - x0, h);
   },
   desk(sector, x, z, bare) {
-    this.solid(sector, x - 0.8, 0, z - 0.45, x + 0.8, 0.95, z + 0.45, MAT.wood, SURFACE.WOOD);
-    if (!bare) this.geom(sector, x - 0.25, 0.95, z - 0.3, x + 0.25, 1.3, z + 0.1, MAT.steel); // tape deck / monitor
+    this.solid(sector, x - 0.8, 0, z - 0.45, x + 0.8, 0.95, z + 0.45, MAT.wood, SURFACE.WOOD, 0, true);
+    Dress.on(this, sector, x * 5 + z).at(x, z, 0).desk(bare ? 'bare' : Math.round(Math.abs(x + z)) % 2 ? 'type' : 'phone');
   },
 
   // ---------- build the whole level ----------
   // the six levels of the chapter (the Ward is sector 0, the rest are Chapter's), the factory exterior for the
   // title screen (sector 11), then the things that sit on top of the levels
   build() {
-    this.reset();
+    this.reset(); Dress.begin();
     Ward.build(this);
     Chapter.build(this);
     HandWork.build(this);
@@ -524,11 +513,12 @@ const Level = {
     Models.build(this);
     Puzzles.build(this); Gel.build(this);
 
-    this.finishBatches();
     Physics.buildBVH();
     this.placeElementSources();
     Puzzles.place(this);
     for (const t of this.tapes) this.mountTv(t);
+    // (now everything you use has its place: dress the rooms round it)
+    Dress.build(this); this.finishBatches(); Physics.buildBVH();
     this.nav = NavGrid.build();
   },
   // every tape's TV is hooked onto the nearest wall on a heavy steel shelf-bracket, big enough to watch from

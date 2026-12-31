@@ -967,7 +967,7 @@ const Game = {
     AssetQueue.begin();
     const vis = Streaming.visible;
     Doors.submit(vis);
-    Assets.submitProps(vis);
+    Assets.submitProps(vis); Dress.submit(vis);
     Models.submit(vis);
     this.submitLockers(vis);
     Lights.submitFixtures(vis);
@@ -2189,7 +2189,7 @@ const Loader = {
       } else if (this.phase === 3) {
         Renderer.uploadMaterialArrays();
         Level.uploadBatches();
-        Assets.uploadPending();
+        Assets.uploadPending(); Dress.upload();
         this.phase = 4;
       } else if (this.phase === 4) {
         Monster.init();
