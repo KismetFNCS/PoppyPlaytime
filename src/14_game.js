@@ -711,6 +711,8 @@ const Game = {
 
   // is something after you that the Prototype's threat level doesn't know about (the Surgeon doing his rounds)?
   hunted() {
+    // (nor about the scenes in which he is on you while you still have your feet)
+    if (LowerLab.rs >= 2 && LowerLab.rs <= 6 || Ending.st >= 11 && Ending.st <= 14) return true;
     const C = HarlanHost.surgeonC && HarlanHost.surgeonC();
     if (!C || C.gone > 0 || C.puppet || C.sector !== Streaming.current) return false;
     return C.mode === 'CATCH' || C.mode !== 'FLEE' && V3.dist(C.pos, Player.body.pos) < 11;

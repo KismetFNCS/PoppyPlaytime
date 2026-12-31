@@ -11179,6 +11179,8 @@ const Game = {
 
   // is something after you that the Prototype's threat level doesn't know about (the Surgeon doing his rounds)?
   hunted() {
+    // (nor about the scenes in which he is on you while you still have your feet)
+    if (LowerLab.rs >= 2 && LowerLab.rs <= 6 || Ending.st >= 11 && Ending.st <= 14) return true;
     const C = HarlanHost.surgeonC && HarlanHost.surgeonC();
     if (!C || C.gone > 0 || C.puppet || C.sector !== Streaming.current) return false;
     return C.mode === 'CATCH' || C.mode !== 'FLEE' && V3.dist(C.pos, Player.body.pos) < 11;
@@ -15616,14 +15618,16 @@ Voices.init();
 //   (the voice slows and fades on the last phrase and the line hangs a moment longer).
 // Queued lines from an earlier stage are dropped when the stage changes.
 //   HOLDING YOU: an important conversation acts like a cutscene without a camera - you can look around, but your
-//   feet and hands wait until it is over (Dialogue.holding(), asked by Game.simulate). Important is: Harlan
-//   talking to you, a scene line in more than one part, or a long one. A short remark, a bark, chatter, anything
-//   said with opts.walk, and everything said while you are chased, hunted, on a live tether or in a scene that
+//   feet and hands wait until it is over (Dialogue.holding(), asked by Game.simulate). Important is: a scene line
+//   in more than one part, or a long one, that is only talk. Anybody explaining, showing the way or warning you
+//   (DLG_DOING) never holds you, nor does a short remark, a bark, chatter, anything said with opts.walk, and everything said while you are chased, hunted, on a live tether or in a scene that
 //   already has the camera is walk-and-talk: it plays while you carry on.
 //   CUTTING OFF: a voice that has to give way stops at its next pause (Voices.pauseIn), never inside a word, and
 //   one with a couple of seconds left simply finishes first. Only opts.cut and clear(true) break it dead.
 // =====================================================================================
 const DLG_WALK = { walk: true }, DLG_HOLD = { hold: true };
+// the words of somebody explaining, pointing the way or warning (such a conversation never holds you still)
+const DLG_DOING = /\(whisper|\b(hands?|levers?|valves?|switch|buttons?|doors?|gates?|hatch|fuses?|cells?|batter(y|ies)|power|scanners?|codes?|keypad|keys?|smoke|gel|gas|mask|lifts?|cables?|winch|wires?|crates?|drums?|pins?|beacons?|conduit|pressure|readers?|vents?|crack|stairs?|ladder|pull|push|press|shut|burn|freeze|charge|find|follow|fetch|climb|crawl|hide|this way|over (here|there)|up (here|there)|down (here|there)|come on|hurry|run|quick(ly)?|careful|watch (out|it)|look (out|at|up|down)|stand still|behind you|get (up|in|out|to|past|the|that|it)|go (on|now|round|through|up|down)|let's|we need|you need|you'll need|have to|try)\b/i;
 const DLG_HARLAN = { USHER: 1, HARLAN: 1, RADIO: 1 };
 const DLG_FORCE = { force: true }, DLG_NONE = {}, DLG_BARK = { prio: 'bark' }, DLG_AMBIENT = { prio: 'ambient' }, DLG_CUT = { cut: true }, DLG_TAPE = { tape: true, force: true };
 const Dialogue = {
@@ -15723,7 +15727,7 @@ const Dialogue = {
     c.text = head + '—'; c.cutAt = true; this.chars = c.text.length; this.hold = 0;
     Voices.stopOwn('dialogue');
   },
-  LET_FINISH: 2.4,
+  LET_FINISH: 3.6,
   // the pause has come: the voice stops there, and so does the subtitle (at the last whole phrase it reached)
   letGo() {
     const c = this.current, pr = Math.max(0, Voices.clipProgress());
@@ -15736,10 +15740,12 @@ const Dialogue = {
   // is what is being said now worth standing still for?
   weighty() {
     const c = this.current; if (!c || c.prio !== 'scene' || c.tape || c.walk) return false;
-    if (c.hold || c.speaker === 'USHER' || c.speaker === 'HARLAN' && c.text.length > 60) return true;
+    if (c.hold) return true;
+    // somebody showing you what to do, telling you where to go or warning you: get on with it while they talk
     let n = 1, len = c.text.length;
-    for (const q of this.queue) if (q.prio === 'scene' && !q.walk) { n++; len += q.text.length; }
-    return n >= 2 ? len > 70 : len > (DLG_HARLAN[c.speaker] ? 80 : 125);
+    if (DLG_DOING.test(c.text)) return false;
+    for (const q of this.queue) if (q.prio === 'scene' && !q.walk) { if (DLG_DOING.test(q.text)) return false; n++; len += q.text.length; }
+    return n >= 2 ? len > 90 : len > (DLG_HARLAN[c.speaker] ? 90 : 140);
   },
   // (latched: once a conversation has you it keeps you to its end, however short its last line is)
   holdOn: false,
@@ -35126,10 +35132,10 @@ const LowerLab = {
       } },
     // 7. down in the corner with his head bowed, counting on his fingers
     { d: 3.2, talk: 30, say: [['SPOOLWRIGHT', '(his own voice, counting under his breath) One bed. Two beds. Three beds. Four beds. Nobody in the five bed.']],
-      start() { this.kn = 0; this.shot([12.0, 1.25, -136.3], [7.8, 1.9, -138.2], 58); },
+      start() { this.kn = 0; this.shot([12.4, 1.15, -135.9], [7.8, 2.35, -138.2], 60); },
       tick(t, at, dt) {
         const M = Monster, [x] = this.cue(), stop = !Dialogue.busy() && t > 1;
-        if (!this.kn) { this.push([12.0, 1.25, -136.3], [9.9, 1.4, -137.2], [7.8, 1.9, -138.2], [8.0, 2.15, -138.2], t / 9, 58); this.bt = Math.min(this.bt, stop ? 9 : 99); }
+        if (!this.kn) { this.push([12.4, 1.15, -135.9], [10.5, 1.2, -136.9], [7.8, 2.35, -138.2], [8.0, 2.6, -138.2], t / 9, 60); this.bt = Math.min(this.bt, stop ? 9 : 99); }
         M.hunch = 1.1; M.tuck = 0.5; M.armReach = 0; M.lean = 0.12 * Math.sin(t * 2.6); M.jaw = 0.12;
         // counting them off on his own long fingers
         const f = 0.05 * Math.sin(t * 5.2); M.cine = { r: [0.2, 1.72 + f, -0.95, 0.0, 1.8, -1.2, 0], l: [-0.16, 1.78 - f, -0.92, 0.05, 1.85, -1.3, 0] }; M.lookAt = V3.set(this.look, 8.9, 0.7, -138.5); M.spineJerk = Math.random() < 0.06 ? (Math.random() - 0.5) * 3 : (M.spineJerk || 0) * 0.8; M.flinchAmt = 0;
@@ -35193,6 +35199,7 @@ const LowerLab = {
     if (!this.b0) { this.b0 = true; if (B.start) B.start.call(this); if (B.say) for (const [w, l] of B.say) Dialogue.say(w, l, DLG_FORCE); }
     const t0 = this.bt, t = (this.bt += dt);
     B.tick.call(this, t, T => t0 < T && t >= T, dt);
+    Monster.sizeTo = this.beat < this.LOOSE ? 1.08 : 0;   // (folded up small inside the bars)
     this.kv += (this.kvTo - this.kv) * Math.min(1, dt * 1.6); if (this.flyT >= 0 && this.flyT < 20) this.flying(dt);
     if (this.cap && this.crown === 0) this.cap.base = 1.6 + this.volt * (2 + Math.random() * 5);
     if (this.volt > 0 && this.crown === 0) { this.cap.color[0] = 0.62; this.cap.color[1] = 0.85; this.cap.color[2] = 1; }

@@ -1252,14 +1252,16 @@ Voices.init();
 //   (the voice slows and fades on the last phrase and the line hangs a moment longer).
 // Queued lines from an earlier stage are dropped when the stage changes.
 //   HOLDING YOU: an important conversation acts like a cutscene without a camera - you can look around, but your
-//   feet and hands wait until it is over (Dialogue.holding(), asked by Game.simulate). Important is: Harlan
-//   talking to you, a scene line in more than one part, or a long one. A short remark, a bark, chatter, anything
-//   said with opts.walk, and everything said while you are chased, hunted, on a live tether or in a scene that
+//   feet and hands wait until it is over (Dialogue.holding(), asked by Game.simulate). Important is: a scene line
+//   in more than one part, or a long one, that is only talk. Anybody explaining, showing the way or warning you
+//   (DLG_DOING) never holds you, nor does a short remark, a bark, chatter, anything said with opts.walk, and everything said while you are chased, hunted, on a live tether or in a scene that
 //   already has the camera is walk-and-talk: it plays while you carry on.
 //   CUTTING OFF: a voice that has to give way stops at its next pause (Voices.pauseIn), never inside a word, and
 //   one with a couple of seconds left simply finishes first. Only opts.cut and clear(true) break it dead.
 // =====================================================================================
 const DLG_WALK = { walk: true }, DLG_HOLD = { hold: true };
+// the words of somebody explaining, pointing the way or warning (such a conversation never holds you still)
+const DLG_DOING = /\(whisper|\b(hands?|levers?|valves?|switch|buttons?|doors?|gates?|hatch|fuses?|cells?|batter(y|ies)|power|scanners?|codes?|keypad|keys?|smoke|gel|gas|mask|lifts?|cables?|winch|wires?|crates?|drums?|pins?|beacons?|conduit|pressure|readers?|vents?|crack|stairs?|ladder|pull|push|press|shut|burn|freeze|charge|find|follow|fetch|climb|crawl|hide|this way|over (here|there)|up (here|there)|down (here|there)|come on|hurry|run|quick(ly)?|careful|watch (out|it)|look (out|at|up|down)|stand still|behind you|get (up|in|out|to|past|the|that|it)|go (on|now|round|through|up|down)|let's|we need|you need|you'll need|have to|try)\b/i;
 const DLG_HARLAN = { USHER: 1, HARLAN: 1, RADIO: 1 };
 const DLG_FORCE = { force: true }, DLG_NONE = {}, DLG_BARK = { prio: 'bark' }, DLG_AMBIENT = { prio: 'ambient' }, DLG_CUT = { cut: true }, DLG_TAPE = { tape: true, force: true };
 const Dialogue = {
@@ -1359,7 +1361,7 @@ const Dialogue = {
     c.text = head + '—'; c.cutAt = true; this.chars = c.text.length; this.hold = 0;
     Voices.stopOwn('dialogue');
   },
-  LET_FINISH: 2.4,
+  LET_FINISH: 3.6,
   // the pause has come: the voice stops there, and so does the subtitle (at the last whole phrase it reached)
   letGo() {
     const c = this.current, pr = Math.max(0, Voices.clipProgress());
@@ -1372,10 +1374,12 @@ const Dialogue = {
   // is what is being said now worth standing still for?
   weighty() {
     const c = this.current; if (!c || c.prio !== 'scene' || c.tape || c.walk) return false;
-    if (c.hold || c.speaker === 'USHER' || c.speaker === 'HARLAN' && c.text.length > 60) return true;
+    if (c.hold) return true;
+    // somebody showing you what to do, telling you where to go or warning you: get on with it while they talk
     let n = 1, len = c.text.length;
-    for (const q of this.queue) if (q.prio === 'scene' && !q.walk) { n++; len += q.text.length; }
-    return n >= 2 ? len > 70 : len > (DLG_HARLAN[c.speaker] ? 80 : 125);
+    if (DLG_DOING.test(c.text)) return false;
+    for (const q of this.queue) if (q.prio === 'scene' && !q.walk) { if (DLG_DOING.test(q.text)) return false; n++; len += q.text.length; }
+    return n >= 2 ? len > 90 : len > (DLG_HARLAN[c.speaker] ? 90 : 140);
   },
   // (latched: once a conversation has you it keeps you to its end, however short its last line is)
   holdOn: false,

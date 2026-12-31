@@ -860,10 +860,10 @@ const LowerLab = {
       } },
     // 7. down in the corner with his head bowed, counting on his fingers
     { d: 3.2, talk: 30, say: [['SPOOLWRIGHT', '(his own voice, counting under his breath) One bed. Two beds. Three beds. Four beds. Nobody in the five bed.']],
-      start() { this.kn = 0; this.shot([12.0, 1.25, -136.3], [7.8, 1.9, -138.2], 58); },
+      start() { this.kn = 0; this.shot([12.4, 1.15, -135.9], [7.8, 2.35, -138.2], 60); },
       tick(t, at, dt) {
         const M = Monster, [x] = this.cue(), stop = !Dialogue.busy() && t > 1;
-        if (!this.kn) { this.push([12.0, 1.25, -136.3], [9.9, 1.4, -137.2], [7.8, 1.9, -138.2], [8.0, 2.15, -138.2], t / 9, 58); this.bt = Math.min(this.bt, stop ? 9 : 99); }
+        if (!this.kn) { this.push([12.4, 1.15, -135.9], [10.5, 1.2, -136.9], [7.8, 2.35, -138.2], [8.0, 2.6, -138.2], t / 9, 60); this.bt = Math.min(this.bt, stop ? 9 : 99); }
         M.hunch = 1.1; M.tuck = 0.5; M.armReach = 0; M.lean = 0.12 * Math.sin(t * 2.6); M.jaw = 0.12;
         // counting them off on his own long fingers
         const f = 0.05 * Math.sin(t * 5.2); M.cine = { r: [0.2, 1.72 + f, -0.95, 0.0, 1.8, -1.2, 0], l: [-0.16, 1.78 - f, -0.92, 0.05, 1.85, -1.3, 0] }; M.lookAt = V3.set(this.look, 8.9, 0.7, -138.5); M.spineJerk = Math.random() < 0.06 ? (Math.random() - 0.5) * 3 : (M.spineJerk || 0) * 0.8; M.flinchAmt = 0;
@@ -927,6 +927,7 @@ const LowerLab = {
     if (!this.b0) { this.b0 = true; if (B.start) B.start.call(this); if (B.say) for (const [w, l] of B.say) Dialogue.say(w, l, DLG_FORCE); }
     const t0 = this.bt, t = (this.bt += dt);
     B.tick.call(this, t, T => t0 < T && t >= T, dt);
+    Monster.sizeTo = this.beat < this.LOOSE ? 1.08 : 0;   // (folded up small inside the bars)
     this.kv += (this.kvTo - this.kv) * Math.min(1, dt * 1.6); if (this.flyT >= 0 && this.flyT < 20) this.flying(dt);
     if (this.cap && this.crown === 0) this.cap.base = 1.6 + this.volt * (2 + Math.random() * 5);
     if (this.volt > 0 && this.crown === 0) { this.cap.color[0] = 0.62; this.cap.color[1] = 0.85; this.cap.color[2] = 1; }
