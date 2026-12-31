@@ -330,12 +330,14 @@ async function runAll() {
     Game.dialogueLock = true;
     for (let i = 0; i < 60 && Dialogue.current && Dialogue.current.speaker === 'USHER'; i++) { tap('Enter'); T.step(DT, 2); }
     check('talking: [ENTER] skips the line', !Dialogue.current || Dialogue.current.speaker !== 'USHER');
-    for (let i = 0; i < 400 && (Control.op >= 0 || Cine.on); i++) T.step(DT, 1);
+    for (let i = 0; i < 400 && Control.op >= 0; i++) T.step(DT, 1);
     for (let i = 0; i < 400 && !(Dialogue.current && Dialogue.current.speaker === 'USHER'); i++) T.step(DT, 1);
     {
       const ox = Player.body.pos[0], oz = Player.body.pos[2]; Player.yaw = -Math.PI / 2;
       T.simulateKey('KeyW', true); T.step(DT, 40); T.simulateKey('KeyW', false);
-      check('opening: while Harlan talks on you are free to walk the hall', !Game.talkLock && !Collapse.holding() && Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz) > 1, 'lock ' + Game.talkLock + ' moved ' + Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz).toFixed(2));
+      check('opening: you are held still for the whole of it, hands and all', Collapse.holding() && Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz) < 0.01, 'moved ' + Math.hypot(Player.body.pos[0] - ox, Player.body.pos[2] - oz).toFixed(2));
+      const el = document.getElementById('hudDialog'), h0 = el.offsetHeight; T.step(DT, 20);
+      check('subtitles: the box is its full size from the first letter, and nothing in it moves', !Dialogue.current || (el.offsetHeight === h0 && !document.getElementById('hudDialogText').style.transform), h0 + ' ' + el.offsetHeight);
     }
     Game.dialogueLock = false;
     for (let i = 0; i < 40 && Collapse.phase === 'control'; i++) { Dialogue.reset(); T.step(DT, 14); }
@@ -348,6 +350,17 @@ async function runAll() {
     T.step(DT, 4);
     check('ward: Harlan talks over the intercom as you come round', Ward.scene >= 0, 'scene ' + Ward.scene);
     Dialogue.reset();
+    {
+      // the hero scene: with the fuse in your pocket, up the link hall; he beats the door in, onto you
+      const fuse0 = Ward.flags.fuse, H = HarlanHost.harlan(), keep = Array.from(Player.body.pos); Ward.scene = 2; Ward.flags.fuse = true; T.setPlayerPose(23.2, 0, -237, 0, 0); T.step(DT, 4);
+      check('hero scene: starts in the link hall once you have the fuse, and holds you', Collapse.phase === 'hero' && Game.cutsceneActive(), Collapse.phase);
+      const said = []; for (let i = 0; i < 1500 && Collapse.phase === 'hero'; i++) { T.step(DT, 1); const c = Dialogue.current; if (c && said[said.length - 1] !== c.text) { said.push(c.text); Dialogue.chars = c.text.length; } if (c && Dialogue.hold > 0.1) Dialogue.skip(); }
+      check('hero scene: "I\'m not a hero", you tell him it\'s okay, and he can\'t believe you talked', said.some(t => /I'm not a hero/.test(t)) && said.some(t => /It's okay, bud/.test(t)) && said.some(t => /You TALKED/.test(t)), said.length + ' lines');
+      check('hero scene: he comes with you after it', Collapse.phase === 'done' && Collapse.joined && !Cast.plush.hidden && !Cast.plush.own, Collapse.phase);
+      // the station: Harlan has to be there in the flesh (the Ward's opening used to switch him off for good)
+      if (H && HarlanHost.ready()) { T.setPlayerPose(48.2, 0, -240.9, -Math.PI / 2, 0); Dialogue.reset(); T.step(DT, 8); check('the station: Harlan is standing there in his body', H.gone <= 0 && !!H.puppet && Streaming.visible[H.sector] === 1, 'gone ' + H.gone); }
+      HarlanHost.skip(); HarlanHost.reset(); if (Cine.on) Cine.stop(); Dialogue.reset(); Ward.flags.fuse = fuse0; T.setPlayerPose(keep[0], keep[1], keep[2], 0, 0); T.step(DT, 2);
+    }
     const wfuse = Gear.pickups.find(p => p.key === 'FUSE_W');
     check('ward: the grid fuse waits locked in the vault', !!wfuse && Gear.locked(wfuse) && !wfuse.taken);
     check('ward: the blast-door grid has an empty fuse box', Ward.socket.needKey === 'FUSE_W' && !Gear.hasKey('FUSE_W'));

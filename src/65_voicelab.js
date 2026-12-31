@@ -176,7 +176,7 @@ const VoiceLab = {
   // what is sent to be said: the acting note becomes a cue, and only spoken words are left
   script(text, plain) {
     const note = (/^\(([^)]*)\)/.exec(text) || [])[1] || '', cue = VOICE_CUES.find(c => c[0].test(note));
-    const say = saidAs(text).replace(/\([^)]*\)/g, ' ').replace(/\s+[\u2014\u2013-]\s+/g, ', ').replace(/\s+/g, ' ').replace(/^[\s,]+/, '').trim();
+    const say = text.replace(/\([^)]*\)/g, ' ').replace(/\s+[\u2014\u2013-]\s+/g, ', ').replace(/\s+/g, ' ').replace(/^[\s,]+/, '').trim();
     return (cue && !plain ? '[' + cue[1] + '] ' : '') + say;
   },
   wait(ms) { return new Promise(r => setTimeout(r, ms)); },

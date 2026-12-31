@@ -662,8 +662,8 @@ const Ward = {
     const eye = Player.eyePos, f = Renderer.camFwd;
     const near = (p, r) => { V3.set(this.tmp, p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]); const d = V3.len(this.tmp); return d < r && (this.tmp[0] * f[0] + this.tmp[1] * f[1] + this.tmp[2] * f[2]) / (d || 1) > 0.6; };
     let act = null;
-    if (Collapse.phase === 'control') act = Control.act(near);
-    else if (!this.flags.vault && near(WARD.hatch, 2.0)) act = !this.flags.hatch ? ['[E] OPEN THE COOLANT HATCH', 'hatch'] : this.flags.wheel ? (this.vent < 0 ? ['[E] VENT THE LIQUID NITROGEN', 'vent'] : null)
+    if (Collapse.holding()) return;
+    if (!this.flags.vault && near(WARD.hatch, 2.0)) act = !this.flags.hatch ? ['[E] OPEN THE COOLANT HATCH', 'hatch'] : this.flags.wheel ? (this.vent < 0 ? ['[E] VENT THE LIQUID NITROGEN', 'vent'] : null)
       : Gear.hasKey('VALVE_W') ? ['[E] FIT THE VALVE WHEEL', 'fit'] : ['[E] TURN THE VALVE', 'bare'];
     else if (!this.flags.radio && near(WARD.radio, 2.2)) act = ['[E] TUNE THE RADIO', 'radio'];
     else if (!this.flags.bar && Player.body.pos[2] > -230.25 && near(WARD.bar, 2.0)) act = ['[E] LIFT THE BAR OFF THE DOORS', 'bar'];

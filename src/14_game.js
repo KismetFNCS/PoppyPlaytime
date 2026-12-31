@@ -579,7 +579,7 @@ const Game = {
     Gel.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active);
     Reactor.use(usePressed); HarlanHost.take(usePressed); Escape.use(usePressed);
     Level.updatePushables(dt);
-    if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock) {
+    if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock && !Cine.holding() && !Ward.holding() && !Collapse.holding()) {
       let f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
       let f1 = Input.mouseJust[1] || Input.justPressed.has('KeyR') || Input.padJust(7) || Input.padJust(5);
       // (the PRESSURE hand fires like any other: its palm clamps onto a green-marked target, and only then does
@@ -747,7 +747,6 @@ const Game = {
     if (Ambush.active) Ambush.skip();
     if (Chapter.riding()) Chapter.skip();
     if (Collapse.holding()) Collapse.skip();
-    if (Control.op >= 0) { Dialogue.clear(true); Control.openingOver(); }
     if (Reactor.holding()) Reactor.skip();
     if (Cages.holding()) Cages.skip();
     if (HarlanHost.holding()) HarlanHost.skip();

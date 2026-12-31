@@ -113,19 +113,24 @@ const SURGEON_FACE = { eyes: [[0.247, 2.244, -0.2145], [0.368, 2.16, -0.2109]], 
     [[0, 0, 0.0115], [0.021, 0.013, 0.0072], [-0.019, -0.01, 0.0065], [-0.016, 0.018, 0.0034], [0.019, -0.016, 0.003], [0.002, -0.023, 0.0027], [0.027, -0.002, 0.0024]],
     [[0, 0, 0.0105], [-0.018, 0.013, 0.0066], [0.016, -0.013, 0.006], [0.017, 0.015, 0.0032], [-0.02, -0.011, 0.0029], [0, 0.022, 0.0026], [-0.025, 0.002, 0.0023]]
   ] };
+// who is loaded first: Harlan's computer, Harlan himself, the Ward's night porter, then the rows of spare bodies
+const MODEL_FIRST = ['gaze', 'wanderer', 'surgeon', 'wanderer_lod'];
 const Models = {
-  ready: Object.create(null), loading: false, booted: false, errors: [],
+  ready: Object.create(null), tried: Object.create(null), loading: false, booted: false, errors: [],
   places: [], creatures: [], tmp: V3.create(), tmp2: V3.create(), m: M4.create(), frame: [0, 0, 0, 0, 0],
 
   get(name) { const a = this.ready[name]; return a && a.ready ? a : null; },
+  // everyone the opening scenes put in front of you is in (or has failed to come: then nobody waits for them)
+  castIn() { return this.booted || !this.loading || MODEL_FIRST.every(n => this.tried[n]); },
 
   // ---------------------------------------------------------------- boot: decode, fit, rig, upload
   async boot() {
     if (this.loading || this.booted || typeof document === 'undefined') return;
     this.loading = true;
-    // Harlan's computer first, the big bodies last
-    const LAST = { surgeon: 1, wanderer: 1, clara: 1, samuel: 1, samuel_toy: 1, oliver: 1, wanderer_lod: 2 };
-    const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => (LAST[a.dataset.name] || 0) - (LAST[b.dataset.name] || 0));
+    // the ones the first scenes need come first (MODEL_FIRST), and each is on its feet the moment it is in: nobody
+    // waits for the rest
+    const ord = n => { const i = MODEL_FIRST.indexOf(n); return i < 0 ? 99 : i; };
+    const els = Array.from(document.querySelectorAll('script.glb-model')).sort((a, b) => ord(a.dataset.name) - ord(b.dataset.name));
     for (const el of els) {
       const name = el.dataset.name, def = MODEL_DEFS[name];
       if (!def) continue;
@@ -142,11 +147,11 @@ const Models = {
         else if (def.rig === 'hound') this.rigHound(asset, def);
         else if (def.rig === 'pup') this.rigPup(asset, def);
         if (Renderer.ok) Assets.upload(asset);
-        asset.ready = true; asset.def = def;
+        asset.ready = true; asset.def = def; this.tried[name] = 1;
         this.ready[name] = asset;
         if (ARM_CUTS[name]) { try { this.splitArms(asset, ARM_CUTS[name]); } catch (e) { console.warn('[models] ' + name + ' arms: ' + e.message); } }
       } catch (err) {
-        this.errors.push(name + ': ' + (err && err.message ? err.message : err));
+        this.tried[name] = 1; this.errors.push(name + ': ' + (err && err.message ? err.message : err));
         console.warn('[models] ' + name + ': ' + (err && err.message ? err.message : err));
       }
       // give the frame back between models so the menu keeps running
@@ -798,7 +803,7 @@ const Models = {
 
   // ---------------------------------------------------------------- the creatures
   update(dt) {
-    if (!this.booted || !Game.isGameplay()) return;
+    if (!Game.isGameplay()) return;
     for (const C of this.creatures) if (Streaming.visible[C.sector] && this.get(C.name)) this.updateCreature(C, dt);
   },
   // walk along the nav grid toward (tx, tz); returns the distance left
@@ -1029,7 +1034,6 @@ const Models = {
 
   // ---------------------------------------------------------------- drawing
   submit(vis) {
-    if (!this.booted) return;
     for (const P of this.places) {
       if (!vis[P.sector]) continue;
       const A = this.get(P.name);

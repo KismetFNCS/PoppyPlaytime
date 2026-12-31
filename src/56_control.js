@@ -9,7 +9,7 @@
 //     of SECTOR modules, keypads, twin doors. In the middle a lit bay with the beige computer: OVERRIDE REQUIRED.
 //     On either side of it a window of broken glass with a lever behind it, pulled down.
 //   THE SCENE: his face takes the screen. "Well now. This is a rather interesting turn of events." Mr. Morsel
-//     shouts back, and from there on you are loose: walk about, use your hands, while the two of them have it out
+//     shouts back and the two of them have it out, shot line by line while you stand where you are
 //     (Collapse.talk runs the lines). Then "Forcing a system overload. Three... two... one": the hall goes red,
 //     the blast, the roof comes down where you stand. Black - and you come round on a gurney in the Ward.
 // =====================================================================================
@@ -269,11 +269,11 @@ const Control = {
     if (Input.justPressed.has('Enter') || Input.padJust(1)) Dialogue.skip();
   },
   answer() { Dialogue.say('THIMBLE', 'Harlan! I\'d know that crackly voice anywhere! You\'re supposed to be rotting down here with the rest of the junk!', DLG_WALK); },
-  // from here on you are loose in the hall (Collapse.talk has the rest of the conversation)
+  // the scene's first shots are done (Collapse.talk has the rest of the conversation, and its own)
   openingOver() {
     if (this.op < 0) return;
     this.op = -1; if (this.beat < 2) { this.hack = 2; const l = this.crtLight; l.base = 1.0; l.color[0] = 0.95; l.color[1] = 0.88; l.color[2] = 0.9; this.answer(); }
-    this.beat = 3; Cine.release(1.1); Collapse.talk();
+    this.beat = 3; Collapse.talk();
   },
   // Collapse's cues
   cue(what) {

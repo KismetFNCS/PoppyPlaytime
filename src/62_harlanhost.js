@@ -164,6 +164,8 @@ const HarlanHost = {
       this.ws = 1;
     }
     if (this.ws === 1) {
+      // (still ours? a scene in the Ward that had him since has let go of him: he is put back on his spot)
+      if (C && !C.puppet && this.ready()) this.wake(C, CHASM_SECTOR, HOST.stand[0], HOST.stand[1], HOST.yaw);
       if (C && C.gone > 0) C.gone = 0;
       const onPlat = Streaming.current === CHASM_SECTOR && b[0] > 46.6 && b[0] < 58.6 && b[2] > PLAT_Z0 && b[2] < PLAT_Z1 + 0.5;
       if (onPlat && Game.isGameplay() && !Chapter.riding() && !(CableCar.riding && CableCar.riding())) this.stationTalk();

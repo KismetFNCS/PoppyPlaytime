@@ -716,6 +716,8 @@ const Cast = {
     point: [1.8, (t, q) => { const u = smoothstep(0, 0.3, t) * (1 - smoothstep(1.45, 1.7, t)), j = Math.sin(t * 14) * 0.02 * u; q.b = [0.06, 1.02 + 0.22 * u, -0.5 - 0.16 * u, 0.22 - 0.1 * u, 0.86 - 0.72 * u + j, -0.2 - 0.85 * u]; q.bf = 4.6; q.lean = -0.14 * u; q.tw = 0.1 * u; }],
     alarm: [1.5, (t, q) => { const h = Math.max(0, Math.sin(clamp(t / 0.42, 0, 1) * Math.PI)), w = Math.sin(t * 24) * 0.07; q.hop = 0.22 * h; q.sq = 0.1 * h - 0.05 * (t > 0.42 ? Math.exp(-(t - 0.42) * 9) : 0); q.b = [0.34 + w * 0.4, 1.22, -0.42, 0.6 + w, 0.8, 0]; q.bf = 5; q.hp = 0.12; }],
     hush: [2.0, (t, q) => { q.free = 'r'; q.r = [0.05, 1.56, -0.5]; q.b = [-0.16, 0.98, -0.44, -0.1, 0.92, -0.05]; q.lean = -0.24; q.sq = -0.07; q.hy = Math.sin(t * 3.1) * 0.3; q.hp = 0.12; }],
+    // (what he has done sinking in: the bat stood on its prongs, both paws on top, his head hanging, a look up at you now and then)
+    sorry: [40, (t, q) => { const u = smoothstep(0, 0.8, t), up = smoothstep(3.6, 4.2, t % 7.5) * (1 - smoothstep(6.0, 6.8, t % 7.5)); q.b = [0.02, 0.8, -0.6, 0, -1, 0.02]; q.lean = -0.13 * u; q.sq = -0.05 * u; q.hp = (-0.4 + 0.42 * up) * u; q.hr = (0.13 - 0.05 * up) * u; q.hy = Math.sin(t * 0.9) * 0.08; q.roll = Math.sin(t * 1.1) * 0.015; }],
     heart: [2.4, (t, q) => { q.free = 'r'; q.r = [-0.02, 1.16 + Math.sin(t * 2.6) * 0.02, -0.42]; q.b = [-0.2, 0.86, -0.46, -0.1, -0.55, -0.7]; q.hp = -0.24; q.hr = 0.16; q.lean = -0.06; q.sq = -0.02; }],
     hips: [2.4, (t, q) => { q.free = 'r'; q.r = [0.5, 0.92, -0.06]; q.b = [-0.2, 1.1, -0.42, -0.3, 0.68, 0.62]; q.lean = 0.07; q.hp = 0.12 - Math.abs(Math.sin(t * 7)) * 0.1; q.hop = Math.max(0, Math.sin(t * 8)) * 0.02; q.hr = -0.12; }],
     // --- something happened
@@ -735,6 +737,7 @@ const Cast = {
     if (near && free) { const w = P.walk > 0.35 ? 'panic' : 'cower'; if (!P.act || P.act.name !== w) this.act(P, w); }
     else if (M && M.active && M.visible && !M.inVent && free && P.walk < 0.35 && V3.dist(M.pos, P.pos) < 22) { if (!P.act || P.act.name !== 'growl') this.act(P, 'growl'); }
     else if (P.act && /panic|cower|growl/.test(P.act.name)) P.act = null;
+    else if (P.own) P.line = null;   // (a scene is telling him what to do with himself)
     else if (says) {
       // the gesture goes with the words: chosen as the line starts, then another every few seconds of a long one
       if (P.line !== D) { P.line = D; P.lineT = 0; P.lineN = 0; }
@@ -877,7 +880,7 @@ const SPEAKERS = {
   // Scythe-Hound Samuel (experiment 1104): the tan spider-hound in the dog mask, deep and raspy
   SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
   // Harlan over an old valve radio (the morgue set): the subtitles shake with the static
-  RADIO: { name: 'HARLAN SMITHERS  (RADIO)', color: '#3fd4a8', pitch: 105, wobble: 0.04, jitter: 2.2 },
+  RADIO: { name: 'HARLAN SMITHERS  (RADIO)', color: '#3fd4a8', pitch: 105, wobble: 0.04 },
   // you: Rich Loveitz, who hardly ever says a word
   RICH: { name: 'RICH LOVEITZ', color: '#e8e4de', pitch: 140, wobble: 0.03 },
   // Harlan in the room with you (the stretcher, the trauma ward): no screen, no speaker
@@ -887,11 +890,9 @@ const SPEAKERS = {
   // (the same man with the sack on his head: his recordings are muffled by the cloth)
   PREWITT_SACK: { name: 'ALDEN PREWITT', color: '#c9c0a6', pitch: 150, wobble: 0.12 },
   // the Surgeon (the Ward's night porter): a wet whisper through his ventilator, only when he has hold of you
-  SURGEON: { name: 'THE SURGEON', color: '#e8e4de', pitch: 80, wobble: 0.3, jitter: 1.2 }
+  SURGEON: { name: 'THE SURGEON', color: '#e8e4de', pitch: 80, wobble: 0.3 }
 };
-// subtitles for damaged toys, old tapes and distorted radio jitter and pulse (the master doc: amplitude 1-3 px,
-// scale pulse 2-8 Hz); living voices stay clean
-SPEAKERS.CUTOUT.jitter = 1.6; SPEAKERS.STAFF.jitter = 1.0;
+// (the subtitles hold still for everybody, broken toys and radios too: the player's call)
 // Source: [ASSUMED] speaker label colours reuse documented cast/VHS palette entries (#e8c35a, #3fd4a8, #b98cff, #7dff6a, #ff3b2e).
 // Spoken voices (the browser's speech synthesis), shaped per character. Stage directions in brackets are
 // not read out; a "(whispering)" line is spoken softer and slower.
@@ -948,10 +949,6 @@ function nameless(speaker, text) {
 }
 const VOICE_MALE = /david|mark|guy|ryan|christopher|eric|daniel|george|brian|andrew|davis|tony|fred|alex|tom|james|william|liam|oliver|thomas|arthur|male|man\b/i;
 const VOICE_FEMALE = /zira|aria|jenny|sonia|libby|michelle|samantha|karen|moira|tessa|victoria|emma|ava|ana\b|susan|hazel|serena|kate|fiona|joanna|salli|kimberly|ivy|female|woman/i;
-// words written one way and said another. Mr. Morsel's "I'm not a her—" is him breaking off in the middle of "hero",
-// so it is said "I'm not a here—" (tools/voices/render.py keeps the same list)
-const SAID_AS = [[/\bnot a her\b/gi, 'not a here']];
-const saidAs = t => { for (const [a, b] of SAID_AS) t = t.replace(a, b); return t; };
 const Voices = {
   ok: typeof window !== 'undefined' && 'speechSynthesis' in window && typeof SpeechSynthesisUtterance !== 'undefined',
   // owner: who started what is being spoken ('dialogue' or 'vhs'), so a tape only stops its own voice
@@ -996,7 +993,7 @@ const Voices = {
   hasClips() { return typeof VOICE_CLIPS !== 'undefined'; },
   // the same key the renderer uses: FNV-1a over speaker|text, stage directions and punctuation dropped
   clipKey(speaker, text) {
-    const t = (speaker + '|' + saidAs(text).replace(/\([^)]*\)/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+    const t = (speaker + '|' + text.replace(/\([^)]*\)/g, ' ').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
     let h = 0x811c9dc5;
     for (const ch of t) { h ^= ch.codePointAt(0); h = Math.imul(h, 0x01000193) >>> 0; }
     return h.toString(36);
@@ -1129,7 +1126,7 @@ const Voices = {
     // only the words, said the way they are punctuated - never the punctuation itself: stage directions out,
     // dashes and dot-dot-dots become pauses, quotes and stray symbols go, and a run of ?! becomes the one
     // mark the voice uses for its tone
-    const clean = saidAs(text).replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\u2013|\s-\s|--/g, ', ')
+    const clean = text.replace(/\([^)]*\)/g, '').replace(/\s*\u2014\s*$/, '').replace(/\s\u2014\s|\u2014|\u2013|\s-\s|--/g, ', ')
       .replace(/\.{2,}|\u2026/g, ', ').replace(/["\u201c\u201d*_~#\[\]{}<>|\\/]/g, ' ').replace(/([?!])[?!.]+/g, '$1')
       .replace(/\s*,\s*([,.?!])/g, '$1').replace(/^[\s,]+|[\s,]+$/g, '').replace(/\s+/g, ' ').trim();
     if (!clean) return false;
@@ -1264,12 +1261,12 @@ const DLG_WALK = { walk: true }, DLG_HOLD = { hold: true };
 const DLG_HARLAN = { USHER: 1, HARLAN: 1, RADIO: 1 };
 const DLG_FORCE = { force: true }, DLG_NONE = {}, DLG_BARK = { prio: 'bark' }, DLG_AMBIENT = { prio: 'ambient' }, DLG_CUT = { cut: true }, DLG_TAPE = { tape: true, force: true };
 const Dialogue = {
-  queue: [], current: null, chars: 0, acc: 0, hold: 0, el: null, nameEl: null, textEl: null, shown: '',
+  queue: [], current: null, chars: 0, acc: 0, hold: 0, el: null, nameEl: null, textEl: null, restEl: null, boxOf: null, shown: '',
   CHAT_GAP: 7, quietT: 99, frame: 0, stage: -1,
   // VHS: scene lines waiting for the tape to end; seconds since the last tape ended
   held: [], TAPE_QUIET: 8, tapeT: 99,
   init() {
-    this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText');
+    this.el = document.getElementById('hudDialog'); this.nameEl = document.getElementById('hudDialogName'); this.textEl = document.getElementById('hudDialogText'); this.restEl = document.getElementById('hudDialogRest');
     const s = this.skipEl = document.getElementById('hudDialogSkip');
     if (s) s.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (Game.talkLock) this.skip(); });
   },
@@ -1466,22 +1463,12 @@ const Dialogue = {
       }
     }
     this.render();
-    // a radio or a broken toy: the words shake and swell with the voice
-    const jt = c && SPEAKERS[c.speaker] && SPEAKERS[c.speaker].jitter || 0;
-    if (this.textEl && (jt || this.jit)) {
-      this.jit = jt;
-      if (!jt) this.textEl.style.transform = '';
-      else {
-        const amp = jt * (0.45 + 0.55 * Math.abs(Math.sin(Game.time * 7.3) * Math.sin(Game.time * 2.9))), hz = 2 + jt * 2;
-        this.textEl.style.transform = 'translate(' + ((Math.random() - 0.5) * amp * 2).toFixed(1) + 'px,' + ((Math.random() - 0.5) * amp).toFixed(1) + 'px) scale(' + (1 + Math.sin(Game.time * hz * 6.283) * 0.018 * jt).toFixed(3) + ')';
-      }
-    }
   },
   render() {
     if (!this.el) return;
     const c = this.current;
     // only what is said: stage directions like "(whispering)" stay in the script for the voice, never on screen
-    const txt = c ? c.text.slice(0, this.chars).replace(/\s*\([^)]*\)?\s*/g, ' ').trim() : '';
+    const said = t => t.replace(/\s*\([^)]*\)?\s*/g, ' ').trim(), txt = c ? said(c.text.slice(0, this.chars)) : '';
     const key = c ? c.speaker + txt : '';
     if (key === this.shown) return;
     this.shown = key;
@@ -1492,7 +1479,11 @@ const Dialogue = {
     if (!c) return;
     const sp = SPEAKERS[c.speaker];
     this.nameEl.textContent = sp.name; this.nameEl.style.color = sp.color;
-    this.textEl.textContent = txt;
+    // the whole line is laid out from its first letter, what is still to be said invisible: so the box is its full size
+    // at once and no word ever moves to make room for the next
+    const full = said(c.text), rest = full.startsWith(txt) ? full.slice(txt.length) : '';
+    this.textEl.textContent = txt; this.restEl.textContent = rest;
+    if (this.boxOf !== c) { this.boxOf = c; if (this.el.parentNode) this.el.parentNode.style.setProperty('--dlgH', this.el.offsetHeight + 'px'); }
   }
 };
 

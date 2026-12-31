@@ -115,13 +115,8 @@ LOUD = re.compile(r'^\((roar|bellow|shout|scream)', re.I)
 WHISPER = re.compile(r'^\(whisper', re.I)
 
 
-# words written one way and said another (SAID_AS in src/18_characters.js): "I'm not a her-" is "hero" broken off
-def said_as(t):
-    return re.sub(r'\bnot a her\b', 'not a here', t, flags=re.I)
-
-
 def norm(text):
-    t = re.sub(r'\([^)]*\)', ' ', said_as(text)).lower()
+    t = re.sub(r'\([^)]*\)', ' ', text).lower()
     return re.sub(r'[^a-z0-9]+', ' ', t).strip()
 
 
@@ -145,7 +140,7 @@ def key(speaker, text):
 
 def spoken(text):
     """What is actually said: no stage directions; a final dash is a cut-off; inner dashes become pauses."""
-    t = re.sub(r'\([^)]*\)', ' ', said_as(text))
+    t = re.sub(r'\([^)]*\)', ' ', text)
     cut = bool(re.search(r'[—-]\s*$', t.strip()))
     t = re.sub(r'\s*—\s*$', '', t.strip())
     t = re.sub(r'\s—\s|—|\s-\s|--', ', ', t)

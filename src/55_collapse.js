@@ -1,8 +1,8 @@
 // =====================================================================================
 // THE COLLAPSE (the Ward's opening, brought back from the master doc's prologue at the player's call):
 //   SYSTEM CONTROL (56_control.js): a new game opens in the control hall, at once, on Harlan's face: "Well now. This
-//     is a rather interesting turn of events." Mr. Morsel ("Giblet") shouts back at him, and while the two have it out
-//     you are loose in the hall. "Forcing a system overload. Three... two... one." The hall blows, the roof comes
+//     is a rather interesting turn of events." Mr. Morsel ("Giblet") shouts back at him, and the two have it out over your
+//     head: a scene from end to end, you stand where you are. "Forcing a system overload. Three... two... one." The hall blows, the roof comes
 //     down, black.
 //   STRETCHER: you come round strapped flat on a gurney in the Ward's corridor - and Harlan is pushing it, in
 //     the flesh: the ragged body with a television for a head, his face on its glass. He wheels you up the
@@ -13,8 +13,10 @@
 //     cracking, the instrument tray thrown through one of the twenty screens (that set stays dead), the calm
 //     coming back. "Rest." His face, close. Black.
 //   Then the Ward's own wake-up on the floor (Ward.wakeUp). Mr. Morsel is shut out behind the link door until
-//     you have the fuse out of the vault - then he breaks the door open and comes with you (or, if you get out to
-//     the corridor another way first, he is waiting for you there).
+//     you have the fuse out of the vault - then you hear him at it, and when you come up the link hall he beats the
+//     door in, onto you (or, if you get out to the corridor another way first, your legs go when you see him).
+//   THE HERO (heroStart): you are down, and it was his doing. "I'm not a hero." You tell him it's okay, bud. He
+//     has never heard you talk.
 // Skippable like every scene; plays once per new game (the level select's WARD plays it too).
 // =====================================================================================
 const COLLAPSE = {
@@ -31,18 +33,18 @@ const COLLAPSE = {
 
 const Collapse = {
   phase: '', steps: null, si: 0, st0: false, wt: 0, open: {}, g: null, fadeK: 0, pound: 0, tray: -1, prevInv: false,
-  mo: null, joined: false, tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), look: V3.create(),
+  mo: null, joined: false, hero: null, barAt: null, knock: 0, tmp: V3.create(), tmp2: V3.create(), tmp3: V3.create(), look: V3.create(),
 
   reset() {
     this.phase = ''; this.steps = null; this.si = 0; this.st0 = false; this.wt = 0; this.open = {}; this.g = null;
     this.fadeK = 0; this.pound = 0; this.tray = -1; this.mo = null; this.joined = false; this.shut = false; this.deadSet = null;
     const C = this.harlan(); if (C) { C.puppet = null; C.gone = 1; }
-    this.hack = 0; this.hackT = 0; this.gBack = 0;
+    this.hack = 0; this.hackT = 0; this.gBack = 0; this.hero = null; this.barAt = null; this.knock = 0;
     if (typeof Ward !== 'undefined') for (const e of Ward.eyes || []) e.dead = false;
     if (typeof Control !== 'undefined') Control.reset();
   },
-  // (while you are loose in the control hall nothing is held: you walk, look and use your hands)
-  holding() { return this.phase !== '' && this.phase !== 'done' && this.phase !== 'control'; },
+  // held from the first frame of the opening to the floor of the Ward, and through Mr. Morsel's scene
+  holding() { return this.phase !== '' && this.phase !== 'done'; },
   done() { return this.phase === 'done'; },
   // Harlan's own body (the screen-headed wanderer): only out while this scene walks him
   harlan() { return typeof Models !== 'undefined' && Models.creatures ? Models.creatures.find(c => c.name === 'wanderer') : null; },
@@ -53,7 +55,7 @@ const Collapse = {
   run(dt) {
     const st = this.steps && this.steps[this.si];
     if (!st) return;
-    if (!this.st0) { this.st0 = true; this.wt = 0; if (st.fn) st.fn.call(this); if (st.say) for (const [s, l] of st.say) Dialogue.say(s, l, st.walk ? DLG_WALK : undefined); }
+    if (!this.st0) { this.st0 = true; this.wt = 0; if (st.fn) st.fn.call(this); if (st.say) for (const [s, l] of st.say) Dialogue.say(s, l, this.phase === 'hero' ? DLG_FORCE : undefined); }
     this.wt += dt;
     const idle = !Dialogue.current && !Dialogue.queue.length;
     const ok = st.say ? idle && this.wt > 0.3 : st.wait !== undefined ? this.wt >= st.wait : st.until ? st.until.call(this) : true;
@@ -67,21 +69,29 @@ const Collapse = {
     Ward.wakeT = -1;
     Control.begin();
   },
-  // the rest of the conversation in the control hall, with you walking about in it; then the overload, the fall, and
-  // the gurney
+  // the rest of the conversation in the control hall, shot line by line; the count with your own eyes again; then the
+  // overload, the fall, and the gurney
   talk() {
     if (this.phase !== 'control') return;
     this.si = 0; this.st0 = false;
+    const C = CONTROL, crt = C.crt, P = typeof Cast !== 'undefined' && Cast.plush, mo = y => () => P ? V3.set(this.look, P.pos[0], y, P.pos[2]) : crt;
     this.steps = [
       { until() { return !Dialogue.current && !Dialogue.queue.length; }, max: 14 },
-      { walk: true, say: [['USHER', 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
-      { walk: true, say: [['THIMBLE', 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
-      { walk: true, say: [['USHER', '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine.']] },
-      { fn() { Control.cue('count'); }, walk: true, say: [['USHER', 'Forcing a system overload. Three... two... one.']] },
+      // over the little one's shoulder, at the face on the glass
+      { fn() { Cine.shot({ eye: [14.5, 1.18, C.zc + 1.62], look: crt, eye2: [13.95, 1.24, C.zc + 1.02], d: 11, ease: 'out', fov: 46, fov2: 38, hand: 0.6, key: 0.25, rim: 0.7, tint: [0.75, 0.88, 1.0] }); },
+        say: [['USHER', 'Rotting? I built the floors you crawl on, little one. I always knew there was a backup grid down here. I just never thought you would be the one clever enough to switch it on.']] },
+      // him, from down by the console
+      { fn() { Cine.shot({ eye: [11.45, 0.6, C.zc + 0.1], look: mo(0.86), eye2: [11.75, 0.7, C.zc + 0.42], d: 7, ease: 'out', fov: 48, fov2: 42, hand: 0.9, key: 0.55, rim: 0.8, tint: [0.75, 0.9, 1.0], rtint: [1.0, 0.4, 0.22] }); },
+        say: [['THIMBLE', 'We\'re shutting your playground down, Harlan! The factory\'s dead! There\'s nothing left down here for you to experiment on!']] },
+      // right up to the glass for the whisper
+      { fn() { Cine.shot({ eye: [11.28, 1.38, C.zc - 0.02], look: crt, eye2: [10.98, 1.37, C.zc - 0.03], d: 9, ease: 'out', fov: 44, fov2: 34, hand: 0.35, key: 0, rim: 0 }); },
+        say: [['USHER', '(dropping to a whisper) You talk about endings as if you get to write them. Every pipe, every wire, every floor in this place is mine.']] },
+      // your own eyes for the count, the hall going red round you
+      { fn() { Player.yaw = C.spawn[2]; Player.pitch = -0.04; Cine.release(0.8); Control.cue('count'); }, say: [['USHER', 'Forcing a system overload. Three... two... one.']] },
       { fn() { this.phase = 'overload'; } },
       // the blast, the ceiling coming down on you, black
       { fn() { Control.cue('boom'); Dialogue.say('THIMBLE', '(screaming) The ceiling\'s coming down! Bud, jump!'); }, wait: 2.7 },
-      { fn() { this.phase = 'black'; Control.cue('dark'); for (const h of GrabPack.hands) GrabPack.dock(h); sfx('heartbeat', null); }, wait: 2.6 },
+      { fn() { this.phase = 'black'; Control.cue('dark'); for (const h of GrabPack.hands) GrabPack.dock(h); sfx('heartbeat', null); }, until() { return this.wt >= 2.6 && Models.castIn(); }, max: 30 },
       // you come round on the gurney in the corridor, and he is pushing it
       { fn() { this.hackStart(); const P = typeof Cast !== 'undefined' && Cast.plush; if (P) P.hidden = true; this.stretcherStart(); },
         say: [['HARLAN', 'Look what the collapse dragged into my ward. Broken. Bleeding on my floor.'],
@@ -151,31 +161,107 @@ const Collapse = {
     P.mode = 'REUNION'; P.hidden = true; V3.set(P.pos, m[0], 0, m[1]); P.sector = 0; P.yaw = 0; P.walk = 0;
     this.mo = null;
   },
-  // Mr. Morsel with you from here on: through the door he forced, or waiting in the corridor
-  joinMorsel(how) {
+  // Mr. Morsel simply with you from here on (a checkpoint, a later level)
+  joinMorsel() {
     if (this.joined) return;
     this.joined = true;
     const P = typeof Cast !== 'undefined' && Cast.plush; if (!P) return;
-    const b = Player.body.pos;
-    if (how === 'door') { V3.set(P.pos, 23.2, 0, -243.6); P.yaw = Math.PI; }
-    else if (how === 'hall') { V3.set(P.pos, 23.2, 0, -246.4); P.yaw = Math.atan2(-(b[0] - 23.2), -(b[2] + 246.4)); }
-    else { const t = Companion.trailPoint(2.5, this.tmp); V3.copy(P.pos, t); }
+    V3.copy(P.pos, Companion.trailPoint(2.5, this.tmp)); P.own = false;
     P.sector = Level.sectorAt(P.pos[0], P.pos[2]); P.hidden = false; P.talked = true; P.wave = 1;
     if (typeof Buddy !== 'undefined') Buddy.end(P, true); else { P.mode = 'FOLLOW'; }
-    if (how === 'door') {
-      Dialogue.say('THIMBLE', '(running in, out of breath) BUD! Bud, I heard the latch go - are you okay? I banged on that thing till my stitches came loose!');
-      Dialogue.say('THIMBLE', '(quieter) That was Harlan, bud. Him. Walking about with a television where his head should be. He knocked me flat like I was a sock on the floor. We stick together now. No more corridors on your own.');
-    } else if (how === 'hall') {
-      Dialogue.say('THIMBLE', '(jumping up off the floor) Bud! How did you - never mind! I\'ve been hammering on that door for ages! My poor stitches!');
-      Dialogue.say('THIMBLE', 'We stick together now. No more corridors on your own.');
+  },
+  // ---------------------------------------------------------------- "I'm not a hero"
+  // how: 'door' - you have the fuse and come up the link hall, he beats the link door in and the bar off it takes you
+  // down; 'hall' - you got out to the corridor another way: he sees you, and your legs go
+  heroStart(how) {
+    const P = Cast.plush, b = Player.body.pos, H = this.hero = { how, t: 0, down: 0, hit: false, run: false, back: 0, p: V3.create(), y: 0, bar: -1, s: V3.create() };
+    this.phase = 'hero'; this.si = 0; this.st0 = false; this.steps = null; this.prevInv = !!Game.invulnerable; Game.invulnerable = true;
+    Dialogue.clear(); Dialogue.scriptOnly = true; const night = Ward.surgeon(); if (night) night.gone = Math.max(night.gone, 45); GrabPack.dock(GrabPack.hands[0]); GrabPack.dock(GrabPack.hands[1]);
+    if (how === 'door') { V3.set(b, 23.2, 0, Math.min(-237.2, Math.max(-239.6, b[2]))); H.y = 0; }
+    else { const dx = b[0] - 23.2, dz = b[2] + 246.4, l = Math.hypot(dx, dz) || 1; H.y = Math.atan2(dx / l, dz / l); }
+    V3.set(Player.body.vel, 0, 0, 0); V3.copy(H.p, b);
+    const fx = -Math.sin(H.y), fz = -Math.cos(H.y), at = (f, r, y) => [H.p[0] + fx * f - fz * r, y, H.p[2] + fz * f + fx * r], him = y => () => V3.set(this.look, P.pos[0], y, P.pos[2]);
+    // where he stops: at your side, an arm's length off
+    H.to = how === 'door' ? [23.12, H.p[2] - 1.25] : (() => { const q = at(1.25, -0.08, 0); return [q[0], q[2]]; })();
+    P.mode = 'REUNION'; P.sector = 0; P.talked = true; P.wave = 0; P.walk = 0; P.act = null; P.own = true; P.hidden = how === 'door';
+    if (how === 'door') V3.set(P.pos, 23.2, 0, -245.4); else V3.set(P.pos, 23.2, 0, -246.4);
+    P.yaw = Math.PI;
+    const down = [
+      { fn() { H.run = true; Cine.shot({ eye: at(-0.55, 0.12, 0.4), look: him(0.95), eye2: at(-0.4, 0.1, 0.46), d: 5, wait: 0.4, ease: 'out', roll: 0.4, roll2: 0.17, fov: 62, fov2: 54, hand: 1.3, lag: 5, key: 0.5, rim: 0.7, tint: [1.0, 0.9, 0.78], rtint: [0.6, 0.75, 1.0] }); },
+        say: [how === 'door' ? ['THIMBLE', '(running up) Bud! Oh no. Oh no, no, no. Was that me? That was ME!'] : ['THIMBLE', '(running up) Bud! Your legs! What did he DO to you?']] },
+      { until() { return !H.run; }, max: 5 },
+      { fn() { Cast.act(P, 'sorry'); Cine.shot({ eye: at(-0.4, 0.1, 0.46), look: him(1.02), eye2: at(-0.2, 0.07, 0.6), d: 11, roll: 0.17, roll2: 0.06, fov: 48, fov2: 40, hand: 0.8, key: 0.6, rim: 0.8, tint: [1.0, 0.88, 0.75], rtint: [0.6, 0.75, 1.0] }); },
+        say: [['THIMBLE', '(small) I was going to come through that door swinging. Save the day. Like in the films they used to show us.'], ['THIMBLE', '(quieter) And look at you. I\'m sorry, bud. ...I\'m not a hero.']] },
+      { wait: 0.9 },
+      // you sit up, and say it
+      { fn() { H.back = 1; Cine.shot({ eye: at(-0.2, 0.07, 0.6), look: him(1.04), eye2: at(-0.36, 0.05, 0.98), d: 2.4, roll: 0.06, roll2: 0, fov: 42, fov2: 46, hand: 0.7, key: 0.6, rim: 0.8, tint: [1.0, 0.88, 0.75], rtint: [0.6, 0.75, 1.0] }); },
+        say: [['RICH', '(hoarse, gently) It\'s okay, bud.']] },
+      { fn() { P.act = null; Cast.act(P, 'curious'); sfx('pawStep', P.pos); }, wait: 1.5 },
+      { fn() { Cine.shot({ eye: at(-0.36, 0.05, 0.98), look: him(1.1), eye2: at(-0.2, 0.05, 1.02), d: 3, fov: 44, fov2: 36, hand: 0.6, key: 0.6, rim: 0.8, tint: [1.0, 0.88, 0.75], rtint: [0.6, 0.75, 1.0] }); }, say: [['THIMBLE', '(barely breathing) ...You talked.']] },
+      { fn() { P.stance = 'shoulder'; Cast.act(P, 'cheer'); Cine.shot({ eye: at(-0.6, 0.05, 1.02), look: him(1.02), eye2: at(-0.7, 0.05, 1.12), d: 6, fov: 56, hand: 1, lag: 9, key: 0.65, rim: 0.8, tint: [1.0, 0.9, 0.78], rtint: [0.6, 0.75, 1.0] }); },
+        say: [['THIMBLE', '(jumping up and down) You TALKED! To ME! You said bud! That\'s MY word! You said my word!']] },
+      { fn() { Cast.act(P, 'jig'); }, say: [['THIMBLE', 'All this time I thought they\'d taken your voice. And it\'s a NICE one! Say it again! No, no, don\'t. Save it. Save it for something good.']] },
+      { fn() { P.act = null; P.stance = ''; this.heroEnd(); } }
+    ];
+    this.steps = how === 'door' ? [
+      { fn() { sfx('metalHit', V3.set(this.tmp, 23.2, 1.2, -244.4)); Cine.rush([H.p[0], 1.6, H.p[2]], [23.2, 1.35, -244.3], 0.7); H.bang = 1; },
+        say: [['THIMBLE', '(muffled, behind the steel) Stand back, bud! I\'ve nearly got it! One! Two!']] },
+      { fn() { this.breakDoor(); P.hidden = false; H.bar = 0; const D = this.tmp; sfx('metalCrush', D); sfx('batSwing', D); Particles.burst(D, 26, 'spark'); Particles.burst(D, 24, 'debris'); Lights.pulse(D, 1.0, 0.8, 0.5, 12, 7, 0.4, 0); }, until() { return H.hit; }, max: 3 },
+      { wait: 0.9 }, ...down] : [
+      { fn() { Cine.rush([H.p[0], 1.6, H.p[2]], [23.2, 0.9, -246.4], 0.6); P.act = null; Cast.act(P, 'alarm'); }, say: [['THIMBLE', '(jumping up off the floor) Bud! How did you - never mind! I\'ve been hammering on that door for ages! My poor stitches!']] },
+      { fn() { this.heroDown(); }, wait: 0.9 }, ...down];
+  },
+  // you go down: the blow, the floor, a moment of nothing
+  heroDown() {
+    const H = this.hero, fx = -Math.sin(H.y), fz = -Math.cos(H.y), P = H.p;
+    H.hit = true; H.down = 0.0001; sfx('hurt', P); sfx('crash', P); Player.addTrauma(1); Player.health = Math.min(Player.health, 82);
+    Cine.shot({ eye: [P[0], 1.6, P[2]], look: [P[0] + fx * 5, 1.5, P[2] + fz * 5], eye2: [P[0] - fx * 0.55 - fz * 0.12, 0.4, P[2] - fz * 0.55 + fx * 0.12], look2: [P[0] + fx * 5, 1.1, P[2] + fz * 5], d: 0.5, ease: 'in', roll: 0, roll2: 0.55, fov: 66, hand: 1.6, lag: 20, key: 0.2, rim: 0.4 });
+  },
+  updateHero(dt) {
+    const H = this.hero, P = Cast.plush; if (!H) return;
+    H.t += dt; V3.copy(Player.body.pos, H.p); V3.set(Player.body.vel, 0, 0, 0);
+    // his bat on the far side, twice, then the door goes
+    if (H.bang) { const t0 = H.bang; H.bang += dt; for (const k of [1.9, 2.6, 3.3]) if (t0 < k && H.bang >= k) { V3.set(this.tmp, 23.2, 1.3, -244.2); sfx('metalHit', this.tmp); Particles.burst(this.tmp, 9, 'debris'); Cine.shake = Math.max(Cine.shake, 0.5); } }
+    // the bar off the back of it, end over end down the hall, into you
+    if (H.bar >= 0) {
+      H.bar += dt; const k = Math.min(1, H.bar / 0.42);
+      if (k < 1 || H.down) V3.set(H.s, 23.2 + 0.1 * k, k < 1 ? 1.2 + 0.55 * Math.sin(k * 2.2) : Math.max(0.06, 1.5 - (H.bar - 0.42) * 5), k < 1 ? -244 + (H.p[2] + 0.1 + 244) * k : H.p[2] + 0.1 - Math.min(1.1, (H.bar - 0.42) * 2.6));
+      if (k >= 1 && !H.hit) this.heroDown();
     }
+    if (H.down) {
+      H.down += dt; const g = H.down;
+      Game.fadeIn = Math.max(Game.fadeIn, Math.max(0, 1 - Math.abs(g - 0.75) * 3.2)); Renderer.post.hurt = Math.max(Renderer.post.hurt || 0, 0.6 * (1 - smoothstep(2, 7, g)));
+      if (g - dt < 0.55 && g >= 0.55) { sfx('earRing', null); sfx('heartbeat', null); }
+    }
+    // he comes running
+    if (H.run) {
+      const dx = H.to[0] - P.pos[0], dz = H.to[1] - P.pos[2], l = Math.hypot(dx, dz), st = Math.min(l, dt * 3.3);
+      if (l < 0.03) { H.run = false; P.walk = 0; P.stance = 'low'; } else { P.pos[0] += dx / l * st; P.pos[2] += dz / l * st; P.yaw += wrapAngle(Math.atan2(-dx, -dz) - P.yaw) * Math.min(1, dt * 9); P.walk = 1; }
+    } else if (H.hit) { const e = Cine.eye; P.yaw += wrapAngle(Math.atan2(-(e[0] - P.pos[0]), -(e[2] - P.pos[2])) - P.yaw) * Math.min(1, dt * 7); P.walk = 0; }
+    P.sector = 0;
+  },
+  heroEnd() {
+    const P = Cast.plush, H = this.hero; this.phase = 'done'; this.steps = null; this.hero = null; Dialogue.scriptOnly = false; Game.invulnerable = this.prevInv;
+    if (H) { V3.copy(Player.body.pos, H.p); Player.yaw = Math.atan2(-(P.pos[0] - H.p[0]), -(P.pos[2] - H.p[2])); Player.pitch = -0.25; }
+    P.hidden = false; P.stance = ''; P.own = false; P.walk = 0; if (Cine.on) Cine.release(1.1);
+    this.joined = true; Buddy.end(P, true);
+    if (this.barAt) this.barAt = null; if (H && H.bar >= 0) this.barAt = [H.s[0], 0.045, H.s[2]];
+    Dialogue.say('THIMBLE', '(quieter) That was Harlan, bud. Him. Walking about with a television where his head should be. He knocked me flat like I was a sock on the floor. We stick together now. No more corridors on your own.');
+    Game.saveCheckpoint(Game.stage);
+  },
+  // the bar of the link door: in the air, then where it fell
+  submitHero() {
+    const H = this.hero, s = H && H.bar >= 0 ? H.s : this.barAt; if (!s || Streaming.visible[0] !== 1) return;
+    const fly = H && H.bar < 0.42, a = fly ? H.bar * 19 : 0.35, q = RenderQueue.trs('box', MAT.steel, s[0], s[1], s[2], fly ? 0.4 : 1.15, fly ? a : 0, fly ? a * 0.6 : 0, 0.92, 0.075, 0.03, true);
+    if (q) { q.tint[0] = 0.8; q.tint[1] = 0.62; q.tint[2] = 0.3; }
   },
   // the dark: then the Ward's own wake-up, on the floor by the screens
   finish() {
     this.phase = 'done'; this.g = null; this.tray = -1;
-    const C = this.harlan(); if (C) { C.puppet = null; C.gone = 1; C.lunge = 0; }
+    const C = this.harlan(); if (C) { C.puppet = null; C.gone = 1; C.lunge = 0; C.hold = true; }
     this.hack = 2;
-    this.parkMorsel();
+    this.parkMorsel(); const P = typeof Cast !== 'undefined' && Cast.plush; if (P) P.stance = '';
+    if (typeof Control !== 'undefined') Control.op = -1;
     const d = Level.doorById('WL'); if (d) { Doors.setOpen('WL', false, true); d.open = d.target = 0; d.locked = true; }
     Game.invulnerable = this.prevInv;
     Cine.stop(); Ward.sync = 0; Ward.after = true;
@@ -185,7 +271,8 @@ const Collapse = {
   },
   skip() {
     if (!this.holding()) return;
-    Dialogue.clear();
+    if (this.phase === 'hero') { Dialogue.clear(true); if (this.hero.how === 'door' && Level.doorById('WL').target !== 1) this.breakDoor(); V3.set(Cast.plush.pos, this.hero.to[0], 0, this.hero.to[1]); this.heroEnd(); return; }
+    Dialogue.clear(true);
     if (typeof Control !== 'undefined' && Control.on()) Control.cue('dark');
     this.steps = null; this.pound = 0;
     if (!this.deadSet) this.killSet();
@@ -206,10 +293,12 @@ const Collapse = {
       if (!Game.isGameplay()) return;
       this.fadeK = Math.max(0, this.fadeK - dt * 1.4);
       Renderer.post.fade = Game.fadeIn = Math.max(Game.fadeIn, this.fadeK);
+      if (Control.op < 0 && (Input.justPressed.has('Enter') || Input.padJust(1))) Dialogue.skip();
       Control.update(dt); this.run(dt);
       return;
     }
-    if (!this.holding()) { this.afterwards(); return; }
+    if (this.phase === 'hero') { if (!Game.isGameplay()) return; if (Input.justPressed.has('Enter') || Input.padJust(1)) Dialogue.skip(); this.run(dt); this.updateHero(dt); return; }
+    if (!this.holding()) { this.afterwards(dt); return; }
     if (!Game.isGameplay()) return;
     this.run(dt);
     if (this.phase === 'overload') {
@@ -252,21 +341,29 @@ const Collapse = {
   // after it: Mr. Morsel shut out behind the link door until you have the fuse out of the vault (then he breaks
   // it open) or you reach the corridor some other way (he is waiting there). Past the Ward - a later level from
   // the level select, a checkpoint - he is simply with you.
-  afterwards() {
+  afterwards(dt) {
     if (this.joined || !Game.isGameplay() || typeof Cast === 'undefined' || !Cast.plush) return;
     // (in Sunnyside, once Oliver has taken him, he does not come back)
-    if (Game.stage > 0) { if (typeof Cages !== 'undefined' && Cages.gone()) this.joined = true; else this.joinMorsel('quiet'); return; }
+    if (Game.stage > 0) { if (typeof Cages !== 'undefined' && Cages.gone()) this.joined = true; else this.joinMorsel(); return; }
     if (Streaming.current !== 0 || Ward.holding()) return;
     if (!this.shut) {
       // (back into the Ward from a checkpoint, no scene: things stand as they would after it)
       this.shut = true;
-      if (Ward.flags.fuse) { this.joinMorsel('quiet'); return; }
+      if (Ward.flags.fuse) { this.joinMorsel(); return; }
       this.parkMorsel();
       const d = Level.doorById('WL'); if (d) { Doors.setOpen('WL', false, true); d.open = d.target = 0; d.locked = true; }
     }
     const b = Player.body.pos;
-    if (Ward.flags.fuse && !Dialogue.current && !Dialogue.queue.length) { this.breakDoor(); this.joinMorsel('door'); }
-    else if (b[2] < -244.6 && b[2] > -249.2 && b[0] > 14.5 && b[0] < 34.2) this.joinMorsel('hall');
+    // (nothing chasing you, on your feet)
+    const calm = !Cine.holding() && !Squeeze.active && !Player.hidden && !Ward.catchK && !(Ward.surgeon() && Ward.surgeon().gone <= 0 && /STALK|LUNGE|WATCH/.test(Ward.surgeon().mode));
+    if (Ward.flags.fuse && b[0] > 22 && b[0] < 24.4 && b[2] < -235.2 && b[2] > -244.2) { if (calm) this.heroStart('door'); return; }
+    if (b[2] < -244.6 && b[2] > -249.2 && b[0] > 14.5 && b[0] < 34.2) { if (calm && Math.hypot(b[0] - 23.2, b[2] + 246.4) < 5) this.heroStart('hall'); return; }
+    // you have the fuse: he can be heard at it from the ward
+    if (Ward.flags.fuse) {
+      const t0 = this.knock || 0, t = this.knock = t0 + dt, D = V3.set(this.tmp, 23.2, 1.2, -244.35);
+      if (t % 5.2 < 1.5 && Math.floor(t / 0.5) !== Math.floor(t0 / 0.5)) { sfx('metalHit', D); Particles.burst(D, 4, 'debris'); }
+      if (t0 < 1.2 && t >= 1.2) Dialogue.say('THIMBLE', '(far off, through steel) Bud? Bud! Is that you moving about in there? Come to the door! The big one, down the hall!');
+    }
   },
   // the link door, forced: a last bang and it grinds open (and stays open)
   breakDoor() {
@@ -422,7 +519,7 @@ const Collapse = {
   // ---------------------------------------------------------------- drawing
   submit(vis) {
     if (!vis[0]) return;
-    Control.submit(vis);
+    Control.submit(vis); this.submitHero();
     if (V3.dist(Renderer.camPos, V3.set(this.tmp3, COLLAPSE.screen[0], 1.5, COLLAPSE.screen[2])) < 22) this.submitScreen(Game.time);
     const R = RenderQueue, G = this.g;
     // the gurney (and the tray he sweeps off its stand)

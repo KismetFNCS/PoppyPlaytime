@@ -1504,7 +1504,9 @@ const Entering = {
     if (!this.up || !this.held) return false;
     // (black by now, and the factory finished: set the level up)
     if (!this.ran && Loader.done && performance.now() - this.t0 > 260) { this.ran = true; const fn = this.fn; this.fn = null; try { fn(); } catch (err) { this.lift(); fatal(err); } return this.held; }
-    if (this.ran && ++this.frames > 8 && performance.now() - this.t0 > ENTER_MIN * 1000) { this.lift(); return false; }
+    // (and the cast of the first scenes is in: nobody plays to an empty stage. A model that never comes is not waited for)
+    const up = performance.now() - this.t0;
+    if (this.ran && ++this.frames > 8 && up > ENTER_MIN * 1000 && (Models.castIn() || up > 60000)) { this.lift(); return false; }
     return true;
   },
   lift() {

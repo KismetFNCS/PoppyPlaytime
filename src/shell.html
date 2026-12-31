@@ -147,12 +147,14 @@
   #hud .sub { position: absolute; left: 50%; bottom: 14vh; transform: translateX(-50%); max-width: 80vw; text-align: center; font-size: clamp(14px, 2.3vh, 24px); color: var(--hudText); text-shadow: 0 0 6px var(--void), 0 1px 2px var(--void); transition: opacity 400ms; }
   #hud .dialog { position: absolute; left: 50%; bottom: 16vh; transform: translateX(-50%); width: min(66vw, 720px); text-align: center; display: none; padding: 1vh 1.4vw; background: var(--panelFill); border-left: 3px solid var(--accent); font-size: clamp(14px, 2.2vh, 23px); line-height: 1.35; color: var(--hudText); }
   #hud .dialog b { display: block; font-size: 0.72em; letter-spacing: 0.16em; margin-bottom: 0.4vh; }
-  #hud .dialog span { display: inline-block; will-change: transform; }
-  #hud .dialog i { display: none; margin-top: 0.5vh; font-style: normal; font-size: 0.62em; letter-spacing: 0.14em; opacity: 0.55; pointer-events: auto; }
+  #hud .dialog p { margin: 0; }
+  #hud .dialog #hudDialogRest { visibility: hidden; }
+  /* (below the box, so it never moves the words when it comes up) */
+  #hud .dialog i { display: none; position: absolute; left: 0; right: 0; top: 100%; margin-top: 0.7vh; font-style: normal; font-size: 0.62em; letter-spacing: 0.14em; opacity: 0.55; pointer-events: auto; }
   #hud .dialog.held i { display: block; }
   #hud .dialog { border-left: none; border-top: 2px solid var(--accent); background: rgba(0,0,0,var(--subBg, 0.6)); font-size: calc(clamp(14px, 2.2vh, 23px) * var(--subScale, 1)); }
   #hud .sub { font-size: calc(clamp(14px, 2.3vh, 24px) * var(--subScale, 1)); }
-  #hud.talking .sub { bottom: calc(16vh + 4.4em); }
+  #hud.talking .sub { bottom: calc(16vh + var(--dlgH, 4em) + 1.2vh); }
   #hud .boss { position: absolute; left: 50%; top: 3vh; transform: translateX(-50%); width: min(60vw, 520px); display: none; text-align: center; color: var(--danger); font-size: clamp(14px, 1.9vh, 20px); letter-spacing: 0.2em; text-shadow: 0 0 6px var(--void); }
   #hud .boss .segs { display: flex; gap: 6px; margin-top: 0.6vh; }
   #hud .boss .segs i { flex: 1; height: 10px; background: var(--danger); border: 1px solid var(--btnBorder); }
@@ -588,7 +590,7 @@
     <div id="hudVhs" role="status"><span class="vhs"><svg class="sh" viewBox="38 38 1224 722"><path fill="rgba(0,0,0,0.72)" d="M48 50H1252V747H48Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M52 205V62Q52 50 64 50H1238Q1250 50 1250 62V205"/><path d="M72 155H1228V208L1250 236V735Q1250 747 1238 747H62Q50 747 50 735V236L72 208Z"/><path opacity="0.36" stroke-width="9" d="M74 250V726H1228V250M94 180V234M1208 180V234"/><path d="M182 320L200 415M1078 320L1020 470"/></g><g fill="rgb(255,255,255)"><path d="M648 76L676 103L648 130L620 103Z"/><path d="M240 335H412V601H240Q203 542 197 478L202 408Q216 360 240 335Z"/><path d="M890 342H897A125 125 0 0 1 897 592H890Z"/></g></svg><svg class="hub a" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="hub b" viewBox="0 0 128 128"><circle cx="64" cy="64" r="64" fill="rgb(0,0,0)"/><circle cx="64" cy="64" r="37" fill="none" stroke="rgb(236,236,236)" stroke-width="21" stroke-dasharray="64.5 13" /></svg><svg class="lb" viewBox="38 38 1224 722"><path fill="rgb(0,0,0)" d="M417 322H883V611H417Z"/><g stroke="rgb(176,176,176)" stroke-width="13" fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="M150 315H410Q425 315 425 330V603Q425 618 410 618H150Q104 588 104 466Q104 342 150 315Z"/><path d="M1152 315H892Q877 315 877 330V603Q877 618 892 618H1152Q1198 588 1198 466Q1198 342 1152 315Z"/><rect x="450" y="315" width="405" height="303" rx="15"/><path d="M454 348H851"/></g><path stroke="rgb(255,255,255)" stroke-width="20" stroke-linecap="round" d="M486 580H816"/></svg></span><span id="hudVhsText">SAVING</span></div>
     <div class="boss" id="hudBoss"><b>THE EPXIRTYPE</b><div class="segs" id="hudBossSegs"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="sub" id="hudSub"></div>
-    <div class="dialog" id="hudDialog"><b id="hudDialogName"></b><span id="hudDialogText"></span><i id="hudDialogSkip"></i></div>
+    <div class="dialog" id="hudDialog"><b id="hudDialogName"></b><p><span id="hudDialogText"></span><span id="hudDialogRest" aria-hidden="true"></span></p><i id="hudDialogSkip"></i></div>
     <div id="handWheel"><div class="ring"></div>
       <div class="slot s0"><i></i><span>ROSE</span></div><div class="slot s1"><i></i><span>PRESSURE</span></div>
       <div class="slot s2"><i></i><span>STITCHER</span></div><div class="slot s3"><i></i><span>LANTERN</span></div>
