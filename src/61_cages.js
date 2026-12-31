@@ -223,8 +223,8 @@ const Cages = {
   yawTo(a, c) { return Math.atan2(-(c.x - a[0]), -(c.z - a[1])); },
   // a world point -> Oliver's own frame (x to his right, y up from his feet, z behind him), as bodyPoint uses
   local(o, w) {
-    const M = Monster, c = Math.cos(M.yaw), s = Math.sin(M.yaw), dx = w[0] - M.pos[0], dz = w[2] - M.pos[2];
-    o[0] = dx * c - dz * s; o[1] = w[1] - M.pos[1] - (M.bodyBob || 0); o[2] = dx * s + dz * c;
+    const M = Monster, k = 1 / M.k, c = Math.cos(M.yaw) * k, s = Math.sin(M.yaw) * k, dx = w[0] - M.pos[0], dz = w[2] - M.pos[2];
+    o[0] = dx * c - dz * s; o[1] = (w[1] - M.pos[1]) * k - (M.bodyBob || 0); o[2] = dx * s + dz * c;
     return o;
   },
   // the middle of a cage's occupant's head (for looks and shots)

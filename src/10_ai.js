@@ -87,7 +87,7 @@ const Monster = {
     this.kill.on = false; this.kill.grab = 0; this.kill.join = 0; this.kill.stab = 0; this.kill.wind = 0;
     this.boss = false; this.bossHold = false; this.airborne = false; this.bossSpeed = 0; this.stunImmune = 0; this.retreatAfterStun = false; this.retreatTimer = 0;
     this.jaw = 0; this.armReach = 0; this.lean = 0; this.time = 0; this.btTimer = 0; this.ventProgress = 0; this.roarCooldown = 0;
-    this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0;
+    this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0; this.kT = -9; this.sizeTo = 0;
     this.ruined = false; this.ruinArms = null; this.groundAt = null;
     V3.set(this.pos, 0, -50, 0); V3.set(this.vel, 0, 0, 0);
     for (const l of this.legs) { l.stepping = false; l.t = 1; }
@@ -188,7 +188,7 @@ const Monster = {
     if (typeof Admin !== 'undefined' && (Admin.god || Admin.freeze)) return false;   // admin: it can't take you
     if (this.state === MSTATE.EMERGE || this.state === MSTATE.STUNNED || this.state === MSTATE.MENU_POSE) return false;
     const d = V3.distXZ(this.pos, Player.body.pos);
-    return d < FEEL.monsterCatch + 0.35 && Math.abs(Player.body.pos[1] - this.pos[1]) < 2.0;
+    return d < FEEL.monsterCatch + 0.35 + (this.k - 1) * 0.6 && Math.abs(Player.body.pos[1] - this.pos[1]) < 2.0;
   },
 
   perceive() {
@@ -370,12 +370,12 @@ const Monster = {
   hitTest(o, d, maxLen) {
     if (!this.visible) return false;
     const spheres = _mh.spheres;
-    V3.set(spheres[0], this.pos[0], this.pos[1] + 1.5, this.pos[2]);
+    V3.set(spheres[0], this.pos[0], this.pos[1] + 1.5 * this.k, this.pos[2]);
     V3.copy(spheres[1], this.head);
     const radii = _mh.radii;
     for (let i = 0; i < 2; i++) {
       V3.sub(this.tmp, o, spheres[i]);
-      const b = V3.dot(this.tmp, d), c = V3.dot(this.tmp, this.tmp) - radii[i] * radii[i];
+      const b = V3.dot(this.tmp, d), c = V3.dot(this.tmp, this.tmp) - radii[i] * radii[i] * this.k * this.k;
       const disc = b * b - c;
       if (disc < 0) continue;
       const t = -b - Math.sqrt(disc);
@@ -617,11 +617,29 @@ const Monster = {
     }
   },
 
+  // ---------- how big he is ----------
+  // He is drawn at the size he was sculpted (about 14 feet to the top of his hood) and then the whole of him is
+  // scaled up from his feet: BASE is eight feet taller than that, the burnt one (Ruin) three feet taller again.
+  // Under a low ceiling he is only as big as he can fold himself into the room. k: his size now (bodyPoint and
+  // Cages.local work in it, so a hand he is given still goes where it was put)
+  k: 1, kd: 1, kT: -9, kAt: V3.create(), sizeTo: 0,
+  BASE: 1.555, BURNT: 1.765, FOLD: 3.42,
+  size() {
+    const g = this.groundAt ? this.groundAt(this.pos[0], this.pos[2]) : 0, room = Level.ceilingAt(this.pos[0], this.pos[2]) - (Number.isFinite(g) ? g : 0);
+    const want = this.kill.on ? 1.22 : Math.min(this.sizeTo || (this.ruined ? this.BURNT : this.BASE), Math.max(0.95, room / this.FOLD)), dt = Game.time - this.kT;
+    if (dt < 0 || dt > 0.6 || V3.distXZ(this.pos, this.kAt) > 2.5) this.k = want; else this.k = damp(this.k, want, 2.2, dt);
+    this.kT = Game.time; V3.copy(this.kAt, this.pos);
+    return this.k;
+  },
+  // a world point -> where it is while he is being drawn at his sculpted size, and back
+  un(p, o) { for (let i = 0; i < 3; i++) o[i] = this.pos[i] + (p[i] - this.pos[i]) / this.kd; return o; },
+  up(p) { for (let i = 0; i < 3; i++) p[i] = this.pos[i] + (p[i] - this.pos[i]) * this.kd; return p; },
+
   // world-space rest position for a leg's foot
   footHome(l, out) {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     // (tuck: a scene can have him draw his legs in under him to fit a tight space)
-    const tk = this.tuck || 1, lx = l.rest[0] * tk, lz = l.rest[2] * tk;
+    const tk = (this.tuck || 1) * this.k, lx = l.rest[0] * tk, lz = l.rest[2] * tk;
     out[0] = this.pos[0] + lx * c + lz * s + this.vel[0] * 0.22;
     out[2] = this.pos[2] - lx * s + lz * c + this.vel[2] * 0.22;
     out[1] = this.groundAt ? this.groundAt(out[0], out[2]) : 0;   // (a scene on a stair says how high the floor is)
@@ -631,7 +649,7 @@ const Monster = {
     for (const l of this.legs) { this.footHome(l, l.foot); if (!this.groundAt) l.foot[1] = Math.max(0, this.pos[1]); l.t = 1; l.stepping = false; }
   },
   animateLegs(dt, airborne) {
-    const stepDur = clamp(0.32 - this.speed * 0.025, 0.14, 0.32);
+    const stepDur = clamp(0.32 - this.speed * 0.025, 0.14, 0.32) * (0.6 + 0.4 * this.k);
     const groupStepping = _mh.groupStepping;
     groupStepping[0] = 0; groupStepping[1] = 0;
     for (const l of this.legs) if (l.stepping) groupStepping[l.group] = 1;
@@ -641,11 +659,11 @@ const Monster = {
       if (l.stepping) {
         l.t = Math.min(1, l.t + dt / stepDur);
         V3.lerp(l.foot, l.from, l.to, l.t);
-        l.foot[1] = (this.groundAt ? l.foot[1] : 0) + Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05);
+        l.foot[1] = (this.groundAt ? l.foot[1] : 0) + Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05) * this.k;
         if (l.t >= 1) { l.stepping = false; l.foot[1] = this.groundAt ? l.to[1] : 0; if (this.visible) { sfx('protoStep', l.foot); if (gameRng() < 0.4) sfx('legJoint', l.foot); if (gameRng() < 0.1) sfx('creak', l.foot); } }
       } else {
         const d = V3.distXZ(l.foot, this.tmp);
-        if (d > 0.55 + this.speed * 0.08 && !groupStepping[1 - l.group]) {
+        if (d > (0.55 + this.speed * 0.08) * this.k && !groupStepping[1 - l.group]) {
           l.stepping = true; l.t = 0; V3.copy(l.from, l.foot); V3.copy(l.to, this.tmp);
           groupStepping[l.group] = 1;
           // the leg lifts on a hydraulic hiss and a servo whine
@@ -661,10 +679,10 @@ const Monster = {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     const cp = Math.cos(this.lean), sp = Math.sin(this.lean);
     const y0 = ly - 1.35, z0 = lz;
-    const yr = y0 * cp - z0 * sp, zr = y0 * sp + z0 * cp;
-    out[0] = this.pos[0] + lx * c + zr * s;
-    out[1] = this.pos[1] + 1.35 + yr + this.bodyBob;
-    out[2] = this.pos[2] - lx * s + zr * c;
+    const yr = y0 * cp - z0 * sp, zr = y0 * sp + z0 * cp, k = this.k;
+    out[0] = this.pos[0] + (lx * c + zr * s) * k;
+    out[1] = this.pos[1] + (1.35 + yr + this.bodyBob) * k;
+    out[2] = this.pos[2] + (zr * c - lx * s) * k;
     return out;
   },
 
@@ -673,13 +691,20 @@ const Monster = {
   rise() {
     if (this.kill.on) return 0.1;
     // he ducks under low ceilings instead of putting his hood through them
-    const room = Level.ceilingAt(this.pos[0], this.pos[2]);
-    this.riseNow = damp(this.riseNow === undefined ? 0.5 : this.riseNow, clamp(room - 4.35, -0.3, 0.5) - (this.hunch || 0), 3, 1 / 60);
+    const g = this.groundAt ? this.groundAt(this.pos[0], this.pos[2]) : 0, room = (Level.ceilingAt(this.pos[0], this.pos[2]) - (Number.isFinite(g) ? g : 0)) / this.kd;
+    this.riseNow = damp(this.riseNow === undefined ? 0.5 : this.riseNow, Math.max(clamp(room - 4.35, -0.95, 0.5) - (this.hunch || 0), -1.35), 3, 1 / 60);
     return this.riseNow;
   },
   submit(jumpscare) {
     // (hideBody: a cutscene is looking out through its eyes, so only its arm is drawn, by the scene)
     if (!this.visible || this.hideBody) return;
+    const R = RenderQueue, n0 = R.count, k = this.kd = this.size(), p = this.pos;
+    this.k = 1; try { this.draw(jumpscare); } finally { this.k = k; }
+    for (let i = n0; i < R.count; i++) { const m = R.items[i].model; for (let j = 0; j < 12; j++) if (j % 4 !== 3) m[j] *= k; for (let j = 0; j < 3; j++) m[12 + j] = p[j] + (m[12 + j] - p[j]) * k; }
+    this.up(this.head); this.up(this.chest);
+    if (this.ruined) { this.up(Ruin.eyeAt); this.up(Ruin.brainAt); for (const j in Ruin.joints) this.up(Ruin.joints[j]); }
+  },
+  draw(jumpscare) {
     // (after the overcharge there is not much of him left: 66_ending.js draws that)
     if (this.ruined && Sculpt.ready('rn_chassis')) { Ruin.draw(this); return; }
     const yaw = this.yaw, lean = this.lean, R = RenderQueue;
@@ -965,7 +990,7 @@ const Monster = {
   submitKillArms() {
     const K = this.kill, L = _mh.kl;
     // where your eyes are in its local space
-    const ce = Player.cam.eye, cy = ce[1] - this.pos[1] - this.bodyBob, cz = -Math.hypot(ce[0] - this.pos[0], ce[2] - this.pos[2]);
+    const ce = this.un(Player.cam.eye, _mh.ce), cy = ce[1] - this.pos[1] - this.bodyBob, cz = -Math.hypot(ce[0] - this.pos[0], ce[2] - this.pos[2]);
     // right: the claw hand (raised out to the side -> wound back -> thrust into the camera)
     // a short draw-back (no big wind-up), then the flat-fingered stab
     let hx = 0.95 + (0.7 - 0.95) * K.wind, hy = cy + 0.2 + 0.12 * K.wind, hz = cz + 1.3 + 0.15 * K.wind;
@@ -1080,8 +1105,10 @@ const Monster = {
     for (const l of this.legs) {
       this.bodyPoint(this.hipW, l.hip[0], l.hip[1], l.hip[2]);
       const side = l.hip[0] < 0 ? -1 : 1;
-      this.solveKnee(this.hipW, l.foot, l.a, l.b, side, this.kneeW);
-      const hip = this.hipW, knee = this.kneeW, foot = l.foot;
+      const foot = this.un(l.foot, _mh.ft);
+      this.solveKnee(this.hipW, foot, l.a, l.b, side, this.kneeW);
+      const hip = this.hipW, knee = this.kneeW;
+      if (this.ruined) { const i = this.legs.indexOf(l), o = Ruin.legs[i] || (Ruin.legs[i] = { h: V3.create(), k: V3.create() }); V3.copy(o.h, hip); V3.copy(o.k, knee); }
       R.trs('sphere', MAT.steel, hip[0], hip[1], hip[2], 0, 0, 0, 0.13, 0.13, 0.13);
       it = R.push(Sculpt.ready('sp_femur') ? 'sp_femur' : 'cyl', MAT.steel);
       if (it) { M4.segment(it.model, hip, knee, Sculpt.ready('sp_femur') ? 1.3 : 0.1); }
@@ -1237,7 +1264,7 @@ const _mh = {
   hat: { last: 0, init: false, owner: null, tails: [0, 1, 2].map(() => ({ p: [...Array(HAT_SEGS + 1)].map(() => V3.create()), q: [...Array(HAT_SEGS + 1)].map(() => V3.create()), rest: [...Array(HAT_SEGS + 1)].map(() => V3.create()) })) },
   hc: V3.create(), ha: V3.create(), hb: V3.create(), wf: V3.create(), wr: V3.create(), wu: V3.create(),
   dir: V3.create(), sr: V3.create(), sf: V3.create(), sc: V3.create(),
-  kl: { a: V3.create(), b: V3.create(), c: V3.create() },
+  kl: { a: V3.create(), b: V3.create(), c: V3.create() }, ce: V3.create(), ft: V3.create(),
   tapePrev: V3.create(),
   boxUp: (() => { const m = M4.create(); m[13] = 0.5; return m; })(),
   groupStepping: new Uint8Array(2), spheres: [V3.create(), V3.create()], radii: new Float32Array([1.0, 0.6]), local: V3.create(), pole: V3.create(),

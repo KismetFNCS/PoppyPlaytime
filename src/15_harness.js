@@ -355,7 +355,7 @@ async function runAll() {
       const fuse0 = Ward.flags.fuse, H = HarlanHost.harlan(), keep = Array.from(Player.body.pos); Ward.scene = 2; Ward.flags.fuse = true; T.setPlayerPose(23.2, 0, -237, 0, 0); T.step(DT, 4);
       check('hero scene: starts in the link hall once you have the fuse, and holds you', Collapse.phase === 'hero' && Game.cutsceneActive(), Collapse.phase);
       const said = []; for (let i = 0; i < 1500 && Collapse.phase === 'hero'; i++) { T.step(DT, 1); const c = Dialogue.current; if (c && said[said.length - 1] !== c.text) { said.push(c.text); Dialogue.chars = c.text.length; } if (c && Dialogue.hold > 0.1) Dialogue.skip(); }
-      check('hero scene: "I\'m not a hero", you tell him it\'s okay, and he can\'t believe you talked', said.some(t => /I'm not a hero/.test(t)) && said.some(t => /It's okay, bud/.test(t)) && said.some(t => /You TALKED/.test(t)), said.length + ' lines');
+      check('hero scene: "I\'m not a hero", you tell him it\'s okay, and he can\'t believe you talked', said.some(t => /I'm not a hero/.test(t)) && said.some(t => /It's okay, bud/.test(t)) && said.some(t => /You TALKED/.test(t)), said.map(t => t.slice(0, 26)).join(' / '));
       check('hero scene: he comes with you after it', Collapse.phase === 'done' && Collapse.joined && !Cast.plush.hidden && !Cast.plush.own, Collapse.phase);
       // the station: Harlan has to be there in the flesh (the Ward's opening used to switch him off for good)
       if (H && HarlanHost.ready()) { T.setPlayerPose(48.2, 0, -240.9, -Math.PI / 2, 0); Dialogue.reset(); T.step(DT, 8); check('the station: Harlan is standing there in his body', H.gone <= 0 && !!H.puppet && Streaming.visible[H.sector] === 1, 'gone ' + H.gone); }
@@ -363,6 +363,7 @@ async function runAll() {
     }
     // ---- the GrabPack: gone in the overload, back out of drawer 5
     {
+      LostPack.give(); LostPack.have = false; LostPack.lose(); LostPack.open = LostPack.roll = 0; LostPack.stage = -1; T.step(DT, 2);   // (the station's test handed it back)
       check('lost pack: you come round with nothing on your arms, and the mission is up', LostPack.gone && Gear.handsLost && /RECOVER YOUR GRABPACK/.test(UI.objective), UI.objective);
       GrabPack.fire(0, Player.cam); check('lost pack: firing does nothing', GrabPack.hands[0].state === HAND.DOCKED, GrabPack.hint);
       T.setPlayerPose(40.3, 0, -225.8, Math.PI / 2, 0); T.aimAt(39.55, 0.62, -225.8); T.step(DT, 2); tap('KeyE'); T.step(DT, 2);
