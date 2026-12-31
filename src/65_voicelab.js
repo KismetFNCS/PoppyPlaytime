@@ -23,6 +23,7 @@ const VOICE_PARTS = [
   { id: 'VARGA', name: 'DOCTOR VARGA', who: ['VARGA'], how: 'On the tapes. A calm, clipped scientist reading out a log: tired, with no feeling in it.' },
   { id: 'AUGUSTUS', name: 'AUGUSTUS MERRIWEATHER', who: ['AUGUSTUS'], how: 'On the tapes. The founder: a grand, jolly, elderly showman.' },
   { id: 'HOST', name: 'TAPE PRESENTER', who: ['TAPE_HOST'], how: 'On the tapes. A bright, too-cheerful advert presenter.' },
+  { id: 'PUPS', name: 'THE PUPS', who: ['PUPS'], how: 'Several very small, high, excited voices talking at the same time.' },
   { id: 'SURGEON', name: 'THE SURGEON', who: ['SURGEON'], how: 'A slow, wet whisper, close to your ear and almost kind.' },
   { id: 'RICH', name: 'RICH LOVEITZ (YOU)', who: ['RICH'], how: 'Hurt, hoarse and flat. He hardly says a word.' }
 ];

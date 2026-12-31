@@ -1421,56 +1421,54 @@ const SCULPTS = {
     for (const y of [0.04, 0.96]) for (const sx of [-0.6, 0.6]) n.push({ t: 'ell', c: [sx, y, 0], r: [0.9, 0.07, 0.95], m: P, k: 0.25 });
     return SDF.mesh(n, [-1.7, -0.06, -1.3], [1.7, 1.06, 1.3], 56);
   },
-  // Spoolwright porcelain mask: heavy brow, gaunt cheeks, deep sockets, ear-to-ear grin of needle teeth,
-  // a smashed skull plate and a web of carved cracks.
+  // The Prototype's mask, to the player's own render: a round bone-white porcelain face with a thin rim, two very big
+  // sockets leaning in towards each other, a flat upper lip, and under it a mouth as wide as the face: long square upper
+  // teeth out of red gums, a row of small pegs standing in the gum below, red flesh at the corners. (x > 0 is your left)
   sp_mask: () => {
-    // withered, chipped porcelain face frozen in a huge ear-to-ear grin of big, uneven, blocky teeth
-    const P = MAT.porcelain, D = MAT.rubber, n = [
-      // a rounder porcelain mask shell, with a raised rim round its edge and a dark strap behind
-      { t: 'ell', c: [0, 0, 0], r: [0.37, 0.41, 0.33], m: P, n: [0.004, 30] },
-      { t: 'tor', c: [0, 0, 0.13], R: 0.355, r: 0.022, rot: [0, Math.PI / 2, 0], m: P, k: 0.03 },
-      { t: 'ell', c: [0, 0, 0.2], r: [0.33, 0.37, 0.16], op: 's', k: 0.03, sm: D },
+    const P = MAT.panelWhite, D = MAT.rubber, T = MAT.enamel, F = MAT.toyRed, n = [
+      { t: 'ell', c: [0, 0, 0], r: [0.385, 0.395, 0.33], m: P },
+      { t: 'ell', c: [0, 0, 0.2], r: [0.34, 0.35, 0.16], op: 's', k: 0.03, sm: D },
       { t: 'cap', a: [-0.36, 0.05, 0.12], b: [0.36, 0.05, 0.12], r: 0.025, m: D, k: 0.01 },
-      { t: 'cap', a: [-0.2, 0.13, -0.23], b: [0.2, 0.13, -0.23], r: 0.05, m: P, k: 0.07 },
-      { t: 'ell', c: [0, -0.3, -0.1], r: [0.16, 0.11, 0.13], m: P, k: 0.08 },
-      // sunken, withered hollows
-      { t: 'sph', c: [0.25, -0.05, -0.22], r: 0.07, op: 's', k: 0.06, sm: P },
-      { t: 'sph', c: [-0.25, -0.05, -0.22], r: 0.07, op: 's', k: 0.06, sm: P },
-      // huge, tall oval eye sockets, deep and black
-      { t: 'ell', c: [0.14, 0.1, -0.29], r: [0.105, 0.135, 0.11], rot: [0, 0, -0.12], op: 's', k: 0.02, sm: D },
-      { t: 'ell', c: [-0.14, 0.1, -0.29], r: [0.105, 0.135, 0.11], rot: [0, 0, 0.12], op: 's', k: 0.02, sm: D },
-      { t: 'box', c: [0.17, 0.33, -0.1], h: [0.09, 0.07, 0.1], rot: [0.5, 0.4, 0.8], op: 's', k: 0.003, sm: D, n: [0.02, 40] },
-      { t: 'box', c: [-0.24, 0.24, -0.12], h: [0.05, 0.04, 0.08], rot: [0.2, -0.6, 0.3], op: 's', k: 0.002, sm: D, n: [0.015, 50] }
-    ];   // no nose: just the eyes and the grin
-    // the grin: a wide crescent carved across the face, corners curling up into the cheeks
-    // a huge ear-to-ear grin: a wide crescent whose corners curl right up into the cheeks
-    const arc = a => [Math.sin(a) * 0.35, -0.15 + a * a * 0.14, -Math.cos(a) * 0.3 + 0.005];
-    for (let i = 0; i <= 20; i++) {
-      const a = -1.26 + i * 0.126, [x, y, z] = arc(a), edge = Math.abs(a) > 1.1;
-      n.push({ t: 'ell', c: [x, y, z], r: [0.058, edge ? 0.05 : 0.115, 0.1], rot: [a, 0, 0], op: 's', k: 0.01, sm: D });
+      // the flat plate of the upper lip, and the ridge between the eyes
+      { t: 'cap', a: [-0.14, -0.075, -0.265], b: [0.14, -0.075, -0.265], r: 0.052, m: P, k: 0.05 },
+      { t: 'cap', a: [0, 0.16, -0.3], b: [0, -0.06, -0.31], r: 0.016, m: P, k: 0.05 }
+    ];
+    const zs = (x, y) => -0.33 * Math.sqrt(Math.max(0.03, 1 - (x / 0.385) ** 2 - (y / 0.395) ** 2));
+    // the mouth, cut out in one piece: along the edge of the lip, and round inside the rim
+    const lip = [[0, -0.12], [0.09, -0.121], [0.165, -0.11], [0.19, -0.082], [0.215, -0.062], [0.265, -0.043], [0.305, -0.005], [0.328, 0.05], [0.342, 0.07]], out = [];
+    for (let i = lip.length - 1; i > 0; i--) out.push([-lip[i][0], lip[i][1]]);
+    for (const q of lip) out.push(q);
+    for (let i = 0; i <= 22; i++) { const a = 0.2 - (Math.PI + 0.4) * i / 22; out.push([Math.cos(a) * 0.35, Math.sin(a) * 0.36]); }
+    n.push({ t: 'poly', c: [0, 0, -0.31], p: out, h: 0.2, rr: 0.004, rot: [0, Math.PI / 2, 0], op: 's', k: 0.008, sm: F });
+    // the flesh of the mouth, and the dark behind the teeth
+    n.push({ t: 'ell', c: [0, -0.02, 0.02], r: [0.352, 0.355, 0.27], m: F, k: 0.004, n: [0.006, 24] });
+    n.push({ t: 'ell', c: [0, -0.23, -0.24], r: [0.235, 0.085, 0.13], op: 's', k: 0.02, sm: D });
+    // the rim: one thin roll of porcelain from cheek to cheek under the mouth, carried on faintly over the top
+    n.push({ t: 'tor', c: [0, 0, -0.118], R: 0.37, r: 0.0195, rot: [0, Math.PI / 2, 0], m: P, k: 0.02 });
+    // the sockets
+    for (const s of [-1, 1]) n.push({ t: 'ell', c: [s * 0.144, 0.11, -0.3], r: [0.116, 0.152, 0.15], rot: [0, 0, s * -0.3], op: 's', k: 0.014, sm: MAT.canvas });
+    // the upper teeth: big and flat, a little uneven, longest in the middle, standing out in front of the row below
+    const up = [[0.0325, -0.13, -0.282, 0.0315], [0.0935, -0.133, -0.27, 0.0295], [0.151, -0.126, -0.25, 0.0285], [0.205, -0.103, -0.222, 0.0275], [0.25, -0.076, -0.186, 0.026], [0.287, -0.045, -0.136, 0.024], [0.316, -0.005, -0.08, 0.021]];
+    for (const s of [-1, 1]) up.forEach(([x, y1, y0, w], i) => {
+      const j = (i * 3 + (s > 0 ? 1 : 0)) % 4, yb = y0 + (j - 1.5) * 0.005, a = Math.asin(Math.min(0.97, x / 0.36)), z = -0.312 * Math.cos(a) + 0.006, h = (y1 - yb) / 2, X = s * x, lean = (j - 1.5) * 0.02;
+      n.push({ t: 'box', c: [X, (y1 + yb) / 2, z], h: [w, h + 0.006, 0.0165], rr: 0.0125, rot: [s * -a, 0, lean + s * i * 0.012], m: T, k: 0.0015 });
+      n.push({ t: 'ell', c: [X, y1 - h * 0.7, z - 0.007], r: [w * 0.78, h * 0.85, 0.015], rot: [s * -a, 0, lean], m: T, k: 0.012 });   // (the belly of the tooth)
+      // the gum it comes out of
+      n.push({ t: 'cap', a: [X - Math.cos(a) * w * 0.75, y1 + 0.006 + (s > 0 ? 1 : -1) * -0.0, z - s * Math.sin(a) * -w * 0.75 + 0.004], b: [X + Math.cos(a) * w * 0.75, y1 + 0.006, z + s * Math.sin(a) * w * 0.75 + 0.004], r: 0.0165, m: F, k: 0.008 });
+    });
+    // the gum below, lying along inside the rim, and the pegs in it
+    { const at = a => { const x = Math.sin(a) * 0.325, y = -Math.cos(a) * 0.338; return [x, y, zs(x * 0.98, y * 0.98) + 0.004]; }; for (let i = 0; i < 24; i++) { const a = -1.32 + i * 0.11, b = a + 0.11; n.push({ t: 'cap', a: at(a), b: at(b), r: 0.0215, m: F, k: 0.024, n: [0.003, 40] }); } }
+    for (let i = 0; i < 16; i++) {
+      const a = -1.12 + i * 0.1495, j = (i * 7) % 5, h = 0.034 + j * 0.002 - Math.abs(a) * 0.009, x = Math.sin(a) * 0.29, y = -Math.cos(a) * 0.3, z = zs(x, y) + 0.004;
+      n.push({ t: 'ell', c: [x, y, z], r: [0.0185 - (j % 2) * 0.0015, h, 0.0175], rot: [a * 0.7, 0, a * 0.85 + (j - 2) * 0.05], m: T, k: 0.002 });
+      n.push({ t: 'sph', c: [x * 1.085, y * 1.085, zs(x * 1.085, y * 1.085) + 0.004], r: 0.0195, m: F, k: 0.01 });
     }
-    // raw rose gums above and below the teeth
-    for (let i = 0; i <= 14; i++) { const a = -1.16 + i * 0.166, [x, y, z] = arc(a); n.push({ t: 'ell', c: [x * 0.99, y + 0.115 - Math.abs(a) * 0.035, z + 0.02], r: [0.05, 0.022, 0.02], rot: [a, 0, 0], m: MAT.lining, k: 0.01 }); n.push({ t: 'ell', c: [x * 0.99, y - 0.105 + Math.abs(a) * 0.03, z + 0.02], r: [0.05, 0.02, 0.02], rot: [a, 0, 0], m: MAT.lining, k: 0.01 }); }
-    // two full rows of tall, square, slightly uneven teeth, with dark gaps between them
-    for (let i = 0; i < 17; i++) {
-      const a = -1.14 + i * 0.1425;
-      const [x, y, z] = arc(a);
-      const jag = ((i * 5) % 3) * 0.004;
-      const hu = 0.068 - Math.abs(a) * 0.02 - jag, hl = 0.06 - Math.abs(a) * 0.02 - jag * 0.5;
-      n.push({ t: 'box', c: [x * 0.995, y + 0.004 + hu, z + 0.012], h: [0.0175, hu, 0.016], rr: 0.004, rot: [a, 0, 0.03 * ((i % 3) - 1)], m: P, k: 0.001 });
-      n.push({ t: 'box', c: [x * 0.995, y - 0.004 - hl, z + 0.014], h: [0.0165, hl, 0.015], rr: 0.004, rot: [a, 0, -0.03 * ((i % 3) - 1)], m: P, k: 0.001 });
-    }
-    // crazing cracks across the whole face
-    // (cracks stay on the brow, cheeks and chin edge - none run through the teeth)
-    const cracks = [[0.05, 0.38, -0.2, 0.09, 0.25, -0.27], [-0.2, 0.3, -0.2, -0.28, 0.12, -0.18],
-      [-0.05, 0.4, -0.12, -0.1, 0.27, -0.25], [0.24, 0.3, -0.18, 0.3, 0.16, -0.17], [0.08, -0.36, -0.2, 0.14, -0.4, -0.14]];
-    for (const c of cracks) n.push({ t: 'cap', a: [c[0], c[1], c[2]], b: [c[3], c[4], c[5]], r: 0.011, op: 's', sm: D, n: [0.005, 60] });
-    // chunks broken out of the rim
-    for (const c of [[0.33, 0.2, -0.08], [-0.3, -0.28, -0.1], [0.08, 0.4, -0.12]]) n.push({ t: 'box', c, h: [0.05, 0.04, 0.06], rot: [c[0] * 3, 0.4, 0.7], op: 's', k: 0.002, sm: D, n: [0.012, 50] });
-    // burnt: char along the rim, up the brow and down the chin (thin crusts lying in the porcelain's own surface)
-    for (const [x, y, z, a, b, r] of [[-0.3, 0.2, -0.12, 0.09, 0.14, 0.5], [-0.16, 0.34, -0.14, 0.13, 0.06, 0.2], [0.27, 0.27, -0.12, 0.08, 0.1, -0.5], [0.33, 0.02, -0.08, 0.05, 0.13, 0], [-0.33, -0.08, -0.08, 0.05, 0.1, 0], [0.13, -0.37, -0.12, 0.1, 0.05, -0.2], [-0.1, -0.39, -0.1, 0.09, 0.04, 0.1], [0.02, 0.27, -0.25, 0.035, 0.09, 0.3]])
-      n.push({ t: 'ell', c: [x, y, z], r: [a, b, 0.06], rot: [-Math.atan2(x, -z - 0.02) * 0.9, 0, r], m: MAT.burnt, k: 0.004, n: [0.02, 34] });
-    return SDF.mesh(n, [-0.42, -0.48, -0.4], [0.42, 0.48, 0.36], 84);
+    // old damp and dirt lying in the glaze: scraped in no deeper than a scratch, so it is colour and not lumps
+    for (const [x, y, z, a, b, r, m] of [[0.2, 0.335, -0.215, 0.07, 0.022, -0.5, 0], [0.31, 0.2, -0.17, 0.025, 0.06, -0.35, 0], [-0.27, 0.27, -0.185, 0.03, 0.045, 0.6, 1], [-0.33, 0.12, -0.17, 0.018, 0.06, 0.2, 0], [0.03, 0.355, -0.19, 0.05, 0.015, 0.1, 1], [0.0, -0.095, -0.36, 0.06, 0.008, 0.05, 1], [-0.1, 0.36, -0.175, 0.03, 0.012, 0.35, 0]])
+      n.push({ t: 'ell', c: [x, y, z], r: [a, b, 0.03], rot: [-Math.atan2(x, -z - 0.02) * 0.9, 0, r], op: 's', k: 0.003, sm: m ? MAT.plaster : MAT.furLight, n: [0.016, 34] });
+    // fine cracks: at his brow, and out of the corner of the empty socket
+    for (const Q of [[[0.1, 0.37, -0.17], [0.07, 0.33, -0.215], [0.1, 0.3, -0.24]], [[-0.25, 0.2, -0.235], [-0.29, 0.22, -0.2], [-0.32, 0.19, -0.165]]]) for (let i = 1; i < Q.length; i++) n.push({ t: 'cap', a: Q[i - 1], b: Q[i], r: 0.0045, op: 's', k: 0.002, sm: MAT.canvas });
+    return SDF.mesh(n, [-0.42, -0.44, -0.4], [0.42, 0.44, 0.2], 112);
   },
   // Spoolwright femur (y 0 -> 1 along the bone): plated I-beam with lightening holes, hip drum, knee
   // knuckle, a copper hydraulic ram and rivets
@@ -1547,26 +1545,20 @@ const SCULPTS = {
       { t: 'box', c: [0, -0.06, -0.38], h: [0.4, 0.55, 0.28], op: 's', k: 0.05, sm: RO, n: [0.03, 9] },
       { t: 'box', c: [0, -0.72, 0.4], h: [0.4, 0.12, 0.3], op: 's', k: 0.03, sm: RO, n: [0.06, 8] }
     ];
-    // pieced panels: teal and gold sewn over the rose
-    for (let k = 0; k < 9; k++) {
-      const ang = -2.2 + k * 0.55, y = 0.05 + ((k * 3) % 4) * 0.08;
-      const rr = Math.sqrt(Math.max(0.05, 1 - ((y - 0.04) / 0.5) ** 2));
-      n.push({ t: 'box', c: [Math.sin(ang) * 0.43 * rr, y, 0.07 + Math.cos(ang) * 0.42 * rr], h: [0.12, 0.16, 0.014], rr: 0.01, rot: [ang, -0.2, 0], m: k % 3 === 0 ? MAT.clothTeal : k % 3 === 1 ? GO : RO, k: 0.015, n: [0.008, 40] });
-    }
     // a thick, padded gold band round the face opening, sewn to the hood all the way round and wide enough to
     // overlap the edge of the mask, with dark cloth filling the opening behind the mask so no gap shows
     // the rim sits right on the cut edge of the hood (so it is sewn on, not floating), an oval that hugs the
     // mask, and each part of it matches the tail on that side: teal over the top, gold down his left (the
     // gold tail), rose down his right (the rose tail)
     {
-      const SEG = 28, ex = 0.385, ey = 0.425, z = -0.11;
-      const colAt = a => { const d = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); return d > Math.PI * 0.32 && d < Math.PI * 0.68 ? MAT.clothTeal : d >= Math.PI * 0.68 && d < Math.PI * 1.5 ? GO : RO; };
+      const SEG = 36, ex = 0.404, ey = 0.41, z = -0.115;
+      const colAt = a => { const d = ((a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI); return d > Math.PI * 0.32 && d < Math.PI * 0.68 || d > Math.PI * 1.5 && d < Math.PI * 1.6 ? MAT.clothTeal : d >= Math.PI * 0.68 && d < Math.PI * 1.5 ? GO : RO; };
       for (let k = 0; k < SEG; k++) {
         const a0 = k / SEG * Math.PI * 2, a1 = (k + 1) / SEG * Math.PI * 2, am = (a0 + a1) / 2;
-        n.push({ t: 'cap', a: [Math.cos(a0) * ex, -0.02 + Math.sin(a0) * ey, z], b: [Math.cos(a1) * ex, -0.02 + Math.sin(a1) * ey, z], r: 0.052, m: colAt(am), k: 0.03, n: [0.006, 40] });
+        n.push({ t: 'cap', a: [Math.cos(a0) * ex, -0.005 + Math.sin(a0) * ey, z], b: [Math.cos(a1) * ex, -0.005 + Math.sin(a1) * ey, z], r: 0.0405, m: colAt(am), k: 0.03, n: [0.005, 30] });
       }
       // stitches where the colours meet
-      for (const a of [Math.PI * 0.32, Math.PI * 0.68, Math.PI * 1.5]) n.push({ t: 'cap', a: [Math.cos(a) * (ex - 0.05), -0.02 + Math.sin(a) * (ey - 0.05), z - 0.04], b: [Math.cos(a) * (ex + 0.05), -0.02 + Math.sin(a) * (ey + 0.05), z - 0.04], r: 0.006, m: MAT.rubber });
+      for (const a of [Math.PI * 0.32, Math.PI * 0.68, Math.PI * 1.5, Math.PI * 1.6]) n.push({ t: 'cap', a: [Math.cos(a) * (ex - 0.03), -0.005 + Math.sin(a) * (ey - 0.03), z - 0.032], b: [Math.cos(a) * (ex + 0.03), -0.005 + Math.sin(a) * (ey + 0.03), z - 0.032], r: 0.005, m: MAT.canvas, k: 0.002 });
     }
     n.push({ t: 'cyl', c: [0, -0.02, -0.02], r: 0.42, h: 0.03, rot: [0, Math.PI / 2, 0], m: MAT.canvas, k: 0.06 });
     // stitched seam down the back, grime and soot

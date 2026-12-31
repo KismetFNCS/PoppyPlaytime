@@ -48,6 +48,9 @@ CAST = {
                   fx='highpass=f=320,lowpass=f=3200,asoftclip=type=tanh:param=1.2'),
     'CHILD': dict(v=[('af_sky', .7), ('af_heart', .3)], speed=1.0, semi=4.5, formant='shifted',
                   fx='highpass=f=250,lowpass=f=4600'),
+    # the pups: small, high, several of them at once
+    'PUPS': dict(v=[('af_sky', .6), ('af_bella', .4)], speed=1.1, semi=7, formant='shifted',
+                 fx='highpass=f=260,chorus=0.75:0.9:38|52|66:0.5|0.42|0.36:0.35|0.5|0.28:2|2.4|1.6'),
     # Scythe-Hound Samuel: deep, slow, raspy, ticking
     'SERAPH': dict(v=[('am_fenrir', .5), ('am_onyx', .5)], speed=0.8, semi=-6, formant='shifted',
                    fx='asoftclip=type=atan:param=2.2,acrusher=bits=12:mix=0.2:mode=log,aecho=0.8:0.6:55:0.25,lowpass=f=5200',

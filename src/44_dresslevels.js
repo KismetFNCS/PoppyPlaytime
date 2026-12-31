@@ -192,6 +192,6 @@ const DressLevels = {
     D.face(-5.4, N, 0, 1).truck(); D.face(-4.15, -385.0, -1, 0).elec(0.7, 1.0, 3.2); D.at(-11.4, -389.2, 0.4).drum(MAT.rustIron); D.at(-5.0, -388.6, 0).rubble(26, 0.6, MAT.rubber); D.hang('wHand', -11.85, 1.9, -385.0, 1, 0, 0.4); D.hang('sNoSmoke', -10.6, 2.2, -383.15, 0, -1, 0.9); D.spill('oil', -8.4, -385.2, 1.8, 2);
     // the south hall, on the way to the train
     D.hang('pTrain', E, 1.75, -373.0, -1, 0, 0.95, 0.02); D.hang('mural', 3.6, 3.4, N, 0, 1, 7.4); D.face(1.0, N, 0, 1).chest(MAT.toyRed); D.face(3.0, N, 0, 1).rack(2.0, 1.7, 'toys', MAT.toyYellow); D.face(6.0, N, 0, 1).rack(1.8, 1.7, 'books', MAT.wood); D.face(-1.6, N, 0, 1).radiator(1.4); D.at(5.4, -384.2, 0.3).table(0.6, 4, MAT.toyRed); D.at(1.4, -380.4, 0.4).heap(5); D.at(7.6, -375.0, 1.1).trolley(true); D.hang('exit', E, 4.0, -369.4, -1, 0, 1.1); D.hang('pHugsley', E, 1.75, -365.6, -1, 0, 0.95); D.spill('rug', 5.2, -384.2, 3.0, 0); D.at(2.4, -372.4, 0).papers(9, 2.0); D.spill('tyre', 6.0, -369.4, 1.0, 1.57);
-    D.face(-14.4, N, 0, 1).rack(2.2, 2.2, 'boxes'); D.at(-15.6, -386.4, 0.3).heap(5); D.face(-30.0, N, 0, 1).rack(2.2, 2.2, 'boxes'); D.at(-34.0, -387.4, 0.4).heap(5); D.at(-37.6, -386.8, 0.4).trolley(true); D.hang('pPosieX', -34.6, 1.75, N, 0, 1, 0.95, 0.03); D.hang('hands', W, 1.3, -387.0, 1, 0, 1.1);
+    D.face(-30.0, N, 0, 1).rack(2.2, 2.2, 'boxes'); D.at(-34.0, -387.4, 0.4).heap(5); D.at(-37.6, -386.8, 0.4).trolley(true); D.hang('pPosieX', -34.6, 1.75, N, 0, 1, 0.95, 0.03); D.hang('hands', W, 1.3, -387.0, 1, 0, 1.1);
   }
 };

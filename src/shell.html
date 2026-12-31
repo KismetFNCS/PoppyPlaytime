@@ -202,9 +202,17 @@
   #handWheel .slot { pointer-events: auto; }
 
   /* ---------- failure / victory / loading ---------- */
-  #fail .big, #win .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
-  #win .big { color: var(--titleText); font-size: clamp(22px, 6vh, 70px); }
-  #fail .small, #win .small { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); font-size: clamp(14px, 2.4vh, 26px); color: var(--hudText); letter-spacing: 0.1em; text-align: center; width: 90vw; }
+  #fail .big { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); font-size: clamp(26px, 9vh, 110px); font-weight: 800; letter-spacing: 0.12em; color: var(--danger); text-shadow: 0.4vw 0 var(--chromaA), -0.4vw 0 var(--chromaB); white-space: nowrap; }
+  /* the credits: white on black, no sound at all */
+  #win { background: black; overflow: hidden; }
+  #win .roll { position: absolute; left: 0; right: 0; top: 100%; text-align: center; color: rgb(226, 222, 214); font-family: 'Posie Sans', sans-serif; font-size: clamp(14px, 2.5vh, 26px); line-height: 1.55; letter-spacing: 0.04em; }
+  #win.on .roll, #win.show .roll, #win.active .roll { animation: winroll 46s linear forwards; }
+  @keyframes winroll { from { transform: translateY(0); } to { transform: translateY(calc(-100% - 42vh)); } }
+  #win h1 { font-size: 2.5em; letter-spacing: 0.16em; font-weight: 800; margin: 0; } #win h2 { font-size: 1.05em; font-weight: 500; opacity: 0.7; margin: 0.3em 0 0; }
+  #win h3 { font-size: 2em; letter-spacing: 0.14em; font-weight: 800; margin: 0.15em 0; } #win .gap { height: 15vh; margin: 0; } #win .for { opacity: 0.6; margin: 0; } #win p { margin: 0 0 1.6em; }
+  #win dl { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.6em; row-gap: 0.35em; margin: 0; } #win dt { text-align: right; font-weight: 700; } #win dd { text-align: left; margin: 0; opacity: 0.72; }
+  #win .last { font-size: 1.25em; } #win .back { position: absolute; right: 2.4vw; bottom: 2.4vh; font: 500 clamp(11px, 1.6vh, 15px) 'Posie Sans', sans-serif; color: rgb(140, 138, 132); }
+  #fail .small { position: absolute; left: 50%; top: 56%; transform: translateX(-50%); font-size: clamp(14px, 2.4vh, 26px); color: var(--hudText); letter-spacing: 0.1em; text-align: center; width: 90vw; }
   /* ---- the pictures and the lettering of the front door (assets/ui, baked in by tools/build.mjs) ---- */
   @font-face { font-family: 'Posie Sans'; src: url({{ui:sans.woff2}}) format('woff2'); font-weight: 100 900; }
   @font-face { font-family: 'Posie Tape'; src: url({{ui:tape.woff2}}) format('woff2'); }
@@ -626,8 +634,31 @@
     <div class="who" id="failWho"></div>
   </div>
   <div id="win" class="screen">
-    <div class="big">THE EXPRESS HAS REACHED THE CORE</div>
-    <div class="small">Oliver is still in there. Three doses left.<br><br>TO BE CONTINUED<br><br>(press Enter or tap to return to the menu)</div>
+    <div class="roll">
+      <h1>POSIE PLAYWRIGHT</h1><h2>Chapter 6 &nbsp;&middot;&nbsp; A Better Place</h2>
+      <p class="gap"></p>
+      <dl>
+        <dt>Rich Loveitz</dt><dd>you</dd>
+        <dt>Posie Playwright</dt><dd>herself</dd>
+        <dt>Mr. Morsel</dt><dd>himself</dd>
+        <dt>Oliver, the Prototype</dt><dd>and every voice he ever took</dd>
+        <dt>Harlan Smithers</dt><dd>the man on the screen</dd>
+        <dt>Alden Prewitt</dt><dd>Director of Subject Welfare</dd>
+        <dt>Lovey</dt><dd>the pink one</dd>
+        <dt>Hugsley</dt><dd>the blue one</dd>
+        <dt>Starby</dt><dd>on your wrist, the whole way</dd>
+        <dt>The Surgeon</dt><dd>the Ward's night porter</dd>
+        <dt>The pups</dt><dd>all of them at once</dd>
+      </dl>
+      <p class="gap"></p>
+      <p class="for">for</p><h3>MR. MORSEL</h3><p class="for">hero</p>
+      <p class="gap"></p>
+      <p>Story, models, renders and song<br><b>the maker of Posie Playwright</b></p>
+      <p>A free game, made by a fan.<br>Not connected with the makers of any game it takes after.</p>
+      <p class="gap"></p>
+      <p class="last">Thank you for bringing them home.</p>
+    </div>
+    <div class="back">ENTER &nbsp;or tap: back to the menu</div>
   </div>
   <div id="vhs" class="screen">
     <canvas id="vhsCanvas" width="640" height="360"></canvas>

@@ -39,9 +39,9 @@
       const [n, a, b, r] = nodesOf('sp_mask'), D = MAT.rubber;
       n.push({ t: 'box', c: [-0.5, 0.05, -0.05], h: [0.49, 0.72, 0.7], op: 's', k: 0.002, sm: D, n: [0.012, 22] });
       // the teeth of the break: triangles bitten out of the edge, and points left standing past the middle
-      for (const [y, w, h] of [[0.36, 0.085, 0.07], [0.22, 0.045, 0.05], [0.1, 0.1, 0.06], [-0.05, 0.04, 0.05], [-0.17, 0.085, 0.055], [-0.31, 0.05, 0.05]])
+      for (const [y, w, h] of [[0.36, 0.085, 0.07], [0.24, 0.045, 0.05], [0.12, 0.05, 0.05], [-0.04, 0.045, 0.05]])
         n.push({ t: 'box', c: [0, y, -0.2], h: [w * 0.72, h * 0.72, 0.4], rot: [0, 0, Math.PI / 4 + y], op: 's', k: 0.002, sm: D });
-      for (const P of [[[0.07, 0.36], [0.14, 0.31], [0.17, 0.35], [0.25, 0.3]], [[0.09, 0.1], [0.06, 0.02], [0.13, -0.05], [0.12, -0.12], [0.22, -0.16]], [[0.08, -0.17], [0.15, -0.23], [0.14, -0.3]], [[0.13, -0.05], [0.22, -0.02], [0.27, 0.05]]])
+      for (const P of [[[0.05, 0.34], [0.12, 0.305], [0.17, 0.34], [0.24, 0.29]], [[0.02, -0.03], [0.07, -0.075], [0.12, -0.06], [0.17, -0.095]], [[0.26, 0.1], [0.3, 0.07], [0.31, 0.02]]])
         for (let i = 1; i < P.length; i++) n.push({ t: 'cap', a: [P[i - 1][0], P[i - 1][1], -0.33], b: [P[i][0], P[i][1], -0.33 + P[i][0] * 0.35], r: 0.0085, op: 's', k: 0.002, sm: D });
       return SDF.mesh(n, a, b, r);
     },
@@ -50,7 +50,7 @@
     rn_hood: () => {
       const [all, a, b, r] = nodesOf('sp_hood'), T = MAT.clothTeal, G = MAT.paint, W = MAT.clothWine, D = MAT.burnt;
       // (his old hood without its flat patches and its thin rim: this one has a thick padded rim, drawn up close round the bone)
-      const n = all.filter(q => !(q.t === 'box' && q.h[2] < 0.02) && !(q.t === 'cap' && q.r === 0.052));
+      const n = all.filter(q => !(q.t === 'box' && q.h[2] < 0.02) && !(q.t === 'cap' && q.r === 0.0405));
       n.push({ t: 'tor', c: [0, 0.0, -0.1], R: 0.39, r: 0.085, rot: [0, Math.PI / 2, 0], m: W, k: 0.08, n: [0.014, 16] });
       const SEG = 30, at = q => [Math.cos(q) * 0.385, 0.01 + Math.sin(q) * 0.435, -0.2 - 0.03 * Math.sin(q)];
       for (let i = 0; i < SEG; i++) { const q = i / SEG * 2 * Math.PI, d = q / Math.PI; n.push({ t: 'cap', a: at(q), b: at((i + 1) / SEG * 2 * Math.PI), r: 0.064 + 0.006 * Math.sin(i * 2.4), m: d > 0.3 && d < 0.7 ? T : d >= 0.7 && d < 1.5 ? G : W, k: 0.03, n: [0.009, 30] }); }
@@ -60,51 +60,65 @@
       for (const [q, w] of [[2.35, 0.05], [3.3, 0.04], [4.1, 0.05], [0.35, 0.04], [5.5, 0.05]]) n.push({ t: 'sph', c: [Math.cos(q) * 0.46, 0.01 + Math.sin(q) * 0.51, -0.23], r: w, op: 's', k: 0.004, sm: D, n: [0.03, 18] });
       return SDF.mesh(n, [Math.min(a[0], -0.56), a[1], Math.min(a[2], -0.36)], [Math.max(b[0], 0.56), Math.max(b[1], 0.62), b[2]], r);
     },
-    // the skull behind it, bone white where the mask has gone: a round cranium with a heavy brow, a deep empty socket,
-    // the hole of a nose, a cheekbone and two rows of long bare teeth. The works still show through the split temple
+    // the skull behind it, where the mask has gone: a real skull, with its own round socket, the hole of its nose, a
+    // cheekbone, sunk cheeks and a narrow jaw full of short close teeth. It sits exactly behind the face: the socket is
+    // level with the mask's eye, and where the mask breaks off the line between its teeth runs on into the line between
+    // the skull's. Old dirty bone, sooted in every hollow. (x < 0 is the bare half)
     rn_skull: () => {
-      const S = MAT.enamel, D = MAT.rubber, C = MAT.copper, n = [
-        { t: 'ell', c: [0, 0.12, 0.03], r: [0.285, 0.285, 0.3], m: S, n: [0.003, 34] },
-        { t: 'ell', c: [0, -0.06, -0.06], r: [0.2, 0.16, 0.2], m: S, k: 0.07 },
-        { t: 'box', c: [0, -0.18, -0.09], h: [0.125, 0.07, 0.13], rr: 0.05, m: S, k: 0.05 },
-        // the jaw hangs a little open under it
-        { t: 'cap', a: [-0.2, -0.12, 0.03], b: [-0.12, -0.36, -0.12], r: 0.038, r2: 0.045, m: S, k: 0.03 },
-        { t: 'cap', a: [0.2, -0.12, 0.03], b: [0.12, -0.36, -0.12], r: 0.038, r2: 0.045, m: S, k: 0.03 },
-        { t: 'cap', a: [-0.12, -0.365, -0.13], b: [0.12, -0.365, -0.13], r: 0.05, m: S, k: 0.05 },
-        { t: 'ell', c: [0, -0.375, -0.19], r: [0.09, 0.045, 0.06], m: S, k: 0.04 }
+      const S = MAT.plaster, E = MAT.enamel, D = MAT.rubber, C = MAT.copper, G = MAT.burnt, n = [
+        { t: 'ell', c: [0, 0.14, 0.03], r: [0.3, 0.285, 0.3], m: S, n: [0.003, 34] },
+        { t: 'ell', c: [0, 0.0, -0.08], r: [0.215, 0.15, 0.2], m: S, k: 0.07 },
+        { t: 'box', c: [0, -0.085, -0.15], h: [0.15, 0.07, 0.13], rr: 0.06, m: S, k: 0.05 },
+        // the jaw, a little open under it: up behind the teeth to the ear, and the chin
+        { t: 'cap', a: [-0.25, -0.02, 0.03], b: [-0.215, -0.285, -0.09], r: 0.034, r2: 0.044, m: S, k: 0.03 },
+        { t: 'cap', a: [0.2, -0.02, 0.08], b: [0.17, -0.27, -0.03], r: 0.03, r2: 0.03, m: S, k: 0.03 },
+        { t: 'cap', a: [-0.215, -0.285, -0.095], b: [-0.06, -0.352, -0.2], r: 0.044, m: S, k: 0.045 },
+        { t: 'cap', a: [-0.06, -0.352, -0.2], b: [0.1, -0.345, -0.12], r: 0.042, r2: 0.026, m: S, k: 0.045 },
+        { t: 'ell', c: [-0.045, -0.375, -0.205], r: [0.08, 0.036, 0.045], m: S, k: 0.035 }
       ];
       for (const s of [-1, 1]) {
         const q = s > 0 ? 0.075 : 0;   // (kept back behind the half of the mask that is left)
-        // the brow (only its beginning on the mask's side: the mask's own eye is there)
-        n.push({ t: 'cap', a: [s * 0.05, 0.2, -0.265 + q], b: s > 0 ? [0.12, 0.27, -0.12] : [-0.235, 0.175, -0.165], r: 0.036, m: S, k: 0.045 });
-        n.push({ t: 'cap', a: [s * 0.075, -0.075, -0.245 + q], b: [s * 0.245, -0.02, -0.12 + q], r: 0.034, m: S, k: 0.04 });        // the cheekbone
-        n.push({ t: 'cap', a: [s * 0.245, -0.02, -0.12 + q], b: [s * 0.262, 0.01, 0.02 + q], r: 0.024, m: S, k: 0.03 });
-        n.push({ t: 'ell', c: [s * 0.225, 0.03, -0.12], r: [0.05, 0.09, 0.1], op: 's', k: 0.03, sm: S });                    // sunk in at the temple
-        n.push({ t: 'ell', c: [s * 0.215, -0.115, -0.13], r: [0.055, 0.06, 0.1], op: 's', k: 0.03, sm: S });                 // and under the cheek
+        n.push({ t: 'cap', a: [s * 0.055, 0.232, -0.262 + q], b: s > 0 ? [0.12, 0.28, -0.12] : [-0.25, 0.2, -0.165], r: 0.036, m: S, k: 0.05 });   // the brow
+        n.push({ t: 'cap', a: [s * 0.08, -0.025, -0.25 + q], b: [s * 0.25, 0.01, -0.13 + q], r: 0.034, m: S, k: 0.04 });         // the cheekbone
+        n.push({ t: 'cap', a: [s * 0.25, 0.01, -0.13 + q], b: [s * 0.278, 0.04, 0.02 + q], r: 0.024, m: S, k: 0.03 });
+        n.push({ t: 'ell', c: [s * 0.25, 0.075, -0.12], r: [0.045, 0.08, 0.1], op: 's', k: 0.03, sm: S });                      // sunk in at the temple
+        n.push({ t: 'ell', c: [s * 0.24, -0.09, -0.12], r: [0.06, 0.055, 0.1], op: 's', k: 0.025, sm: S });                    // and under the cheek
       }
       n.push(
-        // the sockets: deep, empty, a little square, tipped down at the outside
-        { t: 'ell', c: [-0.13, 0.07, -0.26], r: [0.092, 0.084, 0.17], rot: [0, 0, 0.22], op: 's', k: 0.014, sm: D },
-        { t: 'ell', c: [0.142, 0.095, -0.24], r: [0.122, 0.148, 0.17], op: 's', k: 0.012, sm: D },
+        // the sockets: deep, empty, a little square, tipped down at the outside; level with each other
+        { t: 'ell', c: [-0.143, 0.108, -0.265], r: [0.106, 0.108, 0.175], rot: [0, 0, 0.22], op: 's', k: 0.014, sm: D },
+        { t: 'ell', c: [0.144, 0.11, -0.24], r: [0.128, 0.166, 0.17], rot: [0, 0, -0.3], op: 's', k: 0.012, sm: D },
         // the nose
-        { t: 'cap', a: [-0.012, -0.005, -0.3], b: [-0.03, -0.075, -0.3], r: 0.016, r2: 0.026, op: 's', k: 0.008, sm: D },
-        { t: 'cap', a: [0.012, -0.005, -0.3], b: [0.03, -0.075, -0.3], r: 0.016, r2: 0.026, op: 's', k: 0.008, sm: D },
+        { t: 'cap', a: [-0.014, 0.055, -0.32], b: [-0.034, -0.005, -0.32], r: 0.015, r2: 0.025, op: 's', k: 0.008, sm: D },
+        { t: 'cap', a: [0.014, 0.055, -0.31], b: [0.03, -0.005, -0.31], r: 0.015, r2: 0.022, op: 's', k: 0.008, sm: D },
         // the split down the temple with its works showing
-        { t: 'box', c: [-0.27, 0.19, 0.06], h: [0.07, 0.08, 0.085], rot: [0.3, 0.2, 0.2], op: 's', k: 0.004, sm: D },
-        { t: 'cyl', c: [-0.235, 0.2, 0.05], r: 0.058, h: 0.018, rot: [0, 0, Math.PI / 2], m: C, k: 0.003 },
-        { t: 'cyl', c: [-0.24, 0.14, 0.09], r: 0.036, h: 0.02, rot: [0, 0, Math.PI / 2], m: C, k: 0.003 },
-        // the gap between the teeth
-        { t: 'box', c: [0, -0.283, -0.18], h: [0.15, 0.012, 0.15], op: 's', k: 0.004, sm: D }
+        { t: 'box', c: [-0.28, 0.25, 0.06], h: [0.07, 0.08, 0.085], rot: [0.3, 0.2, 0.2], op: 's', k: 0.004, sm: D },
+        { t: 'cyl', c: [-0.245, 0.26, 0.05], r: 0.058, h: 0.018, rot: [0, 0, Math.PI / 2], m: C, k: 0.003 },
+        { t: 'cyl', c: [-0.25, 0.2, 0.09], r: 0.036, h: 0.02, rot: [0, 0, Math.PI / 2], m: C, k: 0.003 }
       );
-      for (let i = 0; i < 8; i++) {
-        const x = -0.119 + i * 0.034, z = -0.225 + x * x * 3.4, w = i === 3 || i === 4 ? 0.0155 : 0.0138;
-        n.push({ t: 'box', c: [x, -0.247, z], h: [w, 0.036, 0.014], rr: 0.006, rot: [-x * 4.6, 0, 0], m: S, k: 0.001 });
-        n.push({ t: 'box', c: [x, -0.32, z + 0.008], h: [w * 0.92, 0.031, 0.013], rr: 0.006, rot: [-x * 4.6, 0, 0], m: S, k: 0.001 });
-      }
-      // hairline cracks over the crown, from where the blast took the mask off
-      for (const P of [[[-0.03, 0.4, -0.05], [-0.09, 0.33, -0.17], [-0.05, 0.27, -0.25], [-0.11, 0.21, -0.27]], [[-0.09, 0.33, -0.17], [-0.17, 0.3, -0.13], [-0.21, 0.24, -0.13]], [[-0.17, -0.02, -0.21], [-0.12, -0.09, -0.24], [-0.15, -0.15, -0.21]]])
+      // the teeth. They go on from the mask's: the first are as big, come out of the bone on the line of its lip and end
+      // on the line its own end on; then they get smaller and climb, back along the jaw. The row below stands behind them
+      const up = [[-0.031, 0.0285], [-0.086, 0.0245], [-0.134, 0.0215], [-0.174, 0.0185], [-0.206, 0.0165], [-0.23, 0.015]], lo = [[0.012, 0.018], [-0.027, 0.0185], [-0.066, 0.018], [-0.104, 0.0175], [-0.14, 0.017], [-0.173, 0.016], [-0.2, 0.015]];
+      const zt = x => -0.302 + x * x * 3.1, y1 = x => -0.132 + x * x * 0.95, y0 = x => -0.268 + x * x * 1.75, ry = x => -x * 4.6;
+      for (let i = 0; i < 10; i++) { const x = 0.03 - i * 0.027; n.push({ t: 'ell', c: [x, y0(x) - 0.012, zt(x) + 0.05], r: [0.022, 0.05 - Math.abs(x) * 0.05, 0.085], rot: [ry(x), 0, 0], op: 's', k: 0.006, sm: D }); }   // the dark behind them
+      up.forEach(([x, w], i) => {
+        const t = y1(x), b = y0(x) + (i === 2 ? 0.045 : (i % 2) * 0.005), h = (t - b) / 2, z = zt(x), r = ry(x);
+        n.push({ t: 'box', c: [x, (t + b) / 2, z], h: [w, h + 0.004, 0.0165], rr: 0.0115, rot: [r, 0, (i % 3 - 1) * 0.025], m: E, k: 0.0015 }, { t: 'ell', c: [x, t - h * 0.7, z - 0.006 * Math.cos(r)], r: [w * 0.78, h * 0.85, 0.0145], rot: [r, 0, 0], m: E, k: 0.012 });
+        // the bone swells over the root, and is black where the tooth goes in
+        n.push({ t: 'cap', a: [x, t + 0.012, z + 0.012], b: [x * 0.98, t + 0.055, z + 0.026], r: w * 0.86, r2: w * 0.55, m: S, k: 0.02 }, { t: 'ell', c: [x, t + 0.001, z - 0.01], r: [w * 1.02, 0.007, 0.012], rot: [r, 0, 0], op: 's', k: 0.002, sm: G });
+      });
+      lo.forEach(([x, w], i) => {
+        const z = zt(x) + 0.03, r = ry(x), t = y0(x) - 0.006 + (i % 3 - 1) * 0.004, h = 0.036 - i * 0.0016; if (i === 4) return;
+        n.push({ t: 'ell', c: [x, t - h, z], r: [w, h * 1.15, 0.0165], rot: [r, 0, (i % 3 - 1) * 0.06], m: E, k: 0.002 }, { t: 'cap', a: [x, t - h * 1.9, z + 0.01], b: [x * 0.98, t - h * 1.9 - 0.03, z + 0.02], r: w * 0.98, r2: w * 0.7, m: S, k: 0.016 }, { t: 'ell', c: [x, t - h * 1.72, z - 0.009], r: [w, 0.0065, 0.011], rot: [r, 0, 0], op: 's', k: 0.002, sm: G });
+      });
+      // cracks over the crown and down past the socket, from where the blast took the mask off
+      for (const P of [[[-0.03, 0.42, -0.05], [-0.09, 0.355, -0.17], [-0.05, 0.3, -0.235], [-0.11, 0.245, -0.285]], [[-0.09, 0.355, -0.17], [-0.17, 0.325, -0.13], [-0.21, 0.27, -0.13]], [[-0.17, 0.01, -0.24], [-0.12, -0.05, -0.26], [-0.14, -0.09, -0.23]], [[-0.12, -0.3, -0.215], [-0.13, -0.34, -0.2], [-0.11, -0.38, -0.17]]])
         for (let i = 1; i < P.length; i++) n.push({ t: 'cap', a: P[i - 1], b: P[i], r: 0.0075, op: 's', k: 0.002, sm: D });
-      return SDF.mesh(n, [-0.36, -0.46, -0.36], [0.36, 0.44, 0.36], 92);
+      // soot and old damp in the bone's own surface: scraped in no deeper than a scratch, so it is colour and not lumps.
+      // Round the socket's rim, up the forehead, in the cheek and along the jaw
+      for (const [x, y, z, a, b, r, m] of [[-0.09, 0.4, -0.2, 0.09, 0.05, 0.5, 0], [-0.262, 0.115, -0.215, 0.03, 0.075, 0.1, 0], [-0.15, 0.225, -0.312, 0.08, 0.024, -0.15, 0], [-0.15, -0.02, -0.29, 0.07, 0.022, 0.15, 0], [-0.24, -0.09, -0.16, 0.05, 0.05, 0.3, 0], [-0.06, -0.4, -0.265, 0.08, 0.026, 0.1, 0], [-0.24, 0.34, -0.14, 0.07, 0.06, 0, 1], [-0.022, 0.13, -0.315, 0.018, 0.05, 0.1, 1], [0.0, 0.32, -0.262, 0.04, 0.07, 0.2, 1], [-0.19, -0.325, -0.165, 0.06, 0.03, -0.35, 0], [-0.32, 0.18, 0.02, 0.06, 0.12, 0.3, 1], [-0.14, 0.42, 0.05, 0.12, 0.05, 0.1, 1], [-0.27, -0.16, -0.06, 0.04, 0.06, 0.2, 1]])
+        n.push({ t: 'ell', c: [x, y, z], r: [a, b, 0.045], rot: [-Math.atan2(x, -z - 0.02) * 0.9, 0, r], op: 's', k: 0.002, sm: m ? MAT.canvas : G, n: [0.022, 30] });
+      return SDF.mesh(n, [-0.36, -0.44, -0.36], [0.34, 0.46, 0.36], 108);
     },
     // the lower chassis: a charred keel and hoops with the harvested toys burnt into it (origin 1.35 m up)
     rn_chassis: () => {
@@ -156,6 +170,42 @@
       // burnt skin of the coat, hanging in rags off the back
       for (let i = 0; i < 6; i++) { const x = -0.25 + i * 0.1; n.push({ t: 'box', c: [x, -0.42 - (i % 3) * 0.06, 0.16], h: [0.045, 0.2, 0.01], rot: [0, 0.12, 0.1 * ((i % 3) - 1)], m: MAT.canvas, k: 0.01, n: [0.02, 15] }); }
       return SDF.mesh(n, [-0.62, -0.72, -0.62], [0.62, 0.4, 0.34], 100);
+    },
+    // his chest as it is after the fall: on its back, sprung open like a trap, the ribs on your side snapped off short and
+    // the plates folded out on their hinges, and in the bottom of it the padded hollow somebody lay in all these years.
+    // (metres, lying down: x toward the head, y up, z toward you)
+    wk_chest: () => {
+      const S = MAT.steel, B = MAT.burnt, D = MAT.rubber, C = MAT.copper, L = MAT.lining, n = [
+        { t: 'box', c: [0, 0.13, 0], h: [0.95, 0.09, 0.44], rr: 0.07, m: B, n: [0.02, 12] },
+        { t: 'cap', a: [-1.12, 0.16, 0], b: [1.2, 0.2, 0], r: 0.1, m: S, k: 0.03, n: [0.005, 24] },
+        { t: 'cap', a: [0.98, 0.36, -0.72], b: [0.98, 0.36, 0.72], r: 0.092, m: S, k: 0.04, n: [0.005, 24] },
+        { t: 'ell', c: [0.98, 0.36, -0.74], r: [0.2, 0.18, 0.19], m: B, k: 0.05, n: [0.03, 14] }, { t: 'ell', c: [0.98, 0.34, 0.74], r: [0.2, 0.18, 0.19], m: B, k: 0.05, n: [0.03, 14] },
+        // the hollow, its padding split
+        { t: 'ell', c: [-0.02, 0.27, 0], r: [0.76, 0.17, 0.4], m: L, k: 0.03, n: [0.014, 16] },
+        { t: 'ell', c: [-0.02, 0.42, 0], r: [0.6, 0.19, 0.29], op: 's', k: 0.05, sm: L }
+      ];
+      for (let i = 0; i < 7; i++) n.push({ t: 'box', c: [-0.92 + i * 0.3, 0.1, 0], h: [0.05, 0.1, 0.13], rr: 0.02, m: i % 2 ? C : S, k: 0.008 });
+      const run = (P, r0, r1, m) => { for (let i = 1; i < P.length; i++) n.push({ t: 'cap', a: P[i - 1], b: P[i], r: r0 + (r1 - r0) * (i - 1) / (P.length - 1), r2: r0 + (r1 - r0) * i / (P.length - 1), m, k: 0.012, n: [0.005, 24] }); };
+      for (let i = 0; i < 6; i++) {
+        const x = -0.72 + i * 0.29, q = Math.sin(i * 2.7);
+        // the far side stands up and leans out, every rib at its own angle
+        run([[x, 0.17, -0.1], [x, 0.22, -0.42], [x + 0.03 * q, 0.48, -0.66], [x + 0.07 * q, 0.84, -0.78 - 0.05 * q], [x + 0.13 * q, 1.12 + 0.07 * q, -0.76 - 0.11 * q], [x + 0.2 * q, 1.34 + 0.05 * q, -0.62 - 0.13 * q]], 0.05, 0.026, S);
+        // the near side is broken: two stumps where he comes out, the others bent flat
+        const cut = i === 2 || i === 3; run(cut ? [[x, 0.17, 0.1], [x, 0.22, 0.42], [x + 0.02, 0.46, 0.62], [x + 0.05 * q, 0.66, 0.7]] : [[x, 0.17, 0.1], [x, 0.22, 0.42], [x, 0.48, 0.65], [x + 0.06 * q, 0.76, 0.82], [x + 0.14 * q, 0.92 + 0.1 * q, 1.04]], 0.05, cut ? 0.04 : 0.024, S);
+      }
+      // what held the front together, torn down the middle: half of it still on the far ribs
+      n.push({ t: 'box', c: [0.12, 1.16, -0.8], h: [0.7, 0.05, 0.03], rr: 0.015, rot: [0.05, 0.3, 0.05], m: C, k: 0.004, n: [0.014, 14] });
+      // the plates: one stands open behind, the other is folded down like the side of a cart, on the floor
+      n.push({ t: 'box', c: [-0.08, 0.98, -1.05], h: [0.56, 0.42, 0.018], rr: 0.01, rot: [0.05, -0.42, 0.12], m: S, k: 0.004, n: [0.022, 9] });
+      n.push({ t: 'box', c: [0.02, 0.34, 1.02], h: [0.5, 0.4, 0.02], rr: 0.01, rot: [-0.04, 0.72, -0.04], m: S, k: 0.004, n: [0.02, 9] });
+      n.push({ t: 'cap', a: [-0.5, 0.64, 0.74], b: [0.52, 0.66, 0.74], r: 0.026, m: C, k: 0.004 });
+      for (const [x, y, z, q] of [[0.44, 1.32, -1.2, 0.17], [-0.62, 1.2, -1.14, 0.14], [0.5, 0.08, 1.3, 0.14]]) n.push({ t: 'sph', c: [x, y, z], r: q, op: 's', k: 0.004, sm: D, n: [0.03, 14] });
+      // the straps that held him in, bitten through
+      for (const [x, z] of [[-0.3, 0.3], [0.22, 0.32], [-0.26, -0.32], [0.28, -0.3]]) run([[x, 0.34, z * 0.9], [x + 0.02, 0.44, z * 1.05], [x + 0.05, 0.4, z * 1.4], [x + 0.09, 0.28, z * 1.62]], 0.028, 0.02, MAT.canvas);
+      // hoses and wires pulled out of him with it, hanging over the edge
+      for (const [x, m, e] of [[-0.56, MAT.rubberRed, 0.4], [-0.44, D, 0.52], [0.36, MAT.rubberRed, 0.48], [0.5, D, 0.36], [0.62, C, 0.5]]) run([[x, 0.3, 0.2], [x + 0.03, 0.56, 0.5], [x - 0.02, 0.7, 0.78], [x + 0.05, 0.5, 0.98 + e * 0.2], [x + 0.1, 0.2, 1.05 + e * 0.5], [x + 0.02, 0.05, 1.12 + e * 0.8]], 0.026, 0.017, m);
+      face(n, [-0.86, 0.42, 0.42], 0.2, 0.4, 0.9, 0); face(n, [0.76, 0.46, -0.5], 0.18, -0.6, 1.1, 1);
+      return SDF.mesh(n, [-1.26, -0.06, -1.42], [1.3, 1.52, 1.72], 128);
     },
     // the brain in it: two folded lobes in a copper cradle (unit size: about 0.2 across)
     rn_brain: () => {
@@ -250,7 +300,7 @@
     rt_block: () => {
       const W = MAT.toyYellow, R = MAT.toyRed, n = [{ t: 'box', c: [0, 0, 0], h: [0.07, 0.07, 0.07], rr: 0.008, m: W }];
       const P = (f) => { for (const [x, y, w, h] of [[-0.02, 0, 0.008, 0.036], [0.002, 0.028, 0.018, 0.008], [0.002, -0.002, 0.018, 0.008], [0.02, 0.013, 0.008, 0.016]]) n.push(f(x, y, w, h)); };
-      for (const s of [-1, 1]) { P((x, y, w, h) => ({ t: 'box', c: [x * -s, y, s * 0.07], h: [w, h, 0.006], op: 's', k: 0.001, sm: R })); P((x, y, w, h) => ({ t: 'box', c: [s * 0.07, y, x * s], h: [0.006, h, w], op: 's', k: 0.001, sm: MAT.toyBlue })); P((x, y, w, h) => ({ t: 'box', c: [x, s * 0.07, y], h: [w, 0.006, h], op: 's', k: 0.001, sm: R })); }
+      for (const s of [-1, 1]) { P((x, y, w, h) => ({ t: 'box', c: [x * s, y, s * 0.07], h: [w, h, 0.006], op: 's', k: 0.001, sm: R })); P((x, y, w, h) => ({ t: 'box', c: [s * 0.07, y, x * -s], h: [0.006, h, w], op: 's', k: 0.001, sm: MAT.toyBlue })); P((x, y, w, h) => ({ t: 'box', c: [x, s * 0.07, y], h: [w, 0.006, h], op: 's', k: 0.001, sm: R })); }
       return SDF.mesh(n, [-0.085, -0.085, -0.085], [0.085, 0.085, 0.085], 56);
     },
     // a great wind-up key: the shaft along z, its two loops at +z
@@ -439,15 +489,27 @@ const Ruin = {
   },
   legs: [],
   vein(p, k, seed) {
+    if (seed === 0) return;   // (the face: they run over the mask itself, see faceVeins)
     const R = RenderQueue, t = Game.time;
     for (let i = 0; i < 9; i++) {
-      const a = seed * 1.7 + i * 0.7; V3.copy(this.d, p);
-      for (let j = 0; j < 3; j++) {
-        const w = Math.max(0, Math.min(1, k * 3 - j)); if (w <= 0) break;
-        const b = a + Math.sin(i * 3.1 + j * 2.3) * 0.7, L = 0.12 * w;
-        V3.set(this.e, this.d[0] + Math.cos(b) * L, this.d[1] + Math.sin(b * 1.3) * L, this.d[2] + Math.sin(b) * L);
-        const it = R.seg('cylLow', MAT.screen, this.d, this.e, 0.007 - j * 0.0015, false); const g = 0.7 + 0.5 * Math.sin(t * 9 - j * 2 + i);
-        this.tint(it, 0.2, 0.9, 0.35); this.glow(it, 0.1 * g, 1.3 * g, 0.35 * g); V3.copy(this.d, this.e);
+      let a = seed * 1.7 + i * 0.7; V3.copy(this.d, p);
+      for (let j = 0; j < 5; j++) {
+        const w = Math.max(0, Math.min(1, k * 5 - j)); if (w <= 0) break;
+        a += Math.sin(i * 3.1 + j * 2.3) * 0.75; const L = (0.055 + 0.02 * Math.sin(i * 5 + j)) * w;
+        V3.set(this.e, this.d[0] + Math.cos(a) * L, this.d[1] + Math.sin(a * 1.3) * L - 0.008, this.d[2] + Math.sin(a) * L * 0.6);
+        const it = R.seg('cylLow', MAT.rubber, this.d, this.e, 0.0052 - j * 0.0008, false), g = 0.6 + 0.4 * Math.sin(t * 5 - j * 1.3 + i);
+        this.tint(it, 0.1, 0.5, 0.18); this.glow(it, 0.02 * g, 0.42 * g, 0.12 * g); V3.copy(this.d, this.e);
+      }
+    }
+  },
+  // the first dose: green creeping out of the mask's eye along the cracks of the porcelain (m: the head)
+  faceVeins(m, k) {
+    const R = RenderQueue, t = Game.time, at = (o, x, y) => { const q = 1 - (x / 0.39) ** 2 - (y / 0.4) ** 2; V3.set(_mh.local, x, y, -0.334 * Math.sqrt(Math.max(0.02, q)) - 0.002); return M4.transformPoint(o, m, _mh.local); };
+    for (let i = 0; i < 10; i++) {
+      let a = i * 0.628 + 0.2, x = 0.144 + Math.cos(a) * 0.118, y = 0.11 + Math.sin(a) * 0.152; at(this.d, x, y);
+      for (let j = 0; j < 6; j++) {
+        const w = Math.max(0, Math.min(1, k * 6 - j)); if (w <= 0) break; a += Math.sin(i * 4.7 + j * 2.9) * 0.62; const L = (0.03 + 0.012 * Math.sin(i * 7 + j * 3)) * w; x += Math.cos(a) * L; y += Math.sin(a) * L; if ((x / 0.39) ** 2 + (y / 0.4) ** 2 > 0.86) break;
+        at(this.e, x, y); const it = R.seg('cylLow', MAT.rubber, this.d, this.e, 0.0046 - j * 0.0006, false), g = 0.6 + 0.4 * Math.sin(t * 5 - j * 1.1 + i); this.tint(it, 0.1, 0.5, 0.18); this.glow(it, 0.02 * g, 0.5 * g, 0.14 * g); V3.copy(this.d, this.e);
       }
     }
   },
@@ -455,16 +517,17 @@ const Ruin = {
   drawHead(M, yaw, pitch, roll, s) {
     const R = RenderQueue, m = M.m, p = M.head; let it;
     M4.compose(m, p[0], p[1], p[2], yaw, pitch, roll, s, s, s);
-    it = R.push('rn_skull', MAT.porcelain); if (it) it.model.set(m); this.tint(it, 1.5, 1.46, 1.32);
-    it = R.push('rn_mask', MAT.porcelain); if (it) it.model.set(m); this.tint(it, 0.36, 0.29, 0.21);
+    it = R.push('rn_skull', MAT.porcelain); if (it) it.model.set(m); this.tint(it, 0.6, 0.49, 0.33);
+    it = R.push('rn_mask', MAT.porcelain); if (it) it.model.set(m); this.tint(it, 0.66, 0.55, 0.42);
     const put = (x, y, z) => { V3.set(_mh.local, x, y, z); return M4.transformPoint(this.d, m, _mh.local); };
-    // the mask's eye, on your left as you face him: the same eye he always had (Monster.submitHead) - a pitch black
-    // socket and one burning orange iris round a black pupil. Here the iris can run about in it
-    let q = put(0.14, 0.1, -0.25); R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.095 * s, 0.122 * s, 0.035 * s, false);
+    // the mask's eye, on your left as you face him: set where it always was (Monster.submitHead), but what was a dull yellow
+    // ring burns orange now, round a black pupil. And here the iris can run about in its socket
+    let q = put(0.144, 0.11, -0.19); R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.1 * s, 0.13 * s, 0.03 * s, false);
     const ex = Math.cos(this.eyeA) * this.eyeK * 0.052, ey = Math.sin(this.eyeA) * this.eyeK * 0.06, on = 1 - this.dark, fl = 0.92 + 0.08 * Math.sin(Game.time * 31);
-    q = put(0.14 + ex, 0.095 + ey, -0.281 + this.eyeK * 0.012); V3.copy(this.eyeAt, q);
-    it = R.trs('sphere', MAT.screen, q[0], q[1], q[2], yaw, pitch, roll, 0.036 * s, 0.036 * s, 0.014 * s, false); this.tint(it, 1, 0.24, 0.02); this.glow(it, 1.35 * on * fl, 0.16 * on * fl, 0);
-    q = put(0.14 + ex * 1.04, 0.095 + ey * 1.04, -0.291 + this.eyeK * 0.012); it = R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.0155 * s, 0.0155 * s, 0.009 * s, false); this.tint(it, 0.02);
+    q = put(0.137 + ex, 0.1 + ey, -0.236 + this.eyeK * 0.012); V3.copy(this.eyeAt, q);
+    it = R.trs('sphere', MAT.screen, q[0], q[1], q[2], yaw, pitch, roll, 0.035 * s, 0.035 * s, 0.014 * s, false); this.tint(it, 1, 0.24, 0.02); this.glow(it, 1.5 * on * fl, 0.2 * on * fl, 0);
+    q = put(0.137 + ex * 1.04, 0.1 + ey * 1.04, -0.244 + this.eyeK * 0.012); it = R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.0155 * s, 0.0155 * s, 0.01 * s, false); this.tint(it, 0.02);
+    if (this.veins[0] > 0.01) this.faceVeins(m, this.veins[0]);
     // the rag of the hood still caught behind the crown, and what is left of the hat's tails
     it = R.push('rn_hood', MAT.clothWine); if (it) it.model.set(m); this.tint(it, 0.34, 0.3, 0.27);
     M.hatTails(m, s, yaw);

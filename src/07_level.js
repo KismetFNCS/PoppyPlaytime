@@ -206,10 +206,13 @@ const Level = {
   },
 
   // sector ids need not be contiguous: a removed area leaves a gap (Act III keeps the Heart at 17)
+  // (the boxes of two levels can overlap on the plan: then it is the level you are in)
+  inSector(s, x, z) { return s && x >= s.min[0] - 0.01 && x <= s.max[0] + 0.01 && z >= s.min[2] - 0.01 && z <= s.max[2] + 0.01; },
   sectorAt(x, z) {
+    const g = typeof Game !== 'undefined' ? Game.stage : 0; if (this.inSector(this.sectors[g], x, z)) return g;
     for (let i = 0; i < this.sectors.length; i++) {
       const s = this.sectors[i];
-      if (s && x >= s.min[0] - 0.01 && x <= s.max[0] + 0.01 && z >= s.min[2] - 0.01 && z <= s.max[2] + 0.01) return i;
+      if (this.inSector(s, x, z)) return i;
     }
     return -1;
   },

@@ -90,7 +90,8 @@ const MODEL_DEFS = {
     legs: [[0.15, -0.48, 0.17], [-0.15, -0.48, 0.17]], hips: [[0.36, -0.66, -0.1], [-0.36, -0.66, -0.1]], tail: [0.3, -0.84, -0.36] } },
   // Oliver's real form: the jester toy he crawls out of the Jester Mech as (the player's own model, made in Meshy:
   // a patchwork red, blue and yellow jester doll in a T-pose, facing +z in its GLB)
-  oliver: { rot: 'flip', h: 1.25, anchor: 'ground', rough: 1 },
+  // rig 'doll': eleven bones, cut by where each vertex is in that pose
+  oliver: { rot: 'flip', h: 1.25, anchor: 'ground', rough: 1, rig: 'doll' },
   // Harlan's own computer (his face on its screen)
   gaze: { rot: 'none', h: 0.85, anchor: 'ground', screen: { face: 1, y0: 0.4, y1: 0.98, x0: -0.62, x1: 0.4, pick: 'litGlass', glow: 0.55 } },
 };
@@ -146,6 +147,7 @@ const Models = {
         else if (def.rig === 'skin') this.rigSkin(asset, def);
         else if (def.rig === 'hound') this.rigHound(asset, def);
         else if (def.rig === 'pup') this.rigPup(asset, def);
+        else if (def.rig === 'doll') this.rigDoll(asset);
         if (Renderer.ok) Assets.upload(asset);
         asset.ready = true; asset.def = def; this.tried[name] = 1;
         this.ready[name] = asset;
@@ -676,6 +678,36 @@ const Models = {
       else set(j, 0, 0, 0);
     }
     for (let b = 0; b < 10; b++) this.setBone(rig, b, b === 0 ? -1 : b >= 2 && b <= 4 ? 1 : 0, 0, 0, 0);
+  },
+  // Oliver's doll, standing with its arms out, 1.25 m, facing -z: 0 hips, 1 head, 2/3 its right arm (+x), 4/5 its left,
+  // 6/7 right leg, 8/9 left leg, 10 chest
+  rigDoll(asset) {
+    const rig = this.newRig(asset, 11); rig.piv = [[0, 0.42, 0], [0, 0.73, 0], [0.115, 0.65, 0], [0.29, 0.65, 0], [-0.115, 0.65, 0], [-0.29, 0.65, 0], [0.07, 0.4, 0], [0.07, 0.24, 0], [-0.07, 0.4, 0], [-0.07, 0.24, 0], [0, 0.47, 0]];
+    const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, set = (j, a, b, w) => { rig.b0[j] = a; rig.b1[j] = b; rig.w[j] = w; }; let j = 0;
+    for (const pr of asset.prims) for (let i = 0; i < pr.vertices.length; i += 8, j++) {
+      const x = pr.vertices[i], y = pr.vertices[i + 1], ax = Math.abs(x), s = x > 0 ? 0 : 1;
+      if (ax > 0.1 && y > 0.52 && y < 0.77 && !(ax < 0.2 && y > 0.74)) { if (ax < 0.22) set(j, 10, 2 + s * 2, sm(0.1, 0.17, ax)); else set(j, 2 + s * 2, 3 + s * 2, sm(0.26, 0.33, ax)); }
+      else if (y > 0.69) set(j, 10, 1, sm(0.69, 0.78, y));
+      else if (y > 0.4) set(j, 0, 10, sm(0.41, 0.53, y));
+      else if (y > 0.31) set(j, 0, 6 + s * 2, sm(0.41, 0.33, y));
+      else set(j, 6 + s * 2, 7 + s * 2, sm(0.28, 0.2, y));
+    }
+    for (let b = 0; b < 11; b++) { rig.mats.fill(0, b * 12, b * 12 + 12); rig.mats[b * 12] = rig.mats[b * 12 + 4] = rig.mats[b * 12 + 8] = 1; }
+  },
+  // o: cp cy cr the chest (pitch back, turn, tilt), hp hy hr the head, tl tr / kl kr the thighs and knees, r l where its
+  // hands are in the world (M: where the doll is); without them they hang
+  poseDoll(A, o, M) {
+    const g = A.rig, I = [1, 0, 0, 0, 1, 0, 0, 0, 1], w = this.dw || (this.dw = Array.from({ length: 6 }, () => V3.create())), [S, H, K, d, e, P] = w, R = this.dR || (this.dR = [new Float32Array(9), new Float32Array(9)]);
+    this.setBone(g, 0, -1, 0, 0, 0); this.setBone(g, 10, 0, o.cp || 0, o.cy || 0, o.cr || 0); this.setBone(g, 1, 10, o.hp || 0, o.hy || 0, o.hr || 0);
+    this.setBone(g, 6, 0, o.tr || 0, 0, -(o.sp || 0)); this.setBone(g, 7, 6, o.kr || 0, 0, 0); this.setBone(g, 8, 0, o.tl || 0, 0, o.sp || 0); this.setBone(g, 9, 8, o.kl || 0, 0, 0);
+    for (const s of [1, -1]) {
+      const b = s > 0 ? 2 : 4, t = s > 0 ? o.r : o.l; this.bonePoint(S, g, 10, g.piv[b]);
+      if (t) { const x = t[0] - M[12], y = t[1] - M[13], z = t[2] - M[14]; V3.set(H, M[0] * x + M[1] * y + M[2] * z, M[4] * x + M[5] * y + M[6] * z, M[8] * x + M[9] * y + M[10] * z); } else this.bonePoint(H, g, 10, V3.set(d, s * 0.2, 0.3, -0.06));
+      this.bonePoint(P, g, 10, V3.set(d, s * 0.7, 0.1, 0.55), true); Bones.knee(K, S, H, 0.175, 0.2, P);
+      V3.set(e, s, 0, 0); V3.sub(d, K, S); V3.normalize(d, d); this.turnTo(R[0], e, d, I); this.boneRT(g, b, R[0], S);
+      V3.sub(d, H, K); V3.normalize(d, d); this.turnTo(R[1], e, d, I); this.boneRT(g, b + 1, R[1], K);
+    }
+    this.skin(A);
   },
   // a bone's transform straight from its rotation R (3x3, column-major, in the rig's space) and where its pivot
   // ends up

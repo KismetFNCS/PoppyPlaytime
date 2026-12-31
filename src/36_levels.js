@@ -529,6 +529,8 @@ const Layouts = {
     }
     // THE TRANSFER BAY: the two rows of cradles either side of the core, the console, the feed switch
     Reactor.build(L, S);
+    // (the finale's own things in here: the girder across the stair, the light of the fires)
+    Ending.build4(L, S);
   },
   // ---------------------------------------------------------------- 5: SUNNYSIDE HOME
   // Box x -40..10, z -390..-340, 22 m high: the children's home inside the factory, under a glass dome.
@@ -569,20 +571,10 @@ const Layouts = {
     B.cylinder(CX, CZ, 0, 0.012, CRAD, 48, MAT.wood);
     B.cylinder(CX, CZ, 0, 0.02, CRAD - 2.4, 48, MAT.clothGreen);
     B.cylinder(CX, CZ, 0, 0.028, 3.2, 32, MAT.porcelain);
-    // the P pillar: a striped column, a ring of bulbs round its head and the great P on top (both faces)
-    L.solid(S, CX - 0.7, 0, CZ - 0.7, CX + 0.7, 12.5, CZ + 0.7, MAT.toyYellow);
-    for (let y = 1.5; y < 12; y += 1.5) L.geom(S, CX - 0.73, y, CZ - 0.73, CX + 0.73, y + 0.35, CZ + 0.73, MAT.toyRed);
+    // the P pillar: a striped column, a ring of bulbs round its head and the great P on top. Only what you bump into is
+    // here: it is drawn on its own (FinaleArt.build5, 'fin_pillar'), because one day it comes down
+    L.solid(S, CX - 0.7, 0, CZ - 0.7, CX + 0.7, 12.5, CZ + 0.7, MAT.toyYellow, SURFACE.WOOD, LAYER.WORLD_STATIC, true);
     L.solid(S, CX - 1.3, 0, CZ - 1.3, CX + 1.3, 0.5, CZ + 1.3, MAT.wood, SURFACE.WOOD);
-    L.geom(S, CX - 1.0, 12.3, CZ - 1.0, CX + 1.0, 12.5, CZ + 1.0, MAT.toyRed);
-    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; L.geom(S, CX + Math.cos(a) * 0.95 - 0.06, 12.5, CZ + Math.sin(a) * 0.95 - 0.06, CX + Math.cos(a) * 0.95 + 0.06, 12.62, CZ + Math.sin(a) * 0.95 + 0.06, MAT.lens); }
-    {
-      const z0 = CZ - 0.3, z1 = CZ + 0.3, y0 = 12.5, px = CX - 1.55;
-      L.geom(S, px, y0, z0, px + 0.85, y0 + 4.2, z1, MAT.toyRed);
-      L.geom(S, px + 0.85, y0 + 3.35, z0, px + 2.4, y0 + 4.2, z1, MAT.toyRed);
-      L.geom(S, px + 0.85, y0 + 1.55, z0, px + 2.4, y0 + 2.4, z1, MAT.toyRed);
-      L.geom(S, px + 2.4, y0 + 1.75, z0, px + 3.1, y0 + 4.0, z1, MAT.toyRed);
-      L.geom(S, px + 0.15, y0 + 0.15, z0 - 0.02, px + 0.7, y0 + 4.05, z1 + 0.02, MAT.toyYellow);
-    }
     L.light(S, CX, 11.5, CZ + 2.5, [1.0, 0.82, 0.55], 2.2, 10, 0, 'none', 0.4);
     // the dome overhead
     const DR = 13.5, DL = 11, DY = 21.95;
@@ -683,7 +675,7 @@ const Layouts = {
     // THE MAINTENANCE ROOM (south-west): the spring bed, the wall mirror, a workbench, the hand mirror
     const MX0 = -27, MX1 = -17, MZ = -383, MH = 3.2;
     this.wallX(L, S, MX0 - 0.15, MX1 + 0.15, MZ, MH, [[-20.6, -19.4, 2.2]], MAT.concrete);
-    this.wallZ(L, S, -390, MZ, MX0, MH, [], MAT.concrete); this.wallZ(L, S, -390, MZ, MX1, MH, [], MAT.concrete);
+    this.wallZ(L, S, -390, MZ, MX0, MH, [], MAT.concrete); this.wallZ(L, S, -390, MZ, MX1, MH, [[-387.65, -386.15, 2.5]], [MAT.concrete, MAT.concrete, 1.0, undefined, MAT.wood]);
     L.solid(S, MX0 - 0.15, MH, -390, MX1 + 0.15, MH + 0.2, MZ + 0.15, MAT.concrete);
     {
       const bx0 = MX0 + 0.2, bx1 = MX0 + 2.2, bz = -387.2;
@@ -694,14 +686,20 @@ const Layouts = {
       for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) B.cylinder(bx0 + 0.2 + i * 0.23, bz - 0.33 + j * 0.22, 0.36, 0.46, 0.05, 6, MAT.rustIron);
       L.geom(S, bx0 + 0.9, 0.46, bz - 0.42, bx1 - 0.05, 0.5, bz + 0.42, MAT.canvas);
       L.solid(S, bx0, 0, bz - 0.5, bx1, 0.46, bz + 0.5, MAT.rustIron, SURFACE.METAL, LAYER.WORLD_STATIC, true);
-      // the crate beside it with the hand mirror on it
+      // the crate beside it (Posie waits on it at the end, with a hand mirror)
       L.crate(S, bx1 + 0.5, bz + 1.0, 0.55, 1);
-      B.cylinder(bx1 + 0.5, bz + 1.0, 0.55, 0.57, 0.11, 14, MAT.wood); B.cylinder(bx1 + 0.5, bz + 1.0, 0.57, 0.575, 0.09, 14, MAT.screen);
-      L.geom(S, bx1 + 0.48, 0.55, bz + 1.1, bx1 + 0.52, 0.57, bz + 1.3, MAT.wood);
     }
-    // the wall mirror on the east wall, in a wooden frame
-    L.geom(S, MX1 - 0.2, 0.55, -387.6, MX1 - 0.15, 2.35, -386.2, MAT.wood);
-    L.geom(S, MX1 - 0.23, 0.65, -387.5, MX1 - 0.2, 2.25, -386.3, MAT.screen);
+    // the mirror on the east wall, in a wooden frame. What is in it is really there: a second, darker room on the far
+    // side of the wall, the same as this one turned round (FinaleArt.mirror puts everybody in it)
+    {
+      const z0 = -387.65, z1 = -386.15, y0 = 0.42, y1 = 2.5, W = MAT.wood, C = MAT.concrete, X0 = MX1 + 0.15, X1 = -12.17;
+      L.solid(S, MX1 - 0.15, 0, z0, MX1 + 0.15, y0, z1, C); Physics.addBox(MX1 - 0.12, 0, z0, MX1 + 0.12, 2.6, z1, LAYER.WORLD_STATIC, SURFACE.CONCRETE, -1, false, S);
+      L.geom(S, MX1 - 0.2, y0 - 0.02, z0 - 0.02, MX1 - 0.13, y0 + 0.08, z1 + 0.02, W); L.geom(S, MX1 - 0.2, y1 - 0.08, z0 - 0.02, MX1 - 0.13, y1 + 0.02, z1 + 0.02, W); for (const z of [z0 - 0.02, z1 - 0.08]) L.geom(S, MX1 - 0.2, y0, z, MX1 - 0.13, y1, z + 0.1, W);
+      for (const [y, z] of [[y0 + 0.03, z0 + 0.03], [y0 + 0.03, z1 - 0.03], [y1 - 0.03, z0 + 0.03], [y1 - 0.03, z1 - 0.03]]) L.geom(S, MX1 - 0.215, y - 0.05, z - 0.05, MX1 - 0.13, y + 0.05, z + 0.05, MAT.copper);
+      L.geom(S, X0, 0.0, -390, X1, 0.012, MZ - 0.15, C); L.geom(S, X0, MH, -390, X1, MH + 0.1, MZ - 0.15, C); L.geom(S, X0, 0, MZ - 0.17, X1, MH, MZ - 0.15, C); L.geom(S, X1 - 0.03, 0, -390, X1, MH, MZ - 0.15, C);
+      L.geom(S, X0, 2.77, -389.58, X1, 2.93, -389.42, MAT.steel); L.geom(S, X0, 2.9, -389.25, X1, 3.0, -389.15, MAT.copper); L.geom(S, X0 + 2.35, 0, -389.85, X1, 0.9, -389.1, W);
+      L.light(S, -13.0, 2.7, -386.4, [1.0, 0.8, 0.52], 1.5, 6.5, 1, 'none', 0.1);
+    }
     // the workbench, tools, the pipes along the ceiling, two cushions in the corner, a bare bulb
     L.solid(S, -24, 0, -389.85, -19.5, 0.9, -389.1, MAT.wood, SURFACE.WOOD);
     for (const [x, w] of [[-23.4, 0.3], [-22.6, 0.15], [-21.5, 0.4], [-20.3, 0.2]]) L.geom(S, x, 0.9, -389.6, x + w, 0.97, -389.4, MAT.steel);
@@ -723,5 +721,7 @@ const Layouts = {
     Cages.build(L, S);
     // the winches, the generator and the children's train behind the east wall
     Escape.build(L, S);
+    // the pillar, the broken glass, the light of the fires: for the end
+    Ending.build5(L, S);
   },
 };

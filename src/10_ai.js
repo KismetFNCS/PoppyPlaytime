@@ -1163,22 +1163,20 @@ const Monster = {
     if (Sculpt.ready('sp_mask')) {
       // sculpted porcelain mask (carved sockets, grin, teeth, cracks) inside a torn canvas hood
       // the grin never moves: it is carved into the porcelain. Grimy, yellowed and stained.
-      it = R.push('sp_mask', MAT.porcelain); if (it) { it.model.set(m); it.tint[0] = 0.9; it.tint[1] = 0.87; it.tint[2] = 0.8; }
+      it = R.push('sp_mask', MAT.porcelain); if (it) { it.model.set(m); it.tint[0] = 1.16; it.tint[1] = 1.03; it.tint[2] = 0.9; }
     } else {
       R.trs('sphere', MAT.porcelain, p[0], p[1], p[2], yaw, pitch, roll, 0.34 * s, 0.42 * s, 0.31 * s);
     }
-    // both sockets are pitch black; the one on the viewer's left holds a single burning orange iris round a black
+    // both sockets are dark; the one on the viewer's left holds one small yellow ring of an iris round a dead grey
     // pupil (the same eye he still has at the end: Ruin.drawHead)
-    this.headLocal(m, 0.14, 0.1, -0.25, this.eye);
-    R.trs('sphere', MAT.rubber, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.095 * s, 0.122 * s, 0.035 * s, false);
-    this.headLocal(m, 0.14, 0.095, -0.281, this.eye);
-    it = R.trs('sphere', MAT.screen, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.036 * s, 0.036 * s, 0.014 * s, false);
-    if (it) { const fl = 0.92 + 0.08 * Math.sin(Game.time * 31); it.tint[0] = 1; it.tint[1] = 0.24; it.tint[2] = 0.02; it.emis[0] = 1.35 * fl; it.emis[1] = 0.16 * fl; it.emis[2] = 0; }
-    this.headLocal(m, 0.14, 0.095, -0.291, this.tmp3);
-    it = R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.0155 * s, 0.0155 * s, 0.009 * s, false);
-    if (it) { it.tint[0] = 0.02; it.tint[1] = 0.02; it.tint[2] = 0.02; }
-    this.headLocal(m, -0.14, 0.1, -0.25, this.tmp3);
-    R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.095 * s, 0.122 * s, 0.035 * s, false);
+    for (const q of [0.144, -0.144]) { this.headLocal(m, q, 0.11, -0.19, this.tmp3); R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.1 * s, 0.13 * s, 0.03 * s, false); }
+    this.headLocal(m, 0.137, 0.1, -0.236, this.eye);
+    it = R.trs('sphere', MAT.screen, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.031 * s, 0.031 * s, 0.013 * s, false);
+    if (it) { const fl = 0.92 + 0.08 * Math.sin(Game.time * 31); it.tint[0] = 1; it.tint[1] = 0.6; it.tint[2] = 0.04; it.emis[0] = 1.15 * fl; it.emis[1] = 0.55 * fl; it.emis[2] = 0.02; }
+    for (const [z, q, l] of [[-0.244, 0.0185, 0.3], [-0.2535, 0.0075, 0.02]]) {
+      this.headLocal(m, 0.137, 0.1, z, this.tmp3); it = R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, q * s, q * s, q * 0.55 * s, false);
+      if (it) it.tint[0] = it.tint[1] = it.tint[2] = l;
+    }
     // the hood and its hat as one piece: rose / teal / gold patchwork with the battered harlequin top hat sewn on
     if (Sculpt.ready('sp_hood')) { it = R.push('sp_hood', MAT.clothWine); if (it) { it.model.set(mh); it.tint[0] = 0.74; it.tint[1] = 0.66; it.tint[2] = 0.6; } }
     // the three tails of the cap flop and swing (simulated chains), each ending in a brass bell

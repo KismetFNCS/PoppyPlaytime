@@ -968,8 +968,10 @@ const Renderer = {
     gl.uniform1f(this.u(g, 'uTexK'), it.tk || 1);
     gl.uniform4f(this.u(g, 'uTint'), it.tint[0], it.tint[1], it.tint[2], it.tint[3]);
     gl.uniform3f(this.u(g, 'uEmisAdd'), it.emis[0], it.emis[1], it.emis[2]);
+    if (it.flip) gl.frontFace(gl.CW);   // (a reflection: its matrix turns it inside out)
     gl.bindVertexArray(mesh.vao);
     gl.drawElements(gl.TRIANGLES, mesh.count, mesh.type, 0);
+    if (it.flip) gl.frontFace(gl.CCW);
     this.stats.draws++; this.stats.tris += mesh.count / 3;
   },
 
@@ -1209,7 +1211,7 @@ const Renderer = {
         const it = AQ.items[i];
         gl.uniform4f(this.u('gbufTex', 'uTint'), it.tint[0], it.tint[1], it.tint[2], it.tint[3]);
         gl.uniform3f(this.u('gbufTex', 'uEmisAdd'), it.emis[0], it.emis[1], it.emis[2]);
-        const prims = it.asset.prims;
+        const prims = it.asset.prims; gl.frontFace(it.flip ? gl.CW : gl.CCW);
         for (let k = 0; k < prims.length; k++) {
           const pr = prims[k], m = pr.material;
           if (!pr.gpu) continue;
@@ -1229,7 +1231,7 @@ const Renderer = {
           this.stats.draws++; this.stats.assetDraws++; this.stats.tris += pr.gpu.count / 3;
         }
       }
-      gl.enable(gl.CULL_FACE);
+      gl.enable(gl.CULL_FACE); gl.frontFace(gl.CCW);
     }
     gl.bindVertexArray(null);
     gl.disable(gl.CULL_FACE);
@@ -1437,7 +1439,7 @@ function inverseToneMapHex(hex, exposure, out) {
 const RenderQueue = {
   items: [], count: 0, cap: 3500,   // (busy rooms plus both GrabPack arms and Starby need well over a thousand)
   init() {
-    for (let i = 0; i < this.cap; i++) this.items.push({ mesh: 'box', model: M4.create(), mat: 0, tk: 1, skin: null, tint: new Float32Array([1, 1, 1, 0]), emis: new Float32Array(3), castShadow: true });
+    for (let i = 0; i < this.cap; i++) this.items.push({ mesh: 'box', model: M4.create(), mat: 0, tk: 1, skin: null, flip: false, tint: new Float32Array([1, 1, 1, 0]), emis: new Float32Array(3), castShadow: true });
   },
   begin() { this.count = 0; this.skins = 0; },
   // (skin: this item's bone matrices, for a sculpt with a skeleton - see Bones; skins counts them)
@@ -1447,7 +1449,7 @@ const RenderQueue = {
     const it = this.items[this.count++];
     it.mesh = mesh; it.mat = mat; it.castShadow = castShadow !== false;
     it.tint[0] = 1; it.tint[1] = 1; it.tint[2] = 1; it.tint[3] = 0;
-    it.emis[0] = 0; it.emis[1] = 0; it.emis[2] = 0; it.tk = 1; it.skin = null;
+    it.emis[0] = 0; it.emis[1] = 0; it.emis[2] = 0; it.tk = 1; it.skin = null; it.flip = false;
     return it;
   },
   // Convenience: TRS draw

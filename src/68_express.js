@@ -306,19 +306,19 @@ const Express = {
     P.flash = Math.max(P.flash || 0, Math.min(1, t * 5)); P.flashTint[0] = 0.8; P.flashTint[1] = 1; P.flashTint[2] = 0.9;
     if (t > 0.42) this.arrive();
   },
-  // after the crash: dark, a last creak, a heartbeat, and the end screen. True while it runs
+  // after the crash: dark, a last creak, a heartbeat, and the Core (75_finale.js). True while it runs
   afterCrash(dt) {
     if (!this.over) return false;
     const t0 = this.over, t = (this.over += dt), at = s => t0 < s && t >= s, e = Player.cam.eye;
-    Renderer.post.fade = 1; Renderer.post.flash = 0;
+    Renderer.post.fade = Game.fadeIn = 1; Renderer.post.flash = 0;
     if (at(0.5)) sfx('collapse', e); if (at(1.8)) sfx('pipeGroan', e); if (at(2.6) || at(3.7)) sfx('heartbeat', e);
-    if (t > 5) { this.over = 0; Monster.reset(); setState(STATE.VICTORY); }
+    if (t > 5) { this.over = 0; Monster.reset(); Ending.begin(); }
     return true;
   },
   arrive() {
     const E = Escape; if (E.ride) E.ride.gone = true;
     for (const l of E.lamps) l.base = 0; this.green = 0;
-    // (black, the wreck settling; then the end screen)
+    // (black, the wreck settling; then the Core)
     this.over = 0.001; Renderer.post.flash = 0; Cine.stop(); Dialogue.clear();
   },
 

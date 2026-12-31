@@ -178,7 +178,7 @@ const Player = {
   // where the body was before the last physics step (the camera is drawn between the two: smooth at any frame
   // rate), and the GrabPack's own bob in your view (GrabPack.updateMuzzles)
   prevPos: V3.create(), vmBobX: 0, vmBobY: 0, vmAir: 0, breathPh: 0, winded: 0, breathV: 0,
-  coyote: 0, jumpBuffer: 0, wasGrounded: true, airTime: 0, lastStepPhase: 0, health: 100, hurtTimer: 0, hurtCool: 0, scaldCool: 0, traction: 1, speedMul: 1, climb: 0,
+  coyote: 0, jumpBuffer: 0, wasGrounded: true, airTime: 0, lastStepPhase: 0, health: 100, hurtTimer: 0, hurtCool: 0, scaldCool: 0, traction: 1, speedMul: 1, eyeUp: 0, climb: 0,
   flashDir: V3.create(0, 0, -1), flashPos: V3.create(), swayX: 0, swayY: 0, lockTarget: null, lockAmt: 0,
   acc: 0, wish: V3.create(), tmp: V3.create(), interactTarget: null,
 
@@ -189,7 +189,7 @@ const Player = {
     this.bobPhase = 0; this.bobAmp = 0; this.landDip = 0; this.landVel = 0; this.trauma = 0; this.chaseShake = 0;
     this.vmBobX = 0; this.vmBobY = 0; this.vmAir = 0; this.breathPh = 0; this.winded = 0; this.breathV = 0;
     this.recoilPitch = 0; this.recoilRoll = 0; this.coyote = 0; this.jumpBuffer = 0; this.wasGrounded = true; this.airTime = 0;
-    this.health = 100; this.hurtTimer = 0; this.hurtCool = 0; this.scaldCool = 0; this.traction = 1; this.speedMul = 1; this.climb = 0; this.lockAmt = 0; this.lockTarget = null; this.acc = 0;
+    this.health = 100; this.hurtTimer = 0; this.hurtCool = 0; this.scaldCool = 0; this.traction = 1; this.speedMul = 1; this.eyeUp = 0; this.climb = 0; this.lockAmt = 0; this.lockTarget = null; this.acc = 0;
     if (this.hidden) this.hidden.occupied = false;
     this.hidden = null; this.lockerTarget = null;
     this.body.grounded = true;
@@ -402,7 +402,7 @@ const Player = {
   updateCamera(dt, reduce) {
     reduce = reduce === undefined ? 1 : reduce;
     const b = this.body, t = this.breath;
-    const eyeH = lerp(SCALE.eyeHeight, SCALE.crouchEye, this.crouch);
+    const eyeH = lerp(SCALE.eyeHeight, SCALE.crouchEye, this.crouch) + this.eyeUp;
     const bobY = Math.sin(this.bobPhase * 2) * this.bobAmp * 0.5 * reduce;
     // the GrabPack in your view: it swings a little across with each stride and lags the head's rise and fall;
     // in the air it trails your jump (down as you rise, floating up as you fall) and it dips with you on landing

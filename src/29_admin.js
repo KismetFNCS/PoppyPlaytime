@@ -42,7 +42,16 @@ const ADMIN_SCENES = [
   ['es_free', 'Sunnyside Home: Hugsley\'s lock and Lovey\'s bars', 5, 'free'],
   ['es_station', 'The Sunnyside Express: the station', 5, 'station'],
   ['es_chase', 'The Sunnyside Express: the chase', 5, 'chase'],
-  ['es_aboard', 'The Sunnyside Express: he is aboard', 5, 'aboard']
+  ['es_aboard', 'The Sunnyside Express: he is aboard', 5, 'aboard'],
+  ['en_crash', 'The end: after the crash, back in the Core', 4, 'crash'],
+  ['en_climb', 'The end: he comes up through the floor (the climb)', 4, 'climb'],
+  ['en_platform', 'The end: the platform over the core', 4, 'platform'],
+  ['en_doses', 'The end: the three doses', 4, 'doses'],
+  ['en_fall', 'The end: the fall', 5, 'fall'],
+  ['en_court', 'The end: Oliver, in the courtyard', 5, 'court'],
+  ['en_out', 'The end: Posie drags you out', 5, 'out'],
+  ['en_wake', 'The end: waking up', 5, 'wake'],
+  ['en_mirror', 'The end: the mirror on the wall', 5, 'mirror']
 ];
 const Admin = {
   god: false, noclip: false, speed: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false, skipTapes: false,
@@ -218,7 +227,7 @@ const Admin = {
     if (!S[3]) { toast('Scene: ' + S[1]); return; }
     let tries = 0;
     const go = () => {
-      if ((S[0].indexOf('lp_') === 0 ? LostPack : S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? (S[0].indexOf('es_') === 0 ? Escape : Cages) : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if ((S[0].indexOf('en_') === 0 ? Ending : S[0].indexOf('lp_') === 0 ? LostPack : S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? (S[0].indexOf('es_') === 0 ? Escape : Cages) : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
       if (++tries > 60) { toast(S[2] === 5 ? 'The cast is still loading - try again in a moment' : "Harlan's body is still loading - try again in a moment"); return; }
       setTimeout(go, 250);
     };

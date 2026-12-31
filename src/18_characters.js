@@ -879,6 +879,8 @@ const SPEAKERS = {
   CUTOUT: { name: 'SAMUEL THE PARADE PAL  (RECORDING)', color: '#e8c35a', pitch: 760, wobble: 0.4 },
   STAFF: { name: 'OLD RECORDING', color: '#3fd4a8', pitch: 150, wobble: 0.08 },
   CHILD: { name: 'A CHILD  (RECORDING)', color: '#7dff6a', pitch: 520, wobble: 0.2 },
+  // the small ones, all at once, when you open your eyes at the end
+  PUPS: { name: 'THE PUPS', color: '#7dff6a', pitch: 700, wobble: 0.3 },
   // Scythe-Hound Samuel (experiment 1104): the tan spider-hound in the dog mask, deep and raspy
   SERAPH: { name: 'SCYTHE-HOUND SAMUEL', color: '#ff3b2e', pitch: 70, wobble: 0.5 },
   // Harlan over an old valve radio (the morgue set): the subtitles shake with the static
@@ -912,6 +914,7 @@ const VOICE_PROFILES = {
   CUTOUT: { pitch: 1.75, rate: 1.12, volume: 0.8, want: 'f', age: 'young' },
   STAFF: { pitch: 0.9, rate: 0.95, volume: 0.75, want: 'm', age: 'old' },
   CHILD: { pitch: 1.55, rate: 0.95, volume: 0.7, want: 'f', age: 'young' },
+  PUPS: { pitch: 1.9, rate: 1.1, volume: 0.8, want: 'f', age: 'young' },
   // Samuel: deep, slow and raspy, and mostly QUIET - a line marked (roaring ...) comes out at full volume
   SERAPH: { pitch: 0.1, rate: 0.72, volume: 0.5, want: 'm', age: 'old' },
   RADIO: { pitch: 0.82, rate: 0.9, volume: 0.75, want: 'm', age: 'old' },

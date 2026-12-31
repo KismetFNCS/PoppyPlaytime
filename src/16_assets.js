@@ -217,7 +217,7 @@ const AssetQueue = {
   push(asset, placement, shadow) {
     if (!asset || !asset.ready || this.count >= this.cap) return null;
     const it = this.items[this.count++];
-    it.asset = asset; it.shadow = shadow !== false;
+    it.asset = asset; it.shadow = shadow !== false; it.flip = false;
     M4.multiply(it.matrix, placement, asset.fit);
     it.tint[0] = 1; it.tint[1] = 1; it.tint[2] = 1; it.tint[3] = 0;
     it.emis[0] = 0; it.emis[1] = 0; it.emis[2] = 0;

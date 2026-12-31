@@ -122,6 +122,7 @@ const Particles = {
       if (p.additive) SpriteWriter.put(p.pos[0], p.pos[1], p.pos[2], c[0], c[1], c[2], -a, p.size, p.rot, look, p.seed, t, p.vel);
       else SpriteWriter.put(p.pos[0], p.pos[1], p.pos[2], c[0] * l[0], c[1] * l[1], c[2] * l[2], a, p.size, p.rot, look, p.seed, t, p.vel);
     }
+    if (Ending.st) FinaleArt.sprites();   // (the fires of the finale)
     Lights.writeHalos(PARTICLE_MAX);
     return SpriteWriter.n;
   }
