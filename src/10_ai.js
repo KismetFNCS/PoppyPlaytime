@@ -750,7 +750,7 @@ const Monster = {
       // (he looks DOWN at what is below him; the menu's picture keeps the tipped-back pose it was framed with)
       const dn = Game.state === STATE.MAIN_MENU ? -1 : 1;
       const hoodYaw = yaw + (this.sv[0] - my), hoodPitch = -0.15 + lean * 0.5 + dn * (this.sv[1] - mp), rl = this.sv[2];
-      this.submitHead(this.head, hoodYaw, hoodPitch, rl * 0.45, 1.26, hoodYaw + my, hoodPitch + dn * mp, rl);
+      this.submitHead(this.head, hoodYaw, hoodPitch, rl * 0.45, Proto.HEAD, hoodYaw + my, hoodPitch + dn * mp, rl);
     }
     // ---- arms: long thin machine arms ending in needle fingers ----
     if (this.kill.on) { this.submitKillArms(); return this.submitLegs(); }
@@ -834,7 +834,7 @@ const Monster = {
     let fx = dx, fy = dy - droop, fz = dz; const fl = Math.hypot(fx, fy, fz) || 1; fx /= fl; fy /= fl; fz /= fl;
     let lx = -fz, lz = fx; const ll = Math.hypot(lx, lz) || 1; lx /= ll; lz /= ll;
     this.bodyPoint(L.a, hx, hy, hz);
-    const chrome = q => { if (q) { q.tint[0] = 2.2; q.tint[1] = 2.2; q.tint[2] = 2.3; } return q; };
+    const chrome = q => { if (q) { q.tint[0] = 3.6; q.tint[1] = 3.5; q.tint[2] = 3.4; } return q; };
     // the back of the hand: a grimy steel plate, pointed toward the wrist, its knuckle bar across the front
     {
       const wf = _mh.wf, wr = _mh.wr, wu = _mh.wu, c = Math.cos(this.yaw), sn = Math.sin(this.yaw);
@@ -900,6 +900,11 @@ const Monster = {
     else { R.trs('sphere', MAT.clothWine, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1); R.seg('cyl', MAT.steel, B, H, 0.045); R.seg('box', MAT.steel, B, H, 0.06); V3.lerp(L.a, B, H, 0.1); V3.lerp(L.b, B, H, 0.9); L.a[1] -= 0.07; L.b[1] -= 0.06; R.seg('cylLow', MAT.copper, L.a, L.b, 0.022); Ruin.wires(H, 3, 0.35, side * 2); }
     R.trs('sphere', MAT.copper, H[0], H[1], H[2], 0, 0, 0, 0.075, 0.075, 0.075);
     Proto.fore(H, X);
+    // (the burnt one: his claws, spread, shut round your head, or pressed together to go in)
+    if (this.ruined) {
+      this.bodyPoint(L.a, cx, cy, cz); V3.sub(L.b, L.a, X); V3.normalize(L.b, L.b); V3.set(L.c, 0, 1, 0);
+      Proto.claw(X, L.b, L.c, bony ? 0.22 + 0.5 * (grab || 0) : 0.2 * (1 - join) + 0.02, side, 1.05, 1 - (join || 0)); return;
+    }
     // palm plate and knuckles, oriented toward your face
     let dx = cx - hx, dy = cy - hy, dz = cz - hz;
     const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
@@ -989,7 +994,7 @@ const Monster = {
       if (it) it.tint[0] = it.tint[1] = it.tint[2] = l;
     }
     // the hood and its hat as one piece: rose / teal / gold patchwork with the battered harlequin top hat sewn on
-    if (Sculpt.ready('sp_hood')) { it = R.push('sp_hood', MAT.clothWine); if (it) { it.model.set(mh); it.tint[0] = 0.74; it.tint[1] = 0.66; it.tint[2] = 0.6; } }
+    if (Sculpt.ready('sp_hood')) { it = R.push('sp_hood', MAT.clothWine); if (it) { it.model.set(mh); it.tint[0] = 0.95; it.tint[1] = 0.92; it.tint[2] = 0.92; } }
     // the three tails of the cap flop and swing (simulated chains), each ending in a brass bell
     this.hatTails(mh, s, yaw);
   },
@@ -1012,7 +1017,7 @@ const Monster = {
       }
       if (!HT.init || V3.dist(ch.p[0], ch.rest[0]) > 2) for (let i = 0; i <= N; i++) { V3.copy(ch.p[i], ch.rest[i]); V3.copy(ch.q[i], ch.rest[i]); }
       if (dt > 0) {
-        const spring = 1 - Math.exp(-dt * 7), g = 9.8 * 0.55 * dt * dt;
+        const spring = 1 - Math.exp(-dt * 13), g = 9.8 * 0.35 * dt * dt;
         V3.copy(ch.p[0], ch.rest[0]); V3.copy(ch.q[0], ch.rest[0]);
         for (let i = 1; i <= N; i++) {
           const p = ch.p[i], q = ch.q[i], r = ch.rest[i], k2 = spring * (1.15 - i / N * 0.75);

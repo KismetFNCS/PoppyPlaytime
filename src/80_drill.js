@@ -105,7 +105,7 @@ const Drill = {
       for (let i = 0; i <= n; i++) {
         const v = i / n, fan = (0.05 + (0.3 + twitch) * v - 0.16 * v * v) * (f === 4 ? 0.85 : 1), cone = 0.086 * Math.pow(1 - v, 0.8) + 0.003, r = lerp(fan, cone, w), g = f / 5 * 2 * Math.PI - 12.5 * v * w, y = 0.05 + v * lerp(0.82, 0.66, w), p = i & 1 ? b : a, q = i & 1 ? a : b;
         for (let j = 0; j < 3; j++) p[j] = X[j] + A[j] * y + (rx[j] * Math.cos(g) + rz[j] * Math.sin(g)) * r;
-        if (i) chrome(R.seg(i === n ? 'cone' : 'cylLow', MAT.steel, q, p, 0.0165 - 0.007 * v), 3.2); if (i === 0 || i === 5 || i === 10) chrome(R.trs('sphereLow', MAT.steel, p[0], p[1], p[2], 0, 0, 0, 0.034 - 0.012 * v, 0.034 - 0.012 * v, 0.034 - 0.012 * v), 2.2);
+        if (i) chrome(R.seg(i === n ? 'cone' : 'cylLow', MAT.steel, q, p, 0.029 - 0.017 * v), 2.6); if (i === 0 || i === 5 || i === 10) { const e = 0.05 - 0.014 * v; chrome(R.trs('cylLow', MAT.steel, p[0], p[1] - e * 0.5, p[2], g, 0, 0, e, e, e), 1.5); }
       }
     }
   }

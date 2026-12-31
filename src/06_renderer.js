@@ -43,7 +43,7 @@ void main() {
 const FS_GBUF = SHADER_COMMON + `
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
-uniform highp sampler2D uMatTex;   // one column a material: base + rough, metal + tile + glow + kind, glow colour
+uniform highp sampler2D uMatTex;   // one column a material: base + rough, metal + tile + glow + kind, glow colour + its picture
 uniform mat3 uNormalMat;
 uniform vec4 uTint;
 uniform vec3 uEmisAdd;
@@ -66,7 +66,7 @@ void main() {
   vec3 bw = pow(abs(n), vec3(4.0));
   bw /= (bw.x + bw.y + bw.z + 1e-5);
   vec3 p = vTexPos * B.y;
-  float L = float(m);
+  float L = texelFetch(uMatTex, ivec2(m, 2), 0).a;
   vec2 uvX = p.zy, uvY = p.xz, uvZ = p.xy;
   vec4 ax = texture(uAlbedoTex, vec3(uvX, L));
   vec4 ay = texture(uAlbedoTex, vec3(uvY, L));
@@ -893,7 +893,7 @@ const Renderer = {
 
   // Texture synthesis runs in slices so the loading bar can advance between frames.
   allocMaterialData() {
-    const n = MATERIALS.length * TEX_SIZE * TEX_SIZE * 4;
+    const n = TexSynth.layers.length * TEX_SIZE * TEX_SIZE * 4;
     this.albedoData = new Uint8Array(n);
     this.normalData = new Uint8Array(n);
   },
@@ -902,7 +902,7 @@ const Renderer = {
     const mk = data => {
       const t = gl.createTexture();
       gl.bindTexture(gl.TEXTURE_2D_ARRAY, t);
-      gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, TEX_SIZE, TEX_SIZE, MATERIALS.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      gl.texImage3D(gl.TEXTURE_2D_ARRAY, 0, gl.RGBA8, TEX_SIZE, TEX_SIZE, TexSynth.layers.length, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.REPEAT);
@@ -938,7 +938,7 @@ const Renderer = {
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;
       const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : m.paint ? -1 : 0;
       B[i * 4] = m.metal; B[i * 4 + 1] = m.tile; B[i * 4 + 2] = m.emisStr; B[i * 4 + 3] = flag;
-      E[i * 4] = em[0]; E[i * 4 + 1] = em[1]; E[i * 4 + 2] = em[2];
+      E[i * 4] = em[0]; E[i * 4 + 1] = em[1]; E[i * 4 + 2] = em[2]; E[i * 4 + 3] = m.layer;
     }
     gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA32F, N, 3, 0, gl.RGBA, gl.FLOAT, D);

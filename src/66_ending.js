@@ -354,31 +354,7 @@ const Ruin = {
   },
   // his hands now: longer and blockier than they were - a square palm and four square fingers of three blocks, and a
   // thumb. p the wrist, f along the fingers, u out of the back of the hand, curl 0 open - 1 closed
-  hand(p, f, u, curl, side, s) {
-    const R = RenderQueue, r = V3.cross(this.r, u, f); V3.normalize(r, r); V3.cross(this.u, f, r); V3.normalize(this.u, this.u);
-    s = s || 1;
-    const U = this.u, F = V3.copy(this.f, f), put = (x, y, z, F2, U2, sx, sy, sz, k) => {
-      V3.set(this.d, p[0] + r[0] * x + U[0] * y + F[0] * z, p[1] + r[1] * x + U[1] * y + F[1] * z, p[2] + r[2] * x + U[2] * y + F[2] * z);
-      const it = R.push('box', MAT.steel); if (it) basisMatrix(it.model, this.d, r, U2, F2, sx, sy, sz); this.tint(it, k, k * 0.97, k * 0.94); return it;
-    };
-    put(0, 0, 0.1 * s, F, U, 0.19 * s, 0.07 * s, 0.21 * s, 0.5);
-    put(0, 0.04 * s, 0.1 * s, F, U, 0.12 * s, 0.02 * s, 0.13 * s, 0.9);
-    const Fk = this.fk || (this.fk = V3.create()), Uk = this.uk || (this.uk = V3.create());
-    for (let i = 0; i < 4; i++) {
-      let y = 0, z = 0.205 * s; const x = (-0.072 + i * 0.048) * s, L = [0.12, 0.1, 0.085].map(v => v * s * (i === 0 || i === 3 ? 0.88 : 1));
-      for (let j = 0; j < 3; j++) {
-        const a = curl * (0.55 + j * 0.62), c = Math.cos(a), sn = Math.sin(a);
-        for (let q = 0; q < 3; q++) { Fk[q] = F[q] * c - U[q] * sn; Uk[q] = U[q] * c + F[q] * sn; }
-        put(x, y - sn * L[j] * 0.5, z + c * L[j] * 0.5, Fk, Uk, 0.038 * s, 0.04 * s, L[j] * 0.92, 0.42 + 0.1 * j);
-        y -= sn * L[j]; z += c * L[j];
-      }
-    }
-    const a = 0.5 + curl * 0.7, c = Math.cos(a), sn = Math.sin(a), tx = -side;
-    for (let q = 0; q < 3; q++) { Fk[q] = (F[q] * c - U[q] * sn * 0.7 + r[q] * tx * 0.5); Uk[q] = U[q]; } V3.normalize(Fk, Fk);
-    V3.cross(this.e, Uk, Fk); V3.cross(Uk, Fk, this.e); V3.normalize(Uk, Uk);
-    put(tx * 0.12 * s, -0.02 * s, 0.11 * s, Fk, Uk, 0.044 * s, 0.044 * s, 0.13 * s, 0.45);
-    put(tx * 0.15 * s, -0.05 * s, 0.2 * s, Fk, Uk, 0.04 * s, 0.04 * s, 0.1 * s, 0.5);
-  },
+  hand(p, f, u, curl, side, s) { Proto.claw(p, f, u, curl, side, s || 1); },
   // an arm of bare rods from the shoulder to a wrist, with its elbow thrown out to the side
   arm(M, side, w, f, u, curl, s) {
     const R = RenderQueue, A = this.a, E = this.b, X = this.c;
@@ -388,13 +364,10 @@ const Ruin = {
     for (let q = 0; q < 3; q++) E[q] = E[q] * 0.55 + (A[q] + X[q]) * 0.225;
     E[1] -= 0.12;
     this.tint(R.trs('sphere', MAT.steel, A[0], A[1], A[2], 0, 0, 0, 0.12, 0.12, 0.12), 0.35);
-    this.tint(R.seg('box', MAT.steel, A, E, 0.05), 0.35);
+    this.tint(R.seg('box', MAT.steel, A, E, 0.062), 0.5);
     this.tint(R.seg('cylLow', MAT.copper, [A[0], A[1] - 0.07, A[2]], [E[0], E[1] - 0.05, E[2]], 0.02), 0.6);
     this.tint(R.trs('cyl', MAT.steel, E[0], E[1] - 0.05, E[2], M.yaw, 0, Math.PI / 2, 0.085, 0.12, 0.085), 0.5);
-    this.tint(R.seg('box', MAT.steel, E, X, 0.042), 0.32);
-    V3.lerp(this.d, E, X, 0.15); V3.lerp(this.e, E, X, 0.75); this.d[1] += 0.06; this.e[1] += 0.05;
-    this.tint(R.seg('cylLow', MAT.copper, this.d, this.e, 0.018), 0.7, 0.62, 0.5);
-    this.tint(R.trs('sphere', MAT.steel, X[0], X[1], X[2], 0, 0, 0, 0.07, 0.07, 0.07), 0.5);
+    this.tint(Proto.fore(E, X), 1);
     if (side === -1) V3.copy(this.joints.elbow, E);
     this.wires(E, 3, 0.4, side * 2);
     this.hand(X, f, u, curl, side, s || 1.15);
@@ -451,7 +424,7 @@ const Ruin = {
     this.tint(R.seg('cyl', MAT.rubber, B, M.head, 0.055), 0.6);
     for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; V3.set(A, B[0] + Math.cos(a) * 0.07, B[1], B[2] + Math.sin(a) * 0.07); V3.set(X, M.head[0] + Math.cos(a + 1) * 0.08, M.head[1] - 0.2, M.head[2] + Math.sin(a + 1) * 0.08); this.tint(R.seg('cylLow', MAT.rubber, A, X, 0.015), i % 2 ? 2.4 : 0.8, 0.32, 0.28); }
     V3.lerp(this.joints.neck, B, M.head, 0.4); this.wires(this.joints.neck, 4, 0.45, 1);
-    this.drawHead(M, hy, hp, hr, 1.26);
+    this.drawHead(M, hy, hp, hr, Proto.HEAD);
     // arms: posed by a scene (M.ruinArms: {l, r} = {w, f, u, curl}), or hanging and reaching
     // (M.cine: the needle claw and the bony hand of the scenes before the ending, see Cages.local)
     const P = M.ruinArms, K = M.cine;

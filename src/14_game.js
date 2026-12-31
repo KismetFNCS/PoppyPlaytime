@@ -2191,8 +2191,8 @@ const Loader = {
       if (this.phase === 0) { Level.build(); this.phase = 1; }
       else if (this.phase === 1) {
         if (!Renderer.albedoData) Renderer.allocMaterialData();
-        while (this.layer < MATERIALS.length && more()) TexSynth.buildLayer(this.layer++, Renderer.albedoData, Renderer.normalData);
-        if (this.layer >= MATERIALS.length) this.phase = 2;
+        while (this.layer < TexSynth.layers.length && more()) TexSynth.buildLayer(this.layer++, Renderer.albedoData, Renderer.normalData);
+        if (this.layer >= TexSynth.layers.length) this.phase = 2;
       } else if (this.phase === 2) {
         if (this.baked) while (more()) if (Sculpt.step()) { this.phase = 3; SDF.map = null; break; }
       } else if (this.phase === 3) {

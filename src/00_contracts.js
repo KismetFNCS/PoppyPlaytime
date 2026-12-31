@@ -319,7 +319,19 @@ const MATERIALS = [
   { name: 'spiderIron', base: '#c4bdb4', rough: 0.5, metal: 0.35, tile: 1.5, emis: '#000000', emisStr: 0 },
   { name: 'oldRag', base: '#6a5240', rough: 0.9, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
   { name: 'oldRed', base: '#6e1d17', rough: 0.82, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
-  { name: 'oldBone', base: '#b2946c', rough: 0.6, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 }
+  { name: 'oldBone', base: '#b2946c', rough: 0.6, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] his second fitting, off five views of him: machIron (#d8d4cc, the charcoal iron of his legs and
+  // chassis), the three cloths of his suit, one pattern dyed three ways: ragBlue (#4c82a8), ragGold (#a8853c) and ragWine
+  // (#86343a); paleBone (#b4a688, his ribs and forearms), oldBrass (#66552e, his spine), redPlate (#d8d4cc under its own burnt red
+  // paint, the guards on his flanks) and furLilac (#7a6b92, the hide over his back)
+  { name: 'machIron', base: '#d8d4cc', rough: 0.52, metal: 0.45, tile: 1.6, emis: '#000000', emisStr: 0 },
+  { name: 'ragBlue', base: '#4c82a8', rough: 0.88, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
+  { name: 'ragGold', base: '#a8853c', rough: 0.88, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
+  { name: 'ragWine', base: '#86343a', rough: 0.88, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
+  { name: 'paleBone', base: '#b4a688', rough: 0.55, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 },
+  { name: 'oldBrass', base: '#66552e', rough: 0.5, metal: 0.55, tile: 1.4, emis: '#000000', emisStr: 0 },
+  { name: 'redPlate', base: '#d8d4cc', rough: 0.6, metal: 0.25, tile: 1.5, emis: '#000000', emisStr: 0 },
+  { name: 'furLilac', base: '#7a6b92', rough: 0.95, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

@@ -860,11 +860,11 @@ function hatNodes() {
 }
 // the three tail centrelines of the jester cap (cap space; the cap sits on the hood's crown)
 const HAT_TIPS = {
-  // heavy, limp tails: the side ones arc out over the shoulders and droop down past the face, the top one
-  // rises and flops over the back of the head
-  up: [[0, 0.12, 0.04], [0.02, 0.46, 0.1], [0.06, 0.68, 0.32], [0.1, 0.62, 0.6], [0.14, 0.36, 0.8]],
-  left: [[-0.12, 0.1, 0.02], [-0.45, 0.26, -0.02], [-0.76, 0.12, -0.06], [-0.92, -0.25, -0.08], [-0.96, -0.62, -0.1]],
-  right: [[0.12, 0.1, 0.02], [0.45, 0.24, -0.02], [0.76, 0.08, -0.06], [0.9, -0.3, -0.08], [0.93, -0.68, -0.1]]
+  // heavy, scorched tails: the side ones arch out over his shoulders and hang down past his face by their bells, the top
+  // one rises and flops over the back of his head
+  up: [[0, 0.12, 0.04], [0.0, 0.46, 0.12], [0.02, 0.72, 0.3], [0.05, 0.78, 0.58], [0.08, 0.6, 0.84]],
+  left: [[-0.12, 0.06, 0.02], [-0.46, 0.2, 0.0], [-0.8, 0.14, -0.02], [-1.0, -0.16, -0.04], [-1.05, -0.5, -0.06]],
+  right: [[0.12, 0.06, 0.02], [0.46, 0.18, 0.0], [0.8, 0.1, -0.02], [0.98, -0.22, -0.04], [1.02, -0.56, -0.06]]
 };
 
 // ---------- shared creature parts (pushed into a node list) ----------
@@ -1546,7 +1546,9 @@ const SCULPTS = {
     }
     // torn, scorched holes in the hood cloth
     for (const c of [[0.36, 0.05, 0.25], [-0.38, -0.2, 0.18], [0.2, 0.32, 0.36], [-0.25, 0.3, 0.3]]) n.push({ t: 'sph', c, r: 0.06, op: 's', k: 0.01, sm: MAT.rubber, n: [0.025, 35] });
-    return SDF.mesh(n, [-1.25, -0.8, -0.5], [1.25, 1.35, 1.05], 116);
+    const m = SDF.mesh(n, [-1.25, -0.8, -0.5], [1.25, 1.35, 1.05], 116); if (!m) return m; const V = m.vertices, old = [RO, TE, GO, MAT.clothTeal];
+    for (let i = 0; i < V.length; i += 7) if (old.includes(V[i + 6])) { const x = V[i] - 0.015, w = 0.1 + 0.13 * smoothstep(0.3, 0.55, V[i + 1]) * smoothstep(-0.3, 0.0, V[i + 2]) + (V[i + 1] < -0.33 ? 0.03 : 0); V[i + 6] = x > w ? MAT.ragWine : x < -w ? MAT.ragGold : MAT.ragBlue; }
+    return m;
   },
 
   // smooth, solid (not furry) stolen arm ending at the wrist

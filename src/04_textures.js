@@ -552,6 +552,35 @@ const TexSynth = {
       const sc = F.valueNoise(s * 20, t * 220, 20, 756) > 0.93 && chip > 0.5 ? 0.35 : 0; mix(sc, 0.5, 0.48, 0.46);
       const v = 0.75 + gr * 0.5; out[0] = r * v; out[1] = g * v; out[2] = b * v; out[3] = 0.62 - chip * 0.16 + gr * 0.16 + rust * 0.1; out[4] = 1; out[5] = 0.95 - chip * 0.3 - gre * 0.35 + rust * 0.7;
     },
+    // his iron: charcoal paint over cast metal, worn to grey on the high places, chipped bright, oily, a little rust
+    machIron(s, t, out) {
+      const F = TexSynth, big = F.fbm(s, t, 4, 4, 781), gr = F.fbm(s, t, 36, 3, 782), ch = F.fbm(s, t, 11, 5, 783), run = F.fbmA(s, t, 22, 3, 3, 784), rs = F.fbm(s, t, 7, 4, 785);
+      const wear = smoothstep(0.52, 0.72, big) * 0.6, chip = smoothstep(0.62, 0.65, ch), rust = smoothstep(0.62, 0.78, rs) * (0.4 + gr), oil = smoothstep(0.55, 0.78, run) * 0.75;
+      let r = 0.115, g = 0.12, b = 0.13; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); b = lerp(b, B, q); };
+      mix(wear, 0.24, 0.245, 0.255); mix(chip * 0.8, 0.42, 0.41, 0.4); mix(clamp(rust, 0, 1) * 0.75, 0.2, 0.075, 0.032); mix(smoothstep(0.5, 0.7, F.fbm(s, t, 3, 4, 787)) * 0.6, 0.15, 0.072, 0.036); mix(oil, 0.03, 0.028, 0.028); mix(smoothstep(0.52, 0.74, F.fbm(s, t, 5, 5, 788)) * 0.75, 0.028, 0.025, 0.024);
+      const sc = F.valueNoise(s * 20, t * 220, 20, 786) > 0.94 ? 0.35 : 0; mix(sc, 0.5, 0.49, 0.48);
+      const v = 0.78 + gr * 0.44; out[0] = r * v; out[1] = g * v; out[2] = b * v; out[3] = 0.6 - chip * 0.14 + gr * 0.12 + rust * 0.08; out[4] = 1; out[5] = 0.95 - chip * 0.25 - oil * 0.35 + rust * 0.6;
+    },
+    // cloth that has been through the fire, whatever colour it was: brown filth in the folds, the weave worn pale on the
+    // ridges, fine cracks where it has baked hard, and black where it burned, with a rim of ash
+    charRag(s, t, out) {
+      const F = TexSynth, wv = Math.sin(s * 6.2832 * 58) * Math.sin(t * 6.2832 * 58) * 0.5 + 0.5, wr = F.fbmA(s, t, 5, 11, 4, 791), rid = 1 - Math.abs(wr * 2 - 1), big = F.fbm(s, t, 3, 4, 792), gr = F.fbm(s, t, 30, 3, 793), bn = F.fbm(s, t, 4, 5, 794) + (gr - 0.5) * 0.16, w = F.worley(s, t, 11, 795);
+      const filth = smoothstep(0.3, 0.6, F.fbm(s, t, 6, 5, 796)), char = smoothstep(0.515, 0.6, bn), ash = smoothstep(0.47, 0.52, bn) * (1 - char), ck = (1 - smoothstep(0, 0.03, w[1] - w[0])) * smoothstep(0.38, 0.55, big), pale = smoothstep(0.84, 0.97, rid) * (1 - filth * 0.7), sp = F.valueNoise(s * 96, t * 96, 96, 797) > 0.95 ? 0.6 : 0;
+      const k = (0.26 + rid * 0.46) * (0.5 + big * 0.6) * (0.84 + wv * 0.16); let r = k * 1.02, g = k, b = k * 0.96; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); b = lerp(b, B, q); };
+      r *= 1 - filth * 0.42; g *= 1 - filth * 0.58; b *= 1 - filth * 0.7; mix(pale * 0.45, 0.95, 0.9, 0.82); mix(ash * 0.5, 0.42, 0.33, 0.25); mix(char * 0.93, 0.05, 0.042, 0.038); mix(Math.max(ck * 0.8, sp), 0.04, 0.032, 0.028); if (char > 0.5) { const q = gr > 0.62 ? 0.5 : 0; mix(q, 0.14, 0.12, 0.11); }
+      out[0] = Math.min(1, r); out[1] = Math.min(1, g); out[2] = Math.min(1, b); out[3] = rid * 0.62 + wv * 0.08 + gr * 0.16 - ck * 0.22 - char * 0.12; out[4] = 1; out[5] = 1.05 - pale * 0.3 - ck * 0.1;
+    },
+    // his ribs and forearms: bone gone the colour of smoke, black in the cracks, scorched in patches
+    charBone(s, t, out) {
+      TexSynth.recipes.oldBone(s, t, out); const F = TexSynth, bn = F.fbm(s, t, 4, 5, 801) + (F.fbm(s, t, 32, 2, 802) - 0.5) * 0.14, brown = smoothstep(0.42, 0.6, bn), char = smoothstep(0.59, 0.68, bn), run = smoothstep(0.55, 0.8, F.fbmA(s, t, 20, 3, 3, 803)); let [r, g, b] = out; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); b = lerp(b, B, q); };
+      mix(0.3, 0.4, 0.32, 0.23); mix(brown * 0.75, 0.3, 0.19, 0.1); mix(run * 0.55, 0.16, 0.1, 0.06); mix(char * 0.9, 0.05, 0.042, 0.036); out[0] = r; out[1] = g; out[2] = b; out[3] -= char * 0.06; out[5] = 0.85 + char * 0.35;
+    },
+    // red paint on iron, cooked: blistered off to the metal, rust under the edges, soot over all of it
+    charPlate(s, t, out) {
+      const F = TexSynth, big = F.fbm(s, t, 4, 5, 811), gr = F.fbm(s, t, 34, 3, 812), pe = big + (gr - 0.5) * 0.2, off = smoothstep(0.55, 0.575, pe), rim = smoothstep(0.5, 0.55, pe) * (1 - off), soot = smoothstep(0.42, 0.72, F.fbm(s, t, 5, 4, 813)), run = smoothstep(0.55, 0.8, F.fbmA(s, t, 18, 3, 3, 814)), w = F.worley(s, t, 9, 815), ck = (1 - smoothstep(0, 0.02, w[1] - w[0])) * (1 - off), sc = F.valueNoise(s * 16, t * 190, 16, 816) > 0.95 ? 1 : 0;
+      let r = 0.27, g = 0.045, b = 0.034; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); b = lerp(b, B, q); }; mix(rim * 0.8, 0.13, 0.05, 0.022); mix(off, 0.075, 0.066, 0.064); mix(off * smoothstep(0.5, 0.7, gr) * 0.8, 0.17, 0.065, 0.025); mix(ck * 0.7, 0.05, 0.02, 0.016); mix(run * 0.5, 0.06, 0.03, 0.02); mix(sc * 0.5, 0.36, 0.33, 0.3); mix(soot * 0.72, 0.032, 0.027, 0.025);
+      const v = 0.8 + gr * 0.4; out[0] = r * v; out[1] = g * v; out[2] = b * v; out[3] = 0.6 - off * 0.16 + rim * 0.06 - ck * 0.12 + gr * 0.1; out[4] = 1; out[5] = 0.9 + soot * 0.4 + rim * 0.3 - sc * 0.3;
+    },
     // old cloth that has been rained on, burnt and slept in: wrinkles, a coarse weave, shiny grease on the high places
     oldRag(s, t, out) {
       const F = TexSynth, wv = Math.sin(s * 6.2832 * 58) * Math.sin(t * 6.2832 * 58) * 0.5 + 0.5, wr = F.fbmA(s, t, 5, 11, 4, 761), big = F.fbm(s, t, 3, 4, 762), gr = F.fbm(s, t, 28, 3, 763), rid = 1 - Math.abs(wr * 2 - 1), soot = smoothstep(0.48, 0.72, F.fbm(s, t, 5, 4, 764));
@@ -627,19 +656,24 @@ const TexSynth = {
     ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1],
     ['brick', 2.6], ['corrug', 2.4], ['plaster', 1.6], ['wardTile', 1.7], ['card', 0.9],
     ['scorched', 2.2], ['dollSkin', 0.9], ['dollHair', 2.0], ['dollCloth', 1.5], ['dollDress', 1.6], ['dollHair', 2.0],
-    ['jesterBlue', 2.4], ['spiderIron', 2.2], ['oldRag', 2.4], ['oldRag', 2.4], ['oldBone', 2.0]
+    ['jesterBlue', 2.4], ['spiderIron', 2.2], ['oldRag', 2.4], ['oldRag', 2.4], ['oldBone', 2.0],
+    ['machIron', 2.0], ['charRag', 2.6], ['charRag', 2.6], ['charRag', 2.6], ['charBone', 2.2], ['copper', 2.0], ['charPlate', 2.2], ['furShag', 5.0]
   ],
+  // The same surface in another colour is one picture: only the different ones are worked out and sent to the graphics
+  // chip, and each material is told which of them is its own (MATERIALS[i].layer)
+  layers: [],
+  plan() {
+    this.layers.length = 0; const seen = new Map();
+    this.layerPlan.forEach((p, i) => { const k = p[0] + '|' + p[1] + (i === 6 ? '|b' : ''); if (!seen.has(k)) { seen.set(k, this.layers.length); this.layers.push(i); } MATERIALS[i].layer = seen.get(k); });
+  },
 
   // Synthesizes one layer into the given Uint8Array slices.
   buildLayer(layer, albedo, normal) {
-    const N = TEX_SIZE, plan = this.layerPlan[layer], recipe = this.recipes[plan[0]], strength = plan[1];
+    const which = this.layers[layer], N = TEX_SIZE, plan = this.layerPlan[which], recipe = this.recipes[plan[0]], strength = plan[1];
     const base = layer * N * N * 4;
-    // (the same surface in another colour: copied, not worked out again)
-    const twin = layer === 6 ? -1 : this.layerPlan.findIndex((p, i) => i < layer && i !== 6 && p[0] === plan[0] && p[1] === strength);
-    if (twin >= 0) { const from = twin * N * N * 4; albedo.copyWithin(base, from, from + N * N * 4); normal.copyWithin(base, from, from + N * N * 4); return; }
     const height = new Float32Array(N * N);
     const out = new Float32Array(6);
-    const seedShift = layer === 6 ? 0.37 : 0; // blue fur uses a shifted domain so it differs from violet
+    const seedShift = which === 6 ? 0.37 : 0; // blue fur uses a shifted domain so it differs from violet
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const s = ((x + 0.5) / N + seedShift) % 1, t = (y + 0.5) / N;
       recipe(s, t, out);
@@ -663,3 +697,4 @@ const TexSynth = {
     }
   }
 };
+TexSynth.plan();
