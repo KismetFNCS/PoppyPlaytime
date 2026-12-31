@@ -516,6 +516,65 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.9 - shine * 0.45 + crack * 1.0;
     },
+    // burnt porcelain: bone with old dirt in it, tan where the heat only reached it, brown and then black with a
+    // ragged edge where the fire did, all of it crazed, specked with soot and scratched every way
+    scorched(s, t, out) {
+      const Z = TexSynth, L = Z.scr || (Z.scr = Array.from({ length: 34 }, (_, i) => { const h = q => TexSynth.latticeHash(i, q, 4096, 641), a = (i % 3 ? 1.05 : -0.5) + (h(2) - 0.5) * 0.7, l = 0.05 + h(3) * h(3) * 0.26; return [h(0), h(1), Math.cos(a) * l, Math.sin(a) * l, 0.0016 + h(4) * h(4) * 0.0042]; }));
+      const wx = (TexSynth.fbm(s, t, 8, 3, 642) - 0.5) * 0.12, wy = (TexSynth.fbm(s, t, 8, 3, 643) - 0.5) * 0.12;
+      const heat = TexSynth.fbm(((s + wx) % 1 + 1) % 1, ((t + wy) % 1 + 1) % 1, 3, 4, 644), grit = TexSynth.fbm(s, t, 40, 3, 645);
+      const h = heat + (grit - 0.5) * 0.13, tan = smoothstep(0.4, 0.53, h), brown = smoothstep(0.5, 0.575, h), black = smoothstep(0.585, 0.65, h);
+      const w = TexSynth.worley(((s + wx * 0.3) % 1 + 1) % 1, ((t + wy * 0.3) % 1 + 1) % 1, 9, 646), craze = 1 - smoothstep(0.0, 0.022, w[1] - w[0]);
+      const speck = TexSynth.valueNoise(s * 128, t * 128, 128, 647) > 0.93 ? 1 : 0, dirt = smoothstep(0.42, 0.75, TexSynth.fbm(s, t, 5, 4, 648));
+      let cut = 0; for (const q of L) { let x = s - q[0], y = t - q[1]; x -= Math.round(x - q[2] / 2); y -= Math.round(y - q[3] / 2); const u = clamp((x * q[2] + y * q[3]) / (q[2] * q[2] + q[3] * q[3]), 0, 1), d = Math.hypot(x - q[2] * u, y - q[3] * u), e = q[4] * (1 - Math.abs(u - 0.4) * 1.2); if (d < e) { cut = 1; break; } }
+      let r = 0.98, g = 0.96, b = 0.92; const mix = (k, R, G, B) => { r = lerp(r, R, k); g = lerp(g, G, k); b = lerp(b, B, k); };
+      mix(dirt * 0.55, 0.62, 0.5, 0.36); mix(tan * 0.85, 0.6, 0.44, 0.29); mix(brown * 0.92, 0.27, 0.17, 0.1); mix(black * 0.95, 0.075, 0.065, 0.06);
+      const v = 0.86 + grit * 0.28; r *= v; g *= v; b *= v; if (speck) mix(0.6, 0.1, 0.08, 0.06); mix(craze * 0.75, 0.1, 0.07, 0.05);
+      if (cut) { if (black > 0.5) mix(0.5, 0.6, 0.5, 0.38); else mix(0.88, 0.07, 0.055, 0.05); }
+      out[0] = r; out[1] = g; out[2] = b;
+      out[3] = 0.6 + grit * 0.1 * (0.4 + brown) - brown * 0.08 - craze * 0.2 - cut * 0.32 - black * 0.05;
+      out[4] = 1;
+      out[5] = 0.75 + brown * 0.6 + black * 0.4 + dirt * 0.3;
+    },
+    // Posie's face, painted: half a metre a repeat, the middle of her head at the middle of it (0, 0 is the wrap)
+    dollSkin(s, t, out) {
+      const x = (s > 0.5 ? s - 1 : s) * 0.5, y = (t > 0.5 ? t - 1 : t) * 0.5, F = TexSynth, cl = F.fbm(s, t, 4, 4, 701), gr = F.fbm(s, t, 26, 3, 702);
+      let r = 0.86, g = 0.84, b = 0.83; const mix = (k, R, G, B) => { r = lerp(r, R, k); g = lerp(g, G, k); b = lerp(b, B, k); }, spot = (px, py, a, c) => Math.max(0, 1 - Math.hypot((x - px) / a, (y - py) / c));
+      // old grime in the glaze, darker toward the crown and the jaw
+      mix(smoothstep(0.36, 0.7, cl) * 0.62, 0.5, 0.43, 0.39); mix(smoothstep(0.5, 0.75, F.fbm(s, t, 9, 4, 706)) * 0.4, 0.34, 0.27, 0.24); mix(smoothstep(0.07, 0.22, y) * (0.3 + cl * 0.6), 0.42, 0.34, 0.31); mix(smoothstep(-0.15, -0.23, y) * 0.45, 0.45, 0.35, 0.31);
+      // blush, the raw red round the good eye, the shadow under the other
+      mix(Math.min(1, spot(-0.14, -0.115, 0.075, 0.055) * 1.3) * 0.5, 0.85, 0.36, 0.32); mix(spot(0, -0.12, 0.05, 0.035) * 0.55, 0.8, 0.4, 0.36);
+      const e = Math.hypot((x + 0.1) / 1.0, (y + 0.055) / 0.96), e2 = Math.hypot(x - 0.1, y + 0.055); mix(smoothstep(0.088, 0.05, e) * 0.72, 0.6, 0.2, 0.16); mix(smoothstep(0.062, 0.05, e) * 0.6, 0.3, 0.09, 0.08); mix(smoothstep(0.1, 0.056, e2) * 0.7, 0.24, 0.16, 0.12);
+      // little pits and specks, stubble of hair glued along her parting
+      const pit = F.valueNoise(s * 128, t * 128, 128, 703) > 0.955 && gr > 0.46 ? 1 : 0; if (pit) mix(0.7, 0.14, 0.09, 0.08);
+      const st = smoothstep(0.1, 0.2, y - x * 0.4) * (F.valueNoise(s * 180, t * 70, 90, 704) > 0.55 ? 1 : 0); mix(st * 0.55, 0.2, 0.07, 0.06);
+      const w = F.worley(s, t, 13, 705), cz = (1 - smoothstep(0, 0.03, w[1] - w[0])) * smoothstep(0.42, 0.6, cl); mix(cz * 0.6, 0.35, 0.12, 0.1);
+      const v = 0.93 + gr * 0.14; out[0] = r * v; out[1] = g * v; out[2] = b * v; out[3] = 0.6 + gr * 0.04 - pit * 0.12 - cz * 0.1; out[4] = 1; out[5] = 0.75 + smoothstep(0.42, 0.75, cl) * 0.8 + st * 0.5;
+    },
+    // her hair: strand beside strand, all but black at the roots, bright red where it hangs
+    dollHair(s, t, out) {
+      const F = TexSynth, f = F.fbmA(s, t, 74, 5, 3, 711), c = F.fbmA(s, t, 13, 4, 3, 712), hi = smoothstep(0.58, 0.78, F.fbmA(s, t, 40, 5, 2, 713)), k = (0.18 + f * 0.95) * (0.4 + c * 1.05);
+      out[0] = Math.min(1, k * (1 + hi * 0.3)); out[1] = k * (0.72 + hi * 1.0); out[2] = k * (0.75 + hi * 0.5); out[3] = f * 0.8 + c * 0.2; out[4] = 1; out[5] = 1.15 - hi * 0.45;
+    },
+    // the cloak: coarse tarpaulin-heavy wool, faded in big patches, dusty, worn pale on the folds, a little moth
+    dollCloth(s, t, out) {
+      const F = TexSynth, wv = F.valueNoise(s * 128, t * 128, 128, 725), big = F.fbm(s, t, 3, 4, 721), brush = F.fbmA(s, t, 5, 14, 4, 722), dust = F.fbm(s, t, 9, 4, 723);
+      const k = (0.86 + wv * 0.14) * (0.38 + big * 0.62) * (0.66 + brush * 0.62) * 1.25, d = smoothstep(0.54, 0.82, dust) * 0.22, wear = smoothstep(0.6, 0.82, brush) * 0.18, dark = smoothstep(0.44, 0.24, big) * 0.55;
+      let r = k, g = k, b = k; r = lerp(r, 0.95, wear + d * 0.8); g = lerp(g, 0.78, wear + d * 0.7); b = lerp(b, 0.62, wear + d * 0.55); r *= 1 - dark; g *= 1 - dark; b *= 1 - dark;
+      out[0] = Math.min(1, r); out[1] = Math.min(1, g); out[2] = Math.min(1, b); out[3] = wv * 0.08 + brush * 0.5 + big * 0.3; out[4] = 1; out[5] = 1.0;
+    },
+    // the skirt: pleats, washed-out stripes, brown runs down it, and the dirt that has climbed up from the hem. One
+    // repeat is 0.45 m: t runs up it from the floor, s across it from its middle
+    dollDress(s, t, out) {
+      const F = TexSynth, x = (s > 0.5 ? s - 1 : s) * 0.4545, y = t * 0.4545, wv = Math.sin(s * 6.2832 * 80) * Math.sin(t * 6.2832 * 80) * 0.5 + 0.5, pl = F.fbmA(s, t, 30, 2, 3, 731), cl = F.fbm(s, t, 5, 4, 732), rag = F.fbmA(s, t, 34, 3, 3, 733);
+      let r = 0.66, g = 0.65, b = 0.63; const mix = (k, R, G, B) => { r = lerp(r, R, k); g = lerp(g, G, k); b = lerp(b, B, k); };
+      const sp = 0.5 + 0.5 * Math.sin(s * 6.2832 * 16); mix(smoothstep(0.55, 0.75, sp) * 0.5, 0.66, 0.44, 0.42); mix(smoothstep(0.4, 0.75, pl) * 0.45, 0.45, 0.41, 0.38); mix(smoothstep(0.45, 0.72, cl) * 0.45, 0.5, 0.42, 0.33);
+      // brown runs from the waist
+      for (const [px, y0, w] of [[0.052, 0.13, 0.013], [0.03, 0.2, 0.009], [-0.035, 0.16, 0.008], [-0.06, 0.09, 0.011], [0.12, 0.15, 0.012], [-0.13, 0.18, 0.01]]) { const d = Math.abs(x - px - Math.sin(y * 60 + px * 90) * 0.003) / w; mix(clamp(1.35 - d, 0, 1) * smoothstep(y0 - 0.02, y0 + 0.03, y + (rag - 0.5) * 0.05) * 0.72, 0.31, 0.13, 0.09); }
+      for (const [px, py, q] of [[0.018, 0.255, 0.012], [-0.075, 0.24, 0.009], [0.085, 0.21, 0.01]]) mix(clamp(1.6 - Math.hypot(x - px, (y - py) * 0.6) / q, 0, 1) * 0.6, 0.33, 0.16, 0.11);
+      // the hem's dirt
+      const h = y + (rag - 0.5) * 0.11 + (cl - 0.5) * 0.04; mix(smoothstep(0.27, 0.15, h) * 0.82, 0.24, 0.23, 0.22); mix(smoothstep(0.17, 0.1, h) * 0.88, 0.07, 0.066, 0.066);
+      const v = 0.86 + wv * 0.16; out[0] = r * v; out[1] = g * v; out[2] = b * v; out[3] = pl * 0.55 + wv * 0.18; out[4] = 1; out[5] = 1.0;
+    },
     rubber(s, t, out) {
       const n = TexSynth.fbm(s, t, 32, 3, 121);
       const g = 0.8 + n * 0.2;
@@ -538,7 +597,8 @@ const TexSynth = {
     ['lens', 1.0],
     ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
     ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1],
-    ['brick', 2.6], ['corrug', 2.4], ['plaster', 1.6], ['wardTile', 1.7], ['card', 0.9]
+    ['brick', 2.6], ['corrug', 2.4], ['plaster', 1.6], ['wardTile', 1.7], ['card', 0.9],
+    ['scorched', 2.2], ['dollSkin', 0.9], ['dollHair', 2.0], ['dollCloth', 1.5], ['dollDress', 1.6], ['dollHair', 2.0]
   ],
 
   // Synthesizes one layer into the given Uint8Array slices.

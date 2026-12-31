@@ -299,7 +299,19 @@ const MATERIALS = [
   { name: 'corrug', base: '#8a9296', rough: 0.55, metal: 0.35, tile: 0.5, emis: '#000000', emisStr: 0 },
   { name: 'plaster', base: '#c6bfa8', rough: 0.86, metal: 0.0, tile: 0.35, emis: '#000000', emisStr: 0 },
   { name: 'tileWhite', base: '#ccd4d2', rough: 0.28, metal: 0.0, tile: 0.9, emis: '#000000', emisStr: 0 },
-  { name: 'card', base: '#ad875c', rough: 0.92, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0 }
+  { name: 'card', base: '#ad875c', rough: 0.92, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] the Prototype's mask after the fire: scorched (#cfc0a0, bone-coloured porcelain burnt brown and
+  // black in patches, sooty, crazed and scratched to pieces). One repeat covers the whole face.
+  { name: 'scorched', base: '#cfc0a0', rough: 0.72, metal: 0.0, tile: 1.13, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] Posie's own four, painted for the shape they go on (paint: one picture over the whole thing, its
+  // middle at the middle of the part): dollSkin (#dcd0c8, her pale stained porcelain face), dollHair (#b4220e, fine red
+  // strands; dollRoot, #2c0a09, the same near black where it is parted), dollCloth (#22344d, the heavy blue-grey cloth of the cloak) and dollDress
+  // (#cfc3b2, the old pleated skirt, gone black round the hem)
+  { name: 'dollSkin', base: '#dcd0c8', rough: 0.34, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0, paint: 1 },
+  { name: 'dollHair', base: '#b4220e', rough: 0.55, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0, paint: 1 },
+  { name: 'dollCloth', base: '#22344d', rough: 0.95, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 },
+  { name: 'dollDress', base: '#cfc3b2', rough: 0.92, metal: 0.0, tile: 2.2, emis: '#000000', emisStr: 0, paint: 1 },
+  { name: 'dollRoot', base: '#2c0a09', rough: 0.92, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0, paint: 1 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

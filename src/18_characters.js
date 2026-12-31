@@ -633,45 +633,7 @@ const Cast = {
     AssetQueue.push(this.screen, this.m, false);
   },
 
-  submitDoll() {
-    const D = this.doll, R = RenderQueue, p = D.pos, yaw = D.yaw;
-    const a = this.tmp, b = this.tmp2;
-    if (!Sculpt.ready('mg_body')) return;
-    // her old dress always; down in the Deep Works she hides under a navy hooded cloak
-    const hooded = Game.stage >= 5 && Game.stage <= 10;
-    let it = R.push('mg_body', MAT.paint);
-    if (it) { M4.compose(it.model, p[0], p[1], p[2], yaw, 0, 0, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.84; it.tint[2] = 0.84; }
-    if (hooded && Sculpt.ready('mg_cape')) { it = R.push('mg_cape', MAT.furBlue); if (it) { M4.compose(it.model, p[0], p[1], p[2], yaw, 0, 0, 1, 1, 1); it.tint[0] = 0.85; it.tint[1] = 0.92; it.tint[2] = 1.15; } }
-    // her gold-orange wind-up key between the shoulder blades, turning slowly
-    this.pt(a, p, yaw, 0, 0.4, 0.13);
-    M4.compose(this.m, a[0], a[1], a[2], yaw, Math.PI / 2, Game.time * 0.8, 1, 1, 1);
-    it = R.push('cylLow', MAT.copper); if (it) { M4.compose(it.model, a[0], a[1], a[2], yaw, Math.PI / 2, 0, 0.012, 0.09, 0.012); it.tint[0] = 1.3; it.tint[1] = 1.0; it.tint[2] = 0.45; }
-    this.pt(b, p, yaw, 0, 0.4, 0.22);
-    for (const s of [-1, 1]) { const bw = R.trs('torus', MAT.copper, b[0], b[1], b[2], yaw + Math.PI / 2, Game.time * 0.8 + s * 0.9, 0, 0.035, 0.3, 0.035, false); if (bw) { bw.tint[0] = 1.3; bw.tint[1] = 1.0; bw.tint[2] = 0.45; } }
-    // sculpted head turns on the neck
-    const hy = yaw + D.headYaw, hp = D.headPitch;
-    // a big doll head on a slim little body
-    this.pt(a, p, yaw, 0, 0.7, 0.03);
-    M4.compose(this.m, a[0], a[1], a[2], hy, hp, 0.08, 1.24, 1.24, 1.24);
-    it = R.push('mg_head', MAT.porcelain);
-    if (it) it.model.set(this.m);
-    if (hooded && Sculpt.ready('mg_hood')) { it = R.push('mg_hood', MAT.furBlue); if (it) { it.model.set(this.m); it.tint[0] = 0.85; it.tint[1] = 0.92; it.tint[2] = 1.15; } }
-    // her LEFT eye: a realistic glass doll eye - white, a painted teal iris (no glow), a dark pupil and a
-    // hard glint; the lid closes on blinks. The RIGHT socket stays an empty black void.
-    const bl = 1 - D.blink * 0.9;
-    const EL = (x, y, z) => { V3.set(this.local, x, y, z); return M4.transformPoint(b, this.m, this.local); };
-    EL(-0.05, 0.013, -0.108);
-    R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, hp, 0.08, 0.034, 0.034 * bl, 0.026, false);
-    EL(-0.05, 0.013, -0.132);
-    it = R.trs('sphere', MAT.porcelain, b[0], b[1], b[2], hy, hp, 0.08, 0.02, 0.02 * bl, 0.006, false);
-    if (it) { it.tint[0] = 0.22; it.tint[1] = 0.7; it.tint[2] = 0.68; }   // painted teal iris, no glow
-    V3.copy(D.eyePos, b);
-    EL(-0.05, 0.013, -0.137);
-    R.trs('sphereLow', MAT.rubber, b[0], b[1], b[2], hy, hp, 0.08, 0.008, 0.008 * bl, 0.003, false);
-    EL(-0.058, 0.022, -0.14);
-    it = R.trs('sphereLow', MAT.porcelain, b[0], b[1], b[2], 0, 0, 0, 0.004 * bl, 0.004 * bl, 0.004, false);
-    if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1.6; }
-  },
+  submitDoll() {},   // (Posie draws herself: 78_posie.js)
 
   // the broken socket box on the shutter wall (lamp red until it is powered, then violet)
   submitSocket() {

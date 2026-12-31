@@ -753,6 +753,8 @@ const SFX = {
   piston(t, pos) { const out = Audio.dest(pos, 'sfx', 5, 0.45); Audio.noise(t, 0.25, 0.8, 700, 'lowpass', out); Audio.tone(t, 'sine', 90, 35, 0.4, 0.7, out); Audio.noise(t + 0.05, 0.5, 0.25, 3000, 'bandpass', out); },
   klaxon(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.3); for (let i = 0; i < 3; i++) { Audio.tone(t + i * 0.55, 'square', 440, 380, 0.42, 0.08, out, 0.02); } },
   grind(t, pos) { const out = Audio.dest(pos, 'sfx', 4, 0.5); Audio.tone(t, 'sawtooth', 62, 58, 0.9, 0.09, out, 0.1); Audio.noise(t, 0.9, 0.12, 380, 'bandpass', out, 4); },
+  // one notch of the gears in his neck: a dry tooth dropping home, the plate ringing after it
+  gearNotch(t, pos) { const out = Audio.dest(pos, 'sfx', 2.4, 0.42); Audio.noise(t, 0.012, 0.5, Audio.vary(3400), 'bandpass', out, 2.5); Audio.noise(t + 0.004, 0.03, 0.3, Audio.vary(900), 'bandpass', out, 4); Audio.ring(t + 0.003, [Audio.vary(740), Audio.vary(1930)], 0.07, 0.05, out); },
   // the Epxirtype's legs: a hydraulic hiss and a metal knuckle clack as a joint lifts, then servo whine
   // a joint working: a fast ratchet of clicks, a metal squeal and a groan of strained steel
   legJoint(t, pos) {

@@ -75,9 +75,9 @@ const Tailor = {
           if (Math.hypot(a[0], a[1], a[2]) < 0.05) a = Math.abs(t[0]) < 0.8 ? [1 - t[0] * t[0], -t[0] * t[1], -t[0] * t[2]] : [-t[2] * t[0], -t[2] * t[1], 1 - t[2] * t[2]];
           V3.normalize(a, a); up = a;
           const b = [t[1] * a[2] - t[2] * a[1], t[2] * a[0] - t[0] * a[2], t[0] * a[1] - t[1] * a[0]], rr = typeof r === 'function' ? r(i / Math.max(1, n - 1)) : r, row = [];
-          for (let k = 0; k < K; k++) { const w = k / K * Math.PI * 2, c = Math.cos(w), s = Math.sin(w), N = [a[0] * c + b[0] * s, a[1] * c + b[1] * s, a[2] * c + b[2] * s]; row.push(vert([p[0] + N[0] * rr, p[1] + N[1] * rr, p[2] + N[2] * rr], N, m)); }
+          for (let k = 0; k < K; k++) { const w = k / K * Math.PI * 2, c = Math.cos(w), s = Math.sin(w), N = [a[0] * c + b[0] * s, a[1] * c + b[1] * s, a[2] * c + b[2] * s]; row.push(vert([p[0] + N[0] * rr, p[1] + N[1] * rr, p[2] + N[2] * rr], N, typeof m === 'function' ? m(i / Math.max(1, n - 1)) : m)); }
           ring.push(row);
-          if (!closed && (i === 0 || i === n - 1)) { const s = i ? 1 : -1, N = [t[0] * s, t[1] * s, t[2] * s], c = vert(p, N, m), cap = row.map(q0 => vert([V[q0 * 7], V[q0 * 7 + 1], V[q0 * 7 + 2]], N, m)); for (let k = 0; k < K; k++) i ? tri(c, cap[k], cap[(k + 1) % K]) : tri(c, cap[(k + 1) % K], cap[k]); }
+          if (!closed && (i === 0 || i === n - 1)) { const s = i ? 1 : -1, N = [t[0] * s, t[1] * s, t[2] * s], mc = typeof m === 'function' ? m(i ? 1 : 0) : m, c = vert(p, N, mc), cap = row.map(q0 => vert([V[q0 * 7], V[q0 * 7 + 1], V[q0 * 7 + 2]], N, mc)); for (let k = 0; k < K; k++) i ? tri(c, cap[k], cap[(k + 1) % K]) : tri(c, cap[(k + 1) % K], cap[k]); }
         }
         for (let i = 0; i < (closed ? n : n - 1); i++) { const A = ring[i], B = ring[(i + 1) % n]; for (let k = 0; k < K; k++) { const l = (k + 1) % K; tri(A[k], A[l], B[l]); tri(A[k], B[l], B[k]); } }
         return g;

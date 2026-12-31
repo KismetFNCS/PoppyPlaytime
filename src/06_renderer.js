@@ -43,9 +43,9 @@ void main() {
 const FS_GBUF = SHADER_COMMON + `
 uniform sampler2DArray uAlbedoTex;
 uniform sampler2DArray uNormalTex;
-uniform vec4 uMatA[60];
-uniform vec4 uMatB[60];
-uniform vec3 uMatE[60];
+uniform vec4 uMatA[64];
+uniform vec4 uMatB[64];
+uniform vec3 uMatE[64];
 uniform mat3 uNormalMat;
 uniform vec4 uTint;
 uniform vec3 uEmisAdd;
@@ -82,10 +82,11 @@ void main() {
   const float DF = 4.37;
   vec3 dax = texture(uAlbedoTex, vec3(uvX * DF, L)).rgb, day = texture(uAlbedoTex, vec3(uvY * DF, L)).rgb, daz = texture(uAlbedoTex, vec3(uvZ * DF, L)).rgb;
   float dl = dot(dax * bw.x + day * bw.y + daz * bw.z, vec3(0.3333));
-  alb.rgb *= mix(1.0, 0.55 + 0.9 * dl, 0.4);
-  tnx.xy += (texture(uNormalTex, vec3(uvX * DF, L)).xy * 2.0 - 1.0) * 0.6;
-  tny.xy += (texture(uNormalTex, vec3(uvY * DF, L)).xy * 2.0 - 1.0) * 0.6;
-  tnz.xy += (texture(uNormalTex, vec3(uvZ * DF, L)).xy * 2.0 - 1.0) * 0.6;
+  // (a painted surface, one picture laid over the whole of a thing, gets no smaller copy of itself on top)
+  alb.rgb *= mix(1.0, 0.55 + 0.9 * dl, B.w < -0.5 ? 0.0 : 0.4);
+  tnx.xy += (texture(uNormalTex, vec3(uvX * DF, L)).xy * 2.0 - 1.0) * (B.w < -0.5 ? 0.12 : 0.6);
+  tny.xy += (texture(uNormalTex, vec3(uvY * DF, L)).xy * 2.0 - 1.0) * (B.w < -0.5 ? 0.12 : 0.6);
+  tnz.xy += (texture(uNormalTex, vec3(uvZ * DF, L)).xy * 2.0 - 1.0) * (B.w < -0.5 ? 0.12 : 0.6);
   // whiteout triplanar normal blend
   tnx = vec3(tnx.xy + n.zy, abs(tnx.z) * n.x);
   tny = vec3(tny.xy + n.xz, abs(tny.z) * n.y);
@@ -932,12 +933,12 @@ const Renderer = {
   },
   uploadMaterialUniforms() {
     const gl = this.gl;
-    // (sized for up to 60 materials, matching the shader's uMatA/uMatB/uMatE arrays)
-    const A = new Float32Array(60 * 4), B = new Float32Array(60 * 4), E = new Float32Array(60 * 3);
+    // (sized for up to 64 materials, matching the shader's uMatA/uMatB/uMatE arrays)
+    const A = new Float32Array(64 * 4), B = new Float32Array(64 * 4), E = new Float32Array(64 * 3);
     for (let i = 0; i < MATERIALS.length; i++) {
       const m = MATERIALS[i], base = hexToLinear(m.base), em = hexToLinear(m.emis);
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;
-      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : 0;
+      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : m.paint ? -1 : 0;
       B[i * 4] = m.metal; B[i * 4 + 1] = m.tile; B[i * 4 + 2] = m.emisStr; B[i * 4 + 3] = flag;
       E[i * 3] = em[0]; E[i * 3 + 1] = em[1]; E[i * 3 + 2] = em[2];
     }

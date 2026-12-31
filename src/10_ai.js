@@ -583,6 +583,24 @@ const Monster = {
     this.setState(MSTATE.LINE_OF_SIGHT_CHASE);
   },
 
+  // His head is a machine's: it goes round on worm gears, first across, then up or down, then a few degrees over to
+  // one side, and each of them in notches with a hard stop, a small kick back at the end, and dead still between.
+  // sv: where the gears have got to (yaw, pitch, roll)
+  sv: [0, 0, 0], svT: -9, svN: 0, svK: 0, svV: [0, 0, 0],
+  servo() {
+    const now = Game.time, dt = now - this.svT, S = this.sv, V = this.svV, want = [this.lookYaw, this.lookPitch, clamp(this.lookRoll, -1.2, 1.2) * 0.26]; this.svT = now;
+    if (Game.state === STATE.MAIN_MENU || dt < 0 || dt > 0.5) { for (let i = 0; i < 3; i++) { S[i] = V[i] = want[i]; } this.svN = 0; return; }
+    if (dt === 0) return;
+    this.svN -= dt; this.svK = Math.max(0, this.svK - dt * 14);
+    if (this.svN <= 0) {
+      const N = [0.13, 0.1, 0.07]; let i = 0; while (i < 3 && Math.abs(want[i] - V[i]) < N[i] * 0.55) i++;
+      if (i < 3) {
+        const e = want[i] - V[i], far = Math.abs(e) > N[i] * 4 ? 2 : 1; V[i] += Math.sign(e) * Math.min(Math.abs(e), N[i] * far); this.svA = i; this.svK = Math.sign(e); this.svN = 0.075;
+        if (this.visible && V3.dist(this.head, Player.cam.eye) < 16) sfx('gearNotch', this.head);
+      } else this.svN = 0.05;
+    }
+    for (let i = 0; i < 3; i++) { const e = V[i] - S[i], st = 5.2 * dt; S[i] += Math.abs(e) < st ? e : Math.sign(e) * st; }
+  },
   // the head does not turn smoothly: it holds still, then SNAPS to look straight at you, sometimes cocked
   // sideways; while it is talking it snaps far more often
   updateLook(dt) {
@@ -610,9 +628,9 @@ const Monster = {
     if (this.snapTimer <= 0) {
       const big = Math.abs(ty - this.lookYaw) + Math.abs(tp - this.lookPitch) > 0.25 || gameRng() < 0.3;
       this.lookYaw = ty + (gameRng() - 0.5) * 0.08; this.lookPitch = tp;
-      this.lookRoll = this.voiceJerk > 0.9 ? this.twitchAx * (1.0 + gameRng() * 0.5)
-        : gameRng() < (talking ? 0.5 : 0.3) ? (gameRng() < 0.5 ? -1 : 1) * (0.7 + gameRng() * 0.7) : (gameRng() - 0.5) * 0.3;
-      this.snapTimer = talking ? 0.22 + gameRng() * 0.35 : 0.7 + gameRng() * 1.6;
+      this.lookRoll = this.voiceJerk > 0.9 ? this.twitchAx * (0.7 + gameRng() * 0.4)
+        : gameRng() < (talking ? 0.35 : 0.2) ? (gameRng() < 0.5 ? -1 : 1) * (0.4 + gameRng() * 0.6) : 0;
+      this.snapTimer = talking ? 0.7 + gameRng() * 0.9 : 1.3 + gameRng() * 2.4;
       if (big && this.visible && V3.dist(this.head, eye) < 14 && state !== STATE.MAIN_MENU) sfx('headSnap', this.head);
     }
   },
@@ -644,7 +662,7 @@ const Monster = {
   footHome(l, out) {
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     // (tuck: a scene can have him draw his legs in under him to fit a tight space)
-    const tk = (this.tuck || 1) * this.k, lx = l.rest[0] * tk, lz = l.rest[2] * tk;
+    const tk = (this.tuck || 1) * (1 + this.drop * 0.45) * this.k, lx = l.rest[0] * tk, lz = l.rest[2] * tk;
     out[0] = this.pos[0] + lx * c + lz * s + this.vel[0] * 0.22;
     out[2] = this.pos[2] - lx * s + lz * c + this.vel[2] * 0.22;
     out[1] = this.groundAt ? this.groundAt(out[0], out[2]) : 0;   // (a scene on a stair says how high the floor is)
@@ -693,11 +711,16 @@ const Monster = {
 
   // how far the long spine lifts the torso, arms and head above the base: he towers when he stands,
   // and hunches down to your level for the kill
+  // (what is bolted to the chassis: it hardly tips when he folds himself up, it sinks down between his legs, so his
+  // back bends over it instead of going into it)
+  drop: 0,
+  low(out, lx, ly, lz) { const L = this.lean, y = this.bodyBob; this.lean = L * 0.32; this.bodyBob = y - this.drop; this.bodyPoint(out, lx, ly, lz); this.lean = L; this.bodyBob = y; return out; },
   rise() {
-    if (this.kill.on) return 0.1;
+    if (this.kill.on) { this.drop = damp(this.drop, 0, 5, 1 / 60); return 0.1; }
     // he ducks under low ceilings instead of putting his hood through them
     const g = this.groundAt ? this.groundAt(this.pos[0], this.pos[2]) : 0, room = (Level.ceilingAt(this.pos[0], this.pos[2]) - (Number.isFinite(g) ? g : 0)) / this.kd;
     this.riseNow = damp(this.riseNow === undefined ? 0.5 : this.riseNow, Math.max(clamp(room - 4.35, -0.95, 0.5) - (this.hunch || 0), -1.35), 3, 1 / 60);
+    this.drop = clamp(-this.riseNow * 0.62 - 0.1 - Math.min(0, this.lean) * 0.3, 0, 0.5);
     return this.riseNow;
   },
   submit(jumpscare) {
@@ -728,15 +751,15 @@ const Monster = {
     let it;
     if (Sculpt.ready('sp_body')) {
       it = R.push('sp_body', MAT.furViolet);
-      if (it) { M4.compose(it.model, this.pos[0], this.pos[1] + 1.35 + this.bodyBob, this.pos[2], yaw, lean + (this.spineJerk || 0) * 0.1, (this.spineJerk || 0) * 0.08, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.66; it.tint[2] = 0.62; }
+      if (it) { M4.compose(it.model, this.pos[0], this.pos[1] + 1.35 + this.bodyBob - this.drop, this.pos[2], yaw, lean * 0.32 + (this.spineJerk || 0) * 0.1, (this.spineJerk || 0) * 0.08, 1, 1, 1); it.tint[0] = 0.72; it.tint[1] = 0.66; it.tint[2] = 0.62; }
     }
     // yellow measuring tape trailing from the rear like a shredded tail
-    this.bodyPoint(B, 0, 1.3, 1.85);
+    this.low(B, 0, 1.3, 1.85);
     V3.copy(_mh.tapePrev, B);
     for (let k = 1; k <= TAPE_SEGS; k++) {
       const t = k / TAPE_SEGS;
       const sway = Math.sin(this.breathe * 3.1 - k * 0.45) * 0.18 * t + Math.sin(this.breathe * 1.3 + k) * 0.05;
-      this.bodyPoint(H, sway, 1.3 - t * 1.6, 1.85 + t * 2.4 + this.speed * t * 0.25);
+      this.low(H, sway, 1.3 - t * 1.6, 1.85 + t * 2.4 + this.speed * t * 0.25);
       H[1] = Math.max(0.012, H[1]);
       const strip = R.push('box', MAT.paint, false);
       if (strip) {
@@ -751,42 +774,42 @@ const Monster = {
 
     // glowing red pressure tanks strapped on top of the sac
     for (const sx of [-0.16, 0.16]) {
-      this.bodyPoint(B, sx, 1.95, 0.55); this.bodyPoint(H, sx, 1.95, 0.95);
+      this.low(B, sx, 1.95, 0.55); this.low(H, sx, 1.95, 0.95);
       let tk = R.seg('cyl', MAT.screen, B, H, 0.085);
       if (tk) { tk.tint[0] = 1.0; tk.tint[1] = 0.12; tk.tint[2] = 0.1; tk.emis[0] = 1.1 + Math.sin(this.breathe * 4 + sx) * 0.3; tk.emis[1] = 0.05; tk.emis[2] = 0.04; }
-      this.bodyPoint(X, sx, 1.95, 0.5); R.seg('cyl', MAT.steel, X, B, 0.095);
-      this.bodyPoint(X, sx, 1.95, 1.0); R.seg('cyl', MAT.steel, H, X, 0.095);
+      this.low(X, sx, 1.95, 0.5); R.seg('cyl', MAT.steel, X, B, 0.095);
+      this.low(X, sx, 1.95, 1.0); R.seg('cyl', MAT.steel, H, X, 0.095);
     }
     // two more canisters slung low on the flanks
     for (const sx of [-0.5, 0.5]) {
-      this.bodyPoint(B, sx, 1.62, 0.3); this.bodyPoint(H, sx * 1.04, 1.78, 0.68);
+      this.low(B, sx, 1.62, 0.3); this.low(H, sx * 1.04, 1.78, 0.68);
       let tk = R.seg('cyl', MAT.screen, B, H, 0.07);
       if (tk) { tk.tint[0] = 1.0; tk.tint[1] = 0.12; tk.tint[2] = 0.1; tk.emis[0] = 0.9 + Math.sin(this.breathe * 3.3 + sx * 4) * 0.3; tk.emis[1] = 0.04; tk.emis[2] = 0.03; }
-      this.bodyPoint(X, sx * 0.99, 1.6, 0.25); R.seg('cyl', MAT.steel, X, B, 0.08);
+      this.low(X, sx * 0.99, 1.6, 0.25); R.seg('cyl', MAT.steel, X, B, 0.08);
     }
-    this.bodyPoint(B, 0, 1.92, 0.75);
+    this.low(B, 0, 1.92, 0.75);
     R.trs('box', MAT.rubber, B[0], B[1], B[2], yaw, lean, 0, 0.48, 0.03, 0.06);
     // red gas swirling inside the open ribcage (it also casts a red light, see Lights.monsterGlow)
     for (let k = 0; k < 3; k++) {
       const ph = this.breathe * (1.7 + k * 0.6) + k * 2.1;
-      this.bodyPoint(B, Math.sin(ph) * 0.1, 1.42 + Math.cos(ph * 1.3) * 0.06, -0.15 + k * 0.15);
+      this.low(B, Math.sin(ph) * 0.1, 1.42 + Math.cos(ph * 1.3) * 0.06, -0.15 + k * 0.15);
       const r = 0.3 + 0.05 * Math.sin(ph * 2);
       it = R.trs('sphere', MAT.screen, B[0], B[1], B[2], yaw + ph, lean, 0, r, r * 0.9, r, false);
       if (it) { it.tint[0] = 1.0; it.tint[1] = 0.1; it.tint[2] = 0.08; const g = 0.9 + 0.35 * Math.sin(ph * 3); it.emis[0] = g; it.emis[1] = g * 0.06; it.emis[2] = g * 0.04; }
     }
     // amber core lamp in the chest housing
-    this.bodyPoint(B, 0, 1.62, -0.53);
+    this.low(B, 0, 1.62, -0.53);
     it = R.trs('sphere', MAT.screen, B[0], B[1], B[2], 0, 0, 0, 0.1, 0.1, 0.1, false);
     if (it) { it.tint[0] = 1.0; it.tint[1] = 0.75; it.tint[2] = 0.3; const g = 1.6 + Math.sin(this.breathe * 3) * 0.5; it.emis[0] = g; it.emis[1] = g * 0.75; it.emis[2] = g * 0.15; }
     // torn plush flaps hanging from the flanks (remains of the toy skin)
     for (const sx of [-1, 1]) for (let k = 0; k < 3; k++) {
-      this.bodyPoint(B, sx * 0.48, 1.2, -0.15 + k * 0.28);
-      this.bodyPoint(H, sx * (0.55 + Math.sin(this.breathe * 2 + k) * 0.03), 0.72 - k * 0.08, -0.12 + k * 0.3);
+      this.low(B, sx * 0.48, 1.2, -0.15 + k * 0.28);
+      this.low(H, sx * (0.55 + Math.sin(this.breathe * 2 + k) * 0.03), 0.72 - k * 0.08, -0.12 + k * 0.3);
       it = R.push('box', k === 1 ? MAT.furBlue : MAT.furViolet);
       if (it) { M4.segment(it.model, H, B, 1); it.model[0] *= 0.16; it.model[1] *= 0.16; it.model[2] *= 0.16; it.model[8] *= 0.035; it.model[9] *= 0.035; it.model[10] *= 0.035; M4.multiply(it.model, it.model, _mh.boxUp); }
     }
     // ---- upper torso: a tattered tailor's coat over a skeletal frame ----
-    this.bodyPoint(B, 0, 1.75, -0.38);
+    this.low(B, 0, 1.75, -0.38);
     this.bodyPoint(this.chest, 0, 2.25 + this.rise(), -0.48);
     R.seg('cyl', MAT.steel, B, this.chest, 0.045);
     // a thin segmented spine of vertebrae and gold brackets holding the torso up high over the base
@@ -862,12 +885,12 @@ const Monster = {
       if (it) { it.tint[0] = 3.5; it.tint[1] = 0.5; it.tint[2] = 0.5; }
     }
     {
-      // the mask turns up to ~30 degrees inside the hood and rolls freely; anything past that, the hood snaps too
-      const my = clamp(this.lookYaw, -0.55, 0.55), mp = clamp(this.lookPitch, -0.35, 0.35);
+      // the mask turns up to ~30 degrees inside the hood; anything past that, the hood goes too
+      this.servo(); const my = clamp(this.sv[0], -0.55, 0.55), mp = clamp(this.sv[1], -0.35, 0.35);
       // (he looks DOWN at what is below him; the menu's picture keeps the tipped-back pose it was framed with)
       const dn = Game.state === STATE.MAIN_MENU ? -1 : 1;
-      const hoodYaw = yaw + (this.lookYaw - my), hoodPitch = -0.15 + lean * 0.5 + dn * (this.lookPitch - mp);
-      this.submitHead(this.head, hoodYaw, hoodPitch, 0, 1.26, hoodYaw + my, hoodPitch + dn * mp, this.lookRoll);
+      const hoodYaw = yaw + (this.sv[0] - my), hoodPitch = -0.15 + lean * 0.5 + dn * (this.sv[1] - mp), rl = this.sv[2];
+      this.submitHead(this.head, hoodYaw, hoodPitch, rl * 0.45, 1.26, hoodYaw + my, hoodPitch + dn * mp, rl);
     }
     // ---- arms: long thin machine arms ending in needle fingers ----
     if (this.kill.on) { this.submitKillArms(); return this.submitLegs(); }
@@ -1110,7 +1133,7 @@ const Monster = {
     const R = RenderQueue, B = this.tmp, H = this.tmp2, X = this.tmp3, yaw = this.yaw;
     let it;
     for (const l of this.legs) {
-      this.bodyPoint(this.hipW, l.hip[0], l.hip[1], l.hip[2]);
+      this.low(this.hipW, l.hip[0], l.hip[1], l.hip[2]);
       const side = l.hip[0] < 0 ? -1 : 1;
       const foot = this.un(l.foot, _mh.ft);
       this.solveKnee(this.hipW, foot, l.a, l.b, side, this.kneeW);
@@ -1163,7 +1186,7 @@ const Monster = {
     if (Sculpt.ready('sp_mask')) {
       // sculpted porcelain mask (carved sockets, grin, teeth, cracks) inside a torn canvas hood
       // the grin never moves: it is carved into the porcelain. Grimy, yellowed and stained.
-      it = R.push('sp_mask', MAT.porcelain); if (it) { it.model.set(m); it.tint[0] = 1.16; it.tint[1] = 1.03; it.tint[2] = 0.9; }
+      it = R.push('sp_mask', MAT.porcelain); if (it) { it.model.set(m); it.tint[0] = 1.02; it.tint[1] = 0.92; it.tint[2] = 0.78; }
     } else {
       R.trs('sphere', MAT.porcelain, p[0], p[1], p[2], yaw, pitch, roll, 0.34 * s, 0.42 * s, 0.31 * s);
     }

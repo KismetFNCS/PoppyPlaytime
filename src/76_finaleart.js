@@ -265,7 +265,7 @@ const FinaleArt = {
 
   // ---------------------------------------------------------------- submit
   submit(vis) {
-    if (!Sculpt.ready('mg_body')) return; const s = Ending.st;
+    if (!Sculpt.ready('po_head')) return; const s = Ending.st;
     if (s < 20 && vis[4]) this.core(s); else if (s >= 20 && vis[5]) this.home(s);
     if (s === 11 || s === 13 || s === 14) Escape.drawPosie();
     const R = RenderQueue;

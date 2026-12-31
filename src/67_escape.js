@@ -425,7 +425,7 @@ const Escape = {
   // she sits on your right shoulder, at the edge of what you see, looking where you look; she leans in and turns to
   // you when she talks. (shSet: a scene from outside puts her on the ground there, [x, z])
   drawPosie() {
-    if (typeof Cast === 'undefined' || !Sculpt.ready('mg_body') || this.pos < 3) return;
+    if (typeof Cast === 'undefined' || !Sculpt.ready('po_head') || this.pos < 3) return;
     const D = Cast.doll, sp = V3.copy(this.f, D.pos), sy = D.yaw, hy = D.headYaw, hp = D.headPitch, bl = D.blink, c = Dialogue.current, talk = c && c.speaker === 'MARIGOLD' && Dialogue.chars < c.text.length;
     this.tk = damp(this.tk || 0, talk ? 1 : 0, 4, 1 / 60);
     let near = 0;

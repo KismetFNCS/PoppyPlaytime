@@ -834,7 +834,7 @@ const Cages = {
 
   // POSIE in hers: up close to the bars, looking down at what he is doing
   drawPosie() {
-    if (typeof Cast === 'undefined' || !Sculpt.ready('mg_body')) return;
+    if (typeof Cast === 'undefined' || !Sculpt.ready('po_head')) return;
     const c = this.c.posie, D = Cast.doll, sp = this.cl(D.pos), sy = D.yaw, shy = D.headYaw, shp = D.headPitch;
     this.W(c, D.pos, 0, 0.07, 0);
     const M = Monster, tgt = M.active ? M.pos : this.c.morsel.o;

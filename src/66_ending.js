@@ -414,8 +414,8 @@ const Ruin = {
     const A = this.a, B = this.b, X = this.c;
     M.rise(); M.trophyFrom = M.trophyTo = -1;
     // the chassis and the chest on their pole of a spine
-    it = R.push('rn_chassis', MAT.burnt); if (it) M4.compose(it.model, M.pos[0], M.pos[1] + 1.35 + M.bodyBob, M.pos[2], yaw, lean + (M.spineJerk || 0) * 0.1, (M.spineJerk || 0) * 0.08, 1, 1, 1); this.tint(it, 0.42, 0.39, 0.37);
-    M.bodyPoint(B, 0, 1.55, -0.34); M.bodyPoint(M.chest, 0, 2.25 + M.rise(), -0.48);
+    it = R.push('rn_chassis', MAT.burnt); if (it) M4.compose(it.model, M.pos[0], M.pos[1] + 1.35 + M.bodyBob - M.drop, M.pos[2], yaw, lean * 0.32 + (M.spineJerk || 0) * 0.1, (M.spineJerk || 0) * 0.08, 1, 1, 1); this.tint(it, 0.42, 0.39, 0.37);
+    M.low(B, 0, 1.55, -0.34); M.bodyPoint(M.chest, 0, 2.25 + M.rise(), -0.48);
     this.tint(R.seg('cyl', MAT.steel, B, M.chest, 0.05), 0.35);
     for (let k = 1; k < 7; k++) { V3.lerp(X, B, M.chest, k / 7); this.tint(R.trs('box', k % 2 ? MAT.steel : MAT.copper, X[0], X[1], X[2], yaw, lean, Math.sin(k * 7) * 0.12, k % 2 ? 0.14 : 0.18, 0.045, 0.1), 0.4); }
     const cp = lean * 0.6 - 0.06, cr = Math.sin(M.headTilt) * 0.08 + (M.spineJerk || 0) * 0.12, cy = yaw + Math.sin(M.breathe * 1.1) * 0.04;
@@ -439,7 +439,7 @@ const Ruin = {
     for (let k = 0; k < 3; k++) {
       const h = RUIN.arms[k], smooth = k === 2, AW = 1.2, sw = Math.sin(t * 1.1 + k * 2) * 0.03, nm = smooth ? 'sp_trophyArmSmooth' : 'sp_trophyArm';
       if (!Sculpt.ready(nm)) continue;
-      M.bodyPoint(A, h[0], h[1], h[2]); M.bodyPoint(B, h[0] * 1.25 + sw, h[1] - 1.3, h[2] - 0.12 + Math.min(1, M.speed / 6) * 0.7); B[1] = Math.max(M.pos[1] + 0.05, B[1]);
+      M.low(A, h[0], h[1], h[2]); M.low(B, h[0] * 1.25 + sw, h[1] - 1.3, h[2] - 0.12 + Math.min(1, M.speed / 6) * 0.7); B[1] = Math.max(M.pos[1] + 0.05, B[1]);
       V3.sub(this.d, B, A); const L = V3.len(this.d); V3.scale(this.d, this.d, 1 / L);
       it = R.push(nm, smooth ? MAT.handRose : k === 1 ? MAT.furMagenta : MAT.furLight); if (it) M4.segment(it.model, A, B, AW);
       this.tint(it, smooth ? 0.5 : k === 1 ? 0.62 : 0.3, smooth ? 0.44 : k === 1 ? 0.5 : 0.36, smooth ? 0.46 : k === 1 ? 0.54 : 0.44);
@@ -449,8 +449,8 @@ const Ruin = {
     M.trophyFrom = from; M.trophyTo = R.count;
     // the neck: a burnt cable bundle with half its strands hanging loose
     M.bodyPoint(B, 0, 2.49 + M.riseNow, -0.5); M.bodyPoint(M.head, 0, 3.33 + M.riseNow + M.flinchAmt * 0.2, -0.74);
-    const H = this.head, my = clamp(M.lookYaw, -0.9, 0.9), mp = clamp(M.lookPitch, -0.7, 0.7);
-    const hy = H.own ? yaw + H.yaw : yaw + my, hp = H.own ? H.pitch : -0.15 + lean * 0.5 + mp, hr = H.own ? H.roll : M.lookRoll;
+    const H = this.head, my = clamp((M.servo(), M.sv[0]), -0.9, 0.9), mp = clamp(M.sv[1], -0.7, 0.7);
+    const hy = H.own ? yaw + H.yaw : yaw + my, hp = H.own ? H.pitch : -0.15 + lean * 0.5 + mp, hr = H.own ? H.roll : M.sv[2];
     // (a head thrown back swings on the end of its neck)
     if (H.own && H.pitch > 0.3) { const k = Math.min(1, (H.pitch - 0.3) / 1.0); M.bodyPoint(M.head, 0, 3.33 + M.riseNow - 0.26 * k, -0.74 + 0.55 * k); }
     this.tint(R.seg('cyl', MAT.rubber, B, M.head, 0.055), 0.6);
@@ -468,7 +468,7 @@ const Ruin = {
     }
     else for (const side of [-1, 1]) { const p = P && (side < 0 ? P.l : P.r); if (p) this.arm(M, side, M.un(p.w, this.uw), p.f, p.u, p.curl, p.s); else this.rest(M, side); }
     M.submitLegs();
-    M.bodyPoint(this.joints.hip, 0.36, 1.42, 0.05);
+    M.low(this.joints.hip, 0.36, 1.42, 0.05);
     // burnt black all over: what the fire left has no colour but its glow (the stolen arms were tinted above)
     for (let i = q0; i < R.count; i++) { if (i >= from && i < M.trophyTo) continue; const c = R.items[i].tint, mk = R.items[i].mat === MAT.porcelain, l = 0.3 * c[0] + 0.5 * c[1] + 0.2 * c[2], k = mk ? 0.9 : 0.62; for (let j = 0; j < 3; j++) c[j] = (c[j] * 0.35 + l * 0.65) * k; }
     this.toys(M);
@@ -481,8 +481,8 @@ const Ruin = {
     const R = RenderQueue, t = Game.time, m = this.tm || (this.tm = M4.create()), q = this.a, jerk = Math.min(1, M.speed / 5) + Math.abs(M.spineJerk || 0) * 0.6;
     const put = (nm, x, y, z, yw, pt, rl, s, c) => { if (!Sculpt.ready(nm)) return; const it = R.push(nm, MAT.porcelain); if (!it) return; M4.compose(it.model, x, y, z, yw, pt, rl, s, s, s); this.tint(it, c[0], c[1], c[2]); };
     for (const T of RUIN_TOYS) {
-      M.bodyPoint(q, T[2], T[3] + (T[1] ? M.riseNow : 0), T[4]); const w = T[10] ? Math.sin(t * (2.1 + T[10] * 0.23) + T[10] * 1.7) * (0.07 + 0.3 * jerk) : Math.sin(t * 1.3 + T[2] * 9) * 0.015;
-      put(T[0], q[0], q[1], q[2], M.yaw + T[5], M.lean + T[6] + w, T[7] + w * 0.5, T[8], T[9]);
+      if (T[1]) M.bodyPoint(q, T[2], T[3] + M.riseNow, T[4]); else M.low(q, T[2], T[3], T[4]); const w = T[10] ? Math.sin(t * (2.1 + T[10] * 0.23) + T[10] * 1.7) * (0.07 + 0.3 * jerk) : Math.sin(t * 1.3 + T[2] * 9) * 0.015;
+      put(T[0], q[0], q[1], q[2], M.yaw + T[5], M.lean * (T[1] ? 1 : 0.32) + T[6] + w, T[7] + w * 0.5, T[8], T[9]);
     }
     M.bodyPoint(q, 0, 2.18 + M.riseNow, -0.2); put('rt_key', q[0], q[1], q[2], M.yaw, M.lean, t * 1.4 + (M.spineJerk || 0) * 2, 1.5, [0.95, 0.8, 0.55]);
     const L = this.legs; for (let i = 0; i < L.length; i++) { const o = L[i], T = [['rt_bear', 1.05, [0.8, 0.6, 0.5]], ['rt_block', 1.05, [0.84, 0.76, 0.66]], ['rt_robot', 0.85, [0.72, 0.76, 0.74]], ['rt_doll', 1.0, [0.8, 0.75, 0.68]], ['rt_rabbit', 0.95, [0.7, 0.8, 0.95]], ['rt_block', 1.1, [0.7, 0.74, 0.82]]][i]; V3.lerp(q, o.h, o.k, 0.5 + 0.08 * (i % 3)); q[1] += 0.13; put(T[0], q[0], q[1], q[2], M.yaw + (i % 2 ? -0.6 : 0.6) + i * 0.3, -0.15, (i % 2 ? -1 : 1) * 0.35, T[1], T[2]); }
