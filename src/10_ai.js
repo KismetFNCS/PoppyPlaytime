@@ -957,7 +957,7 @@ const Monster = {
       this.solveKnee(this.hipW, foot, l.a, l.b, side, this.kneeW);
       const hip = this.hipW, knee = this.kneeW;
       if (this.ruined) { const i = this.legs.indexOf(l), o = Ruin.legs[i] || (Ruin.legs[i] = { h: V3.create(), k: V3.create() }); V3.copy(o.h, hip); V3.copy(o.k, knee); }
-      Proto.leg(hip, knee, foot, side, yaw);
+      Proto.leg(hip, knee, foot, side, yaw); if (this.ruined) V3.copy(Ruin.legs[this.legs.indexOf(l)].k, knee);
     }
   },
 

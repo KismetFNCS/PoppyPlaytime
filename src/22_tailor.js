@@ -15,7 +15,7 @@ const Tailor = {
   // nothing) and standing off the skin by `lift`. o: { n how many, len, w, on(m) which materials grow it, k(p, n) how long
   // here (0: none), mat, lift, mess, seed, burn: the material of the singed ones, heat 0..1: how few }. Five points a hair, seen from both sides; lit like the skin under it.
   fluff(src, o) {
-    const V = src.vertices, I = src.indices, q = makeRng(o.seed || 5), T = [], CD = [], P = [], X = []; let sum = 0;
+    if (!src) return src; const V = src.vertices, I = src.indices, q = makeRng(o.seed || 5), T = [], CD = [], P = [], X = []; let sum = 0;
     for (let i = 0; i < I.length; i += 3) {
       const a = I[i] * 7, b = I[i + 1] * 7, c = I[i + 2] * 7, m = V[a + 6]; if (o.on ? !o.on(m) : m >= 0) continue;
       const x = V[b] - V[a], y = V[b + 1] - V[a + 1], z = V[b + 2] - V[a + 2], u = V[c] - V[a], v = V[c + 1] - V[a + 1], w = V[c + 2] - V[a + 2]; sum += Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u); T.push(i); CD.push(sum);

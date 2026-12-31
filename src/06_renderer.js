@@ -979,7 +979,10 @@ const Renderer = {
   // ---------- camera ----------
   // Settings FOV is the horizontal FOV of a 16:9 frame (Hor+): vertical FOV stays fixed across
   // aspect ratios, wider screens see more. Portrait screens keep at least 60 deg horizontally.
+  // where the picture is taken from (yours, or a scene's camera)
+  eyeAt: new Float32Array(3),
   setCamera(eye, yaw, pitch, roll, fovDeg) {
+    this.eyeAt[0] = eye[0]; this.eyeAt[1] = eye[1]; this.eyeAt[2] = eye[2];
     this.fovDeg = fovDeg;
     const aspect = this.width / Math.max(1, this.height);
     let vfov = 2 * Math.atan(Math.tan(fovDeg * DEG / 2) / (16 / 9));

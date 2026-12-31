@@ -10,6 +10,7 @@
 //   pt_armc      the thin smooth arm, hanging too, seven soft joints long
 //   pt_femur     hip (y 0) to knee (y 1.35), x is up and outward; pt_shin: knee to the point of the blade (y 1.65)
 //   pt_coat      chest, coat, collar, cravat (origin: the middle of his chest)
+//   pt_coxa, pt_thigh, pt_calf, pt_blade   a leg in four pieces (pt_femur and pt_shin: the torn-off ones in the wreck)
 //   pt_puff      a lantern of a sleeve, along +y 0..1 (wine, blue, gold); pt_cuff: the gold cuff, the same
 //   pt_fore      the skeleton forearm, elbow at y 0, wrist at y 1
 //   pt_neck      his neck, 0..1
@@ -60,7 +61,7 @@
   // the canisters on his flanks: which side, the bottom of each, its top
   const CANS = [-1, 1].flatMap(s => [[s, [s * 0.45, 0.03, -0.21], [s * 0.42, 0.35, -0.02]], [s, [s * 0.47, 0.05, 0.02], [s * 0.44, 0.37, 0.2]]]);
   // the lie of the hide over the barrel: across, and along
-  const HIDE = (u, v, o) => { const q = (u - 0.5) * 2, z = -0.3 + 1.24 * v, hu = Math.exp(-(((z - 0.3) / 0.17) ** 2)), fr = smoothstep(0.0, -0.3, z), A = 1.45 + 0.65 * hu + 0.12 * fr - 0.25 * smoothstep(0.6, 0.94, z) + 0.12 * Math.sin(v * 31 + q * 2) * Math.abs(q), a = q * A, e = Math.abs(a), rx = 0.355 + 0.045 * hu - 0.03 * smoothstep(0.7, 0.94, z), ry = 0.335 + 0.13 * hu * (0.75 + 0.25 * Math.cos(a * 2)) + 0.1 * fr, f = 0.01 * Math.sin(a * 7 + z * 11) + 0.007 * Math.sin(z * 34 + a * 3), dn = Math.max(0, e - PI / 2); return put(o, Math.sign(a) * (Math.sin(Math.min(e, PI / 2)) * (rx + f) + dn * 0.03), 0.27 + Math.cos(Math.min(e, PI / 2)) * (ry + f) - dn * 0.4, z + 0.02 * Math.sin(a * 5) * v); };
+  const HIDE = (u, v, o) => { const q = (u - 0.5) * 2, z = -0.3 + 1.24 * v, hu = Math.exp(-(((z - 0.3) / 0.17) ** 2)), fr = smoothstep(0.0, -0.3, z), A = 1.45 + 0.65 * hu + 0.12 * fr - 0.25 * smoothstep(0.6, 0.94, z) + 0.12 * Math.sin(v * 31 + q * 2) * Math.abs(q), a = q * A, e = Math.abs(a), rx = 0.385 + 0.045 * hu - 0.03 * smoothstep(0.7, 0.94, z), ry = 0.375 + 0.12 * hu * (0.75 + 0.25 * Math.cos(a * 2)) + 0.1 * fr, f = 0.01 * Math.sin(a * 7 + z * 11) + 0.007 * Math.sin(z * 34 + a * 3), dn = Math.max(0, e - PI / 2); return put(o, Math.sign(a) * (Math.sin(Math.min(e, PI / 2)) * (rx + f) + dn * 0.03), 0.27 + Math.cos(Math.min(e, PI / 2)) * (ry + f) - dn * 0.4, z + 0.02 * Math.sin(a * 5) * v); };
   const parts = {
     // hip to knee: a pair of side plates with the ram between them, an armoured back, wire wound round and round it
     pt_femur: () => {
@@ -95,6 +96,35 @@
       for (const z of [-0.05, 0.05]) g.disc([0.075, 0.88, z * 0.86], [0, 0, Math.sign(z)], 0.02, 0.01, S);
       wires(g, 17, 5, (i, q) => { const a0 = q() * 6.28, tw = (q() < 0.5 ? -1 : 1) * (1.6 + q() * 2.4), s1 = 0.62 + q() * 0.3; return line(16, t => { const a = a0 + tw * t, r = 0.098 + 0.05 * Math.sin(t * PI) * (Math.cos(a) < 0 ? 1.3 : 0.25); return [Math.cos(a) * r + 0.015, -0.06 + (s1 + 0.06) * t, Math.sin(a) * r]; }); }, 0.0105);
       return g.mesh();
+    },
+    // ---- his legs, four pieces each: a stub out from the hip, a thigh that comes DOWN from it, a shank that goes back up
+    // and out, and the great blade that drops from there to the floor (all along +y, x: away from him, drums across z) ----
+    pt_coxa: () => {
+      const g = Tailor.make(), I = MAT.machIron, S = MAT.steel; joint(g, [0, 0, 0], [0, 0, 1], 0.17, 0.1, 12);
+      for (const z of [-0.1, 0.1]) slab(g, t => [0.0, -0.02 + t * 0.44, z], t => 0.125 + 0.03 * Math.sin(t * PI), () => 0.026, () => [1, 0, 0], I, 8);
+      g.tube([[0, 0.06, 0], [0, 0.4, 0]], 0.082, I, false, 12); for (const x of [-0.1, 0.1]) g.tube([[x, 0.08, 0], [x, 0.36, 0]], 0.034, S, false, 9); wires(g, 41, 5, (i, q) => { const a = q() * 6.28; return line(10, t => [Math.cos(a) * 0.15, 0.02 + 0.4 * t, Math.sin(a) * (0.13 + 0.05 * Math.sin(t * PI))]); }, 0.0135); return g.mesh();
+    },
+    pt_thigh: () => {
+      const g = Tailor.make(), I = MAT.machIron, S = MAT.steel; joint(g, [0, 0, 0], [0, 0, 1], 0.215, 0.125, 14);
+      for (const z of [-0.112, 0.112]) slab(g, t => [0.035 * Math.sin(t * PI), 0.05 + t * 0.72, z * (1 - 0.12 * t)], t => 0.135 - 0.03 * t + 0.02 * Math.sin(t * PI), () => 0.024, () => [1, 0, 0], I, 12);
+      g.tube([[-0.02, 0.14, 0], [-0.01, 0.5, 0]], 0.062, S, false, 12); g.tube([[-0.01, 0.48, 0], [0, 0.78, 0]], 0.03, MAT.chrome, false, 9);
+      const at = (u, v, o) => { const q = (u - 0.5) * 2; return put(o, 0.15 + 0.05 * (1 - q * q) + 0.035 * Math.sin(v * PI), 0.13 + v * 0.5 + (1 - q * q) * (v - 0.5) * 0.09, q * (0.135 - 0.03 * v)); }; skin(g, { nu: 10, nv: 8, thick: 0.02, at, mat: () => I }, [0, 0.4, 0], 0.4, 0.5); for (const v of [0.12, 0.88]) for (const u of [0.15, 0.85]) g.disc(at(u, v, [0, 0, 0]), [1, 0, (u - 0.5) * 1.6], 0.018, 0.01, S);
+      for (const y of [0.28, 0.46, 0.62]) g.tube([[-0.04, y, -0.125], [-0.04, y, 0.125]], 0.02, S, false, 7);
+      // (the red cables hang off the inside of it like muscle)
+      wires(g, 43, 10, (i, q) => { const z = (i / 9 - 0.5) * 0.2, sg = 0.1 + q() * 0.09, y1 = 0.62 + q() * 0.18; return line(16, t => [-0.11 - sg * Math.sin(t * PI) + 0.02 * Math.sin(t * 9 + i), -0.02 + t * y1, z + 0.02 * Math.sin(t * 6 + i)]); }, 0.0165); return g.mesh();
+    },
+    pt_calf: () => {
+      const g = Tailor.make(), I = MAT.machIron, S = MAT.steel; joint(g, [0, 0, 0], [0, 0, 1], 0.175, 0.13, 12);
+      for (const z of [-0.098, 0.098]) slab(g, t => [0.02 * Math.sin(t * PI), 0.03 + t * 0.68, z], t => 0.09 + 0.045 * t * t + 0.012 * Math.sin(t * PI), () => 0.022, () => [1, 0, 0], I, 10);
+      g.tube([[0.03, 0.12, 0], [0.02, 0.42, 0]], 0.05, S, false, 11); g.tube([[0.02, 0.4, 0], [0, 0.7, 0]], 0.025, MAT.chrome, false, 8); for (const y of [0.24, 0.44]) g.tube([[0, y, -0.115], [0, y, 0.115]], 0.018, S, false, 7);
+      wires(g, 47, 12, (i, q) => { const sd = i % 2 ? 1 : -1, z = (q() - 0.5) * 0.18, sg = 0.08 + q() * 0.08; return line(16, t => [sd * (0.07 + sg * Math.sin(t * PI)) + 0.015 * Math.sin(t * 8 + i), 0.0 + t * 0.7, z]); }, 0.0155); return g.mesh();
+    },
+    pt_blade: () => {
+      const g = Tailor.make(), I = MAT.machIron, S = MAT.steel; joint(g, [0, 0, 0], [0, 0, 1], 0.19, 0.12, 12);
+      g.add(SDF.mesh([{ t: 'box', c: [0.02, 0.17, 0], h: [0.135, 0.16, 0.088], rr: 0.03, m: I }, { t: 'box', c: [0.05, 0.36, 0], h: [0.125, 0.09, 0.07], rr: 0.03, m: I, k: 0.05 }, { t: 'box', c: [-0.13, 0.27, 0], h: [0.05, 0.1, 0.2], rr: 0.01, op: 's', k: 0.01, sm: MAT.rubber }, { t: 'box', c: [0.04, 0.29, 0.1], h: [0.05, 0.075, 0.02], rr: 0.008, op: 's', k: 0.004, sm: MAT.rubber }, { t: 'box', c: [0.04, 0.29, -0.1], h: [0.05, 0.075, 0.02], rr: 0.008, op: 's', k: 0.004, sm: MAT.rubber }], [-0.17, -0.03, -0.12], [0.22, 0.49, 0.12], 40));
+      const cx = t => 0.055 + 0.075 * Math.sin(Math.min(1, t * 1.2) * PI * 0.8) - 0.13 * t * t, W = t => (t < 0.22 ? 0.1 + 0.055 * smoothstep(0, 0.22, t) : 0.155 * Math.pow(1 - (t - 0.22) / 0.78, 0.8)) + 0.0015, H = t => 0.052 * Math.pow(1 - t, 0.7) + 0.0014;
+      skin(g, { nu: 14, nv: 24, wrap: true, solid: true, at: (u, v, o) => { const t = clamp(v, 0, 1), a = u * 2 * PI, c = Math.cos(a), s = Math.sin(a), k = 1 / Math.pow(Math.pow(Math.abs(c), 1.25) + Math.pow(Math.abs(s), 1.25), 0.8); return put(o, cx(t) + c * k * W(t), 0.36 + t * 0.84, s * k * H(t)); }, mat: (u, v) => { const e = Math.min(u % 0.5, 0.5 - u % 0.5); return e < 0.05 && v > 0.1 ? MAT.chrome : v < 0.34 + 0.12 * hash(Math.floor(u * 14), 2) ? I : S; } }, [0.08, 0.7, 0], 0.2, 0.4);
+      for (const z of [-0.075, 0.075]) { g.disc([0.1, 0.43, z], [0, 0, Math.sign(z)], 0.024, 0.014, S); g.disc([0.0, 0.43, z], [0, 0, Math.sign(z)], 0.024, 0.014, S); } return g.mesh();
     },
     // the chassis: an engine block slung between six sockets, and behind it, step inside step, the great barrel with its
     // hatch; canisters strapped to its flanks, wire from everything to everything
@@ -332,7 +362,7 @@ const Proto = {
   },
   tint(it, r, g, b) { if (it) { it.tint[0] = r; it.tint[1] = g === undefined ? r : g; it.tint[2] = b === undefined ? r : b; } return it; },
   // (hair by hair only where you could tell: near, and not on the lowest graphics)
-  furOn(M) { return V3.dist(M.pos, Player.cam.eye) < 17 && Settings.values.textureQuality !== 'LOW'; },
+  furOn(M) { return V3.dist(M.pos, Renderer.eyeAt) < 17 && Settings.values.textureQuality !== 'LOW'; },
   // chassis, trunk, lamp, coat
   body(M) {
     const R = RenderQueue, yaw = M.yaw, lean = M.lean, J = M.spineJerk || 0, P = this.P, C = this.C, X = this.X, Y = this.Y, Z = this.Z; let it;
@@ -376,8 +406,8 @@ const Proto = {
   BLUE: [0.8, 1.22, 1.75],
   floor(M) { const fl = M.groundAt ? M.groundAt(M.pos[0], M.pos[2]) : M.pos[1]; return M.pos[1] + ((Number.isFinite(fl) ? fl : M.pos[1]) - M.pos[1]) / M.kd; },
   fur(k, fade) {
-    const q = this.A[k], r = q.rig, lv = k === 0, t = lv ? LOVEY_TINT : Bigs.HG, x0 = lv ? '' : '_l', A = Bones.draw('lv_arm' + x0, lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t), H = Bones.draw('lv_hand' + x0, lv ? MAT.paint : MAT.furLight, r, q.M, lv ? Bigs.HL : Bigs.HH);
-    if (fade) for (const it of [A, H]) if (it) for (let i = 0; i < 3; i++) it.tint[i] *= fade[i];
+    const q = this.A[k], r = q.rig, lv = k === 0, t = lv ? LOVEY_TINT : Bigs.HG, x0 = lv ? '' : '_l', A = Bones.draw('lv_arm' + x0, lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t), W = Settings.values.textureQuality !== 'LOW' && V3.dist(Renderer.eyeAt, Monster.pos) < 17 ? Bones.draw('lv_arm' + x0 + '_f', lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t, false) : null, H = Bones.draw('lv_hand' + x0, lv ? MAT.paint : MAT.furLight, r, q.M, lv ? Bigs.HL : Bigs.HH);
+    if (fade) for (const it of [A, W, H]) if (it) for (let i = 0; i < 3; i++) it.tint[i] *= fade[i];
   },
   // one of them on the ground, from its shoulder at a to its fingers at b
   lay(k, a, b, fade) {
@@ -422,9 +452,17 @@ V3.set(_mh.local, 0, 0.07, -0.25); M4.transformPoint(this.C, this.tr, _mh.local)
     }
   },
   neck(B, H) { V3.set(this.c, Math.cos(1.2), 0, 0.5); return this.seg('pt_neck', MAT.oldRag, B, H, 1, 1.2, this.c); },
-  // a leg: x of both pieces points up and away from him
+  // a leg, bent the way his are: out of the hip and a little up, down to a low joint, back up and out to a high one, and
+  // the blade from there to the floor. knee: told where the first joint is
   leg(hip, knee, foot, side, yaw) {
-    const o = this.c; V3.set(o, side * Math.cos(yaw) * 0.8, 0.6, -side * Math.sin(yaw) * 0.8); this.tint(this.seg('pt_femur', MAT.machIron, hip, knee, 1.35, 1.0, o), 1.5, 1.5, 1.52); V3.set(o, side * Math.cos(yaw), 0.25, -side * Math.sin(yaw)); this.tint(this.seg('pt_shin', MAT.machIron, knee, foot, 1.65, 1.08, o), 1.5, 1.5, 1.52);
+    const D = this.lD || (this.lD = V3.create()), A = this.lA || (this.lA = V3.create()), B = this.lB || (this.lB = V3.create()), C = this.lC || (this.lC = V3.create()), o = this.c, pl = this.lP || (this.lP = V3.create()), I = MAT.machIron;
+    V3.set(D, foot[0] - hip[0], 0, foot[2] - hip[2]); let d = V3.len(D); if (d < 0.25) V3.set(D, side * Math.cos(yaw), 0, -side * Math.sin(yaw)); V3.normalize(D, D);
+    // (the blade leans out at the bottom; folded up under him, everything comes in closer)
+    const up = Math.min(1.12, Math.max(0.55, hip[1] - foot[1] + 0.25)), c = Math.max(0.55, d - 0.2); V3.set(C, hip[0] + D[0] * c, foot[1] + up, hip[2] + D[2] * c);
+    { const a = Math.min(0.4, c * 0.4); V3.set(A, hip[0] + D[0] * a, hip[1] + 0.13, hip[2] + D[2] * a); }
+    V3.set(pl, -D[0] * 0.12, -1, -D[2] * 0.12); V3.copy(o, C); Bones.knee(B, A, o, 0.8, 0.72, pl); if (B[1] < foot[1] + 0.3) B[1] = foot[1] + 0.3; V3.copy(knee, A);
+    const it = (n, a, b, l, x, y, z) => { V3.set(this.d, x, y, z); this.tint(this.seg(n, I, a, b, l, 1, this.d), 1.45, 1.42, 1.4); };
+    it('pt_coxa', hip, A, 0.42, 0, 1, 0); it('pt_thigh', A, B, 0.8, D[0], 0.35, D[2]); it('pt_calf', B, C, 0.72, -D[0] * 0.4, 1, -D[2] * 0.4); it('pt_blade', C, foot, 1.2, D[0], 0.2, D[2]);
   },
   // a tail of his cap along the eight points of its chain
   tails: [0, 1, 2].map(() => Bones.make(Array.from({ length: 7 }, (_, i) => [i - 1, 0, -i / 7, 0]))), T0: [[1.1, 1.1, 1.1], [1.25, 1.2, 1.1], [1.15, 1.1, 1.1]], TM: [MAT.ragBlue, MAT.ragGold, MAT.ragWine], Q: R3.make(),

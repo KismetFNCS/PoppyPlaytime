@@ -27,6 +27,11 @@ const BIG_K = 0.86;
   };
   SKINS.lv_hand = hand(1); SKINS.lv_hand_l = hand(-1);
   SCULPTS.lv_arm_l = () => Bones.mirror(PRIM.lv_arm); SCULPTS.lv_hand_l = () => Bones.mirror(PRIM.lv_hand); SCULPT_ORDER.push('lv_arm_l', 'lv_hand_l');
+  // their coats, hair by hair, on the same bones as the skin under them (which is drawn darker, as the roots)
+  { const F = (n, src, o) => { SCULPTS[n] = () => Tailor.fluff(src(), o); SKINS[n] = SKINS[n.slice(0, -2)]; SCULPT_ORDER.push(n); };
+    F('lv_arm_f', () => PRIM.lv_arm, { n: 3400, len: 0.115, w: 0.0135, seed: 3, lift: 0.42, mess: 0.4 }); F('lv_arm_l_f', () => PRIM.lv_arm_l, { n: 3400, len: 0.115, w: 0.0135, seed: 4, lift: 0.42, mess: 0.4 });
+    F('lv_body_f', () => PRIM.lv_body, { n: 9500, len: 0.115, w: 0.0145, seed: 5, lift: 0.42, mess: 0.4 }); F('hg_body_f', () => PRIM.hg_body, { n: 9500, len: 0.115, w: 0.0145, seed: 6, lift: 0.42, mess: 0.4 });
+    for (const k of ['lv', 'hg']) F(k + '_head_f', () => PRIM[k + '_head'], { n: 4200, len: 0.09, w: 0.013, seed: 7, lift: 0.4, mess: 0.4, k: (p, n) => (n[2] < -0.45 ? 0.32 : 1) }); }
 })();
 
 const Bigs = {
@@ -116,6 +121,10 @@ const Bigs = {
   draw(B, snarl) {
     const mt = this.mat(B), tn = this.tint(B), M = this.M, e = B.k === 'lv' ? '' : '_l', hd = snarl && Sculpt.ready(B.k + '_head_snarl') ? B.k + '_head_snarl' : B.k + '_head';
     if (!Bones.draw(B.k + '_body', mt, B.rig, M, tn)) return; Bones.draw('lv_arm' + e, mt, B.arm, M, tn); Bones.draw('lv_hand' + e, B.k === 'lv' ? MAT.paint : MAT.furLight, B.arm, M, B.k === 'lv' ? this.HL : this.HH);
+    if (Settings.values.textureQuality !== 'LOW' && Math.hypot(this.H[12] - Renderer.eyeAt[0], this.H[14] - Renderer.eyeAt[2]) < 15) {
+      const q = RenderQueue.count, ft = this.ft || (this.ft = [0, 0, 0]); for (let i = 0; i < 3; i++) ft[i] = tn[i] * 1.12; Bones.draw(B.k + '_body_f', mt, B.rig, M, ft, false); Bones.draw('lv_arm' + e + '_f', mt, B.arm, M, ft, false);
+      const h = Sculpt.ready(B.k + '_head_f') ? RenderQueue.push(B.k + '_head_f', mt, false) : null; if (h) { h.model.set(this.H); for (let i = 0; i < 3; i++) h.tint[i] = ft[i]; }
+    }
     const it = Sculpt.ready(hd) ? RenderQueue.push(hd, mt) : null; if (it) { it.model.set(this.H); it.tint[0] = tn[0]; it.tint[1] = tn[1]; it.tint[2] = tn[2]; }
   },
   HL: [1.0, 0.95, 0.8], HH: [1.15, 1.15, 1.15]
