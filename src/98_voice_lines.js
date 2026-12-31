@@ -47,6 +47,8 @@ USHER: [
   "Rest assured, you are in excellent hands. Twenty screens, Mr. Loveitz, and every one of them is me.",
   "But if you want to leave this room, it will cost you. Let's see how far you get before the dark notices you.",
   "(a soft, honestly amused chuckle) There it is. I was wondering how long the silence would last. Good. You'll need that. You'll need all of it.",
+  "If you are looking for your hands, they are not on you. Patients do not keep their hands. My night porter put them away with the rest of your effects.",
+  "It will all be written down in the night sister's book. She wrote everything down. Her office is off Ward 9.",
   "The prep room is through the east door. What's in the vault is yours, if you can get it open.",
   "(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.",
   "Twenty screens, Mr. Loveitz. Every one of them is me. You can't hide from a man who is the walls.",
@@ -183,6 +185,7 @@ THIMBLE: [
   "It's pouring right over the edge up there. Freeze that, bud, and you've got yourself some stairs.",
   "One scoop. That's all it ever took. One scoop, and there's somebody home.",
   "And there he goes. One scoop doesn't last. They gave Oliver a whole tank.",
+  "(whispering) Bud. That's YOUR name on that drawer. Why has it already got your name on it?",
   "bud Loveitz. bud. ...That's YOU, bud? You never told me your name. I'd have stitched it on something."
 ],
 MARIGOLD: [
@@ -301,6 +304,7 @@ RADIO: [
   "Mind the floor in there. They never did get it clean.",
   "The cable car runs across to the lounge. Go on. Somebody over there has been waiting a very long time to meet you.",
   "(very quietly) Ah. You have met my night porter. He does his rounds when the lights go down. Don't let him get his hands on you.",
+  "(static, amused) With those? You will leave your fingertips on it. Go and fetch your hands, Mr. Loveitz.",
   "That's the coolant line. Liquid nitrogen. Open it into the console and the lock's circuits freeze solid. Don't put your face in it.",
   "...Ah. Somebody has had the handwheel off it. The theatre staff. They borrowed everything that turned and never brought any of it back.",
   "The operating theatre is off Ward 9, through the south door of the trauma ward. Its table's height wheel is the same thread.",
@@ -308,8 +312,14 @@ RADIO: [
   "(static, then his voice, thin and far away) ...is this thing on? The morgue set. Of course you found the morgue set. You always did like the quiet rooms.",
   "They kept the ones who didn't make it down here. I signed for every one. Small signatures. Very neat.",
   "(the static swells) Don't open the drawers, Rich. Not because of what's in them. Because of what isn't, any m— (the signal drops)",
+  "(thin, from the old set on the desk) Ah. You found it. What a shame. That drawer was made up for you. Clean sheet and everything.",
+  "(static) Very well. You have your hands again. The prep room, Mr. Loveitz. East door of the trauma ward. Bring them both.",
+  "(static) The mortuary key. Oh, he will be upset about that. My porter is very particular about his keys.",
+  "(static) So you can read. Drawer five. I had the card written out before you ever set foot in my building. The porter keeps the key on a hook in the theatre, by the scrub-room doors.",
   "A fuse. That is all it ever was, friend. One little glass cartridge between you and the rest of my building.",
-  "(the static swells) Don't open the drawers, friend. Not because of what's in them. Because of what isn't, any m— (the signal drops)"
+  "(static, amused) With those? You will leave your fingertips on it. Go and fetch your hands, friend.",
+  "(the static swells) Don't open the drawers, friend. Not because of what's in them. Because of what isn't, any m— (the signal drops)",
+  "(static) Very well. You have your hands again. The prep room, friend. East door of the trauma ward. Bring them both."
 ],
 SURGEON: [
   "(whispering) Shhh. Out of bed again. We can't have that.",
@@ -319,7 +329,8 @@ SURGEON: [
 RICH: [
   "(hoarse, barely above a whisper) You talk too much.",
   "You talk too much.",
-  "(hoarse, gently) It's okay, bud."
+  "(hoarse, gently) It's okay, bud.",
+  "(quietly) There you are."
 ],
 HARLAN: [
   "Look what the collapse dragged into my ward. Broken. Bleeding on my floor.",
@@ -332,6 +343,7 @@ HARLAN: [
   "The Omni Hand. Where is it?",
   "Don't insult me by playing dead. You were carrying its signature when the collapse pulled you out of the sub-levels. The hand that opens everything. Every lock, every grid, every door.",
   "It was in the containment wing, and now it isn't, and you are the only thing down here I can't account for.",
+  "I have had that pack off your back. I have been through every pouch of it. It isn't there.",
   "(the calm cracking) Answer me. Where. Is. The. Omni Hand.",
   "(shouting) Do you have any idea what that hand cost me? I built this place from the sub-floor up, and they took it from me. All of it. And the one thing I kept, the one thing that was mine, is gone, and you are going to tell me where it is!",
   "(quiet again, almost embarrassed) No. No, that's not how this works. Forgive me. I've been awake for a very long time, and I am not at my best.",

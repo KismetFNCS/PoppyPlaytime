@@ -238,7 +238,7 @@ async function runAll() {
     check('boot: no runtime error', T.getLastError() === null, T.getLastError());
     check('boot: WebGL2 deferred pipeline online', Renderer.ok && !!Renderer.targets, 'hdr ' + (Renderer.hdrFloat ? 'float' : 'rgba8'));
     check('boot: BVH built over static colliders', Physics.bvh && Physics.bvh.nodeCount > 10, Physics.bvh && Physics.bvh.nodeCount);
-    check('boot: 9 streaming sectors (the six levels, the cable-car chasm, the train station and the title factory)', Level.sectors.filter(Boolean).length === 9, Level.sectors.filter(Boolean).length);
+    check('boot: 8 streaming sectors (the six levels, the cable-car chasm and the train tunnel)', Level.sectors.filter(Boolean).length === 8, Level.sectors.filter(Boolean).length);
     T.setAutoRun(true);
     const f0 = T.getFrameCount();
     await sleep(300);
@@ -360,6 +360,25 @@ async function runAll() {
       // the station: Harlan has to be there in the flesh (the Ward's opening used to switch him off for good)
       if (H && HarlanHost.ready()) { T.setPlayerPose(48.2, 0, -240.9, -Math.PI / 2, 0); Dialogue.reset(); T.step(DT, 8); check('the station: Harlan is standing there in his body', H.gone <= 0 && !!H.puppet && Streaming.visible[H.sector] === 1, 'gone ' + H.gone); }
       HarlanHost.skip(); HarlanHost.reset(); if (Cine.on) Cine.stop(); Dialogue.reset(); Ward.flags.fuse = fuse0; T.setPlayerPose(keep[0], keep[1], keep[2], 0, 0); T.step(DT, 2);
+    }
+    // ---- the GrabPack: gone in the overload, back out of drawer 5
+    {
+      check('lost pack: you come round with nothing on your arms, and the mission is up', LostPack.gone && Gear.handsLost && /RECOVER YOUR GRABPACK/.test(UI.objective), UI.objective);
+      GrabPack.fire(0, Player.cam); check('lost pack: firing does nothing', GrabPack.hands[0].state === HAND.DOCKED, GrabPack.hint);
+      T.setPlayerPose(40.3, 0, -225.8, Math.PI / 2, 0); T.aimAt(39.55, 0.62, -225.8); T.step(DT, 2); tap('KeyE'); T.step(DT, 2);
+      check('lost pack: the coolant hatch will not open for bare hands', !Ward.flags.hatch, GrabPack.hint);
+      const bk = Gear.pickups.find(p => p.kind === 'note' && p.note === LOSTPACK.book), ky = Gear.pickups.find(p => p.key === 'MORGUE_KEY');
+      check('lost pack: the property book and the mortuary key are in the Ward', !!bk && !!ky && !ky.taken && /DRAWER 5/.test(NOTES[LOSTPACK.book].text));
+      const D = LOSTPACK.drawer; T.setPlayerPose(16.2, 0, D[1], Math.PI / 2, 0); T.aimAt(14.6, D[0], D[1]); T.step(DT, 2);
+      check('lost pack: drawer 5 is locked without its key', /TRY DRAWER 5/.test(LostPack.prompt), LostPack.prompt);
+      if (bk) bk.taken = true; T.step(DT, 2); check('lost pack: the book sends you to the theatre for the key', /mortuary key/.test(UI.objective), UI.objective);
+      if (ky) ky.taken = true; T.step(DT, 2); T.aimAt(14.6, D[0], D[1]); T.step(DT, 2);
+      check('lost pack: with the key it unlocks', /UNLOCK DRAWER 5/.test(LostPack.prompt), LostPack.prompt);
+      tap('KeyE'); T.step(DT, 4); check('lost pack: rolling it out holds you', LostPack.holding() && Game.cutsceneActive());
+      for (let i = 0; i < 60 && LostPack.holding(); i++) T.step(DT, 20);
+      check('lost pack: you have it back, hands and all, and the game saved it', LostPack.have && !LostPack.gone && !Gear.handsLost && Game.checkpoint.flags.pack === 1 && !LostPack.holding(), 'pack ' + Game.checkpoint.flags.pack);
+      const SG = Ward.surgeon(); if (SG) { SG.gone = 1; SG.mode = 'PATROL'; }
+      Dialogue.reset(); T.step(DT, 2);
     }
     const wfuse = Gear.pickups.find(p => p.key === 'FUSE_W');
     check('ward: the grid fuse waits locked in the vault', !!wfuse && Gear.locked(wfuse) && !wfuse.taken);

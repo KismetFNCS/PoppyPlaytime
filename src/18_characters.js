@@ -499,6 +499,8 @@ const Cast = {
         else if (!/^\(over the PA\)/i.test(c.text || '') && typeof Pip !== 'undefined') Pip.harlanHack(c);
       }
     }
+    // (the moment you look around yourself, it lets go)
+    if (Math.abs(Input.lookDX) + Math.abs(Input.lookDY) > 3 || Math.hypot(Input.pad.rx, Input.pad.ry) > 0.2) this.lookT = 0;
     if (this.lookT > 0 && this.lookScreen) {
       this.lookT -= dt;
       const S = this.lookScreen, e = Player.eyePos, dx = S.x - e[0], dy = S.y - e[1], dz = S.z - e[2];
@@ -1520,6 +1522,7 @@ const Pip = {
   react(mood, secs) { this.mood = mood; this.moodTimer = secs; this.sound(mood); },
   // his mechanical voice for each feeling
   sound(mood) {
+    if (LostPack.gone && LostPack.t < 0) return;   // (he isn't on you)
     const S = { happy: 'pipHappy', stars: 'pipHappy', cool: 'pipHappy', love: 'pipHappy', soft: 'pipHappy', sad: 'pipSad', cry: 'pipSad',
       angry: 'pipAngry', grimace: 'pipAngry', scared: 'pipScared', spooked: 'pipScared', panic: 'pipScared', dizzy: 'pipWhir', curious: 'pipCurious', sonar: 'pipCurious' };
     sfx(S[mood] || 'pipChirp');

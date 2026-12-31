@@ -21,6 +21,8 @@ const ADMIN_LEVELS = [
 // ADMIN > SCENES: a point inside a level (the level, then what to do once it is built)
 const ADMIN_SCENES = [
   ['ward', 'The opening: system control room (the overload)', 0, null],
+  ['lp_ward', 'The Ward: no GrabPack (find out where it went)', 0, 'ward'],
+  ['lp_drawer', 'The Ward: drawer 5 (getting your GrabPack back)', 0, 'drawer'],
   ['hh_station', 'The Ward: the cable-car station (Harlan is taken, into Starby)', 0, 'station'],
   ['ll_booth', 'The Lower Lab: the man behind the glass (interrogation)', 3, 'booth'],
   ['ll_taken', 'The Lower Lab: the Prototype takes Prewitt', 3, 'taken'],
@@ -160,7 +162,7 @@ const Admin = {
     switch (a) {
       case 'unlock':
         for (let i = 0; i < HAND_COUNT; i++) Gear.owned[i] = RETIRED_HANDS.has(HAND_TYPES[i].id) ? 0 : 1;
-        Gear.hasMask = true; Gear.handsLost = false;
+        Gear.hasMask = true; Gear.handsLost = false; LostPack.give();
         for (const p of Gear.pickups) p.taken = true;
         for (const t of Level.tapes) t.collected = true;
         toast('Unlocked every hand, key, fuse, note, tape and the gas mask'); break;
@@ -216,7 +218,7 @@ const Admin = {
     if (!S[3]) { toast('Scene: ' + S[1]); return; }
     let tries = 0;
     const go = () => {
-      if ((S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? (S[0].indexOf('es_') === 0 ? Escape : Cages) : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
+      if ((S[0].indexOf('lp_') === 0 ? LostPack : S[2] === 0 || S[3] === 'betray' ? HarlanHost : S[2] === 3 ? LowerLab : S[2] === 5 ? (S[0].indexOf('es_') === 0 ? Escape : Cages) : Reactor).jump(S[3])) { toast('Scene: ' + S[1]); return; }
       if (++tries > 60) { toast(S[2] === 5 ? 'The cast is still loading - try again in a moment' : "Harlan's body is still loading - try again in a moment"); return; }
       setTimeout(go, 250);
     };

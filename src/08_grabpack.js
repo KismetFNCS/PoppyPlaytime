@@ -73,7 +73,7 @@ const GrabPack = {
   fire(side, cam) {
     const h = this.hands[side];
     // torn off in the collapse: nothing on the rails to fire
-    if (Gear.handsLost) { if (!this.lostT || Game.time - this.lostT > 1.2) { this.lostT = Game.time; sfx('deny'); this.showHint('GRABPACK: SEVERED - no hands on the rails'); } return false; }
+    if (Gear.handsLost) { if (!this.lostT || Game.time - this.lostT > 1.2) { this.lostT = Game.time; sfx('deny'); this.showHint(LostPack.gone ? 'YOUR GRABPACK IS GONE - it was taken off you in the collapse' : 'GRABPACK: SEVERED - no hands on the rails'); } return false; }
     if (h.cooldown > 0 || (side === 1 && Gear.swapT > 0) || (side === 0 && LeftHand.swapT > 0) || Squeeze.active) return false;
     if (h.state === HAND.LATCHED && h.tethered) { this.release(h, true); return true; }
     if (h.state !== HAND.DOCKED) return false;

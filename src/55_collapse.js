@@ -114,6 +114,7 @@ const Collapse = {
       { fn() { sfx('heartbeat', null); }, wait: 2.2 },
       { say: [['HARLAN', 'Don\'t insult me by playing dead. You were carrying its signature when the collapse pulled you out of the sub-levels. The hand that opens everything. Every lock, every grid, every door.'],
               ['HARLAN', 'It was in the containment wing, and now it isn\'t, and you are the only thing down here I can\'t account for.'],
+              ['HARLAN', 'I have had that pack off your back. I have been through every pouch of it. It isn\'t there.'],
               ['HARLAN', '(the calm cracking) Answer me. Where. Is. The. Omni Hand.']] },
       { fn() { sfx('heartbeat', null); }, wait: 1.4 },
       { fn() { this.tray = 0; }, wait: 1.2 },
@@ -258,6 +259,7 @@ const Collapse = {
   // the dark: then the Ward's own wake-up, on the floor by the screens
   finish() {
     this.phase = 'done'; this.g = null; this.tray = -1;
+    if (!LostPack.have) LostPack.lose();   // (skipped before the beam came down: it still took the pack)
     const C = this.harlan(); if (C) { C.puppet = null; C.gone = 1; C.lunge = 0; C.hold = true; }
     this.hack = 2;
     this.parkMorsel(); const P = typeof Cast !== 'undefined' && Cast.plush; if (P) P.stance = '';

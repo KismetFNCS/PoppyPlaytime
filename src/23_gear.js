@@ -399,7 +399,8 @@ const Gear = {
     }
     this.updateFuses(dt);
     if (J.has('KeyG') && this.hasMask) this.toggleMask();
-    if (J.has('KeyB')) { this.blacklight = !this.blacklight; sfx('uiClick'); GrabPack.showHint(this.blacklight ? 'STARBY: BLACKLIGHT ON - hidden ink glows in the beam' : 'STARBY: FLASHLIGHT'); }
+    if (J.has('KeyB') && LostPack.gone) GrabPack.showHint('STARBY IS GONE - you only have your penlight ([F])');
+    else if (J.has('KeyB')) { this.blacklight = !this.blacklight; sfx('uiClick'); GrabPack.showHint(this.blacklight ? 'STARBY: BLACKLIGHT ON - hidden ink glows in the beam' : 'STARBY: FLASHLIGHT'); }
     this.maskT = damp(this.maskT, this.maskOn ? 1 : 0, this.maskOn ? 4 : 8, dt);
     this.maskShowT = Math.max(0, (this.maskShowT || 0) - dt);
     if (this.charge > 0) { this.charge -= dt; if (this.charge <= 0) { this.charge = 0; this.element = null; GrabPack.showHint('CONDUIT: the stored ' + 'charge has drained away'); } }

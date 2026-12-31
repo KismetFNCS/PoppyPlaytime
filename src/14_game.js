@@ -366,7 +366,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); LostPack.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -405,6 +405,7 @@ const Game = {
     cp.flags.escape = stage === 5 && typeof Escape !== 'undefined' ? Escape.flag() : 0;
     cp.flags.host = stage >= 1 || (typeof HarlanHost !== 'undefined' && HarlanHost.flag()) ? 1 : 0;
     cp.flags.lab = stage === 3 && typeof LowerLab !== 'undefined' ? LowerLab.flag() : 0;
+    cp.flags.pack = LostPack.flag();
     // (nothing stalks you from a checkpoint yet: the levels that set a stalker on you will say so here)
     cp.monsterMode = 0;
     if (stage > 0) { sfx('checkpoint'); EventBus.emit(EV.CHECKPOINT, 0, 0, 0, stage, 0); UI.vhsIcon('SAVING'); }
@@ -417,7 +418,7 @@ const Game = {
       receptacles: Array.from(cp.receptacles.subarray(0, Level.receptacles.length)), levers: Array.from(cp.levers.subarray(0, Level.levers.length)),
       pegsLocked: Array.from(cp.pegsLocked.subarray(0, Level.pegs.length)), tapes: Array.from(cp.tapes.subarray(0, Level.tapes.length)),
       triggers: Array.from(cp.triggers.subarray(0, Level.triggers.length)), steamActive: cp.steamActive, monsterMode: cp.monsterMode,
-      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)), flags: { morsel: cp.flags.morsel, reactor: cp.flags.reactor, cages: cp.flags.cages, host: cp.flags.host | 0, lab: cp.flags.lab | 0, escape: cp.flags.escape | 0 }
+      pickups: Array.from(cp.pickups.subarray(0, Gear.pickups.length)), flags: { morsel: cp.flags.morsel, reactor: cp.flags.reactor, cages: cp.flags.cages, host: cp.flags.host | 0, lab: cp.flags.lab | 0, escape: cp.flags.escape | 0, pack: cp.flags.pack | 0 }
     };
   },
   // Defensive parse of stored data: every field is range-checked; corrupt data falls back to stage 0.
@@ -435,7 +436,7 @@ const Game = {
     arr(o.pickups, cp.pickups, Gear.pickups.length, 1);
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
     const fl = o.flags && typeof o.flags === 'object' ? o.flags : {};
-    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0)); cp.flags.cages = Math.round(num(fl.cages, 0, 2, 0)); cp.flags.escape = Math.round(num(fl.escape, 0, 9, 0)); cp.flags.host = Math.round(num(fl.host, 0, 1, 0)); cp.flags.lab = Math.round(num(fl.lab, 0, 4, 0));
+    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0)); cp.flags.cages = Math.round(num(fl.cages, 0, 2, 0)); cp.flags.escape = Math.round(num(fl.escape, 0, 9, 0)); cp.flags.host = Math.round(num(fl.host, 0, 1, 0)); cp.flags.lab = Math.round(num(fl.lab, 0, 4, 0)); cp.flags.pack = Math.round(num(fl.pack, 0, 1, 0));
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -469,7 +470,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     Player.reset(cp.pos, cp.yaw);
     Boss.reset(); ProtoSounds.reset(); Models.reset(); Chapter.reset(); Flares.reset();
-    Reactor.restore(); Cages.restore(); HarlanHost.restore(); LowerLab.restore(); Escape.restore();
+    Reactor.restore(); Cages.restore(); HarlanHost.restore(); LowerLab.restore(); Escape.restore(); LostPack.restore();
     // Mr. Morsel comes back with you if he was with you (beside you, on your right)
     if (cp.flags.morsel && cp.stage > 0 && typeof Cast !== 'undefined') {
       const P = Cast.plush, rx = Math.cos(cp.yaw), rz = -Math.sin(cp.yaw);
@@ -577,7 +578,7 @@ const Game = {
     Chapter.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Ward.target && !Squeeze.target);
     LowerLab.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Squeeze.target);
     Gel.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active);
-    Reactor.use(usePressed); HarlanHost.take(usePressed); Escape.use(usePressed);
+    Reactor.use(usePressed); HarlanHost.take(usePressed); Escape.use(usePressed); LostPack.use(usePressed && !Player.interactTarget && !Puzzles.target && !Puzzles.active && !Squeeze.target);
     Level.updatePushables(dt);
     if (!Player.hidden && !wasHidden && !Ambush.active && !this.talkLock && !Cine.holding() && !Ward.holding() && !Collapse.holding()) {
       let f0 = Input.mouseJust[0] || Input.justPressed.has('KeyQ') || Input.padJust(6) || Input.padJust(4);
@@ -603,7 +604,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); Chapter.update(dt); Reactor.update(dt); Cages.update(dt); Escape.update(dt); LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); HarlanHost.update(dt); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); LostPack.update(dt); Chapter.update(dt); Reactor.update(dt); Cages.update(dt); Escape.update(dt); LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); HarlanHost.update(dt); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -740,13 +741,14 @@ const Game = {
 
   // scripted scenes that hold the player: waking up in the ward, a lift ride, a camera shot, the ambush, a squeeze
   cutsceneActive() {
-    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || Reactor.holding() || Cages.holding() || HarlanHost.holding() || LowerLab.holding() || Escape.holding();
+    return Ambush.active || Cine.holding() || Chapter.riding() || Ward.holding() || Squeeze.holding() || Collapse.holding() || LostPack.holding() || Reactor.holding() || Cages.holding() || HarlanHost.holding() || LowerLab.holding() || Escape.holding();
   },
   skipCutscene() {
     sfx('uiClick');
     if (Ambush.active) Ambush.skip();
     if (Chapter.riding()) Chapter.skip();
     if (Collapse.holding()) Collapse.skip();
+    if (LostPack.holding()) LostPack.skip();
     if (Reactor.holding()) Reactor.skip();
     if (Cages.holding()) Cages.skip();
     if (HarlanHost.holding()) HarlanHost.skip();
@@ -976,10 +978,10 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); LostPack.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
-    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands) this.submitHands();
+    if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands && !LostPack.gone) this.submitHands();
     if (this.isGameplay() || state === STATE.PAUSED) Gear.submitMaskView();
     CableMesh.build();
     const sc = this.scene;
@@ -998,10 +1000,12 @@ const Game = {
       if (state === STATE.JUMPSCARE) sc.flash.intensity *= noise1(this.jumpTimer * 45) > 0.1 ? 0.28 : 0.04;
       // (your lamp IS Starby: wired into the transfer console he shines on nothing but the panel)
       if (Reactor.docked && Cine.on) sc.flash.intensity *= 0.1;
+      // (the pack gone: a pocket penlight, held at the shoulder)
+      if (LostPack.gone) sc.flash.intensity *= 0.5;
       // PIP's lamp: white, or ultraviolet in blacklight mode
       if (Gear.blacklight) { sc.flash.tint[0] = 0.42; sc.flash.tint[1] = 0.16; sc.flash.tint[2] = 1.25; sc.flash.intensity *= 0.6; } else { sc.flash.tint[0] = 1; sc.flash.tint[1] = 1; sc.flash.tint[2] = 1; }
       // the beam comes from Starby's lamp on your left wrist (or from the shoulder when he isn't drawn)
-      V3.copy(sc.flash.pos, this.lampSet ? this.lampPos : Player.flashPos);
+      V3.copy(sc.flash.pos, this.lampSet && !LostPack.gone ? this.lampPos : Player.flashPos);
       V3.copy(sc.flash.dir, Player.flashDir);
     }
     sc.shadows = Settings.values.flashlightShadows;

@@ -694,7 +694,7 @@ const HarlanHost = {
     }
     if (k !== 'station' || !C || !this.ready()) return false;
     if (typeof Ward !== 'undefined' && Ward.flags) Ward.flags.fuse = true;
-    Dialogue.clear(true); this.q = null; this.bo = -1; this.ws = 0;
+    LostPack.give(); Dialogue.clear(true); this.q = null; this.bo = -1; this.ws = 0;
     __adminPose(48.2, -240.9, -Math.PI / 2);
     return true;
   },

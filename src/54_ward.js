@@ -115,7 +115,7 @@ PICKUP_SPOTS.push(
 KEYPAD_FIXED.push({ sector: 0, type: 'bells', code: WARD.bells.code, pos: WARD.keypad, n: [1, 0, 0], door: 'WT', quiet: true, ok: 'ACCESS GRANTED - the theatre doors swing open' });
 while (COLLECT_TINT.length < 37) COLLECT_TINT.push([1.0, 1.0, 1.0]);
 COLLECT_TINT.push([0.85, 0.95, 1.3]);
-NOTES.push({ title: 'WARD 9 - NIGHT SISTER\'S BOOK', stamp: 'SEALED', text: 'The trauma ward was closed after the flood. The monitors were NOT switched off.\nThey are not on the mains. Nobody knows what they run on.\n\nThe spare grid fuse is locked in the prep-room vault. Mr. Smithers keeps it there. He says it is "for a friend".\n\nThe blast doors run on the emergency grid. Without that fuse nothing opens them. He says that is the point.\n\nThe tall one still does his rounds at night. Stay off the corridor after lights out.\n\nTheatre is locked nights. Its code is on my bells, the way it always is - in the order they ring. Don\'t write it down, Doctor.\n\n- Sister M.' });
+NOTES.push({ title: 'WARD 9 - NIGHT SISTER\'S BOOK', stamp: 'SEALED', text: 'The trauma ward was closed after the flood. The monitors were NOT switched off.\nThey are not on the mains. Nobody knows what they run on.\n\nThe spare grid fuse is locked in the prep-room vault. Mr. Smithers keeps it there. He says it is "for a friend".\n\nThe blast doors run on the emergency grid. Without that fuse nothing opens them. He says that is the point.\n\nThe tall one still does his rounds at night. Stay off the corridor after lights out.\n\nTheatre is locked nights. Its code is on my bells, the way it always is - in the order they ring. Don\'t write it down, Doctor.\n\nPATIENTS\' PROPERTY, received by the porter:\nLOVEITZ, R. - one pack, mechanical. Two hands, one blue, one red. One small machine that would not stop crying.\nPut away in the morgue, DRAWER 5. There was already a card on it with his name.\nThe mortuary key is back on its hook in Theatre, by the scrub-room doors.\n\n- Sister M.' });
 UV_SECRETS.push(
   { sector: 0, pos: [33.74, 2.3, -244.9], yaw: Math.PI / 2, lines: ['ROUND BOTH RELAYS.', 'SEAT THE FUSE FIRST.'] },
   { sector: 0, pos: [16.26, 3.95, -226.5], yaw: -Math.PI / 2, lines: ['HE IS EVERY SCREEN.', 'DON\'T ANSWER HIM.'] }   // (over the heap's rack)
@@ -393,7 +393,8 @@ const Ward = {
       // nine cold-storage doors in the west wall: steel, a chrome lever and a card frame on each
       for (let r = 0; r < 3; r++) for (let k = 0; k < 3; k++) {
         const z = -242.4 + k * 1.15, y = 0.45 + r * 0.82;
-        L.geom(S, x0, y - 0.36, z - 0.52, x0 + 0.06, y + 0.36, z + 0.52, MAT.chrome);
+        if (r === 1 && k === 1) continue;   // (drawer 5 opens: 74_lostpack.js draws it)
+        L.geom(S, x0, y - 0.36, z - 0.52, x0 + 0.06, y + 0.36, z + 0.52, MAT.panelWhite);
         K.begin(L, S, x0 + 0.06, z, 0);
         K.rod(0.02, y + 0.12, -0.2, 0.02, y + 0.12, 0.2, 0.014, MAT.chrome, 8, true);
         for (const zz of [-0.2, 0.2]) K.rod(0, y + 0.12, zz, 0.03, y + 0.12, zz, 0.012, MAT.chrome);
@@ -406,6 +407,8 @@ const Ward = {
       L.builders[S].cylinder(18.4, -241.8, 0, 0.012, 0.18, 12, MAT.grating);
       L.solid(S, 19.6, 0, -236.6, 21.4, 0.95, -235.0, MAT.wood, SURFACE.WOOD);
       L.light(S, 18.0, 3.0, -238.5, [0.81, 0.91, 0.88], 1.4, 6, 3, 'none', 0.35);
+      // (one tube still alive over the cold drawers)
+      L.light(S, 16.7, 2.75, -241.3, [0.78, 0.92, 1.0], 2.1, 5.5, 2, 'none', 0.3);
     }
     // ---------------------------------------------------------------- the ward store, behind the blast doors
     {
@@ -580,7 +583,10 @@ const Ward = {
         Dialogue.say('USHER', 'But if you want to leave this room, it will cost you. Let\'s see how far you get before the dark notices you.');
         Dialogue.say('RICH', '(hoarse, barely above a whisper) You talk too much.');
         Dialogue.say('USHER', '(a soft, honestly amused chuckle) There it is. I was wondering how long the silence would last. Good. You\'ll need that. You\'ll need all of it.');
-        Dialogue.say('USHER', 'The prep room is through the east door. What\'s in the vault is yours, if you can get it open.');
+        if (LostPack.gone) {
+          Dialogue.say('USHER', 'If you are looking for your hands, they are not on you. Patients do not keep their hands. My night porter put them away with the rest of your effects.');
+          Dialogue.say('USHER', 'It will all be written down in the night sister\'s book. She wrote everything down. Her office is off Ward 9.');
+        } else Dialogue.say('USHER', 'The prep room is through the east door. What\'s in the vault is yours, if you can get it open.');
       } else {
         Dialogue.say('USHER', '(over the intercom) Look what the dark dragged into my trauma ward. Bleeding on my floor, and not one of your little toys to hold.');
         Dialogue.say('USHER', 'Twenty screens, Mr. Loveitz. Every one of them is me. You can\'t hide from a man who is the walls.');
@@ -673,6 +679,8 @@ const Ward = {
     if (!use) return;
     switch (act[1]) {
       case 'hatch':
+        // (without the pack: bare fingers against a frozen hatch)
+        if (LostPack.gone) { sfx('doorLocked', V3.set(this.tmp, ...WARD.hatch)); sfx('hurt', null, { vol: 0.4 }); GrabPack.showHint('FROZEN SHUT - it burns your bare fingers. You need your GRABPACK'); this.say('bareHands', 'RADIO', '(static, amused) With those? You will leave your fingertips on it. Go and fetch your hands, Mr. Loveitz.'); break; }
         this.flags.hatch = true; sfx('lockerOpen', V3.set(this.tmp, ...WARD.hatch)); sfx('steamBurst', this.tmp);
         this.say('hatch', 'RADIO', 'That\'s the coolant line. Liquid nitrogen. Open it into the console and the lock\'s circuits freeze solid. Don\'t put your face in it.');
         break;

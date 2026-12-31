@@ -279,6 +279,7 @@
   #facade { position: absolute; inset: 0; display: none; overflow: hidden; background: rgb(30,10,8); }
   #facade.on { display: block; }
   body.still { background: rgb(0,0,0); } body.still #game { visibility: hidden; }   /* (a menu picture is up: black behind it while it fades) */
+  body.nopack #touchL, body.nopack #touchR, body.nopack #touchW, body.nopack #touchX, body.nopack #touchZ, body.nopack #touchB { display: none !important; }   /* (no GrabPack on you: nothing to fire or swap) */
   body.front #adminBtn, body.entering #adminBtn { display: none !important; }   /* (nothing sits on the menu pictures or the black loading screen; the button is there in the game) */
   #facade .stage { position: absolute; left: 50%; top: 50%; width: max(100vw, 177.78vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); background: var(--picFactory) 0 0/100% 100% no-repeat; }
   #facade .logo { position: absolute; left: 50%; top: 3.9vh; width: min(64.8vh, 88vw); aspect-ratio: 1254 / 631; transform: translateX(-48.5%); }
