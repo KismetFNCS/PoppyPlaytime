@@ -516,24 +516,43 @@ const TexSynth = {
       out[4] = 1;
       out[5] = 0.9 - shine * 0.45 + crack * 1.0;
     },
-    // burnt porcelain: bone with old dirt in it, tan where the heat only reached it, brown and then black with a
-    // ragged edge where the fire did, all of it crazed, specked with soot and scratched every way
+    // his face: white porcelain that has been through a fire. One picture laid flat over the whole plate from in front (x, y:
+    // where on the face; his live eye is at +x): soot and brown dirt over ALL of it in one soft cloud, near black at the
+    // temple beside the live eye, brown over the brow, thinning to dirty grey and the white of the glaze on the far side and
+    // under the nose, mottled and peppered all over. The teeth stay the palest thing on him, each one drawn: dark between
+    // them, the gum coming down in points, brown at the root, a smear or two
     scorched(s, t, out) {
-      const Z = TexSynth, L = Z.scr || (Z.scr = Array.from({ length: 34 }, (_, i) => { const h = q => TexSynth.latticeHash(i, q, 4096, 641), a = (i % 3 ? 1.05 : -0.5) + (h(2) - 0.5) * 0.7, l = 0.05 + h(3) * h(3) * 0.26; return [h(0), h(1), Math.cos(a) * l, Math.sin(a) * l, 0.0016 + h(4) * h(4) * 0.0042]; }));
-      const wx = (TexSynth.fbm(s, t, 8, 3, 642) - 0.5) * 0.12, wy = (TexSynth.fbm(s, t, 8, 3, 643) - 0.5) * 0.12;
-      const heat = TexSynth.fbm(((s + wx) % 1 + 1) % 1, ((t + wy) % 1 + 1) % 1, 3, 4, 644), grit = TexSynth.fbm(s, t, 40, 3, 645);
-      const h = heat + (grit - 0.5) * 0.13, tan = smoothstep(0.4, 0.53, h), brown = smoothstep(0.5, 0.575, h), black = smoothstep(0.585, 0.65, h);
-      const w = TexSynth.worley(((s + wx * 0.3) % 1 + 1) % 1, ((t + wy * 0.3) % 1 + 1) % 1, 9, 646), craze = 1 - smoothstep(0.0, 0.022, w[1] - w[0]);
-      const speck = TexSynth.valueNoise(s * 128, t * 128, 128, 647) > 0.93 ? 1 : 0, dirt = smoothstep(0.42, 0.75, TexSynth.fbm(s, t, 5, 4, 648));
-      let cut = 0; for (const q of L) { let x = s - q[0], y = t - q[1]; x -= Math.round(x - q[2] / 2); y -= Math.round(y - q[3] / 2); const u = clamp((x * q[2] + y * q[3]) / (q[2] * q[2] + q[3] * q[3]), 0, 1), d = Math.hypot(x - q[2] * u, y - q[3] * u), e = q[4] * (1 - Math.abs(u - 0.4) * 1.2); if (d < e) { cut = 1; break; } }
-      let r = 0.98, g = 0.96, b = 0.92; const mix = (k, R, G, B) => { r = lerp(r, R, k); g = lerp(g, G, k); b = lerp(b, B, k); };
-      mix(dirt * 0.55, 0.62, 0.5, 0.36); mix(tan * 0.85, 0.6, 0.44, 0.29); mix(brown * 0.92, 0.27, 0.17, 0.1); mix(black * 0.95, 0.075, 0.065, 0.06);
-      const v = 0.86 + grit * 0.28; r *= v; g *= v; b *= v; if (speck) mix(0.6, 0.1, 0.08, 0.06); mix(craze * 0.75, 0.1, 0.07, 0.05);
-      if (cut) { if (black > 0.5) mix(0.5, 0.6, 0.5, 0.38); else mix(0.88, 0.07, 0.055, 0.05); }
-      out[0] = r; out[1] = g; out[2] = b;
-      out[3] = 0.6 + grit * 0.1 * (0.4 + brown) - brown * 0.08 - craze * 0.2 - cut * 0.32 - black * 0.05;
+      const Z = TexSynth, x = (s < 0.5 ? s : s - 1) / 1.13, y = (t < 0.5 ? t : t - 1) / 1.13, ax = Math.abs(x), rr = Math.hypot(x, y * 0.98);
+      const big = Z.fbm(s, t, 4, 5, 644) - 0.5, mid = Z.fbm(s, t, 13, 4, 645) - 0.5, grit = Z.fbm(s, t, 64, 3, 646) - 0.5, dust = Z.valueNoise(s * 256, t * 256, 256, 647) - 0.5, pep = Z.fbm(s, t, 56, 3, 650);
+      const blob = (cx, cy, rx, ry, a, b) => 1 - smoothstep(a, b, Math.hypot((x - cx) / rx, (y - cy) / ry) + mid * 0.35);
+      const sock = Math.max(blob(0.144, 0.11, 0.116, 0.152, 0.95, 1.4), blob(-0.144, 0.11, 0.116, 0.152, 0.95, 1.2) * 0.6);
+      // the line of the upper lip: below it are the teeth; round the bottom of them his lower lip
+      const lip = ax < 0.165 ? -0.116 : ax < 0.265 ? lerp(-0.108, -0.043, (ax - 0.165) / 0.1) : lerp(-0.043, 0.07, clamp((ax - 0.265) / 0.07, 0, 1)), teeth = (1 - smoothstep(lip - 0.006, lip, y)) * (1 - smoothstep(0.332, 0.339, rr)), chin = smoothstep(0.332, 0.342, rr) * (1 - smoothstep(-0.12, 0.16, y));
+      let d = 0.53 + big * 1.15 + mid * 0.95 + 0.26 * smoothstep(-0.25, 0.42, x * 0.9 + y * 0.45);
+      d += blob(0.31, 0.13, 0.13, 0.24, 0.2, 1.3) * 0.5 + blob(0.09, 0.32, 0.28, 0.085, 0.2, 1.6) * 0.27 + sock * 0.15 + smoothstep(0.335, 0.39, rr) * (1 - chin) * 0.14;
+      d -= blob(-0.3, 0.06, 0.11, 0.24, 0.2, 1.7) * 0.3 + blob(-0.02, -0.06, 0.2, 0.06, 0.2, 1.7) * 0.3 + blob(-0.15, 0.31, 0.1, 0.05, 0.1, 1.7) * 0.18;
+      d = lerp(d, 0.36 + big * 0.9 + mid * 0.7 + 0.24 * smoothstep(-0.02, 0.3, x), chin);
+      // one dirty ramp, no edges in it: glaze, smoke, brown, char
+      const h = clamp(d + grit * 0.26 + dust * 0.06, 0, 1.1), a1 = smoothstep(0.06, 0.48, h), a2 = smoothstep(0.38, 0.8, h), a3 = smoothstep(0.7, 1.02, h);
+      let r = 0.9, g = 0.895, b = 0.9; const mix = (k, R, G, B) => { r = lerp(r, R, k); g = lerp(g, G, k); b = lerp(b, B, k); };
+      mix(a1 * 0.9, 0.35, 0.318, 0.305); mix(a2 * 0.94, 0.135, 0.083, 0.06); mix(a3 * 0.92, 0.03, 0.025, 0.023);
+      // (soot in the pores)
+      const sp = smoothstep(0.54, 0.86, pep + mid * 0.3); mix(sp * 0.62 * (1 - teeth), 0.05, 0.04, 0.036);
+      if (teeth > 0) {
+        // which tooth: the upper row by where it stands (sp_mask, 19_sculpt.js), the lower one by its angle
+        const E = [0, 0.063, 0.122, 0.178, 0.2275, 0.2685, 0.3015, 0.34], B0 = [-0.276, -0.264, -0.244, -0.216, -0.18, -0.13, -0.075], T0 = [-0.128, -0.128, -0.122, -0.099, -0.072, -0.041, -0.002];
+        let q = 0; while (q < 6 && ax > E[q + 1]) q++;
+        const low = smoothstep(B0[q] + 0.004, B0[q] - 0.006, y), f = (Math.atan2(x, -y) + 1.12) / 0.1495, fr = f - Math.round(f), u = clamp((ax - E[q]) / (E[q + 1] - E[q]), 0, 1) * 2 - 1;
+        const gap = lerp(1 - smoothstep(0.0012, 0.0062, Math.min(ax - E[q], E[q + 1] - ax)), 1 - smoothstep(0.002, 0.008, (0.5 - Math.abs(fr)) * 0.0475), low), gum = Math.max((1 - low) * smoothstep(-0.0045, 0.0025, y - T0[q] + 0.02 * u * u * u * u), low * smoothstep(0.318, 0.324, rr + 0.05 * fr * fr));
+        const root = lerp(1 - smoothstep(0.0, 0.05, T0[q] - y), smoothstep(0.27, 0.32, rr), low), own = hash1(q + (x > 0 ? 9 : 0) + Math.round(f) * low), run = Z.fbmA(s, t, 90, 9, 2, 652) - 0.5;
+        const st = clamp(smoothstep(0.16, 0.42, big + mid * 0.9 + 0.1) * 0.5 + root * 0.4 + (own > 0.72 ? 0.2 : 0) + smoothstep(0.16, 0.34, x) * 0.14 + run * 0.35 + grit * 0.25, 0, 1), sm = smoothstep(0.6, 0.86, pep) * 0.4 + blob(0.03, -0.235, 0.05, 0.05, 0.2, 1.3) * smoothstep(0.0, 0.25, mid + grit * 0.5) * 0.38;
+        mix(teeth, lerp(0.95, 0.4, st) * (1 - sm), lerp(0.935, 0.315, st) * (1 - sm), lerp(0.88, 0.245, st) * (1 - sm));
+        mix(teeth * gum, 0.42 + mid * 0.35, 0.15 + mid * 0.16, 0.155 + mid * 0.16); mix(teeth * gap * 0.94 * (1 - gum * 0.5), 0.028, 0.014, 0.012);
+      }
+      const v = 0.96 + (grit * 0.55 + mid * 0.5) * (1 - teeth * 0.8) + dust * 0.12; out[0] = r * v; out[1] = g * v; out[2] = b * v;
+      out[3] = 0.5 + grit * 0.1 * (1 - teeth * 0.9) - sp * 0.05 * (1 - teeth);
       out[4] = 1;
-      out[5] = 0.75 + brown * 0.6 + black * 0.4 + dirt * 0.3;
+      out[5] = 0.62 + a2 * 0.4 + a3 * 0.1 - teeth * 0.28;
     },
     // blue paint laid thick on leather and cloth: crazed all over, flaked off in scabs to the brown under it, scuffed pale
     jesterBlue(s, t, out) {
@@ -655,7 +674,7 @@ const TexSynth = {
     ['wardTile', 3.0], ['lino', 1.5], ['chromeWorn', 1.0], ['paintedMetal', 1.4], ['vinyl', 2.5],
     ['panel', 0.8], ['panel', 0.8], ['slab', 1.2], ['panel', 0.8], ['gloveShell', 1.1],
     ['brick', 2.6], ['corrug', 2.4], ['plaster', 1.6], ['wardTile', 1.7], ['card', 0.9],
-    ['scorched', 2.2], ['dollSkin', 0.9], ['dollHair', 2.0], ['dollCloth', 1.5], ['dollDress', 1.6], ['dollHair', 2.0],
+    ['scorched', 1.1], ['dollSkin', 0.9], ['dollHair', 2.0], ['dollCloth', 1.5], ['dollDress', 1.6], ['dollHair', 2.0],
     ['jesterBlue', 2.4], ['spiderIron', 2.2], ['oldRag', 2.4], ['oldRag', 2.4], ['oldBone', 2.0],
     ['machIron', 2.0], ['charRag', 2.6], ['charRag', 2.6], ['charRag', 2.6], ['charBone', 2.2], ['copper', 2.0], ['charPlate', 2.2], ['furShag', 5.0]
   ],

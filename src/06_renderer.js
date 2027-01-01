@@ -28,6 +28,7 @@ uniform int uObjSpace;
 uniform float uTexK;   // how much finer than life the materials are laid on this item (small props: 5)
 out vec3 vWorld;
 out vec3 vTexPos;
+out vec3 vFace;
 out vec3 vObjNormal;
 flat out int vMat;
 void main() {
@@ -35,6 +36,7 @@ void main() {
   vWorld = w.xyz;
   vec3 sc = vec3(length(uModel[0].xyz), length(uModel[1].xyz), length(uModel[2].xyz));
   vTexPos = uObjSpace == 1 ? aPos * sc * uTexK : w.xyz;
+  vFace = aPos;
   vObjNormal = aNor;
   vMat = aMat < -0.5 ? int(uMatOverride + 0.5) : int(aMat + 0.5);
   gl_Position = uViewProj * w;
@@ -53,6 +55,7 @@ uniform float uTime;
 uniform vec3 uCamPos;
 in vec3 vWorld;
 in vec3 vTexPos;
+in vec3 vFace;
 in vec3 vObjNormal;
 flat in int vMat;
 layout(location=0) out vec4 oAlbedo;
@@ -65,7 +68,9 @@ void main() {
   vec3 n = normalize(vObjNormal);
   vec3 bw = pow(abs(n), vec3(4.0));
   bw /= (bw.x + bw.y + bw.z + 1e-5);
-  vec3 p = vTexPos * B.y;
+  // (paint 2: a face, painted flat from in front whichever way each bit of it looks, and fitted to it at any size)
+  bool face = B.w < -1.5; if (face) bw = vec3(0.0, 0.0, 1.0);
+  vec3 p = (face ? vFace : vTexPos) * B.y;
   float L = texelFetch(uMatTex, ivec2(m, 2), 0).a;
   vec2 uvX = p.zy, uvY = p.xz, uvZ = p.xy;
   vec4 ax = texture(uAlbedoTex, vec3(uvX, L));
@@ -936,7 +941,7 @@ const Renderer = {
     for (let i = 0; i < MATERIALS.length; i++) {
       const m = MATERIALS[i], base = hexToLinear(m.base), em = hexToLinear(m.emis);
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;
-      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : m.paint ? -1 : 0;
+      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : m.paint ? -m.paint : 0;
       B[i * 4] = m.metal; B[i * 4 + 1] = m.tile; B[i * 4 + 2] = m.emisStr; B[i * 4 + 3] = flag;
       E[i * 4] = em[0]; E[i * 4 + 1] = em[1]; E[i * 4 + 2] = em[2]; E[i * 4 + 3] = m.layer;
     }

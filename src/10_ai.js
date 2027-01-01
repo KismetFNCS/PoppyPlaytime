@@ -743,7 +743,7 @@ const Monster = {
     // ---- neck: segmented cable bundle up to the mask ----
     this.bodyPoint(B, 0, 2.56 + this.rise(), -0.47);
     const hx = 0;   // the neck holds still; only the mask moves
-    this.bodyPoint(this.head, hx, Proto.HY + this.rise() + this.flinchAmt * 0.2, -0.74); Proto.neck(B, this.head);
+    this.bodyPoint(this.head, hx, Proto.HY + this.rise() + this.flinchAmt * 0.2, -0.74); Proto.neck(B, this.head, _mh.hoodM);
     {
       // the mask turns up to ~30 degrees inside the hood; anything past that, the hood goes too
       this.servo(); const my = clamp(this.sv[0], -0.55, 0.55), mp = clamp(this.sv[1], -0.35, 0.35);
@@ -979,17 +979,18 @@ const Monster = {
     if (Sculpt.ready('sp_mask')) {
       // sculpted porcelain mask (carved sockets, grin, teeth, cracks) inside a torn canvas hood
       // the grin never moves: it is carved into the porcelain. Grimy, yellowed and stained.
-      it = R.push('sp_mask', MAT.porcelain); if (it) { it.model.set(m); it.tint[0] = 1.02; it.tint[1] = 0.92; it.tint[2] = 0.78; }
+      it = R.push('sp_mask', MAT.porcelain); if (it) { it.model.set(m); it.tint[0] = 1; it.tint[1] = 1; it.tint[2] = 1.02; }
+      it = Sculpt.ready('pt_crk') ? R.push('pt_crk', MAT.paleBone, false) : null; if (it) { it.model.set(m); it.tint[0] = 0.66; it.tint[1] = 0.69; it.tint[2] = 0.76; }
     } else {
       R.trs('sphere', MAT.porcelain, p[0], p[1], p[2], yaw, pitch, roll, 0.34 * s, 0.42 * s, 0.31 * s);
     }
-    // both sockets are dark; the one on the viewer's left holds one small yellow ring of an iris round a dead grey
+    // both sockets are dark; the one on the viewer's left holds one small orange ring of an iris round a dead grey
     // pupil (the same eye he still has at the end: Ruin.drawHead)
     for (const q of [0.144, -0.144]) { this.headLocal(m, q, 0.11, PLATE.z(-0.17), this.tmp3); R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.09 * s, 0.12 * s, 0.02 * s, false); }
     this.headLocal(m, 0.137, 0.1, PLATE.z(-0.236), this.eye);
-    it = R.trs('sphere', MAT.screen, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.031 * s, 0.031 * s, 0.013 * s, false);
-    if (it) { const fl = 0.92 + 0.08 * Math.sin(Game.time * 31); it.tint[0] = 1; it.tint[1] = 0.6; it.tint[2] = 0.04; it.emis[0] = 1.15 * fl; it.emis[1] = 0.55 * fl; it.emis[2] = 0.02; }
-    for (const [z, q, l] of [[-0.244, 0.0185, 0.3], [-0.2535, 0.0075, 0.02]]) {
+    it = R.trs('sphere', MAT.screen, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.027 * s, 0.027 * s, 0.013 * s, false);
+    if (it) { const fl = 0.92 + 0.08 * Math.sin(Game.time * 31); it.tint[0] = 1; it.tint[1] = 0.42; it.tint[2] = 0.08; it.emis[0] = 1.1 * fl; it.emis[1] = 0.34 * fl; it.emis[2] = 0.05; }
+    for (const [z, q, l] of [[-0.244, 0.0155, 0.3], [-0.2535, 0.0065, 0.02]]) {
       this.headLocal(m, 0.137, 0.1, PLATE.z(-0.236) + 0.236 + z, this.tmp3); it = R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, q * s, q * s, q * 0.55 * s, false);
       if (it) it.tint[0] = it.tint[1] = it.tint[2] = l;
     }

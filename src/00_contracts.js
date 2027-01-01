@@ -300,9 +300,9 @@ const MATERIALS = [
   { name: 'plaster', base: '#c6bfa8', rough: 0.86, metal: 0.0, tile: 0.35, emis: '#000000', emisStr: 0 },
   { name: 'tileWhite', base: '#ccd4d2', rough: 0.28, metal: 0.0, tile: 0.9, emis: '#000000', emisStr: 0 },
   { name: 'card', base: '#ad875c', rough: 0.92, metal: 0.0, tile: 1.1, emis: '#000000', emisStr: 0 },
-  // Source: [ASSUMED] the Prototype's mask after the fire: scorched (#cfc0a0, bone-coloured porcelain burnt brown and
-  // black in patches, sooty, crazed and scratched to pieces). One repeat covers the whole face.
-  { name: 'scorched', base: '#cfc0a0', rough: 0.72, metal: 0.0, tile: 1.13, emis: '#000000', emisStr: 0 },
+  // Source: [ASSUMED] the Prototype's mask after the fire: scorched (#e6e4e2, white porcelain with brown dirt and black
+  // charcoal rubbed into it, the white looking through). One repeat covers the whole face.
+  { name: 'scorched', base: '#e6e4e2', rough: 0.78, metal: 0.0, tile: 1.13, emis: '#000000', emisStr: 0, paint: 2 },
   // Source: [ASSUMED] Posie's own four, painted for the shape they go on (paint: one picture over the whole thing, its
   // middle at the middle of the part): dollSkin (#dcd0c8, her pale stained porcelain face), dollHair (#b4220e, fine red
   // strands; dollRoot, #2c0a09, the same near black where it is parted), dollCloth (#22344d, the heavy blue-grey cloth of the cloak) and dollDress

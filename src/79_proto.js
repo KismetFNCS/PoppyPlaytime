@@ -25,6 +25,12 @@
     const u = tu || 0.31, v = tv || 0.5, a = o.at(u - 0.01, v, [0, 0, 0]), b = o.at(u + 0.01, v, [0, 0, 0]), c = o.at(u, v - 0.01, [0, 0, 0]), d = o.at(u, v + 0.01, [0, 0, 0]), n = cross([b[0] - a[0], b[1] - a[1], b[2] - a[2]], [d[0] - c[0], d[1] - c[1], d[2] - c[2]]);
     o.flip = n[0] * (a[0] - mid[0]) + n[1] * (a[1] - mid[1]) + n[2] * (a[2] - mid[2]) < 0; if (o.solid) o.thick = 0; return g.sheet(o);
   };
+  const bunch = sd => {
+    const g = Tailor.make(), at = (u, v, o) => { const a = u * 2 * PI, t = clamp(v, 0, 1), pin = Math.pow(Math.abs(t - 0.42) / 0.58, 1.5), w = 0.042 + 0.042 * pin, f = 1 + 0.27 * Math.sin(a * 6 + t * 2.4 * sd) * (0.6 + 0.4 * pin) + 0.08 * Math.sin(a * 13 - t * 3); return put(o, Math.cos(a) * w * f + sd * 0.012 * Math.sin(t * 5), t, Math.sin(a) * w * 0.7 * f); };
+    // (gold down the inner side of the one on his right, down the outer side of the other)
+    skin(g, { nu: 64, nv: 18, wrap: true, solid: true, at, mat: (u, v) => { const x = Math.cos(u * 2 * PI), f = Math.sin(u * 2 * PI) < 0.3; return sd > 0 ? (x < -0.05 + 0.3 * (v - 0.5) && f ? MAT.ragGold : MAT.ragBlue) : (x < -0.62 && f ? MAT.ragGold : MAT.ragBlue); } }, [0, 0.5, 0]);
+    return g.mesh();
+  };
   // a solid plate: an outline (r out from c at the angle a) with bevelled edges, lying across the axis `ax`
   const plate = (g, c, ax, R, th, m, n, bev) => {
     const A = nrm(ax), X = nrm(cross(Math.abs(A[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0], A)), Y = cross(A, X), b = bev || 0.006, S = [[0.0, th], [1, th, b], [1, th - b, 0], [1, b - th, 0], [1, -th, b], [0.0, -th]];
@@ -268,11 +274,12 @@
       const tl = (u, v, o) => { const q = (u - 0.5) * 2, w = 0.125 + 0.02 * v + 0.085 * v * v, y = -0.16 - 0.5 * v; return put(o, q * w, y - 0.015 * Math.sin(q * 5) * v, 0.135 - 0.05 * q * q * (1 - v * 0.3) + 0.1 * v * v + 0.008 * Math.sin(q * 8 + v * 3) * v); };
       skin(g, { nu: 20, nv: 22, thick: 0.013, at: tl, mat: (u, v) => v > 0.95 && hash(Math.floor(u * 20), 4) < 0.3 ? -1 : BL }, [0, -0.4, -0.4], 0.5, 0.5); for (const u of [0.012, 0.988]) g.tube(line(24, t => { const p = tl(u, t, [0, 0, 0]); p[2] += 0.003; return p; }), 0.0065, GO, false, 6);
       // the collar: stands high, open in front, its corners drawn out; blue outside, wine-red leather inside, gold round it
-      const col = (u, v, o, d) => { const q = (u - 0.5) * 2, e = Math.pow(Math.abs(q), 4), a = PI + q * (PI - 0.62 - 0.3 * v), r = 0.126 + 0.02 * v + 0.04 * v * v + e * v * v * 0.115 + (d || 0) + 0.004 * Math.sin(a * 6) * v; return put(o, Math.sin(a) * r * 1.1, 0.15 + (0.25 + 0.03 * e) * v, -Math.cos(a) * r - 0.05 * v); };
+      const col = (u, v, o, d) => { const q = (u - 0.5) * 2, e = Math.pow(Math.abs(q), 4), a = PI + q * (PI - 0.86 - 0.24 * v), r = 0.142 + 0.02 * v + 0.04 * v * v + e * v * v * 0.15 + (d || 0) + 0.004 * Math.sin(a * 6) * v; return put(o, Math.sin(a) * r * 1.1, 0.15 + (0.215 + 0.03 * e) * v, -Math.cos(a) * r - 0.05 * v); };
       skin(g, { nu: 52, nv: 12, thick: 0.007, at: (u, v, o) => col(u, v, o, 0.008), mat: () => BL }, [0, 0.3, 0], 0.5, 0.5); skin(g, { nu: 52, nv: 12, thick: 0.007, at: (u, v, o) => col(u, v, o, 0), mat: () => WI }, [0, 0.3, 0], 0.5, 0.5);
       g.tube([...line(12, t => col(0, t, [0, 0, 0], 0.003)), ...line(80, t => col(t, 1, [0, 0, 0], 0.003)).slice(1), ...line(12, t => col(1, 1 - t, [0, 0, 0], 0.003)).slice(1)], 0.0088, GO, false, 6);
       // his throat: two iron pipes and a dark core
-      g.tube([[0, 0.12, 0], [0, 0.36, -0.02]], 0.062, D, false, 12); for (const s of [-1, 1]) { g.tube([[s * 0.052, 0.1, -0.062], [s * 0.05, 0.335, -0.07]], 0.036, S, false, 14); wheel(g, [s * 0.05, 0.337, -0.07], [0, 1, 0], 0.039, 0.008, S, 0.004); wheel(g, [s * 0.051, 0.2, -0.065], [0, 1, 0], 0.041, 0.01, D, 0.004); }
+      g.tube([[0, 0.12, 0], [0, 0.36, -0.02]], 0.062, D, false, 12); // (and in front of it two pale ribbed posts with a broad flat cap on each: what the cloth of the hood is tucked down behind)
+      for (const s of [-1, 1]) { const PB = MAT.paleBone, px = s * 0.074, pz = -0.094; g.tube(line(40, t => [px, 0.08 + 0.135 * t, pz]), t => 0.041 + 0.0045 * Math.sin(t * 40 * 0.9), PB, false, 16); for (const [y, R, h] of [[0.219, 0.06, 0.0085], [0.205, 0.05, 0.007]]) wheel(g, [px, y, pz], [0, 1, 0], R, h, y > 0.21 ? MAT.scorched : PB, 0.004); wheel(g, [px, 0.229, pz], [0, 1, 0], 0.03, 0.005, S, 0.002); }
       // the bow: a pinched knot, two full loops hanging either side of it, two short ends behind
       g.add(SDF.mesh([{ t: 'ell', c: [0, 0.135, -0.185], r: [0.034, 0.036, 0.032], m: RD, n: [0.006, 30] },
         ...[-1, 1].flatMap(s => [{ t: 'cap', a: [s * 0.02, 0.128, -0.182], b: [s * 0.075, 0.0, -0.215], r: 0.022, r2: 0.05, m: RD, k: 0.02, n: [0.007, 24] }, { t: 'ell', c: [s * 0.082, -0.035, -0.212], r: [0.052, 0.045, 0.034], m: RD, k: 0.03, n: [0.007, 24] }, { t: 'cap', a: [s * 0.045, 0.06, -0.24], b: [s * 0.08, -0.05, -0.262], r: 0.007, r2: 0.012, op: 's', k: 0.012, sm: RD }])
@@ -334,13 +341,26 @@
       const g = Tailor.make(); skin(g, { nu: 18, nv: 60, wrap: true, solid: true, at: (u, v, o) => { const a = u * 2 * PI, r = (0.078 - 0.012 * Math.sin(v * PI)) * (1 + 0.1 * Math.pow(Math.abs(Math.sin(v * PI * 11)), 0.6)) + 0.002 * Math.sin(a * 5 + v * 30); return put(o, Math.cos(a) * r, v, Math.sin(a) * r); }, mat: () => MAT.oldRag }, [0, 0.5, 0]);
       wires(g, 61, 6, (i, q) => { const a = i * 1.05, tw = (q() - 0.5) * 2.6; return line(14, t => [Math.cos(a + tw * t) * (0.088 + 0.02 * Math.sin(t * PI) * q()), t, Math.sin(a + tw * t) * 0.09]); }, 0.0095); return g.mesh();
     },
-    // the cloth of his throat, 0..1 up from the collar into the hood: gathered in folds, one edge lapped over the other in
-    // front, a stitched seam down that
+    // the cloth of his throat, 0..1 up from the collar into the hood: gathered in folds round the back and the sides of
+    // his neck and open in front; the hood's own colours, red on his right, gold on his left, blue behind
     pt_throat: () => {
-      const g = Tailor.make(), at = (u, v, o, d) => { const a = u * 2 * PI, t = clamp(v, 0, 1), lap = 0.02 * smoothstep(0.0, 0.05, u - 0.02 - 0.05 * t) * (1 - smoothstep(0.1, 0.5, u)), r = 0.165 - 0.03 * Math.sin(t * PI * 0.9) + 0.085 * t * t + lap + (0.013 * Math.sin(a * 11 + t * 2.2) + 0.007 * Math.sin(a * 5 - t * 5)) * (0.7 + 0.6 * Math.sin(t * PI)) + (d || 0); return put(o, Math.sin(a) * r, t, -Math.cos(a) * r * 0.92); };
-      skin(g, { nu: 120, nv: 18, wrap: true, thick: 0.012, at: (u, v, o) => at(u, v, o), mat: () => MAT.screen }, [0, 0.5, 0]);
-      for (let k = 0; k < 9; k++) { const t = 0.08 + k * 0.1, u = 0.055 + 0.05 * t; g.tube([at(u, t, [0, 0, 0], 0.004), at(u + 0.03, t + 0.012, [0, 0, 0], 0.005)], 0.0042, MAT.ragGold, false, 4); }
-      const m = g.mesh(); for (let i = 6; i < m.vertices.length; i += 7) if (m.vertices[i] === MAT.screen) m.vertices[i] = -1; return m;
+      const g = Tailor.make(), at = (u, v, o) => { const a = 0.95 + u * (2 * PI - 1.9), t = clamp(v, 0, 1), r = 0.15 - 0.02 * Math.sin(t * PI) + 0.05 * t * t + (0.013 * Math.sin(a * 11 + t * 2.2) + 0.007 * Math.sin(a * 5 - t * 5)) * (0.7 + 0.6 * Math.sin(t * PI)); return put(o, Math.sin(a) * r, t, -Math.cos(a) * r * 0.95); };
+      skin(g, { nu: 100, nv: 16, thick: 0.012, at, mat: u => u < 0.3 ? MAT.ragWine : u > 0.7 ? MAT.ragGold : MAT.ragBlue }, [0, 0.5, 0]); return g.mesh();
+    },
+    // one of the two bunches the hood is gathered into under his chin, 0..1 up: wide at the hem, pinched, running out
+    // again into the collar; deep pleats; a gold edge to the blue. x: across his front, to his right
+    pt_bun0: () => bunch(1), pt_bun1: () => bunch(-1),
+    // the cracks at his dead eye, over the plate (sp_mask): black ones running from the broken edge of the socket out to the
+    // rim, and pale ones, like roots, across the dark inside it
+    pt_crk: () => {
+      const g = Tailor.make(), jag = (P, n, w, z) => { const q = []; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < n; k++) { const t = k / n, x = P[i][0] + (P[i + 1][0] - P[i][0]) * t, y = P[i][1] + (P[i + 1][1] - P[i][1]) * t, j = k ? w : 0, X = x + (hash(i + k, x * 99) - 0.5) * j, Y = y + (hash(k, y * 77 + i) - 0.5) * j; q.push([X, Y, z(X, Y)]); } const e = P[P.length - 1]; q.push([e[0], e[1], z(e[0], e[1])]); return q; };
+      const face = (x, y) => { const d = Math.hypot(x, y) - 0.368; return PLATE.z(Math.min(-0.33 * Math.sqrt(Math.max(0.03, 1 - (x / 0.385) ** 2 - (y / 0.395) ** 2)), -0.118 - Math.sqrt(Math.max(0, 0.0245 * 0.0245 - d * d)))) - 0.0014; };
+      const hole = (x, y) => { const c = Math.cos(0.3), s = Math.sin(0.3), dx = x + 0.144, dy = y - 0.11, q = Math.hypot((dx * c + dy * s) / 0.116, (dy * c - dx * s) / 0.152); return PLATE.z(Math.min(-0.3 + 0.15 * Math.sqrt(Math.max(0, 1 - q * q)), -0.212)) - 0.002; };
+      for (const [P, r] of [[[[-0.137, 0.272], [-0.122, 0.305], [-0.118, 0.33], [-0.098, 0.362]], 0.0042], [[[-0.19, 0.286], [-0.214, 0.306], [-0.22, 0.332]], 0.0036], [[[-0.246, 0.252], [-0.28, 0.25], [-0.303, 0.222]], 0.004], [[[-0.28, 0.25], [-0.302, 0.212], [-0.288, 0.187], [-0.322, 0.19], [-0.346, 0.162]], 0.0036], [[[-0.292, 0.114], [-0.32, 0.09], [-0.324, 0.05], [-0.346, 0.028]], 0.004], [[[-0.32, 0.09], [-0.345, 0.1]], 0.0028], [[[-0.17, -0.046], [-0.186, -0.076], [-0.172, -0.104]], 0.0034], [[[-0.186, -0.076], [-0.21, -0.07]], 0.0024], [[[-0.118, 0.33], [-0.15, 0.338]], 0.0024]])
+        g.tube(jag(P, 5, 0.009, face), t => r * 1.3 * (1 - 0.5 * t), MAT.rubber, false, 5);
+      for (const [P, r] of [[[[-0.25, 0.172], [-0.202, 0.143], [-0.171, 0.124], [-0.134, 0.115], [-0.109, 0.091], [-0.1, 0.053], [-0.08, 0.008]], 0.0062], [[[-0.171, 0.124], [-0.165, 0.157], [-0.15, 0.195], [-0.134, 0.236]], 0.0044], [[[-0.134, 0.236], [-0.098, 0.214], [-0.073, 0.172], [-0.078, 0.12]], 0.0032], [[[-0.1, 0.053], [-0.135, 0.064], [-0.166, 0.058]], 0.003], [[[-0.188, 0.034], [-0.16, 0.015], [-0.154, -0.018]], 0.0036], [[[-0.16, 0.015], [-0.128, 0.004]], 0.0026], [[[-0.202, 0.143], [-0.205, 0.108], [-0.225, 0.086]], 0.0032], [[[-0.15, 0.195], [-0.18, 0.2]], 0.0026]])
+        g.tube(jag(P, 4, 0.0055, hole), t => r * 0.85 * (1 - 0.6 * t), MAT.paleBone, false, 6);
+      return g.mesh();
     },
     pt_tail: () => {
       const g = Tailor.make(), at = (u, v, o) => { const a = u * 2 * PI, t = clamp(v, 0, 1), r = (0.17 * Math.pow(1 - t, 0.72) + 0.02) * (1 + 0.05 * Math.sin(a * 3 + t * 9) + 0.045 * Math.sin(t * 46 + Math.sin(a * 2) * 2) * (1 - t)); return put(o, Math.cos(a) * r, -t, Math.sin(a) * r); };
@@ -462,9 +482,11 @@ V3.set(_mh.local, 0, 0.07, -0.25); M4.transformPoint(this.C, this.tr, _mh.local)
     }
   },
   // the neck, and round it the cloth of the hood gathered in under his chin and tucked down into the collar
-  neck(B, H) {
-    V3.set(this.c, Math.cos(1.2), 0, 0.5); this.seg('pt_neck', MAT.oldRag, B, H, 1, 1.2, this.c);
-    const a = this.nA || (this.nA = V3.create()), b = this.nB || (this.nB = V3.create()), M = Monster; V3.lerp(a, B, H, 0.02); V3.lerp(b, B, H, 0.72); V3.set(this.c, Math.cos(M.yaw), 0, -Math.sin(M.yaw)); this.tint(this.seg('pt_throat', MAT.oldRag, a, b, 1, 1, this.c), 0.62, 0.5, 0.42);
+  neck(B, H, hood) {
+    V3.set(this.c, Math.cos(1.2), 0, 0.5); this.tint(this.seg('pt_neck', MAT.oldRag, B, H, 1, 1.2, this.c), 0.5, 0.45, 0.42);
+    const a = this.nA || (this.nA = V3.create()), b = this.nB || (this.nB = V3.create()), M = Monster; V3.lerp(a, B, H, 0.02); V3.lerp(b, B, H, 0.66); V3.set(this.c, Math.cos(M.yaw), 0, -Math.sin(M.yaw)); this.tint(this.seg('pt_throat', MAT.oldRag, a, b, 1, 1, this.c), 0.7, 0.66, 0.62);
+    // the two bunches: from the hem of the hood down behind the caps of the posts in his collar
+    if (hood) for (const s of [1, -1]) { M.headLocal(hood, s * 0.1, -0.53, -0.04, b); V3.set(_mh.local, s * 0.068, 0.2, -0.066); M4.transformPoint(a, this.n, _mh.local); this.tint(this.seg(s > 0 ? 'pt_bun0' : 'pt_bun1', MAT.ragBlue, a, b, 1, 0.82, this.c), 1.1, 1.05, 1); }
   },
   // a leg, bent the way his are: out of the hip and a little up, down to a low joint, back up and out to a high one, and
   // the blade from there to the floor. knee: told where the first joint is
