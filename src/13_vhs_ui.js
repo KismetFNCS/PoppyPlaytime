@@ -139,6 +139,84 @@ TAPES.push({
   ]
 });
 
+// ---- the five tapes locked in the red-smoke cabinets (SMOKE_ROOMS in src/38_puzzles.js: ids 10 to 14, one on each
+// floor from A Better Place down to Sunnyside Home). Each one tells a piece of how Oliver came to be what he is.
+// 10: A Better Place, the lodge's back room. The founders' film of the village on the day it opened.
+TAPES.push({
+  title: 'A BETTER PLACE - OPENING DAY', label: 'MERRIWEATHER FAMILY FILM', presenter: 'portrait', people: ['augustus', 'nora', 'child', 'augustus', 'harlan'], pitch: 205,
+  voices: ['AUGUSTUS', 'STAFF', 'CHILD', 'AUGUSTUS', 'USHER'],
+  lines: [
+    'Augustus Merriweather, opening day. Behind me, a whole little town. Houses, a square, a bandstand, a lodge with a fire in it.',
+    '(Nora, off camera) It is lovely, Gus. But who is it for? There are no doors big enough for the children.',
+    '(a boy, off camera) Is it for the toys? Do the good toys get to live here?',
+    'That is right, young man. The toys that are good, and gentle, and do as they are asked, come here to rest. A better place.',
+    '(a cold voice, close to the microphone) And the ones that are not good, Augustus? Where do those go?'
+  ],
+  hijack: [
+    'The gate was only ever locked from the outside, Mr. Loveitz. Nobody told the toys that.',
+    'Enjoy the village. It was built for company.'
+  ]
+});
+// 11: the Production Floor, the dispatch racks. Dr. Varga on the red smoke, and on keeping Lovey and Hugsley apart.
+TAPES.push({
+  title: 'VARGA LOG 27', label: 'AUDIO LOG - DR. I. VARGA', presenter: 'portrait', people: ['varga', 'varga', 'monster', 'varga', 'varga'], pitch: 188,
+  lines: [
+    'Log twenty-seven. Dispatch is closed. The red smoke came up through the floor grates again overnight, and this time it did not go down.',
+    'It is not a leak. Something in the dye vats is breathing it out. Masks are mandatory past the racks. I have had the shut-off valves painted red so even the night shift can find them.',
+    'Six-oh-six was seen on the catwalks above dispatch at two in the morning. It stood there for an hour, watching the line. It did not take anyone. It only watched.',
+    'Mr. Smithers has separated the two big plush again. Lovey on one line, Hugsley on the other. He says they work harder when they are missing each other.',
+    'They do work harder. They also stop eating. I have put that in my report. I do not expect anyone to read it.'
+  ]
+});
+// 12: the Lower Lab, the specimen store. The subject file on 1006 itself: the gel, and the compound that undoes it.
+TAPES.push({
+  title: 'EXPERIMENT 1006 - THE EPXIRTYPE', label: 'R&D - SUBJECT FILE', presenter: 'portrait', people: ['varga', 'monster', 'monster:epx', 'varga', 'monster', 'varga'], pitch: 184,
+  lines: [
+    'Doctor Varga, subject file ten-oh-six. The staff call it the Epxirtype. The children called it Oliver, because that was its name before it came here.',
+    'Its frame is wire, cloth and parts from every line in the building. Whatever is broken, it takes apart, and whatever it takes apart, it keeps.',
+    'The gel is what holds it together. A cut closes in minutes. A lost limb is sewn back on by morning, and not always with its own.',
+    'We have one answer to the gel: the negation compound. One dose slows it. Two doses stop the healing. It takes three, delivered deep, to finish it.',
+    'Mask. Chest. A joint. Close enough to see its eye move. I do not know anyone who could get that close and live.',
+    'If you are one of the children... if you are Oliver, and you found this... I am sorry. We told you it would make you strong.'
+  ],
+  hijack: [
+    'Three doses. She was very precise about that. She was less precise about who would hold the needle.',
+    'I suppose that is you now, Mr. Loveitz. How exciting.'
+  ]
+});
+// 13: the Core, the generator room. The Core's own safety reel, narrated by the training host, then taken over.
+TAPES.push({
+  title: 'CORE SAFETY - TRAINING', label: 'EMPLOYEE TRAINING ARCHIVE', presenter: 'portrait', people: ['host', 'host', 'item:pack', 'host', 'host'], pitch: 330,
+  lines: [
+    'Hello again, and welcome to the Core! This is where the whole factory gets its power. Isn\'t it bright?',
+    'The green light in the middle is perfectly safe, as long as you never look straight at it, never touch the glass, and never, ever go up the east stair.',
+    'If an alarm sounds, walk, do not run, to the nearest freight lift. The lift will take you down to Sunnyside Home, where the children will keep you company.',
+    'Remember: the reactor is happy when it is fed. If the needle on your dial goes into the red, that means someone forgot to feed it.',
+    'And if you ever hear somebody singing inside the reactor... that is just the pipes. Keep smiling!'
+  ],
+  hijack: [
+    'The pipes do not sing, Mr. Loveitz. I checked.',
+    'Something in there has been feeding the reactor for a very long time. Go and say hello.'
+  ]
+});
+// 14: Sunnyside Home, the boiler room. Nora's own film of the orphans, with Posie and the music box.
+TAPES.push({
+  title: 'SUNNYSIDE - CHRISTMAS EVE', label: 'MERRIWEATHER FAMILY FILM', presenter: 'portrait', people: ['nora', 'child', 'child2', 'nora', 'child', 'nora'], pitch: 230,
+  voices: ['STAFF', 'CHILD', 'CHILD', 'STAFF', 'CHILD', 'STAFF'],
+  lines: [
+    '(Nora, behind the camera) Christmas Eve at Sunnyside, everybody. Say hello to the camera. Say hello to Mr. Merriweather.',
+    '(a boy, holding up a doll in a red cloak) This is Posie. She is mine. Well, she is everybody\'s, but she sleeps in my room.',
+    '(a girl, laughing) He winds her music box every single night. Every night! We all have to listen to it.',
+    'Oliver, tell everyone what you want for Christmas.',
+    '(the boy, very serious) I want to go up and see the big green light. Mr. Smithers says the good children get to go.',
+    '(Nora, quietly, the camera dipping) Oh, sweetheart. Not yet. Stay down here with us a little longer.'
+  ],
+  hijack: [
+    'He did get to see the light, in the end. He was so very good.',
+    'The doll kept the music box. She never found out who wound it after he was gone. I could tell her, if you like.'
+  ]
+});
+
 // whose tape it is: the colour of its shell (in the world and on the inventory list), and whose faces a tape
 // gives away once you have watched it to the end. Everyone's face on a tape is covered by a black square until
 // you know who they are; yours (Rich's - the training host) never shows.

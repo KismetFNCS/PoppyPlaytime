@@ -61,7 +61,7 @@ const Admin = {
 
   // the panel is the owner's alone: until the owner's code has been typed in on this browser there is no button and the keys
   // only ask for it. (The code itself is not in here, just what it boils down to.)
-  OWNER: '1xwhunj19ux',
+  OWNER: '12jimc9wgkz',
   boil(s) {
     let a = 0xdeadbeef ^ 77, b = 0x41c6ce57 ^ 77;
     for (let r = 0; r < 20000; r++) {
