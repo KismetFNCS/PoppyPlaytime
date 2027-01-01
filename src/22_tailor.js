@@ -40,7 +40,7 @@ const Tailor = {
     const tri = (a, b, c) => I.push(a, b, c);
     const g = {
       sheet(o) {
-        const nu = o.nu, nv = o.nv, W = !!o.wrap, th = o.thick === undefined ? 0.01 : o.thick, P = [], N = [], e = 0.5;
+        const nu = o.nu, nv = o.nv, W = !!o.wrap, th = o.thick === undefined ? 0.01 : o.thick, P = [], N = [], flat = [], e = 0.5;
         const H = o.hole ? (Array.isArray(o.hole) ? o.hole : [o.hole]) : [];
         const inH = (u, v, k) => H.some(h => ((u - h.u) / h.ru) ** 2 + ((v - h.v) / h.rv) ** 2 < (k || 1));
         const U = [], Q = [];
@@ -58,8 +58,10 @@ const Tailor = {
           const c = o.at(u, Math.max(0, v - dv), [0, 0, 0]), d = o.at(u, Math.min(1, v + dv), [0, 0, 0]);
           const x = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], y = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
           let n = [x[1] * y[2] - x[2] * y[1], x[2] * y[0] - x[0] * y[2], x[0] * y[1] - x[1] * y[0]];
-          const l = (Math.hypot(n[0], n[1], n[2]) || 1) * (o.flip ? -1 : 1); N.push([n[0] / l, n[1] / l, n[2] / l]);
+          const l = (Math.hypot(n[0], n[1], n[2]) || 1) * (o.flip ? -1 : 1); N.push([n[0] / l, n[1] / l, n[2] / l]); flat.push(Math.hypot(n[0], n[1], n[2]) < 1e-11);
         }
+        // (where the cloth is pinched to a point it faces nowhere: it takes the way of the nearest place that does)
+        for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const k = j * (nu + 1) + i; if (!flat[k]) continue; for (let r = 1; r <= nu; r++) { const a = i + (i < nu / 2 ? r : -r); if (a >= 0 && a <= nu && !flat[j * (nu + 1) + a]) { N[k] = N[j * (nu + 1) + a]; break; } } }
         const cell = (i, j) => { if (W) i = (i + nu) % nu; if (i < 0 || j < 0 || i >= nu || j >= nv) return -1; const u = (i + 0.5) / nu, v = (j + 0.5) / nv; return inH(u, v) ? -1 : o.mat(u, v); };
         const seen = new Map();
         const vx = (k, m, side) => {

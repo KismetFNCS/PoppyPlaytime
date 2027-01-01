@@ -54,7 +54,7 @@ const Bigs = {
     B.G = Gait.make({ w: 0.15, hip: 1.36, travel: 1.0, s0: 0.42, s1: 0.2, smax: 1.7, lift: 0.13, run: 3.6, slack: 0.17, toe: k === 'lv' ? 0.05 : 0.2, feel: true, step: p => sfx('bigStep', p, 0.12) });
     return B;
   },
-  mat(B) { return B.k === 'lv' ? MAT.furMagenta : MAT.clothTeal; }, tint(B) { return B.k === 'lv' ? LOVEY_TINT : this.HG; }, HG: [1.7, 1.1, 1.36],
+  mat(B) { return B.k === 'lv' ? MAT.furMagenta : MAT.furTeal; }, tint(B) { return B.k === 'lv' ? LOVEY_TINT : this.HG; }, HG: [1.7, 1.1, 1.36],
   // o: p (metres), yaw, stand (feet just under them: a cage) or ride (the floor carries them) or air (feet hang), lean
   // (forward -), roll, twist, low (knees giving, own units), side, look {yaw, pitch, roll} from the body, hand: a world
   // point or null, grip: a bar's direction there (or null: an open hand on it), at: the hand's own-space place when it
