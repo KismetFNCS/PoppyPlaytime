@@ -53,7 +53,7 @@ const VHSLook = {
   rnd() { this.seed = (this.seed * 16807) % 2147483647; return (this.seed - 1) / 2147483646; },
   // the owner decides the look
   // the home movies are shot in three places
-  home(tp) { return /CHRISTMAS/.test(tp.title) ? 'home' : /OPENING/.test(tp.title) ? 'square' : 'yard'; },
+  home(tp) { return /CHRISTMAS|ROLL CALL/.test(tp.title) ? 'home' : /OPENING/.test(tp.title) ? 'square' : 'yard'; },
   kind(tp) { return tp.owner === 'varga' ? 'office' : tp.owner === 'founders' ? 'home' : tp.owner === 'rnd' ? 'file' : tp.owner === 'harlan' ? 'broadcast' : 'studio'; },
 
   // ---------------------------------------------------------------- the sets (drawn once each, kept)
@@ -386,7 +386,7 @@ const VHSLook = {
     const s = Math.floor(t), cnt = Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
     if (t < 4.5) txt(cnt, W - 130, 20, '#e8fbe8');
     if (t < 4.5) txt('SP', W - 60, VHS_H - 46, '#e8fbe8');
-    if (kind === 'home' && t > 1.6) { c.font = 'bold 17px monospace'; const d = /CHRISTMAS/.test(tp.title) ? 'DEC 24 1963' : /OPENING/.test(tp.title) ? 'JUN 02 1962' : 'AUG 19 1961'; txt(d, W - 160, 52, '#ffb040'); }
+    if (kind === 'home' && t > 1.6) { c.font = 'bold 17px monospace'; const d = /ROLL CALL/.test(tp.title) ? 'DEC 21 1963' : /CHRISTMAS/.test(tp.title) ? 'DEC 24 1963' : /OPENING/.test(tp.title) ? 'JUN 02 1962' : 'AUG 19 1961'; txt(d, W - 160, 52, '#ffb040'); }
     if (kind === 'studio' && t > 1.6) { c.globalAlpha = 0.5; c.font = 'bold 11px sans-serif'; txt('PP TRAINING', W - 102, 24, '#f4f1e8'); c.globalAlpha = 1; }
     if (kind === 'broadcast' && t > 1.6 && Math.floor(t * 2) % 2) { c.font = 'bold 13px monospace'; txt('LIVE', W - 76, 22, '#ff4040'); c.fillStyle = '#ff4040'; c.beginPath(); c.arc(W - 88, 29, 5, 0, Math.PI * 2); c.fill(); }
     c.textBaseline = 'alphabetic';

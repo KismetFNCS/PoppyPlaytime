@@ -974,6 +974,9 @@ const Gear = {
         if (it) { it.tint[0] = 1.45; it.tint[1] = 1.12; it.tint[2] = 0.5; }
         Cast.pt(this.tmp, p.pos, ky, -0.06, 0.1 + bob, 0);
         const tg = R.trs('box', MAT.porcelain, this.tmp[0], this.tmp[1] - 0.04, this.tmp[2], ky, 0, 0.3, 0.07, 0.045, 0.004); if (tg) { tg.tint[0] = 1.1; tg.tint[1] = 1.0; tg.tint[2] = 0.8; }
+      } else if (p.kind === 'tag') {
+        // a child's name tag (the side quest, src/87_nametags.js)
+        NameTags.draw(R, p, t, bob);
       } else if (p.kind === 'collect') {
         // a plush critter sitting up on the floor, turning slowly (no bob: it sits where it landed)
         Plush.draw(R, p.c, p.pos[0], p.pos[1] + 0.005, p.pos[2], t * 0.7, 1);
