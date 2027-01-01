@@ -367,7 +367,7 @@ const Cages = {
   // a shot: eye and look (arrays or functions of the scene)
   shot(eye, look) { V3.set(this.t, eye[0], eye[1], eye[2]); V3.set(this.t2, look[0], look[1], look[2]); Cine.cut(this.t, this.t2); },
   // Oliver's eyes, this frame
-  protoEye(o) { const M = Monster; return M.bodyPoint(o, 0, 3.33 + (M.riseNow === undefined ? 0.5 : M.riseNow), -0.62); },
+  protoEye(o) { const M = Monster; return M.bodyPoint(o, 0, Proto.HY + (M.riseNow === undefined ? 0.5 : M.riseNow), -0.62); },
   // a stab hits: stuffing out through the bars, the cage kicks, he jerks, the view shakes red
   hit(strong) {
     const c = this.c.morsel, M = Monster, ch = this.chest(this.a);

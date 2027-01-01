@@ -450,7 +450,7 @@ const HarlanHost = {
       } },
     // 7. his face, over Harlan's shoulder
     { d: 2.4, talk: true, say: [['SPOOLWRIGHT', 'You won\'t be surviving the night. You won\'t be surviving the next minute.']],
-      start() { const M = Monster; V3.set(this.tmp, -14.35, 2.15, -345.1); M.bodyPoint(this.tmp2, 0, 3.33 + M.riseNow, -0.74); Cine.cut(this.tmp, this.tmp2); Cine.fov = 46; },
+      start() { const M = Monster; V3.set(this.tmp, -14.35, 2.15, -345.1); M.bodyPoint(this.tmp2, 0, Proto.HY + M.riseNow, -0.74); Cine.cut(this.tmp, this.tmp2); Cine.fov = 46; },
       tick(t, dt, at) {
         const M = Monster; Lights.blackout = 0.24; this.hold(); M.lookAt = this.hhead(Cages.look); M.cine.r = [0.95, 1.7, -0.5, 1.2, 1.0, -0.9, 0];
         Lights.pulse(V3.set(this.t3, -14.0, 2.6, -346.4), 1.0, 0.78, 0.55, 5, 0.9, 0.1, 0);

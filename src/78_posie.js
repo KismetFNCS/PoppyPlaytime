@@ -140,10 +140,10 @@
         });
       });
       // full painted lips, a little parted, the upper one bowed
-      const lat0 = az => -45.2 + 0.012 * (az + 1) * (az + 1), lip = (top, H, bulge) => sheet(g, { nu: 26, nv: 9, thick: 0.004, at: (u, v, o) => { const az = -11.5 + u * 22, w = Math.pow(Math.sin(u * PI), 0.62), h = H * w * (top ? 1 - 0.34 * Math.exp(-(((u - 0.5) / 0.075) ** 2)) : 1), sd = top ? 1 : -1; return put(o, P(az, lat0(az) + sd * (0.55 * w + h * v), 1, 0.0012 + bulge * w * Math.pow(Math.sin(Math.min(1, v * 1.02) * PI * 0.92 + 0.12), 0.7))); }, mat: () => LIP }, onD(MOUTH, 0.9), 0.4, 0.3);
-      lip(true, 3.3, 0.0088); lip(false, 3.9, 0.0105); g.tube(line(16, t => { const az = -11 + t * 21; return P(az, lat0(az), 1, 0.0022); }), t => 0.0032 * Math.sin((t * 0.86 + 0.07) * PI), MAT.screen, false, 5);
+      const lat0 = az => -45.4 + 0.011 * (az - 2.5) * (az - 2.5), lip = (top, H, bulge) => sheet(g, { nu: 26, nv: 9, thick: 0.004, at: (u, v, o) => { const az = -10.7 + u * 26.4, q = Math.sin(u * PI), w = top ? Math.pow(q, 0.95) : Math.pow(q, 1.25), h = H * w * (top ? 1 - 0.3 * Math.exp(-(((u - 0.5) / 0.07) ** 2)) + 0.14 * (Math.exp(-(((u - 0.37) / 0.07) ** 2)) + Math.exp(-(((u - 0.63) / 0.07) ** 2))) : 1), sd = top ? 1 : -1; return put(o, P(az, lat0(az) - 0.5 * q * q + sd * (0.12 * w + h * v), 1, 0.0008 + bulge * w * Math.pow(Math.sin(Math.min(1, v * 1.02) * PI * 0.92 + 0.12), 0.7))); }, mat: () => LIP }, onD(MOUTH, 0.9), 0.4, 0.3);
+      lip(true, 3.7, 0.0092); lip(false, 5.2, 0.0125); g.tube(line(20, t => { const az = -10.1 + t * 25.2, q = Math.sin(t * PI); return P(az, lat0(az) - 0.5 * q * q, 1, 0.0035 + 0.0022 * q); }), t => 0.0017 * Math.sin((t * 0.86 + 0.07) * PI), IN, false, 5);
       // a crack out of each corner of her mouth
-      g.tube([P(-11, -45.5, 1, 0.004), P(-20, -44, 1, 0.009), P(-30, -40, 1, 0.012), P(-38, -41, 1, 0.01), P(-46, -34, 1, 0.006)], t => 0.0024 * (1.1 - t), IN, false, 5); g.tube([P(10, -45.5, 1, 0.003), P(14, -44.5, 1, 0.003), P(18, -47, 1, 0.002)], 0.0022, IN, false, 5);
+      g.tube([P(-10.9, -43.6, 1, 0.003), P(-19, -43.5, 1, 0.008), P(-30, -40, 1, 0.012), P(-38, -41, 1, 0.01), P(-46, -34, 1, 0.006)], t => 0.0024 * (1.1 - t), IN, false, 5); g.tube([P(15.9, -43.6, 1, 0.002), P(18.5, -44.2, 1, 0.002), P(22, -47, 1, 0.002)], 0.0019, IN, false, 5);
       // ---- round the good eye: a rolled lid, dark wet lining, thin black brows, smudged lower lashes, freckles
       g.tube(ring(EYED, 14.8, 0.985, 0, 36), 0.0058, SK1, true, 6); g.tube(ring(EYED, 13.6, 0.985, 0.0033, 36), 0.0024, DK, true, 5);
       g.tube(line(12, t => P(-11 - t * 30, 8 + Math.sin(t * PI * 0.8) * 6 - t * 2, 1, 0.001)), t => 0.0034 * Math.sin((t * 0.84 + 0.1) * PI), DK, false, 5);

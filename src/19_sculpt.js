@@ -843,8 +843,8 @@ function sculptMorselEar(s) {
 function hatNodes() {
     // only the root of each tail is sewn into the hood: the rest of each tail is a floppy simulated chain
     // (Monster.hatTails), so they swing and flop as he moves. They grow out of the cloth of the crown itself.
-    const n = [], stub = (pts, r0, m) => { const a = pts[0], b = pts[1]; n.push({ t: 'cap', a: [a[0] * 0.7, a[1] - 0.2, a[2]], b: [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5, a[2] + (b[2] - a[2]) * 0.5], r: r0 + 0.045, r2: r0 * 0.94, m, k: 0.1, n: [0.008, 20] }); };
-    stub(HAT_TIPS.up, 0.15, MAT.clothTeal); stub(HAT_TIPS.left, 0.14, MAT.paint); stub(HAT_TIPS.right, 0.14, MAT.clothWine); return n;
+    const n = [], stub = (pts, r0, m) => { const a = pts[0], b = pts[1]; n.push({ t: 'cap', a: [a[0] * 0.55, a[1] - (a[0] ? 0.0 : 0.1), a[2] * (a[0] ? 1 : 0.6)], b: [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5, a[2] + (b[2] - a[2]) * 0.5], r: r0 + 0.05, r2: r0 * 1.05, m, k: 0.13, n: [0.008, 20] }); };
+    stub(HAT_TIPS.up, 0.16, MAT.clothTeal); stub(HAT_TIPS.left, 0.15, MAT.paint); stub(HAT_TIPS.right, 0.15, MAT.clothWine); return n;
 }
 // The Prototype's face is a PLATE: a shallow dish of porcelain with a rolled rim and nothing behind it, set in the front of
 // his hood. It is carved deep (sp_mask) and then pressed flat; anything that sits on it goes through z() too.
@@ -857,13 +857,13 @@ const PLATE = {
     return m;
   }
 };
-// the three tail centrelines of the jester cap (cap space; the cap sits on the hood's crown)
-const HAT_TIPS = {
-  // heavy, scorched tails: the side ones arch out over his shoulders and hang down past his face by their bells, the top
-  // one rises and flops over the back of his head
-  up: [[0, 0.12, 0.04], [0.0, 0.46, 0.12], [0.02, 0.72, 0.3], [0.05, 0.78, 0.58], [0.08, 0.6, 0.84]],
-  left: [[-0.12, 0.06, 0.02], [-0.46, 0.2, 0.0], [-0.8, 0.14, -0.02], [-1.0, -0.16, -0.04], [-1.05, -0.5, -0.06]],
-  right: [[0.12, 0.06, 0.02], [0.46, 0.18, 0.0], [0.8, 0.1, -0.02], [0.98, -0.22, -0.04], [1.02, -0.56, -0.06]]
+// the three tail centrelines of the jester cap, from HAT_O (in head space) on
+const HAT_O = [0, 0.47, 0.06], HAT_TIPS = {
+  // heavy, scorched tails: the side ones a matching pair, out of the sides of the hood level with his eyes, over and down
+  // past his face by their bells; the third out of the back of his head, up a little and down behind it
+  up: [[0, -0.08, 0.26], [0.0, 0.14, 0.42], [0.0, 0.17, 0.68], [0.02, -0.04, 0.9], [0.03, -0.38, 0.98]],
+  left: [[-0.28, -0.25, 0.05], [-0.62, -0.15, 0.04], [-0.9, -0.33, 0.02], [-1.02, -0.68, -0.01], [-1.03, -1.04, -0.03]],
+  right: [[0.28, -0.25, 0.05], [0.62, -0.15, 0.04], [0.9, -0.33, 0.02], [1.02, -0.68, -0.01], [1.03, -1.04, -0.03]]
 };
 
 // ---------- shared creature parts (pushed into a node list) ----------
@@ -1449,17 +1449,20 @@ const SCULPTS = {
     // the upper teeth: big and flat, a little uneven, longest in the middle, standing out in front of the row below
     const up = [[0.0325, -0.13, -0.282, 0.0315], [0.0935, -0.133, -0.27, 0.0295], [0.151, -0.126, -0.25, 0.0285], [0.205, -0.103, -0.222, 0.0275], [0.25, -0.076, -0.186, 0.026], [0.287, -0.045, -0.136, 0.024], [0.316, -0.005, -0.08, 0.021]];
     for (const s of [-1, 1]) up.forEach(([x, y1, y0, w], i) => {
-      const j = (i * 3 + (s > 0 ? 1 : 0)) % 4, yb = y0 + 0.016 + (j - 1.5) * 0.005, a = Math.asin(Math.min(0.97, x / 0.36)), z = -0.312 * Math.cos(a) + 0.006, h = (y1 - yb) / 2, X = s * x, lean = (j - 1.5) * 0.02;
+      const j = (i * 3 + (s > 0 ? 1 : 0)) % 4, yb = y0 + 0.034 + (j - 1.5) * 0.005, a = Math.asin(Math.min(0.97, x / 0.36)), z = -0.312 * Math.cos(a) + 0.006, h = (y1 - yb) / 2, X = s * x, lean = (j - 1.5) * 0.02;
       n.push({ t: 'box', c: [X, (y1 + yb) / 2, z], h: [w, h + 0.006, 0.0165], rr: 0.0125, rot: [s * -a, 0, lean + s * i * 0.012], m: T, k: 0.0015 });
       n.push({ t: 'ell', c: [X, y1 - h * 0.7, z - 0.007], r: [w * 0.78, h * 0.85, 0.015], rot: [s * -a, 0, lean], m: T, k: 0.012 });   // (the belly of the tooth)
       // the gum it comes out of
       n.push({ t: 'cap', a: [X - Math.cos(a) * w * 0.75, y1 + 0.006 + (s > 0 ? 1 : -1) * -0.0, z - s * Math.sin(a) * -w * 0.75 + 0.004], b: [X + Math.cos(a) * w * 0.75, y1 + 0.006, z + s * Math.sin(a) * w * 0.75 + 0.004], r: 0.0165, m: F, k: 0.008 });
     });
-    // the gum below, lying along inside the rim, and the pegs in it
-    { const at = a => { const x = Math.sin(a) * 0.325, y = -Math.cos(a) * 0.338; return [x, y, zs(x * 0.98, y * 0.98) + 0.004]; }; for (let i = 0; i < 24; i++) { const a = -1.32 + i * 0.11, b = a + 0.11; n.push({ t: 'cap', a: at(a), b: at(b), r: 0.0165, m: F, k: 0.018, n: [0.003, 40] }); } }
+    // black below the teeth, and a broad white lip of porcelain round the bottom of the face
+    n.push({ t: 'ell', c: [0, -0.26, -0.2], r: [0.3, 0.17, 0.24], op: 'c', m: D, on: F });
+    for (let i = 0; i < 30; i++) { const at = a => [Math.sin(a) * 0.364, -Math.cos(a) * 0.37, -0.128], a = -1.62 + i * 0.108, b = a + 0.108; n.push({ t: 'cap', a: at(a), b: at(b), r: 0.0285, m: T, k: 0.006, n: [0.002, 50] }); }
+    // the gum at the corners of it, and the lower teeth: a row of short blunt pegs standing close up under the others
+    { const at = a => { const x = Math.sin(a) * 0.325, y = -Math.cos(a) * 0.338; return [x, y, zs(x * 0.98, y * 0.98) + 0.004]; }; for (let i = 0; i < 24; i++) { const a = -1.32 + i * 0.11, b = a + 0.11; if (Math.abs(a + 0.055) > 0.8) n.push({ t: 'cap', a: at(a), b: at(b), r: 0.0165, m: F, k: 0.018, n: [0.003, 40] }); } }
     for (let i = 0; i < 16; i++) {
-      const a = -1.12 + i * 0.1495, j = (i * 7) % 5, h = 0.05 + j * 0.0025 - Math.abs(a) * 0.016, x = Math.sin(a) * 0.288, y = -Math.cos(a) * 0.297, z = zs(x, y) + 0.004;
-      n.push({ t: 'ell', c: [x, y, z], r: [0.0212 - (j % 2) * 0.0015, h, 0.019], rot: [a * 0.7, 0, a * 0.85 + (j - 2) * 0.05], m: T, k: 0.002 });
+      const a = -1.12 + i * 0.1495, j = (i * 7) % 5, h = 0.04 + j * 0.002 - Math.abs(a) * 0.01, x = Math.sin(a) * 0.297, y = -Math.cos(a) * 0.299, z = zs(x, y) - 0.004;
+      n.push({ t: 'ell', c: [x, y, z], r: [0.0225 - (j % 2) * 0.0015, h, 0.02], rot: [a * 0.7, 0, a * 0.85 + (j - 2) * 0.05], m: T, k: 0.002 }); if (Math.abs(a) > 0.8)
       n.push({ t: 'sph', c: [x * 1.085, y * 1.085, zs(x * 1.085, y * 1.085) + 0.004], r: 0.0195, m: F, k: 0.01 });
     }
     // old damp and dirt lying in the glaze: scraped in no deeper than a scratch, so it is colour and not lumps
@@ -1512,24 +1515,22 @@ const SCULPTS = {
       { t: 'ell', c: [0, 0.01, 0.09], r: [0.432, 0.442, 0.39], m: RO, n: [0.012, 12] },
       { t: 'tor', c: [0, 0, -0.062], R: 0.376, r: 0.056, rot: [0, Math.PI / 2, 0], m: RO, k: 0.07, n: [0.008, 14] },
       { t: 'ell', c: [0, 0.27, 0.12], r: [0.37, 0.27, 0.3], m: RO, k: 0.12, n: [0.012, 11] },
-      // the cloth runs on up into the roots of the two side tails
-      { t: 'cap', a: [-0.27, 0.24, 0.09], b: [-0.23, 0.56, 0.06], r: 0.13, m: RO, k: 0.14, n: [0.01, 13] }, { t: 'cap', a: [0.27, 0.24, 0.09], b: [0.29, 0.56, 0.06], r: 0.13, m: RO, k: 0.14, n: [0.01, 13] },
-      // drawn in under his chin and down into the collar
-      { t: 'cap', a: [0, -0.2, 0.13], b: [0, -0.74, 0.26], r: 0.25, r2: 0.18, m: RO, k: 0.1, n: [0.016, 11] }
+      // drawn in under his chin, where the cloth of his throat (pt_throat) goes up into it
+      { t: 'ell', c: [0, -0.31, 0.05], r: [0.29, 0.2, 0.24], m: RO, k: 0.08, n: [0.014, 12] }
     ];
-    for (const h of hatNodes()) { for (const key of ['a', 'b']) h[key] = [h[key][0] + 0.03, h[key][1] + 0.47, h[key][2] + 0.06]; n.push(h); }
+    for (const h of hatNodes()) { for (const key of ['a', 'b']) h[key] = [h[key][0] + HAT_O[0], h[key][1] + HAT_O[1], h[key][2] + HAT_O[2]]; n.push(h); }
     // hollow, and open in front, just wide enough for the plate
     n.push({ t: 'ell', c: [0, 0, -0.06], r: [0.392, 0.402, 0.3], op: 's', k: 0.012, sm: D }, { t: 'box', c: [0, -0.05, -0.47], h: [0.6, 0.47, 0.335], op: 's', k: 0.012, sm: D });
     // the hem: one thin roll of charred cloth, stitched over
     for (let k = 0, N = 40; k < N; k++) { const at = a => [Math.cos(a) * 0.41, Math.sin(a) * 0.419, -0.132], a0 = k / N * Math.PI * 2, a1 = (k + 1) / N * Math.PI * 2; n.push({ t: 'cap', a: at(a0), b: at(a1), r: 0.0215, m: H, k: 0.014, n: [0.004, 34], rim: 1 }); if (k % 2) { const p = at(a0), c = Math.cos(a0), s = Math.sin(a0); n.push({ t: 'cap', a: [p[0] - c * 0.014, p[1] - s * 0.014, -0.154], b: [p[0] + c * 0.024, p[1] + s * 0.024, -0.14], r: 0.0042, m: MAT.canvas, k: 0.002, rim: 1 }); } }
     n.push({ t: 'cyl', c: [0, 0, 0.0], r: 0.4, h: 0.02, rot: [0, Math.PI / 2, 0], m: D });
-    // two seams down the cloth of his throat, its folds, and the stitched seam up the back
-    for (const s of [-1, 1]) { n.push({ t: 'cap', a: [s * 0.09, -0.45, -0.1], b: [s * 0.06, -0.72, 0.06], r: 0.009, op: 's', k: 0.006, sm: D }); n.push({ t: 'cap', a: [s * 0.2, -0.38, -0.02], b: [s * 0.13, -0.7, 0.13], r: 0.02, op: 's', k: 0.02, sm: RO }); }
+    // the folds under his chin, and the stitched seam up the back
+    for (const s of [-1, 1]) for (const [x, q] of [[0.07, 0.01], [0.16, 0.014], [0.24, 0.012]]) n.push({ t: 'cap', a: [s * x * 1.15, -0.41 + x * 0.2, -0.14 + x * 0.3], b: [s * x * 0.7, -0.54, -0.02], r: q, op: 's', k: 0.02, sm: RO });
     for (let k = 0; k < 7; k++) { const y = 0.3 - k * 0.07; n.push({ t: 'cap', a: [-0.018, y, 0.478 - k * k * 0.0016], b: [0.018, y - 0.03, 0.478 - k * k * 0.0016], r: 0.005, m: GO, k: 0.002 }); }
     // torn, scorched holes in the hood cloth
     for (const c of [[0.4, 0.05, 0.25], [-0.4, -0.16, 0.2], [0.24, 0.32, 0.38], [-0.28, 0.3, 0.34]]) n.push({ t: 'sph', c, r: 0.05, op: 's', k: 0.01, sm: D, n: [0.025, 35] });
-    const m = SDF.mesh(n, [-0.66, -0.94, -0.2], [0.66, 1.02, 0.6], 112); if (!m) return m; const V = m.vertices, old = [RO, TE, GO, MAT.clothTeal];
-    for (let i = 0; i < V.length; i += 7) if (old.includes(V[i + 6])) { const x = V[i] - 0.015, w = 0.1 + 0.13 * smoothstep(0.3, 0.55, V[i + 1]) * smoothstep(-0.3, 0.0, V[i + 2]) + (V[i + 1] < -0.33 ? 0.03 : 0); V[i + 6] = x > w ? MAT.ragWine : x < -w ? MAT.ragGold : MAT.ragBlue; }
+    const m = SDF.mesh(n, [-0.68, -0.58, -0.2], [0.68, 0.74, 0.62], 112); if (!m) return m; const V = m.vertices, old = [RO, TE, GO, MAT.clothTeal];
+    for (let i = 0; i < V.length; i += 7) if (old.includes(V[i + 6])) { const x = V[i], w = 0.09 + 0.05 * smoothstep(0.2, 0.5, V[i + 1]) + 0.1 * smoothstep(0.1, 0.38, V[i + 2]) * smoothstep(-0.1, 0.25, V[i + 1]); V[i + 6] = x > w ? MAT.ragWine : x < -w ? MAT.ragGold : MAT.ragBlue; }
     return m;
   },
 

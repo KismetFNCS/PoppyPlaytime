@@ -268,7 +268,7 @@
       const tl = (u, v, o) => { const q = (u - 0.5) * 2, w = 0.125 + 0.02 * v + 0.085 * v * v, y = -0.16 - 0.5 * v; return put(o, q * w, y - 0.015 * Math.sin(q * 5) * v, 0.135 - 0.05 * q * q * (1 - v * 0.3) + 0.1 * v * v + 0.008 * Math.sin(q * 8 + v * 3) * v); };
       skin(g, { nu: 20, nv: 22, thick: 0.013, at: tl, mat: (u, v) => v > 0.95 && hash(Math.floor(u * 20), 4) < 0.3 ? -1 : BL }, [0, -0.4, -0.4], 0.5, 0.5); for (const u of [0.012, 0.988]) g.tube(line(24, t => { const p = tl(u, t, [0, 0, 0]); p[2] += 0.003; return p; }), 0.0065, GO, false, 6);
       // the collar: stands high, open in front, its corners drawn out; blue outside, wine-red leather inside, gold round it
-      const col = (u, v, o, d) => { const q = (u - 0.5) * 2, e = Math.pow(Math.abs(q), 4), a = PI + q * (PI - 0.5 - 0.16 * v), r = 0.108 + 0.028 * v + 0.05 * v * v + e * v * v * 0.115 + (d || 0) + 0.004 * Math.sin(a * 6) * v; return put(o, Math.sin(a) * r * 1.1, 0.15 + (0.235 + 0.03 * e) * v, -Math.cos(a) * r); };
+      const col = (u, v, o, d) => { const q = (u - 0.5) * 2, e = Math.pow(Math.abs(q), 4), a = PI + q * (PI - 0.62 - 0.3 * v), r = 0.126 + 0.02 * v + 0.04 * v * v + e * v * v * 0.115 + (d || 0) + 0.004 * Math.sin(a * 6) * v; return put(o, Math.sin(a) * r * 1.1, 0.15 + (0.25 + 0.03 * e) * v, -Math.cos(a) * r - 0.05 * v); };
       skin(g, { nu: 52, nv: 12, thick: 0.007, at: (u, v, o) => col(u, v, o, 0.008), mat: () => BL }, [0, 0.3, 0], 0.5, 0.5); skin(g, { nu: 52, nv: 12, thick: 0.007, at: (u, v, o) => col(u, v, o, 0), mat: () => WI }, [0, 0.3, 0], 0.5, 0.5);
       g.tube([...line(12, t => col(0, t, [0, 0, 0], 0.003)), ...line(80, t => col(t, 1, [0, 0, 0], 0.003)).slice(1), ...line(12, t => col(1, 1 - t, [0, 0, 0], 0.003)).slice(1)], 0.0088, GO, false, 6);
       // his throat: two iron pipes and a dark core
@@ -334,6 +334,14 @@
       const g = Tailor.make(); skin(g, { nu: 18, nv: 60, wrap: true, solid: true, at: (u, v, o) => { const a = u * 2 * PI, r = (0.078 - 0.012 * Math.sin(v * PI)) * (1 + 0.1 * Math.pow(Math.abs(Math.sin(v * PI * 11)), 0.6)) + 0.002 * Math.sin(a * 5 + v * 30); return put(o, Math.cos(a) * r, v, Math.sin(a) * r); }, mat: () => MAT.oldRag }, [0, 0.5, 0]);
       wires(g, 61, 6, (i, q) => { const a = i * 1.05, tw = (q() - 0.5) * 2.6; return line(14, t => [Math.cos(a + tw * t) * (0.088 + 0.02 * Math.sin(t * PI) * q()), t, Math.sin(a + tw * t) * 0.09]); }, 0.0095); return g.mesh();
     },
+    // the cloth of his throat, 0..1 up from the collar into the hood: gathered in folds, one edge lapped over the other in
+    // front, a stitched seam down that
+    pt_throat: () => {
+      const g = Tailor.make(), at = (u, v, o, d) => { const a = u * 2 * PI, t = clamp(v, 0, 1), lap = 0.02 * smoothstep(0.0, 0.05, u - 0.02 - 0.05 * t) * (1 - smoothstep(0.1, 0.5, u)), r = 0.165 - 0.03 * Math.sin(t * PI * 0.9) + 0.085 * t * t + lap + (0.013 * Math.sin(a * 11 + t * 2.2) + 0.007 * Math.sin(a * 5 - t * 5)) * (0.7 + 0.6 * Math.sin(t * PI)) + (d || 0); return put(o, Math.sin(a) * r, t, -Math.cos(a) * r * 0.92); };
+      skin(g, { nu: 120, nv: 18, wrap: true, thick: 0.012, at: (u, v, o) => at(u, v, o), mat: () => MAT.screen }, [0, 0.5, 0]);
+      for (let k = 0; k < 9; k++) { const t = 0.08 + k * 0.1, u = 0.055 + 0.05 * t; g.tube([at(u, t, [0, 0, 0], 0.004), at(u + 0.03, t + 0.012, [0, 0, 0], 0.005)], 0.0042, MAT.ragGold, false, 4); }
+      const m = g.mesh(); for (let i = 6; i < m.vertices.length; i += 7) if (m.vertices[i] === MAT.screen) m.vertices[i] = -1; return m;
+    },
     pt_tail: () => {
       const g = Tailor.make(), at = (u, v, o) => { const a = u * 2 * PI, t = clamp(v, 0, 1), r = (0.17 * Math.pow(1 - t, 0.72) + 0.02) * (1 + 0.05 * Math.sin(a * 3 + t * 9) + 0.045 * Math.sin(t * 46 + Math.sin(a * 2) * 2) * (1 - t)); return put(o, Math.cos(a) * r, -t, Math.sin(a) * r); };
       skin(g, { nu: 20, nv: 42, wrap: true, solid: true, at, mat: () => MAT.screen }, [0, -0.5, 0]); for (const u of [0.02, 0.52]) g.tube(line(40, t => { const p = at(u, t, [0, 0, 0]); return [p[0] * 1.02, p[1], p[2] * 1.02]; }), 0.0055, MAT.canvas, false, 4);
@@ -353,7 +361,7 @@
 // Monster.draw (10_ai.js) calls these, all at his sculpted size, in his body's own frame
 const Proto = {
   m: M4.create(), n: M4.create(), I: M4.create(), P: V3.create(), C: V3.create(), X: V3.create(), Y: V3.create(), Z: V3.create(), a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), f: V3.create(), lamp: V3.create(),
-  SH: [0.465, 2.54, -0.46], HEAD: 0.82,   // his shoulders
+  SH: [0.465, 2.54, -0.46], HEAD: 0.82, HY: 3.25,   // his shoulders
   put(name, mat, o, X, Y, Z, sx, sy, sz) { const it = Sculpt.ready(name) ? RenderQueue.push(name, mat) : null; if (it) basisMatrix(it.model, o, X, Y, Z, sx, sy, sz); return it; },
   // a piece from a to b along its +y (len: its own length), its x toward `out`
   seg(name, mat, a, b, len, w, out) {
@@ -453,7 +461,11 @@ V3.set(_mh.local, 0, 0.07, -0.25); M4.transformPoint(this.C, this.tr, _mh.local)
       N.forEach((nm, j) => { turn(d, n, -B[j]); piece(nm, a, x, d, n, z); if (j < L.length) V3.addScaled(a, a, d, L[j] * z); });
     }
   },
-  neck(B, H) { V3.set(this.c, Math.cos(1.2), 0, 0.5); return this.seg('pt_neck', MAT.oldRag, B, H, 1, 1.2, this.c); },
+  // the neck, and round it the cloth of the hood gathered in under his chin and tucked down into the collar
+  neck(B, H) {
+    V3.set(this.c, Math.cos(1.2), 0, 0.5); this.seg('pt_neck', MAT.oldRag, B, H, 1, 1.2, this.c);
+    const a = this.nA || (this.nA = V3.create()), b = this.nB || (this.nB = V3.create()), M = Monster; V3.lerp(a, B, H, 0.02); V3.lerp(b, B, H, 0.72); V3.set(this.c, Math.cos(M.yaw), 0, -Math.sin(M.yaw)); this.tint(this.seg('pt_throat', MAT.oldRag, a, b, 1, 1, this.c), 0.62, 0.5, 0.42);
+  },
   // a leg, bent the way his are: out of the hip and a little up, down to a low joint, back up and out to a high one, and
   // the blade from there to the floor. knee: told where the first joint is
   leg(hip, knee, foot, side, yaw) {

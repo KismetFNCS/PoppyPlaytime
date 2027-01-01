@@ -540,7 +540,7 @@ const Monster = {
   },
   updateCreep(dt) {
     const eye = Player.cam.eye;
-    this.bodyPoint(this.head, 0, 3.33 + this.rise(), -0.74);
+    this.bodyPoint(this.head, 0, Proto.HY + this.rise(), -0.74);
     V3.sub(this.tmp, this.head, eye);
     const l = V3.len(this.tmp) || 1;
     const seen = V3.dot(this.tmp, Renderer.camFwd) / l > 0.6 && Physics.clearLine(eye, this.head);
@@ -743,7 +743,7 @@ const Monster = {
     // ---- neck: segmented cable bundle up to the mask ----
     this.bodyPoint(B, 0, 2.56 + this.rise(), -0.47);
     const hx = 0;   // the neck holds still; only the mask moves
-    this.bodyPoint(this.head, hx, 3.33 + this.rise() + this.flinchAmt * 0.2, -0.74); Proto.neck(B, this.head);
+    this.bodyPoint(this.head, hx, Proto.HY + this.rise() + this.flinchAmt * 0.2, -0.74); Proto.neck(B, this.head);
     {
       // the mask turns up to ~30 degrees inside the hood; anything past that, the hood goes too
       this.servo(); const my = clamp(this.sv[0], -0.55, 0.55), mp = clamp(this.sv[1], -0.35, 0.35);
@@ -1005,15 +1005,15 @@ const Monster = {
     const R = RenderQueue, now = performance.now() / 1000, HT = _mh.hat;
     let dt = HT.last ? Math.min(0.05, now - HT.last) : 0; HT.last = now;
     if (HT.owner !== this) { HT.owner = this; HT.init = false; }
-    this.headLocal(mh, 0.03, 0.47 - 0.02, 0.1, _mh.hc);   // collision centre: the crown of the hood
+    this.headLocal(mh, 0, 0.03, 0.12, _mh.hc);   // collision centre: the middle of the hood
     const keys = ['up', 'left', 'right'], N = HAT_SEGS;
     for (let t = 0; t < 3; t++) {
       const k = keys[t], ch = HT.tails[t], P = HAT_TIPS[k];
       // the rest shape: the tail centreline resampled into N+1 points from the end of its sewn stub
       for (let i = 0; i <= N; i++) {
-        const u = 0.55 / (P.length - 1) + (i / N) * (1 - 0.55 / (P.length - 1)), f = u * (P.length - 1), j = Math.min(P.length - 2, Math.floor(f)), w = f - j;
+        const u = 0.28 / (P.length - 1) + (i / N) * (1 - 0.28 / (P.length - 1)), f = u * (P.length - 1), j = Math.min(P.length - 2, Math.floor(f)), w = f - j;
         const x = P[j][0] + (P[j + 1][0] - P[j][0]) * w, y = P[j][1] + (P[j + 1][1] - P[j][1]) * w, z = P[j][2] + (P[j + 1][2] - P[j][2]) * w;
-        this.headLocal(mh, x + 0.03, y + 0.47, z + 0.06, ch.rest[i]);
+        this.headLocal(mh, x + HAT_O[0], y + HAT_O[1], z + HAT_O[2], ch.rest[i]);
       }
       if (!HT.init || V3.dist(ch.p[0], ch.rest[0]) > 2) for (let i = 0; i <= N; i++) { V3.copy(ch.p[i], ch.rest[i]); V3.copy(ch.q[i], ch.rest[i]); }
       if (dt > 0) {

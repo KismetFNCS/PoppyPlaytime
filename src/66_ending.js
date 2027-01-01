@@ -57,7 +57,7 @@
       for (const q of [0.3, 0.7, 1.5]) for (const w of [-0.05, 0, 0.05]) { const v = at((q + w * 0.6) * Math.PI), c = Math.cos(q * Math.PI), e = Math.sin(q * Math.PI); n.push({ t: 'cap', a: [v[0] - c * 0.025, v[1] - e * 0.025, v[2] - 0.028], b: [v[0] + c * 0.026, v[1] + e * 0.026, v[2] - 0.024], r: 0.006, m: MAT.canvas, k: 0.002 }); }
       for (const [x, y, z, q] of [[-0.4, 0.3, 0.12, 0.09], [-0.3, -0.16, 0.36, 0.12], [0.12, 0.34, 0.42, 0.1], [0.42, -0.1, 0.22, 0.09], [0.1, -0.32, 0.5, 0.11]]) n.push({ t: 'sph', c: [x, y, z], r: q, op: 's', k: 0.004, sm: MAT.rubber, n: [0.045, 14] });
       // (the cloth of his throat burnt away to a ragged edge)
-      n.push({ t: 'box', c: [0, -0.9, 0.2], h: [0.7, 0.44, 0.7], op: 's', k: 0.006, sm: D, n: [0.05, 9] });
+      n.push({ t: 'box', c: [0, -0.84, 0.2], h: [0.7, 0.4, 0.7], op: 's', k: 0.006, sm: D, n: [0.04, 9] });
       // bites burnt out of the rim's outer edge
       for (const [q, w] of [[2.35, 0.05], [3.3, 0.04], [4.1, 0.05], [0.35, 0.04], [5.5, 0.05]]) n.push({ t: 'sph', c: [Math.cos(q) * 0.455, Math.sin(q) * 0.47, -0.2], r: w * 0.72, op: 's', k: 0.004, sm: D, n: [0.03, 18] });
       return SDF.mesh(n, [Math.min(a[0], -0.56), a[1], Math.min(a[2], -0.36)], [Math.max(b[0], 0.56), Math.max(b[1], 0.62), b[2]], r);
@@ -418,11 +418,11 @@ const Ruin = {
     }
     M.trophyFrom = from; M.trophyTo = R.count;
     // the neck: a burnt cable bundle with half its strands hanging loose
-    M.bodyPoint(B, 0, 2.49 + M.riseNow, -0.5); M.bodyPoint(M.head, 0, 3.33 + M.riseNow + M.flinchAmt * 0.2, -0.74);
+    M.bodyPoint(B, 0, 2.49 + M.riseNow, -0.5); M.bodyPoint(M.head, 0, Proto.HY - 0.19 + M.riseNow + M.flinchAmt * 0.2, -0.7);
     const H = this.head, my = clamp((M.servo(), M.sv[0]), -0.9, 0.9), mp = clamp(M.sv[1], -0.7, 0.7);
     const hy = H.own ? yaw + H.yaw : yaw + my, hp = H.own ? H.pitch : -0.15 + lean * 0.5 + mp, hr = H.own ? H.roll : M.sv[2];
     // (a head thrown back swings on the end of its neck)
-    if (H.own && H.pitch > 0.3) { const k = Math.min(1, (H.pitch - 0.3) / 1.0); M.bodyPoint(M.head, 0, 3.33 + M.riseNow - 0.26 * k, -0.74 + 0.55 * k); }
+    if (H.own && H.pitch > 0.3) { const k = Math.min(1, (H.pitch - 0.3) / 1.0); M.bodyPoint(M.head, 0, Proto.HY - 0.19 + M.riseNow - 0.2 * k, -0.7 + 0.51 * k); }
     this.tint(R.seg('cyl', MAT.rubber, B, M.head, 0.055), 0.6);
     for (let i = 0; i < 4; i++) { const a = i * 1.57 + 0.4; V3.set(A, B[0] + Math.cos(a) * 0.07, B[1], B[2] + Math.sin(a) * 0.07); V3.set(X, M.head[0] + Math.cos(a + 1) * 0.08, M.head[1] - 0.2, M.head[2] + Math.sin(a + 1) * 0.08); this.tint(R.seg('cylLow', MAT.rubber, A, X, 0.015), i % 2 ? 2.4 : 0.8, 0.32, 0.28); }
     V3.lerp(this.joints.neck, B, M.head, 0.4); this.wires(this.joints.neck, 4, 0.45, 1);
