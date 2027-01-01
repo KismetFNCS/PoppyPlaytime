@@ -171,7 +171,7 @@ const LostPack = {
     // on with it: the dark of the straps going over your head, and both arms coming up
     if (t > 10.4) Game.fadeIn = Math.max(Game.fadeIn, smoothstep(10.4, 10.8, t) * (1 - smoothstep(12.2, 12.9, t)));
     if (at(10.6)) { sfx('cloth', Player.body.pos); sfx('zip', Player.body.pos); }
-    if (at(11.2)) sfx('clamp', Player.body.pos);
+    if (at(10.9)) sfx('packOn', Player.body.pos);
     if (at(11.7)) { sfx('servoWhine', Player.body.pos); sfx('dock', Player.body.pos); }
     if (at(12.0)) this.finish();
   },

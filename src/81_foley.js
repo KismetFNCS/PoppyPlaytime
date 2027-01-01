@@ -66,8 +66,8 @@ const Foley = {
 {
   const MAP = {
     land: [[['land', 0.75]], 1.5, 1.4], crawl: [[['rustle', 0.5, 0.85], ['stepHard', 0.16, 0.8, 0.05]], 1, 1.4],
-    clamp: [[['clamp', 0.6]], 2, 0.9], dock: [[['dock', 0.6]]], retract: [[['retract', 0.28]]], handFire: [[['handFire', 0.7]]], handHitFlesh: [[['thump', 0.6, 1.25], ['squelch', 0.3, 0.9]]],
-    handSwap: [[['clamp', 0.35, 1.25], ['servo', 0.25, 1.2, 0.02], ['ratchet', 0.4, 1.2, 0.24, { dur: 0.26 }], ['dock', 0.6, 1, 0.52]]], leftSwap: [[['steam', 0.16, 1.4, 0, { dur: 0.3 }], ['clamp', 0.35, 1.1], ['ratchet', 0.4, 1, 0.28, { dur: 0.3 }], ['dock', 0.55, 0.85, 0.48], ['clamp', 0.35, 1.3, 0.66]]],
+    clamp: [[['clamp', 0.6]], 2, 0.9], dock: [[['dock', 0.6]]], retract: [[['gpBack', 0.6]], 2, 0.7], handFire: [[['gpFire', 0.8]], 2, 0.7], handHitFlesh: [[['thump', 0.6, 1.25], ['squelch', 0.3, 0.9]]],
+    handSwap: [[['gpSwap', 0.9]]], leftSwap: [[['gpSwap', 0.85], ['steam', 0.12, 1.4, 0, { dur: 0.3 }]]],
     gearRatchet: [[['ratchet', 0.5, 1.15]]], maskOn: [[['rustle', 0.7, 1.1], ['zip', 0.3, 1.2, 0.16], ['click', 0.5, 0.9, 0.3]]], maskOff: [[['rustle', 0.7, 0.95]]], maskBreath: [[['maskBreath', 0.3]]], cough: [[['cough', 0.6]]], suitBreath: [[['maskBreath', 0.42, 0.9]]],
     thump: [[['thump', 0.9]], 4, 0.6], pin: [[['metalTap', 0.55, 1.9]], 4, 0.6], tether: [[['whoosh', 0.4, 1.1], ['retract', 0.25, 1.2, 0.03]], 2, 0.9], wrap: [[['rustle', 0.3, 1.5]]],
     relay: [[['relay', 0.6]], 3, 0.7], deny: [[['deny', 0.34]], 3, 0.7], power: [[['lever', 0.5], ['elecLoop', 0.5, 0.9, 0.25, { dur: 1.3 }], ['servo', 0.3, 0.8, 0.25]], 4, 0.6], snap: [[['shock', 0.55, 1.2], ['metalTap', 0.3, 1.4]], 3, 0.7],
@@ -87,7 +87,9 @@ const Foley = {
     gelSquelch: [[['squelch', 0.6]], 3, 0.8], gelPour: [[['pour', 0.6], ['squelch', 0.5, 0.7]], 3, 0.8], gelDrip: [[['drip', 0.5, 0.85]], 3, 0.8], gelSizzle: [[['steam', 0.4, 1.3]], 3, 0.8], fuseHum: [[['elecLoop', 0.35, 1, 0, { dur: 0.9 }]], 3, 0.7], capsuleHum: [[['elecLoop', 0.6, 0.7, 0, { dur: 1.6 }]], 5, 0.5], pipeGroan: [[['groan', 0.6]], 7, 0.4],
     clothRip: [[['rip', 0.7]], 3, 0.7], zip: [[['zip', 0.55]], 3, 0.8], cloth: [[['rustle', 0.6]], 3, 0.7], batSwing: [[['whoosh', 0.6, 0.85]], 3, 0.9], batRoll: [[['metalTap', 0.35, 0.8], ['metalTap', 0.2, 0.9, 0.16], ['metalTap', 0.12, 1, 0.27]], 4, 0.8], pawStep: [[['softStep', 0.16, 1.7]], 2.2, 1.1], bigStep: [[['softStep', 0.62, 1]], 5, 0.8],
     steamHiss: [[['steam', 0.4, 1.1]], 3, 0.7], spark: [[['shock', 0.35, 1.3, 0, { dur: 0.3 }]], 3, 0.7], unlock: [[['lockerOpen', 0.5, 1.2], ['click', 0.6, 0.8]], 3, 0.8],
-    magBite: [[['clamp', 0.7, 0.75], ['elecLoop', 0.4, 0.8, 0, { dur: 0.5 }]], 4, 0.6], haul: [[['haul', 0.6]], 4, 0.6], drillFold: [[['clamp', 0.7, 0.8], ['servo', 0.5, 0.9]], 6, 0.5], drillCough: [[['drillCough', 0.8]], 7, 0.4], drillBite: [[['drillBite', 0.95]]],
+    magBite: [[['clamp', 0.7, 0.75], ['elecLoop', 0.4, 0.8, 0, { dur: 0.5 }]], 4, 0.6], haul: [[['gpDrag', 0.75, 1, 0, { dur: 1.5 }], ['haul', 0.25]], 4, 0.6], cableDrag: [[['gpDrag', 0.8, 1, 0, { dur: 1.3 }]], 3, 0.6],
+    // (squeezing through a crack, the pack going on, and a hand on the scanner)
+    squeezeIn: [[['gpSqIn', 0.85]]], squeezeOn: [[['gpSq', 0.75]]], squeezeOut: [[['gpSqOut', 0.85]]], packOn: [[['gpEquip', 0.9]]], scanSweep: [[['gpScan', 0.7, 1, 0, { dur: 0.95 }]], 3, 0.6], drillFold: [[['clamp', 0.7, 0.8], ['servo', 0.5, 0.9]], 6, 0.5], drillCough: [[['drillCough', 0.8]], 7, 0.4], drillBite: [[['drillBite', 0.95]]],
     surgeonWheeze: [[['maskBreath', 0.5, 0.62]], 3, 0.9], surgeonStep: [[['softStep', 0.6, 0.9], ['crate', 0.22, 1.1, 0.14, { dur: 0.5 }]], 3, 1], surgeonShing: [[['grind', 0.2, 1.9, 0, { dur: 0.4 }], ['metalTap', 0.3, 2.2, 0.1]], 3, 0.8], surgeonLock: [[['clamp', 0.6], ['elecLoop', 0.3, 0.8, 0.03, { dur: 0.8 }]], 3, 0.8], surgeonBite: [[['bone', 0.9], ['squelch', 0.7, 0.9, 0.05], ['thump', 0.8, 0.9]], 3, 0.6], wandererShuffle: [[['rustle', 0.35, 0.8], ['softStep', 0.3, 1.1, 0.08]], 2.5, 1]
   };
   const go = (L, t, out, vary) => { let any = null; for (const [n, v, r, at, o] of L) any = Foley.play(n, t + (at || 0), out, Object.assign({ vol: v, rate: r || 1, vary: vary === undefined ? 0.06 : vary }, o)) || any; return any; };
@@ -99,6 +101,7 @@ const Foley = {
   const STEP = s => (s === SURFACE.METAL ? 'stepMetal' : s === SURFACE.WOOD ? 'stepWood' : 'stepHard');
   wrap('footstep', 'stepHard', (t, pos, s) => { const o = pos ? Audio.dest(pos, 'sfx', 1, 1.6) : Audio.buses.sfx; Foley.play(STEP(s), t, o, { vol: 0.34, vary: 0.08 }); if (Math.random() < 0.35) Foley.play('rustle', t, o, { vol: 0.1, vary: 0.1 }); });
   wrap('handHit', 'metalHit', (t, pos, s) => { const o = Audio.dest(pos, 'sfx', 2, 1); if (s === SURFACE.METAL) Foley.play('metalTap', t, o, { vol: 0.75, rate: 0.9 }); Foley.play('thump', t, o, { vol: 0.5, rate: 1.35 }); });
+  { const ok = SFX.scanner; SFX.scanner = (t, pos, e) => { Foley.play('gpScanEnd', t, pos ? Audio.dest(pos, 'sfx', 3, 0.7) : Audio.buses.sfx, { vol: 0.8 }); ok(t, pos, e); }; }
   wrap('heartbeat', 'heart', (t, pos, g) => Foley.play('heart', t, Audio.buses.sfx, { vol: 0.9 * (typeof g === 'number' ? g : 1), vary: 0.02 }));
   // he screams: right in your face, whoever's ears they are
   wrap('scream', 'scream', t => Foley.play('scream', t, Audio.buses.scare || Audio.buses.sfx, { vol: 1, vary: 0.03 }));

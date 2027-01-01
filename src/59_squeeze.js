@@ -78,7 +78,7 @@ const Squeeze = {
     // sidling: short shuffles with a pause between them (a staircase that still always moves forward)
     const n = 7;
     Player.zip = { t: 0, dur: SQUEEZE_TIME, from, mid, to, ease: u => clamp(u - Math.sin(u * Math.PI * 2 * n) / (Math.PI * 2 * n) * 0.85, 0, 1) };
-    sfx('crateScrape', V3.set(this.tmp, T.from[0], 1.2, T.from[1]));
+    sfx('squeezeIn', V3.set(this.tmp, T.from[0], 1.2, T.from[1]));
     GrabPack.showHint('SQUEEZING THROUGH...');
   },
   update(dt) {
@@ -98,12 +98,12 @@ const Squeeze = {
     if (this.stepT <= 0 && k < 0.95) {
       this.stepT = SQUEEZE_TIME / 7;
       V3.copy(this.tmp, Player.body.pos); this.tmp[1] = 1.2;
-      sfx('crateScrape', this.tmp); if (gameRng() < 0.5) sfx('creak', this.tmp);
+      sfx('squeezeOn', this.tmp); if (gameRng() < 0.3) sfx('creak', this.tmp);
       Player.addTrauma(0.05); Particles.burst(this.tmp, 3, 'debris');
     }
     if (k > 0.3 && k < 0.34 && !this.caught) { this.caught = true; sfx('metalHit', Player.body.pos); }   // the pack snags on the edge
     if (this.t >= SQUEEZE_TIME) {
-      this.active = null; this.caught = false;
+      this.active = null; this.caught = false; sfx('squeezeOut', Player.body.pos);
       if (Player.zip) Player.zip = null;
       // Mr. Morsel comes through after you (he's half your size)
       const P = Cast.plush;

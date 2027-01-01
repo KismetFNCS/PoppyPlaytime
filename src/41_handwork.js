@@ -221,7 +221,7 @@ const HandWork = {
     V3.set(this.tmp, p.x, 0.6, p.z);
     if (free < 0.15) { sfx('thump', this.tmp); GrabPack.showHint('IT WON\'T COME ANY CLOSER'); return; }
     p.fx = p.x; p.fz = p.z; p.tx = p.x + (ax ? sg * free : 0); p.tz = p.z + (ax ? 0 : sg * free); p.t = 0;
-    sfx('crateScrape', this.tmp); sfx('tether', this.tmp); Particles.burst(this.tmp, 10, 'debris'); EventBus.emit(EV.NOISE, p.x, 0.5, p.z, 9, 0);
+    sfx('crateScrape', this.tmp); sfx('cableDrag', this.tmp); Particles.burst(this.tmp, 10, 'debris'); EventBus.emit(EV.NOISE, p.x, 0.5, p.z, 9, 0);
     GrabPack.showHint('RED HAND - hauling the crate to you');
     if (!this.said.pull) { this.said.pull = true; Dialogue.say('THIMBLE', 'Ha! The red hand clamps on and drags it right over. Push with the PRESSURE hand, pull with the red one, bud.', DLG_BARK); }
   },

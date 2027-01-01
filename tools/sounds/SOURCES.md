@@ -5,6 +5,7 @@
 | sound | where from |
 | --- | --- |
 | `laugh`, `laughLong`, `laughShort` | the Prototype's own laughs, supplied by the author of the game (five takes, trimmed and levelled) |
+| `gpEquip`, `gpFire`, `gpBack`, `gpDrag`, `gpSwap`, `gpSqIn`, `gpSq`, `gpSqOut`, `gpScan`, `gpScanEnd` | the GrabPack's own sounds, from two sound-pack videos supplied by the author of the game (trimmed and levelled; whoever recorded them first is not known to us) |
 | everything else | cut, cleaned, pitched and layered by `tools/sounds/make.py` from the public-domain (CC0) recordings listed below |
 
 The recordings were found through **FSD50K** (Fonseca, Favory, Pons, Font, Serra: "FSD50K: an Open Dataset of Human-Labeled Sound
