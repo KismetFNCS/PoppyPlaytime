@@ -144,7 +144,7 @@ TAPES.push({
 // 10: A Better Place, the lodge's back room. The founders' film of the village on the day it opened.
 TAPES.push({
   title: 'A BETTER PLACE - OPENING DAY', label: 'MERRIWEATHER FAMILY FILM', presenter: 'portrait', people: ['augustus', 'nora', 'child', 'augustus', 'harlan'], pitch: 205,
-  voices: ['AUGUSTUS', 'STAFF', 'CHILD', 'AUGUSTUS', 'USHER'],
+  voices: ['AUGUSTUS', 'NORA', 'CHILD', 'AUGUSTUS', 'USHER'],
   lines: [
     'Augustus Merriweather, opening day. Behind me, a whole little town. Houses, a square, a bandstand, a lodge with a fire in it.',
     '(Nora, off camera) It is lovely, Gus. But who is it for? There are no doors big enough for the children.',
@@ -202,7 +202,7 @@ TAPES.push({
 // 14: Sunnyside Home, the boiler room. Nora's own film of the orphans, with Posie and the music box.
 TAPES.push({
   title: 'SUNNYSIDE - CHRISTMAS EVE', label: 'MERRIWEATHER FAMILY FILM', presenter: 'portrait', people: ['nora', 'child', 'child2', 'nora', 'child', 'nora'], pitch: 230,
-  voices: ['STAFF', 'CHILD', 'CHILD', 'STAFF', 'CHILD', 'STAFF'],
+  voices: ['NORA', 'CHILD', 'CHILD', 'NORA', 'CHILD', 'NORA'],
   lines: [
     '(Nora, behind the camera) Christmas Eve at Sunnyside, everybody. Say hello to the camera. Say hello to Mr. Merriweather.',
     '(a boy, holding up a doll in a red cloak) This is Posie. She is mine. Well, she is everybody\'s, but she sleeps in my room.',
