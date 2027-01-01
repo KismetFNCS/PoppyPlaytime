@@ -2,7 +2,7 @@
 // BOOT: main loop, error resilience, resize/DPI, input wiring, lifecycle.
 // =====================================================================================
 
-let lastT = 0, autoRun = true, frameCount = 0, lastError = null;
+let frameBad = 0, lastT = 0, autoRun = true, frameCount = 0, lastError = null;
 const frameMs = new Float32Array(120);
 
 function fatal(err) {
@@ -96,10 +96,14 @@ function frame(now) {
     if (typeof Audio !== 'undefined' && Audio.ctx) Audio.watch(dt);
     if (!Loader.done) Loader.step();
     // (behind the black loading screen the level is drawn but its clock stands still)
-    if (Entering.hold()) Input.endFrame(); else if (autoRun && !Renderer.lost) update(dt);
+    if (Entering.hold()) Input.endFrame(); else if (autoRun && !Renderer.lost) { Guard.check(); update(dt); Guard.check(); }
     if (!Renderer.lost) render();
+    frameBad = 0;
   } catch (err) {
-    fatal(err);
+    // one bad frame is skipped. A second of nothing else lets go of the scene; five of them, and there is nothing to
+    // be done but say so (while it is still loading: at once)
+    if (!Loader.done) fatal(err);
+    else { Input.endFrame(); Guard.note('frame', err); frameBad++; if (frameBad === 60) Guard.release('frame', null); if (frameBad > 300) fatal(err); }
   }
   frameMs[frameCount % frameMs.length] = performance.now() - t0;
   frameCount++;
@@ -155,9 +159,15 @@ function init() {
   window.addEventListener('orientationchange', resize);
 }
 
+// every part of the game, each in its own net (see GUARD)
+function guardAll() {
+  Guard.arm([['Admin', Admin], ['Ambush', Ambush], ['Bat', Bat], ['BetterPlace', BetterPlace], ['Bigs', Bigs], ['Boss', Boss], ['Buddy', Buddy], ['CableCar', CableCar], ['Cages', Cages], ['Cast', Cast], ['Chapter', Chapter], ['Cine', Cine], ['Climb', Climb], ['Collapse', Collapse], ['Companion', Companion], ['Control', Control], ['Dialogue', Dialogue], ['Doors', Doors], ['Dread', Dread], ['Dress', Dress], ['Drill', Drill], ['ElementKit', ElementKit], ['Ending', Ending], ['Escape', Escape], ['Express', Express], ['FailTape', FailTape], ['FinaleArt', FinaleArt], ['Flares', Flares], ['Foley', Foley], ['Gait', Gait], ['Gear', Gear], ['Gel', Gel], ['HandWork', HandWork], ['HarlanHost', HarlanHost], ['HarlanTV', HarlanTV], ['Injector', Injector], ['Inventory', Inventory], ['LeftHand', LeftHand], ['Lens', Lens], ['Lights', Lights], ['LostPack', LostPack], ['LowerLab', LowerLab], ['MenuTheme', MenuTheme], ['Models', Models], ['Morsel', Morsel], ['Particles', Particles], ['Pip', Pip], ['Plush', Plush], ['Posie', Posie], ['PowerCell', PowerCell], ['ProtoSounds', ProtoSounds], ['Puzzles', Puzzles], ['Reactor', Reactor], ['Ruin', Ruin], ['Squeeze', Squeeze], ['StarbyFace', StarbyFace], ['Steam', Steam], ['Streaming', Streaming], ['Triggers', Triggers], ['Upgrades', Upgrades], ['VHS', VHS], ['Vaults', Vaults], ['Ward', Ward], ['GrabPack', GrabPack], ['Monster', Monster]]);
+}
+
 function boot() {
   try {
     init();
+    guardAll();
   } catch (err) {
     fatal(err);
     return;

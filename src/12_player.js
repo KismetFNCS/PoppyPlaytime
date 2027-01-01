@@ -200,6 +200,7 @@ const Player = {
   horizontalSpeed() { return Math.hypot(this.body.vel[0], this.body.vel[2]); },
   addRecoil(side) { this.recoilPitch += 0.022; this.recoilRoll += side === 0 ? 0.012 : -0.012; },
   addTrauma(t) {
+    if (!(t > 0)) return;
     this.trauma = Math.min(1, this.trauma + t);
     // controller rumble, scaled by the VIBRATION setting
     const g = Input.padRef, v = Settings.values.vibration;

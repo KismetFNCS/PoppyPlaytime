@@ -331,9 +331,9 @@ const Layouts = {
     }
     L.geom(S, -11.35, 0.012, -144.75, -10.85, 0.02, -144.25, MAT.screen); for (let i = 0; i < 5; i++) L.geom(S, -11.33 + i * 0.1, 0.018, -144.75, -11.29 + i * 0.1, 0.03, -144.25, MAT.rustIron);
     // the lamp: one long halogen in a steel reflector, straight over him
-    L.pipeY(S, LAB.spot[0], LAB.spot[1], 2.66, H, 0.012, MAT.cable); L.geom(S, LAB.spot[0] - 0.1, 2.58, LAB.spot[1] - 0.24, LAB.spot[0] + 0.1, 2.66, LAB.spot[1] + 0.24, MAT.paintMetal);
-    for (const s of [-1, 1]) L.geom(S, LAB.spot[0] + s * 0.13 - 0.03, 2.5, LAB.spot[1] - 0.24, LAB.spot[0] + s * 0.13 + 0.03, 2.6, LAB.spot[1] + 0.24, MAT.paintMetal);
-    LowerLab.lamp = L.light(S, LAB.spot[0], 2.44, LAB.spot[1], [1.0, 0.93, 0.8], 2.4, 5, 1, 'none', 0.5);
+    L.pipeY(S, LAB.lampAt[0], LAB.lampAt[1], 2.66, H, 0.012, MAT.cable); L.geom(S, LAB.lampAt[0] - 0.1, 2.58, LAB.lampAt[1] - 0.24, LAB.lampAt[0] + 0.1, 2.66, LAB.lampAt[1] + 0.24, MAT.paintMetal);
+    for (const s of [-1, 1]) L.geom(S, LAB.lampAt[0] + s * 0.13 - 0.03, 2.5, LAB.lampAt[1] - 0.24, LAB.lampAt[0] + s * 0.13 + 0.03, 2.6, LAB.lampAt[1] + 0.24, MAT.paintMetal);
+    LowerLab.lamp = L.light(S, LAB.lampAt[0], 2.44, LAB.lampAt[1], [1.0, 0.93, 0.8], 2.4, 5, 1, 'none', 0.5);
     PICKUP_SPOTS.push({ kind: 'collect', c: 41, label: 'CLOCKWORK OWL', sector: S, pos: [-14.7, 0.45, -150.6] });
 
     // RECORDS (west, z -164..-152): banks of filing cabinets, a clerk's desk, files spilled across the floor

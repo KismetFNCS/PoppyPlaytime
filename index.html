@@ -1666,7 +1666,7 @@ const CharacterController = {
 const CharPhys = {
   body: { pos: V3.create(), vel: V3.create(), radius: 0.35, height: 1.5, grounded: false, groundSurface: 0, bumpSpeed: 0 },
   move(ch, pos, dx, dz, r, dt) {
-    if (dt <= 0) return;
+    if (dt <= 0 || !Number.isFinite(dx + dz)) return;
     if (Physics.pointInSolid(pos[0], pos[1] + 0.9, pos[2], LAYER.SOLID)) { pos[0] += dx; pos[2] += dz; return; }
     const B = this.body; V3.copy(B.pos, pos); B.radius = r; B.height = 1.5;
     ch.vy = Math.max(-20, (ch.vy || 0) - 22 * dt);
@@ -1687,7 +1687,7 @@ const CharPhys = {
       if (Math.hypot(pos[0] - x, pos[2] - z) < w * 0.3) { ch.asideX *= -1; ch.asideZ *= -1; }
     }
     const b = Player.body.pos, dx = b[0] - pos[0], dz = b[2] - pos[2], d = Math.hypot(dx, dz), min = r + Player.body.radius;
-    if (d >= min || Math.abs(pos[1] - b[1]) > 1.6) return false;
+    if (!(d < min) || Math.abs(pos[1] - b[1]) > 1.6) return false;
     const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, push = min - d;
     // move the player out with a wall check, so you are never shoved into geometry
     const B = this.body; V3.copy(B.pos, b); B.radius = Player.body.radius; B.height = 1.5; B.vel[0] = B.vel[1] = B.vel[2] = 0; B.grounded = true;
@@ -7649,6 +7649,7 @@ const Audio = {
 
   // ---------- spatial looping emitters ----------
   makePanner(x, y, z, refDist, rolloff, hrtf) {
+    if (!Number.isFinite(x + y + z)) { x = y = z = 0; }
     const p = this.ctx.createPanner();
     p.panningModel = hrtf && !this.lowPower ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse';
     p.refDistance = refDist || 1.5; p.rolloffFactor = rolloff || 1.2; p.maxDistance = 60;
@@ -7656,6 +7657,7 @@ const Audio = {
     return p;
   },
   setPannerPos(p, x, y, z) {
+    if (!Number.isFinite(x + y + z)) return;
     if (p.positionX) { const t = this.ctx.currentTime; p.positionX.setTargetAtTime(x, t, 0.03); p.positionY.setTargetAtTime(y, t, 0.03); p.positionZ.setTargetAtTime(z, t, 0.03); }
     else p.setPosition(x, y, z);
   },
@@ -7714,6 +7716,7 @@ const Audio = {
 
   updateListener(eye, fwd, up) {
     if (!this.gate('listener')) return;
+    if (!Number.isFinite(eye[0] + eye[1] + eye[2] + fwd[0] + fwd[1] + fwd[2] + up[0] + up[1] + up[2])) return;
     const L = this.ctx.listener, t = this.ctx.currentTime;
     if (L.positionX) {
       L.positionX.setTargetAtTime(eye[0], t, 0.02); L.positionY.setTargetAtTime(eye[1], t, 0.02); L.positionZ.setTargetAtTime(eye[2], t, 0.02);
@@ -8702,6 +8705,7 @@ const Player = {
   horizontalSpeed() { return Math.hypot(this.body.vel[0], this.body.vel[2]); },
   addRecoil(side) { this.recoilPitch += 0.022; this.recoilRoll += side === 0 ? 0.012 : -0.012; },
   addTrauma(t) {
+    if (!(t > 0)) return;
     this.trauma = Math.min(1, this.trauma + t);
     // controller rumble, scaled by the VIBRATION setting
     const g = Input.padRef, v = Settings.values.vibration;
@@ -13450,6 +13454,52 @@ async function runAll() {
   return report;
 }
 
+// ===== module: 15_xguard.js =====
+// =====================================================================================
+// GUARD: nothing that goes wrong in one part of the game may stop the rest of it.
+// Every part's update and drawing is run inside its own net: if it throws, the error is written to the console, that
+// part sits the frame out, and everything else carries on. If the same part keeps failing, whatever scene it is holding
+// you in is let go, so you are never left standing in front of a picture that has stopped. And before each frame the
+// numbers you stand on are looked at: one that is no number any more is put back to the last good one.
+// =====================================================================================
+const Guard = {
+  notes: [], fails: {}, good: V3.create(), had: false, last: '',
+  PLAYER: { trauma: 0, chaseShake: 0, bobAmp: 0, bobPhase: 0, landDip: 0, landVel: 0, roll: 0, yaw: 0, pitch: 0, crouch: 0, breathPh: 0, breath: 0, winded: 0, eyeUp: 0, vmAir: 0, vmBobX: 0, vmBobY: 0, recoilPitch: 0, recoilRoll: 0, swayX: 0, swayY: 0, lockAmt: 0, acc: 0, health: 100, speedMul: 1, climb: 0 },
+  note(name, err) {
+    const s = name + ': ' + String(err && err.stack ? err.stack : err); lastError = s;
+    const F = this.fails[name] || (this.fails[name] = { n: 0, at: -9, run: 0 }), now = performance.now();
+    F.run = now - F.at < 400 ? F.run + 1 : 1; F.at = now; F.n++;
+    if (s !== this.last) { this.last = s; console.error('[guard] ' + s); this.notes.push(s.slice(0, 600)); if (this.notes.length > 12) this.notes.shift(); }
+    return F.run;
+  },
+  // the same part, a second and a half on end: let go of whatever it was doing
+  release(name, o) {
+    try { if (name !== 'Player' && o && o.skip && o.skip.length < 1) o.skip(); } catch (e) { /* (then by hand) */ }
+    try { Cine.stop(); Dialogue.clear(true); Lights.blackout = 0; Game.fadeIn = 0; Monster.cine = null; Monster.ruinArms = null; Player.zip = null; Player.lockAmt = 0; } catch (e) { /* (nothing to let go of yet) */ }
+  },
+  arm(list) {
+    for (const [name, o] of list) for (const k of ['update', 'submit', 'tick', 'draw', 'render', 'lampTick']) {
+      const f = o && o[k]; if (typeof f !== 'function' || f.guarded) continue;
+      const g = function (...a) { try { return f.apply(this, a); } catch (e) { if (Guard.note(name + '.' + k, e) === 90) Guard.release(name, o); } };
+      g.guarded = true; o[k] = g;
+    }
+  },
+  // the numbers you stand on
+  check() {
+    const P = Player, b = P.body, ok = V3.finite;
+    if (ok(b.pos)) { if (b.grounded && !P.zip) { V3.copy(this.good, b.pos); this.had = true; } }
+    else { this.note('position', new Error('no number: ' + [...b.pos].join(', '))); V3.copy(b.pos, this.had ? this.good : Game.checkpoint.pos); V3.copy(P.prevPos, b.pos); P.zip = null; V3.set(b.vel, 0, 0, 0); }
+    if (!ok(b.vel)) V3.set(b.vel, 0, 0, 0);
+    if (!ok(P.cam.eye)) { V3.copy(P.cam.eye, b.pos); P.cam.eye[1] += SCALE.eyeHeight; }
+    if (!Number.isFinite(P.cam.yaw)) P.cam.yaw = 0; if (!Number.isFinite(P.cam.pitch)) P.cam.pitch = 0; if (!Number.isFinite(P.cam.roll)) P.cam.roll = 0;
+    for (const k in this.PLAYER) if (P[k] !== undefined && typeof P[k] === 'number' && !Number.isFinite(P[k])) { this.note('player ' + k, new Error('no number')); P[k] = this.PLAYER[k]; }
+    if (typeof Cast !== 'undefined' && Cast.plush && Cast.plush.pos) { const p = Cast.plush; if (!ok(p.pos)) { this.note('friend', new Error('no number')); V3.copy(p.pos, b.pos); p.vy = 0; p.wk = null; } if (!Number.isFinite(p.yaw)) p.yaw = 0; if (!Number.isFinite(p.vy || 0)) p.vy = 0; }
+    if (Monster.pos && !ok(Monster.pos)) { this.note('monster', new Error('no number')); V3.copy(Monster.pos, b.pos); Monster.pos[2] += 30; Monster.active = false; }
+    if (Cine.eye && !ok(Cine.eye)) { this.note('camera', new Error('no number')); Cine.stop(); V3.copy(Cine.eye, P.cam.eye); Cine.yaw = P.yaw; Cine.pitch = 0; }
+    if (!Number.isFinite(Cine.yaw)) Cine.yaw = P.yaw; if (!Number.isFinite(Cine.pitch)) Cine.pitch = 0; if (!Number.isFinite(Cine.roll)) Cine.roll = 0;
+  }
+};
+
 // ===== module: 16_assets.js =====
 // =====================================================================================
 // CUSTOM ASSETS: glTF 2.0 binary (.glb) loader + slot system.
@@ -13927,7 +13977,7 @@ function initAssetInput() {
 // BOOT: main loop, error resilience, resize/DPI, input wiring, lifecycle.
 // =====================================================================================
 
-let lastT = 0, autoRun = true, frameCount = 0, lastError = null;
+let frameBad = 0, lastT = 0, autoRun = true, frameCount = 0, lastError = null;
 const frameMs = new Float32Array(120);
 
 function fatal(err) {
@@ -14021,10 +14071,14 @@ function frame(now) {
     if (typeof Audio !== 'undefined' && Audio.ctx) Audio.watch(dt);
     if (!Loader.done) Loader.step();
     // (behind the black loading screen the level is drawn but its clock stands still)
-    if (Entering.hold()) Input.endFrame(); else if (autoRun && !Renderer.lost) update(dt);
+    if (Entering.hold()) Input.endFrame(); else if (autoRun && !Renderer.lost) { Guard.check(); update(dt); Guard.check(); }
     if (!Renderer.lost) render();
+    frameBad = 0;
   } catch (err) {
-    fatal(err);
+    // one bad frame is skipped. A second of nothing else lets go of the scene; five of them, and there is nothing to
+    // be done but say so (while it is still loading: at once)
+    if (!Loader.done) fatal(err);
+    else { Input.endFrame(); Guard.note('frame', err); frameBad++; if (frameBad === 60) Guard.release('frame', null); if (frameBad > 300) fatal(err); }
   }
   frameMs[frameCount % frameMs.length] = performance.now() - t0;
   frameCount++;
@@ -14080,9 +14134,15 @@ function init() {
   window.addEventListener('orientationchange', resize);
 }
 
+// every part of the game, each in its own net (see GUARD)
+function guardAll() {
+  Guard.arm([['Admin', Admin], ['Ambush', Ambush], ['Bat', Bat], ['BetterPlace', BetterPlace], ['Bigs', Bigs], ['Boss', Boss], ['Buddy', Buddy], ['CableCar', CableCar], ['Cages', Cages], ['Cast', Cast], ['Chapter', Chapter], ['Cine', Cine], ['Climb', Climb], ['Collapse', Collapse], ['Companion', Companion], ['Control', Control], ['Dialogue', Dialogue], ['Doors', Doors], ['Dread', Dread], ['Dress', Dress], ['Drill', Drill], ['ElementKit', ElementKit], ['Ending', Ending], ['Escape', Escape], ['Express', Express], ['FailTape', FailTape], ['FinaleArt', FinaleArt], ['Flares', Flares], ['Foley', Foley], ['Gait', Gait], ['Gear', Gear], ['Gel', Gel], ['HandWork', HandWork], ['HarlanHost', HarlanHost], ['HarlanTV', HarlanTV], ['Injector', Injector], ['Inventory', Inventory], ['LeftHand', LeftHand], ['Lens', Lens], ['Lights', Lights], ['LostPack', LostPack], ['LowerLab', LowerLab], ['MenuTheme', MenuTheme], ['Models', Models], ['Morsel', Morsel], ['Particles', Particles], ['Pip', Pip], ['Plush', Plush], ['Posie', Posie], ['PowerCell', PowerCell], ['ProtoSounds', ProtoSounds], ['Puzzles', Puzzles], ['Reactor', Reactor], ['Ruin', Ruin], ['Squeeze', Squeeze], ['StarbyFace', StarbyFace], ['Steam', Steam], ['Streaming', Streaming], ['Triggers', Triggers], ['Upgrades', Upgrades], ['VHS', VHS], ['Vaults', Vaults], ['Ward', Ward], ['GrabPack', GrabPack], ['Monster', Monster]]);
+}
+
 function boot() {
   try {
     init();
+    guardAll();
   } catch (err) {
     fatal(err);
     return;
@@ -18118,7 +18178,8 @@ const Companion = {
     this.head = (this.head + 1) % TRAIL_N; this.count = Math.min(TRAIL_N, this.count + 1); this.made++;
   },
   // footprint number n (the newest is this.made)
-  crumb(n, out) { const i = ((this.head - 1 - (this.made - n) + TRAIL_N * 2) % TRAIL_N) * 3, T = this.trail; return V3.set(out, T[i], T[i + 1], T[i + 2]); },
+  // (only the last TRAIL_N are kept: an older one is the oldest there is; none at all, and it is where you stand)
+  crumb(n, out) { if (!this.count) return V3.copy(out, Player.body.pos); n = clamp(n, this.made - this.count + 1, this.made); const i = ((this.head - 1 - (this.made - n) + TRAIL_N * 2) % TRAIL_N) * 3, T = this.trail; return V3.set(out, T[i], T[i + 1], T[i + 2]); },
   // the point `dist` metres back along the trail from the player
   trailPoint(dist, out) {
     const b = Player.body.pos, T = this.trail;
@@ -22758,9 +22819,9 @@ const Layouts = {
     }
     L.geom(S, -11.35, 0.012, -144.75, -10.85, 0.02, -144.25, MAT.screen); for (let i = 0; i < 5; i++) L.geom(S, -11.33 + i * 0.1, 0.018, -144.75, -11.29 + i * 0.1, 0.03, -144.25, MAT.rustIron);
     // the lamp: one long halogen in a steel reflector, straight over him
-    L.pipeY(S, LAB.spot[0], LAB.spot[1], 2.66, H, 0.012, MAT.cable); L.geom(S, LAB.spot[0] - 0.1, 2.58, LAB.spot[1] - 0.24, LAB.spot[0] + 0.1, 2.66, LAB.spot[1] + 0.24, MAT.paintMetal);
-    for (const s of [-1, 1]) L.geom(S, LAB.spot[0] + s * 0.13 - 0.03, 2.5, LAB.spot[1] - 0.24, LAB.spot[0] + s * 0.13 + 0.03, 2.6, LAB.spot[1] + 0.24, MAT.paintMetal);
-    LowerLab.lamp = L.light(S, LAB.spot[0], 2.44, LAB.spot[1], [1.0, 0.93, 0.8], 2.4, 5, 1, 'none', 0.5);
+    L.pipeY(S, LAB.lampAt[0], LAB.lampAt[1], 2.66, H, 0.012, MAT.cable); L.geom(S, LAB.lampAt[0] - 0.1, 2.58, LAB.lampAt[1] - 0.24, LAB.lampAt[0] + 0.1, 2.66, LAB.lampAt[1] + 0.24, MAT.paintMetal);
+    for (const s of [-1, 1]) L.geom(S, LAB.lampAt[0] + s * 0.13 - 0.03, 2.5, LAB.lampAt[1] - 0.24, LAB.lampAt[0] + s * 0.13 + 0.03, 2.6, LAB.lampAt[1] + 0.24, MAT.paintMetal);
+    LowerLab.lamp = L.light(S, LAB.lampAt[0], 2.44, LAB.lampAt[1], [1.0, 0.93, 0.8], 2.4, 5, 1, 'none', 0.5);
     PICKUP_SPOTS.push({ kind: 'collect', c: 41, label: 'CLOCKWORK OWL', sector: S, pos: [-14.7, 0.45, -150.6] });
 
     // RECORDS (west, z -164..-152): banks of filing cabinets, a clerk's desk, files spilled across the floor
@@ -24249,6 +24310,7 @@ const Walker = {
     dx /= d; dz /= d;
     // caught on something: round it to one side, then the other
     if (W.sideT > 0) { W.sideT -= dt; const c = Math.cos(1.15 * W.side), s = Math.sin(1.15 * W.side), ux = dx * c - dz * s; dz = dx * s + dz * c; dx = ux; }
+    if (!Number.isFinite(dx + dz + rem)) { this.forget(P); return; }
     const want = Math.min(speed, Math.max(0.5, rem * 2.6));
     W.v = W.v < want ? Math.min(want, W.v + dt * 13) : Math.max(want, W.v - dt * 22);
     const st = Math.min(W.v * dt, Math.max(d, 0.001));
@@ -24339,7 +24401,7 @@ const Walker = {
     }
     // lost you, or left far behind, or caught on something: back in where you can't see it
     if ((W.lost > 1.4 || W.stuck > 2.4 || dp > 26) && dp > 5 && this.rejoin(P, false)) return 0;
-    if (W.lost > 0.3) {
+    if (W.lost > 0.3 || (!W.direct && !W.crumb)) {
       // no footprint in reach: by the floor grid
       const r = this.go(P, b[0], b[1], b[2], top, dt, gap); return r > 0 ? W.v : 0;
     }
@@ -34012,11 +34074,13 @@ const LAB = {
   bell: [12.35, 1.42, -132.55],                     // the supper bell on its post, inside at the back
   slot: [8.45, 1.2, -129.04],                       // the card slot on the console's face
   lever: [11.1, 1.22, -128.44],                     // the red lever on its panel (it faces south)
-  spot: [-12.4, -146.0],                            // where Prewitt sits on the floor, facing the glass (east)
+  spot: [-15.5, -146.0],                            // where Prewitt sits on the floor, his back to the west wall, facing east
+  lampAt: [-15.24, -146.0],                         // the lamp on its cord, straight over him
+  drop: [-13.5, -146.0],                            // where what is left of him lands, under the hole
   door: [-8.5, -151.6, 1.2],                        // the cell door: its hinge (x, z) and width
   air: [6.0, -136.4, -135.1],                       // the airlock's inner opening
-  vents: [[-13.95, -146.0], [-10.6, -143.4], [-10.6, -148.8]],   // the cell's ceiling vents: rust sifts out of them
-  hole: [-13.95, -146.0, 0.78]                      // the vent in the cell's ceiling, just behind him: middle and half-width
+  vents: [[-12.75, -146.0], [-10.6, -143.4], [-10.6, -148.8]],   // the cell's ceiling vents: rust sifts out of them
+  hole: [-12.75, -146.0, 0.78]                      // the vent in the cell's ceiling, in front of him: middle and half-width
 };
 
 // ---------------------------------------------------------------- ALDEN PREWITT, sculpted in parts
@@ -34441,7 +34505,7 @@ const LowerLab = {
     this.st = 1; this.tk = 1; this.beat = 0; this.bt = 0; this.b0 = false; this.q = null; Dialogue.clear(); UI.setObjective('');
     const M = Monster, H = LAB.hole;
     // Oliver, over the vent: his arms first (drawArms), then all of him
-    this.proto(H[0] - 0.42, 2.66, H[1], -Math.PI / 2); M.hideBody = true; M.airborne = true; M.bodyBob = 0; M.lean = 0;
+    this.proto(H[0], 2.66, H[1], Math.PI / 2); M.hideBody = true; M.airborne = true; M.bodyBob = 0; M.lean = 0;
     this.aR = this.aL = null; this.maskK = this.maskTo = 0; Voices.glass = true; if (this.lamp) this.lamp.scatter = 0.22;
   },
   // the window: toughened, and it won't give while he is in there
@@ -34457,7 +34521,7 @@ const LowerLab = {
     return q;
   },
   // the scruff of his coat, where it is held
-  scruff(o) { const m = this.man; return V3.set(o, m.x - 0.08, 0.13 + (m.y || 0) + 0.56, m.z); },
+  scruff(o) { const m = this.man; return V3.set(o, m.x + 0.1, 0.13 + (m.y || 0) + 0.56, m.z); },
   // where Prewitt's head was drawn last
   headAt(o) { const h = this.hm; return h && this.man.mode !== 'gone' ? V3.set(o, h[12], h[13], h[14]) : V3.set(o, LAB.spot[0], 0.8, LAB.spot[1]); },
   // the watcher's eye: back from the glass, leaning in as it gets worse (fov is the lens, k how fast it leans)
@@ -34478,7 +34542,7 @@ const LowerLab = {
   // he is in the room: behind Prewitt, bent down under the ceiling. lean and hunch: how low his face comes to him
   inRoom(dt, lean, hunch, x, z) {
     const M = Monster, t = Game.time; M.active = M.visible = true; M.bossHold = true; M.hideBody = false; M.sizeTo = 1.16; M.tuck = 0.5; M.airborne = false; M.groundAt = () => 0; M.pos[1] = 0;
-    const sx = damp(M.pos[0], x === undefined ? -14.75 : x, 2.2, dt), sz = damp(M.pos[2], z === undefined ? -146 : z, 2.2, dt); M.speed = damp(M.speed, Math.hypot(sx - M.pos[0], sz - M.pos[2]) / Math.max(dt, 1e-3), 6, dt); M.pos[0] = sx; M.pos[2] = sz;
+    const sx = damp(M.pos[0], x === undefined ? -12.7 : x, 2.2, dt), sz = damp(M.pos[2], z === undefined ? -146 : z, 2.2, dt); M.speed = damp(M.speed, Math.hypot(sx - M.pos[0], sz - M.pos[2]) / Math.max(dt, 1e-3), 6, dt); M.pos[0] = sx; M.pos[2] = sz;
     M.yaw += wrapAngle(Cages.yawTo([M.pos[0], M.pos[2]], { x: LAB.spot[0], z: LAB.spot[1] }) - M.yaw) * Math.min(1, dt * 3); M.bow(lean + 0.02 * Math.sin(t * 0.9), hunch, dt, 2.4); M.lookAt = this.headAt(this.lk || (this.lk = V3.create())); M.jaw = damp(M.jaw, Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? 0.55 + 0.3 * Math.sin(t * 15) : 0.06, 14, dt);
   },
   // one of his hands goes to (x, y, z) in the room, its fingers toward (tx, ty, tz); g: pressed together (r), closed (l)
@@ -34489,78 +34553,90 @@ const LowerLab = {
   // the two of them beside his head, working their fingers (near: how close)
   loom(dt, near, open) {
     const e = this.headAt(this.e), t = Game.time, f = dt * 3, w = lerp(1.15, 0.42, near), y = e[1] + lerp(0.55, 0.3, near);
-    this.handTo('r', e[0] - 0.25, y + 0.06 * Math.sin(t * 1.3), e[2] + w, e[0] + 0.05, e[1], e[2] + w * 0.2, 0.8 - 0.75 * open, f); this.handTo('l', e[0] - 0.3, y + 0.1 + 0.06 * Math.sin(t * 1.1 + 2), e[2] - w, e[0] + 0.05, e[1], e[2] - w * 0.2, 0.8 - 0.75 * open, f);
+    this.handTo('r', e[0] + 0.45, y + 0.06 * Math.sin(t * 1.3), e[2] - w, e[0] + 0.02, e[1], e[2] - w * 0.2, 0.8 - 0.75 * open, f); this.handTo('l', e[0] + 0.5, y + 0.1 + 0.06 * Math.sin(t * 1.1 + 2), e[2] + w, e[0] + 0.02, e[1], e[2] + w * 0.2, 0.8 - 0.75 * open, f);
+  },
+  // the cameras in the room with them: eye, what it looks at (m: his mask, p: the sack), lens. Each line of it gets its own
+  ANG: {
+    wide: [[-10.0, 1.5, -141.9], [-13.9, 1.45, -146.1], 60], low: [[-15.2, 0.5, -142.0], [-13.5, 1.75, -146.1], 62], two: [[-15.3, 1.3, -141.9], [-14.2, 1.42, -146], 50], far: [[-15.25, 1.3, -150.0], [-14.2, 1.4, -146], 50],
+    up: [[-15.62, 1.16, -145.62], 'm', 66], close: [[-14.55, 1.02, -144.75], 'p', 42], over: [[-13.25, 1.95, -144.7], 'p', 46], mask: [[-15.66, 1.42, -146.05], 'm', 58], knee: [[-14.35, 0.5, -147.2], 'p', 46]
+  },
+  lightUp() { const red = this.beat === 4 || this.beat === 5; Cine.setLight(red ? 1.0 : 0.8, 1.0, red ? [1, 0.55, 0.42] : [1, 0.94, 0.84], red ? [1, 0.3, 0.14] : [0.72, 0.84, 1]); },
+  angle(dt, k) {
+    const A = this.ANG[k], L = this.look2 || (this.look2 = V3.create()), cut = this.angK !== k; if (A[1] === 'm') V3.copy(L, Monster.head); else if (A[1] === 'p') { this.headAt(L); L[1] -= 0.08; } else V3.set(L, A[1][0], A[1][1], A[1][2]);
+    if (cut) { this.angK = k; this.angT = 0; V3.copy(this.lk2 || (this.lk2 = V3.create()), L); } this.angT += dt; const q = 1 - 0.1 * smoothstep(0, 9, this.angT), E = A[0]; V3.lerp(this.lk2, this.lk2, L, Math.min(1, dt * 4));
+    const f = this.lk2, x = f[0] + (E[0] - f[0]) * q, y = f[1] + (E[1] - f[1]) * q, z = f[2] + (E[2] - f[2]) * q;
+    if (cut) { this.shot([x, y, z], [f[0], f[1], f[2]], A[2]); this.lens = A[2]; this.lightUp(); } else this.watch(dt, x, y, z, f[0], f[1], f[2], A[2], 4);
   },
   TAKE: [
-    // 0. down behind the console's edge: a man on a bare floor under one lamp. Something is in the ceiling over him
+    // 0. inside the cell: a man on a bare floor with his back to the wall, one lamp over him. Something is in the ceiling
     { d: 3.4, talk: 24, start() {
-        const m = this.man; this.lens = 0; V3.set(this.a, -7.42, 1.62, -145.55); V3.set(this.b, LAB.spot[0], 0.75, LAB.spot[1]); Cine.rush(this.a, this.b, 1.5); Cine.fov = 62; Monster.hideBody = true; this.hoist = 0;
-        m.fear = 0.4; this.lampB = 3.4; this.lamp.pulse = 0.6; sfx('relay', this.lamp.pos);
+        const m = this.man; this.lens = 0; this.angK = ''; Monster.hideBody = true; this.hoist = 0;
+        m.fear = 0.4; this.lampB = 3.0; this.lamp.pulse = 0.6; sfx('relay', this.lamp.pos);
         for (const [w, l] of [['THIMBLE', '(whispering) Whoa. Bud. That\'s a guy. An actual, alive guy.'], ['HARLAN', '(from Starby, hushed) Alden Prewitt. Director of Subject Welfare. Stay down, Mr. Loveitz, and not a sound. He is not alone in there.']]) Dialogue.say(w, l, DLG_FORCE);
       },
-      tick(t, at, dt) { const H = LAB.hole; if (at(0.9)) { this.ventTo = 1; V3.set(this.a, H[0], 4.4, H[1]); sfx('ceilingScrape', this.a); Particles.burst(this.a, 14, 'debris'); } if (at(2.4) || at(4.2)) { V3.set(this.a, H[0], 4.4, H[1]); sfx('protoBody', this.a); Particles.burst(this.a, 10, 'dust'); this.flk = 0.5; } if (t > 1.6) this.watch(dt, -7.42, 1.62, -145.55, LAB.spot[0], 0.95, LAB.spot[1], 58, 1.2); if (t > 1.4) this.hover(dt, 0.12, 0, 0.3); } },
-    // 1. HE COMES DOWN: the arms take hold of the rim, the lamp goes, and when it comes back he is standing there
-    { d: 4.4, start() { Dialogue.clear(); this.kn = 0; const P = V3.set(this.a, LAB.hole[0], 4.4, LAB.hole[1]); sfx('metalCrush', P); Particles.burst(P, 26, 'debris'); Cine.shake = 0.6; },
+      tick(t, at, dt) { const H = LAB.hole; if (at(0.9)) { this.ventTo = 1; V3.set(this.a, H[0], 4.4, H[1]); sfx('ceilingScrape', this.a); Particles.burst(this.a, 14, 'debris'); } if (at(2.4) || at(4.2)) { V3.set(this.a, H[0], 4.4, H[1]); sfx('protoBody', this.a); Particles.burst(this.a, 10, 'dust'); this.flk = 0.5; } this.man.slump = damp(this.man.slump, t > 4.2 ? -0.05 : 0.5, 3, dt); this.angle(dt, t < 4.6 ? 'wide' : 'close'); if (t > 1.4) this.hover(dt, 0.12, 0, 0.1); } },
+    // 1. HE COMES DOWN: the arms take hold of the rim, the lamp goes, and when it comes back he is standing in front of him
+    { d: 5.6, start() { Dialogue.clear(); this.kn = 0; const P = V3.set(this.a, LAB.hole[0], 4.4, LAB.hole[1]); sfx('metalCrush', P); Particles.burst(P, 26, 'debris'); Cine.shake = 0.6; },
       tick(t, at, dt) {
         const m = this.man, H = LAB.hole, M = Monster, P = V3.set(this.a, H[0], 0.3, H[1]);
         if (t < 0.75) { const f = Math.min(1, dt * 12); this.limb('aR', H[0] + 0.15, 4.1, H[1] + 1.0, H[0] + 0.1, 4.5, H[1] + 1.25, 0.4, f); this.limb('aL', H[0] + 0.15, 4.1, H[1] - 1.0, H[0] + 0.1, 4.5, H[1] - 1.25, 0.4, f); }
         if (at(0.75)) { this.lampB = 0; this.aR = this.aL = null; sfx('relay', this.lamp.pos); sfx('crash', P); }
-        if (at(1.05)) { sfx('protoStep', P); sfx('bells', P); Cine.shake = 1.5; Player.addTrauma(0.3); Particles.burst(P, 26, 'dust'); Particles.burst(P, 14, 'debris'); this.proto(-15.0, 0, H[1], -Math.PI / 2); M.hideBody = false; M.hunch = 1.2; M.lean = -0.6; this.inRoom(0.016, -0.6, 1.2); M.snapLegs(); this.holeT = 1; }
-        if (at(1.75)) { this.lampB = 3.0; this.flk = 0.9; sfx('relay', this.lamp.pos); } if (at(2.0)) sfx('protoGrind', P); if (at(2.3)) sfx('servo', P);
-        if (t > 1.05) this.inRoom(dt, lerp(-0.6, -0.34, smoothstep(1.9, 3.6, t)), lerp(1.2, 0.95, smoothstep(1.9, 3.6, t)));
-        m.fear = damp(m.fear, t > 1 ? 0.8 : 0.4, 3, dt); m.slump = damp(m.slump, t > 1 ? 0.6 : 0.2, 4, dt); this.watch(dt, -7.42, 1.5, -145.3, -13.2, lerp(1.0, 1.95, smoothstep(1.7, 3.2, t)), -146.2, 62, 1.6);
+        if (at(1.05)) { sfx('protoStep', P); sfx('bells', P); Cine.shake = 1.5; Player.addTrauma(0.3); Particles.burst(P, 26, 'dust'); Particles.burst(P, 14, 'debris'); this.proto(-12.4, 0, H[1], Math.PI / 2); M.hideBody = false; M.hunch = 1.0; M.lean = -0.3; this.inRoom(0.016, -0.3, 1.0); M.snapLegs(); this.holeT = 1; }
+        if (at(1.75)) { this.lampB = 3.0; this.flk = 0.9; sfx('relay', this.lamp.pos); } if (at(2.0)) sfx('protoGrind', P); if (at(2.3)) sfx('servo', P); if (at(3.5)) sfx('servoWhine', P);
+        // he folds down, and down, until the mask is level with the sack
+        if (t > 1.05) this.inRoom(dt, lerp(-0.25, -0.62, smoothstep(2.2, 4.6, t)), lerp(0.7, 1.15, smoothstep(2.2, 4.6, t)), -12.6);
+        m.fear = damp(m.fear, t > 1 ? 0.9 : 0.4, 3, dt); m.slump = damp(m.slump, -0.08, 4, dt); this.angle(dt, t < 3.4 ? 'low' : 'two');
       } },
-    // 2. THE QUESTIONS: who are you, and what did you do. He comes round him while he asks
+    // 2. THE QUESTIONS, face to face: who are you, and what did you do
     { d: 2.0, talk: 55, start() {
-        this.kn = 0; this.shot([-9.9, 1.0, -144.5], [-13.1, 1.2, -146.1], 60); this.lens = 60;
+        this.kn = 0;
         for (const [w, l] of [['SPOOLWRIGHT', '(low, bending down to him) Say who you are.'], ['PREWITT_SACK', '(gasping for breath) Prewitt. Alden... Prewitt.'],
           ['SPOOLWRIGHT', 'And what have you done, Alden Prewitt?'], ['PREWITT_SACK', '(a short, bitter chuckle) Done? You\'ll have to narrow it down. I keep a very full filing cabinet.']]) Dialogue.say(w, l, DLG_FORCE);
       },
       tick(t, at, dt) {
-        const c = Dialogue.current, ask = c && /what have you done/.test(c.text); if (ask && !this.kn) { this.kn = 1; sfx('servoWhine', Monster.head); sfx('steamBurst', Monster.pos); }
-        this.man.slump = damp(this.man.slump, c && /narrow/.test(c.text) ? 0.45 : 0.95, 2.5, dt); this.inRoom(dt, this.kn ? -0.62 : -0.35, this.kn ? 1.15 : 0.8, -14.7, this.kn ? -146.9 : -146); this.loom(dt, this.kn ? 0.35 : 0.1, 0.2);
-        this.watch(dt, this.kn ? -10.2 : -9.9, this.kn ? 0.9 : 1.0, this.kn ? -144.6 : -144.5, -13.0, this.kn ? 1.05 : 1.2, -146.2, this.kn ? 56 : 60, 0.7);
+        const x = Dialogue.current ? Dialogue.current.text : '', ask = /what have you done/.test(x); if (ask && !this.kn) { this.kn = 1; sfx('servoWhine', Monster.head); sfx('steamBurst', Monster.pos); }
+        this.man.slump = damp(this.man.slump, /narrow/.test(x) ? 0.1 : 0.0, 2.5, dt); this.inRoom(dt, this.kn ? -0.7 : -0.62, this.kn ? 1.25 : 1.15, this.kn ? -12.8 : -12.6, this.kn ? -146.3 : -146); this.loom(dt, this.kn ? 0.35 : 0.1, 0.2);
+        this.angle(dt, /Say who/.test(x) ? 'up' : /Alden\.\.\./.test(x) ? 'over' : ask ? 'mask' : /narrow/.test(x) ? 'close' : this.angK || 'two');
       } },
     // 3. THE BUSINESS: what he thinks he is
     { d: 1.0, talk: 60, start() {
-        this.shot([-10.5, 0.82, -146.9], [-12.5, 0.85, -145.95], 50); this.lens = 50;
         for (const [w, l] of [['PREWITT_SACK', '(coughing hard) One more quarter. That\'s all we needed. One more quarter, and they\'d have hung my portrait in every nursery in the country.'],
           ['PREWITT_SACK', '(proud) And in twenty years, who would have asked where the toys came from? Nobody asks. Not while the children are quiet.'],
           ['PREWITT_SACK', '(shaking his head) So. Name your figure, whoever you are. I\'ve bought bigger men than you over lunch.']]) Dialogue.say(w, l, DLG_FORCE);
       },
       tick(t, at, dt) {
         const m = this.man, c = Dialogue.current, x = c ? c.text : '', big = /figure|bigger/.test(x); if (at(0.2)) { m.cough = 1; } if (big && this.kn !== 2) { this.kn = 2; sfx('protoClicks', Monster.head); }
-        m.slump = damp(m.slump, /quarter/.test(x) ? 0.8 : /quiet/.test(x) ? -0.12 : 0.1, 2, dt); m.shake = damp(m.shake || 0, big ? 1 : 0, 4, dt);
-        this.inRoom(dt, big ? -0.3 : -0.55, big ? 0.55 : 1.05, -14.7, big ? -146 : -145.2); this.loom(dt, 0.2, 0.15); this.watch(dt, big ? -9.9 : -10.7, 0.82, big ? -147.2 : -146.9, big ? -13.2 : -12.6, big ? 1.5 : 1.0, -145.9, big ? 58 : 50, 0.8);
+        m.slump = damp(m.slump, /quarter/.test(x) ? 0.3 : -0.1, 2, dt); m.shake = damp(m.shake || 0, big ? 1 : 0, 4, dt);
+        this.inRoom(dt, big ? -0.45 : -0.66, big ? 0.85 : 1.2, -12.6, big ? -146 : -145.7); this.loom(dt, 0.2, 0.15); this.angle(dt, /quarter/.test(x) ? 'far' : /twenty/.test(x) ? 'knee' : big ? 'two' : this.angK || 'far');
       } },
-    // 4. THE BREAKING POINT: the lamp sinks to a dull red, and his face comes down beside the sack
+    // 4. THE BREAKING POINT: the lamp sinks to a dull red, and the mask comes right up against the sack
     { d: 1.2, talk: 75, start() {
-        const L = this.lamp; this.lampCol(1, 0.2, 0.1); this.lampB = 2.9; sfx('relay', L.pos); sfx('servoWhine', Monster.head); this.man.shake = 0; this.kn = 0; this.shot([-9.9, 0.95, -144.6], [-13.0, 1.15, -146.1], 58); this.lens = 58;
+        const L = this.lamp; this.lampCol(1, 0.2, 0.1); this.lampB = 2.9; sfx('relay', L.pos); sfx('servoWhine', Monster.head); this.man.shake = 0; this.kn = 0;
         for (const [w, l] of [['SPOOLWRIGHT', 'You think somebody is coming for you.'], ['PREWITT_SACK', '(lifting his chin) I sign the cheques in this building. Somebody always comes for the man who signs the cheques.'],
           ['SPOOLWRIGHT', '(his own voice, very small) You signed me in.'], ['PREWITT_SACK', '(he goes very still) ...Oliver?'],
           ['SPOOLWRIGHT', 'I asked you to stop. Every night, I asked you. Now I\'ll teach you how to ask.']]) Dialogue.say(w, l, DLG_FORCE);
       },
       tick(t, at, dt) {
         const m = this.man, x = Dialogue.current ? Dialogue.current.text : ''; if (/signed me/.test(x)) this.kn = 1;
-        m.slump = damp(m.slump, this.kn ? 0.5 : 0.05, 3, dt); m.fear = damp(m.fear, this.kn ? 1 : 0.3, 2, dt);
-        this.inRoom(dt, this.kn ? -0.78 : -0.55, this.kn ? 1.35 : 1.0, -14.35, this.kn ? -146.5 : -146.1); this.loom(dt, this.kn ? 0.85 : 0.5, /teach/.test(x) ? 1 : 0.4);
-        this.watch(dt, this.kn ? -10.6 : -9.9, 0.92, this.kn ? -144.5 : -144.6, -12.9, this.kn ? 0.95 : 1.12, -146.2, this.kn ? 50 : 58, 0.55);
+        m.slump = damp(m.slump, this.kn ? 0 : -0.08, 3, dt); m.fear = damp(m.fear, this.kn ? 1 : 0.3, 2, dt);
+        this.inRoom(dt, this.kn ? -0.8 : -0.66, this.kn ? 1.35 : 1.15, this.kn ? -13.0 : -12.7, -146); this.loom(dt, this.kn ? 0.85 : 0.5, /teach/.test(x) ? 1 : 0.4);
+        this.angle(dt, /somebody is/.test(x) ? 'mask' : /cheques/.test(x) ? 'over' : /signed me/.test(x) ? 'two' : /Oliver/.test(x) ? 'close' : /teach/.test(x) ? 'up' : this.angK || 'two');
       } },
-    // 5. TAKEN: by the scruff, off the floor, his legs kicking, and up into the ceiling with him - and the lamp bursts
+    // 5. TAKEN: by the collar, up the wall off the floor, his legs kicking, and up into the ceiling with him - and the lamp bursts
     { d: 5.4, start() {
-        Dialogue.say('PREWITT_SACK', '(screaming) Get it off me! Do you know who I am? Get your filthy claws off me! No! No, wait! WAIT!', DLG_FORCE); this.kn = 0; this.shot([-8.9, 0.75, -144.7], [-13.4, 1.6, -146.05], 62); this.lens = 62;
+        Dialogue.say('PREWITT_SACK', '(screaming) Get it off me! Do you know who I am? Get your filthy claws off me! No! No, wait! WAIT!', DLG_FORCE); this.kn = 0;
       },
       tick(t, at, dt) {
         const m = this.man, L = this.lamp, C = LAB.spot, M = Monster, H = LAB.hole, up = smoothstep(0.5, 1.5, t), go = smoothstep(2.7, 4.0, t); m.slump = damp(m.slump, 0, 9, dt);
         if (at(0.1)) sfx('servoWhine', M.head);
         if (at(0.3)) { m.mode = 'taken'; m.t = 0; m.fear = 1; sfx('clamp', V3.set(this.a, C[0], 0.9, C[1])); sfx('stab', this.a); Cine.shake = 1.1; sfx('laugh', M.head); }
         if (at(0.55)) { m.tied = false; m.hang = true; sfx('cloth', V3.set(this.a, C[0], 1, C[1])); } if (at(1.5)) { m.shoe = false; this.shoeT = 0; }
-        m.tip = smoothstep(0.5, 0.9, t); m.x = lerp(C[0], -13.55, up); m.z = C[1] + Math.sin(t * 8) * 0.06 * up; m.y = 1.35 * up + 4.4 * go; m.hang = t > 0.5;
+        m.tip = smoothstep(0.5, 0.9, t); m.x = lerp(C[0], -14.75, up) + (H[0] - 0.9 + 14.75) * smoothstep(2.5, 3.0, t); m.z = C[1] + Math.sin(t * 8) * 0.06 * up; m.y = 1.3 * up + 4.4 * go; m.hang = t > 0.5;
         // up on his legs with him, his mask right against the sack; then both of them go
-        if (t < 2.7) { this.inRoom(dt, -0.2, lerp(1.2, 0.55, up), -15.0, -146); if (at(1.9)) sfx('protoWindUp', M.head); }
-        else { if (at(2.72)) { sfx('crash', M.head); sfx('screech', M.head); Particles.burst(V3.set(this.a, H[0], 4.4, H[1]), 30, 'debris'); Cine.shake = 1.6; } M.airborne = true; M.groundAt = null; M.pos[0] = damp(M.pos[0], H[0] - 0.3, 5, dt); M.pos[1] = 5.2 * go; M.tuck = lerp(0.5, 0.3, go); M.speed = 0; M.bow(-0.1, 0.9, dt, 5); }
-        const g = this.scruff(this.g), q = t < 0.3 ? 16 : 40; this.handTo('r', g[0] - 0.3, g[1] + 0.25, g[2] + 0.1, g[0], g[1], g[2], t < 0.28 ? 0.1 : 0.7, dt * q);
-        if (t > 1.0) this.handTo('l', g[0] - 0.35, g[1] - 0.25, g[2] - 0.5, g[0], g[1] - 0.45, g[2] - 0.1, 0.5, dt * 8);
+        if (t < 2.7) { this.inRoom(dt, -0.3, lerp(1.2, 0.6, up), -12.35, -146); if (at(1.9)) sfx('protoWindUp', M.head); }
+        else { if (at(2.72)) { sfx('crash', M.head); sfx('screech', M.head); Particles.burst(V3.set(this.a, H[0], 4.4, H[1]), 30, 'debris'); Cine.shake = 1.6; } M.airborne = true; M.groundAt = null; M.pos[0] = damp(M.pos[0], H[0] + 0.1, 5, dt); M.pos[1] = 5.2 * go; M.tuck = lerp(0.5, 0.3, go); M.speed = 0; M.bow(-0.1, 0.9, dt, 5); }
+        const g = this.scruff(this.g), q = t < 0.3 ? 16 : 40; this.handTo('r', g[0] + 0.32, g[1] + 0.1, g[2] - 0.12, g[0], g[1], g[2], t < 0.28 ? 0.1 : 0.7, dt * q);
+        if (t > 1.0) this.handTo('l', g[0] + 0.4, g[1] - 0.3, g[2] + 0.5, g[0], g[1] - 0.45, g[2] + 0.1, 0.5, dt * 8);
         for (const T of [1.2, 2.1, 2.9]) if (at(T)) { sfx('servoWhine', M.head); Cine.shake = Math.max(Cine.shake, 0.6); }
         if (at(3.5)) {
           V3.set(this.a, L.pos[0], 2.4, L.pos[2]); sfx('shatter', this.a); sfx('cableArc', this.a); Particles.burst(this.a, 30, 'spark'); Particles.burst(this.a, 12, 'debris'); this.lampB = 0; this.flk = 0; this.burst = 1; Cine.shake = 1.4;
@@ -34568,7 +34644,7 @@ const LowerLab = {
         }
         if (at(4.1)) { m.mode = 'gone'; m.hang = false; m.y = 0; M.active = M.visible = false; M.cine = null; Lights.blackout = 1; }
         if (t > 4.1) Lights.blackout = 1;
-        this.watch(dt, -9.1, 0.7, -144.6, -13.5, lerp(1.5, 1.95, up) + 1.3 * go, -146, 62, 3);
+        if (t < 2.5) this.angle(dt, 'two'); else { if (at(2.5) || this.angK !== 'rise') { this.angK = 'rise'; this.shot([-15.3, 0.55, -142.0], [-13.6, 1.9, -146], 64); this.lens = 64; this.lightUp(); } this.watch(dt, -15.3, 0.55, -142.0, -13.4, 1.9 + 1.5 * go, -146, 64, 3); }
       } },
     // 6. black. What can be heard through the glass
     { d: 5.2, start() { Lights.blackout = 1; Monster.active = Monster.visible = false; Monster.cine = null; this.man.hang = false; this.man.y = 0; Dialogue.clear(); this.sackS = 2; this.kn = 0; this.burst = 1; this.man.mode = 'gone'; this.aR = this.aL = null; if (this.shoeT < 0) this.shoeT = 9; },
@@ -34594,12 +34670,12 @@ const LowerLab = {
         if (t > 1.55) { const y = 2.25 - 0.55 * smoothstep(2.0, 3.0, t) + 3.2 * smoothstep(3.25, 3.75, t); this.limb('aL', -8.66 - 0.5 * smoothstep(3.25, 3.6, t), y, z, -8.62 - 0.5 * smoothstep(3.25, 3.6, t), y - 0.85, z, 0, 1); }
       } },
     // 8. the broken lamp spits a little light over an empty floor. The sack comes down, and then his card
-    { d: 4.6, start() { this.shot([-7.42, 1.6, -145.0], [LAB.spot[0], 0.55, LAB.spot[1] - 0.1], 50); this.aR = this.aL = null; this.kn = 0; sfx('cableArc', this.lamp.pos); },
+    { d: 4.6, start() { this.shot([-10.6, 1.1, -143.4], [LAB.drop[0], 0.45, LAB.drop[1] - 0.1], 50); this.aR = this.aL = null; this.kn = 0; sfx('cableArc', this.lamp.pos); },
       tick(t, at, dt) {
         if (at(0.9)) { this.sackS = 3; this.sackT = 0; }
-        if (at(1.85)) sfx('cloth', V3.set(this.a, LAB.spot[0], 0.1, LAB.spot[1]));
+        if (at(1.85)) sfx('cloth', V3.set(this.a, LAB.drop[0], 0.1, LAB.drop[1]));
         if (at(2.0)) this.cardT = 0;
-        if (at(3.1)) sfx('click', V3.set(this.a, LAB.spot[0], 0.1, LAB.spot[1]));
+        if (at(3.1)) sfx('click', V3.set(this.a, LAB.drop[0], 0.1, LAB.drop[1]));
       } }
   ],
   takeScene(dt) {
@@ -35086,7 +35162,7 @@ const LowerLab = {
     if (Game.stage !== LAB.S || !this.built) return false;
     Dialogue.clear(true); this.reset(); Monster.reset();
     if (k === 'booth') { __adminPose(-1.2, -141.6, 0.9); return true; }
-    if (k === 'taken') { this.said.knock = true; __adminPose(-6.9, -145.5, Math.PI / 2); this.booth(); this.beat = 4; this.proto(-14.9, 0, -146, -Math.PI / 2); Monster.hideBody = false; this.inRoom(0.016, -0.5, 1); Monster.snapLegs(); this.vent = this.ventTo = 1; this.shot([-7.42, 1.5, -145.5], [LAB.spot[0], 0.9, LAB.spot[1]], 58); this.lens = 58; return true; }
+    if (k === 'taken') { this.said.knock = true; __adminPose(-6.9, -145.5, Math.PI / 2); this.booth(); this.beat = 4; this.proto(-12.6, 0, -146, Math.PI / 2); Monster.hideBody = false; this.man.slump = 0; this.angK = ''; this.inRoom(0.016, -0.5, 1); Monster.snapLegs(); this.vent = this.ventTo = 1; this.angle(0.016, 'two'); return true; }
     this.gone(); this.st = 7; this.cellDoor = this.cellDoorTo = 1;
     if (k === 'fit') { this.finish(true); this.rs = 1; this.objective(); __adminPose(0, -140.5, 0); return true; }
     if (k === 'capsule') { this.objective(); __adminPose(8.4, -131.2, Math.PI); return true; }
@@ -35104,7 +35180,7 @@ const LowerLab = {
       return d < r && (x * f[0] + y * f[1] + z * f[2]) / d > 0.72;
     };
     const m = this.man; let act = null;
-    if (this.st === 6 && eye[0] < -8.8 && near([LAB.spot[0], 0.05, LAB.spot[1]], 3.0)) act = ['[E] TAKE PREWITT\'S CARD', 'take'];
+    if (this.st === 6 && eye[0] < -8.8 && near([LAB.drop[0], 0.05, LAB.drop[1]], 3.0)) act = ['[E] TAKE PREWITT\'S CARD', 'take'];
     else if (eye[0] < -8.6 && this.cellDoorTo === 0 && near([LAB.door[0] - 0.1, 1.1, LAB.door[1] + 0.6], 2.0)) act = ['[E] DRAW THE BOLTS', 'bolts'];
     if (!act && this.st >= 1 && near(LAB.slot, 2.3) && !this.card) act = this.st >= 7 ? ['[E] SWIPE PREWITT\'S CARD', 'card'] : ['THE CONSOLE WANTS A DIRECTOR\'S CARD', null];
     if (!act && this.st === 8 && this.leaf > 0.9 && near(LAB.bell, 1.9)) act = ['[E] RING THE SUPPER BELL', 'bell'];
@@ -35284,7 +35360,7 @@ const LowerLab = {
   },
   // what he leaves: the sack, a shoe, the card
   drawLeft() {
-    const R = RenderQueue, H = LAB.hole, C = LAB.spot;
+    const R = RenderQueue, H = LAB.hole, C = LAB.drop;
     if (this.sackS === 3) {
       const f = clamp(this.sackT / 0.95, 0, 1), d = f * f;
       Sack.draw(null, lerp(H[0], C[0] + 0.42, f) + Math.sin(f * 7) * 0.09, lerp(4.4, 0.045, d), lerp(H[1], C[1] - 0.62, f), lerp(-1.6, 0.9, f), lerp(0.2, Math.PI / 2, d), Math.sin(f * 9) * 0.3 * (1 - f) + 0.06, 1, 1.08, lerp(0.7, 0.34, f), false);
@@ -35329,7 +35405,7 @@ const LowerLab = {
     }
     for (const y of [0.7, 1.35]) { at(this.a, w * 0.62, y, -0.07); at(this.b, w * (this.cellDoorTo ? 0.86 : 1.02), y, -0.07); R.seg('cylLow', MAT.chrome, this.a, this.b, 0.016); }
     // the lamp's bulb: a long halogen tube in its reflector, or two stubs and its glass on the floor
-    const L = this.lamp.current || 0, C = LAB.spot, col = this.lamp.color, y = 2.52;
+    const L = this.lamp.current || 0, C = LAB.lampAt, col = this.lamp.color, y = 2.52;
     if (!this.burst) this.glow(R.trs('cylLow', MAT.plastic, C[0], y, C[1] - 0.12, 0, Math.PI / 2, 0, 0.026, 0.24, 0.026, false), L * 2.2 * col[0], L * 2.2 * col[1], L * 2.2 * col[2]);
     else {
       for (const k of [-1, 1]) this.glow(R.trs('sphereLow', MAT.plastic, C[0], y, C[1] + k * 0.1, 0, 0, 0, 0.02, 0.016, 0.03, false), L * 2.4, L * 1.1, L * 0.4);
@@ -39166,7 +39242,7 @@ const FIN = {
   girder: [5.35, 7.8, 12, -270.1],                          // x0, x1, its landing, z: across the foot of the third flight
   pulls: 4,
   stand: [-16, 25.66, -289.35],                             // your eyes on the platform when you turn round
-  held: [-16, 27.9, -289.6], him: [-16, 24, -293.9],        // your eyes in his grip, and where he stands (he bows over you: his face comes 2.4 m forward)
+  held: [-16, 27.0, -288.5], him: [-16, 24, -293.9],        // your eyes in his grip, out at the end of his arms, and where he stands: all of him is in front of you
   fires4: [[-1.2, 0, -291.5, 1.5], [-8.6, 0, -303.2, 1.8], [4.6, 0, -298.4, 1.3], [-22.4, 0, -279.4, 1.6], [-27.6, 0, -294.0, 1.9], [0.6, 0, -273.4, 1.1], [-12.6, 0, -276.2, 1.5]],
   // Sunnyside: where you land, the wreck of him, and where Posie drags you
   land: [-15, -377.9], hulk: [-15.4, -1.6, -372.4], drag: [-20, -382.0]
@@ -39400,7 +39476,7 @@ const Ending = {
   s15(dt, t) {
     const M = Monster, W = FIN.him, H = FIN.held, L = this.look, at = s => this.at(s), e = this.e, C = Climb.SIT, B = this.base || (this.base = { p: V3.create(), phi: 0 }), LEAP = 0.55, CATCH = 1.45, LAND = 2.75;
     if (at(0.02) || !this.b) { this.beat('air'); Climb.sit = true; Player.zip = null; HandWork.haul = null; this.c15 = V3.create(-16.4, 26.6, -275.2); this.p15 = V3.create(); }
-    M.active = M.visible = true; M.speed = 0; M.bossHold = true; M.lookAt = null; Climb.fall(dt); M.whole = t < CATCH; M.jaw = t < CATCH ? 1 : 0.3; Ruin.eyeA = -Math.PI / 2; Ruin.eyeK = t < CATCH ? 0.9 : 0.12; Ruin.wing = t < LAND ? 1 : 0.3;
+    M.active = M.visible = true; M.speed = 0; M.bossHold = true; M.lookAt = null; Climb.fall(dt); M.whole = t < CATCH; M.sizeTo = t < CATCH ? 0 : this.HOLD; if (at(CATCH)) this.dh = null; M.jaw = t < CATCH ? 1 : 0.3; Ruin.eyeA = -Math.PI / 2; Ruin.eyeK = t < CATCH ? 0.9 : 0.12; Ruin.wing = t < LAND ? 1 : 0.3;
     const off = (o, phi) => { const x = H[0] - W[0], z = H[2] - W[2], c = Math.cos(phi), s = Math.sin(phi); return V3.set(o, x * c + z * s, H[1] - W[1], -x * s + z * c); }, f0 = -Math.PI / 2 - Math.PI;
     if (at(0.12)) sfx('headSnap', M.head); if (at(LEAP - 0.1)) { sfx('screech', M.head); sfx('scream', M.head); } if (at(LEAP)) { M.perch = null; M.airborne = true; M.groundAt = () => -99; this.p15 = V3.copy(V3.create(), M.pos); Particles.burst(M.pos, 20, 'debris'); sfx('crash', M.pos); }
     if (at(0.8)) Dialogue.say('MARIGOLD', '(screaming) RICH! LOOK OUT!', DLG_FORCE);
@@ -39409,12 +39485,12 @@ const Ending = {
     const k1 = clamp((t - LEAP) / (CATCH - LEAP), 0, 1), k2 = clamp((t - CATCH) / (LAND - CATCH), 0, 1), O = this.c;
     if (t < LEAP) { Climb.wall(0, t); M.bow(-0.55, 0.9, dt, 6); }
     else if (t < CATCH) { off(O, f0); V3.sub(this.d, this.c15, O); V3.lerp(M.pos, this.p15, this.d, k1); M.pos[1] += Math.sin(k1 * Math.PI) * 2.2; M.yaw = -Math.PI / 2; M.lean = lerp(-0.5, -0.3, k1); M.hunch = 0.6; B.phi = f0; }
-    else { const s = k2 * k2 * (3 - 2 * k2); off(O, f0); V3.sub(this.d, this.c15, O); V3.lerp(M.pos, this.d, W, s); M.pos[1] += Math.sin(k2 * Math.PI) * 1.6; B.phi = lerp(f0, -Math.PI * 2, s); M.yaw = Math.PI + B.phi; M.lean = -0.35; M.hunch = 0.6; }
+    else { const s = k2 * k2 * (3 - 2 * k2); off(O, f0); V3.sub(this.d, this.c15, O); V3.lerp(M.pos, this.d, W, s); M.pos[1] += Math.sin(k2 * Math.PI) * 1.6; B.phi = lerp(f0, -Math.PI * 2, s); M.yaw = Math.PI + B.phi; M.lean = lerp(-0.35, -0.1, s); M.hunch = lerp(0.6, 0.2, s); }
     M.tuck = 0.72; if (t >= LEAP) { V3.copy(B.p, M.pos); this.holdArms(t < CATCH ? smoothstep(CATCH - 0.5, CATCH, t) * 0.6 : 1); }
     // your eyes: still on the cable, round to the wall, and then wherever he takes you
     const sw = smoothstep(LAND + 0.1, LAND + 1.4, t); Ruin.head.own = t > LAND; Ruin.head.yaw = 0.06 * Math.sin(t * 1.3); Ruin.head.pitch = 0; Ruin.head.roll = 0.22 * smoothstep(LAND + 1.5, LAND + 3, t);
     if (t < CATCH) V3.lerp(e, this.e0, this.c15, 1 - (1 - t / CATCH) * (1 - t / CATCH)); else { off(O, B.phi); V3.add ? V3.add(e, M.pos, O) : V3.addScaled(e, M.pos, O, 1); }
-    this.pov(e[0], e[1] + 0.02 * Math.sin(t * 2.3), e[2], V3.set(L, M.head[0], M.head[1] - 0.05, M.head[2]), Math.min(1, dt * (t < CATCH ? 11 : 9)), Math.sin(t * 9) * 0.07 * (t < LAND ? 1 : 0) * (1 - sw)); Cine.fov = lerp(78, 64, smoothstep(CATCH, LAND + 1, t)); if (t > CATCH && t < LAND) Cine.shake = Math.max(Cine.shake, 0.5);
+    this.pov(e[0], e[1] + 0.02 * Math.sin(t * 2.3), e[2], V3.set(L, lerp(M.head[0], M.pos[0], sw), lerp(M.head[1] - 0.05, M.pos[1] + 2.75, sw), lerp(M.head[2], M.pos[2], sw)), Math.min(1, dt * (t < CATCH ? 11 : 9)), Math.sin(t * 9) * 0.07 * (t < LAND ? 1 : 0) * (1 - sw)); Cine.fov = lerp(78, 68, smoothstep(CATCH, LAND + 1, t)); if (t > CATCH && t < LAND) Cine.shake = Math.max(Cine.shake, 0.5);
     // what he says, and what she does
     if (at(LAND + 0.9)) this.run([
       { say: [['SPOOLWRIGHT', '(his own voice, very quiet) There. ...Now nobody has to go anywhere.']], wait: 1.4 },
@@ -39423,13 +39499,15 @@ const Ending = {
       { fn() { this.doses(); } }]);
     if (t > 32) this.doses();
   },
-  // both his hands on you: one in your coat, one on your shoulder
+  // his size while he has you: small enough to be seen whole at the end of his arms
+  HOLD: 1.24,
+  // both his hands on you: one in your coat, one on your shoulder (dh: where he has moved you since)
   holdArms(k) {
     const M = Monster, H = FIN.held, A = this.ha || (this.ha = [0, 1].map(() => ({ w: V3.create(), f: V3.create(), u: V3.create(), curl: 0.6, s: 0.85 }))), sh = Math.sin(Game.time * 7) * 0.012;
     V3.set(A[0].w, H[0] + 0.3, H[1] - 0.66 + sh - (1 - k) * 0.5, H[2] - 0.72 - (1 - k) * 0.7); V3.set(A[0].f, -0.28, 0.2, 1); V3.set(A[0].u, 0.2, 1, -0.2); A[0].curl = 0.25 + 0.55 * k;
     V3.set(A[1].w, H[0] - 0.62, H[1] - 0.36 - sh - (1 - k) * 0.6, H[2] - 0.62 - (1 - k) * 0.8); V3.set(A[1].f, 0.1, 0.28, 1); V3.set(A[1].u, -0.5, 1, -0.2); A[1].curl = 0.2 + 0.6 * k;
     // (wherever he is standing, and however low he has sunk: this.base, this.sag)
-    for (const q of A) q.w[1] -= this.sag || 0;
+    for (const q of A) { q.w[1] -= this.sag || 0; if (this.dh) V3.addScaled(q.w, q.w, this.dh, 1); }
     const B = this.base; if (B && (Math.abs(wrapAngle(B.phi)) > 0.001 || V3.dist(B.p, FIN.him) > 0.01)) { const c = Math.cos(B.phi), s = Math.sin(B.phi), W = FIN.him; for (const q of A) { const x = q.w[0] - W[0], y = q.w[1] - W[1], z = q.w[2] - W[2]; V3.set(q.w, B.p[0] + x * c + z * s, B.p[1] + y, B.p[2] - x * s + z * c); for (const v of [q.f, q.u]) { const a = v[0], d = v[2]; v[0] = a * c + d * s; v[2] = -a * s + d * c; } } }
     // the first dose: one hand goes to his face, and stays there
     const cv = this.cover || 0; if (cv > 0) { const q = A[1], h = M.head, n = Math.sin(Game.time * 23) * 0.03 * cv; V3.set(this.v, h[0] + 0.12 + n, h[1] - 0.28, h[2] + 0.62); V3.lerp(q.w, q.w, this.v, cv); V3.set(this.v, 0.1, 1, -0.5); V3.lerp(q.f, q.f, this.v, cv); V3.set(this.v, 0, 0.5, 1); V3.lerp(q.u, q.u, this.v, cv); q.curl = lerp(q.curl, 0.42, cv); }
@@ -39438,7 +39516,7 @@ const Ending = {
 
   // ---- 16: three doses. You can look about in his grip; each dose has to go in where you are looking
   doses() {
-    this.go(16); this.base = null; this.cover = 0; this.sag = 0; Monster.whole = false; Monster.perch = null; this.dose = 0; this.load = 3; this.ax = this.ay = 0; this.cyc = 0; this.fly = -1; this.sink = 0; this.grip = 0; Cine.S = null; Monster.hideBody = false; Dialogue.clear(true);
+    this.go(16); this.base = null; this.dh = null; this.kick = 0; Monster.sizeTo = this.HOLD; this.cover = 0; this.sag = 0; Monster.whole = false; Monster.perch = null; this.dose = 0; this.load = 3; this.ax = this.ay = 0; this.cyc = 0; this.fly = -1; this.sink = 0; this.grip = 0; Cine.S = null; Monster.hideBody = false; Dialogue.clear(true);
     Dialogue.say('MARIGOLD', 'The mask! Wait till his eye runs wild, Rich, then put it in the mask!', DLG_FORCE);
   },
   WHERE: ['mask', 'belly', 'legL', 'legR'],
@@ -39457,21 +39535,21 @@ const Ending = {
     if (this.sink <= 0 && this.fly < 0) { this.cyc += dt; if (this.cyc > 3.3) this.cyc = 0; }
     const wild = this.wild() || this.sink > 0, wq = this.wq = damp(this.wq || 0, wild ? 1 : 0, 10, dt);
     if (wild && !this.was) { sfx('staticBurst', M.head); sfx('protoClicks', M.head); Particles.burst(Ruin.joints.neck[1] > 20 ? Ruin.joints.neck : M.head, 10, 'spark'); } this.was = wild;
-    Ruin.eyeA = wild ? T * 23 : -Math.PI / 2 + Math.sin(T) * 0.2; Ruin.eyeK = 0.1 + 0.9 * wq; M.lean = damp(M.lean, -0.35 + 0.05 * wq, 6, dt); M.hunch = 0.6; M.tuck = 0.72; M.spineJerk = wq * Math.sin(T * 31) * 0.35 + this.kick * Math.sin(T * 40); M.jaw = 0.25 + wq * 0.6; Ruin.wing = wq; M.shrug = wq * Math.sin(T * 27) * 0.4;
+    Ruin.eyeA = wild ? T * 23 : -Math.PI / 2 + Math.sin(T) * 0.2; Ruin.eyeK = 0.1 + 0.9 * wq; M.lean = damp(M.lean, -0.1 + 0.04 * wq - 0.1 * this.kick, 6, dt); M.hunch = damp(M.hunch, 0.2 + 0.25 * this.kick, 6, dt); M.tuck = 0.72; M.spineJerk = wq * Math.sin(T * 31) * 0.35 + this.kick * Math.sin(T * 40); M.jaw = 0.25 + wq * 0.6; Ruin.wing = wq; M.shrug = wq * Math.sin(T * 27) * 0.4;
     if (gameRng() < dt * 9 * wq) { const j = [Ruin.joints.neck, Ruin.joints.elbow, Ruin.brainAt][Math.floor(gameRng() * 3)]; if (j[1] > 20) { Particles.burst(j, 5, 'spark'); Lights.pulse(j, 1, 0.5, 0.15, 5, 3, 0.15, 0); } }
     this.kick = Math.max(0, (this.kick || 0) - dt * 1.3); M.flinchAmt = this.kick * 0.5; Ruin.head.own = true; Ruin.head.yaw = Math.sin(T * 0.7) * 0.05 + Math.sin(T * 19) * 0.12 * wq + Math.sin(T * 13) * this.kick * 0.5; Ruin.head.pitch = 0.02 * Math.sin(T * 1.1) + this.kick * 0.6 + Math.sin(T * 24) * 0.06 * wq; Ruin.head.roll = 0.22 * (1 - wq) + Math.sin(T * 9) * 0.14 * wq + this.kick * 0.4;
     // your eyes
     const I = Input, key = (a, b) => (I.keys[a] ? 1 : 0) - (I.keys[b] ? 1 : 0), idle = !I.lookDX && !I.lookDY && !I.stick.x && !I.pad.rx;
     this.ax = clamp(this.ax - (I.lookDX || 0) * 0.0021 - dt * (key('KeyD', 'KeyA') + (I.stick.x || 0) + (I.pad.rx || 0)) * 0.8, -0.55, 0.55); this.ay = clamp(this.ay - (I.lookDY || 0) * 0.0021 + dt * (key('KeyW', 'KeyS') - (I.stick.y || 0) - (I.pad.ry || 0)) * 0.7, -1.05, 0.36); this.idle = idle ? this.idle + dt : 0;
-    const e = this.e; V3.set(e, H[0] + Math.sin(T * 1.7) * 0.02, H[1] + Math.sin(T * 2.3) * 0.025, H[2] + 0.02 * Math.sin(T)); V3.set(look, -16, 27.55, W[2] + 1.9);
+    const e = this.e; V3.set(e, H[0] + Math.sin(T * 1.7) * 0.02, H[1] + Math.sin(T * 2.3) * 0.025, H[2] + 0.02 * Math.sin(T)); V3.set(look, -16, 26.75, W[2]);
     const [by, bp] = Cine.aim(e, look), sh = 0.012 + 0.02 * wq + this.kick * 0.05;
     // the place under your eye
-    const names = D === 0 ? ['mask'] : D === 1 ? ['belly'] : ['legL', 'legR']; let best = 1e9, on = null;
+    const names = D === 0 ? ['mask'] : D === 1 ? ['belly'] : ['legL', 'legR']; let best = 1e9, on = names[0];
     for (const n of names) { this.place(n, this.a); const [y, p] = Cine.aim(e, this.a), dy = wrapAngle(y - by - this.ax), dp = p - bp - this.ay, d = Math.hypot(dy, dp); if (d < best) { best = d; on = n; this.dy = dy; this.dp = dp; } }
     // (left alone, your eye finds it by itself)
     if (this.idle > 1.4 && best > 0.06) { this.ax += this.dy * Math.min(1, dt * 1.6); this.ay += this.dp * Math.min(1, dt * 1.6); }
     this.on = on; this.aimed = best < 0.2 || this.idle > 3; if (this.fly < 0 && this.sink <= 0) this.place(on, this.tg);
-    V3.copy(Cine.eye, e); V3.copy(Cine.focus, M.head); if (!Cine.on || Cine.w < 1) Cine.setLight(1.2, 1.3, [0.82, 0.92, 1.0], [1, 0.45, 0.2]); Cine.on = true; Cine.w = 1; Cine.wTarget = 1; Cine.S = null; Cine.track = null; Cine.moveDur = 0; Cine.fov = 66;
+    V3.copy(Cine.eye, e); V3.copy(Cine.focus, M.head); if (!Cine.on || Cine.w < 1) Cine.setLight(1.2, 1.3, [0.82, 0.92, 1.0], [1, 0.45, 0.2]); Cine.on = true; Cine.w = 1; Cine.wTarget = 1; Cine.S = null; Cine.track = null; Cine.moveDur = 0; Cine.fov = 68;
     Cine.yaw = by + this.ax + Math.sin(T * 29) * sh * 0.4; Cine.pitch = bp + this.ay + Math.sin(T * 23) * sh * 0.5; Cine.roll = Math.sin(T * 1.1) * 0.03 + Math.sin(T * 17) * sh * 0.5;
     // squeezing, all the while
     this.grip += dt * (this.sink > 0 ? -1 : 1); this.grip = Math.max(0, this.grip); Renderer.post.fear = clamp((this.grip - 5) / 9, 0, 1); if (this.grip > 8 && Math.floor(this.grip) !== Math.floor(this.grip - dt)) { sfx('heartbeat', M.pos); this.quake(0.12); }
@@ -39516,14 +39594,16 @@ const Ending = {
     // every joint of him lets go at once: the iris runs, the wiring spits, then the head drops back and hangs
     const run = 1 - smoothstep(1.4, 2.4, t), limp = smoothstep(2.1, 2.9, t), snap = smoothstep(6.3, 6.42, t), hd = limp * (1 - snap);
     Ruin.eyeA = T * (8 + 34 * run); Ruin.eyeK = snap ? 0.05 : 0.95 * run + 0.4 * limp; Ruin.dark = limp * 0.75 * (1 - snap); M.spineJerk = Math.sin(T * 43) * 0.6 * run + 0.5 * snap * (1 - smoothstep(6.4, 7, t)); M.shrug = Math.sin(T * 37) * 0.7 * run; Ruin.wing = run - 0.4 * hd;
-    Ruin.head.yaw = Math.sin(T * 29) * 0.25 * run + 0.3 * hd; Ruin.head.pitch = 1.35 * hd + 0.03 * Math.sin(t * 2.4) * hd - 0.12 * snap; Ruin.head.roll = Math.sin(T * 33) * 0.3 * run + 0.5 * hd; M.jaw = 0.9 * run + 0.75 * hd + snap; M.lean = lerp(-0.35, -0.3, hd); M.hunch = 0.6 + 0.8 * smoothstep(0.35, 0.95, t);
+    Ruin.head.yaw = Math.sin(T * 29) * 0.25 * run + 0.3 * hd; Ruin.head.pitch = 1.35 * hd + 0.03 * Math.sin(t * 2.4) * hd - 0.12 * snap; Ruin.head.roll = Math.sin(T * 33) * 0.3 * run + 0.5 * hd; M.jaw = 0.9 * run + 0.75 * hd + snap; M.lean = lerp(-0.1, -0.16, hd) - 0.22 * snap; M.hunch = 0.2 + 0.8 * smoothstep(0.35, 0.95, t);
     if (gameRng() < dt * 26 * run) { const j = [Ruin.joints.neck, Ruin.joints.elbow, Ruin.joints.hip, Ruin.brainAt][Math.floor(gameRng() * 4)]; if (j[1] > 20) { Particles.burst(j, 7, 'spark'); Lights.pulse(j, 1, 0.55, 0.2, 6, 4, 0.14, 0); if (gameRng() < 0.4) sfx('cableArc', j); } }
     if (at(0.1)) sfx('protoGrind', M.pos); if (at(1.3)) sfx('protoWindUp', M.pos); if (at(2.5)) { sfx('bossDown', M.pos); sfx('bells', M.head); } if (at(3.3)) sfx('tinSqueak', M.pos);
     if (at(3.9)) Dialogue.say('MARIGOLD', '...Oliver?', DLG_FORCE);
     if (at(6.3)) { sfx('headSnap', M.head); sfx('screech', M.head); this.quake(0.7); Dialogue.say('SPOOLWRIGHT', '(his own voice, right against your face) Then we ALL go home.', DLG_FORCE); Cine.setLight(1.4, 1.2, [1, 0.62, 0.3], [1, 0.4, 0.12]); }
-    const e = this.e, sw = Math.sin(t * 1.3) * 0.03 * limp; V3.set(e, H[0] + sw, H[1] - this.sag - 0.16 * limp * (1 - snap) + 0.02 * Math.sin(T * 41) * run, H[2] - 0.22 * snap);
-    this.pov(e[0], e[1], e[2], V3.set(this.look, M.head[0], M.head[1] - 0.04, M.head[2]), Math.min(1, dt * (snap ? 14 : 3.4)), sw + Math.sin(T * 31) * 0.05 * run); Cine.fov = lerp(66, 54, smoothstep(3, 6.2, t)) - 4 * snap; Renderer.post.fear = 0.6 * run + 0.8 * snap;
-    if (t > 7.9) { this.go(18); this.sag = this.cover = 0; M.airborne = true; sfx('metalCrush', M.pos); this.quake(0.8); this.fv[1] = 3.4; }
+    const e = this.e, sw = Math.sin(t * 1.3) * 0.03 * limp; V3.set(e, H[0] + sw, H[1] - this.sag - 0.16 * limp * (1 - snap) + 0.02 * Math.sin(T * 41) * run, H[2]);
+    // and then he has pulled you right in, to his face
+    const near = smoothstep(6.3, 6.62, t), D = this.dh || (this.dh = V3.create()); V3.copy(D, e); V3.set(this.v, M.head[0], M.head[1] - 0.1, M.head[2] + 1.5); V3.lerp(e, e, this.v, near); V3.sub(D, e, D); const far = (1 - near) * (1 - smoothstep(2.6, 4.4, t));
+    this.pov(e[0], e[1], e[2], V3.set(this.look, M.head[0], M.head[1] - 0.04 - 1.3 * far, M.head[2]), Math.min(1, dt * (snap ? 14 : 3.4)), sw + Math.sin(T * 31) * 0.05 * run); Cine.fov = lerp(68, 50, smoothstep(3, 6.2, t)) + 10 * near - 4 * snap; Renderer.post.fear = 0.6 * run + 0.8 * snap;
+    if (t > 7.9) { this.go(18); this.sag = this.cover = 0; this.dh = null; M.airborne = true; sfx('metalCrush', M.pos); this.quake(0.8); this.fv[1] = 3.4; }
   },
 
   // ---- 18: over the rail, and down past the core on your back with his face over yours
@@ -39550,7 +39630,7 @@ const Ending = {
   // ADMIN > SCENES
   jump(k) {
     if (!this.fl4) return false; const v = { crash: 1, climb: 5, magnet: 6, platform: 2, doses: 2, fall: 3, court: 3, out: 3, wake: 4, mirror: 4 }[k]; if (!v) return false;
-    Collapse.joined = true; this.goto(v); if (v >= 5) { /* already on the stair */ } else if (k === 'doses') { V3.copy(this.e0, Player.cam.eye); this.go(16); LowerLab.proto(FIN.him[0], 24, FIN.him[2], Math.PI); Ruin.reset(); Monster.lean = -0.35; Monster.hunch = 0.6; this.holdArms(1); this.doses(); }
+    Collapse.joined = true; this.goto(v); if (v >= 5) { /* already on the stair */ } else if (k === 'doses') { V3.copy(this.e0, Player.cam.eye); this.go(16); LowerLab.proto(FIN.him[0], 24, FIN.him[2], Math.PI); Ruin.reset(); Monster.lean = -0.1; Monster.hunch = 0.2; this.holdArms(1); this.doses(); }
     else FinaleHome.jump(k);
     return true;
   },

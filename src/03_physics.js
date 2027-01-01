@@ -250,7 +250,7 @@ const CharacterController = {
 const CharPhys = {
   body: { pos: V3.create(), vel: V3.create(), radius: 0.35, height: 1.5, grounded: false, groundSurface: 0, bumpSpeed: 0 },
   move(ch, pos, dx, dz, r, dt) {
-    if (dt <= 0) return;
+    if (dt <= 0 || !Number.isFinite(dx + dz)) return;
     if (Physics.pointInSolid(pos[0], pos[1] + 0.9, pos[2], LAYER.SOLID)) { pos[0] += dx; pos[2] += dz; return; }
     const B = this.body; V3.copy(B.pos, pos); B.radius = r; B.height = 1.5;
     ch.vy = Math.max(-20, (ch.vy || 0) - 22 * dt);
@@ -271,7 +271,7 @@ const CharPhys = {
       if (Math.hypot(pos[0] - x, pos[2] - z) < w * 0.3) { ch.asideX *= -1; ch.asideZ *= -1; }
     }
     const b = Player.body.pos, dx = b[0] - pos[0], dz = b[2] - pos[2], d = Math.hypot(dx, dz), min = r + Player.body.radius;
-    if (d >= min || Math.abs(pos[1] - b[1]) > 1.6) return false;
+    if (!(d < min) || Math.abs(pos[1] - b[1]) > 1.6) return false;
     const nx = d > 1e-4 ? dx / d : 1, nz = d > 1e-4 ? dz / d : 0, push = min - d;
     // move the player out with a wall check, so you are never shoved into geometry
     const B = this.body; V3.copy(B.pos, b); B.radius = Player.body.radius; B.height = 1.5; B.vel[0] = B.vel[1] = B.vel[2] = 0; B.grounded = true;

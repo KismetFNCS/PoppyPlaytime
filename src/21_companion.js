@@ -63,7 +63,8 @@ const Companion = {
     this.head = (this.head + 1) % TRAIL_N; this.count = Math.min(TRAIL_N, this.count + 1); this.made++;
   },
   // footprint number n (the newest is this.made)
-  crumb(n, out) { const i = ((this.head - 1 - (this.made - n) + TRAIL_N * 2) % TRAIL_N) * 3, T = this.trail; return V3.set(out, T[i], T[i + 1], T[i + 2]); },
+  // (only the last TRAIL_N are kept: an older one is the oldest there is; none at all, and it is where you stand)
+  crumb(n, out) { if (!this.count) return V3.copy(out, Player.body.pos); n = clamp(n, this.made - this.count + 1, this.made); const i = ((this.head - 1 - (this.made - n) + TRAIL_N * 2) % TRAIL_N) * 3, T = this.trail; return V3.set(out, T[i], T[i + 1], T[i + 2]); },
   // the point `dist` metres back along the trail from the player
   trailPoint(dist, out) {
     const b = Player.body.pos, T = this.trail;

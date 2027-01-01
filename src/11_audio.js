@@ -419,6 +419,7 @@ const Audio = {
 
   // ---------- spatial looping emitters ----------
   makePanner(x, y, z, refDist, rolloff, hrtf) {
+    if (!Number.isFinite(x + y + z)) { x = y = z = 0; }
     const p = this.ctx.createPanner();
     p.panningModel = hrtf && !this.lowPower ? 'HRTF' : 'equalpower'; p.distanceModel = 'inverse';
     p.refDistance = refDist || 1.5; p.rolloffFactor = rolloff || 1.2; p.maxDistance = 60;
@@ -426,6 +427,7 @@ const Audio = {
     return p;
   },
   setPannerPos(p, x, y, z) {
+    if (!Number.isFinite(x + y + z)) return;
     if (p.positionX) { const t = this.ctx.currentTime; p.positionX.setTargetAtTime(x, t, 0.03); p.positionY.setTargetAtTime(y, t, 0.03); p.positionZ.setTargetAtTime(z, t, 0.03); }
     else p.setPosition(x, y, z);
   },
@@ -484,6 +486,7 @@ const Audio = {
 
   updateListener(eye, fwd, up) {
     if (!this.gate('listener')) return;
+    if (!Number.isFinite(eye[0] + eye[1] + eye[2] + fwd[0] + fwd[1] + fwd[2] + up[0] + up[1] + up[2])) return;
     const L = this.ctx.listener, t = this.ctx.currentTime;
     if (L.positionX) {
       L.positionX.setTargetAtTime(eye[0], t, 0.02); L.positionY.setTargetAtTime(eye[1], t, 0.02); L.positionZ.setTargetAtTime(eye[2], t, 0.02);

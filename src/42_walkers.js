@@ -60,6 +60,7 @@ const Walker = {
     dx /= d; dz /= d;
     // caught on something: round it to one side, then the other
     if (W.sideT > 0) { W.sideT -= dt; const c = Math.cos(1.15 * W.side), s = Math.sin(1.15 * W.side), ux = dx * c - dz * s; dz = dx * s + dz * c; dx = ux; }
+    if (!Number.isFinite(dx + dz + rem)) { this.forget(P); return; }
     const want = Math.min(speed, Math.max(0.5, rem * 2.6));
     W.v = W.v < want ? Math.min(want, W.v + dt * 13) : Math.max(want, W.v - dt * 22);
     const st = Math.min(W.v * dt, Math.max(d, 0.001));
@@ -150,7 +151,7 @@ const Walker = {
     }
     // lost you, or left far behind, or caught on something: back in where you can't see it
     if ((W.lost > 1.4 || W.stuck > 2.4 || dp > 26) && dp > 5 && this.rejoin(P, false)) return 0;
-    if (W.lost > 0.3) {
+    if (W.lost > 0.3 || (!W.direct && !W.crumb)) {
       // no footprint in reach: by the floor grid
       const r = this.go(P, b[0], b[1], b[2], top, dt, gap); return r > 0 ? W.v : 0;
     }
