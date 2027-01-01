@@ -26369,14 +26369,15 @@ Object.assign(Dress, {
     const A = DRESS_ART[name]; if (!A) { this.lost.push([this.S, 'no picture ' + name]); return this; } const P = A[4] && POSTERS[name]; if (P) { w *= Math.sqrt(1.4824 * A[0] / A[1]); if (P.on === 'frame' || P.on === 'tin') roll = 0; } h = h || w * A[1] / A[0];
     const o = this._o || (this._o = V3.create()), d = this._d || (this._d = V3.create()), hit = this._h || (this._h = { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null }); V3.set(d, -nx, 0, -nz); let why = '';
     // here, or a little further along the wall: the first patch that is a wall, really flat, and free
-    for (const s of this.SLIDE) {
+    // (an even wall first; failing that one with battens or tiles, where it goes up on a backing board)
+    for (const rough of [0.006, 0.05, 0.13]) for (const s of this.SLIDE) {
       const X = x + nz * s, Z = z - nx * s; let t0 = 9, t1 = 0, bad = '';
       for (const [a, b] of [[0, 0], [-0.46, 0.44], [0.46, 0.44], [-0.46, -0.44], [0.46, -0.44]]) { V3.set(o, X + nx * 0.5 + nz * a * w, y + b * h, Z + nz * 0.5 - nx * a * w); if (!Physics.raycast(o, d, 0.8, LAYER.WORLD_STATIC, hit) || Math.abs(hit.t - 0.5) > 0.06) { bad = 'no wall ' + (hit.hit ? (hit.t - 0.5).toFixed(2) : ''); break; } }
-      if (!bad) { for (const [a, b] of this.SPOTS) { const t = this.look(X + nx * 0.5 + nz * a * w * 1.04, y + b * h * 1.04, Z + nz * 0.5 - nx * a * w * 1.04, -nx, 0, -nz, 1.2); t0 = Math.min(t0, t); t1 = Math.max(t1, t); } if (t1 - t0 > 0.006 || t1 > 0.62) bad = 'not flat'; }
+      if (!bad) { for (const [a, b] of this.SPOTS) { const t = this.look(X + nx * 0.5 + nz * a * w * 1.04, y + b * h * 1.04, Z + nz * 0.5 - nx * a * w * 1.04, -nx, 0, -nz, 1.2); t0 = Math.min(t0, t); t1 = Math.max(t1, t); } if (t1 - t0 > rough || t1 > 0.64) bad = 'not flat'; }
       if (!bad) for (const k of this.keep) if ((k[0] < 0 || k[0] === this.S) && Math.hypot(k[1] - X, k[3] - Z) < k[4] * 0.75 + w / 2 && Math.abs(k[2] + 0.2 - y) < 0.7 + h / 2) { bad = 'use'; break; }
       if (!bad) for (const g of this.hung) if (g[0] === this.S && Math.hypot(g[1] - X, g[3] - Z) < (g[4] + w) / 2 + 0.04 && Math.abs(g[2] - y) < (g[5] + h) / 2 + 0.04 && g[6] === nx && g[7] === nz) { bad = 'picture'; break; }
       if (bad) { why = why || bad; continue; }
-      this.hung.push([this.S, X, y, Z, w, h, nx, nz]); this.at(X + nx * (0.5 - t0), Z + nz * (0.5 - t0), Math.atan2(nx, nz), y); if (P) this.mount(P.on, w, h); return this.q(name, 0, 0, P && P.on === 'frame' ? 0.014 : 0.009, w, h, 'f', roll);
+      this.hung.push([this.S, X, y, Z, w, h, nx, nz]); this.at(X + nx * (0.5 - t0), Z + nz * (0.5 - t0), Math.atan2(nx, nz), y); if (t1 - t0 > 0.012) { roll = 0; this.low(() => this.v(-w / 2 - 0.012, -h / 2 - 0.012, t0 - t1 - 0.002, w / 2 + 0.012, h / 2 + 0.012, 0, MAT.wood)); } if (P) this.mount(P.on, w, h); return this.q(name, 0, 0, P && P.on === 'frame' ? 0.014 : 0.009, w, h, 'f', roll);
     }
     this.lost.push([this.S, name, +x.toFixed(1), +z.toFixed(1), why]); return this;
   },
