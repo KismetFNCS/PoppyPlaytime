@@ -367,7 +367,7 @@ const Game = {
     this.hidTip = false;
     Steam.setAll(true);
     Gear.reset(); HandWork.reset(); ElementKit.reset(); Vaults.reset(); Guests.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); LostPack.reset(); Ending.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
-    ProtoSounds.reset(); Models.reset(); BatWork.reset();
+    ProtoSounds.reset(); Models.reset(); BatWork.reset(); Sightings.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
     for (const L of Level.lightEntities) { L.pulse = 0; L.enabled = true; }
@@ -611,7 +611,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Vaults.update(dt); Guests.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); LostPack.update(dt); BatWork.update(dt); Chapter.update(dt); if (Ending.active()) Ending.update(dt); else { Reactor.update(dt); Cages.update(dt); Escape.update(dt); HarlanHost.update(dt); } LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Vaults.update(dt); Guests.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); LostPack.update(dt); BatWork.update(dt); Sightings.update(dt); Chapter.update(dt); if (Ending.active()) Ending.update(dt); else { Reactor.update(dt); Cages.update(dt); Escape.update(dt); HarlanHost.update(dt); } LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
