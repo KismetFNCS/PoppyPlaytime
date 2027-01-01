@@ -628,11 +628,11 @@ const Monster = {
 
   // ---------- how big he is ----------
   // He is drawn at the size he was sculpted (about 14 feet to the top of his hood) and then the whole of him is
-  // scaled up from his feet: BASE makes him 7.5 m tall (24 and a half feet), BURNT (Ruin) 8.8 m (29 feet).
+  // scaled up from his feet: BASE makes him 7.5 m tall (24 and a half feet), BURNT (Ruin) 8.9 m (29 feet).
   // Under a low ceiling he is only as big as he can fold himself into the room. k: his size now (bodyPoint and
   // Cages.local work in it, so a hand he is given still goes where it was put)
   k: 1, kd: 1, kT: -9, kAt: V3.create(), sizeTo: 0,
-  BASE: 1.80, BURNT: 2.10, FOLD: 2.95,
+  BASE: 1.73, BURNT: 2.05, FOLD: 2.95,
   size() {
     const g = this.groundAt ? this.groundAt(this.pos[0], this.pos[2]) : 0, room = Level.ceilingAt(this.pos[0], this.pos[2]) - (Number.isFinite(g) ? g : 0);
     this.room = room;

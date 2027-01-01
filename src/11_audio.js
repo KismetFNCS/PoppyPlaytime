@@ -442,7 +442,7 @@ const Audio = {
       const pan = this.makePanner(s.pos[0], 0.8, s.pos[2], 1.2, 1.4, true);
       src.connect(bp); bp.connect(g); g.connect(pan); pan.connect(this.buses.ambience);
       src.start(ctx.currentTime + gameRng());
-      this.emitters.push({ kind: 'steam', ref: s, gain: g, pan });
+      this.emitters.push({ kind: 'steam', ref: s, gain: g, pan, src: [bp] });
     }
     // industrial siren in the foundry (active during the chase)
     {
@@ -455,7 +455,7 @@ const Audio = {
       const pan = this.makePanner(0, 6, -70, 4, 0.8, true);
       o1.connect(lp); o2.connect(lp); lp.connect(g); g.connect(pan); pan.connect(this.buses.ambience);
       o1.start(); o2.start(); lfo.start();
-      this.emitters.push({ kind: 'siren', gain: g, pan });
+      this.emitters.push({ kind: 'siren', gain: g, pan, src: [lp] });
     }
     // monster breath / rattle bed that follows the creature
     {
@@ -499,9 +499,10 @@ const Audio = {
     if (!this.gate('emitters')) return;
     const t = this.ctx.currentTime;
     for (const e of this.emitters) {
+      if (!e.real && (e.kind === 'steam' || e.kind === 'siren')) { const n = e.kind === 'steam' ? 'steamLoop' : 'warSiren'; if (Foley.has(n)) { e.real = true; const s = this.ctx.createBufferSource(); s.buffer = Foley.bufs[n][0]; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.25; if (e.src) for (const o of e.src) { try { o.disconnect(); } catch (err) { /* it was never joined up */ } } s.connect(e.gain); s.start(t, Math.random()); } }
       if (e.kind === 'steam') e.gain.gain.setTargetAtTime(gameplay && e.ref.active ? 0.0001 + e.ref.burst * 0.35 : 0.0001, t, 0.05);
       else if (e.kind === 'siren') e.gain.gain.setTargetAtTime(gameplay && chase ? 0.12 : 0.0001, t, 0.4);
-      else if (e.kind === 'hum') e.gain.gain.setTargetAtTime(gameplay ? 0.025 : 0.0001, t, 0.5);
+      else if (e.kind === 'hum') e.gain.gain.setTargetAtTime(gameplay ? 0.008 : 0.0001, t, 0.5);
       else if (e.kind === 'monster') {
         const M = Monster;
         const on = (gameplay || Game.state === STATE.MAIN_MENU) && M.active && M.state !== MSTATE.DORMANT;
@@ -666,8 +667,8 @@ const SFX = {
   cough(t) { const out = Audio.buses.sfx; for (let k = 0; k < 2; k++) { Audio.noise(t + k * 0.22, 0.14, 0.35, 900, 'bandpass', out, 1.4); Audio.tone(t + k * 0.22, 'sawtooth', 170, 110, 0.12, 0.1, out); } },
   lanternBurst(t, pos) { const out = Audio.dest(pos, 'sfx', 6, 0.5); Audio.tone(t, 'sine', 300, 1800, 0.5, 0.18, out); Audio.noise(t, 0.5, 0.25, 3000, 'highpass', out); },
   // a sound bed under a line of dialogue, per speaker (dur = how long the line runs):
-  //   the Epxirtype: a sub-bass growl, static spikes, clicks and a hydraulic hiss; Morsel: a raspy throat
-  //   fuzz; Harlan: a cold intercom hum with a click in and out; Posie: a glassy porcelain ring
+  //   the Epxirtype: a sub-bass growl, static spikes, clicks and a hydraulic hiss; Morsel: a own
+  //   voice, and Posie's, with nothing under it; Harlan: an intercom's click in and out
   voiceBed(t, pos, spk) {
     const out = Audio.buses.voice, who = spk && spk.who, dur = Math.min(9, (spk && spk.dur) || 3);
     // a line read off a VHS tape: old-tape hiss, a slow wow in the hum and the odd dropout crackle under it (and
@@ -679,16 +680,15 @@ const SFX = {
       if (who !== 'SERAPH' && who !== 'CHERUB' && who !== 'CHERUB_COLD') return;
     }
     if (who === 'SPOOLWRIGHT') {
-      Audio.tone(t, 'sine', 46, 38, dur, 0.22, out, 0.3);
+      Audio.tone(t, 'sine', 46, 38, dur, 0.12, out, 0.3);
       for (let k = 0; k < Math.floor(dur * 2.5); k++) { const u = t + k * 0.4 + Math.random() * 0.3; Audio.noise(u, 0.05, 0.12, 3500, 'bandpass', out); if (k % 3 === 0) Audio.noise(u + 0.1, 0.25, 0.06, 7000, 'highpass', out); }
       Audio.noise(t + dur * 0.5, 0.6, 0.05, 1200, 'highpass', out);
     } else if (who === 'THIMBLE') {
-      Audio.noise(t, dur, 0.035, 320, 'bandpass', out, 2);
+      return;      // (nothing under him any more, nor under Posie: it only made them sound wrong)
     } else if (who === 'USHER') {
-      Audio.tone(t, 'square', 60, 60, dur, 0.025, out, 0.05);
       Audio.noise(t, 0.04, 0.1, 2500, 'bandpass', out); Audio.noise(t + dur, 0.04, 0.1, 2500, 'bandpass', out);
     } else if (who === 'MARIGOLD') {
-      Audio.ring(t, [1760, 2637, 3520], 0.9, 0.035, out);
+      return;
     } else if (who === 'CHERUB') {
       // Clara's toy voice box: a faint music-box tinkle and the click of her winding key under the words
       Audio.ring(t, [2093, 2637, 3136], 0.5, 0.02, out);
