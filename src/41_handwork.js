@@ -95,6 +95,7 @@ const HandWork = {
         end.F = F; end.end = true; this.addRide(L, F, top, end);
       }
     }
+    Climb.plates(L);
   },
   // a box given in a wall's frame (u0..u1 along it, v0..v1 out of it)
   box(L, S, w, n, u0, u1, v0, v1, y0, y1, mat) { const a = this.at(w, n, u0, y0, v0, this.tmp), b = this.at(w, n, u1, y1, v1, this.tmp2); L.geom(S, a[0], a[1], a[2], b[0], b[1], b[2], mat); },
@@ -161,10 +162,10 @@ const HandWork = {
   },
   rate() { return Upgrades.has('reel') ? 0.72 : 1; },
   takePlate(h, q) {
-    const P = Player.body.pos, from = V3.create(P[0], P[1], P[2]), to = this.at(q.w, q.n, 0, q.y + 0.02, 0.85);
+    const P = Player.body.pos, from = V3.create(P[0], P[1], P[2]), to = q.to ? V3.copy(V3.create(), q.to) : this.at(q.w, q.n, 0, q.y + 0.02, 0.85);
     // (already standing on this ledge: there is nowhere to go)
     if (Math.abs(from[1] - q.y) < 0.4 && Math.hypot(from[0] - to[0], from[2] - to[2]) < 2) { GrabPack.showHint('YOU\'RE UP HERE ALREADY - look for the next plate'); return false; }
-    const mid = this.at(q.w, q.n, 0, q.y + 0.7, 2.6), d = V3.dist(from, to), lean = h.side ? 0.24 : -0.24;
+    const mid = q.mid ? V3.copy(V3.create(), q.mid) : this.at(q.w, q.n, 0, q.y + 0.7, 2.6), d = V3.dist(from, to), lean = h.side ? 0.24 : -0.24;
     V3.lerp(mid, mid, from, 0.12); mid[1] = Math.max(mid[1], q.y + 0.6);
     Player.zip = { from, mid, to, t: 0, dur: (0.75 + d * 0.055) * this.rate(), ease: k => k * k * (3 - 2 * k) };
     this.haul = { h, zip: Player.zip, M: q, at: o => this.at(q.w, q.n, lean, q.plate[1], 0.24, o) };

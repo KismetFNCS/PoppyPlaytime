@@ -237,7 +237,8 @@ const FinaleArt = {
     for (let i = 0; i < 13; i++) { const a = i / 13 * 6.283 + (R() - 0.5) * 0.3, r = 2.05 + R() * 0.5; this.pl.push([bx + Math.cos(a) * r, bz + Math.sin(a) * r, a, 0.9 + R() * 0.7, 0.7 + R() * 0.7, 0.55 + R() * 0.75, R() < 0.35 ? 1 : 0]); }
     for (let i = 0; i < 12; i++) { const a = R() * 6.28, v = 2 + R() * 4; this.chunk(bx, 0.4, bz, Math.cos(a) * v, 6 + R() * 5, Math.sin(a) * v, 0.16 + R() * 0.4); }
   },
-  gush(p) { for (let i = 0; i < 3; i++) Particles.burst(p, 8, 'steam'); this.bits.length = 0; for (let i = 0; i < 16; i++) this.bits.push({ p: V3.copy(V3.create(), p), v: V3.set(V3.create(), (gameRng() - 0.5) * 3, 1 + gameRng() * 2.4, 1.4 + gameRng() * 2.6), r: 0.02 + gameRng() * 0.045, t: 0 }); },
+  // (him: what ran out of the wound stays on his stomach and goes down it; none of it comes your way)
+  gush(p, him) { if (him) { this.belly = Array.from({ length: 26 }, (_, i) => { const a = gameRng() * 6.28, r = 0.05 + 0.3 * Math.sqrt(gameRng()); return [Math.cos(a) * r, Math.sin(a) * r * 0.8, 0.05 + gameRng() * 0.1, 0.1 + gameRng() * 0.5, gameRng()]; }); this.bellyT = 0; Particles.burst(p, 6, 'steam'); return; } for (let i = 0; i < 3; i++) Particles.burst(p, 8, 'steam'); this.bits.length = 0; for (let i = 0; i < 16; i++) this.bits.push({ p: V3.copy(V3.create(), p), v: V3.set(V3.create(), (gameRng() - 0.5) * 3, 1 + gameRng() * 2.4, 1.4 + gameRng() * 2.6), r: 0.02 + gameRng() * 0.045, t: 0 }); },
 
   // ---------------------------------------------------------------- flames: tongues, a glow at the root and smoke
   list() {
@@ -269,6 +270,7 @@ const FinaleArt = {
     if (s < 20 && vis[4]) this.core(s); else if (s >= 20 && vis[5]) this.home(s);
     if (s === 11 || s === 13 || s === 14) Escape.drawPosie();
     const R = RenderQueue;
+    if (this.belly && s >= 16 && s <= 18) { const M = Monster, k = M.k, p = this.bq || (this.bq = V3.create()), t = (this.bellyT += 1 / 60); for (const [x, y, r, v, f] of this.belly) { const g = smoothstep(0, 0.25, t - f * 0.2), d = Math.min(0.75, v * Math.max(0, t - 0.3) * 0.32); if (g <= 0) continue; M.low(p, x, 1.62 + y - d, -0.5 - 0.07 * f + d * 0.12); const q = this.tint(R.trs('sphereLow', MAT.gel, p[0], p[1], p[2], M.yaw, 0, 0, r * k * g, r * k * g * (1 + 1.2 * d), r * k * g * 0.6, false), 0.1, 0.42, 0.13); if (q) this.glow(q, 0.004, 0.03, 0.008); if (d > 0.1) { M.low(p, x, 1.62 + y - d * 0.5, -0.49 + d * 0.06); const w = this.tint(R.trs('sphereLow', MAT.gel, p[0], p[1], p[2], M.yaw, 0, 0, r * k * 0.34, d * k * 0.55, r * k * 0.25, false), 0.1, 0.42, 0.13); if (w) this.glow(w, 0.004, 0.03, 0.008); } } }
     for (const c of this.ch) this.tint(R.trs('box', c.m, c.p[0], c.p[1], c.p[2], c.a, c.a * 0.7, c.a * 0.4, c.s * (1 + c.k * 0.7), c.s * (0.5 + c.k * 0.4), c.s), 0.62 + 0.3 * c.k);
     for (let i = this.bits.length - 1; i >= 0; i--) { const b = this.bits[i], dt = 1 / 60; b.v[1] -= 9 * dt; V3.addScaled(b.p, b.p, b.v, dt); b.t += dt; if (b.t > 1.2) { this.bits.splice(i, 1); continue; } this.tint(R.trs('sphereLow', MAT.gel, b.p[0], b.p[1], b.p[2], 0, 0, 0, b.r, b.r * 1.3, b.r, false), 0.12, 0.2, 0.1); }
   },

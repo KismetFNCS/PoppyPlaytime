@@ -436,7 +436,7 @@ const Game = {
     arr(o.pickups, cp.pickups, Gear.pickups.length, 1);
     cp.steamActive = num(o.steamActive, 0, 1, 1); cp.monsterMode = num(o.monsterMode, 0, 2, 0);
     const fl = o.flags && typeof o.flags === 'object' ? o.flags : {};
-    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0)); cp.flags.cages = Math.round(num(fl.cages, 0, 2, 0)); cp.flags.escape = Math.round(num(fl.escape, 0, 9, 0)); cp.flags.host = Math.round(num(fl.host, 0, 1, 0)); cp.flags.lab = Math.round(num(fl.lab, 0, 4, 0)); cp.flags.pack = Math.round(num(fl.pack, 0, 1, 0)); cp.flags.ending = Math.round(num(fl.ending, 0, 4, 0));
+    cp.flags.morsel = Math.round(num(fl.morsel, 0, 1, 0)); cp.flags.reactor = Math.round(num(fl.reactor, 0, 3, 0)); cp.flags.cages = Math.round(num(fl.cages, 0, 2, 0)); cp.flags.escape = Math.round(num(fl.escape, 0, 9, 0)); cp.flags.host = Math.round(num(fl.host, 0, 1, 0)); cp.flags.lab = Math.round(num(fl.lab, 0, 4, 0)); cp.flags.pack = Math.round(num(fl.pack, 0, 1, 0)); cp.flags.ending = Math.round(num(fl.ending, 0, 6, 0));
     cp.valid = true;
   },
   restoreCheckpoint() {
@@ -984,7 +984,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Vaults.submit(vis); Ward.submit(vis); Collapse.submit(vis); LostPack.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); Ending.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Climb.submit(vis); Vaults.submit(vis); Ward.submit(vis); Collapse.submit(vis); LostPack.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); Ending.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands && !LostPack.gone) this.submitHands();

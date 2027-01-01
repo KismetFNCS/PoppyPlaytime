@@ -78,7 +78,7 @@ const Monster = {
     this.kill.on = false; this.kill.grab = 0; this.kill.join = 0; this.kill.stab = 0; this.kill.wind = 0;
     this.boss = false; this.bossHold = false; this.airborne = false; this.bossSpeed = 0; this.stunImmune = 0; this.retreatAfterStun = false; this.retreatTimer = 0;
     this.jaw = 0; this.armReach = 0; this.lean = 0; this.time = 0; this.btTimer = 0; this.ventProgress = 0; this.roarCooldown = 0;
-    this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0; this.kT = -9; this.sizeTo = 0; this.whole = false;
+    this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0; this.kT = -9; this.sizeTo = 0; this.whole = false; this.perch = null;
     this.ruined = false; this.ruinArms = null; this.groundAt = null;
     V3.set(this.pos, 0, -50, 0); V3.set(this.vel, 0, 0, 0);
     for (const l of this.legs) { l.stepping = false; l.t = 1; }
@@ -654,6 +654,7 @@ const Monster = {
 
   // world-space rest position for a leg's foot
   footHome(l, out) {
+    if (this.perch) return this.perch(l, out);   // (83_climb.js: he is on a wall)
     const c = Math.cos(this.yaw), s = Math.sin(this.yaw);
     // (tuck: a scene can have him draw his legs in under him to fit a tight space)
     const tk = (this.tuck || 1) * (1 + this.drop * 0.45) * this.k, lx = l.rest[0] * tk, lz = l.rest[2] * tk;
@@ -676,10 +677,11 @@ const Monster = {
       if (l.stepping) {
         l.t = Math.min(1, l.t + dt / stepDur);
         V3.lerp(l.foot, l.from, l.to, l.t);
-        l.foot[1] = (this.groundAt ? l.foot[1] : 0) + Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05) * this.k;
+        if (this.perch) { const u = Math.sin(l.t * Math.PI) * 0.4 * this.k; l.foot[0] += -Math.sin(this.yaw) * -u; l.foot[2] += -Math.cos(this.yaw) * -u; }
+        else l.foot[1] = (this.groundAt ? l.foot[1] : 0) + Math.sin(l.t * Math.PI) * (0.25 + this.speed * 0.05) * this.k;
         if (l.t >= 1) { l.stepping = false; l.foot[1] = this.groundAt ? l.to[1] : 0; if (this.visible) { sfx('protoStep', l.foot); if (gameRng() < 0.4) sfx('legJoint', l.foot); if (gameRng() < 0.1) sfx('creak', l.foot); } }
       } else {
-        const d = V3.distXZ(l.foot, this.tmp);
+        const d = this.perch ? V3.dist(l.foot, this.tmp) : V3.distXZ(l.foot, this.tmp);
         if (d > (0.55 + this.speed * 0.08) * this.k && !groupStepping[1 - l.group]) {
           l.stepping = true; l.t = 0; V3.copy(l.from, l.foot); V3.copy(l.to, this.tmp);
           groupStepping[l.group] = 1;

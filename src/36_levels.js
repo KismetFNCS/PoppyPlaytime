@@ -456,11 +456,11 @@ const Layouts = {
     const LA0 = 5.6, LA1 = 7.6, LB0 = 3.4, LB1 = 5.4, ZN = -270, ZS = -280;
     this.flight(L, S, LA0, LA1, ZN, ZS, 0, 6, -1);
     this.landing(L, S, LB0, -286, LA1, ZS, 6);
-    this.flight(L, S, LB0, LB1, ZS, ZN, 6, 12, 0);
+    Climb.piece(L, S, 0, () => this.flight(L, S, LB0, LB1, ZS, ZN, 6, 12, 0));
     this.landing(L, S, LB0, ZN, LA1, -266, 12);
     this.flight(L, S, LA0, LA1, ZN, ZS, 12, 18, -1);
     this.landing(L, S, LB0, -286, LA1, ZS, 18);
-    this.flight(L, S, LB0, LB1, ZS, ZN, 18, 24, 0);
+    Climb.piece(L, S, 1, () => this.flight(L, S, LB0, LB1, ZS, ZN, 18, 24, 0));
     this.landing(L, S, LB0, ZN, LA1, -264, 24);
     L.rail(S, LB0, -286, LA1, -286, 6); L.rail(S, LB0, -284, LB0, ZS, 6); L.rail(S, LB0, -286, LB0, -285.5, 6);
     L.rail(S, LB0, -266, LA1, -266, 12); L.rail(S, LB0, ZN, LB0, -266, 12);
@@ -481,9 +481,9 @@ const Layouts = {
     PICKUP_SPOTS.push({ kind: 'collect', c: 42, label: 'TIN DIVER', sector: S, pos: [R0 + 0.75, RY + 0.02, RZ0 + 0.75] });
     // the high walkway at 24 m: west along the north wall, then south onto the platform
     const HW0 = CX - 0.75, HW1 = CX + 0.75;
-    L.catwalk(S, HW0, -266, LB0, -264.5, TOP); L.catwalk(S, HW0, Q1, HW1, -266, TOP);
+    L.catwalk(S, HW0, -266, LB0, -264.5, TOP); L.catwalk(S, HW0, -267.2, HW1, -266, TOP); Climb.piece(L, S, 2, () => { L.catwalk(S, HW0, Q1, HW1, -267.2, TOP); L.rail(S, HW0, Q1, HW0, -267.2, TOP); L.rail(S, HW1, Q1, HW1, -267.2, TOP); });
     L.rail(S, HW0, -264.5, LB0, -264.5, TOP); L.rail(S, HW1, -266, LB0, -266, TOP);
-    L.rail(S, HW0, Q1, HW0, -264.5, TOP); L.rail(S, HW1, Q1, HW1, -266, TOP);
+    L.rail(S, HW0, -267.2, HW0, -264.5, TOP); L.rail(S, HW1, -267.2, HW1, -266, TOP);
     for (const x of [-12, -4, 0]) L.pipeY(S, x, -265.25, TOP, 30, 0.03, MAT.steel);
     for (const z of [-270, -278]) L.pipeX(S, HW0, HW1, TOP - 0.2, z, 0.04, MAT.steel), L.pipeY(S, HW0, z, TOP, 30, 0.03, MAT.steel), L.pipeY(S, HW1, z, TOP, 30, 0.03, MAT.steel);
     L.light(S, CX, TOP + 2.4, -272, [1.0, 0.74, 0.45], 1.2, 6, 2, 'cage', 0.3);
@@ -530,7 +530,7 @@ const Layouts = {
     // THE TRANSFER BAY: the two rows of cradles either side of the core, the console, the feed switch
     Reactor.build(L, S);
     // (the finale's own things in here: the girder across the stair, the light of the fires)
-    Ending.build4(L, S);
+    Ending.build4(L, S); Climb.build(L, S);
   },
   // ---------------------------------------------------------------- 5: SUNNYSIDE HOME
   // Box x -40..10, z -390..-340, 22 m high: the children's home inside the factory, under a glass dome.

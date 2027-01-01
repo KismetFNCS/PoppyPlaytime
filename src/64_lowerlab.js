@@ -459,9 +459,9 @@ const LowerLab = {
   booth() {
     this.st = 1; this.tk = 1; this.beat = 0; this.bt = 0; this.b0 = false; this.q = null; Dialogue.clear(); UI.setObjective('');
     const M = Monster, H = LAB.hole;
-    // Oliver, over the vent: only his arms are ever seen (drawArms)
+    // Oliver, over the vent: his arms first (drawArms), then all of him
     this.proto(H[0] - 0.42, 2.66, H[1], -Math.PI / 2); M.hideBody = true; M.airborne = true; M.bodyBob = 0; M.lean = 0;
-    this.aR = this.aL = null; this.maskK = this.maskTo = 0; Voices.glass = true;
+    this.aR = this.aL = null; this.maskK = this.maskTo = 0; Voices.glass = true; if (this.lamp) this.lamp.scatter = 0.22;
   },
   // the window: toughened, and it won't give while he is in there
   guard(b, charge, at) {
@@ -475,6 +475,8 @@ const LowerLab = {
     for (let i = 0; i < 7; i++) q[i] += (v[i] - q[i]) * f;
     return q;
   },
+  // the scruff of his coat, where it is held
+  scruff(o) { const m = this.man; return V3.set(o, m.x - 0.08, 0.13 + (m.y || 0) + 0.56, m.z); },
   // where Prewitt's head was drawn last
   headAt(o) { const h = this.hm; return h && this.man.mode !== 'gone' ? V3.set(o, h[12], h[13], h[14]) : V3.set(o, LAB.spot[0], 0.8, LAB.spot[1]); },
   // the watcher's eye: back from the glass, leaning in as it gets worse (fov is the lens, k how fast it leans)
@@ -492,74 +494,103 @@ const LowerLab = {
     this.limb('aR', lerp(LAB.hole[0], e[0], near) + g * 0.6, y + Math.sin(t * 1.3) * 0.07, e[2] + w, e[0] + g, e[1] - 0.1, e[2] + w * (0.15 + open * 0.4), 0.85 - 0.8 * open, f);
     this.limb('aL', lerp(LAB.hole[0], e[0], near) - 0.08, y + 0.14 + Math.sin(t * 1.1 + 2) * 0.07, e[2] - w, e[0] - g, e[1] - 0.1, e[2] - w * (0.15 + open * 0.4), 0.85 - 0.8 * open, f);
   },
+  // he is in the room: behind Prewitt, bent down under the ceiling. lean and hunch: how low his face comes to him
+  inRoom(dt, lean, hunch, x, z) {
+    const M = Monster, t = Game.time; M.active = M.visible = true; M.bossHold = true; M.hideBody = false; M.sizeTo = 1.16; M.tuck = 0.5; M.airborne = false; M.groundAt = () => 0; M.pos[1] = 0;
+    const sx = damp(M.pos[0], x === undefined ? -14.75 : x, 2.2, dt), sz = damp(M.pos[2], z === undefined ? -146 : z, 2.2, dt); M.speed = damp(M.speed, Math.hypot(sx - M.pos[0], sz - M.pos[2]) / Math.max(dt, 1e-3), 6, dt); M.pos[0] = sx; M.pos[2] = sz;
+    M.yaw += wrapAngle(Cages.yawTo([M.pos[0], M.pos[2]], { x: LAB.spot[0], z: LAB.spot[1] }) - M.yaw) * Math.min(1, dt * 3); M.bow(lean + 0.02 * Math.sin(t * 0.9), hunch, dt, 2.4); M.lookAt = this.headAt(this.lk || (this.lk = V3.create())); M.jaw = damp(M.jaw, Dialogue.current && Dialogue.current.speaker === 'SPOOLWRIGHT' ? 0.55 + 0.3 * Math.sin(t * 15) : 0.06, 14, dt);
+  },
+  // one of his hands goes to (x, y, z) in the room, its fingers toward (tx, ty, tz); g: pressed together (r), closed (l)
+  handTo(k, x, y, z, tx, ty, tz, g, f) {
+    const M = Monster, C = M.cine || (M.cine = {}), a = Cages.local(V3.create(), [x, y, z]), b = Cages.local(V3.create(), [tx, ty, tz]), q = C[k] || (C[k] = [k === 'r' ? 0.9 : -0.9, 1.6, -0.9, k === 'r' ? 0.7 : -0.7, 1.0, -1.3, 0]), v = [a[0], a[1], a[2], b[0], b[1], b[2], g];
+    for (let i = 0; i < 7; i++) q[i] += (v[i] - q[i]) * Math.min(1, f);
+  },
+  // the two of them beside his head, working their fingers (near: how close)
+  loom(dt, near, open) {
+    const e = this.headAt(this.e), t = Game.time, f = dt * 3, w = lerp(0.95, 0.42, near), y = e[1] + lerp(1.1, 0.35, near);
+    this.handTo('r', e[0] - 0.25, y + 0.06 * Math.sin(t * 1.3), e[2] + w, e[0] + 0.05, e[1], e[2] + w * 0.2, 0.8 - 0.75 * open, f); this.handTo('l', e[0] - 0.3, y + 0.1 + 0.06 * Math.sin(t * 1.1 + 2), e[2] - w, e[0] + 0.05, e[1], e[2] - w * 0.2, 0.8 - 0.75 * open, f);
+  },
   TAKE: [
-    // 0. down behind the console's edge: a man on a bare floor under one lamp
-    { d: 2.2, talk: 24, start() {
-        const m = this.man; this.lens = 0; V3.set(this.a, -7.42, 1.62, -145.55); V3.set(this.b, LAB.spot[0], 0.75, LAB.spot[1]); Cine.rush(this.a, this.b, 1.5); Cine.fov = 62;
+    // 0. down behind the console's edge: a man on a bare floor under one lamp. Something is in the ceiling over him
+    { d: 3.4, talk: 24, start() {
+        const m = this.man; this.lens = 0; V3.set(this.a, -7.42, 1.62, -145.55); V3.set(this.b, LAB.spot[0], 0.75, LAB.spot[1]); Cine.rush(this.a, this.b, 1.5); Cine.fov = 62; Monster.hideBody = true; this.hoist = 0;
         m.fear = 0.4; this.lampB = 3.4; this.lamp.pulse = 0.6; sfx('relay', this.lamp.pos);
         for (const [w, l] of [['THIMBLE', '(whispering) Whoa. Bud. That\'s a guy. An actual, alive guy.'], ['HARLAN', '(from Starby, hushed) Alden Prewitt. Director of Subject Welfare. Stay down, Mr. Loveitz, and not a sound. He is not alone in there.']]) Dialogue.say(w, l, DLG_FORCE);
       },
-      tick(t, at, dt) { if (at(0.9)) { this.ventTo = 1; V3.set(this.a, LAB.hole[0], 4.4, LAB.hole[1]); sfx('ceilingScrape', this.a); Particles.burst(this.a, 14, 'debris'); } if (t > 1.6) this.watch(dt, -7.42, 1.62, -145.55, LAB.spot[0], 0.85, LAB.spot[1], 58, 1.2); if (t > 1.4) this.hover(dt, 0.12, 0, 0.3); } },
-    // 1. THE QUESTIONS: who are you, and what did you do
+      tick(t, at, dt) { const H = LAB.hole; if (at(0.9)) { this.ventTo = 1; V3.set(this.a, H[0], 4.4, H[1]); sfx('ceilingScrape', this.a); Particles.burst(this.a, 14, 'debris'); } if (at(2.4) || at(4.2)) { V3.set(this.a, H[0], 4.4, H[1]); sfx('protoBody', this.a); Particles.burst(this.a, 10, 'dust'); this.flk = 0.5; } if (t > 1.6) this.watch(dt, -7.42, 1.62, -145.55, LAB.spot[0], 0.95, LAB.spot[1], 58, 1.2); if (t > 1.4) this.hover(dt, 0.12, 0, 0.3); } },
+    // 1. HE COMES DOWN: the arms take hold of the rim, the lamp goes, and when it comes back he is standing there
+    { d: 4.4, start() { Dialogue.clear(); this.kn = 0; const P = V3.set(this.a, LAB.hole[0], 4.4, LAB.hole[1]); sfx('metalCrush', P); Particles.burst(P, 26, 'debris'); Cine.shake = 0.6; },
+      tick(t, at, dt) {
+        const m = this.man, H = LAB.hole, M = Monster, P = V3.set(this.a, H[0], 0.3, H[1]);
+        if (t < 0.75) { const f = Math.min(1, dt * 12); this.limb('aR', H[0] + 0.15, 4.1, H[1] + 1.0, H[0] + 0.1, 4.5, H[1] + 1.25, 0.4, f); this.limb('aL', H[0] + 0.15, 4.1, H[1] - 1.0, H[0] + 0.1, 4.5, H[1] - 1.25, 0.4, f); }
+        if (at(0.75)) { this.lampB = 0; this.aR = this.aL = null; sfx('relay', this.lamp.pos); sfx('crash', P); }
+        if (at(1.05)) { sfx('protoStep', P); sfx('bells', P); Cine.shake = 1.5; Player.addTrauma(0.3); Particles.burst(P, 26, 'dust'); Particles.burst(P, 14, 'debris'); this.proto(-15.0, 0, H[1], -Math.PI / 2); M.hideBody = false; M.hunch = 1.2; M.lean = -0.6; this.inRoom(0.016, -0.6, 1.2); M.snapLegs(); this.holeT = 1; }
+        if (at(1.75)) { this.lampB = 3.0; this.flk = 0.9; sfx('relay', this.lamp.pos); } if (at(2.0)) sfx('protoGrind', P); if (at(2.3)) sfx('servo', P);
+        if (t > 1.05) this.inRoom(dt, lerp(-0.6, -0.12, smoothstep(1.9, 3.6, t)), lerp(1.2, 0.5, smoothstep(1.9, 3.6, t)));
+        m.fear = damp(m.fear, t > 1 ? 0.8 : 0.4, 3, dt); m.slump = damp(m.slump, t > 1 ? 0.6 : 0.2, 4, dt); this.watch(dt, -7.42, 1.5, -145.3, -13.2, lerp(1.0, 1.95, smoothstep(1.7, 3.2, t)), -146, 62, 1.6);
+      } },
+    // 2. THE QUESTIONS: who are you, and what did you do. He comes round him while he asks
     { d: 2.0, talk: 55, start() {
-        for (const [w, l] of [['SPOOLWRIGHT', '(low, out of the ceiling) Say who you are.'], ['PREWITT_SACK', '(gasping for breath) Prewitt. Alden... Prewitt.'],
+        this.kn = 0; this.shot([-10.3, 1.05, -144.55], [-13.6, 1.55, -146.1], 54); this.lens = 54;
+        for (const [w, l] of [['SPOOLWRIGHT', '(low, bending down to him) Say who you are.'], ['PREWITT_SACK', '(gasping for breath) Prewitt. Alden... Prewitt.'],
           ['SPOOLWRIGHT', 'And what have you done, Alden Prewitt?'], ['PREWITT_SACK', '(a short, bitter chuckle) Done? You\'ll have to narrow it down. I keep a very full filing cabinet.']]) Dialogue.say(w, l, DLG_FORCE);
       },
       tick(t, at, dt) {
-        const c = Dialogue.current, ask = c && /what have you done/.test(c.text); if (ask && !this.kn) { this.kn = 1; sfx('servoWhine', V3.set(this.a, LAB.hole[0], 3, LAB.hole[1])); sfx('steamBurst', this.a); }
-        this.man.slump = damp(this.man.slump, c && /narrow/.test(c.text) ? 0.45 : 0.95, 2.5, dt);
-        this.hover(dt, this.kn ? 0.55 : 0.25, 0.1, this.kn ? 0.55 : 0.3); this.watch(dt, -7.42, 1.62, -145.6, LAB.spot[0], this.kn ? 1.2 : 1.05, LAB.spot[1], this.kn ? 56 : 52, 0.8);
+        const c = Dialogue.current, ask = c && /what have you done/.test(c.text); if (ask && !this.kn) { this.kn = 1; sfx('servoWhine', Monster.head); sfx('steamBurst', Monster.pos); }
+        this.man.slump = damp(this.man.slump, c && /narrow/.test(c.text) ? 0.45 : 0.95, 2.5, dt); this.inRoom(dt, this.kn ? -0.62 : -0.35, this.kn ? 1.15 : 0.8, -14.7, this.kn ? -146.9 : -146); this.loom(dt, this.kn ? 0.35 : 0.1, 0.2);
+        this.watch(dt, this.kn ? -10.75 : -10.3, this.kn ? 0.95 : 1.05, this.kn ? -144.75 : -144.55, -13.5, this.kn ? 1.3 : 1.5, -146.2, this.kn ? 48 : 54, 0.7);
       } },
-    // 2. THE BUSINESS: what he thinks he is
+    // 3. THE BUSINESS: what he thinks he is
     { d: 1.0, talk: 60, start() {
+        this.shot([-10.5, 0.82, -146.9], [-12.5, 0.85, -145.95], 50); this.lens = 50;
         for (const [w, l] of [['PREWITT_SACK', '(coughing hard) One more quarter. That\'s all we needed. One more quarter, and they\'d have hung my portrait in every nursery in the country.'],
           ['PREWITT_SACK', '(proud) And in twenty years, who would have asked where the toys came from? Nobody asks. Not while the children are quiet.'],
           ['PREWITT_SACK', '(shaking his head) So. Name your figure, whoever you are. I\'ve bought bigger men than you over lunch.']]) Dialogue.say(w, l, DLG_FORCE);
       },
       tick(t, at, dt) {
-        const m = this.man, c = Dialogue.current, x = c ? c.text : ''; if (at(0.2)) { m.cough = 1; }
-        m.slump = damp(m.slump, /quarter/.test(x) ? 0.8 : /quiet/.test(x) ? -0.12 : 0.1, 2, dt); m.shake = damp(m.shake || 0, /figure/.test(x) ? 1 : 0, 4, dt);
-        this.hover(dt, 0.6, 0.15, 0.6); this.watch(dt, -7.5, 1.5, -145.72, LAB.spot[0], 0.6, LAB.spot[1], 36, 0.55);
+        const m = this.man, c = Dialogue.current, x = c ? c.text : '', big = /figure|bigger/.test(x); if (at(0.2)) { m.cough = 1; } if (big && this.kn !== 2) { this.kn = 2; sfx('protoClicks', Monster.head); }
+        m.slump = damp(m.slump, /quarter/.test(x) ? 0.8 : /quiet/.test(x) ? -0.12 : 0.1, 2, dt); m.shake = damp(m.shake || 0, big ? 1 : 0, 4, dt);
+        this.inRoom(dt, big ? -0.3 : -0.55, big ? 0.55 : 1.05, -14.7, big ? -146 : -145.2); this.loom(dt, 0.2, 0.15); this.watch(dt, big ? -9.9 : -10.7, 0.82, big ? -147.2 : -146.9, big ? -13.2 : -12.6, big ? 1.5 : 1.0, -145.9, big ? 58 : 50, 0.8);
       } },
-    // 3. THE BREAKING POINT: the lamp sinks to a dull red, and the claws open over his head
+    // 4. THE BREAKING POINT: the lamp sinks to a dull red, and his face comes down beside the sack
     { d: 1.2, talk: 75, start() {
-        const L = this.lamp; this.lampCol(1, 0.2, 0.1); this.lampB = 2.6; sfx('relay', L.pos); sfx('servoWhine', V3.set(this.a, LAB.hole[0], 3, LAB.hole[1])); this.man.shake = 0; this.kn = 0;
+        const L = this.lamp; this.lampCol(1, 0.2, 0.1); this.lampB = 2.9; sfx('relay', L.pos); sfx('servoWhine', Monster.head); this.man.shake = 0; this.kn = 0; this.shot([-10.2, 1.0, -144.7], [-13.4, 1.4, -146.1], 52); this.lens = 52;
         for (const [w, l] of [['SPOOLWRIGHT', 'You think somebody is coming for you.'], ['PREWITT_SACK', '(lifting his chin) I sign the cheques in this building. Somebody always comes for the man who signs the cheques.'],
           ['SPOOLWRIGHT', '(his own voice, very small) You signed me in.'], ['PREWITT_SACK', '(he goes very still) ...Oliver?'],
           ['SPOOLWRIGHT', 'I asked you to stop. Every night, I asked you. Now I\'ll teach you how to ask.']]) Dialogue.say(w, l, DLG_FORCE);
       },
       tick(t, at, dt) {
-        const m = this.man, x = Dialogue.current ? Dialogue.current.text : ''; if (/Oliver/.test(x)) this.kn = 1;
+        const m = this.man, x = Dialogue.current ? Dialogue.current.text : ''; if (/signed me/.test(x)) this.kn = 1;
         m.slump = damp(m.slump, this.kn ? 0.5 : 0.05, 3, dt); m.fear = damp(m.fear, this.kn ? 1 : 0.3, 2, dt);
-        this.hover(dt, this.kn ? 0.95 : 0.78, /teach/.test(x) ? 1 : 0.55, 0.85);
-        this.watch(dt, -7.42, 1.5, -145.5, LAB.spot[0], 0.9, LAB.spot[1], this.kn ? 48 : 58, 0.7);
+        this.inRoom(dt, this.kn ? -0.78 : -0.55, this.kn ? 1.35 : 1.0, -14.35, this.kn ? -146.5 : -146.1); this.loom(dt, this.kn ? 0.85 : 0.5, /teach/.test(x) ? 1 : 0.4);
+        this.watch(dt, this.kn ? -11.1 : -10.2, this.kn ? 0.95 : 1.0, this.kn ? -144.75 : -144.7, -13.1, this.kn ? 1.15 : 1.4, -146.2, this.kn ? 44 : 52, 0.55);
       } },
-    // 4. TAKEN: down on him, his back on the concrete, away into the dark - and the lamp bursts
-    { d: 4.6, start() {
-        Dialogue.say('PREWITT_SACK', '(screaming) Get it off me! Do you know who I am? Get your filthy claws off me! No! No, wait! WAIT!', DLG_FORCE); this.kn = 0;
+    // 5. TAKEN: by the scruff, off the floor, his legs kicking, and up into the ceiling with him - and the lamp bursts
+    { d: 5.4, start() {
+        Dialogue.say('PREWITT_SACK', '(screaming) Get it off me! Do you know who I am? Get your filthy claws off me! No! No, wait! WAIT!', DLG_FORCE); this.kn = 0; this.shot([-8.9, 0.75, -144.7], [-13.4, 1.6, -146.05], 62); this.lens = 62;
       },
       tick(t, at, dt) {
-        const m = this.man, L = this.lamp, C = LAB.spot, j = T => t > T ? Math.exp(-(t - T) * 9) : 0;
-        if (at(0.12)) { sfx('servoWhine', L.pos); }
-        if (at(0.34)) { m.mode = 'taken'; m.t = 0; m.fear = 1; sfx('clamp', V3.set(this.a, C[0], 0.6, C[1])); sfx('stab', this.a); Cine.shake = 1.1; }
-        if (at(0.62)) { V3.set(this.a, C[0] - 0.5, 0.1, C[1]); sfx('thump', this.a); sfx('crash', this.a); Cine.shake = 1.8; Player.addTrauma(0.25); Particles.burst(this.a, 16, 'debris'); m.tied = false; }
-        m.tip = smoothstep(0.38, 0.62, t); m.slump = damp(m.slump, 0, 9, dt);
-        // three hauls, his nails on the floor
-        for (const T of [1.35, 2.15, 2.9]) if (at(T)) { sfx('servoWhine', L.pos); sfx('nails', V3.set(this.a, m.x + 0.7, 0.1, C[1])); Cine.shake = 0.7; }
-        m.x = C[0] - 0.75 * smoothstep(1.35, 1.75, t) - 0.85 * smoothstep(2.15, 2.5, t) - 1.5 * smoothstep(2.9, 3.4, t); m.z = C[1] + Math.sin(t * 9) * 0.05 * m.tip;
-        const f = Math.min(1, dt * (t < 0.7 ? 20 : 34)), gx = m.x - 0.36 * m.tip, gy = lerp(0.5, 0.24, m.tip), up = t < 0.34 ? (0.34 - t) * 3 : 0;
-        const g = t < 0.3 ? 0.05 : 0.62; this.limb('aR', gx - 0.1 - 0.34 * m.tip, gy + 0.6 + up, C[1] + 0.34, gx, gy, C[1] + 0.06, g, f); this.limb('aL', gx - 0.06 - 0.3 * m.tip, gy + 0.56 + up, C[1] - 0.34, gx, gy, C[1] - 0.06, g, f);
-        if (at(1.8)) { m.shoe = false; this.shoeT = 0; }
-        if (at(3.2)) {
+        const m = this.man, L = this.lamp, C = LAB.spot, M = Monster, H = LAB.hole, up = smoothstep(0.5, 1.5, t), go = smoothstep(2.7, 4.0, t); m.slump = damp(m.slump, 0, 9, dt);
+        if (at(0.1)) sfx('servoWhine', M.head);
+        if (at(0.3)) { m.mode = 'taken'; m.t = 0; m.fear = 1; sfx('clamp', V3.set(this.a, C[0], 0.9, C[1])); sfx('stab', this.a); Cine.shake = 1.1; sfx('laugh', M.head); }
+        if (at(0.55)) { m.tied = false; m.hang = true; sfx('cloth', V3.set(this.a, C[0], 1, C[1])); } if (at(1.5)) { m.shoe = false; this.shoeT = 0; }
+        m.tip = smoothstep(0.5, 0.9, t); m.x = lerp(C[0], -13.55, up); m.z = C[1] + Math.sin(t * 8) * 0.06 * up; m.y = 1.35 * up + 4.4 * go; m.hang = t > 0.5;
+        // up on his legs with him, his mask right against the sack; then both of them go
+        if (t < 2.7) { this.inRoom(dt, -0.2, lerp(1.2, 0.55, up), -15.0, -146); if (at(1.9)) sfx('protoWindUp', M.head); }
+        else { if (at(2.72)) { sfx('crash', M.head); sfx('screech', M.head); Particles.burst(V3.set(this.a, H[0], 4.4, H[1]), 30, 'debris'); Cine.shake = 1.6; } M.airborne = true; M.groundAt = null; M.pos[0] = damp(M.pos[0], H[0] - 0.3, 5, dt); M.pos[1] = 5.2 * go; M.tuck = lerp(0.5, 0.3, go); M.speed = 0; M.bow(-0.1, 0.9, dt, 5); }
+        const g = this.scruff(this.g), q = t < 0.3 ? 16 : 40; this.handTo('r', g[0] - 0.3, g[1] + 0.25, g[2] + 0.1, g[0], g[1], g[2], t < 0.28 ? 0.1 : 0.7, dt * q);
+        if (t > 1.0) this.handTo('l', g[0] - 0.35, g[1] - 0.25, g[2] - 0.5, g[0], g[1] - 0.45, g[2] - 0.1, 0.5, dt * 8);
+        for (const T of [1.2, 2.1, 2.9]) if (at(T)) { sfx('servoWhine', M.head); Cine.shake = Math.max(Cine.shake, 0.6); }
+        if (at(3.5)) {
           V3.set(this.a, L.pos[0], 2.4, L.pos[2]); sfx('shatter', this.a); sfx('cableArc', this.a); Particles.burst(this.a, 30, 'spark'); Particles.burst(this.a, 12, 'debris'); this.lampB = 0; this.flk = 0; this.burst = 1; Cine.shake = 1.4;
-          Lights.pulse(this.a, 1, 0.9, 0.75, 7, 7, 0.22);
+          Lights.pulse(this.a, 1, 0.9, 0.75, 7, 7, 0.3);
         }
-        if (at(3.55)) { m.mode = 'gone'; this.aR = this.aL = null; Lights.blackout = 1; }
-        if (t > 3.55) Lights.blackout = 1;
-        this.watch(dt, -7.42, 1.55, -145.5, Math.max(m.x, C[0] - 1.6), 0.62, C[1], 52, 3);
+        if (at(4.1)) { m.mode = 'gone'; m.hang = false; m.y = 0; M.active = M.visible = false; M.cine = null; Lights.blackout = 1; }
+        if (t > 4.1) Lights.blackout = 1;
+        this.watch(dt, -9.1, 0.7, -144.6, -13.5, lerp(1.5, 1.95, up) + 1.3 * go, -146, 62, 3);
       } },
-    // 5. black. What can be heard through the glass
-    { d: 5.2, start() { Lights.blackout = 1; Dialogue.clear(); this.sackS = 2; this.kn = 0; this.burst = 1; this.man.mode = 'gone'; this.aR = this.aL = null; if (this.shoeT < 0) this.shoeT = 9; },
+    // 6. black. What can be heard through the glass
+    { d: 5.2, start() { Lights.blackout = 1; Monster.active = Monster.visible = false; Monster.cine = null; this.man.hang = false; this.man.y = 0; Dialogue.clear(); this.sackS = 2; this.kn = 0; this.burst = 1; this.man.mode = 'gone'; this.aR = this.aL = null; if (this.shoeT < 0) this.shoeT = 9; },
       tick(t, at, dt) {
         const H = LAB.hole; Lights.blackout = t < 4.5 ? 1 : Math.max(0, 1 - (t - 4.5) / 0.5);
         V3.set(this.a, H[0] - 1.2, 1.2, H[1]);
@@ -568,7 +599,7 @@ const LowerLab = {
         if (at(2.9)) { sfx('ceilingScrape', V3.set(this.b, H[0], 4.5, H[1])); }
         if (at(3.5)) sfx('doorSlam', V3.set(this.b, H[0], 4.6, H[1]));
       } },
-    // 6. nothing. Then he shows you that he knows you are there
+    // 7. nothing. Then he shows you that he knows you are there
     { d: 4.3, start() {
         Lights.blackout = 0; this.shot([-7.72, 1.5, -145.3], [-8.6, 1.5, -145.42]); this.kn = 0;
       },
@@ -581,7 +612,7 @@ const LowerLab = {
         if (at(2.0)) sfx('glassScrape', V3.set(this.a, -8.6, 1.5, z));
         if (t > 1.55) { const y = 2.25 - 0.55 * smoothstep(2.0, 3.0, t) + 3.2 * smoothstep(3.25, 3.75, t); this.limb('aL', -8.66 - 0.5 * smoothstep(3.25, 3.6, t), y, z, -8.62 - 0.5 * smoothstep(3.25, 3.6, t), y - 0.85, z, 0, 1); }
       } },
-    // 7. the broken lamp spits a little light over an empty floor. The sack comes down, and then his card
+    // 8. the broken lamp spits a little light over an empty floor. The sack comes down, and then his card
     { d: 4.6, start() { this.shot([-7.42, 1.6, -145.0], [LAB.spot[0], 0.55, LAB.spot[1] - 0.1], 50); this.aR = this.aL = null; this.kn = 0; sfx('cableArc', this.lamp.pos); },
       tick(t, at, dt) {
         if (at(0.9)) { this.sackS = 3; this.sackT = 0; }
@@ -616,7 +647,7 @@ const LowerLab = {
     const m = this.man, L = this.lamp; m.mode = 'gone'; m.card = false; m.tied = false;
     if (Monster.hideBody || this.tk === 1) { Monster.hideBody = false; Monster.reset(); }
     this.tk = -1; this.aR = this.aL = null; this.vent = this.ventTo = 1; this.sackS = 4; this.shoeT = this.cardT = 9; this.burst = 1; this.lampB = 0; Voices.glass = false;
-    if (L) { this.lampCol(1, 0.5, 0.22); L.flicker = 0; }
+    if (L) { this.lampCol(1, 0.5, 0.22); L.flicker = 0; L.scatter = 1; }
     if (this.win && !this.win.broken) { this.win.cracks = 2; V3.set(this.win.hp, -8.44, 1.72, -145.42); }
   },
   // his card, off the floor
@@ -1074,7 +1105,7 @@ const LowerLab = {
     if (Game.stage !== LAB.S || !this.built) return false;
     Dialogue.clear(true); this.reset(); Monster.reset();
     if (k === 'booth') { __adminPose(-1.2, -141.6, 0.9); return true; }
-    if (k === 'taken') { this.said.knock = true; __adminPose(-6.9, -145.5, Math.PI / 2); this.booth(); this.beat = 3; this.vent = this.ventTo = 1; this.shot([-7.42, 1.5, -145.5], [LAB.spot[0], 0.9, LAB.spot[1]], 58); this.lens = 58; return true; }
+    if (k === 'taken') { this.said.knock = true; __adminPose(-6.9, -145.5, Math.PI / 2); this.booth(); this.beat = 4; this.proto(-14.9, 0, -146, -Math.PI / 2); Monster.hideBody = false; this.inRoom(0.016, -0.5, 1); Monster.snapLegs(); this.vent = this.ventTo = 1; this.shot([-7.42, 1.5, -145.5], [LAB.spot[0], 0.9, LAB.spot[1]], 58); this.lens = 58; return true; }
     this.gone(); this.st = 7; this.cellDoor = this.cellDoorTo = 1;
     if (k === 'fit') { this.finish(true); this.rs = 1; this.objective(); __adminPose(0, -140.5, 0); return true; }
     if (k === 'capsule') { this.objective(); __adminPose(8.4, -131.2, Math.PI); return true; }
@@ -1230,7 +1261,7 @@ const LowerLab = {
   },
   CL: null,
   claw(q, s) {
-    const R = RenderQueue, H = LAB.hole, t = Game.time, V = this.CL || (this.CL = Array.from({ length: 10 }, () => V3.create())), [A, E, W, D, U, N, a, b, c, d] = V, near = this.beat === 6;
+    const R = RenderQueue, H = LAB.hole, t = Game.time, V = this.CL || (this.CL = Array.from({ length: 10 }, () => V3.create())), [A, E, W, D, U, N, a, b, c, d] = V, near = this.beat === 7;
     const OIL = [0.62, 0.56, 0.5], CHR = [2.5, 2.4, 2.3], RED = [4.2, 0.5, 0.45];
     const rod = (m, p, o, r, k, mt) => this.tint(R.seg(m, mt || MAT.steel, p, o, r), k[0], k[1], k[2]), ball = (p, r, k, mt) => this.tint(R.trs('sphere', mt || MAT.steel, p[0], p[1], p[2], 0, 0, 0, r, r, r), k[0], k[1], k[2]);
     V3.set(W, q[0], q[1], q[2]); V3.set(D, q[3] - q[0], q[4] - q[1], q[5] - q[2]); V3.normalize(D, D);
@@ -1389,7 +1420,7 @@ const LowerLab = {
 
   // ---------------------------------------------------------------- PREWITT, posed every frame
   // a point in his own frame (x to his right, y up from the floor, z behind him)
-  lp(o, x, y, z) { const m = this.man, c = Math.cos(m.yaw), s = Math.sin(m.yaw); return V3.set(o, m.x + x * c + z * s, y, m.z - x * s + z * c); },
+  lp(o, x, y, z) { const m = this.man, c = Math.cos(m.yaw), s = Math.sin(m.yaw); return V3.set(o, m.x + x * c + z * s, y + (m.y || 0), m.z - x * s + z * c); },
   // the joint between a and b for bones of length la and lb, bent toward pole p (a direction)
   joint(o, a, b, la, lb, p) {
     const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], d = Math.min(Math.hypot(dx, dy, dz), la + lb - 0.002) || 0.01, l = Math.hypot(dx, dy, dz) || 1, ux = dx / l, uy = dy / l, uz = dz / l;
@@ -1412,12 +1443,12 @@ const LowerLab = {
     const SKIN = [0.66, 0.42, 0.315], tr = () => (Math.random() - 0.5) * sh, c = Math.cos(m.yaw), sn = Math.sin(m.yaw);
     // hips, spine
     const br = Math.sin(t * (1.6 + m.fear * 2.4)) * 0.006, hipY = 0.13, ck = m.cough * Math.abs(Math.sin(t * 13)) * 0.16;
-    const lean = lerp(-0.05 - 0.6 * m.slump - ck + Math.sin(t * 0.8) * 0.02, 1.42 + Math.sin(t * 9.3) * 0.1, tip), cl = Math.cos(lean), sl = Math.sin(lean), tw = tip * Math.sin(t * 7.7) * 0.16;
+    const lean = lerp(-0.05 - 0.6 * m.slump - ck + Math.sin(t * 0.8) * 0.02, m.hang ? Math.sin(t * 6.1) * 0.16 : 1.42 + Math.sin(t * 9.3) * 0.1, tip), cl = Math.cos(lean), sl = Math.sin(lean), tw = tip * Math.sin(t * 7.7) * 0.16;
     const tp = (o, x, y, z) => { const y1 = y * cl - z * sl, z1 = y * sl + z * cl; return this.lp(o, x, hipY + y1, z1); };
     this.lp(this.P, 0, hipY, 0);
     let it = R.push('ex_torso', MAT.vest); if (it) M4.compose(it.model, this.P[0] + tr(), this.P[1], this.P[2] + tr(), m.yaw + tw, lean, tw * 0.4, 1, 1, 1);
     // the head, in its sack (only his neck shows, and nothing may come through the cloth): it hangs when he slumps
-    const H = tp(this.a, 0, 0.652 + br, -0.012 - 0.03 * m.slump), hy = m.yaw + m.hy * (1 - tip) + tip * Math.sin(t * 8.1) * 0.5, hp = lerp(m.hp - 0.62 * Math.max(0, m.slump) - ck * 1.4 + m.jaw * 0.03, 1.0 + Math.sin(t * 10.7) * 0.2, tip), hr = Math.sin(t * 0.8) * 0.04 + m.slump * 0.1 + (m.fear > 0.6 ? tr() * 6 : 0);
+    const H = tp(this.a, 0, 0.652 + br, -0.012 - 0.03 * m.slump), hy = m.yaw + m.hy * (1 - tip) + tip * Math.sin(t * 8.1) * 0.5, hp = lerp(m.hp - 0.62 * Math.max(0, m.slump) - ck * 1.4 + m.jaw * 0.03, m.hang ? 0.25 + Math.sin(t * 9.7) * 0.25 : 1.0 + Math.sin(t * 10.7) * 0.2, tip), hr = Math.sin(t * 0.8) * 0.04 + m.slump * 0.1 + (m.fear > 0.6 ? tr() * 6 : 0);
     const M = this.hm || (this.hm = M4.create()); M4.compose(M, H[0] + tr(), H[1], H[2] + tr(), hy, hp, hr, 1, 1, 1);
     const q = R.push('ex_head', MAT.plastic); if (q) { M4.compose(this.tm || (this.tm = M4.create()), 0, 0, 0.0032, 0, 0, 0, 0.84, 1, 0.84); M4.multiply(q.model, M, this.tm); this.tint(q, SKIN[0], SKIN[1], SKIN[2]); }
     // it draws in and out with his breath and flaps when he shouts
@@ -1434,7 +1465,7 @@ const LowerLab = {
     for (const i of [0, 1]) {
       const s = i ? 1 : -1, A = tp(this.a, s * 0.172, 0.445, 0.02), W = this.b, k = m.tied ? 0 : tip, ph = t * 11 + i * 2.3;
       this.lp(W, s * 0.04, 0.215 + 0.03 * (1 - m.slump) + br * 2 + Math.abs(tr()) * 2, -0.25 - 0.02 * m.slump);
-      if (k > 0) { const w0 = W[0], w1 = W[1], w2 = W[2], up = Math.max(0, Math.sin(ph)); this.lp(W, s * (0.36 + 0.06 * Math.cos(ph)), 0.05 + 0.34 * up, 0.12 - 0.2 * Math.cos(ph)); W[0] = lerp(w0, W[0], k); W[1] = lerp(w1, W[1], k); W[2] = lerp(w2, W[2], k); }
+      if (k > 0) { const w0 = W[0], w1 = W[1], w2 = W[2], up = Math.max(0, Math.sin(ph)); if (m.hang) this.lp(W, s * (0.2 + 0.05 * Math.cos(ph)), 0.86 + 0.08 * up, 0.12 - 0.06 * Math.cos(ph)); else this.lp(W, s * (0.36 + 0.06 * Math.cos(ph)), 0.05 + 0.34 * up, 0.12 - 0.2 * Math.cos(ph)); W[0] = lerp(w0, W[0], k); W[1] = lerp(w1, W[1], k); W[2] = lerp(w2, W[2], k); }
       V3.copy(W0[i], W);
       // pole: elbows out and back, up off the floor when he is on his back
       V3.set(this.d, s * 0.9 * c + 0.5 * sn, lerp(-0.45, 0.8, k), -s * 0.9 * sn + 0.5 * c);
@@ -1455,7 +1486,7 @@ const LowerLab = {
     for (const i of [0, 1]) {
       const s = i ? 1 : -1, ph = t * 12 + (i ? Math.PI : 0), A = this.lp(this.a, s * 0.095, hipY - 0.012, -0.03), W = this.b, up = Math.max(0, Math.sin(ph));
       this.lp(W, -s * 0.15, 0.082 + (i ? 0.035 : 0), -0.3 - (i ? 0.09 : 0));
-      if (tip > 0) { const w0 = W[0], w1 = W[1], w2 = W[2]; this.lp(W, s * (0.14 + 0.05 * Math.cos(ph * 0.7)), 0.12 + 0.42 * up, -0.6 - 0.1 * Math.cos(ph)); W[0] = lerp(w0, W[0], tip); W[1] = lerp(w1, W[1], tip); W[2] = lerp(w2, W[2], tip); }
+      if (tip > 0) { const w0 = W[0], w1 = W[1], w2 = W[2]; if (m.hang) this.lp(W, s * 0.12, -0.62 + 0.22 * up, -0.28 * Math.cos(ph) - 0.05); else this.lp(W, s * (0.14 + 0.05 * Math.cos(ph * 0.7)), 0.12 + 0.42 * up, -0.6 - 0.1 * Math.cos(ph)); W[0] = lerp(w0, W[0], tip); W[1] = lerp(w1, W[1], tip); W[2] = lerp(w2, W[2], tip); }
       const px = s * (1 - tip) * 1.0, pz = -0.55 * (1 - tip) - 0.1, py = 0.3 + tip * 0.9; V3.set(this.d, px * c + pz * sn, py, -px * sn + pz * c);
       const K = this.joint(this.c, A, W, 0.425, 0.42, this.d); if (K[1] < 0.09) K[1] = 0.09;
       V3.set(this.f, sn * 0.3, -1, c * 0.3); this.bone('ex_thigh', A, K, this.f); this.bone('ex_shin', K, W, this.f);
