@@ -439,7 +439,7 @@ const Proto = {
   // (brighter than on the two of them: what the fire left of them is clean)
   PK: [1.15, 1.0, 1.12], TL: [1.3, 1.2, 1.26],
   fur(k, fade) {
-    const q = this.A[k], r = q.rig, lv = k === 0, t = lv ? this.PK : this.TL, x0 = lv ? '' : '_l', A = Bones.draw('lv_arm' + x0, lv ? MAT.furMagenta : MAT.furTeal, r, q.M, t), W = Settings.values.textureQuality !== 'LOW' && V3.dist(Renderer.eyeAt, Monster.pos) < 17 ? Bones.draw('lv_arm' + x0 + '_f', lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t, false) : null, H = Bones.draw('lv_hand' + x0, lv ? MAT.paint : MAT.furLight, r, q.M, lv ? Bigs.HL : Bigs.HH);
+    const q = this.A[k], r = q.rig, lv = k === 0, t = lv ? this.PK : this.TL, x0 = lv ? '' : '_l', A = Bones.draw('lv_arm' + x0, lv ? MAT.furMagenta : MAT.furTeal, r, q.M, t), W = Settings.values.textureQuality !== 'LOW' && V3.dist(Renderer.eyeAt, Monster.pos) < 17 ? Bones.draw('lv_arm' + x0 + '_f', lv ? MAT.furMagenta : MAT.furTeal, r, q.M, t, false) : null, H = Bones.draw('lv_hand' + x0, MAT.paint, r, q.M, lv ? Bigs.HL : Bigs.HH); if (!lv) Bones.draw('hg_armt', MAT.clothCream, r, q.M, Bigs.W);
     if (fade) for (const it of [A, W, H]) if (it) for (let i = 0; i < 3; i++) it.tint[i] *= fade[i];
   },
   // one of them on the ground, from its shoulder at a to its fingers at b

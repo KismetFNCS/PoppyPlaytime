@@ -676,7 +676,7 @@ const TexSynth = {
     ['brick', 2.6], ['corrug', 2.4], ['plaster', 1.6], ['wardTile', 1.7], ['card', 0.9],
     ['scorched', 1.1], ['dollSkin', 0.9], ['dollHair', 2.0], ['dollCloth', 1.5], ['dollDress', 1.6], ['dollHair', 2.0],
     ['jesterBlue', 2.4], ['spiderIron', 2.2], ['oldRag', 2.4], ['oldRag', 2.4], ['oldBone', 2.0],
-    ['machIron', 2.0], ['charRag', 2.6], ['charRag', 2.6], ['charRag', 2.6], ['charBone', 2.2], ['copper', 2.0], ['charPlate', 2.2], ['furShag', 5.0], ['furShag', 6.0]
+    ['machIron', 2.0], ['charRag', 2.6], ['charRag', 2.6], ['charRag', 2.6], ['charBone', 2.2], ['copper', 2.0], ['charPlate', 2.2], ['furShag', 5.0], ['furShag', 6.0], ['plastic', 0.6]
   ],
   // The same surface in another colour is one picture: only the different ones are worked out and sent to the graphics
   // chip, and each material is told which of them is its own (MATERIALS[i].layer)

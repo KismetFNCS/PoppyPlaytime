@@ -20,7 +20,9 @@ const Tailor = {
       const a = I[i] * 7, b = I[i + 1] * 7, c = I[i + 2] * 7, m = V[a + 6]; if (o.on ? !o.on(m) : m >= 0) continue;
       const x = V[b] - V[a], y = V[b + 1] - V[a + 1], z = V[b + 2] - V[a + 2], u = V[c] - V[a], v = V[c + 1] - V[a + 1], w = V[c + 2] - V[a + 2]; sum += Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u); T.push(i); CD.push(sum);
     }
-    const M0 = o.mat === undefined ? -1 : o.mat, D = [0, -1, 0], mess = o.mess === undefined ? 0.35 : o.mess, lift = o.lift === undefined ? 0.45 : o.lift, p = [0, 0, 0], n = [0, 0, 0];
+    const M0 = o.mat === undefined ? -1 : o.mat, D = [0, -1, 0], mess = o.mess === undefined ? 0.35 : o.mess, lift = o.lift === undefined ? 0.45 : o.lift, p = [0, 0, 0], n = [0, 0, 0], Z = [0, 0, 0];
+    // (the hairs of one place lie together in a lock: each leans over to the middle of its own)
+    const lock = (p, n, c) => { const k = p.map(v => Math.floor(v / c)), h = i => { const v = Math.sin(k[0] * 127.1 + k[1] * 311.7 + k[2] * 74.7 + i * 53.3) * 43758.5; return v - Math.floor(v); }, g = p.map((v, i) => ((k[i] + 0.2 + 0.6 * h(i)) * c - v) * 0.7), d = g[0] * n[0] + g[1] * n[1] + g[2] * n[2]; return [g[0] - n[0] * d, g[1] - n[1] * d, g[2] - n[2] * d]; };
     for (let h = 0; h < o.n; h++) {
       const f = q() * sum; let lo = 0, hi = CD.length - 1; while (lo < hi) { const k = (lo + hi) >> 1; if (CD[k] < f) lo = k + 1; else hi = k; }
       const t = T[lo], a = I[t] * 7, b = I[t + 1] * 7, c = I[t + 2] * 7; let u = q(), v = q(); if (u + v > 1) { u = 1 - u; v = 1 - v; } const w = 1 - u - v;
@@ -28,7 +30,7 @@ const Tailor = {
       V3.normalize(n, n); const K = o.k ? o.k(p, n) : 1; if (K <= 0.02) continue; const d = o.dir ? o.dir(p, n) : D, dn = d[0] * n[0] + d[1] * n[1] + d[2] * n[2];
       const e = [d[0] - n[0] * dn + (q() - 0.5) * 2 * mess, d[1] - n[1] * dn + (q() - 0.5) * 2 * mess, d[2] - n[2] * dn + (q() - 0.5) * 2 * mess]; V3.normalize(e, e);
       const s = V3.cross([0, 0, 0], n, e); V3.normalize(s, s); const ro = (q() - 0.5) * 2.0, cr = Math.cos(ro), sr = Math.sin(ro), s1 = [s[0] * cr + n[0] * sr, s[1] * cr + n[1] * sr, s[2] * cr + n[2] * sr];
-      const hot = o.burn && 0.5 + 0.5 * Math.sin(p[0] * 9 + 2 * Math.sin(p[2] * 7)) * Math.sin(p[2] * 8 + 1.7 * Math.sin(p[1] * 6 + p[0] * 5)) + (q() - 0.5) * 0.2 > (o.heat || 0.7), L = o.len * K * (0.6 + q() * 0.8) * (hot ? 0.6 : 1), W = o.w * (0.7 + q() * 0.6) * Math.sqrt(K), l1 = lift * (0.5 + q()), at = (al, up, sd, nk) => { X.length = 0; const mat = o.burn && hot ? o.burn : M0; for (let j = 0; j < 3; j++) X.push(p[j] + e[j] * L * al + n[j] * (L * up - 0.006) + s1[j] * W * sd); const m = [n[0] + s[0] * nk + e[0] * 0.25, n[1] + s[1] * nk + e[1] * 0.25, n[2] + s[2] * nk + e[2] * 0.25]; V3.normalize(m, m); P.push(X[0], X[1], X[2], m[0], m[1], m[2], mat); };
+      const hot = o.burn && 0.5 + 0.5 * Math.sin(p[0] * 9 + 2 * Math.sin(p[2] * 7)) * Math.sin(p[2] * 8 + 1.7 * Math.sin(p[1] * 6 + p[0] * 5)) + (q() - 0.5) * 0.2 > (o.heat || 0.7), L = o.len * K * (0.6 + q() * 0.8) * (hot ? 0.6 : 1), W = o.w * (0.7 + q() * 0.6) * Math.sqrt(K), l1 = lift * (0.5 + q()), g = o.clump ? lock(p, n, o.clump) : Z, mk = o.mk ? o.mk(p, q()) : -2, at = (al, up, sd, nk) => { X.length = 0; const mat = mk > -2 ? mk : o.burn && hot ? o.burn : M0; for (let j = 0; j < 3; j++) X.push(p[j] + e[j] * L * al + n[j] * (L * up - 0.006) + s1[j] * W * sd + g[j] * al); const m = [n[0] + s[0] * nk + e[0] * 0.25, n[1] + s[1] * nk + e[1] * 0.25, n[2] + s[2] * nk + e[2] * 0.25]; V3.normalize(m, m); P.push(X[0], X[1], X[2], m[0], m[1], m[2], mat); };
       at(0, 0, -0.5, -0.5); at(0, 0, 0.5, 0.5); at(0.5, l1 * 0.55, -0.42, -0.5); at(0.5, l1 * 0.55, 0.42, 0.5); at(1, l1 * 0.62, 0, 0);
     }
     const N = P.length / 35, J = new Uint32Array(N * 18); for (let h = 0, k = 0; h < N; h++) { const b = h * 5; for (const j of [0, 1, 3, 0, 3, 2, 2, 3, 4, 0, 3, 1, 0, 2, 3, 2, 4, 3]) J[k++] = b + j; }
