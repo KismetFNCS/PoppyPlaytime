@@ -12,18 +12,18 @@
 //             breathing rasp and breath fog. The back corner of the gallery is full of toxic lint smog.
 //   BLACKLIGHT [B] switches PIP's lamp to ultraviolet: it reveals messages painted in invisible ink.
 // =====================================================================================
-const SWAP_TIME = 0.6;
+const SWAP_TIME = 0.95;
 // the hand wheel: slot centres sit this far out from its middle, as a fraction of its width (62vh)
 const WHEEL_R = 0.37, WHEEL_VH = 62;
 // the FLARE: shots per load, how long the empty gauge takes to go dark, and how long it takes to grow back
 const FLARE_SHOTS = 5, FLARE_DRAIN = 0.8, FLARE_REFILL = 3.4;
 const HAND_TYPES = [
-  { id: 'ROSE', mat: MAT.glove, tint: [0.84, 0.075, 0.058], glow: null, stun: 1.3, cool: 0.18, desc: 'your old red hand - a solid slap that staggers; it carries power, clamps grab plates, and drags green-marked crates toward you' },
+  { id: 'ROSE', mat: MAT.glove, tint: [0.84, 0.075, 0.058], glow: null, stun: 1.3, cool: 0.18, desc: 'your old red hand - a solid slap that staggers; it carries power, clamps grab plates, and drags heavy crates toward you' },
   // the right-hand designs follow the GrabPack hand reference sheet (no OMNI hand), all in solid paint:
   //   THUMPER grey steel with a big green gauge and riveted knuckle plates; STITCHER purple and mechanical with
   //   a rose circuit board; LANTERN mustard yellow with a little face plate; CONDUIT maroon with a green circuit
   //   board and a copper wrist socket; SPRING purple
-  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.44, 0.47, 0.38], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto anything with the green hand mark, then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass, cracked panels and FROZEN gel, shoves crates away (hold back to yank them toward you) and staggers anything close' },
+  { id: 'THUMPER', name: 'PRESSURE', mat: MAT.paintMetal, tint: [0.44, 0.47, 0.38], glow: null, stun: 3.2, cool: 0.9, desc: 'fire it onto a crate, a vent cover or glass (a little gauge shows beside the reticle), then hold fire to build pressure (green, yellow, a little red - it steams) and let go: smashes closed vents, glass, cracked panels and FROZEN gel, shoves crates away (hold back to yank them toward you) and staggers anything close' },
   { id: 'STITCHER', mat: MAT.paintMetal, tint: [0.34, 0.18, 0.6], glow: null, stun: 4.5, cool: 1.0, desc: 'needle fingers that pin whatever they hit' },
   { id: 'LANTERN', mat: MAT.paintMetal, tint: [0.95, 0.62, 0.12], glow: null, stun: 2.6, cool: 1.4, desc: 'bursts with blinding light where it lands' },
   // Act II hands (harder to find):
@@ -394,8 +394,8 @@ const Gear = {
     if (dir) this.cycle(dir);
     if (this.swapT > 0) {
       this.swapT -= dt;
-      // the old hand spins as it drops out of view; at the bottom the new one is fitted and rises
-      if (this.swapT < SWAP_TIME / 2 && this.cur !== this.swapTo) { this.cur = this.swapTo; sfx('dock', Player.body.pos); Particles.burst(GrabPack.muzzle[1], 8, 'steam'); Player.addTrauma(0.04); }
+      // the old hand lifts off and drops away; the bare arm waits low while the new one is fitted, then it swings up
+      if (this.swapT < SWAP_TIME * 0.48 && this.cur !== this.swapTo) { this.cur = this.swapTo; sfx('dock', Player.body.pos); Particles.burst(GrabPack.muzzle[1], 8, 'steam'); Player.addTrauma(0.04); }
     }
     this.updateFuses(dt);
     if (J.has('KeyG') && this.hasMask) this.toggleMask();
@@ -467,8 +467,7 @@ const Gear = {
         const d = document.createElement('div'); d.className = 'slot';
         const a = wheelAng(k);
         d.style.left = (50 + Math.sin(a) * WHEEL_R * 100).toFixed(1) + '%'; d.style.top = (50 - Math.cos(a) * WHEEL_R * 100).toFixed(1) + '%';
-        d.append(document.createElement('i'), document.createElement('span'));
-        w.insertBefore(d, w.querySelector('.desc'));
+        d.append(document.createElement('i')); w.appendChild(d);
       }
     }
     w.style.display = this.wheelOpen ? 'block' : 'none';
@@ -477,16 +476,13 @@ const Gear = {
       const i = WHEEL_SLOTS[j];
       slots[j].classList.toggle('sel', i === this.wheelSel);
       slots[j].classList.toggle('locked', !this.owned[i]);
-      slots[j].querySelector('span').textContent = this.owned[i] ? (HAND_TYPES[i].name || HAND_TYPES[i].id) : '? ? ?';
     }
-    const c = w.querySelector('.desc'); if (c) c.textContent = this.owned[this.wheelSel] ? HAND_TYPES[this.wheelSel].desc : '';
   },
   equip(n) {
     const h = GrabPack.hands[1];
     if (h.state !== HAND.DOCKED) GrabPack.release(h, false);
     this.swapTo = n; this.swapT = SWAP_TIME;
     sfx('handSwap');
-    GrabPack.showHint('R HAND: ' + (HAND_TYPES[n].name || HAND_TYPES[n].id) + ' - ' + HAND_TYPES[n].desc);
   },
   cycle(dir) {
     let n = (this.swapT > 0 ? this.swapTo : this.cur);

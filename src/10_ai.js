@@ -750,12 +750,11 @@ const Monster = {
     const hx = 0;   // the neck holds still; only the mask moves
     this.bodyPoint(this.head, hx, Proto.HY + this.rise() + this.flinchAmt * 0.2, -0.74); Proto.neck(B, this.head, _mh.hoodM);
     {
-      // the mask turns up to ~30 degrees inside the hood; anything past that, the hood goes too
-      this.servo(); const my = clamp(this.sv[0], -0.55, 0.55), mp = clamp(this.sv[1], -0.35, 0.35);
+      // the mask is fast to his face and the hood is fast round the mask: the head turns as one piece, on its neck
+      this.servo();
       // (he looks DOWN at what is below him; the menu's picture keeps the tipped-back pose it was framed with)
       const dn = Game.state === STATE.MAIN_MENU ? -1 : 1;
-      const hoodYaw = yaw + (this.sv[0] - my), hoodPitch = -0.15 + lean * 0.5 + dn * (this.sv[1] - mp), rl = this.sv[2];
-      this.submitHead(this.head, hoodYaw, hoodPitch, rl * 0.45, Proto.HEAD, hoodYaw + my, hoodPitch + dn * mp, rl);
+      this.submitHead(this.head, yaw + clamp(this.sv[0], -1.1, 1.1), -0.15 + lean * 0.5 + dn * clamp(this.sv[1], -0.55, 0.55), this.sv[2] * 0.6, Proto.HEAD);
     }
     // ---- arms: long thin machine arms ending in needle fingers ----
     if (this.kill.on) { this.submitKillArms(); return this.submitLegs(); }
@@ -769,7 +768,7 @@ const Monster = {
     }
     for (const side of [-1, 1]) {
       this.bodyPoint(B, side * Proto.SH[0], Proto.SH[1] + this.rise(), Proto.SH[2]);
-      const reach = this.armReach, rs = this.rise(), tall = side > 0 ? smoothstep(-0.35, 0.35, rs) * (1 - reach) : 0, brt = Math.sin(this.breathe * 1.3 + side) * 0.03;
+      const reach = this.armReach, rs = this.rise(), tall = smoothstep(-0.35, 0.35, rs) * (1 - reach) * (side > 0 ? 1 : 0.94), brt = Math.sin(this.breathe * 1.3 + side) * 0.03;
       // elbow and wrist in body-local space; on the chapter-6 card his right hand is raised in front of him,
       // holding Posie up by the top of her head
       const hold = this.cardHold && side === 1, cy = 2.25 + this.rise();
@@ -915,7 +914,7 @@ const Monster = {
     const dl = Math.hypot(dx, dy, dz) || 1; dx /= dl; dy /= dl; dz /= dl;
     let lx = -dz, lz = dx; const ll = Math.hypot(lx, lz) || 1; lx /= ll; lz /= ll;
     this.bodyPoint(L.b, hx + dx * 0.05, hy + dy * 0.05, hz + dz * 0.05);
-    let it = R.trs('sphere', bony ? MAT.porcelain : MAT.steel, L.b[0], L.b[1], L.b[2], this.yaw + Math.atan2(-dx, -dz), 0, 0, 0.085, 0.04, 0.085);
+    let it = R.trs('sphere', MAT.steel, L.b[0], L.b[1], L.b[2], this.yaw + Math.atan2(-dx, -dz), 0, 0, 0.085, 0.04, 0.085);
     for (let f = -2; f <= 2; f++) {
       const spread = f * (1 - join);
       // knuckle
@@ -945,10 +944,10 @@ const Monster = {
       }
       this.bodyPoint(L.b, mx, my, mz);
       this.bodyPoint(L.c, tx, ty, tz);
-      R.seg('cylLow', bony ? MAT.porcelain : MAT.steel, L.a, L.b, bony ? 0.016 : 0.013);
+      R.seg('cylLow', MAT.steel, L.a, L.b, 0.013);
       { const mb = R.trs('sphere', MAT.steel, L.b[0], L.b[1], L.b[2], 0, 0, 0, 0.028, 0.028, 0.028); if (mb) { mb.tint[0] = 2.2; mb.tint[1] = 2.2; mb.tint[2] = 2.3; } }
-      const nd = R.seg('cone', MAT.steel, L.b, L.c, bony ? 0.014 : 0.012);
-      if (nd && !bony) { nd.tint[0] = 2.2; nd.tint[1] = 2.2; nd.tint[2] = 2.3; }
+      const nd = R.seg('cone', MAT.steel, L.b, L.c, 0.012);
+      if (nd) { nd.tint[0] = 2.2; nd.tint[1] = 2.2; nd.tint[2] = 2.3; }
     }
   },
 
@@ -966,11 +965,9 @@ const Monster = {
     }
   },
 
-  // the hood, hat and neck stay with the body; only the porcelain mask turns and snaps inside the hood
-  // (if it has to look further than the mask can turn, the hood snaps round too)
-  submitHead(p, yaw, pitch, roll, scale, maskYaw, maskPitch, maskRoll) {
-    const R = RenderQueue, s = scale;
-    if (maskYaw === undefined) { maskYaw = yaw; maskPitch = pitch; maskRoll = roll; }
+  // the head: mask, hood and hat in one piece
+  submitHead(p, yaw, pitch, roll, scale) {
+    const R = RenderQueue, s = scale, maskYaw = yaw, maskPitch = pitch, maskRoll = roll;
     const customHead = Assets.slot('monsterHead');
     if (customHead) {
       M4.compose(this.m, p[0], p[1], p[2], yaw, pitch, roll, 1, 1, 1);

@@ -269,7 +269,7 @@ const ElementKit = {
       else if (el === 'ICE' && C.el === 'ICE' && C.gel && !C.gel.broken) {
         C.gel.frozenT = GEL_FREEZE; n++; sfx('iceBurst', P); Particles.burst(P, 20, 'steam');
         GrabPack.showHint('FROZEN SOLID - swap to the PRESSURE hand and blast it apart before it thaws (' + GEL_FREEZE + ' s)');
-        if (!this.said.freeze) { this.said.freeze = true; Dialogue.say('THIMBLE', 'Now, quick - the PRESSURE hand! Clamp on, build it up and let it go. Frozen gel shatters like glass.', DLG_BARK); }
+        if (!this.said.freeze) { this.said.freeze = true; Dialogue.say('THIMBLE', 'Now, quick - the PRESSURE hand! Clamp on, build it up and let it go. Frozen gel shatters like glass.', DLG_TEACH); }
       } else if (el === 'ICE' && C.el === 'FIRE') { GrabPack.showHint('FROST ON THE ROPE - that won\'t untie it. It needs FIRE'); n++; }
     }
     return n;
@@ -281,7 +281,7 @@ const ElementKit = {
       : C.el === 'ICE' ? 'That\'s rose gel, plugging the whole doorway. Freeze it with the snowflake beacon, then smash it with the PRESSURE hand before it goes soft.'
         : C.el === 'CELL' ? 'A shutter on a power terminal, and the terminal\'s slot is empty. There\'s a power cell on this floor somewhere, bud, up high, over those magnets. Starby can sniff it out.'
           : 'A shutter with a scanner on it. The beacon with the green lightning bolt - charge up and let the scanner read the jolt.';
-    Dialogue.say('THIMBLE', line, DLG_BARK);
+    Dialogue.say('THIMBLE', line, DLG_TEACH);
   },
 
   // ---------- per frame ----------

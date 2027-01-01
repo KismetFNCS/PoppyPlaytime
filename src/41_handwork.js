@@ -196,7 +196,7 @@ const HandWork = {
     if (!this.said.ride && this.morsel()) { this.said.ride = true; Dialogue.say('THIMBLE', 'Waaah-hoo! Look at you go! Don\'t look down, bud! ...I said don\'t!', DLG_BARK); }
     return true;
   },
-  morsel() { return typeof Cast !== 'undefined' && Cast.plush && !Cast.plush.hidden; },
+  morsel() { return typeof Cast !== 'undefined' && Cast.plush && !Cast.plush.hidden && !Dialogue.noMorsel('ambient'); },
   // is this hand still holding a magnet? (GrabPack.latched) It sits on its own half of the face while it is
   hold(h) {
     const H = this.haul; if (!H || H.h !== h) return false;
@@ -223,7 +223,7 @@ const HandWork = {
     p.fx = p.x; p.fz = p.z; p.tx = p.x + (ax ? sg * free : 0); p.tz = p.z + (ax ? 0 : sg * free); p.t = 0;
     sfx('crateScrape', this.tmp); sfx('cableDrag', this.tmp); Particles.burst(this.tmp, 10, 'debris'); EventBus.emit(EV.NOISE, p.x, 0.5, p.z, 9, 0);
     GrabPack.showHint('RED HAND - hauling the crate to you');
-    if (!this.said.pull) { this.said.pull = true; Dialogue.say('THIMBLE', 'Ha! The red hand clamps on and drags it right over. Push with the PRESSURE hand, pull with the red one, bud.', DLG_BARK); }
+    if (!this.said.pull) { this.said.pull = true; Dialogue.say('THIMBLE', 'Ha! The red hand clamps on and drags it right over. Push with the PRESSURE hand, pull with the red one, bud.', DLG_TEACH); }
   },
 
   // ---------- update ----------
@@ -235,7 +235,7 @@ const HandWork = {
       if (q.S !== st || q.i || this.said[q.F.id] || Gear.handsLost || Game.cutsceneActive() || !this.morsel()) continue;
       if (Math.hypot(b[0] - q.plate[0] - q.n[0] * 2, b[2] - q.plate[2] - q.n[1] * 2) > 8) continue;
       this.said[q.F.id] = true;
-      if (!this.said.plate) { this.said.plate = true; Dialogue.say('THIMBLE', 'Ooh, magnets! The big round ones, half red, half blue. Fire a hand at it, bud - it grabs on, and your pack hauls you straight up the wall.'); }
+      if (!this.said.plate) { this.said.plate = true; Dialogue.say('THIMBLE', 'Ooh, magnets! The big round ones, half red, half blue. Fire a hand at it, bud - it grabs on, and your pack hauls you straight up the wall.', DLG_TEACH); }
       else if (q.F.ride) Dialogue.say('THIMBLE', 'More magnets, bud. And there\'s a cable right at the top of \'em. I bet you could ride that thing clean across!', DLG_AMBIENT);
     }
     for (const T of this.rides) {

@@ -1224,6 +1224,8 @@ Voices.init();
 //   CUTTING OFF: a voice that has to give way stops at its next pause (Voices.pauseIn), never inside a word, and
 //   one with a couple of seconds left simply finishes first. Only opts.cut and clear(true) break it dead.
 // =====================================================================================
+// (teach: a friend explaining how a hand or a gadget works - only in the first two levels, you know it after that)
+const DLG_TEACH = { prio: 'bark', teach: true };
 const DLG_WALK = { walk: true }, DLG_HOLD = { hold: true };
 // the words of somebody explaining, pointing the way or warning (such a conversation never holds you still)
 const DLG_DOING = /\(whisper|\b(hands?|levers?|valves?|switch|buttons?|doors?|gates?|hatch|fuses?|cells?|batter(y|ies)|power|scanners?|codes?|keypad|keys?|smoke|gel|gas|mask|lifts?|cables?|winch|wires?|crates?|drums?|pins?|beacons?|conduit|pressure|readers?|vents?|crack|stairs?|ladder|pull|push|press|shut|burn|freeze|charge|find|follow|fetch|climb|crawl|hide|this way|over (here|there)|up (here|there)|down (here|there)|come on|hurry|run|quick(ly)?|careful|watch (out|it)|look (out|at|up|down)|stand still|behind you|get (up|in|out|to|past|the|that|it)|go (on|now|round|through|up|down)|let's|we need|you need|you'll need|have to|try)\b/i;
@@ -1265,6 +1267,7 @@ const Dialogue = {
   // returns true if the line was taken (played, queued, or held until a tape ends)
   say(speaker, text, opts) {
     const o = opts === true ? DLG_FORCE : (opts || DLG_NONE), prio = o.prio || 'scene';
+    if (speaker === 'THIMBLE' && !o.tape && (this.noMorsel(prio) || o.teach && Game.stage > 1)) return false;
     // a tape is playing: only the tape talks. Scene lines wait for it; barks and chatter are dropped
     if (!o.tape && this.tapeOn()) {
       if (prio !== 'scene' || this.held.length >= 12) return false;
@@ -1297,8 +1300,15 @@ const Dialogue = {
     Voices.prefetch(speaker, text);
     return true;
   },
+  // Mr. Morsel: dead, he says nothing more, whatever still has a line for him (on tape he may); hung in the cage,
+  // no quick remarks from him about what you are doing
+  noMorsel(prio) {
+    if (typeof Game === 'undefined' || Game.stage < 4) return false;
+    const C = typeof Cages !== 'undefined' ? Cages.st : 0, E = typeof Ending !== 'undefined' && (Ending.st > 0 || Ending.want > 0);
+    return C >= 5 || E || C >= 1 && prio !== 'scene';
+  },
   chat(lines) {
-    if (!this.canChat() || !lines || !lines.length) return false;
+    if (!this.canChat() || !lines || !lines.length || lines.some(l => l[0] === 'THIMBLE' && this.noMorsel('ambient'))) return false;
     let first = true;
     for (const [sp, line] of lines) { this.say(sp, line, first ? { prio: 'ambient' } : { prio: 'ambient', group: true }); first = false; }
     return true;

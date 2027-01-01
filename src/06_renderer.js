@@ -1243,7 +1243,7 @@ const Renderer = {
       gl.uniformMatrix4fv(this.u('gbuf', 'uModel'), false, this.identity);
       gl.uniformMatrix3fv(this.u('gbuf', 'uNormalMat'), false, this.identity3);
       gl.uniform1i(this.u('gbuf', 'uObjSpace'), 0);
-      gl.uniform4f(this.u('gbuf', 'uTint'), 1, 1, 1, 0);
+      gl.uniform4f(this.u('gbuf', 'uTint'), 0.16, 0.16, 0.17, 0);   // (plain black)
       for (let c = 0; c < CableMesh.ranges.length; c++) {
         const rg = CableMesh.ranges[c];
         if (rg.count === 0) continue;

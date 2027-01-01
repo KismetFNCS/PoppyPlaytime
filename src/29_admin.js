@@ -55,10 +55,37 @@ const ADMIN_SCENES = [
   ['en_mirror', 'The end: the mirror on the wall', 5, 'mirror']
 ];
 const Admin = {
-  god: false, noclip: false, speed: false, infCable: false, noCool: false, freeze: false, hideHud: false, skipScenes: false, skipTapes: false,
+  god: false, noclip: false, speed: false, infCable: false, noCool: false, freeze: false, still: false, hideHud: false, skipScenes: false, skipTapes: false,
   hideHands: false, bright: false, showPos: false, posEl: null, posT: 0,
   timeScale: 1, open: false, pausedByMe: false, btn: null, panel: null, base: null, vy: 0,
 
+  // the panel is the owner's alone: until the owner's code has been typed in on this browser there is no button and the keys
+  // only ask for it. (The code itself is not in here, just what it boils down to.)
+  OWNER: '1xwhunj19ux',
+  boil(s) {
+    let a = 0xdeadbeef ^ 77, b = 0x41c6ce57 ^ 77;
+    for (let r = 0; r < 20000; r++) {
+      for (let i = 0; i < s.length; i++) { const h = s.charCodeAt(i) + r % 251; a = Math.imul(a ^ h, 2654435761); b = Math.imul(b ^ h, 1597334677); }
+      a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909); b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+    }
+    return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+  },
+  owner() { if (this.mine === undefined) { try { this.mine = this.boil(localStorage.getItem('ownerCode') || '') === this.OWNER; } catch (e) { this.mine = false; } } return this.mine; },
+  // the box that asks for the code
+  ask() {
+    if (this.box) { this.unask(); return; }
+    const d = this.box = document.createElement('form'); d.id = 'adminAsk';
+    d.innerHTML = '<label><b>OWNER CODE</b> <input type="password" autocomplete="off" maxlength="16" spellcheck="false"></label><button>UNLOCK</button>';
+    const inp = d.querySelector('input'); for (const ev of ['keydown', 'keyup', 'pointerdown', 'mousedown', 'click']) d.addEventListener(ev, e => { e.stopPropagation(); if (e.key === 'Escape') this.unask(); });
+    d.addEventListener('submit', e => {
+      e.preventDefault(); const c = inp.value.trim().toUpperCase();
+      if (this.boil(c) !== this.OWNER) { inp.value = ''; d.querySelector('b').textContent = 'WRONG CODE'; return; }
+      this.mine = true; try { localStorage.setItem('ownerCode', c); } catch (er) { /* private mode */ }
+      this.unask(); this.showButton(true); this.show();
+    });
+    document.body.appendChild(d); Input.exitLock(); if (Game.isGameplay()) { Game.uiAction('pause'); this.askPaused = true; } inp.focus();
+  },
+  unask() { if (this.box) { this.box.remove(); this.box = null; } if (this.askPaused && !this.mine && state === STATE.PAUSED) Game.uiAction('resume'); this.pausedByMe = this.pausedByMe || this.askPaused && this.mine; this.askPaused = false; },
   init() {
     if (this.btn) return;
     try { this.skipTapes = localStorage.getItem('adminSkipTapes') === '1'; } catch (e) { /* private mode */ }
@@ -70,6 +97,10 @@ const Admin = {
       #adminBtn.on { background: #6a2fd0; color: #fff; }
       #adminPanel { position: fixed; right: 2vw; top: calc(2vh + 92px); z-index: 61; width: min(340px, 92vw); max-height: 78vh; overflow-y: auto;
         background: rgba(12,8,20,0.94); color: #eee; border: 1px solid #9b6bff; font: 12px monospace; padding: 10px; display: none; box-shadow: 0 0 24px rgba(120,60,255,0.35); }
+      #adminAsk { position: fixed; left: 50%; top: 40%; transform: translate(-50%, -50%); z-index: 90; display: flex; gap: 8px; align-items: center; padding: 14px 16px; font: 13px monospace; background: rgba(12,8,20,0.96); color: #eee; border: 1px solid #9b6bff; }
+      #adminAsk input { width: 130px; margin-left: 8px; padding: 6px; font: 14px monospace; letter-spacing: 0.15em; text-transform: uppercase; background: #241838; color: #eee; border: 1px solid #5c3f99; }
+      #adminAsk button { padding: 7px 10px; font: 12px monospace; background: #6a2fd0; color: #fff; border: 0; cursor: pointer; }
+      #adminPanel .pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 4px; }
       #adminPanel h3 { margin: 0 0 6px; font-size: 13px; color: #c9a8ff; letter-spacing: 0.15em; }
       #adminPanel .sec { margin: 10px 0 4px; color: #9b8bb8; font-size: 11px; letter-spacing: 0.12em; }
       #adminPanel label { display: flex; align-items: center; gap: 8px; padding: 3px 0; cursor: pointer; }
@@ -91,6 +122,7 @@ const Admin = {
       tog('god', 'God mode (nothing can hurt or catch you; bosses and monsters stay where they are and never come for you, but you can still hit and beat them)') + tog('noclip', 'Noclip / fly (Space up, C down, Shift fast)') +
       tog('speed', 'Super speed (x2.2)') + tog('infCable', 'Infinite cable') +
       tog('noCool', 'No hand cooldown') + tog('freeze', 'Freeze every monster') +
+      tog('still', 'FREEZE THE GAME (everything and everyone stops dead; you can still walk and look around)') +
       '<div class="sec">GAME SPEED</div>' +
       '<select id="adminSpeed">' + [[0.25, 'A quarter speed'], [0.5, 'Half speed (slow motion)'], [1, 'Normal'], [1.5, 'One and a half'], [2, 'Double']].map(([v, n]) => `<option value="${v}"${v === 1 ? ' selected' : ''}>${n}</option>`).join('') + '</select>' +
       '<div class="sec">VIEW</div>' +
@@ -113,7 +145,8 @@ const Admin = {
       act('scene', 'Play from there') +
       '<div class="sec">YOU</div>' +
       act('toExit', "Go to this level's way out (its freight lift)") + act('cpHere', 'Checkpoint here (dying or REWIND brings you back to this spot)') +
-      act('cpBack', 'Back to the last checkpoint') + act('morsel', 'Bring Mr. Morsel to you') + act('die', 'Try the death screen') +
+      act('cpBack', 'Back to the last checkpoint') + act('die', 'Try the death screen') +
+      '<div class="sec">BRING TO YOU</div><div class="pick">' + Guests.LIST.map(([k, n]) => act('bring:' + k, n)).join('') + '</div>' + act('sendAway', 'Send them all away') +
       '<div class="sec">PANEL</div>' +
       act('hideBtn', "Hide the ADMIN button (' or F9 brings it back; on a phone: Settings > Interface)") + act('close', 'Close panel') +
       '<div class="hint">\' (apostrophe), F9 or Ctrl+Shift+A: show / hide the ADMIN button. On a phone: Settings &gt; Interface &gt; ADMIN BUTTON. Cheats stay on until you untick them.</div>';
@@ -128,18 +161,19 @@ const Admin = {
       if (e.repeat || (typeof Settings !== 'undefined' && Settings.capturing)) return;
       const t = e.target, typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
       const quote = (e.code === 'Quote' || e.key === "'") && !e.ctrlKey && !e.altKey && !e.metaKey && !typing && !e.defaultPrevented;
-      if (quote || e.code === 'F9' || (e.ctrlKey && e.shiftKey && e.code === 'KeyA')) { e.preventDefault(); this.showButton(!this.buttonShown()); }
+      if (quote || e.code === 'F9' || (e.ctrlKey && e.shiftKey && e.code === 'KeyA')) { e.preventDefault(); if (!this.owner()) this.ask(); else this.showButton(!this.buttonShown()); }
     });
     this.showButton(this.buttonShown(), true);
   },
-  buttonShown() { try { return localStorage.getItem('adminBtn') !== '0'; } catch (e) { return true; } },
+  buttonShown() { if (!this.owner()) return false; try { return localStorage.getItem('adminBtn') !== '0'; } catch (e) { return true; } },
   showButton(on, quiet) {
+    if (!this.owner()) { if (this.btn) this.btn.style.display = 'none'; if (on && !quiet) this.ask(); return; }
     try { localStorage.setItem('adminBtn', on ? '1' : '0'); } catch (e) { /* private mode */ }
     if (this.btn) this.btn.style.display = on ? 'block' : 'none';
     if (!on) this.close();
     if (!quiet && typeof toast === 'function') toast(on ? "ADMIN button shown (' or F9 hides it)" : (typeof Input !== 'undefined' && (Input.touchActive || Input.isTouchDevice()) ? 'ADMIN button hidden - Settings > Interface > ADMIN BUTTON brings it back' : "ADMIN button hidden - press ' (or F9) to bring it back"));
   },
-  toggle() { if (this.open) this.close(); else this.show(); },
+  toggle() { if (!this.owner()) { this.ask(); return; } if (this.open) this.close(); else this.show(); },
   show() {
     this.open = true; this.panel.style.display = 'block'; this.btn.classList.add('on');
     for (const el of this.panel.querySelectorAll('input[data-k]')) el.checked = !!this[el.dataset.k];
@@ -155,6 +189,7 @@ const Admin = {
   },
   set(k, on) {
     this[k] = on;
+    if (k === 'still') { Audio.held = on; const c = Audio.ctx; if (c) (on ? c.suspend() : c.resume()).catch(() => {}); toast(on ? 'The game is frozen' : 'The game runs again'); }
     if (k === 'god' && !on) Game.invulnerable = false;
     if (k === 'speed') { const f = on ? 2.2 : 1; FEEL.walkSpeed = this.base.walk * f; FEEL.sprintSpeed = this.base.sprint * f; FEEL.crouchSpeed = this.base.crouch * f; }
     if (k === 'showPos') this.posReadout(on);
@@ -169,7 +204,9 @@ const Admin = {
     toast((on ? 'ON: ' : 'OFF: ') + k.replace(/([A-Z])/g, ' $1').toUpperCase());
   },
   action(a) {
+    if (a.startsWith('bring:')) { Guests.bring(a.slice(6)); return; }
     switch (a) {
+      case 'sendAway': Guests.clear(); toast('They are gone'); break;
       case 'unlock':
         for (let i = 0; i < HAND_COUNT; i++) Gear.owned[i] = RETIRED_HANDS.has(HAND_TYPES[i].id) ? 0 : 1;
         Gear.hasMask = true; Gear.handsLost = false; LostPack.give();

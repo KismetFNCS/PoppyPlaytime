@@ -70,7 +70,7 @@ const Bigs = {
   pose(B, o) {
     const T = Game.time, dt = Math.min(0.1, Math.max(0, T - (B.T || T))); B.T = T; const S = B.S, r = B.rig, G = B.G, R = this.R, L = this.L, a = this.a, b = this.b, c = this.c, d = this.d, sp = B.sp, to = (s, w, f, z) => (B.on ? Spring.to(s, w, f, z, dt) : (s.v = 0, s.x = w));
     M4.compose(this.M, o.p[0], o.p[1], o.p[2], o.yaw, 0, 0, S, S, S);
-    if (o.stand) Gait.stand(G, o.p, o.yaw, o.wide || 0.03); else if (o.air) G.on = false; else { if (o.ride) Gait.carry(G, o.p); Gait.update(G, o.p, o.yaw, dt); }
+    if (o.stand) Gait.stand(G, o.p, o.yaw, o.wide || 0.03); else if (o.air) G.on = false; else { if (!G.on) Gait.reset(G, o.p, o.yaw); if (o.ride) Gait.carry(G, o.p); Gait.update(G, o.p, o.yaw, dt); }
     const g = o.air ? null : G, mv = g ? G.move : 0, rk = g ? G.runK : 0, sw = g ? G.sway : 0, bob = g ? G.bob / S : 0, lv = B.k === 'lv', hurt = lv ? 1 : 0.45, br = Math.sin(T * (lv ? 2.3 : 1.55)), sh = o.shake ? Math.sin(T * 39) * 0.012 * o.shake : 0;
     // hers: the bandaged leg gives under her; his: a big heavy swing from side to side
     const limp = lv ? Math.max(0, -sw) * mv * (1 - rk) : 0, fa = g ? clamp((G.ax * -Math.sin(o.yaw) + G.az * -Math.cos(o.yaw)) * -0.01, -0.1, 0.1) : 0;

@@ -107,7 +107,7 @@ const Vaults = {
       }
       if (V.S === st && V.C.open === 0 && !V.C.opening && !this.said[V.i] && !Gear.handsLost && !Game.cutsceneActive() && HandWork.morsel()) {
         const P = ElementKit.local(V.sp, 0, EK.D + 1.4, 0, this.tmp); if (Math.hypot(b[0] - P[0], b[2] - P[2]) > 4.5) continue;
-        this.said[V.i] = true; if (!this.said.how) { this.said.how = true; Dialogue.say('THIMBLE', 'Two scanners on one door, bud. Blue hand on the blue, red hand on the red, and be quick about it! It wants the both of \'em together.'); }
+        this.said[V.i] = true; if (!this.said.how) { this.said.how = true; Dialogue.say('THIMBLE', 'Two scanners on one door, bud. Blue hand on the blue, red hand on the red, and be quick about it! It wants the both of \'em together.', DLG_TEACH); }
       }
     }
   },

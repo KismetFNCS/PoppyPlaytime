@@ -366,7 +366,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Vaults.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); LostPack.reset(); Ending.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Vaults.reset(); Guests.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); LostPack.reset(); Ending.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -537,6 +537,12 @@ const Game = {
     if (Input.justPressed.has('KeyM')) this.toggleMute();
     if (Input.justPressed.has('KeyF') || Input.padJust(3)) { Player.flashOn = !Player.flashOn; sfx('flashlight'); }
     const wasHidden = !!Player.hidden;
+    // (the admin panel's FREEZE THE GAME: nothing moves and no clock runs but you, and nothing makes a sound)
+    if (Admin.still) {
+      this.time -= dt; if (!Player.hidden) { Player.handleLook(dt); Player.update(dt); }
+      Player.updateCamera(dt, 1); this.applyCamera(Player.cam.eye, Player.cam.yaw, Player.cam.pitch, Player.cam.roll);
+      Player.updateFlashlight(dt); Streaming.update(Player.body.pos); Lights.update(0, this.time, Streaming.visible); Guests.update(0); return;
+    }
     // an important conversation (Dialogue.holding: who counts, and when) is a cutscene without a camera: you can
     // look around, but not move, fire or use anything until it is over. Never while something is after you, on a
     // live tether, in the air, or while a scene has the camera already
@@ -605,7 +611,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Vaults.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); LostPack.update(dt); Chapter.update(dt); if (Ending.active()) Ending.update(dt); else { Reactor.update(dt); Cages.update(dt); Escape.update(dt); HarlanHost.update(dt); } LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Vaults.update(dt); Guests.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); LostPack.update(dt); Chapter.update(dt); if (Ending.active()) Ending.update(dt); else { Reactor.update(dt); Cages.update(dt); Escape.update(dt); HarlanHost.update(dt); } LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -803,9 +809,10 @@ const Game = {
     this.aimHot = false;
     if (Physics.raycast(Player.cam.eye, Renderer.camFwd, FEEL.handReach, LAYER.HAND, this.aimHit)) {
       const col = this.aimHit.collider, k = col.kind;
-      // the green hand lock only shows on what the BLUE hand's pressure can shove or smash (crates, glass, vent covers,
-      // cracked panels), and only while that hand is on your left arm - that is also where a charge can start
-      this.aimHot = (Gear.pressOn(0) || Gear.pressOn(1)) && !Gear.handsLost && (!!Level.breakableFor(col) || !!Level.pushableFor(col));
+      // a little pressure gauge comes up beside the reticle on what only the PRESSURE hand can shove or smash
+      // (crates, glass, vent covers, cracked panels, gel once it is frozen), whichever hand you have on
+      const brk = Level.breakableFor(col);
+      this.aimHot = !Gear.handsLost && !!Gear.owned[1] && !Cine.holding() && (brk ? brk.kind !== 'gel' || brk.frozenT > 0 : !!Level.pushableFor(col));
       if (this.aimHot) {
         const R = col.ref;
         if (R && R.pos) V3.copy(this.aimPoint, R.pos);
@@ -984,7 +991,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Climb.submit(vis); Vaults.submit(vis); Ward.submit(vis); Collapse.submit(vis); LostPack.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); Ending.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Climb.submit(vis); Vaults.submit(vis); Guests.submit(vis); Ward.submit(vis); Collapse.submit(vis); LostPack.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); Ending.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands && !LostPack.gone) this.submitHands();
@@ -1091,50 +1098,19 @@ const Game = {
   // cold vapour) gives it ICE
   // a CONDUIT beacon: the player's beacon model with its element's face (ElementKit)
   drawElementSource(o) { ElementKit.drawBeacon(o); },
-  // a heavy wooden crate with steel corners and the green hand-scanner mark on its sides
+  // a heavy wooden crate with steel corners
   drawCrate(p) {
     const R = RenderQueue, H = p.hgt;
     let q = R.trs('box', MAT.wood, p.x, H / 2, p.z, 0, 0, 0, p.hx * 2, H, p.hz * 2);
     if (q) { q.tint[0] = 0.85; q.tint[1] = 0.78; q.tint[2] = 0.68; }
     for (const y of [0.08, H * 0.5, H - 0.08]) { q = R.trs('box', MAT.wood, p.x, y, p.z, 0, 0, 0, p.hx * 2 + 0.02, 0.1, p.hz * 2 + 0.02); if (q) { q.tint[0] = 0.5; q.tint[1] = 0.42; q.tint[2] = 0.34; } }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) { q = R.trs('box', MAT.steel, p.x + sx * p.hx, H / 2, p.z + sz * p.hz, 0, 0, 0, 0.07, H + 0.01, 0.07); if (q) { q.tint[0] = q.tint[1] = q.tint[2] = 0.7; } }
-    for (let f = 0; f < 4; f++) {
-      const nx = f === 0 ? 1 : f === 1 ? -1 : 0, nz = f === 2 ? 1 : f === 3 ? -1 : 0;
-      this.drawPressMark(p.x + nx * (p.hx + 0.012), H * 0.62, p.z + nz * (p.hz + 0.012), nx, nz, 1);
-    }
-  },
-  // the green hand-scanner mark on everything the PRESSURE hand works on (crates, glass, vent covers, cracked
-  // boards): a dark glass plate on the face (normal nx/nz) with a glowing green hand print, k = its size
-  drawPressMark(x, y, z, nx, nz, k) {
-    const R = RenderQueue, yaw = nx !== 0 ? Math.PI / 2 : 0, g = 0.6 + 0.25 * Math.sin(this.time * 2.2);
-    R.trs('box', MAT.screen, x, y, z, yaw, 0, 0, 0.36 * k, 0.42 * k, 0.012, false);
-    const glow = (lx, ly, sx, sy) => {
-      const it = R.trs('box', MAT.screen, x + (nz !== 0 ? lx * k : nx * 0.008), y + ly * k, z + (nx !== 0 ? lx * k : nz * 0.008), yaw, 0, 0, sx * k, sy * k, 0.008, false);
-      if (it) { it.tint[0] = 0.2; it.tint[1] = 1; it.tint[2] = 0.35; it.emis[0] = 0.15 * g; it.emis[1] = 1.4 * g; it.emis[2] = 0.35 * g; }
-    };
-    glow(0, -0.06, 0.13, 0.12);                                                    // palm
-    for (let i = 0; i < 4; i++) glow(-0.048 + i * 0.032, 0.05 + (i === 1 || i === 2 ? 0.015 : 0), 0.022, 0.1 + (i === 1 || i === 2 ? 0.03 : 0));
-    glow(nx > 0 || nz < 0 ? 0.085 : -0.085, -0.04, 0.03, 0.08);                    // thumb
-  },
-  // the mark on a breakable: on both broad faces - tucked into a lower corner of a pane so you still see through
-  // it, up on the frame of a vent cover, in the middle of a cracked board
-  breakableMark(b) {
-    const c = b.c, h = b.h, alongX = h[0] >= h[2], w = alongX ? h[0] : h[2], d = alongX ? h[2] : h[0];
-    const k = b.kind === 'glass' ? Math.min(0.5, w * 0.6, h[1] * 0.6) : b.kind === 'vent' ? Math.min(0.42, h[1] * 0.5, w * 0.5) : Math.min(0.7, h[1] * 0.7, w * 0.6);
-    if (k < 0.12) return;
-    const u = b.kind === 'glass' ? w - 0.2 * k - 0.05 : 0, v = b.kind === 'glass' ? -h[1] + 0.24 * k + 0.05 : b.kind === 'vent' ? h[1] - 0.22 * k - 0.04 : 0.2;
-    for (const sg of [-1, 1]) {
-      const o = d + (b.kind === 'vent' ? 0.045 : 0.012);
-      if (alongX) this.drawPressMark(c[0] + u, c[1] + v, c[2] + sg * o, 0, sg, k);
-      else this.drawPressMark(c[0] + sg * o, c[1] + v, c[2] + u, sg, 0, k);
-    }
   },
   submitPuzzles(vis) {
     const R = RenderQueue, t = this.time;
     // things the PRESSURE hand breaks: cracked boards, closed vent covers and clear glass
     for (const b of Level.breakables) {
       if (b.broken || !vis[b.sector] || b.kind === 'gel') continue;   // (ElementKit draws the gel plugs)
-      this.breakableMark(b);
       if (b.kind === 'glass') { this.drawGlass(b); continue; }
       if (b.kind === 'vent') { this.drawVentCover(b); continue; }
       const it = R.trs('box', MAT.screen, b.c[0], b.c[1], b.c[2], 0, 0, 0, b.h[0] * 2, b.h[1] * 2, b.h[2] * 2);
@@ -1437,26 +1413,31 @@ const Game = {
         V3.addScaled(_g.hp, _g.hp, up, -0.045); V3.addScaled(_g.hp, _g.hp, fwd, 0.05); V3.addScaled(_g.hp, _g.hp, right, -side * 0.02);
       }
       if (!gunHeld) V3.addScaled(_g.hp, _g.hp, up, 0.065);
-      // swapping the right hand: it spins round in a circle (like a wheel, facing you), the arm dips out of view,
-      // the new hand is fitted at the bottom and spins round as it comes back up, then stops
+      // swapping the right hand, off the player's video: the arm reaches up and out with the old hand, drops it out
+      // of view, the bare cup waits low in the corner while the new hand goes on, then it swings up lying over
+      // on its side, rolls upright a touch past straight, and settles
       const swapK = s === 1 && Gear.swapT > 0 ? clamp(1 - Gear.swapT / SWAP_TIME, 0, 1) : s === 0 ? LeftHand.swapK() : -1;
-      let dip = 0, spin = 0;
+      let bare = false;
       if (swapK >= 0) {
-        dip = swapK < 0.3 ? 0 : swapK < 0.45 ? smoothstep(0, 1, (swapK - 0.3) / 0.15) : swapK < 0.6 ? 1 : 1 - smoothstep(0, 1, (swapK - 0.6) / 0.35);
-        spin = swapK < 0.3 ? smoothstep(0, 1, swapK / 0.3) * Math.PI * 2 : swapK < 0.6 ? 0 : (1 - smoothstep(0, 1, (swapK - 0.6) / 0.4)) * Math.PI * 2;
-      }
-      if (dip > 0) { V3.addScaled(_g.hp, _g.hp, up, -dip * 0.5); V3.addScaled(_g.hp, _g.hp, right, side * dip * 0.05); }
-      // the GEAR hand kicks back harder when it fires
-      if (s === 0 && LeftHand.kick > 0) { V3.addScaled(_g.hp, _g.hp, fwd, -LeftHand.kick * 0.035); V3.addScaled(_g.hp, _g.hp, up, LeftHand.kick * 0.02); }
-      if (spin > 0) {
-        // rotate the hand's frame about the view direction (Rodrigues), so it turns like a wheel in front of you
-        const c = Math.cos(spin * side), sn = Math.sin(spin * side), e = fwd;
-        for (const v of [_g.hf, _g.hu]) {
-          const kd = e[0] * v[0] + e[1] * v[1] + e[2] * v[2];
-          V3.set(_g.e, v[0] * c + (e[1] * v[2] - e[2] * v[1]) * sn + e[0] * kd * (1 - c), v[1] * c + (e[2] * v[0] - e[0] * v[2]) * sn + e[1] * kd * (1 - c), v[2] * c + (e[0] * v[1] - e[1] * v[0]) * sn + e[2] * kd * (1 - c));
-          V3.copy(v, _g.e);
+        // [time, up, out, across, roll]
+        const K = SWAP_KEYS; let n = 1; while (n < K.length - 1 && K[n][0] < swapK) n++;
+        const A = K[n - 1], B = K[n], e = smoothstep(0, 1, (swapK - A[0]) / (B[0] - A[0])), g = i => A[i] + (B[i] - A[i]) * e;
+        bare = swapK > 0.34 && swapK < 0.52;
+        V3.addScaled(_g.hp, _g.hp, up, g(1)); V3.addScaled(_g.hp, _g.hp, fwd, g(2)); V3.addScaled(_g.hp, _g.hp, right, side * g(3));
+        // (rolled about the view direction, the wrist staying where it is)
+        const a = -side * g(4), c = Math.cos(a), sn = Math.sin(a), ax = fwd;
+        if (a) {
+          V3.addScaled(_g.hp, _g.hp, _g.hf, -0.11 * VM_SCALE[2]);
+          for (const v of [_g.hf, _g.hu]) {
+            const kd = ax[0] * v[0] + ax[1] * v[1] + ax[2] * v[2];
+            V3.set(_g.e, v[0] * c + (ax[1] * v[2] - ax[2] * v[1]) * sn + ax[0] * kd * (1 - c), v[1] * c + (ax[2] * v[0] - ax[0] * v[2]) * sn + ax[1] * kd * (1 - c), v[2] * c + (ax[0] * v[1] - ax[1] * v[0]) * sn + ax[2] * kd * (1 - c));
+            V3.copy(v, _g.e);
+          }
+          V3.addScaled(_g.hp, _g.hp, _g.hf, 0.11 * VM_SCALE[2]);
         }
       }
+      // the GEAR hand kicks back harder when it fires
+      if (s === 0 && LeftHand.kick > 0) { V3.addScaled(_g.hp, _g.hp, fwd, -LeftHand.kick * 0.035); V3.addScaled(_g.hp, _g.hp, up, LeftHand.kick * 0.02); }
       V3.cross(_g.r, _g.hu, _g.hf); V3.normalize(_g.r, _g.r); V3.cross(_g.u, _g.hf, _g.r); V3.normalize(_g.u, _g.u);
       this.vmK[s] = this.vmReach(cam.eye, _g.hp, _g.hf);
       // the wrist (Starby straps on just above it) and the socket the pipe plugs into: on a glove that is the
@@ -1495,7 +1476,7 @@ const Game = {
       if (docked) {
         // the rubber ball the glove turns on, seated in the arm's cup and the socket on the back of the hand
         if (!gunHeld) { const b = LAUNCHER.boot, q = RenderQueue.trs('sphere', MAT.rubber, _g.aw[0] - _g.ad[0] * b[1], _g.aw[1] - _g.ad[1] * b[1], _g.aw[2] - _g.ad[2] * b[1], 0, 0, 0, b[0], b[0], b[0], false); if (q) q.tint[0] = q.tint[1] = q.tint[2] = 0.8; }
-        this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
+        if (!bare) this.drawHand(_g.hp, _g.hf, _g.hu, s, 0.06 + h.grip * 0.85, gunHeld ? FLARE_VM : 1.0, false, h, true, VM_SCALE);
         this.vmPull(s, q0, a0, cam.eye);
       } else {
         this.vmPull(s, q0, a0, cam.eye);
@@ -1949,6 +1930,9 @@ const Game = {
     _g.vs = keep;
   },
   drawHand(pos, f, upRef, side, curl, scale, shadow, h, viewModel, vs) {
+    // (its own copies of the pose: the callers hand over scratch vectors that the fittings below use themselves - out on
+    // a wall or in flight that threw every dial, ring and bolt off the glove)
+    { const q = this.hv || (this.hv = [V3.create(), V3.create(), V3.create()]); pos = V3.copy(q[0], pos); f = V3.copy(q[1], f); upRef = V3.copy(q[2], upRef); }
     const R = RenderQueue, HT = HAND_TYPES[Gear.cur], mat = side === 0 ? MAT.glove : HT.mat;
     const V = vs || VM_ONE; _g.vs = V;   // per-axis scale (the first-person hands are a little wider)
     // withered, grimy gloves: darker than new
@@ -2092,6 +2076,8 @@ const Game = {
 // the GrabPack hands in first person: a little wider and longer than in the world (x across, y back, z to fingers).
 // Back on the first layout's proportions (1.28 / 1.15 / 1.2), then a tenth smaller at the player's call
 const VM_SCALE = [1.15, 1.035, 1.08], VM_ONE = [1, 1, 1];
+// the swap of the right hand (times, lifts and tilts read off the player's video): time, up, out, across, roll
+const SWAP_KEYS = [[0, 0, 0, 0, 0], [0.16, 0.075, 0.05, -0.01, 0.06], [0.33, -0.34, -0.02, 0.03, -0.12], [0.39, -0.2, -0.02, 0.02, 0.2], [0.47, -0.2, -0.02, 0.02, 0.2], [0.52, -0.34, -0.04, 0.03, 1.15], [0.68, 0.06, 0.03, -0.015, 0.95], [0.82, 0.07, 0.03, -0.01, -0.16], [0.92, -0.015, 0, 0, -0.03], [1, 0, 0, 0, 0]];
 // Starby on his old mount on the left arm by the wrist (the player's call, twice): how far back along the arm from its
 // cup, across (toward the middle of the view) and up; off: how far out of the arm his middle sits; faceX: how far his
 // eyes and smile sit off the middle of his screen; from: the spot over the glove he is measured from (out of its back,

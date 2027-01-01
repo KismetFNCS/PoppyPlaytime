@@ -154,7 +154,7 @@ const Gel = {
   hit(b) {
     if (!b.web) return false;
     GrabPack.showHint(b.frozenT > 0 ? 'FROZEN SOLID - clamp the PRESSURE hand on and blast it before it thaws' : 'ROPES OF GEL - your hand comes back sticky. Burn it: FIRE in the CONDUIT (the flame beacon)');
-    if (this.tell('web')) Dialogue.say('THIMBLE', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.', DLG_BARK);
+    if (this.tell('web')) Dialogue.say('THIMBLE', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.', DLG_TEACH);
     return true;
   },
   // a word from whoever is with you, once
@@ -210,7 +210,7 @@ const Gel = {
         if (w.S === S && gameRng() < dt * 40) { const o = (gameRng() - 0.5) * w.w; V3.set(this.tmp, w.x + (w.ax ? o : 0), w.h * (0.1 + gameRng() * 0.85 * (1 - k * 0.6)), w.z + (w.ax ? 0 : o)); Particles.burst(this.tmp, 1, gameRng() < 0.65 ? 'flame' : gameRng() < 0.6 ? 'ember' : 'steam'); }
         if (k >= 1) { w.b.broken = true; w.b.collider.enabled = false; V3.set(this.tmp, w.x, 0.3, w.z); sfx('gelSquelch', this.tmp); }
       } else if (w.b.frozenT > 0) { w.b.frozenT = Math.max(0, w.b.frozenT - dt); if (!w.b.frozenT && w.S === S) GrabPack.showHint('IT THAWED - freeze it again'); }
-      else if (w.S === S && live && Math.hypot(b[0] - w.x, b[2] - w.z) < 3.4) if (this.tell('web')) Dialogue.say('THIMBLE', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.', DLG_BARK);
+      else if (w.S === S && live && Math.hypot(b[0] - w.x, b[2] - w.z) < 3.4) if (this.tell('web')) Dialogue.say('THIMBLE', 'Ropes of the stuff, right across the door. Gel burns, bud. Find the beacon with the flame on it.', DLG_TEACH);
     }
     // falls: they hold while they are frozen, creak at the end, and go
     for (const f of this.falls) {

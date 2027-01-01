@@ -282,8 +282,6 @@ function drawHandDemo(c, x, y, w, h, id, t) {
     const pressed = a > 0.12 && a < 0.7, v = seg(a, 0.16, 0.62);
     c.fillStyle = pressed ? 'rgb(70,220,110)' : 'rgb(40,150,70)'; c.beginPath(); c.roundRect(bx - 4, by + 10, 9, 30, 3); c.fill();
     if (pressed) glowAt(bx, by + 25, 22, 'rgba(90,255,140,0.3)');
-    // the green hand-scanner symbol on the crate's face
-    c.fillStyle = 'rgb(40,150,70)'; c.fillRect(bx + 16, by + 14, 20, 22); c.fillStyle = 'rgb(220,250,226)'; c.fillRect(bx + 21, by + 24, 10, 8); for (let k = 0; k < 4; k++) c.fillRect(bx + 21 + k * 2.6, by + 17, 1.6, 7);
     const out = seg(a, 0, 0.12) - seg(a, 0.85, 0.96), recoil = Math.sin(seg(a, 0.68, 0.76) * Math.PI) * 9;
     const [hx, hy, ang] = fly(mx, my, x + w * 0.58 - s * 0.72, my, out);
     rig(mx, my); hand('THUMPER', mx, my, hx - recoil, hy, ang, 0);
@@ -1433,20 +1431,15 @@ const UI = {
       const segs = segBox.children;
       for (let i = 0; i < segs.length; i++) segs[i].classList.toggle('gone', i >= bossLeft);
     }
-    const hot = Game.aimHot;
-    if (H.hot !== hot) { H.hot = hot; E.hudCross.classList.toggle('hot', hot); }
     // the reticle steps aside while a cutscene or a screen holds the camera
     const scene = Game.cutsceneActive() || !!Game.talkLock || !!Game.tv || Gear.wheelOpen;
     if (H.scene !== scene) { H.scene = scene; E.hudCross.classList.toggle('scene', scene); }
-    // the PRESSURE gauge round the reticle: green up to half, yellow to 85 %, then red; empty past the charge
+    // the little dial beside the reticle: there while you look at something only the PRESSURE hand can shift (Game.aimHot).
+    // The arc over it: there while you hold fire, filling green to half, yellow to 85 %, then red (and the hand steams)
     const pa = this.pressArc || (this.pressArc = document.getElementById('pressArc'));
     if (pa) {
-      // only there while you are holding the PRESSURE hand's fire: the arc over the top of the reticle starts
-      // clear and fills from the left as the pressure builds - green to half, yellow to 85 %, then red (and the
-      // hand starts to steam). Let go and it is gone
-      // (it only comes up once the hand is clamped onto a green-marked target and you are holding fire:
-      // Gear.pressureHeld is set by GrabPack.pressLatched, never by just holding the button)
       const on = (Gear.pressOn(0) || Gear.pressOn(1)) && !Gear.handsLost && Gear.pressureHeld, k = on ? Math.round(Gear.pressure * 100) : 0;
+      if (H.pNeed !== Game.aimHot) { H.pNeed = Game.aimHot; document.getElementById('pressIcon').classList.toggle('on', H.pNeed); }
       if (H.pOn !== on) { H.pOn = on; pa.classList.toggle('on', on); H.pk = -1; }
       if (H.pk !== k) {
         H.pk = k;

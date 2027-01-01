@@ -154,7 +154,7 @@ const Puzzles = {
         // rusted solid: only the GEAR hand's teeth bite into the wheel
         sfx('deny', this.target.pos); sfx('creak', this.target.pos);
         GrabPack.showHint('SEIZED SOLID - the wheel won\'t budge by hand. [' + Settings.keyName(Settings.bindOf('swapL')) + '] SWAP TO THE GEAR HAND and its teeth will bite into it');
-        if (!this.said.valve) { this.said.valve = true; Dialogue.say('THIMBLE', 'That wheel\'s rusted solid, bud. Put the gear hand on it - those brass teeth\'ll chew right through the rust.'); }
+        if (!this.said.valve) { this.said.valve = true; Dialogue.say('THIMBLE', 'That wheel\'s rusted solid, bud. Put the gear hand on it - those brass teeth\'ll chew right through the rust.', DLG_TEACH); }
       }
       else {
         this.target.busy = true; sfx(this.target.kind === 'button' ? 'click' : 'lever', this.target.pos);

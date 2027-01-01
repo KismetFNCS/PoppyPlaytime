@@ -514,7 +514,7 @@ const GrabPack = {
       return;
     }
     if (Gear.pressureHeld) { const shot = Gear.pressure; Gear.pressureHeld = false; Gear.pressure = 0; this.pressBlast(h, shot); return; }
-    if (h.latchTime > 1.6) { this.release(h, true); this.showHint('HOLD FIRE while the hand is on the green mark - the pressure builds - then let go to blast'); }
+    if (h.latchTime > 1.6) { this.release(h, true); this.showHint('HOLD FIRE while the hand is clamped on - the pressure builds - then let go to blast'); }
     else if (this.hintTimer <= 0.5) this.showHint('HOLD FIRE to build the pressure, then let go');
   },
   // let go of the trigger: the blast. Glass cracks (a little at green, more at yellow, shatters in the red), vent

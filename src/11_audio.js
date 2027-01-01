@@ -31,7 +31,7 @@ const Audio = {
       (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
   },
   init() {
-    if (this.ctx) { if (this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().catch(() => {}); return; }
+    if (this.ctx) { if (!this.held && this.ctx.state !== 'running' && this.ctx.state !== 'closed') this.ctx.resume().catch(() => {}); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     this.lowPower = this.detectLowPower();
@@ -80,7 +80,7 @@ const Audio = {
     // the browser can suspend or interrupt the context (tab switch, focus loss, headphones unplugged, a phone
     // call, the screen dimming): pick it straight back up on the next input or when the page is visible again.
     // (touchend / pointerup / click are the touch events a phone counts as a real tap: touchstart is not)
-    const wake = () => { if (this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed' && !document.hidden) this.ctx.resume().catch(() => {}); };
+    const wake = () => { if (!this.held && this.ctx && this.ctx.state !== 'running' && this.ctx.state !== 'closed' && !document.hidden) this.ctx.resume().catch(() => {}); };
     this.wake = wake;
     for (const ev of ['pointerdown', 'pointerup', 'keydown', 'mousedown', 'touchstart', 'touchend', 'click']) window.addEventListener(ev, wake, { passive: true, capture: true });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
@@ -95,7 +95,7 @@ const Audio = {
   watchT: 0, lastClock: -1, stuckT: 0,
   watch(dt) {
     const c = this.ctx;
-    if (!c || c.state === 'closed' || document.hidden) { this.stuckT = 0; return; }
+    if (!c || this.held || c.state === 'closed' || document.hidden) { this.stuckT = 0; return; }
     this.watchT += dt;
     if (c.state !== 'running') {
       // (only once the page has had a click or a key: before that the browser refuses, and says so every time)
