@@ -146,7 +146,7 @@ const DressLevels = {
     for (let z = -273.6; z > -318; z -= 7.4) { D.face(W, z, 1, 0).pier(22); D.face(E, z, -1, 0).pier(z > -287 ? 5.5 : 22); }
     for (const x of [-29.6, -21.4, -10.6, -2.4]) D.face(x, Z, 0, -1).pier(20); for (const x of [-34.4, -25.2, -20.0, -5.2, 3.6]) D.face(x, N, 0, 1).pier(20);
     // the pipes that feed it: three round the walls, valves and gauges at hand height
-    for (const [y, r, m] of [[2.55, 0.16, MAT.rustIron], [3.2, 0.24, MAT.toyMint], [3.95, 0.12, MAT.copper], [12, 0.5, MAT.rustIron], [13.6, 0.3, MAT.steel]]) { D.face(-3.2, Z, 0, -1, y).pipe(10.4, r, m); D.face(-24.4, Z, 0, -1, y).pipe(12.4, r, m); D.face(-16, N, 0, 1, y < 4 ? y + 1.2 : y).pipe(47, r, m); D.face(W, -295, 1, 0, y).pipe(49, r, m); D.face(E, -303, -1, 0, y).pipe(33, r, m); }
+    for (const [y, r, m] of [[2.55, 0.16, MAT.rustIron], [3.2, 0.24, MAT.toyMint], [3.95, 0.12, MAT.copper], [18.4, 0.5, MAT.rustIron], [20, 0.3, MAT.steel]]) { D.face(-3.2, Z, 0, -1, y).pipe(10.4, r, m); D.face(-24.4, Z, 0, -1, y).pipe(12.4, r, m); D.face(-16, N, 0, 1, y < 4 ? y + 1.2 : y).pipe(47, r, m); D.face(W, -295, 1, 0, y).pipe(49, r, m); D.face(E, -303, -1, 0, y).pipe(33, r, m); }
     for (const [x, z, nx, nz] of [[W, -299.4, 1, 0], [E, -299.0, -1, 0], [E, -312.6, -1, 0], [-26.6, Z, 0, -1], [-6.4, Z, 0, -1]]) { D.face(x, z, nx, nz, 1.35).pipe(2.2, 0.1, MAT.rustIron, 0); D.rod(-1.1, 0, 0.17, -1.1, 1.2, 0.17, 0.1, MAT.rustIron, 10); D.rod(1.1, 0, 0.17, 1.1, -1.35, 0.17, 0.1, MAT.rustIron, 10); }
     for (const l of L.lightEntities) if (l.sector === S && l.fixture === 'cage' && l.pos[1] === 10) D.at(l.pos[0], l.pos[2], 0).shade(l.pos[1] + 0.06, 30, 0.6, MAT.panelOlive);
     // the north side: the old computers that watch it, their desk, the switchgear

@@ -519,6 +519,7 @@ const Level = {
     Physics.buildBVH();
     this.placeElementSources();
     Puzzles.place(this);
+    HandWork.place(); Vaults.place(this);
     for (const t of this.tapes) this.mountTv(t);
     // (now everything you use has its place: dress the rooms round it)
     Dress.build(this); this.finishBatches(); Physics.buildBVH();

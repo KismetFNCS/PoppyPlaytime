@@ -208,8 +208,8 @@ const GrabPack = {
       this.showHint(h.latchRef.burnt ? 'NODE BURNT OUT - find another live node' : 'NODE DEAD - no current in it right now');
       return;
     }
-    // a GRAB PLATE (HandWork): either hand clamps its handle and the pack reels you up
-    if (kind === 'work') { HandWork.handHit(h, h.latchRef); h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
+    // a MAGNET (HandWork): either hand locks on, and stays on while the winch hauls you up to it
+    if (kind === 'work') { if (HandWork.handHit(h, h.latchRef)) { h.latchKind = 'haul'; return; } h.latchKind = 'world'; h.state = HAND.RETRACTING; h.retractT = 0; return; }
     // a CONDUIT beacon (its face says which: FIRE, ELECTRIC or ICE); only the CONDUIT can draw from it
     if (kind === 'element') {
       if (h.side === 1 && Gear.cur === 4 && h.latchRef) Gear.absorb(h.latchRef.el, h.pos);
@@ -460,11 +460,12 @@ const GrabPack = {
   latched(h, dt) {
     h.latchTime += dt;
     this.arcCable(h, dt);
-    const flat = h.latchKind === 'receptacle' || h.latchKind === 'source' || h.latchKind === 'press';
+    const flat = h.latchKind === 'receptacle' || h.latchKind === 'source' || h.latchKind === 'press' || h.latchKind === 'haul';
     h.grip = damp(h.grip, flat ? 0 : 1, 24, dt);   // palm lies flat on scanners, nodes and the PRESSURE hand's marks
     // on a scanner or a power node the hand slides all the way onto the plate (their grab boxes stand well proud
     // of what you see): the hand, and the cable's end with it, sit on the plate face instead of hanging in the air
     if (this.platePoint(h, this.tmp3)) { const k = 1 - Math.exp(-dt * 30); V3.lerp(h.pos, h.pos, this.tmp3, k); }
+    if (h.latchKind === 'haul') { if (!HandWork.hold(h)) this.release(h, true); return; }
     if (h.latchKind === 'press') { this.pressLatched(h, dt); return; }
     if (h.latchKind === 'lever' && h.latchRef) { this.wrench(h, dt); return; }
     if (h.latchKind === 'staff') {
@@ -508,7 +509,7 @@ const GrabPack = {
     if (!ok) { Gear.pressureHeld = false; Gear.pressure = 0; this.release(h, true); return; }
     if (this.held(h.side)) {
       if (!Gear.pressureHeld) { Gear.pressureHeld = true; Gear.pressure = 0; Gear.hissT = 0; sfx('steamBurst', h.pos); }
-      Gear.pressure = Math.min(1, Gear.pressure + dt / 1.7);
+      Gear.pressure = Math.min(1, Gear.pressure + dt / Upgrades.press);
       Gear.pressureSteam(h, dt);
       return;
     }

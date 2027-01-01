@@ -100,13 +100,13 @@ const ElementKit = {
       const C = this.addCloset(L, S, st, 'CELL', 100 + i);
       this.stock(C, EK_CELL_STORE[i], this.local(st, 0, 0.32, 1.02));
       // the cell stands on a steel stand a little out from its wall, sealed in a glass case: a PRESSURE job
-      const Q = this.local(far, 0, 0.62, 0), y0 = far.y0, CW = 0.24, ST = 0.86;
-      C.stand = { x: Q[0], y: y0, z: Q[2], h: ST, w: CW, yaw: Math.atan2(far.n[0], far.n[2]) };
+      // (and where the floor has a flight of magnet plates, up on its top ledge)
+      const up = HandWork.cellLedge('cell' + i), Q = up ? up.at : this.local(far, 0, 0.62, 0), y0 = up ? up.y0 : far.y0, CW = 0.24, ST = up ? 0.5 : 0.86;
+      C.stand = { x: Q[0], y: y0, z: Q[2], h: ST, w: CW, yaw: up ? up.yaw : Math.atan2(far.n[0], far.n[2]) };
       Physics.addBox(Q[0] - 0.2, y0, Q[2] - 0.2, Q[0] + 0.2, y0 + ST, Q[2] + 0.2, LAYER.WORLD_STATIC, SURFACE.METAL, -1, true, S);
       const gc = L.breakable(S, Q[0] - CW, y0 + ST, Q[2] - CW, Q[0] + CW, y0 + ST + 0.52, Q[2] + CW, 'glass');
       L.namedPanels['cellcase' + i] = gc; C.stand.glass = gc;
       PICKUP_SPOTS.push({ kind: 'key', key: C.socket.cellKey, label: 'POWER CELL', sector: S, pos: [Q[0], y0 + ST + 0.02, Q[2]], lockIf: 'panel:cellcase' + i });
-      C.cellAt = far;
     });
   },
   // put a store's contents on its little shelf (shut in until the store opens)
@@ -129,8 +129,8 @@ const ElementKit = {
   // stretches of bare wall round the floor's outer walls: a straight wall at least 2.9 m wide behind, the floor
   // flat, 2.6 m of headroom, and nothing in the 2.9 x 2.3 m in front of it (props, rails, doors, fixtures)
   // (reach: how far along the wall to its right it must also be clear and straight - a power terminal needs more)
-  findSpots(L, S, reach) {
-    const R2 = Math.max(1.45, reach || 0);
+  findSpots(L, S, reach, left) {
+    const R2 = Math.max(1.45, reach || 0), L2 = Math.max(1.45, left || 0);
     const sec = L.sectors[S], out = [], hit = this.hit, P = this.tmp, D = this.tmp2;
     const ray = (x, y, z, dx, dy, dz, len, mask) => { V3.set(P, x, y, z); V3.set(D, dx, dy, dz); return Physics.raycast(P, D, len, mask || LAYER.SOLID, hit) ? hit.t : -1; };
     const fixtures = [L.receptacles, L.sources, L.levers, L.elements, L.lockers, L.tapes, L.steam, L.vents];
@@ -147,7 +147,7 @@ const ElementKit = {
         // the wall: straight back from here, the same distance at both ends of the closet and at three heights
         const wd = ray(sx, y0 + 1.2, sz, -nx, 0, -nz, 3.2); if (wd < 0 || !(hit.normal[0] * nx + hit.normal[2] * nz > 0.9)) continue;
         let ok = true;
-        for (const u of [-1.45, 0, 1.45, R2]) for (const hy of [0.4, 1.4, 2.45]) {
+        for (const u of [-L2, -1.45, 0, 1.45, R2]) for (const hy of [0.4, 1.4, 2.45]) {
           const d = ray(sx + tx * u, y0 + hy, sz + tz * u, -nx, 0, -nz, 3.2);
           if (d < 0 || Math.abs(d - wd) > 0.06) { ok = false; break; }
         }
@@ -157,10 +157,10 @@ const ElementKit = {
         if (ray(wx + nx * 0.6, y0 + 0.3, wz + nz * 0.6, 0, 1, 0, 2.4) >= 0) continue;
         // clear in front: rays along the wall at several depths and heights, and out from the wall
         for (const v of [0.12, 0.6, 1.1, 1.7, 2.3]) for (const hy of [0.25, 1.1, 2.0]) {
-          if (ray(wx + nx * v - tx * 1.5, y0 + hy, wz + nz * v - tz * 1.5, tx, 0, tz, 1.55 + R2, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
+          if (ray(wx + nx * v - tx * (L2 + 0.05), y0 + hy, wz + nz * v - tz * (L2 + 0.05), tx, 0, tz, 0.1 + L2 + R2, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
         }
         if (!ok) continue;
-        for (const u of [-1.4, 0, 1.4, R2 - 0.05]) if (ray(wx + tx * u + nx * 0.05, y0 + 1.0, wz + tz * u + nz * 0.05, nx, 0, nz, 2.3, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
+        for (const u of [0.05 - L2, -1.4, 0, 1.4, R2 - 0.05]) if (ray(wx + tx * u + nx * 0.05, y0 + 1.0, wz + tz * u + nz * 0.05, nx, 0, nz, 2.3, LAYER.SOLID | LAYER.GRAB_RECEPTACLE) >= 0) { ok = false; break; }
         if (!ok) continue;
         // away from doors (their whole span) and from every other wall fixture
         if (L.doors.some(d => { const cx = d.axis === 'z' ? clamp(wx, Math.min(d.a, d.b), Math.max(d.a, d.b)) : d.line, cz = d.axis === 'z' ? d.line : clamp(wz, Math.min(d.a, d.b), Math.max(d.a, d.b)); return Math.hypot(wx - cx, wz - cz) < 2.8 || Math.hypot(wx + tx * R2 - cx, wz + tz * R2 - cz) < 1.6; })) continue;
@@ -241,7 +241,8 @@ const ElementKit = {
     if (!C) return;
     sfx('thump', h.pos);
     if (C.el === 'FIRE') GrabPack.showHint(C.burnT >= 0 ? 'IT\'S BURNING - stand back' : 'TIED SHUT WITH A ROPE BOW - burn it: charge the CONDUIT at a FIRE beacon (the flame face)');
-    else if (C.el === 'CELL') GrabPack.showHint('STEEL SHUTTER - its green POWER TERMINAL is empty: find the POWER CELL on this floor and fire a hand into the terminal');
+    else if (C.el === 'CELL') GrabPack.showHint('STEEL SHUTTER - its green POWER TERMINAL is empty: find the POWER CELL (it is up on a ledge, over the magnet plates) and fire a hand into the terminal');
+    else if (C.el === 'SCAN') { GrabPack.showHint('PALM VAULT - it wants both your prints at once: blue hand on the blue scanner, red hand on the red one'); return; }
     else GrabPack.showHint('STEEL SHUTTER - the ELECTRIC SCANNER beside it (the yellow plate) reads only the CONDUIT hand in ELECTRIC mode: charge it at the green-bolt beacon');
     this.tell(C);
   },
@@ -278,7 +279,7 @@ const ElementKit = {
     const k = 'k' + C.el; if (this.said[k]) return; this.said[k] = true;
     const line = C.el === 'FIRE' ? 'Somebody tied those doors shut with a great big bow. Rope burns, bud - find the beacon with the flame on it.'
       : C.el === 'ICE' ? 'That\'s rose gel, plugging the whole doorway. Freeze it with the snowflake beacon, then smash it with the PRESSURE hand before it goes soft.'
-        : C.el === 'CELL' ? 'A shutter on a power terminal, and the terminal\'s slot is empty. There\'s a power cell lying about on this floor somewhere, bud - Starby can sniff it out.'
+        : C.el === 'CELL' ? 'A shutter on a power terminal, and the terminal\'s slot is empty. There\'s a power cell on this floor somewhere, bud, up high, over those magnets. Starby can sniff it out.'
           : 'A shutter with a scanner on it. The beacon with the green lightning bolt - charge up and let the scanner read the jolt.';
     Dialogue.say('THIMBLE', line, DLG_BARK);
   },
@@ -302,7 +303,7 @@ const ElementKit = {
         if (was < 1.6 && r.cellT >= 1.6) { sfx('power', r.pos); sfx('fuseHum', r.pos); Lights.pulse(r.pos, 0.5, 1.0, 0.3, 2.5, 3, 0.4, 0); Game.action(r.action); }
       }
       if (C.opening) {
-        C.open = Math.min(1, C.open + dt / (C.el === 'SHOCK' || C.el === 'CELL' ? 1.4 : 0.9));
+        C.open = Math.min(1, C.open + dt / (C.el === 'SHOCK' || C.el === 'CELL' || C.el === 'SCAN' ? 1.4 : 0.9));
         if (C.open > 0.5 && C.blocker && C.blocker.enabled) C.blocker.enabled = false;
         if (C.open >= 1) C.opening = false;
       }
@@ -313,7 +314,7 @@ const ElementKit = {
       }
       if (C.gel && C.gel.broken && C.open < 1) C.open = 1;
       // Thimble points the closets out the first time you come near
-      if (C.sector === st && !this.said['near' + C.id] && !Game.cutsceneActive()) {
+      if (C.el !== 'SCAN' && C.sector === st && !this.said['near' + C.id] && !Game.cutsceneActive()) {
         const P = this.local(C.sp, 0, EK.D + 1.2, 0, this.tmp);
         if (Math.hypot(b[0] - P[0], b[2] - P[2]) < 4.5 && C.open === 0) { this.said['near' + C.id] = true; this.tell(C); }
       }
@@ -437,15 +438,15 @@ const ElementKit = {
       bx(MAT.hazard, -K.W, K.W, K.D - 0.01, K.D + 0.01, K.H - 0.2, K.H - 0.1);
       bx(MAT.steel, -K.W + K.th, K.W - K.th, 0.02, 0.06, 0, K.H - 0.1, dark);                  // its back panel
       bx(MAT.steel, -K.W + K.th, K.W - K.th, 0, K.D - K.th, 0, 0.04, dark);                    // its floor plate
-      const lc = { SHOCK: [0.36, 0.81, 0.33], FIRE: [0.89, 0.33, 0.16], ICE: [0.36, 0.78, 0.89], CELL: [0.85, 0.8, 0.2] }[C.el], on = C.open > 0 ? 0.3 : 1.2 + 0.4 * Math.sin(t * 3);
-      bx(MAT.screen, -0.08, 0.08, K.D, K.D + 0.04, K.DH + 0.12, K.DH + 0.26, lc, [lc[0] * on, lc[1] * on, lc[2] * on]);
+      const lc = { SHOCK: [0.36, 0.81, 0.33], FIRE: [0.89, 0.33, 0.16], ICE: [0.36, 0.78, 0.89], CELL: [0.85, 0.8, 0.2], SCAN: [0.8, 0.8, 0.85] }[C.el], on = C.open > 0 ? 0.3 : 1.2 + 0.4 * Math.sin(t * 3);
+      if (C.el !== 'SCAN') bx(MAT.screen, -0.08, 0.08, K.D, K.D + 0.04, K.DH + 0.12, K.DH + 0.26, lc, [lc[0] * on, lc[1] * on, lc[2] * on]);
       // the little shelf its contents sit on
       if (C.item) bx(MAT.wood, -0.3, 0.3, 0.06, 0.45, 0.94, 0.98, [0.7, 0.55, 0.4]);
       if (C.el === 'FIRE') this.drawRopeDoors(C, bx);
-      else if (C.el === 'SHOCK' || C.el === 'CELL') {
+      else if (C.el === 'SHOCK' || C.el === 'CELL' || C.el === 'SCAN') {
         // the roller shutter: slats that roll up into a drum under the header
         const up = C.open * K.DH, h = K.DH - up;
-        if (h > 0.02) for (let y = up; y < K.DH - 0.01; y += 0.12) bx(MAT.steel, -K.DW, K.DW, K.D - 0.05, K.D - 0.01, y, Math.min(K.DH, y + 0.11), y + 0.12 > K.DH ? dark : [0.55, 0.56, 0.58]);
+        if (h > 0.02) for (let y = up; y < K.DH - 0.01; y += 0.12) bx(C.el === 'SCAN' ? MAT.paintMetal : MAT.steel, -K.DW, K.DW, K.D - 0.05, K.D - 0.01, y, Math.min(K.DH, y + 0.11), y + 0.12 > K.DH ? dark : [0.55, 0.56, 0.58]);
         bx(MAT.rustIron, -K.DW, K.DW, K.D - 0.16, K.D - 0.02, K.DH - 0.14, K.DH, [0.5, 0.45, 0.4]);
       } else if (C.gel && !C.gel.broken) this.drawGel(C, bx);
     }

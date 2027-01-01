@@ -54,7 +54,7 @@ const STARTER_HANDS = ['ROSE', 'THUMPER', 'CONDUIT'];
 // hands the design leaves out of the chapter altogether: never placed, never owned, never shown
 // (the PRESSURE hand is back on the wheel: you start with it, and it works on the green marks like the
 // BLUE hand's pressure upgrade does)
-// (and the MAGNET is gone: its plates are GRAB PLATES now, that any hand locks onto - see HandWork)
+// (and the MAGNET is gone: any hand locks on to the magnet plates now - see HandWork)
 // (the ANCHOR too: the NEGATION is the Heart's boss-fight hand now)
 // (and the NEGATION, at the player's call: its formula fills the blue hand's three tubes, green, only in the final fight)
 const RETIRED_HANDS = new Set(['STITCHER', 'LANTERN', 'MAGNET', 'ANCHOR', 'NEGATION', 'SPRING', 'FLARE']);
@@ -518,11 +518,12 @@ const Gear = {
     return best;
   },
   hasKey(k) { return this.pickups.some(p => p.kind === 'key' && p.key === k && p.taken); },
-  promptFor(p) { return p.kind === 'vhs' ? '[E] TAKE THE TAPE' : p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
+  promptFor(p) { return p.kind === 'vhs' ? '[E] TAKE THE TAPE' : p.kind === 'note' ? '[E] READ NOTE' : p.kind === 'collect' ? '[E] PICK UP ' + p.label : p.kind === 'key' ? '[E] TAKE ' + p.label : p.kind === 'upgrade' ? '[E] FIT THE ' + p.label : p.kind === 'mask' ? '[E] TAKE GAS MASK' : p.restore ? '[E] TAKE YOUR GRABPACK HANDS' : '[E] TAKE ' + (HAND_TYPES[p.type].name || HAND_TYPES[p.type].id + ' HAND'); },
   take(p) {
     p.taken = true;
     // a loose tape: it goes in your bag, and you watch it from the pause screen's VHS TAPES tab
     if (p.kind === 'vhs') { const T = TAPES[p.type]; Inventory.keep('tapes', p.type); sfx('pickup'); Pip.react('stars', 2.5); GrabPack.showHint('TAPE FOUND: ' + (T ? T.title : '') + ' - watch it under VHS TAPES on the pause screen'); return; }
+    if (p.kind === 'upgrade') { Upgrades.take(p); return; }
     if (p.kind === 'note') { Inventory.readNote(p.note); if (p.note === 7) Game.revealName('file'); return; }
     if (p.kind === 'collect') {
       sfx('pickup'); Pip.react('stars', 2);
@@ -831,14 +832,14 @@ const Gear = {
   element: null, conduitCanvas: null, conduitAsset: null, conduitEdge: null, flareMark: null,
   flareAmmo: 5, flareReloadT: -1, flareCanvas: null, flareScreen: null, _fkey: '',
   absorb(el, pos) {
-    this.element = el; this.charge = 20;
+    this.element = el; this.charge = Upgrades.hold;
     const c = CONDUIT_COL[el];
     Lights.pulse(pos, c[0], c[1], c[2], 3.5, 3, 0.45, 0);
     sfx(el === 'SHOCK' ? 'tether' : el === 'FIRE' ? 'flameBurst' : 'iceBurst', pos);
     Particles.burst(pos, 16, el === 'ICE' ? 'steam' : 'spark');
-    GrabPack.showHint(el === 'SHOCK' ? 'CONDUIT: ELECTRIC (20 s) - fire it into a CHARGE SOCKET'
-      : el === 'FIRE' ? 'CONDUIT: FIRE (20 s) - fire it at a rope bow to burn it away (or at boards, a monster)'
-      : 'CONDUIT: ICE (20 s) - fire it at rose gel to freeze it, then break it with the PRESSURE hand (or freeze a steam vent)');
+    GrabPack.showHint(el === 'SHOCK' ? 'CONDUIT: ELECTRIC (' + Upgrades.hold + ' s) - fire it into a CHARGE SOCKET'
+      : el === 'FIRE' ? 'CONDUIT: FIRE (' + Upgrades.hold + ' s) - fire it at a rope bow to burn it away (or at boards, a monster)'
+      : 'CONDUIT: ICE (' + Upgrades.hold + ' s) - fire it at rose gel to freeze it, then break it with the PRESSURE hand (or freeze a steam vent)');
   },
   // a FIRE or ICE CONDUIT hand landing: it lets the whole charge go at once
   elementBurst(pos) {
@@ -958,6 +959,7 @@ const Gear = {
         if (w) R.trs('sphereLow', MAT.paint, P[0] + w[0] * 0.01, P[1] + 0.12, P[2] + w[1] * 0.01, 0, 0, 0, 0.012, 0.012, 0.012, false);
         continue;
       }
+      if (p.kind === 'upgrade') { Upgrades.draw(p, t); continue; }
       if (p.kind === 'vhs') { this.drawTape(p.type, p.pos[0], p.pos[1], p.pos[2], p.pos[0] * 3.7, 0.12 + 0.12 * Math.sin(t * 3)); continue; }
       if (p.kind === 'key' && p.key.indexOf('CELL') === 0) {
         // the POWER CELL standing on its stand (in its glass case until that is cracked), its core pulsing - brighter

@@ -23,7 +23,7 @@ const PLUSH_KINDS = [
   { name: 'HUSH THE BAT', body: [0.4, 0.28, 0.45], patch: [0.6, 0.6, 0.62], ears: 'point', tail: 'none', extra: 'batwings', nose: [0.3, 0.2, 0.3] }
 ];
 // which critter each collectible is (by its number), so no two in the game are the same
-const PLUSH_OF = { 11: 0, 37: 6, 40: 2, 41: 4, 42: 5, 43: 3 };
+const PLUSH_OF = { 11: 0, 37: 6, 40: 2, 41: 4, 42: 5, 43: 3, 50: 1, 51: 7, 52: 8, 53: 9 };
 // the cloths the tints go over (their base colours in linear light: light fur and cream cloth)
 const PLUSH_FUR = [0.275, 0.223, 0.133], PLUSH_CLOTH = [0.672, 0.604, 0.479];
 const plushLin = c => c.map(v => Math.pow(v, 2.2));

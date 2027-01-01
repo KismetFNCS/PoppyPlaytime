@@ -121,6 +121,8 @@ const Inventory = {
     } else {
       item('BLUE HAND (LEFT)', 'always on your left arm: grabs, carries power from the nodes');
       for (let i = 0; i < HAND_COUNT; i++) if (Gear.owned[i]) item((HAND_TYPES[i].name || HAND_TYPES[i].id) + (i === Gear.cur ? '  (ON YOUR RIGHT ARM)' : ''), HAND_TYPES[i].desc || (i === 0 ? 'the red hand: closes circuits at receptacles' : ''));
+      const ups = Gear.pickups.filter(p => p.kind === 'upgrade'), fit = ups.filter(p => p.taken); item('UPGRADES FITTED: ' + fit.length + ' / ' + ups.length, 'the engineers kept them in the palm vaults, and up high');
+      for (const p of fit) item(p.label, Upgrades.DEF[p.key].say);
     }
   }
 };

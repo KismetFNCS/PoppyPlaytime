@@ -366,7 +366,7 @@ const Game = {
     for (const L of Level.lockers) { L.door = 0; L.doorTarget = 0; L.doorTimer = 0; L.occupied = false; }
     this.hidTip = false;
     Steam.setAll(true);
-    Gear.reset(); HandWork.reset(); ElementKit.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); LostPack.reset(); Ending.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
+    Gear.reset(); HandWork.reset(); ElementKit.reset(); Vaults.reset(); Gel.reset(); Ward.reset(); Collapse.reset(); Chapter.reset(); Reactor.reset(); Cages.reset(); HarlanHost.reset(); Escape.reset(); LowerLab.reset(); Plush.reset(); Flares.reset(); LeftHand.reset(); Squeeze.reset(); LostPack.reset(); Ending.reset(); Inventory.reset(); Puzzles.reset(); Dread.reset();
     ProtoSounds.reset(); Models.reset();
     Level.resetBreakables();
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -462,7 +462,7 @@ const Game = {
     for (let i = 0; i < Level.tapes.length; i++) Level.tapes[i].collected = !!cp.tapes[i];
     for (let i = 0; i < Level.triggers.length; i++) Level.triggers[i].fired = !!cp.triggers[i];
     for (let i = 0; i < Gear.pickups.length; i++) Gear.pickups[i].taken = !!cp.pickups[i];
-    Gear.syncFromPickups(); HandWork.sync(); ElementKit.sync(); Gel.sync();
+    Gear.syncFromPickups(); HandWork.sync(); ElementKit.sync(); Vaults.sync(); Gel.sync();
     UI.vhsIcon('LOADING');
     Steam.setAll(!!cp.steamActive);
     Lights.blackout = 0; Lights.threatLevel = 0;
@@ -496,6 +496,7 @@ const Game = {
   // each level's module answers its own (the Ward's blast doors, the Chapter levels' gates and lifts)
   action(id) {
     if (typeof id === 'string' && id.indexOf('EKIT:') === 0) { ElementKit.action(id.slice(5)); return; }
+    if (typeof id === 'string' && id.indexOf('VAULT:') === 0) { Vaults.action(id.slice(6)); return; }
     if (!Ward.action(id)) Chapter.action(id);
   },
 
@@ -604,7 +605,7 @@ const Game = {
     Admin.tick(dt);
     this.updateLockers(dt);
     GrabPack.update(dt, Player.cam);
-    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); LostPack.update(dt); Chapter.update(dt); if (Ending.active()) Ending.update(dt); else { Reactor.update(dt); Cages.update(dt); Escape.update(dt); HarlanHost.update(dt); } LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); LeftHand.update(dt); Squeeze.update(dt);
+    Gear.update(dt); Flares.update(dt); HandWork.update(dt); ElementKit.update(dt); Vaults.update(dt); Gel.update(dt); Ward.update(dt); Collapse.update(dt); LostPack.update(dt); Chapter.update(dt); if (Ending.active()) Ending.update(dt); else { Reactor.update(dt); Cages.update(dt); Escape.update(dt); HarlanHost.update(dt); } LowerLab.update(dt); Plush.update(dt); VoiceLab.tick(); LeftHand.update(dt); Squeeze.update(dt);
     // Harlan's navy-and-dark-red tape grade: on while one of his scenes asks for it (post.navyWant), easing off after
     { const P = Renderer.post; P.navy = damp(P.navy || 0, P.navyWant || 0, 3, dt); P.navyWant = 0; }
     Doors.update(dt);
@@ -859,7 +860,7 @@ const Game = {
       // (the electric scanner reads in its pads' cyan)
       if (scanning) { V3.copy(r.light.color, r.charge ? _g.relayOn : r.scanCol === 'blue' ? _g.scanBlue : _g.red); r.light.base = 1.6 + 0.8 * Math.sin(this.time * 30); }
       else if (refused) { V3.copy(r.light.color, _g.red); r.light.base = 2.2; }
-      else { V3.copy(r.light.color, r.powered ? _g.linked : _g.red); r.light.base = r.powered ? 2.0 : 1.0 + r.denyFlash * 6; }
+      else { V3.copy(r.light.color, r.powered ? _g.linked : !r.requiresPower && !r.denyFlash && r.scanCol === 'blue' ? _g.scanBlue : _g.red); r.light.base = r.vault ? (r.powered ? 0.9 : 0.55 + r.denyFlash * 5) : r.powered ? 2.0 : 1.0 + r.denyFlash * 6; }
       // (a scanner can ask for its accepted glow to be kept low: the transfer console's, so its green doesn't
       // flood the bay)
       if (r.powered && r.okGlow !== undefined && !scanning && !refused) r.light.base *= r.okGlow;
@@ -983,7 +984,7 @@ const Game = {
     Monster.submit();
     Monster.scorch(q0);
     Cast.submit(vis);
-    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Ward.submit(vis); Collapse.submit(vis); LostPack.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); Ending.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
+    Gear.submit(vis); Flares.submit(vis); HandWork.submit(vis); Vaults.submit(vis); Ward.submit(vis); Collapse.submit(vis); LostPack.submit(vis); Chapter.submit(vis); Reactor.submit(vis); Cages.submit(vis); HarlanHost.submit(vis); Escape.submit(vis); Ending.submit(vis); LowerLab.submit(vis); Plush.submit(vis); Squeeze.submit(vis);
     Boss.submit(vis);
     this.lampSet = false; this.armPortSet[0] = this.armPortSet[1] = false; this.handPortSet[0] = this.handPortSet[1] = false;
     if ((this.isGameplay() || state === STATE.PAUSED || state === STATE.JUMPSCARE) && !Player.hidden && !(Cine.on && Cine.w > 0.25) && !Admin.hideHands && !LostPack.gone) this.submitHands();

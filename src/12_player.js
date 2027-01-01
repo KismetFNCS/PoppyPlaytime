@@ -213,7 +213,7 @@ const Player = {
       sfx('hurt'); this.hurtCool = 0.4; if (!noSnap) this.snapTether();
       const P = Renderer.post; P.flash = 0.3; P.flashTint[0] = 1; P.flashTint[1] = 0.35; P.flashTint[2] = 0.3;
     }
-    this.health -= amount; this.hurtTimer = 2.2; this.addTrauma(Math.min(0.6, amount * 0.02));
+    this.health -= amount * Upgrades.armour; this.hurtTimer = 2.2; this.addTrauma(Math.min(0.6, amount * 0.02));
     if (this.health <= 0) Game.onPlayerDied(reason);
   },
   kill(reason) { if (Game.invulnerable || Admin.god || !Game.isGameplay()) return; this.addTrauma(1); Renderer.post.redWave = 0.8; Game.onPlayerDied(reason); },
@@ -239,7 +239,7 @@ const Player = {
   scald(src, dt) {
     if (Game.talkLock) return;   // (a conversation has you standing still: nothing may burn you for it)
     if (this.scaldCool <= 0) { this.snapTether(); sfx('hurt'); this.scaldCool = 0.35; Renderer.post.flash = 0.25; Renderer.post.flashTint[0] = 1; Renderer.post.flashTint[1] = 0.9; Renderer.post.flashTint[2] = 0.85; }
-    this.health -= 55 * dt;
+    this.health -= 55 * Upgrades.armour * dt;
     this.hurtTimer = 2.2;
     // knockback away from the jet
     const dx = this.body.pos[0] - src[0], dz = this.body.pos[2] - src[2], d = Math.hypot(dx, dz) || 1;
@@ -266,12 +266,17 @@ const Player = {
   },
 
   update(dt) {
-    // reeled up by a GRAB PLATE: carried along a curve under the plate to the landing point
+    // hauled up to a MAGNET PLATE, along a curve under it to the landing point; or carried over by a trolley (at)
     if (this.zip) {
-      const Z = this.zip, b = this.body; Z.t += dt;
+      const Z = this.zip, b = this.body;
+      // (something else has put you somewhere in the meantime - a scene, a load: then it is over)
+      if (Z.last && V3.dist(Z.last, b.pos) > 1.5) { this.zip = null; this.updateBob(dt); return; }
+      Z.t += dt;
       const k = Z.ease ? Z.ease(Math.min(1, Z.t / Z.dur)) : smoothstep(0, 1, Math.min(1, Z.t / Z.dur)), u = 1 - k;
-      for (let i = 0; i < 3; i++) b.pos[i] = u * u * Z.from[i] + 2 * u * k * Z.mid[i] + k * k * Z.to[i];
-      V3.set(b.vel, 0, 0, 0); b.grounded = true;
+      if (Z.at) Z.at(Math.min(Z.t, Z.dur), b.pos);
+      else for (let i = 0; i < 3; i++) b.pos[i] = u * u * Z.from[i] + 2 * u * k * Z.mid[i] + k * k * Z.to[i];
+      V3.set(b.vel, 0, 0, 0); b.grounded = true; V3.copy(Z.last || (Z.last = V3.create()), b.pos);
+      if (Z.drop && Z.t > 1 && Z.t < Z.dur - 0.8 && (Input.justPressed.has('Space') || Input.padJust(0))) { this.zip = null; b.grounded = false; V3.copy(b.vel, Z.leave); this.updateBob(dt); return; }   // let go of it
       if (Z.t >= Z.dur) { this.zip = null; sfx('land', b.pos, b.groundSurface); }
       this.updateBob(dt);
       return;
@@ -324,7 +329,7 @@ const Player = {
       this.inDuct = inD; this.crawl = damp(this.crawl || 0, inD ? 1 : 0, 6, dt); }
     this.scaldCool -= dt;
     if (this.hurtCool > 0) this.hurtCool -= dt;
-    if (this.hurtTimer > 0) this.hurtTimer -= dt; else this.health = Math.min(100, this.health + 12 * dt);
+    if (this.hurtTimer > 0) this.hurtTimer -= dt * Upgrades.heal; else this.health = Math.min(100, this.health + 12 * Upgrades.heal * dt);
     this.updateHeart(dt);
     if (!V3.finite(this.body.pos)) { V3.copy(this.body.pos, Game.checkpoint.pos); V3.set(this.body.vel, 0, 0, 0); }
     if (this.body.pos[1] < -10) { V3.copy(this.body.pos, Game.checkpoint.pos); V3.set(this.body.vel, 0, 0, 0); }
