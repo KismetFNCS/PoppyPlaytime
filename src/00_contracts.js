@@ -323,7 +323,8 @@ const MATERIALS = [
   // Source: [ASSUMED] his second fitting, off five views of him: machIron (#d8d4cc, the charcoal iron of his legs and
   // chassis), the three cloths of his suit, one pattern dyed three ways: ragBlue (#4c82a8), ragGold (#a8853c) and ragWine
   // (#86343a); paleBone (#b4a688, his ribs and forearms), oldBrass (#66552e, his spine), redPlate (#d8d4cc under its own burnt red
-  // paint, the guards on his flanks) and furLilac (#7a6b92, the hide over his back); lipGloss (#9c1b16): the wet red of Lovey's and Hugsley's lips; furTeal (#2c5f6e): Hugsley's coat, the same
+  // paint, the guards on his flanks) and furLilac (#7a6b92, the hide over his back); lipGloss (#9c1b16): the wet red of Lovey's and Hugsley's lips, lipMid (#571d18) and lipChar (#2c2522) the same lip where hers is
+  // burnt; charSkin (#f0a8b4): her burnt hide, its own colours painted in (less the tint of her coat, which goes over it too); strapTan (#64432f): the sacking round her; furTeal (#2c5f6e): Hugsley's coat, the same
   // long soft fur as Lovey's
   { name: 'machIron', base: '#d8d4cc', rough: 0.52, metal: 0.45, tile: 1.6, emis: '#000000', emisStr: 0 },
   { name: 'ragBlue', base: '#4c82a8', rough: 0.88, metal: 0.0, tile: 1.9, emis: '#000000', emisStr: 0 },
@@ -334,7 +335,11 @@ const MATERIALS = [
   { name: 'redPlate', base: '#d8d4cc', rough: 0.6, metal: 0.25, tile: 1.5, emis: '#000000', emisStr: 0 },
   { name: 'furLilac', base: '#7a6b92', rough: 0.95, metal: 0.0, tile: 1.6, emis: '#000000', emisStr: 0 },
   { name: 'furTeal', base: '#2c5f6e', rough: 0.96, metal: 0.0, tile: 3.0, emis: '#000000', emisStr: 0 },
-  { name: 'lipGloss', base: '#9c1b16', rough: 0.24, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 }
+  { name: 'lipGloss', base: '#9c1b16', rough: 0.24, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 },
+  { name: 'lipMid', base: '#571d18', rough: 0.27, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 },
+  { name: 'lipChar', base: '#2c2522', rough: 0.3, metal: 0.0, tile: 1.5, emis: '#000000', emisStr: 0 },
+  { name: 'charSkin', base: '#f0a8b4', rough: 0.8, metal: 0.0, tile: 2.2, emis: '#000000', emisStr: 0 },
+  { name: 'strapTan', base: '#64432f', rough: 0.9, metal: 0.0, tile: 2.0, emis: '#000000', emisStr: 0 }
 ];
 const MAT = Object.create(null);
 for (let i = 0; i < MATERIALS.length; i++) MAT[MATERIALS[i].name] = i;

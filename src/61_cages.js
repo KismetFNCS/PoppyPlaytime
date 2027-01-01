@@ -807,7 +807,7 @@ const Cages = {
     const M = Monster, tx = M.active ? M.pos[0] : CAGES.strike[0], tz = M.active ? M.pos[2] : CAGES.strike[1], p = this.W(c, o.p, 0, 0.07, 0), yaw = Math.atan2(-(tx - p[0]), -(tz - p[2])) + (this.st >= 5 ? 0.6 : 0);
     // folded up small round the place where her arm was, shaking; then on her feet, at the bars, her mouth open
     const cw = this.st >= 5 ? 0.6 : 1 - up, look = this.is('turn', 'glance', 'fury', 'grass') ? 0.7 : 0; o.yaw = yaw; o.stand = true; o.snarl = snarl;
-    o.low = 0.05 + cw * 0.5; o.lean = -0.06 - cw * 0.5 - (snarl ? 0.2 : 0); o.roll = cw * 0.05; o.shake = 0.35 + cw * 0.5 + (snarl ? 0.8 : 0); o.twist = cw * -0.2; o.side = snarl ? Math.sin(T * 5) * 0.03 : 0;
+    o.hold = true; o.low = 0.08 + cw * 0.92; o.lean = -0.06 - cw * 0.5 - (snarl ? 0.2 : 0); o.roll = cw * 0.05; o.shake = 0.35 + cw * 0.5 + (snarl ? 0.8 : 0); o.twist = cw * -0.2; o.side = snarl ? Math.sin(T * 5) * 0.03 : 0;
     o.look.yaw = look + Math.sin(T * 0.4) * 0.06 + cw * Math.sin(T * 0.23) * 0.2; o.look.pitch = 0.05 - cw * 0.25 + up * 0.18 + (snarl ? 0.15 : 0); o.look.roll = (1 - up) * 0.16;
     // her one arm (the right): its hand on the bars in front of her
     const s = cw > 0.75 ? null : this.barAt(c, yaw, 0.34, 1.35 + up * 0.75, this.b2 || (this.b2 = V3.create())); o.hand = s; o.grip = s ? c.U : null;
@@ -826,7 +826,7 @@ const Cages = {
     const M = Monster, tgt = M.active ? M.pos : this.c.morsel.o, want = wrapAngle(Math.atan2(-(tgt[0] - p[0]), -(tgt[2] - p[2])) - yaw), snarl = this.is('turn', 'glance', 'circle', 'fury', 'grass');
     // he hangs his weight on the bar he has hold of and rocks the whole cage with it; when it is Mr. Morsel's turn he
     // throws himself at the bars
-    const ram = snarl ? Math.max(0, Math.sin(T * 6.5)) ** 3 : 0; o.yaw = yaw; o.stand = true; o.wide = 0.08; o.snarl = snarl; o.lean = -0.1 - 0.16 * ram + (snarl ? 0.06 : 0); o.low = 0.06 + 0.1 * ram + (snarl ? 0.08 : 0); o.side = -0.06 + Math.sin(T * 0.8) * 0.04; o.roll = 0.05 + Math.sin(T * 0.8) * 0.03; o.twist = clamp(want, -0.9, 0.9) * 0.3; o.shake = snarl ? 1 : 0.1;
+    const ram = snarl ? Math.max(0, Math.sin(T * 6.5)) ** 3 : 0; o.yaw = yaw; o.stand = true; o.wide = 0.08; o.snarl = snarl; o.lean = -0.1 - 0.16 * ram + (snarl ? 0.06 : 0); o.low = 0.12 + 0.1 * ram + (snarl ? 0.08 : 0); o.side = -0.06 + Math.sin(T * 0.8) * 0.04; o.roll = 0.05 + Math.sin(T * 0.8) * 0.03; o.twist = clamp(want, -0.9, 0.9) * 0.3; o.shake = snarl ? 1 : 0.1;
     o.look.yaw = clamp(want, -0.9, 0.9); o.look.pitch = -0.05 + ram * 0.12; o.look.roll = 0.06 + Math.sin(T * 0.4) * 0.04;
     o.hand = this.barAt(c, yaw, -0.36, Math.min(c.h - 0.35, 3.05), this.b3 || (this.b3 = V3.create())); o.grip = c.U;
     Bigs.pose(B, o).draw(B, snarl);
