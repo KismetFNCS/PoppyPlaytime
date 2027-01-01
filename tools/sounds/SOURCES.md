@@ -176,3 +176,33 @@ Events", CC BY 4.0), a collection of Freesound clips. Only clips their makers pu
 | [427972](https://freesound.org/s/427972/) | male grunt.wav | lipalearning |
 | [431448](https://freesound.org/s/431448/) | punch_plastic_out_2.wav | StarTowerStudio |
 | [433861](https://freesound.org/s/433861/) | Bicycle - rear hub ratchet clicking.wav | jodybruchon |
+| [162804](https://freesound.org/s/162804/) | Wind-up4.aif | timgormly |
+| [162807](https://freesound.org/s/162807/) | Wind-up3.aif | timgormly |
+| [16031](https://freesound.org/s/16031/) | toycarwheels.wav | hookhead |
+| [223970](https://freesound.org/s/223970/) | synth wind up sound.wav | tec studios |
+| [171233](https://freesound.org/s/171233/) | clock / music-box spring mechanism wind-up | OrbitalChiller |
+| [119482](https://freesound.org/s/119482/) | Screen Door Spring 4.wav | ingudios |
+| [213724](https://freesound.org/s/213724/) | Metal doors opening keys | PITFACTORY |
+| [386173](https://freesound.org/s/386173/) | Chain pulley 750kg - Pulled down 1 short | ldezem |
+| [235466](https://freesound.org/s/235466/) | Keychain_Jingling_multiple.wav | jcdecha |
+| [48980](https://freesound.org/s/48980/) | Metal Door Slam_SoundSmith.wav | Lunardrive |
+| [131991](https://freesound.org/s/131991/) | Doorslam.wav | a-row |
+| [164663](https://freesound.org/s/164663/) | Door_slam_2.wav | Adam_N |
+| [137083](https://freesound.org/s/137083/) | Door Slam 01 | chaosportal |
+| [135387](https://freesound.org/s/135387/) | child laughing.wav | ashjenx |
+| [430815](https://freesound.org/s/430815/) | Kids laugh.wav | Ben Keaton |
+| [371342](https://freesound.org/s/371342/) | D2_kidslaughing.mp3 | Iamgiorgio |
+| [215339](https://freesound.org/s/215339/) | evil laugh.wav | Reitanna |
+| [137203](https://freesound.org/s/137203/) | Evil Laugh 1.wav | ecfike |
+| [157291](https://freesound.org/s/157291/) | Evil Laughing.wav | husky70 |
+| [165542](https://freesound.org/s/165542/) | Firealarm (Feueralarm) | wrdSound |
+| [117120](https://freesound.org/s/117120/) | siren_med.wav | UncleSigmund |
+| [233175](https://freesound.org/s/233175/) | Pig - Grunt and Squeal 2 - 96kHz.wav | JarredGibb |
+| [344972](https://freesound.org/s/344972/) | Pig in slop squealing | mrmunk |
+| [262314](https://freesound.org/s/262314/) | Cat Meow3.wav | steffcaffrey |
+| [371303](https://freesound.org/s/371303/) | C1_baby_crying.mp3 | Iamgiorgio |
+| [240372](https://freesound.org/s/240372/) | baby cry.mp3 | mariiao2 |
+| [256452](https://freesound.org/s/256452/) | Cat meow | philsapphire |
+| [110010](https://freesound.org/s/110010/) | cat meow II | tuberatanka |
+| [155461](https://freesound.org/s/155461/) | gong bash resonance | hiddenpersuader |
+| [10546](https://freesound.org/s/10546/) | Hit_low-14_005.aif | batchku |

@@ -455,7 +455,7 @@ const Cages = {
       start() { this.film({ eye: [-13.75, 3.35, -358.35], eye2: [-13.5, 3.55, -358.45], look: o => this.headOf('morsel', o), d: 5, fov: 58, hand: 1.8 }); this.mPose = 'bang'; },
       tick(t, t0) { this.poseLoveyBars(0.6); if (Math.floor(t * 2.6) !== Math.floor(t0 * 2.6)) { const c = this.c.morsel; sfx('clamp', c.o); Cine.shake = Math.max(Cine.shake, 0.25); this.knock(c, (gameRng() - 0.5) * 0.004, (gameRng() - 0.5) * 0.004, 0.05); } } },
     // he doesn't even look round: the claw goes back - and Lovey comes up off the floor, snarling
-    { n: 'rise', d: 3.4, start() { this.film({ eye: [-14.5, 1.15, -355.0], eye2: [-15.1, 1.05, -355.7], look: [-17.1, 2.35, -359.4], look2: [-17.3, 2.75, -359.4], d: 3.4, fov: 64 }); this.mPose = 'grip'; },
+    { n: 'rise', d: 3.4, start() { this.film({ eye: [-20.9, 1.25, -355.6], eye2: [-20.5, 1.15, -356.0], look: [-17.9, 2.2, -358.9], look2: [-17.7, 2.9, -358.9], d: 3.4, fov: 66 }); this.mPose = 'grip'; },
       tick(t, t0) {
         this.poseLoveyBars(Math.min(1, 0.6 + t * 0.35));
         if (t0 < 0.7 && t >= 0.7) { sfx('loveySnarl', this.headOf('lovey', this.a)); this.lv.snarl = 1; Cine.shake = 0.5; }
@@ -490,7 +490,7 @@ const Cages = {
     // empty eye is on
     { n: 'circle', d: 6.4, talk: true, start() {
         const M = Monster; M.cine = null; this.mPose = 'track'; M.lookAt = this.headOf('morsel', this.look); this.mTo = [-12.75, -361.15, 1.75]; this.w2 = false; sfx('protoStep', M.pos); sfx('bells', M.pos);
-        this.film({ eye: [-13.9, 0.32, -357.1], eye2: [-13.6, 0.3, -357.3], look: o => { this.protoEye(o); o[1] -= 0.8; return o; }, d: 2.6, fov: 74, lag: 4, rim: 1.1 });
+        this.film({ eye: [-11.6, 0.5, -354.2], eye2: [-11.9, 0.45, -354.8], look: o => { this.protoEye(o); o[1] -= 0.8; return o; }, d: 2.6, fov: 74, lag: 4, rim: 1.1 });
       }, tick(t, t0) {
         const M = Monster, at = s => t0 < s && t >= s; M.lookAt = this.headOf('morsel', this.look);
         if (at(2.4)) this.film({ eye: [-11.05, 4.05, -357.65], eye2: [-10.95, 4.0, -357.85], look: o => this.protoEye(o), d: 4, fov: 62, fov2: 54, lag: 5 });

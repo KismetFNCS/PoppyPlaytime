@@ -78,7 +78,7 @@ const Monster = {
     this.kill.on = false; this.kill.grab = 0; this.kill.join = 0; this.kill.stab = 0; this.kill.wind = 0;
     this.boss = false; this.bossHold = false; this.airborne = false; this.bossSpeed = 0; this.stunImmune = 0; this.retreatAfterStun = false; this.retreatTimer = 0;
     this.jaw = 0; this.armReach = 0; this.lean = 0; this.time = 0; this.btTimer = 0; this.ventProgress = 0; this.roarCooldown = 0;
-    this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0; this.kT = -9; this.sizeTo = 0;
+    this.cine = null; this.lookAt = null; this.hideBody = false; this.tuck = 1; this.hunch = 0; this.kT = -9; this.sizeTo = 0; this.whole = false;
     this.ruined = false; this.ruinArms = null; this.groundAt = null;
     V3.set(this.pos, 0, -50, 0); V3.set(this.vel, 0, 0, 0);
     for (const l of this.legs) { l.stepping = false; l.t = 1; }
@@ -633,11 +633,14 @@ const Monster = {
   // Cages.local work in it, so a hand he is given still goes where it was put)
   k: 1, kd: 1, kT: -9, kAt: V3.create(), sizeTo: 0,
   BASE: 1.73, BURNT: 2.05, FOLD: 2.95,
+  // in front of a staged camera he is drawn smaller, as in any film: at his full size he would fill every picture that
+  // has somebody else in it. (sizeTo: a scene says for itself; whole: it wants all of him)
+  SHOT: 1.3, SHOT_B: 1.46, shotWas: false, whole: false,
   size() {
     const g = this.groundAt ? this.groundAt(this.pos[0], this.pos[2]) : 0, room = Level.ceilingAt(this.pos[0], this.pos[2]) - (Number.isFinite(g) ? g : 0);
     this.room = room;
-    const want = this.kill.on ? 1.22 : Math.min(this.sizeTo || (this.ruined ? this.BURNT : this.BASE), Math.max(0.95, room / this.FOLD)), dt = Game.time - this.kT;
-    if (dt < 0 || dt > 0.6 || V3.distXZ(this.pos, this.kAt) > 2.5) this.k = want; else this.k = damp(this.k, want, 2.2, dt);
+    const shot = Cine.on && Cine.w > 0.5 && !this.whole, full = this.ruined ? this.BURNT : this.BASE, want = this.kill.on ? 1.22 : Math.min(this.sizeTo || (shot ? (this.ruined ? this.SHOT_B : this.SHOT) : full), Math.max(0.95, room / this.FOLD)), dt = Game.time - this.kT, cut = shot && !this.shotWas && Cine.w >= 1; this.shotWas = shot;
+    if (dt < 0 || dt > 0.6 || cut || V3.distXZ(this.pos, this.kAt) > 2.5) { const was = this.k; this.k = want; if (cut && Math.abs(was - want) > 0.05 && this.legs && this.snapLegs) this.snapLegs(); } else this.k = damp(this.k, want, shot ? 3.2 : 0.9, dt);
     this.kT = Game.time; V3.copy(this.kAt, this.pos);
     return this.k;
   },

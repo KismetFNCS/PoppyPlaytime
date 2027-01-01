@@ -1,5 +1,4 @@
-# cuts every sound of the game out of the recordings in $SOUNDS/dl and writes the list for pack.py to $SOUNDS/foley.json
-import sys,json
+import sys,json; sys.path.insert(0,'/tmp/claude-0/s/799101746134/scratchpad/snd')
 from cutlib import *
 OUT={}; USED={}
 def E(i,k,d,**a):        # the k-th loudest sound in clip i, d seconds of it
@@ -114,12 +113,23 @@ add('zip',C(328091,2.4,.8,rate=1.2),28,.7); add('tapeIn',mix((N(E(232763,0,.45))
 add('nails',C(10362,.03,1.3,lo=500),32,.8,o=.25); add('nails',C(10360,.02,1.3,lo=500),32,.8,o=.25)
 add('man',C(243380,.33,1.5),32,o=.3); add('man',C(222589,.0,1.5),32,o=.3); add('woman',C(222545,0,1.6),32,o=.4); add('woman',C(384213,.68,1.5),32,o=.4)
 add('reel',C(118210,.6,2.0),28,.6,i=.1,o=.3)
+# ---- the Prototype, after the kinds of sounds in the player's own guide: what his legs do, how he comes down, what he has stolen
+for i,k,d,r in [(162804,0,.55,.8),(162807,0,.38,.75),(16031,0,.6,.7),(223970,0,.8,.8),(171233,1,.6,.75),(119482,0,.8,.7)]: add('springTick',E(i,k,d,rate=r),28,.8,o=.1)
+add('chainRat',E(213724,0,1.3,rate=.75),30,.8,o=.3); add('chainRat',E(386173,0,.75,rate=.7),30,.8,o=.2); add('chainRat',E(235466,0,1.2,rate=.7),30,.8,o=.3)
+for i,r in [(48980,.62),(131991,.55),(164663,.6),(137083,.6)]: add('bigSlam',room(mix((N(E(i,0,.95,rate=r)),0,1),(lowhit(41,.55),0,.95),(N(E(340496,0,.6,rate=.5)),.015,.4)),.6,.16),36,o=.35)
+for i,a,d in [(135387,0,2.8),(430815,0,2.3),(371342,0,2.8)]: add('kid',C(i,a,d),28,.85,o=.25)
+for i,a,d,r in [(215339,0,1.6,.9),(137203,0,3.0,.85),(157291,.2,3.4,.85)]: add('evil',C(i,a,d,rate=r),30,.85,o=.3)
+add('alarmB',C(165542,.5,2.6),30,.85,o=.2); add('alarmB',C(117120,1,2.8),30,.85,o=.3)
+add('squeal',E(233175,0,1.3,rate=.8),30,.85,o=.2); add('squeal',E(344972,0,1.6,rate=.75),30,.85,o=.25); add('squeal',E(262314,0,.85,rate=.55),30,.85,o=.2)
+add('baby',E(371303,0,2.0,rate=.9),30,.85,o=.25); add('baby',E(240372,0,2.0,rate=.85),30,.85,o=.25)
+add('catCry',E(256452,0,1.3,rate=.8),30,.85,o=.2); add('catCry',E(110010,0,.75,rate=.75),30,.85,o=.15)
+add('bodyGroan',room(C(155461,.3,3.2,rate=.34,hi=700),.9,.2),32,o=1.0); add('bodyGroan',room(C(10546,0,3.4,rate=.5,hi=600),.9,.2),32,o=1.0); add('bodyGroan',room(C(172407,.4,2.0,rate=.34,hi=700),.9,.2),32,o=.9)
 if __name__=='__main__':
     import concurrent.futures as F
     jobs=[(n,i,y,k) for n,v in OUT.items() for i,(y,k) in enumerate(v)]
     with F.ThreadPoolExecutor(4) as p: sz=list(p.map(lambda j: save(j[2],S+'enc/%s_%d.ogg'%(j[0],j[1]),j[3]),jobs))
-    lst={}
+    lst=json.load(open(S+'../foley.json')); lst={k:v for k,v in lst.items() if k.startswith('laugh')}
     for (n,i,y,k) in jobs: lst.setdefault(n,[]).append(S+'enc/%s_%d.ogg'%(n,i))
-    json.dump(lst,open(S+'foley.json','w')); json.dump(USED,open(S+'used.json','w'))
+    json.dump(lst,open(S+'../foley.json','w')); json.dump(USED,open(S+'used.json','w'))
     print(len(OUT),'sounds',len(jobs),'clips',sum(sz)//1024,'KB', '%.0f s'%sum(len(j[2])/SR for j in jobs))
     for n,v in OUT.items(): print(n,' '.join('%.2fs/%.2f'%(len(y)/SR,float(np.sqrt(np.mean(np.sort(env(y))[-max(4,len(env(y))//5):]**2)))) for y,k in v),end=' | ')

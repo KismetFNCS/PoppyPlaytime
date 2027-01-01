@@ -5,7 +5,7 @@
 // yellow mitts for hands and feet, and a coat that lies down sleek in long locks.
 // Hers: dusty rose, one side of her burnt to a crust from the ear to the ribs, brown sacking tied twice round her
 // belly, a felt heart sewn on her chest and a teal bow. His: blue, strips of bandage, a hole in his belly with the
-// stuffing tied back in, a square of felt over another, one eye a button sewn on with a cross of thread, and a scarf.
+// stuffing tied back in, a square of felt over another, and a scarf.
 // Body units: feet 0, knees 1.3, hips 2.5, shoulders 3.17, neck 3.39, facing -z. The head has its own (x 1.5),
 // from the neck. They are moved by 73.
 // =====================================================================================
@@ -32,16 +32,16 @@ const BigSculpt = {
   },
   // half of the opening of the mouth (the other half is its mirror): the upper lip from the middle to the corner, the
   // lower one back to the middle
-  UP: [[0, 0.252], [0.07, 0.24], [0.14, 0.247], [0.2, 0.281], [0.246, 0.326]], LO: [[0.246, 0.326], [0.212, 0.235], [0.155, 0.142], [0.088, 0.06], [0.034, 0.02], [0, 0.013]],
+  UP: [[0, 0.262], [0.07, 0.24], [0.138, 0.243], [0.205, 0.289], [0.262, 0.346]], LO: [[0.262, 0.346], [0.224, 0.242], [0.16, 0.143], [0.088, 0.06], [0.034, 0.02], [0, 0.013]],
   curve(P, t) { const n = P.length - 1, k = clamp(t, 0, 1) * n, i = Math.min(n - 1, Math.floor(k)), f = k - i, a = P[Math.max(0, i - 1)], b = P[i], c = P[i + 1], d = P[Math.min(n, i + 2)], h = j => 0.5 * (2 * b[j] + (c[j] - a[j]) * f + (2 * a[j] - 5 * b[j] + 4 * c[j] - d[j]) * f * f + (3 * b[j] - a[j] - 3 * c[j] + d[j]) * f * f * f); return [h(0), h(1)]; },
-  lipAt(P, x) { x = Math.abs(x); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]); if (x >= lo && x <= hi) return lerp(a[1], b[1], (x - a[0]) / ((b[0] - a[0]) || 1)); } return 0.326; },
-  inMouth(x, y, m) { return Math.abs(x) < 0.246 + m && y < this.lipAt(this.UP, x) + m && y > this.lipAt(this.LO, x) - m; },
+  lipAt(P, x) { x = Math.abs(x); for (let i = 1; i < P.length; i++) { const a = P[i - 1], b = P[i], lo = Math.min(a[0], b[0]), hi = Math.max(a[0], b[0]); if (x >= lo && x <= hi) return lerp(a[1], b[1], (x - a[0]) / ((b[0] - a[0]) || 1)); } return 0.346; },
+  inMouth(x, y, m) { return Math.abs(x) < 0.262 + m && y < this.lipAt(this.UP, x) + m && y > this.lipAt(this.LO, x) - m; },
   // the plain shapes, no lumps: the surface everything else is laid on
   core: { head: null, body: null },
   headCore() { const F = -1; return [
-    { t: 'ell', c: [0, 0.335, 0.005], r: [0.285, 0.235, 0.188], m: F }, { t: 'ell', c: [0, 0.14, -0.02], r: [0.168, 0.175, 0.15], m: F, k: 0.11 }, { t: 'ell', c: [0, 0.475, 0.015], r: [0.255, 0.105, 0.135], m: F, k: 0.07 },
-    { t: 'cap', a: [-0.19, 0.42, 0.01], b: [-0.35, 0.58, 0.02], r: 0.13, r2: 0.055, m: F, k: 0.1 }, { t: 'cap', a: [0.19, 0.42, 0.01], b: [0.35, 0.58, 0.02], r: 0.13, r2: 0.055, m: F, k: 0.1 },
-    { t: 'cap', a: [-0.33, 0.56, 0.02], b: [-0.405, 0.672, 0.03], r: 0.062, r2: 0.008, m: F, k: 0.05 }, { t: 'cap', a: [0.33, 0.56, 0.02], b: [0.405, 0.672, 0.03], r: 0.062, r2: 0.008, m: F, k: 0.05 }]; },
+    { t: 'ell', c: [0, 0.34, 0.005], r: [0.292, 0.235, 0.19], m: F }, { t: 'ell', c: [0, 0.14, -0.02], r: [0.168, 0.175, 0.15], m: F, k: 0.11 }, { t: 'ell', c: [0, 0.49, 0.012], r: [0.29, 0.115, 0.138], m: F, k: 0.07 },
+    { t: 'cap', a: [-0.215, 0.4, 0.008], b: [-0.345, 0.565, 0.02], r: 0.128, r2: 0.074, m: F, k: 0.08 }, { t: 'cap', a: [0.215, 0.4, 0.008], b: [0.345, 0.565, 0.02], r: 0.128, r2: 0.074, m: F, k: 0.08 },
+    { t: 'cap', a: [-0.33, 0.56, 0.02], b: [-0.41, 0.676, 0.028], r: 0.08, r2: 0.014, m: F, k: 0.05 }, { t: 'cap', a: [0.33, 0.56, 0.02], b: [0.41, 0.676, 0.028], r: 0.08, r2: 0.014, m: F, k: 0.05 }]; },
   bodyCore() { const F = -1, n = [
     { t: 'ell', c: [0, 2.53, 0], r: [0.258, 0.35, 0.185], m: F }, { t: 'ell', c: [0, 2.24, 0.01], r: [0.29, 0.26, 0.208], m: F, k: 0.12 }, { t: 'ell', c: [0, 2.05, 0.015], r: [0.318, 0.19, 0.212], m: F, k: 0.1 },
     { t: 'cap', a: [-0.3, 2.73, 0], b: [0.3, 2.73, 0], r: 0.082, m: F, k: 0.1 }, { t: 'cap', a: [0, 2.75, 0], b: [0, 2.95, 0], r: 0.08, m: F, k: 0.06 }];
@@ -124,17 +124,16 @@ const BigSculpt = {
   const face = hg => {
     const g = Tailor.make(), K = MAT.rubber; teeth(g, B.UP, false, hg ? 31 : 17);
     const W = MAT.plastic, E = (x, y, r) => { const c = B.face(x, y, 0), n = B.nrm('head', c); n[0] *= 0.55; n[1] *= 0.4; V3.normalize(n, n); return [c, n, r]; };
-    const [c, n, r] = E(0.096, 0.362, 0.058); B.eye(g, c, n, r, 0.046, W, MAT.screen);
+    const [c, n, r] = E(0.096, 0.356, 0.067); B.eye(g, c, n, r, 0.06, W, MAT.screen);
     if (!hg) {
       // five stiff lashes; and on the burnt side the other eye, sunk in and half shut under what is left of the lid
       for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42 + 0.06, x = c[0] + Math.sin(a) * 0.058, y = c[1] + Math.cos(a) * 0.058, L = 0.052 - Math.abs(i - 2) * 0.006, z = c[2] - 0.016; g.tube([[x, y, z], [x + Math.sin(a) * L * 0.5, y + Math.cos(a) * L * 0.55, z - 0.02], [x + Math.sin(a) * L * 1.15, y + Math.cos(a) * L, z - 0.022]], t => 0.0052 * (1.05 - t), K, false, 5); }
-      const [d, m] = E(-0.1, 0.35, 0.058); d[2] -= 0.012; B.eye(g, d, m, 0.055, 0.032, MAT.charSkin, MAT.screen);
+      const [d, m] = E(-0.1, 0.347, 0.058); d[2] -= 0.012; B.eye(g, d, m, 0.055, 0.032, MAT.charSkin, MAT.screen);
       g.sheet({ nu: 14, nv: 5, thick: 0.01, at: (u, v, o) => { const a = Math.PI * (0.02 + 0.96 * u), t = 1 - v * 0.72; o[0] = d[0] + Math.cos(a) * 0.062 * (0.35 + 0.65 * t) * 1.02; o[1] = d[1] + 0.004 + Math.sin(a) * 0.058 * t; o[2] = d[2] - 0.006 - 0.046 * Math.sqrt(Math.max(0, 1 - t * t * 0.96)) + 0.004 * Math.sin(u * 23); return o; }, mat: () => MAT.charSkin });
       for (let i = 0; i < 3; i++) { const a = (i - 1) * 0.5 - 0.1, x = d[0] + Math.sin(a) * 0.055, y = d[1] + Math.cos(a) * 0.05, z = d[2] - 0.03; g.tube([[x, y, z], [x + Math.sin(a) * 0.02, y + 0.018, z - 0.016], [x + Math.sin(a) * 0.045, y + 0.04, z - 0.018]], t => 0.005 * (1.05 - t), K, false, 5); }
     } else {
-      // his other eye: a button, two holes' worth of white thread crossed over it
-      const [d, m] = E(-0.096, 0.362, 0.058); B.eye(g, d, m, 0.058, 0.03, W, MAT.screen);
-      for (const s of [-1, 1]) g.tube([-1, -0.4, 0.4, 1].map((t, i) => [d[0] + t * 0.026 - m[0] * 0, d[1] + s * t * 0.026, d[2] + m[2] * (0.04 + (i % 3 ? 0.006 : -0.004))]), 0.0052, MAT.clothCream, false, 5);
+      // his other eye, the same as the first, set a hair lower
+      const [d, m] = E(-0.096, 0.35, 0.067); B.eye(g, d, m, 0.067, 0.06, W, MAT.screen);
       // the split in his brow, sewn shut
       for (let i = 0; i < 5; i++) { const t = (i - 2) / 2, x = 0.24 + t * 0.045, y = 0.53 + t * 0.03; B.stitch(g, B.face(x - 0.02, y + 0.034, 0.004), B.face(x + 0.018, y - 0.03, 0.004), 0.0042, MAT.cable); }
     }
@@ -142,7 +141,7 @@ const BigSculpt = {
   };
   SCULPTS.lv_face = () => face(false); SCULPTS.hg_face = () => face(true);
   const jaw = hg => { const g = Tailor.make(); teeth(g, B.LO, true, hg ? 47 : 23); return g.mesh(); };
-  const lipU = hg => { const g = Tailor.make(); lips(g, B.UP, hg, false); for (const s of [-1, 1]) { const c = B.face(s * 0.246, 0.326, 0.002); g.sheet({ nu: 12, nv: 8, wrap: true, solid: true, flip: true, at: (u, v, o) => { const a = u * Math.PI * 2, b = v * Math.PI; o[0] = c[0] + Math.sin(b) * Math.cos(a) * 0.0265; o[1] = c[1] + Math.sin(b) * Math.sin(a) * 0.0265; o[2] = c[2] + Math.cos(b) * 0.0265; return o; }, mat: () => (!hg && s < 0 ? MAT.lipChar : -1) }); } return g.mesh(); }, lipL = hg => { const g = Tailor.make(); lips(g, B.LO, hg, true); return g.mesh(); };
+  const lipU = hg => { const g = Tailor.make(); lips(g, B.UP, hg, false); for (const s of [-1, 1]) { const c = B.face(s * 0.262, 0.346, 0.002); g.sheet({ nu: 12, nv: 8, wrap: true, solid: true, flip: true, at: (u, v, o) => { const a = u * Math.PI * 2, b = v * Math.PI; o[0] = c[0] + Math.sin(b) * Math.cos(a) * 0.0265; o[1] = c[1] + Math.sin(b) * Math.sin(a) * 0.0265; o[2] = c[2] + Math.cos(b) * 0.0265; return o; }, mat: () => (!hg && s < 0 ? MAT.lipChar : -1) }); } return g.mesh(); }, lipL = hg => { const g = Tailor.make(); lips(g, B.LO, hg, true); return g.mesh(); };
   SCULPTS.lv_lipu = () => lipU(false); SCULPTS.hg_lipu = () => lipU(true); SCULPTS.lv_lipl = () => lipL(false); SCULPTS.hg_lipl = () => lipL(true);
   SCULPTS.lv_jaw = () => jaw(false); SCULPTS.hg_jaw = () => jaw(true);
 

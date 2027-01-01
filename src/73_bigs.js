@@ -35,7 +35,7 @@ const bigArm = m => { const h = (b, x, y, z) => [b, x * BIG_HAND, -1.66 + (y + 1
     // (it lies sleek down the limbs, in locks, longer at the wrists and over the feet, a skirt of it round the hips; it runs
     // up and back off the face into the two tufts. None where they are burnt or torn, none under a bandage)
     const B = BigSculpt, hd = [0, 0, 0], dir = p => { const u = S(0.1, 0.42, p[1]); hd[0] = p[0] * (1.2 + 1.9 * u); hd[1] = -0.55 + 1.75 * u; hd[2] = 0.5 + 2.2 * S(0.46, 0.56, p[1]) * S(0.24, 0.12, Math.abs(p[0])); return V3.normalize(hd, hd); };
-    const hk = hg => (p, n) => { const [x, y, z] = p; let q = 0.74 + 0.2 * S(0.42, 0.55, y) + 0.2 * S(-0.02, 0.1, z); if (z < 0) { if (B.inMouth(x, y, 0.03)) return 0; const e = Math.min(Math.hypot(x - 0.096, y - 0.362), Math.hypot(x + 0.096, y - 0.362)); if (e < 0.058) return 0; q *= (0.4 + 0.6 * S(0.06, 0.17, e)) * (0.5 + 0.5 * S(0.0, 0.1, Math.abs(x) > 0.25 ? 0.1 : Math.min(Math.abs(y - B.lipAt(B.UP, x)), Math.abs(y - B.lipAt(B.LO, x))))); if (hg && Math.hypot((x - 0.24) / 0.07, (y - 0.53) / 0.05) < 1) return 0; } return hg ? q : q * (1 - B.charH(x, y, z)); };
+    const hk = hg => (p, n) => { const [x, y, z] = p; let q = 0.74 + 0.2 * S(0.42, 0.55, y) + 0.2 * S(-0.02, 0.1, z); if (z < 0) { if (B.inMouth(x, y, 0.03)) return 0; const e = Math.min(Math.hypot(x - 0.094, y - 0.356), Math.hypot(x + 0.094, y - 0.35)); if (e < 0.065) return 0; q *= (0.4 + 0.6 * S(0.067, 0.175, e)) * (0.5 + 0.5 * S(0.0, 0.1, Math.abs(x) > 0.25 ? 0.1 : Math.min(Math.abs(y - B.lipAt(B.UP, x)), Math.abs(y - B.lipAt(B.LO, x))))); if (hg && Math.hypot((x - 0.24) / 0.07, (y - 0.53) / 0.05) < 1) return 0; } return hg ? q : q * (1 - B.charH(x, y, z)); };
     const bk = k => (p, n) => { const x = p[0], y = B.old(p[1]), z = p[2]; let q = y < 0.5 ? 1.0 - 0.25 * S(0.2, 0.45, y) : y < 1.86 ? 0.74 : y < 2.32 ? 1.1 + 1.0 * S(2.2, 1.98, y) : y > 2.66 ? 0.62 : 0.85; q *= B.underBand(k, x, y, z, 0.15 * q + 0.02); if (q <= 0) return 0;
       if (k === 'lv') { q *= 1 - B.charB(x, y, z); if (z < 0) q *= B.clear(x, y, 0.075, 2.52, 0.098, 0.12) * B.clear(x, y, 0, 2.79, 0.12, 0.05); if (z < -0.05 && Math.hypot(x - 0.075, (y - 2.53) * 0.95) < 0.1) return 0; } else { q *= 1 - B.holeB(x, y, z); if (z < 0) q *= B.clear(x, y, -0.085, 2.57, 0.115, 0.12) * B.clear(x, y, -0.12, 2.19, 0.17, 0.14); { const t = clamp((x + 0.13) / 0.32, 0, 1); if (z < -0.05 && x > -0.15 && x < 0.21 && Math.abs(y - lerp(2.84, 2.5, t)) < 0.05) return 0; } if (z < -0.05 && ((Math.abs(x + 0.085) < 0.09 && Math.abs(y - 2.585) < 0.085) || (x > 0.0 && x < 0.18 && y > 2.43 && y < 2.84))) return 0; if (x > 0.44 && y < 2.19) return 0; }
       if (Math.abs(x) < 0.16 && y > 2.9) return 0; return q; };
@@ -56,7 +56,7 @@ const Bigs = {
     const m = k === 'lv' ? -1 : 1, legs = s => [[0, s * 0.18, BIG_HIP - 0.02, 0], [0, s * 0.19, BIG_KNEE, 0], [0, s * 0.19, BIG_KNEE, 0], [0, s * 0.19, 0.12, 0.02], [0, s * 0.19, 0.05, -0.2]];
     const B = {
       k, m, S: BIG_K, low: 0, st: {}, rig: Bones.make([[-1, 0, BIG_HIP, 0], [0, 0, 2.22 + BIG_UP, 0], [1, 0, 2.46 + BIG_UP, 0], [2, 0, 2.84 + BIG_UP, 0], ...legs(-1), ...legs(1)]),
-      arm: bigArm(m), skull: Bones.make([[-1, 0, 0, 0], [-1, 0, 0.326, -0.1]]), jaw: 0.84, J: M4.create(),
+      arm: bigArm(m), skull: Bones.make([[-1, 0, 0, 0], [-1, 0, 0.346, -0.1]]), jaw: 0.95, J: M4.create(),
       sp: { hy: Spring.make(), hp: Spring.make(), hr: Spring.make(), lean: Spring.make(), roll: Spring.make(), side: Spring.make(), low: Spring.make() }, curl: 0.2, reach: 0, hand: V3.create(), T: 0
     };
     B.G = Gait.make({ w: 0.185, hip: 2.16, travel: 1.45, s0: 0.56, s1: 0.25, smax: 2.35, lift: 0.15, run: 3.6, slack: 0.17, toe: k === 'lv' ? 0.05 : 0.2, feel: true, step: p => sfx('bigStep', p, 0.12) });
@@ -105,7 +105,7 @@ const Bigs = {
     Bones.at(this.e, r, 3, 0, 2.875 + BIG_UP, 0); M4.transformPoint(this.e, this.M, this.e); const nod = o.snarl ? Math.sin(T * 29) * 0.016 : 0;
     M4.compose(this.H, this.e[0], this.e[1], this.e[2], o.yaw + B.hy + tw * 0.6, B.hp + nod + br * 0.012 * hurt, B.hr + sh, 1.5 * S, 1.5 * S, 1.5 * S); const H = this.H; V3.set(B.hd || (B.hd = V3.create()), H[12] + H[4] * 0.2, H[13] + H[5] * 0.2, H[14] + H[6] * 0.2);
     // the mouth: hanging open round all those teeth, breathing; wide when he means it
-    B.jaw = damp(B.jaw, o.snarl ? 1.17 : 0.84 + 0.02 * br + 0.03 * Math.sin(T * 0.37 + (lv ? 0 : 2)), 11, dt); const jw = B.jaw + (o.snarl ? 0.03 * Math.sin(T * 37) : 0), q = B.skull; R3.euler(R, 0, 0, 0); Bones.put(q, 0, R, 0, 0, 0); Bones.put(q, 1, R, 0, 0.326, -0.1, 1, jw, 1); const J = B.J; J.set(H); for (let i = 0; i < 3; i++) { J[4 + i] = H[4 + i] * jw; J[12 + i] = H[12 + i] + H[4 + i] * 0.326 * (1 - jw); }
+    B.jaw = damp(B.jaw, o.snarl ? 1.2 : 0.95 + 0.02 * br + 0.03 * Math.sin(T * 0.37 + (lv ? 0 : 2)), 11, dt); const jw = B.jaw + (o.snarl ? 0.03 * Math.sin(T * 37) : 0), q = B.skull; R3.euler(R, 0, 0, 0); Bones.put(q, 0, R, 0, 0, 0); Bones.put(q, 1, R, 0, 0.346, -0.1, 1, jw, 1); const J = B.J; J.set(H); for (let i = 0; i < 3; i++) { J[4 + i] = H[4 + i] * jw; J[12 + i] = H[12 + i] + H[4 + i] * 0.346 * (1 - jw); }
     return this;
   },
   no: {},
