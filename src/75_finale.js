@@ -264,7 +264,7 @@ const Ending = {
     const off = (o, phi) => { const x = H[0] - W[0], z = H[2] - W[2], c = Math.cos(phi), s = Math.sin(phi); return V3.set(o, x * c + z * s, H[1] - W[1], -x * s + z * c); }, f0 = -Math.PI / 2 - Math.PI;
     if (at(0.12)) sfx('headSnap', M.head); if (at(LEAP - 0.1)) { sfx('screech', M.head); sfx('scream', M.head); } if (at(LEAP)) { M.perch = null; M.airborne = true; M.groundAt = () => -99; this.p15 = V3.copy(V3.create(), M.pos); Particles.burst(M.pos, 20, 'debris'); sfx('crash', M.pos); }
     if (at(0.8)) Dialogue.say('MARIGOLD', '(screaming) RICH! LOOK OUT!', DLG_FORCE);
-    if (at(CATCH)) { sfx('grab', e); sfx('hurt'); sfx('protoStep', M.pos); this.quake(0.9); GrabPack.reset(); const P = Renderer.post; P.flash = 0.35; P.flashTint[0] = 1; P.flashTint[1] = 0.4; P.flashTint[2] = 0.3; Cine.setLight(1.2, 1.3, [0.82, 0.92, 1.0], [1, 0.45, 0.2]); }
+    if (at(CATCH)) { sfx('grab', e); sfx('hurt'); sfx('protoStep', M.pos); this.quake(0.9); GrabPack.reset(); const P = Renderer.post; P.flash = 0.35; P.flashTint[0] = 1; P.flashTint[1] = 0.4; P.flashTint[2] = 0.3; Cine.setLight(1.9, 1.5, [0.9, 0.95, 1.0], [1, 0.45, 0.2]); }
     if (at(LAND)) { M.airborne = false; M.groundAt = () => 24; M.snapLegs(); sfx('protoStep', M.pos); sfx('crash', M.pos); this.quake(0.7); Particles.burst(M.pos, 24, 'spark'); Particles.burst(M.pos, 12, 'debris'); }
     const k1 = clamp((t - LEAP) / (CATCH - LEAP), 0, 1), k2 = clamp((t - CATCH) / (LAND - CATCH), 0, 1), O = this.c;
     if (t < LEAP) { Climb.wall(0, t); M.bow(-0.55, 0.9, dt, 6); }
@@ -274,7 +274,7 @@ const Ending = {
     // your eyes: still on the cable, round to the wall, and then wherever he takes you
     const sw = smoothstep(LAND + 0.1, LAND + 1.4, t); Ruin.head.own = t > LAND; Ruin.head.yaw = 0.06 * Math.sin(t * 1.3); Ruin.head.pitch = 0; Ruin.head.roll = 0.22 * smoothstep(LAND + 1.5, LAND + 3, t);
     if (t < CATCH) V3.lerp(e, this.e0, this.c15, 1 - (1 - t / CATCH) * (1 - t / CATCH)); else { off(O, B.phi); V3.add ? V3.add(e, M.pos, O) : V3.addScaled(e, M.pos, O, 1); }
-    this.pov(e[0], e[1] + 0.02 * Math.sin(t * 2.3), e[2], V3.set(L, lerp(M.head[0], M.pos[0], sw), lerp(M.head[1] - 0.05, M.pos[1] + 2.75, sw), lerp(M.head[2], M.pos[2], sw)), Math.min(1, dt * (t < CATCH ? 11 : 9)), Math.sin(t * 9) * 0.07 * (t < LAND ? 1 : 0) * (1 - sw)); Cine.fov = lerp(78, 68, smoothstep(CATCH, LAND + 1, t)); if (t > CATCH && t < LAND) Cine.shake = Math.max(Cine.shake, 0.5);
+    this.pov(e[0], e[1] + 0.02 * Math.sin(t * 2.3), e[2], V3.set(L, lerp(M.head[0], M.pos[0], sw), lerp(M.head[1] - 0.05, M.pos[1] + 2.75, sw), lerp(M.head[2], M.pos[2], sw)), Math.min(1, dt * (t < CATCH ? 11 : 9)), Math.sin(t * 9) * 0.07 * (t < LAND ? 1 : 0) * (1 - sw)); Cine.fov = lerp(78, 75, smoothstep(CATCH, LAND + 1, t)); if (t > CATCH && t < LAND) Cine.shake = Math.max(Cine.shake, 0.5);
     // what he says, and what she does
     if (at(LAND + 0.9)) this.run([
       { say: [['SPOOLWRIGHT', '(his own voice, very quiet) There. ...Now nobody has to go anywhere.']], wait: 1.4 },
@@ -325,7 +325,7 @@ const Ending = {
     // your eyes
     const I = Input, key = (a, b) => (I.keys[a] ? 1 : 0) - (I.keys[b] ? 1 : 0), idle = !I.lookDX && !I.lookDY && !I.stick.x && !I.pad.rx;
     this.ax = clamp(this.ax - (I.lookDX || 0) * 0.0021 - dt * (key('KeyD', 'KeyA') + (I.stick.x || 0) + (I.pad.rx || 0)) * 0.8, -0.55, 0.55); this.ay = clamp(this.ay - (I.lookDY || 0) * 0.0021 + dt * (key('KeyW', 'KeyS') - (I.stick.y || 0) - (I.pad.ry || 0)) * 0.7, -1.05, 0.36); this.idle = idle ? this.idle + dt : 0;
-    const e = this.e; V3.set(e, H[0] + Math.sin(T * 1.7) * 0.02, H[1] + Math.sin(T * 2.3) * 0.025, H[2] + 0.02 * Math.sin(T)); V3.set(look, -16, 26.75, W[2]);
+    const e = this.e; V3.set(e, H[0] + Math.sin(T * 1.7) * 0.02, H[1] + Math.sin(T * 2.3) * 0.025, H[2] + 0.02 * Math.sin(T)); V3.set(look, -16, 26.55, W[2]);
     const [by, bp] = Cine.aim(e, look), sh = 0.012 + 0.02 * wq + this.kick * 0.05;
     // the place under your eye
     const names = D === 0 ? ['mask'] : D === 1 ? ['belly'] : ['legL', 'legR']; let best = 1e9, on = names[0];
@@ -333,7 +333,7 @@ const Ending = {
     // (left alone, your eye finds it by itself)
     if (this.idle > 1.4 && best > 0.06) { this.ax += this.dy * Math.min(1, dt * 1.6); this.ay += this.dp * Math.min(1, dt * 1.6); }
     this.on = on; this.aimed = best < 0.2 || this.idle > 3; if (this.fly < 0 && this.sink <= 0) this.place(on, this.tg);
-    V3.copy(Cine.eye, e); V3.copy(Cine.focus, M.head); if (!Cine.on || Cine.w < 1) Cine.setLight(1.2, 1.3, [0.82, 0.92, 1.0], [1, 0.45, 0.2]); Cine.on = true; Cine.w = 1; Cine.wTarget = 1; Cine.S = null; Cine.track = null; Cine.moveDur = 0; Cine.fov = 68;
+    V3.copy(Cine.eye, e); V3.copy(Cine.focus, M.head); if (!Cine.on || Cine.w < 1) Cine.setLight(1.9, 1.5, [0.9, 0.95, 1.0], [1, 0.45, 0.2]); Cine.on = true; Cine.w = 1; Cine.wTarget = 1; Cine.S = null; Cine.track = null; Cine.moveDur = 0; Cine.fov = 74;
     Cine.yaw = by + this.ax + Math.sin(T * 29) * sh * 0.4; Cine.pitch = bp + this.ay + Math.sin(T * 23) * sh * 0.5; Cine.roll = Math.sin(T * 1.1) * 0.03 + Math.sin(T * 17) * sh * 0.5;
     // squeezing, all the while
     this.grip += dt * (this.sink > 0 ? -1 : 1); this.grip = Math.max(0, this.grip); Renderer.post.fear = clamp((this.grip - 5) / 9, 0, 1); if (this.grip > 8 && Math.floor(this.grip) !== Math.floor(this.grip - dt)) { sfx('heartbeat', M.pos); this.quake(0.12); }
@@ -386,7 +386,7 @@ const Ending = {
     const e = this.e, sw = Math.sin(t * 1.3) * 0.03 * limp; V3.set(e, H[0] + sw, H[1] - this.sag - 0.16 * limp * (1 - snap) + 0.02 * Math.sin(T * 41) * run, H[2]);
     // and then he has pulled you right in, to his face
     const near = smoothstep(6.3, 6.62, t), D = this.dh || (this.dh = V3.create()); V3.copy(D, e); V3.set(this.v, M.head[0], M.head[1] - 0.1, M.head[2] + 1.5); V3.lerp(e, e, this.v, near); V3.sub(D, e, D); const far = (1 - near) * (1 - smoothstep(2.6, 4.4, t));
-    this.pov(e[0], e[1], e[2], V3.set(this.look, M.head[0], M.head[1] - 0.04 - 1.3 * far, M.head[2]), Math.min(1, dt * (snap ? 14 : 3.4)), sw + Math.sin(T * 31) * 0.05 * run); Cine.fov = lerp(68, 50, smoothstep(3, 6.2, t)) + 10 * near - 4 * snap; Renderer.post.fear = 0.6 * run + 0.8 * snap;
+    this.pov(e[0], e[1], e[2], V3.set(this.look, M.head[0], M.head[1] - 0.04 - 1.3 * far, M.head[2]), Math.min(1, dt * (snap ? 14 : 3.4)), sw + Math.sin(T * 31) * 0.05 * run); Cine.fov = lerp(74, 50, smoothstep(3, 6.2, t)) + 10 * near - 4 * snap; Renderer.post.fear = 0.6 * run + 0.8 * snap;
     if (t > 7.9) { this.go(18); this.sag = this.cover = 0; this.dh = null; M.airborne = true; sfx('metalCrush', M.pos); this.quake(0.8); this.fv[1] = 3.4; }
   },
 
