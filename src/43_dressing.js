@@ -133,7 +133,24 @@ const Dress = {
   decal(name, p, r, u, w, h) { this.decals.push([this.S, name, p[0], p[1], p[2], r[0], r[1], r[2], u[0], u[1], u[2], w, h]); },
   // the same on a wall facing (nx, nz), and flat on the floor
   wall(name, x, y, z, nx, nz, w, h, roll) { this.at(x, z, Math.atan2(nx, nz), y); return this.q(name, 0, 0, 0.012, w, h, 'f', roll); },
-  floor(name, x, z, w, h, turn, y) { this.at(x, z, turn || 0, y || 0); return this.q(name, 0, 0.02 + (this.decals.length % 5) * 0.0012, 0, w, h, 't'); },
+  floor(name, x, z, w, h, turn, y) {
+    const A = DRESS_ART[name], H = h || w * A[1] / A[0], c = Math.cos(turn || 0), s = Math.sin(turn || 0); y = y || 0;
+    // it lies on whatever is really there: a flat patch, here or a step to one side
+    for (const [ox, oz] of this.near ? this.STEPS : [[0, 0]]) { let lo = 9, hi = -9; if (this.near) for (const [a, b] of this.SPOTS) { const X = x + ox + c * a * w + s * b * H, Z = z + oz - s * a * w + c * b * H, t = this.look(X, y + 0.5, Z, 0, -1, 0, 1.2); lo = Math.min(lo, 0.5 - t); hi = Math.max(hi, 0.5 - t); } else lo = hi = 0; if (hi - lo > 0.03 || hi < -0.3) continue; this.at(x + ox, z + oz, turn || 0, y + hi); return this.q(name, 0, 0.008 + (this.decals.length % 5) * 0.0012, 0, w, h, 't'); }
+    this.lost.push([this.S, name, +x.toFixed(1), +z.toFixed(1), 'no flat floor']); return this;
+  },
+  SPOTS: (() => { const P = []; for (const a of [-0.46, 0, 0.46]) for (const b of [-0.46, -0.16, 0.16, 0.46]) P.push([a, b]); return P; })(),
+  STEPS: [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.6, 0.3], [-0.6, 0.3], [0.6, -0.3], [-0.6, -0.3], [0, 0.9], [0, -0.9], [0.9, 0], [-0.9, 0]],
+  // what the level itself is built of here, sorted into 2 m squares, so a picture can be held against the real thing
+  survey(L, S) {
+    const B = L.builders[S], v = B.v, I = B.idx, G = this.near = new Map(); this.nv = v; this.far = [];
+    for (let i = 0; i < I.length; i += 3) { const a = I[i] * 7, b = I[i + 1] * 7, c = I[i + 2] * 7, x0 = Math.floor(Math.min(v[a], v[b], v[c]) / 2 - 0.01), x1 = Math.floor(Math.max(v[a], v[b], v[c]) / 2 + 0.01), z0 = Math.floor(Math.min(v[a + 2], v[b + 2], v[c + 2]) / 2 - 0.01), z1 = Math.floor(Math.max(v[a + 2], v[b + 2], v[c + 2]) / 2 + 0.01); if ((x1 - x0 + 1) * (z1 - z0 + 1) > 60) { this.far.push(a, b, c); continue; } for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) { const k = x * 4096 + z; let q = G.get(k); if (!q) G.set(k, q = []); q.push(a, b, c); } }
+  },
+  // how far from (x, y, z) along (dx, dy, dz) the level's first surface is
+  look(x, y, z, dx, dy, dz, max) {
+    const v = this.nv; let best = max; const run = q => { if (q) for (let i = 0; i < q.length; i += 3) { const a = q[i], b = q[i + 1], c = q[i + 2], ax = v[a], ay = v[a + 1], az = v[a + 2], e1 = v[b] - ax, e2 = v[b + 1] - ay, e3 = v[b + 2] - az, f1 = v[c] - ax, f2 = v[c + 1] - ay, f3 = v[c + 2] - az, p1 = dy * f3 - dz * f2, p2 = dz * f1 - dx * f3, p3 = dx * f2 - dy * f1, d = e1 * p1 + e2 * p2 + e3 * p3; if (d > -1e-9 && d < 1e-9) continue; const k = 1 / d, t1 = x - ax, t2 = y - ay, t3 = z - az, u = (t1 * p1 + t2 * p2 + t3 * p3) * k; if (u < -1e-4 || u > 1.0001) continue; const q1 = t2 * e3 - t3 * e2, q2 = t3 * e1 - t1 * e3, q3 = t1 * e2 - t2 * e1, w = (dx * q1 + dy * q2 + dz * q3) * k; if (w < -1e-4 || u + w > 1.0001) continue; const t = (f1 * q1 + f2 * q2 + f3 * q3) * k; if (t > 1e-4 && t < best) best = t; } };
+    const X = Math.floor(x / 2), Z = Math.floor(z / 2), X1 = Math.floor((x + dx * max) / 2), Z1 = Math.floor((z + dz * max) / 2); run(this.near.get(X * 4096 + Z)); if (X1 !== X || Z1 !== Z) run(this.near.get(X1 * 4096 + Z1)); run(this.far); return best;
+  },
 
   // ---------------------------------------------------------------- the printed sheet and its meshes
   build(L) { this.gather(L); if (this.off) return; DressLevels.build(this, L); },
@@ -147,7 +164,7 @@ const Dress = {
     const an = gl.getExtension('EXT_texture_filter_anisotropic'); if (an) gl.texParameterf(gl.TEXTURE_2D, an.TEXTURE_MAX_ANISOTROPY_EXT, 4);
     this.asset = {};
     for (const lit of [0, 1]) for (const S of new Set(this.decals.map(d => d[0]))) {
-      const list = this.decals.filter(d => d[0] === S && !!DRESS_ART[d[1]][3] === !!lit); if (!list.length) continue;
+      const list = this.decals.filter(d => d[0] === S && !DRESS_ART[d[1]][4] && !!DRESS_ART[d[1]][3] === !!lit); if (!list.length) continue;
       const v = new Float32Array(list.length * 32), idx = new Uint16Array(list.length * 6);
       list.forEach((d, i) => {
         const [, name, px, py, pz, rx, ry, rz, ux, uy, uz, w, h] = d, a = sheet.at[name], nx = ry * uz - rz * uy, ny = rz * ux - rx * uz, nz = rx * uy - ry * ux, e = 1.5;
@@ -161,5 +178,5 @@ const Dress = {
     }
   },
   _id: M4.create(),
-  submit(vis) { if (!this.asset) return; for (const S in this.asset) if (vis[S]) for (const A of this.asset[S]) AssetQueue.push(A, this._id, false); }
+  submit(vis) { PosterWall.submit(vis); if (!this.asset) return; for (const S in this.asset) if (vis[S]) for (const A of this.asset[S]) AssetQueue.push(A, this._id, false); }
 };
