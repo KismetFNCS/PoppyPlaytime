@@ -507,7 +507,7 @@ const LowerLab = {
   },
   // the two of them beside his head, working their fingers (near: how close)
   loom(dt, near, open) {
-    const e = this.headAt(this.e), t = Game.time, f = dt * 3, w = lerp(0.95, 0.42, near), y = e[1] + lerp(1.1, 0.35, near);
+    const e = this.headAt(this.e), t = Game.time, f = dt * 3, w = lerp(1.15, 0.42, near), y = e[1] + lerp(0.55, 0.3, near);
     this.handTo('r', e[0] - 0.25, y + 0.06 * Math.sin(t * 1.3), e[2] + w, e[0] + 0.05, e[1], e[2] + w * 0.2, 0.8 - 0.75 * open, f); this.handTo('l', e[0] - 0.3, y + 0.1 + 0.06 * Math.sin(t * 1.1 + 2), e[2] - w, e[0] + 0.05, e[1], e[2] - w * 0.2, 0.8 - 0.75 * open, f);
   },
   TAKE: [
@@ -526,19 +526,19 @@ const LowerLab = {
         if (at(0.75)) { this.lampB = 0; this.aR = this.aL = null; sfx('relay', this.lamp.pos); sfx('crash', P); }
         if (at(1.05)) { sfx('protoStep', P); sfx('bells', P); Cine.shake = 1.5; Player.addTrauma(0.3); Particles.burst(P, 26, 'dust'); Particles.burst(P, 14, 'debris'); this.proto(-15.0, 0, H[1], -Math.PI / 2); M.hideBody = false; M.hunch = 1.2; M.lean = -0.6; this.inRoom(0.016, -0.6, 1.2); M.snapLegs(); this.holeT = 1; }
         if (at(1.75)) { this.lampB = 3.0; this.flk = 0.9; sfx('relay', this.lamp.pos); } if (at(2.0)) sfx('protoGrind', P); if (at(2.3)) sfx('servo', P);
-        if (t > 1.05) this.inRoom(dt, lerp(-0.6, -0.12, smoothstep(1.9, 3.6, t)), lerp(1.2, 0.5, smoothstep(1.9, 3.6, t)));
-        m.fear = damp(m.fear, t > 1 ? 0.8 : 0.4, 3, dt); m.slump = damp(m.slump, t > 1 ? 0.6 : 0.2, 4, dt); this.watch(dt, -7.42, 1.5, -145.3, -13.2, lerp(1.0, 1.95, smoothstep(1.7, 3.2, t)), -146, 62, 1.6);
+        if (t > 1.05) this.inRoom(dt, lerp(-0.6, -0.34, smoothstep(1.9, 3.6, t)), lerp(1.2, 0.95, smoothstep(1.9, 3.6, t)));
+        m.fear = damp(m.fear, t > 1 ? 0.8 : 0.4, 3, dt); m.slump = damp(m.slump, t > 1 ? 0.6 : 0.2, 4, dt); this.watch(dt, -7.42, 1.5, -145.3, -13.2, lerp(1.0, 1.95, smoothstep(1.7, 3.2, t)), -146.2, 62, 1.6);
       } },
     // 2. THE QUESTIONS: who are you, and what did you do. He comes round him while he asks
     { d: 2.0, talk: 55, start() {
-        this.kn = 0; this.shot([-10.3, 1.05, -144.55], [-13.6, 1.55, -146.1], 54); this.lens = 54;
+        this.kn = 0; this.shot([-9.9, 1.0, -144.5], [-13.1, 1.2, -146.1], 60); this.lens = 60;
         for (const [w, l] of [['SPOOLWRIGHT', '(low, bending down to him) Say who you are.'], ['PREWITT_SACK', '(gasping for breath) Prewitt. Alden... Prewitt.'],
           ['SPOOLWRIGHT', 'And what have you done, Alden Prewitt?'], ['PREWITT_SACK', '(a short, bitter chuckle) Done? You\'ll have to narrow it down. I keep a very full filing cabinet.']]) Dialogue.say(w, l, DLG_FORCE);
       },
       tick(t, at, dt) {
         const c = Dialogue.current, ask = c && /what have you done/.test(c.text); if (ask && !this.kn) { this.kn = 1; sfx('servoWhine', Monster.head); sfx('steamBurst', Monster.pos); }
         this.man.slump = damp(this.man.slump, c && /narrow/.test(c.text) ? 0.45 : 0.95, 2.5, dt); this.inRoom(dt, this.kn ? -0.62 : -0.35, this.kn ? 1.15 : 0.8, -14.7, this.kn ? -146.9 : -146); this.loom(dt, this.kn ? 0.35 : 0.1, 0.2);
-        this.watch(dt, this.kn ? -10.75 : -10.3, this.kn ? 0.95 : 1.05, this.kn ? -144.75 : -144.55, -13.5, this.kn ? 1.3 : 1.5, -146.2, this.kn ? 48 : 54, 0.7);
+        this.watch(dt, this.kn ? -10.2 : -9.9, this.kn ? 0.9 : 1.0, this.kn ? -144.6 : -144.5, -13.0, this.kn ? 1.05 : 1.2, -146.2, this.kn ? 56 : 60, 0.7);
       } },
     // 3. THE BUSINESS: what he thinks he is
     { d: 1.0, talk: 60, start() {
@@ -554,7 +554,7 @@ const LowerLab = {
       } },
     // 4. THE BREAKING POINT: the lamp sinks to a dull red, and his face comes down beside the sack
     { d: 1.2, talk: 75, start() {
-        const L = this.lamp; this.lampCol(1, 0.2, 0.1); this.lampB = 2.9; sfx('relay', L.pos); sfx('servoWhine', Monster.head); this.man.shake = 0; this.kn = 0; this.shot([-10.2, 1.0, -144.7], [-13.4, 1.4, -146.1], 52); this.lens = 52;
+        const L = this.lamp; this.lampCol(1, 0.2, 0.1); this.lampB = 2.9; sfx('relay', L.pos); sfx('servoWhine', Monster.head); this.man.shake = 0; this.kn = 0; this.shot([-9.9, 0.95, -144.6], [-13.0, 1.15, -146.1], 58); this.lens = 58;
         for (const [w, l] of [['SPOOLWRIGHT', 'You think somebody is coming for you.'], ['PREWITT_SACK', '(lifting his chin) I sign the cheques in this building. Somebody always comes for the man who signs the cheques.'],
           ['SPOOLWRIGHT', '(his own voice, very small) You signed me in.'], ['PREWITT_SACK', '(he goes very still) ...Oliver?'],
           ['SPOOLWRIGHT', 'I asked you to stop. Every night, I asked you. Now I\'ll teach you how to ask.']]) Dialogue.say(w, l, DLG_FORCE);
@@ -563,7 +563,7 @@ const LowerLab = {
         const m = this.man, x = Dialogue.current ? Dialogue.current.text : ''; if (/signed me/.test(x)) this.kn = 1;
         m.slump = damp(m.slump, this.kn ? 0.5 : 0.05, 3, dt); m.fear = damp(m.fear, this.kn ? 1 : 0.3, 2, dt);
         this.inRoom(dt, this.kn ? -0.78 : -0.55, this.kn ? 1.35 : 1.0, -14.35, this.kn ? -146.5 : -146.1); this.loom(dt, this.kn ? 0.85 : 0.5, /teach/.test(x) ? 1 : 0.4);
-        this.watch(dt, this.kn ? -11.1 : -10.2, this.kn ? 0.95 : 1.0, this.kn ? -144.75 : -144.7, -13.1, this.kn ? 1.15 : 1.4, -146.2, this.kn ? 44 : 52, 0.55);
+        this.watch(dt, this.kn ? -10.6 : -9.9, 0.92, this.kn ? -144.5 : -144.6, -12.9, this.kn ? 0.95 : 1.12, -146.2, this.kn ? 50 : 58, 0.55);
       } },
     // 5. TAKEN: by the scruff, off the floor, his legs kicking, and up into the ceiling with him - and the lamp bursts
     { d: 5.4, start() {

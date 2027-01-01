@@ -62,7 +62,8 @@ const Dress = {
     const flip = (uy * vz - uz * vy) * nx + (uz * vx - ux * vz) * ny + (ux * vy - uy * vx) * nz < 0;
     const B = this.B, base = B.vertCount(), n = this.q1, p = this.q2;
     n[0] = m[0] * nx + m[4] * ny + m[8] * nz; n[1] = m[1] * nx + m[5] * ny + m[9] * nz; n[2] = m[2] * nx + m[6] * ny + m[10] * nz; V3.normalize(n, n);
-    for (const v of pts) { M4.transformPoint(p, m, v); B.vert(p[0], p[1], p[2], n[0], n[1], n[2], mat); }
+    const four = pts.length === 4, cut = Math.abs(nx) + Math.abs(ny) + Math.abs(nz) > 1.2; let c4 = 0;
+    for (const v of pts) { M4.transformPoint(p, m, v); c4++; B.vert(p[0], p[1], p[2], n[0], n[1], n[2], mat < 0 ? mat : mat + (cut ? 5 : four ? c4 : 0) / 16); }
     for (let i = 1; i < pts.length - 1; i++) flip ? B.tri(base, base + i + 1, base + i) : B.tri(base, base + i, base + i + 1);
   },
   // a box with its edges taken off (e): they catch the light

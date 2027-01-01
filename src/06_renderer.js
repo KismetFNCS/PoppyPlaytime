@@ -17,6 +17,10 @@ precision highp sampler2DArray;
 precision highp sampler2DShadow;
 `;
 
+// how each material wears: 0.1 paint over steel, 0.2 wood and card, 0.3 bare metal
+const WEAR = {}; for (const n of ['paint', 'paintMetal', 'enamel', 'toyYellow', 'toyBlue', 'toyRed', 'toyMint', 'toyPurple', 'panelWhite', 'panelOlive', 'panelYellow', 'plastic']) WEAR[n] = 0.1;
+for (const n of ['wood', 'card']) WEAR[n] = 0.2; for (const n of ['steel', 'rustIron', 'chrome', 'copper', 'corrug', 'grating']) WEAR[n] = 0.3;
+
 const VS_GBUF = SHADER_COMMON + `
 layout(location=0) in vec3 aPos;
 layout(location=1) in vec3 aNor;
@@ -30,6 +34,7 @@ out vec3 vWorld;
 out vec3 vTexPos;
 out vec3 vFace;
 out vec3 vObjNormal;
+out vec3 vEdge;   // where on its face (0..1 both ways), and 1: a face with edges, 2: a cut edge itself
 flat out int vMat;
 void main() {
   vec4 w = uModel * vec4(aPos, 1.0);
@@ -39,6 +44,8 @@ void main() {
   vFace = aPos;
   vObjNormal = aNor;
   vMat = aMat < -0.5 ? int(uMatOverride + 0.5) : int(aMat + 0.5);
+  int ec = int(fract(abs(aMat)) * 16.0 + 0.5);
+  vEdge = ec == 0 || ec > 5 ? vec3(0.0) : ec == 5 ? vec3(0.5, 0.5, 2.0) : vec3(ec == 2 || ec == 3 ? 1.0 : 0.0, ec >= 3 ? 1.0 : 0.0, 1.0);
   gl_Position = uViewProj * w;
 }`;
 
@@ -53,6 +60,8 @@ uniform vec4 uFracture;   // xyz = center, w = radius
 uniform float uFractureAmt;
 uniform float uTime;
 uniform vec3 uCamPos;
+uniform float uWear;   // 1: the things standing about in a level, which have had years of use
+in vec3 vEdge;
 in vec3 vWorld;
 in vec3 vTexPos;
 in vec3 vFace;
@@ -61,6 +70,8 @@ flat in int vMat;
 layout(location=0) out vec4 oAlbedo;
 layout(location=1) out vec4 oNormal;
 layout(location=2) out vec4 oEmis;
+float vh(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(vh(i), vh(i + vec2(1, 0)), f.x), mix(vh(i + vec2(0, 1)), vh(i + vec2(1, 1)), f.x), f.y); }
 void main() {
   int m = vMat;
   vec4 A = texelFetch(uMatTex, ivec2(m, 0), 0);
@@ -99,6 +110,38 @@ void main() {
   vec3 albedo = A.rgb * alb.rgb * uTint.rgb;
   float rough = clamp(A.a * roughMul, 0.05, 1.0);
   float metal = B.x;
+  // how far this is from the edges of its face in metres, and which way they lie: every edge is a little rounded
+  vec3 gN = normalize(uNormalMat * n), px = dFdx(vWorld), py = dFdy(vWorld), bend = vec3(0.0);
+  vec2 ex = dFdx(vEdge.xy), ey = dFdy(vEdge.xy); float ed = 1.0, es = 1.0, foot1 = length(px) + length(py);
+  if (vEdge.z > 0.5 && vEdge.z < 1.5) {
+    vec3 r1 = cross(py, gN), r2 = cross(gN, px); float det = dot(px, r1); det = abs(det) < 1e-12 ? 1e-12 : det;
+    vec3 gu = (r1 * ex.x + r2 * ey.x) / det, gv = (r1 * ex.y + r2 * ey.y) / det; float su = 1.0 / max(length(gu), 1e-3), sv = 1.0 / max(length(gv), 1e-3);
+    vec2 dd = vec2(min(vEdge.x, 1.0 - vEdge.x) * su, min(vEdge.y, 1.0 - vEdge.y) * sv); ed = min(dd.x, dd.y); es = min(su, sv);
+    float w0 = clamp(es * 0.3, 0.001, 0.008), w = max(w0, foot1 * 0.5);
+    vec2 bd = (1.0 - smoothstep(vec2(0.0), vec2(w), dd)) * (w0 / w);
+    bend = (gu * su * sign(vEdge.x - 0.5) * bd.x + gv * sv * sign(vEdge.y - 0.5) * bd.y) * 0.85;
+  }
+  if (uWear > 0.5 && B.z < 0.01 && B.w > -0.5 && B.w < 0.5) {
+    vec2 q = bw.y > 0.5 ? vTexPos.xz : bw.x > 0.5 ? vTexPos.zy : vTexPos.xy; float side = 1.0 - abs(gN.y);
+    float fine = 1.0 - smoothstep(0.006, 0.03, foot1), n1 = vn(q * 3.3), n2 = vn(q * 16.0), n3 = mix(0.5, vn(q * 58.0), fine), ch = n1 * 0.42 + n2 * 0.34 + n3 * 0.24;
+    float e = vEdge.z > 1.5 ? 1.0 : vEdge.z > 0.5 ? (1.0 - smoothstep(0.0, 0.03, ed)) * smoothstep(0.02, 0.09, es) : 0.0;
+    albedo *= 0.86 + 0.28 * vn(q * 0.43 + 9.0);
+    if (B.w > 0.05 && B.w < 0.15) {
+      // paint: knocked off at the corners down to the steel, rust coming up in the older chips, runs of dirt down it
+      float k = e * 0.5 + ch, chip = smoothstep(0.86, 0.91, k), rust = smoothstep(0.42, 0.62, n1);
+      albedo *= 1.0 - 0.4 * smoothstep(0.76, 0.86, k); albedo *= 1.0 - 0.34 * side * smoothstep(0.52, 0.9, vn(vec2(q.x * 11.0, q.y * 0.7) + n1));
+      albedo = mix(albedo, mix(vec3(0.17, 0.165, 0.16), vec3(0.15, 0.055, 0.02), rust), chip); rough = mix(rough, mix(0.42, 0.9, rust), chip); metal = mix(metal, 0.75 * (1.0 - rust), chip); pn = normalize(mix(pn, n, chip * 0.5));
+    } else if (B.w > 0.15 && B.w < 0.25) {
+      // wood and card: pale, splintered corners and a dark handled look over the rest
+      float k = smoothstep(0.62, 0.86, e * 0.5 + ch); albedo = mix(albedo * (0.78 + 0.34 * n2), albedo * 1.5 + 0.02, k * e); rough = mix(rough, 1.0, k * 0.5);
+    } else if (B.w > 0.25) {
+      // bare metal: rubbed bright at the edges, rust where nobody rubs
+      float k = smoothstep(0.55, 0.8, e * 0.5 + ch) * e, rust = smoothstep(0.6, 0.78, ch) * (1.0 - e); albedo = mix(albedo * (1.0 + 0.6 * k), vec3(0.16, 0.062, 0.024), rust * 0.7); rough = mix(mix(rough, 0.3, k), 0.92, rust); metal *= 1.0 - 0.8 * rust;
+    }
+    // what years leave on anything: dust lying on top of it, and grime climbing up from the floor
+    float dust = smoothstep(0.7, 0.95, gN.y) * step(0.1, vWorld.y) * step(0.5, vEdge.z) * (0.18 + 0.62 * n1) * (1.0 - 0.7 * e); albedo = mix(albedo, vec3(0.17, 0.15, 0.125), dust * 0.6); rough = mix(rough, 0.96, dust); metal *= 1.0 - dust;
+    float grime = side * step(-0.03, vWorld.y) * (1.0 - smoothstep(0.0, 0.14 + 0.5 * n1, vWorld.y)); albedo *= 1.0 - 0.52 * grime; rough = mix(rough, 0.95, 0.6 * grime); metal *= 1.0 - 0.5 * grime;
+  }
   vec3 emis = uEmisAdd + albedo * uTint.a;
   if (B.w > 3.5) {
     // gel: a wet skin over something you can see a little way into. Smooth swells with no grain, dark where it is
@@ -121,7 +164,7 @@ void main() {
     float pulse = B.w > 2.5 ? 1.0 : 0.82 + 0.18 * sin(uTime * 2.4 + vWorld.x * 0.7);
     emis += texelFetch(uMatTex, ivec2(m, 2), 0).rgb * B.z * alb.a * pulse;
   }
-  vec3 wn = normalize(uNormalMat * pn);
+  vec3 wn = normalize(normalize(uNormalMat * pn) + bend);
   oAlbedo = vec4(sqrt(clamp(albedo, 0.0, 1.0)), rough);
   oNormal = vec4(wn * 0.5 + 0.5, metal);
   oEmis = vec4(min(emis * 0.125, vec3(1.0)), 1.0);
@@ -941,7 +984,7 @@ const Renderer = {
     for (let i = 0; i < MATERIALS.length; i++) {
       const m = MATERIALS[i], base = hexToLinear(m.base), em = hexToLinear(m.emis);
       A[i * 4] = base[0]; A[i * 4 + 1] = base[1]; A[i * 4 + 2] = base[2]; A[i * 4 + 3] = m.rough;
-      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : m.paint ? -m.paint : 0;
+      const flag = m.name === 'concrete' ? 1 : m.name === 'hazard' ? 2 : m.name === 'lens' ? 3 : m.name === 'gel' ? 4 : m.paint ? -m.paint : WEAR[m.name] || 0;
       B[i * 4] = m.metal; B[i * 4 + 1] = m.tile; B[i * 4 + 2] = m.emisStr; B[i * 4 + 3] = flag;
       E[i * 4] = em[0]; E[i * 4 + 1] = em[1]; E[i * 4 + 2] = em[2]; E[i * 4 + 3] = m.layer;
     }
@@ -963,7 +1006,7 @@ const Renderer = {
     gl.uniform1f(this.u(g, 'uTime'), time);
     gl.uniform3fv(this.u(g, 'uCamPos'), this.camPos);
     gl.uniform4f(this.u(g, 'uFracture'), scene.fracture[0], scene.fracture[1], scene.fracture[2], scene.fracture[3]);
-    gl.uniform1f(this.u(g, 'uFractureAmt'), scene.fractureAmt);
+    gl.uniform1f(this.u(g, 'uFractureAmt'), scene.fractureAmt); gl.uniform1f(this.u(g, 'uWear'), 0);
   },
   gbufItem(g, it, mesh) {
     const gl = this.gl;
@@ -1171,7 +1214,7 @@ const Renderer = {
     gl.uniform1i(this.u('gbuf', 'uObjSpace'), 0);
     gl.uniform4f(this.u('gbuf', 'uTint'), 1, 1, 1, 0);
     gl.uniform3f(this.u('gbuf', 'uEmisAdd'), 0, 0, 0);
-    gl.uniform1f(this.u('gbuf', 'uMatOverride'), 0);
+    gl.uniform1f(this.u('gbuf', 'uMatOverride'), 0); gl.uniform1f(this.u('gbuf', 'uWear'), q.maxLights > 20 ? 1 : 0);
     for (let i = 0; i < Level.batches.length; i++) {
       const bt = Level.batches[i];
       if (!scene.sectorVisible[bt.sector] || !bt.mesh || !this.boxVisible(bt.min, bt.max)) continue;
@@ -1179,6 +1222,7 @@ const Renderer = {
       gl.drawElements(gl.TRIANGLES, bt.mesh.count, bt.mesh.type, 0);
       this.stats.draws++; this.stats.tris += bt.mesh.count / 3;
     }
+    gl.uniform1f(this.u('gbuf', 'uWear'), 0);
     // dynamic objects
     const Q = RenderQueue;
     if (Q.skins) {

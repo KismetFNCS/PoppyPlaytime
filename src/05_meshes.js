@@ -30,10 +30,12 @@ function makeMeshBuilder() {
         n[0] = m[0] * nx + m[4] * ny + m[8] * nz; n[1] = m[1] * nx + m[5] * ny + m[9] * nz; n[2] = m[2] * nx + m[6] * ny + m[10] * nz;
         V3.normalize(n, n);
       } else V3.set(n, nx, ny, nz);
-      const base = this.vertCount();
+      // (which corner this is travels in the fraction of the material: the shader rounds and wears the edges of every
+      // face that is the size of a thing, not of a wall)
+      const base = this.vertCount(), sg = mat < 0 ? -1 : 1, big = Math.max(Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), Math.hypot(d[0] - a[0], d[1] - a[1], d[2] - a[2])) > 3.4 && !m; let k = 0;
       for (const q of [a, b, c, d]) {
-        if (m) M4.transformPoint(p, m, q); else V3.copy(p, q);
-        this.vert(p[0], p[1], p[2], n[0], n[1], n[2], mat);
+        if (m) M4.transformPoint(p, m, q); else V3.copy(p, q); k++;
+        this.vert(p[0], p[1], p[2], n[0], n[1], n[2], big ? mat : mat + sg * k / 16);
       }
       this.tri(base, base + 1, base + 2); this.tri(base, base + 2, base + 3);
     },
