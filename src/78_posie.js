@@ -141,6 +141,8 @@
       });
       // (on: where her face really is in a direction, `out` off it. Her cheeks and chin stand out of the plain egg, and whatever
       // is laid on the egg itself comes and goes through them)
+      // (a shape that came out of the page ready carved was never prepared for being asked about)
+      if (!n[0].bc) SDF.prepare(n);
       const on = (az, lat, out) => { let a = 0.05, b = -0.04; for (let i = 0; i < 13; i++) { const m = (a + b) / 2, q = P(az, lat, 1, m); if (SDF.eval(n, q[0], q[1], q[2]) > 0) a = m; else b = m; } return P(az, lat, 1, a + out); };
       // full painted lips, a little parted, the upper one bowed
       const lat0 = az => -45.4 + 0.011 * az * az, lip = (top, H, bulge) => sheet(g, { nu: 26, nv: 9, thick: 0.007, at: (u, v, o) => { const az = -12.6 + u * 25.2, q = Math.sin(u * PI), w = top ? Math.pow(q, 0.95) : Math.pow(q, 1.25), h = H * w * (top ? 1 - 0.3 * Math.exp(-(((u - 0.5) / 0.07) ** 2)) + 0.14 * (Math.exp(-(((u - 0.37) / 0.07) ** 2)) + Math.exp(-(((u - 0.63) / 0.07) ** 2))) : 1), sd = top ? 1 : -1; return put(o, on(az, lat0(az) - 0.5 * q * q + sd * (0.12 * w + h * v), 0.0016 + bulge * w * Math.pow(Math.sin(Math.min(1, v * 1.02) * PI * 0.92 + 0.12), 0.7))); }, mat: () => LIP }, onD(MOUTH, 0.9), 0.4, 0.3);
