@@ -24938,7 +24938,7 @@ const Dress = {
     for (const [ox, oz] of this.near ? this.STEPS : [[0, 0]]) { let lo = 9, hi = -9; if (this.near) for (const [a, b] of this.SPOTS) { const X = x + ox + c * a * w + s * b * H, Z = z + oz - s * a * w + c * b * H, t = this.look(X, y + 0.5, Z, 0, -1, 0, 1.2); lo = Math.min(lo, 0.5 - t); hi = Math.max(hi, 0.5 - t); } else lo = hi = 0; if (hi - lo > 0.03 || hi < -0.3) continue; this.at(x + ox, z + oz, turn || 0, y + hi); return this.q(name, 0, 0.008 + (this.decals.length % 5) * 0.0012, 0, w, h, 't'); }
     this.lost.push([this.S, name, +x.toFixed(1), +z.toFixed(1), 'no flat floor']); return this;
   },
-  SPOTS: (() => { const P = []; for (const a of [-0.46, 0, 0.46]) for (const b of [-0.46, -0.16, 0.16, 0.46]) P.push([a, b]); return P; })(),
+  SPOTS: (() => { const P = []; for (const a of [-0.48, 0.48, 0, -0.24, 0.24]) for (const b of [-0.46, -0.31, -0.16, 0, 0.16, 0.31, 0.46]) P.push([a, b]); return P; })(),
   STEPS: [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.6, 0.3], [-0.6, 0.3], [0.6, -0.3], [-0.6, -0.3], [0, 0.9], [0, -0.9], [0.9, 0], [-0.9, 0]],
   // what the level itself is built of here, sorted into 2 m squares, so a picture can be held against the real thing
   survey(L, S) {
@@ -26366,14 +26366,14 @@ Object.assign(Dress, {
   gaps: [], hung: [], noPict: false,
   // a picture on a wall: it must really be flat on one, clear of what you use and of the other pictures
   hang(name, x, y, z, nx, nz, w, roll, h) {
-    const A = DRESS_ART[name]; if (!A) { this.lost.push([this.S, 'no picture ' + name]); return this; } const P = A[4] && POSTERS[name]; if (P) { w *= Math.sqrt(1.4824 * A[0] / A[1]); if (P.on === 'frame' || P.on === 'tin') roll = 0; } h = h || w * A[1] / A[0];
+    const A = DRESS_ART[name]; if (!A) { this.lost.push([this.S, 'no picture ' + name]); return this; } const P = A[4] && POSTERS[name]; if (P && this.wait) { this.wait.push([name, x, y, z, nx, nz, w, roll, h]); return this; } if (P) { w *= Math.sqrt(1.4824 * A[0] / A[1]); if (P.on === 'frame' || P.on === 'tin') roll = 0; } h = h || w * A[1] / A[0];
     const o = this._o || (this._o = V3.create()), d = this._d || (this._d = V3.create()), hit = this._h || (this._h = { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null }); V3.set(d, -nx, 0, -nz); let why = '';
     // here, or a little further along the wall: the first patch that is a wall, really flat, and free
     // (an even wall first; failing that one with battens or tiles, where it goes up on a backing board)
-    for (const rough of [0.006, 0.05, 0.13]) for (const s of this.SLIDE) {
+    for (const rough of [0.006, 0.05, 0.13]) for (const s of this.quick || this.SLIDE) {
       const X = x + nz * s, Z = z - nx * s; let t0 = 9, t1 = 0, bad = '';
       for (const [a, b] of [[0, 0], [-0.46, 0.44], [0.46, 0.44], [-0.46, -0.44], [0.46, -0.44]]) { V3.set(o, X + nx * 0.5 + nz * a * w, y + b * h, Z + nz * 0.5 - nx * a * w); if (!Physics.raycast(o, d, 0.8, LAYER.WORLD_STATIC, hit) || Math.abs(hit.t - 0.5) > 0.06) { bad = 'no wall ' + (hit.hit ? (hit.t - 0.5).toFixed(2) : ''); break; } }
-      if (!bad) { for (const [a, b] of this.SPOTS) { const t = this.look(X + nx * 0.5 + nz * a * w * 1.04, y + b * h * 1.04, Z + nz * 0.5 - nx * a * w * 1.04, -nx, 0, -nz, 1.2); t0 = Math.min(t0, t); t1 = Math.max(t1, t); } if (t1 - t0 > rough || t1 > 0.64) bad = 'not flat'; }
+      if (!bad) { for (const [a, b] of this.SPOTS) { const t = this.look(X + nx * 0.5 + nz * a * w * 1.04, y + b * h * 1.04, Z + nz * 0.5 - nx * a * w * 1.04, -nx, 0, -nz, 1.2); t0 = Math.min(t0, t); t1 = Math.max(t1, t); if (t1 - t0 > rough || t1 > 0.64) break; } if (t1 - t0 > rough || t1 > 0.64) bad = 'not flat'; }
       if (!bad) for (const k of this.keep) if ((k[0] < 0 || k[0] === this.S) && Math.hypot(k[1] - X, k[3] - Z) < k[4] * 0.75 + w / 2 && Math.abs(k[2] + 0.2 - y) < 0.7 + h / 2) { bad = 'use'; break; }
       if (!bad) for (const g of this.hung) if (g[0] === this.S && Math.hypot(g[1] - X, g[3] - Z) < (g[4] + w) / 2 + 0.04 && Math.abs(g[2] - y) < (g[5] + h) / 2 + 0.04 && g[6] === nx && g[7] === nz) { bad = 'picture'; break; }
       if (bad) { why = why || bad; continue; }
@@ -26382,6 +26382,17 @@ Object.assign(Dress, {
     this.lost.push([this.S, name, +x.toFixed(1), +z.toFixed(1), why]); return this;
   },
   SLIDE: [0, 0.12, -0.12, 0.24, -0.24, 0.36, -0.36, 0.5, -0.5, 0.65, -0.65, 0.8, -0.8, 1, -1, 1.25, -1.25, 1.5, -1.5, 1.8, -1.8],
+  // many more posters: from every place already in use here, look all round and hang one wherever there is a free stretch
+  // of wall. None comes twice in the same level, and none hangs close to another.
+  more(S) {
+    const R = makeRng(5150 + S * 17), MAX = [22, 20, 26, 26, 22, 24][S], used = new Set(this.decals.filter(d => d[0] === S).map(d => d[1])), all = Object.keys(POSTERS).filter(n => !used.has(n)), o = V3.create(), d = V3.create(), hit = { hit: false, t: 0, point: V3.create(), normal: V3.create(), collider: null }, seeds = [];
+    for (let i = all.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [all[i], all[j]] = [all[j], all[i]]; } const own = new Set(this.lost.filter(l => l[0] === S).map(l => l[1])); all.sort((a, b) => own.has(b) - own.has(a));
+    for (const g of this.hung) if (g[0] === S) seeds.push([g[1] + g[6] * 1.5, g[2], g[3] + g[7] * 1.5]); for (const k of this.keep) if (k[0] === S) seeds.push([k[1], k[2] + 0.2, k[3]]);
+    const spots = []; for (const [x, y, z] of seeds) for (let i = 0; i < 20; i++) { const a = (i + R() * 0.8) * 0.314; V3.set(o, x, y, z); V3.set(d, Math.cos(a), 0, Math.sin(a)); if (!Physics.raycast(o, d, 16, LAYER.WORLD_STATIC, hit) || hit.t < 1.2) continue; const nx = Math.round(hit.normal[0]), nz = Math.round(hit.normal[2]); if (Math.abs(nx) + Math.abs(nz) !== 1 || Math.abs(hit.normal[0] * nx + hit.normal[2] * nz) < 0.99) continue; const X = hit.point[0], Z = hit.point[2]; V3.set(o, X + nx * 0.6, y, Z + nz * 0.6); V3.set(d, 0, -1, 0); if (!Physics.raycast(o, d, 3.2, LAYER.WORLD_STATIC, hit) || hit.t < 0.9) continue; spots.push([X, y - hit.t + 1.72, Z, nx, nz]); }
+    for (let i = spots.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [spots[i], spots[j]] = [spots[j], spots[i]]; }
+    let n = 0; const lost = this.lost.length; this.quick = [0, 0.3, -0.3]; for (const [x, y, z, nx, nz] of spots) { if (n >= MAX || n >= all.length) break; if (this.hung.some(g => g[0] === S && Math.abs(g[2] - y) < 2 && Math.hypot(g[1] - x, g[3] - z) < (g[6] === nx && g[7] === nz ? 2.3 : 1.3))) continue; const k = this.hung.length; this.hang(all[n], x, y, z, nx, nz, 0.74 + R() * 0.26, (R() - 0.5) * 0.07); if (this.hung.length > k) n++; }
+    this.quick = null; this.lost.length = lost; this.extra = (this.extra || []).concat([[S, n, spots.length]]); return this;
+  },
   // what holds a poster up: a frame, screws through tin, or a few pins
   mount(on, w, h) {
     const a = w / 2, b = h / 2; this.low(() => {
@@ -26403,7 +26414,7 @@ const DressLevels = {
   build(D, L) {
     for (const l of L.lightEntities) { const k = this.LAMPS[l.sector]; if (!k || l.grid || l.base < 0.85 || l.base > 3.2 || l === LowerLab.lamp || l.color[0] > l.color[1] * 3 || l.color[1] > l.color[0] * 2.4) continue; l.base *= k[0]; l.radius *= k[1]; }
     D.hung.length = 0; D.keep.push(...D.gaps);
-    for (const S of [0, 1, 2, 3, 4, 5]) { D.on(L, S); D.survey(L, S); this['L' + S](D, L, S); } D.near = D.nv = D.far = null;
+    for (const S of [0, 1, 2, 3, 4, 5]) { D.on(L, S); D.survey(L, S); D.wait = []; this['L' + S](D, L, S); const late = D.wait; D.wait = null; D.survey(L, S); for (const a of late) D.hang(...a); D.more(S); } D.near = D.nv = D.far = null;
   },
 
   // ---------------------------------------------------------------- 0: the Ward (it is well furnished: what it lacked was paper)

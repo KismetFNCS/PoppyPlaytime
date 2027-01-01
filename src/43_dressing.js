@@ -139,7 +139,7 @@ const Dress = {
     for (const [ox, oz] of this.near ? this.STEPS : [[0, 0]]) { let lo = 9, hi = -9; if (this.near) for (const [a, b] of this.SPOTS) { const X = x + ox + c * a * w + s * b * H, Z = z + oz - s * a * w + c * b * H, t = this.look(X, y + 0.5, Z, 0, -1, 0, 1.2); lo = Math.min(lo, 0.5 - t); hi = Math.max(hi, 0.5 - t); } else lo = hi = 0; if (hi - lo > 0.03 || hi < -0.3) continue; this.at(x + ox, z + oz, turn || 0, y + hi); return this.q(name, 0, 0.008 + (this.decals.length % 5) * 0.0012, 0, w, h, 't'); }
     this.lost.push([this.S, name, +x.toFixed(1), +z.toFixed(1), 'no flat floor']); return this;
   },
-  SPOTS: (() => { const P = []; for (const a of [-0.46, 0, 0.46]) for (const b of [-0.46, -0.16, 0.16, 0.46]) P.push([a, b]); return P; })(),
+  SPOTS: (() => { const P = []; for (const a of [-0.48, 0.48, 0, -0.24, 0.24]) for (const b of [-0.46, -0.31, -0.16, 0, 0.16, 0.31, 0.46]) P.push([a, b]); return P; })(),
   STEPS: [[0, 0], [0.3, 0], [-0.3, 0], [0, 0.3], [0, -0.3], [0.6, 0.3], [-0.6, 0.3], [0.6, -0.3], [-0.6, -0.3], [0, 0.9], [0, -0.9], [0.9, 0], [-0.9, 0]],
   // what the level itself is built of here, sorted into 2 m squares, so a picture can be held against the real thing
   survey(L, S) {
