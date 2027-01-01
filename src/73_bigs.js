@@ -3,7 +3,7 @@
 // and neck, long legs with knees and feet that roll from heel to toe, and the one arm each has left, with an elbow, a
 // wrist and four fingers and a thumb that close. Whatever shows them (the cages, getting out, the train) says where
 // they are and what they are doing; the walking, the weight and the breathing are here.
-// Their own units: hips 2.5, neck 3.39, facing -z, their left -x; BIG_K makes that metres.
+// Their own units: hips 2.5, neck 3.39, facing -z, their left -x (the arm she has left is the left one, his the right); BIG_K makes that metres.
 // =====================================================================================
 const BIG_K = 0.93;
 // how much bigger the hand is drawn than it is sewn (about the wrist), and the rig of one arm with that hand on it
@@ -31,17 +31,17 @@ const bigArm = m => { const h = (b, x, y, z) => [b, x * BIG_HAND, -1.66 + (y + 1
   SKINS.lv_hand = hand(1); SKINS.lv_hand_l = hand(-1);
   SCULPTS.lv_arm_l = () => Bones.mirror(PRIM.lv_arm); SCULPTS.lv_hand_l = () => Bones.mirror(PRIM.lv_hand); SCULPT_ORDER.push('lv_arm_l', 'lv_hand_l');
   // their coats, hair by hair, on the same bones as the skin under them (which is drawn darker, as the roots)
-  { const F = (n, src, o) => { SCULPTS[n] = () => Tailor.fluff(src(), o); SKINS[n] = SKINS[n.slice(0, -2)]; SCULPT_ORDER.push(n); };
+  { const F = (n, src, o) => { SCULPTS[n] = () => (o.turn ? Bones.mirror(Tailor.fluff(Bones.mirror(src()), o)) : Tailor.fluff(src(), o)); SKINS[n] = SKINS[n.slice(0, -2)]; SCULPT_ORDER.push(n); };
     // (it lies sleek down the limbs, in locks, longer at the wrists and over the feet, a skirt of it round the hips; it runs
     // up and back off the face into the two tufts. None where they are burnt or torn, none under a bandage)
     const B = BigSculpt, hd = [0, 0, 0], dir = p => { const u = S(0.1, 0.42, p[1]); hd[0] = p[0] * (1.2 + 1.9 * u); hd[1] = -0.55 + 1.75 * u; hd[2] = 0.5 + 2.2 * S(0.46, 0.56, p[1]) * S(0.24, 0.12, Math.abs(p[0])); return V3.normalize(hd, hd); };
     const hk = hg => (p, n) => { const [x, y, z] = p; let q = 0.74 + 0.2 * S(0.42, 0.55, y) + 0.2 * S(-0.02, 0.1, z); if (z < 0) { if (B.inMouth(x, y, 0.03)) return 0; const e = Math.min(Math.hypot(x - 0.096, y - 0.362), Math.hypot(x + 0.096, y - 0.362)); if (e < 0.058) return 0; q *= (0.4 + 0.6 * S(0.06, 0.17, e)) * (0.5 + 0.5 * S(0.0, 0.1, Math.abs(x) > 0.25 ? 0.1 : Math.min(Math.abs(y - B.lipAt(B.UP, x)), Math.abs(y - B.lipAt(B.LO, x))))); if (hg && Math.hypot((x - 0.24) / 0.07, (y - 0.53) / 0.05) < 1) return 0; } return hg ? q : q * (1 - B.charH(x, y, z)); };
-    const bk = k => (p, n) => { const x = p[0], y = B.old(p[1]), z = p[2]; let q = y < 0.5 ? 1.0 - 0.25 * S(0.2, 0.45, y) : y < 1.8 ? 0.68 : y < 2.32 ? 1.15 + 0.35 * S(2.2, 2.0, y) : y > 2.66 ? 0.62 : 0.85; q *= B.underBand(k, x, y, z, 0.15 * q + 0.02); if (q <= 0) return 0;
+    const bk = k => (p, n) => { const x = p[0], y = B.old(p[1]), z = p[2]; let q = y < 0.5 ? 1.0 - 0.25 * S(0.2, 0.45, y) : y < 1.86 ? 0.74 : y < 2.32 ? 1.1 + 1.0 * S(2.2, 1.98, y) : y > 2.66 ? 0.62 : 0.85; q *= B.underBand(k, x, y, z, 0.15 * q + 0.02); if (q <= 0) return 0;
       if (k === 'lv') { q *= 1 - B.charB(x, y, z); if (z < 0) q *= B.clear(x, y, 0.075, 2.52, 0.098, 0.12) * B.clear(x, y, 0, 2.79, 0.12, 0.05); if (z < -0.05 && Math.hypot(x - 0.075, (y - 2.53) * 0.95) < 0.1) return 0; } else { q *= 1 - B.holeB(x, y, z); if (z < 0) q *= B.clear(x, y, -0.085, 2.57, 0.115, 0.12) * B.clear(x, y, -0.12, 2.19, 0.17, 0.14); { const t = clamp((x + 0.13) / 0.32, 0, 1); if (z < -0.05 && x > -0.15 && x < 0.21 && Math.abs(y - lerp(2.84, 2.5, t)) < 0.05) return 0; } if (z < -0.05 && ((Math.abs(x + 0.085) < 0.09 && Math.abs(y - 2.585) < 0.085) || (x > 0.0 && x < 0.18 && y > 2.43 && y < 2.84))) return 0; if (x > 0.44 && y < 2.19) return 0; }
       if (Math.abs(x) < 0.16 && y > 2.9) return 0; return q; };
     // (singed dark along the edge of a burn, soaked red round a hole)
     const singe = (c, r) => (c > 0.03 && r < c * 2.2 + 0.25 ? (r < 0.3 ? MAT.clothWine : r < 0.62 ? MAT.burnt : MAT.hairDark) : -1), sh = (p, r) => singe(B.charH(p[0], p[1], p[2]), r), sl = (p, r) => singe(B.charB(p[0], B.old(p[1]), p[2]), r), sg = (p, r) => (B.holeB(p[0], B.old(p[1]), p[2]) > 0.03 && r < 0.66 ? (r < 0.2 ? MAT.lining : MAT.clothWine) : -1);
-    const A = { n: 5600, len: 0.15, w: 0.0185, lift: 0.34, mess: 0.13, clump: 0.085 }, Y = { n: 14500, len: 0.15, w: 0.0185, lift: 0.32, mess: 0.13, clump: 0.09 }, H = { n: 8800, len: 0.1, w: 0.0125, lift: 0.32, mess: 0.13, clump: 0.06, dir, seed: 7 }, O = Object.assign;
+    const A = { n: 5600, len: 0.15, w: 0.0185, lift: 0.34, mess: 0.13, clump: 0.085 }, Y = { turn: true, n: 14500, len: 0.15, w: 0.0185, lift: 0.32, mess: 0.13, clump: 0.09 }, H = { turn: true, n: 8800, len: 0.1, w: 0.0125, lift: 0.32, mess: 0.13, clump: 0.06, dir, seed: 7 }, O = Object.assign;
     F('lv_arm_f', () => PRIM.lv_arm, O({ seed: 3, k: p => B.armK(p, false) }, A)); F('lv_arm_l_f', () => PRIM.lv_arm_l, O({ seed: 4, k: p => B.armK(p, true) }, A));
     F('lv_body_f', () => PRIM.lv_body, O({ seed: 5, k: bk('lv'), mk: sl }, Y)); F('hg_body_f', () => PRIM.hg_body, O({ seed: 6, k: bk('hg'), mk: sg }, Y));
     F('lv_head_f', () => PRIM.lv_head, O({ k: hk(false), mk: sh }, H)); F('hg_head_f', () => PRIM.hg_head, O({ k: hk(true) }, H));
@@ -53,7 +53,7 @@ const Bigs = {
   a: V3.create(), b: V3.create(), c: V3.create(), d: V3.create(), e: V3.create(), f: V3.create(), k: V3.create(), l: V3.create(), n: V3.create(), t: V3.create(), w: V3.create(),
   // one of them. k: 'lv' or 'hg'
   make(k) {
-    const m = k === 'lv' ? 1 : -1, legs = s => [[0, s * 0.18, BIG_HIP - 0.02, 0], [0, s * 0.19, BIG_KNEE, 0], [0, s * 0.19, BIG_KNEE, 0], [0, s * 0.19, 0.12, 0.02], [0, s * 0.19, 0.05, -0.2]];
+    const m = k === 'lv' ? -1 : 1, legs = s => [[0, s * 0.18, BIG_HIP - 0.02, 0], [0, s * 0.19, BIG_KNEE, 0], [0, s * 0.19, BIG_KNEE, 0], [0, s * 0.19, 0.12, 0.02], [0, s * 0.19, 0.05, -0.2]];
     const B = {
       k, m, S: BIG_K, low: 0, st: {}, rig: Bones.make([[-1, 0, BIG_HIP, 0], [0, 0, 2.22 + BIG_UP, 0], [1, 0, 2.46 + BIG_UP, 0], [2, 0, 2.84 + BIG_UP, 0], ...legs(-1), ...legs(1)]),
       arm: bigArm(m), skull: Bones.make([[-1, 0, 0, 0], [-1, 0, 0.326, -0.1]]), jaw: 0.84, J: M4.create(),
@@ -115,7 +115,7 @@ const Bigs = {
     Bones.at(sh, rg, 2, m * 0.37, 2.72 + BIG_UP, 0); B.reach = damp(B.reach, o.hand ? 1 : 0, 9, dt);
     // where it is when it has nothing to do: it hangs, and swings as they walk; hers holds the place where the other one was
     // (hold) if she is asked to
-    const A = this.k, S = this.l; if (o.at) Bones.at(A, rg, 2, o.at[0], o.at[1] + BIG_UP, o.at[2]); else { const s = -sw * m * mv; Bones.at(A, rg, 2, m * (0.5 + 0.05 * Math.sin(T * 0.8)), 1.12 + BIG_UP + 0.12 * Math.abs(s), -0.16 - 0.55 * s * (0.7 + 0.6 * B.G.runK)); if (lv && o.hold && mv < 0.98) { Bones.at(S, rg, 2, -0.3, 2.52 + BIG_UP + Math.sin(T * 2.3) * 0.012, -0.26); V3.lerp(A, S, A, smoothstep(0, 1, mv)); } }
+    const A = this.k, S = this.l; if (o.at) Bones.at(A, rg, 2, o.at[0], o.at[1] + BIG_UP, o.at[2]); else { const s = -sw * m * mv; Bones.at(A, rg, 2, m * (0.5 + 0.05 * Math.sin(T * 0.8)), 1.12 + BIG_UP + 0.12 * Math.abs(s), -0.16 - 0.55 * s * (0.7 + 0.6 * B.G.runK)); if (lv && o.hold && mv < 0.98) { Bones.at(S, rg, 2, -m * 0.3, 2.52 + BIG_UP + Math.sin(T * 2.3) * 0.012, -0.26); V3.lerp(A, S, A, smoothstep(0, 1, mv)); } }
     if (!B.on) V3.copy(B.hand, A); V3.lerp(B.hand, B.hand, A, 1 - Math.exp(-dt * 9));
     const k = smoothstep(0, 1, B.reach); if (o.hand) V3.copy(B.last || (B.last = V3.create()), t); V3.copy(t, B.hand); if (k > 0.001 && B.last) V3.lerp(t, t, B.last, k);
     // the elbow hangs down and out; the hand goes on from the forearm, or squares up to the bar it is round
@@ -136,11 +136,11 @@ const Bigs = {
     R3.euler(this.I, m * 0.5 * B.curl, 0, -m * 0.7 * B.curl); Bones.from(r, 12, this.I);
   },
   draw(B, snarl) {
-    const mt = this.mat(B), tn = this.tint(B), M = this.M, k = B.k, e = k === 'lv' ? '' : '_l';
-    if (!Bones.draw(k + '_body', mt, B.rig, M, tn)) return; Bones.draw(k + '_trim', mt, B.rig, M, this.W); Bones.draw('lv_arm' + e, mt, B.arm, M, tn); if (e) Bones.draw('hg_armt', mt, B.arm, M, this.W); Bones.draw('lv_hand' + e, MAT.paint, B.arm, M, k === 'lv' ? this.HL : this.HH);
+    const mt = this.mat(B), tn = this.tint(B), M = this.M, k = B.k, e = B.m > 0 ? '' : '_l', lv = k === 'lv';
+    if (!Bones.draw(k + '_body', mt, B.rig, M, tn)) return; Bones.draw(k + '_trim', mt, B.rig, M, this.W); Bones.draw('lv_arm' + e, mt, B.arm, M, tn); if (!lv) Bones.draw('hg_armt', mt, B.arm, M, this.W); Bones.draw('lv_hand' + e, MAT.paint, B.arm, M, k === 'lv' ? this.HL : this.HH);
     Bones.draw(k + '_head', mt, B.skull, this.H, tn);
     if (Settings.values.textureQuality !== 'LOW' && Math.hypot(this.H[12] - Renderer.eyeAt[0], this.H[14] - Renderer.eyeAt[2]) < 15) {
-      const ft = this.ft || (this.ft = [0, 0, 0]); for (let i = 0; i < 3; i++) ft[i] = tn[i] * 1.12; Bones.draw(k + '_body_f', mt, B.rig, M, ft, false); Bones.draw('lv_arm' + e + '_f', mt, B.arm, M, ft, false); Bones.draw(k + '_head_f', mt, B.skull, this.H, ft, false);
+      const ft = this.ft || (this.ft = [0, 0, 0]); for (let i = 0; i < 3; i++) ft[i] = tn[i] * 1.12; Bones.draw(k + '_body_f', mt, B.rig, M, ft, false); Bones.draw(lv ? 'lv_arm_f' : 'lv_arm_l_f', mt, B.arm, M, ft, false); Bones.draw(k + '_head_f', mt, B.skull, this.H, ft, false);
     }
     for (let i = 0; i < 4; i++) { const n = k + this.FACE[i], it = Sculpt.ready(n) ? RenderQueue.push(n, i > 1 ? MAT.lipGloss : mt, false) : null; if (!it) continue; it.model.set(i % 2 ? B.J : this.H); if (i > 1) { it.tint[0] = this.LIP[0]; it.tint[1] = this.LIP[1]; it.tint[2] = this.LIP[2]; } }
   },

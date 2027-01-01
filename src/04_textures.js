@@ -594,9 +594,9 @@ const TexSynth = {
     barkSkin(s, t, out) {
       const F = TexSynth, a = F.fbmA(s, t, 4, 9, 5, 831), b = F.fbmA(s, t, 9, 5, 4, 832), big = F.fbm(s, t, 3, 4, 833), gr = F.fbm(s, t, 40, 3, 834), r1 = 1 - Math.abs(a * 2 - 1), r2 = 1 - Math.abs(b * 2 - 1), fold = r1 * 0.62 + r2 * 0.38, w = F.worley(s, t, 9, 835);
       const ck = smoothstep(0.84, 0.97, r1) * 0.9 + smoothstep(0.88, 0.98, r2) * 0.6 + (1 - smoothstep(0, 0.05, w[1] - w[0])) * 0.45, hi = smoothstep(0.66, 0.36, fold), raw = smoothstep(0.5, 0.64, big) * 0.75, moss = smoothstep(0.5, 0.36, big);
-      let r = 0.17, g = 0.145, l = 0.12; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); l = lerp(l, B, q); };
-      mix(hi * 0.8, 0.38, 0.34, 0.27); mix(moss * 0.3, 0.2, 0.195, 0.15); mix(raw, 0.36, 0.16, 0.13); mix(raw * hi * 0.5, 0.55, 0.29, 0.24); mix(Math.min(1, ck), 0.022, 0.018, 0.016); mix(smoothstep(0.6, 0.72, gr) * 0.5, 0.05, 0.043, 0.038);
-      const v = 0.78 + gr * 0.44; out[0] = Math.min(1, r * v); out[1] = Math.min(1, g * v); out[2] = Math.min(1, l * v); out[3] = 0.8 - Math.min(1, ck) * 0.55 - fold * 0.3 + gr * 0.12; out[4] = 1; out[5] = 0.92 - raw * 0.25 + ck * 0.1;
+      let r = 0.215, g = 0.19, l = 0.16; const mix = (q, R, G, B) => { r = lerp(r, R, q); g = lerp(g, G, q); l = lerp(l, B, q); };
+      mix(hi * 0.8, 0.44, 0.4, 0.33); mix(moss * 0.3, 0.2, 0.195, 0.15); mix(raw, 0.36, 0.16, 0.13); mix(raw * hi * 0.5, 0.55, 0.29, 0.24); mix(Math.min(1, ck), 0.022, 0.018, 0.016); mix(smoothstep(0.6, 0.72, gr) * 0.5, 0.05, 0.043, 0.038);
+      const v = 0.78 + gr * 0.44; out[0] = Math.min(1, r * v); out[1] = Math.min(1, g * v); out[2] = Math.min(1, l * v); out[3] = 0.8 - Math.min(1, ck) * 0.55 - fold * 0.3 + gr * 0.12; out[4] = 1; out[5] = 1.02 - raw * 0.12 + ck * 0.05;
     },
     // his ribs and forearms: bone gone the colour of smoke, black in the cracks, scorched in patches
     charBone(s, t, out) {

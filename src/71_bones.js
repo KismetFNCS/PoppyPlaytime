@@ -104,6 +104,7 @@ const Bones = {
   },
   // the same mesh the other way round (a left hand from a right one)
   mirror(mesh) {
+    if (!mesh) return mesh;
     const v = Float32Array.from(mesh.vertices), t = mesh.indices.slice();
     for (let i = 0; i < v.length; i += VERT_FLOATS) { v[i] = -v[i]; v[i + 3] = -v[i + 3]; }
     for (let i = 0; i < t.length; i += 3) { const q = t[i + 1]; t[i + 1] = t[i + 2]; t[i + 2] = q; }

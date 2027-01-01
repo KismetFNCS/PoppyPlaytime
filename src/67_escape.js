@@ -413,7 +413,7 @@ const Escape = {
     const B = p.B || (p.B = Bigs.make(k)), o = B.o || (B.o = { p: V3.create(), look: {} }), T = Game.time, lv = k === 'lv', w = p.w || 0, dk = p.lean || 0, hop = p.hop || 0;
     V3.set(o.p, p.x, p.y || 0, p.z); o.yaw = p.yaw; o.ride = w < 0.06; o.air = hop > 0.12; o.kick = 0.6; o.hop = hop; o.snarl = p.snarl; o.shake = p.shake || (p.snarl ? 0.6 : 0);
     // (hauling on something, or down under a beam: the knees do it)
-    const duck = clamp((dk - 0.3) / 0.7, 0, 1); o.low = duck * 0.72 + (hand ? 0.1 + dk * 0.7 * (1 - duck) : 0) + (p.snarl ? 0.08 : 0); o.lean = -dk * (0.6 - 0.1 * duck) - (p.snarl ? 0.08 : 0); o.wide = 0.05; o.twist = hand ? (lv ? 1 : -1) * dk * 0.6 : 0;
+    const duck = clamp((dk - 0.3) / 0.7, 0, 1); o.low = duck * 0.72 + (hand ? 0.1 + dk * 0.7 * (1 - duck) : 0) + (p.snarl ? 0.08 : 0); o.lean = -dk * (0.6 - 0.1 * duck) - (p.snarl ? 0.08 : 0); o.wide = 0.05; o.twist = hand ? (lv ? -1 : 1) * dk * 0.6 : 0;
     // the head: at you, unless there is something else to look at
     const lk = p.look || Player.body.pos, dx = lk[0] - p.x, dz = lk[2] - p.z, up = clamp(Math.atan2((lk[1] || 0) + 1.4 - (p.y || 0) - 3.0 + o.low * 0.8, Math.hypot(dx, dz) + 0.6), -0.7, 0.3), roam = Math.sin(T * 0.31 + (lv ? 0 : 2)) * 0.12;
     o.look.yaw = p.headP ? 0 : clamp(wrapAngle(Math.atan2(-dx, -dz) - p.yaw), -1, 1) + roam; o.look.pitch = p.headP ? p.headP - 0.1 : up * 0.6 + 0.04; o.look.roll = Math.sin(T * 0.5 + (lv ? 0 : 1)) * 0.06 + (lv ? 0.05 : 0);

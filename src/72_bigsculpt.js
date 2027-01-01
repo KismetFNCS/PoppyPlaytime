@@ -15,7 +15,7 @@ const BigSculpt = {
   // a height as it was cut, as it is once the legs are drawn out; and back
   up(y) { return y < 0.2 ? y : y < 1.9 ? 0.2 + (y - 0.2) * (1 + BIG_UP / 1.7) : y + BIG_UP; }, old(y) { return y < 0.2 ? y : y < 1.9 + BIG_UP ? 0.2 + (y - 0.2) / (1 + BIG_UP / 1.7) : y - BIG_UP; },
   // how the burnt hide stands up: folds running round one place, and across them the cracks
-  relief(x, y, z, c) { const Q = c[3] || 1; x *= Q; y *= Q; z *= Q; const w = 1.6 * Math.sin(x * 21 + 2 * Math.sin(y * 13 + z * 9)) + 1.3 * Math.sin(y * 27 - z * 19 + x * 7), d = Math.hypot(x - c[0] * Q, (y - c[1] * Q) * 0.8, z - c[2] * Q), a = Math.abs(Math.sin(d * 46 + w)), b = Math.abs(Math.sin(x * 24 + y * 31 + 1.9 * Math.sin(z * 23 + y * 11) + w * 0.6)); return 0.0115 * a ** 0.6 + 0.0075 * b ** 0.5 - 0.009; },
+  relief(x, y, z, c) { const Q = c[3] || 1; x *= Q; y *= Q; z *= Q; const w = 1.6 * Math.sin(x * 21 + 2 * Math.sin(y * 13 + z * 9)) + 1.3 * Math.sin(y * 27 - z * 19 + x * 7), d = Math.hypot(x - c[0] * Q, (y - c[1] * Q) * 0.8, z - c[2] * Q), a = Math.abs(Math.sin(d * 46 + w)), b = Math.abs(Math.sin(x * 24 + y * 31 + 1.9 * Math.sin(z * 23 + y * 11) + w * 0.6)); return 0.009 * a ** 0.6 + 0.006 * b ** 0.5 - 0.007; },
   // the last of it, on a copy of the sewn shape: the burnt places get their hide (ch: how burnt, c: what the folds run
   // round), and a body its long legs
   done(m, ch, c, legs) {
@@ -43,7 +43,7 @@ const BigSculpt = {
     { t: 'cap', a: [-0.19, 0.42, 0.01], b: [-0.35, 0.58, 0.02], r: 0.13, r2: 0.055, m: F, k: 0.1 }, { t: 'cap', a: [0.19, 0.42, 0.01], b: [0.35, 0.58, 0.02], r: 0.13, r2: 0.055, m: F, k: 0.1 },
     { t: 'cap', a: [-0.33, 0.56, 0.02], b: [-0.405, 0.672, 0.03], r: 0.062, r2: 0.008, m: F, k: 0.05 }, { t: 'cap', a: [0.33, 0.56, 0.02], b: [0.405, 0.672, 0.03], r: 0.062, r2: 0.008, m: F, k: 0.05 }]; },
   bodyCore() { const F = -1, n = [
-    { t: 'ell', c: [0, 2.53, 0], r: [0.225, 0.35, 0.165], m: F }, { t: 'ell', c: [0, 2.22, 0.01], r: [0.232, 0.25, 0.178], m: F, k: 0.12 }, { t: 'ell', c: [0, 2.05, 0.015], r: [0.282, 0.19, 0.19], m: F, k: 0.1 },
+    { t: 'ell', c: [0, 2.53, 0], r: [0.258, 0.35, 0.185], m: F }, { t: 'ell', c: [0, 2.24, 0.01], r: [0.29, 0.26, 0.208], m: F, k: 0.12 }, { t: 'ell', c: [0, 2.05, 0.015], r: [0.318, 0.19, 0.212], m: F, k: 0.1 },
     { t: 'cap', a: [-0.3, 2.73, 0], b: [0.3, 2.73, 0], r: 0.082, m: F, k: 0.1 }, { t: 'cap', a: [0, 2.75, 0], b: [0, 2.95, 0], r: 0.08, m: F, k: 0.06 }];
     for (const s of [-1, 1]) n.push({ t: 'cap', a: [s * 0.178, 2.04, 0], b: [s * 0.19, 1.08, 0], r: 0.11, r2: 0.084, m: F, k: 0.05 }, { t: 'cap', a: [s * 0.19, 1.08, 0], b: [s * 0.19, 0.13, 0.02], r: 0.084, r2: 0.096, m: F, k: 0.03 });
     return n; },
@@ -62,15 +62,16 @@ const BigSculpt = {
   // a round eye: its white, and the big black button standing out of it. q: how big, r: where the black ends
   eye(g, c, n, r, h, white, black, e) {
     const u = V3.normalize([0, 0, 0], V3.cross([0, 0, 0], [0, 1, 0], n)), w = V3.cross([0, 0, 0], n, u), bell = t => Math.sqrt(Math.max(0, 1 - t * t)), dome = (R, H, z0, m, sq) => g.sheet({ nu: 22, nv: 7, wrap: true, solid: true, flip: true, at: (a, v, o) => { const A = a * Math.PI * 2, t = Math.sin(v * Math.PI / 2), x = Math.cos(A) * R * t, y = Math.sin(A) * R * t * (sq || 1), z = z0 + H * bell(t); for (let j = 0; j < 3; j++) o[j] = c[j] + u[j] * x + w[j] * y + n[j] * z; return o; }, mat: () => m });
-    dome(r, h, -0.012, white); dome(r * 0.79, h * 1.05, 0.006, black, e);
+    dome(r, h, -0.012, white); dome(r * 0.85, h * 1.03, 0.006, black, e);
   },
   // a tooth: a long needle from a to b, a little bent
   tooth(g, a, b, r, m, c) { const p = [0, 0.4, 0.75, 1].map(t => [lerp(a[0], b[0], t) + (c || 0) * t * (1 - t) * 4, lerp(a[1], b[1], t), lerp(a[2], b[2], t) - 0.014 * Math.sin(t * 3.14)]); g.tube(p, t => r * Math.max(0.05, 1 - t ** 1.5), m, false, 5); },
   // crossed thread over an edge
   stitch(g, a, b, r, m) { const c = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2], l = V3.dist(a, b); c[2] -= l * 0.12; g.tube([a, c, b], r, m, false, 5); },
+  // (all of it as it was cut, before it is turned over: her burn at -x)
   // where she is burnt (0 not at all, 1 to a crust): on the head and on the body
   charH(x, y, z) { const q = (a, b, c, r) => Math.hypot(x - a, y - b, z - c) / r, w = 0.09 * Math.sin(x * 31 + y * 19) + 0.08 * Math.sin(y * 37 - z * 23); return (1 - smoothstep(0.86, 1.2, Math.min(q(-0.27, 0.47, 0, 0.19), q(-0.16, 0.5, 0.02, 0.12), q(-0.26, 0.36, -0.06, 0.15), q(-0.15, 0.37, -0.16, 0.07), q(-0.24, 0.3, 0.06, 0.16), q(-0.24, 0.2, -0.03, 0.1), q(-0.16, 0.09, 0, 0.1)) + w)) * smoothstep(0.05, 0.12, Math.hypot(x + 0.41, y - 0.64, z - 0.03)); },
-  charB(x, y, z) { const q = (a, b, c, r) => Math.hypot(x - a, (y - b) * 0.8, z - c) / r, w = 0.1 * Math.sin(x * 27 + y * 17) + 0.1 * Math.sin(y * 29 - z * 21); return 1 - smoothstep(0.84, 1.25, Math.min(q(-0.36, 2.72, 0, 0.17), q(-0.24, 2.56, 0, 0.17), q(-0.25, 2.32, 0, 0.15), q(-0.28, 2.1, 0, 0.12), q(-0.12, 2.84, 0, 0.09)) + w); },
+  charB(x, y, z) { const q = (a, b, c, r) => Math.hypot(x - a, (y - b) * 0.8, z - c) / r, w = 0.1 * Math.sin(x * 27 + y * 17) + 0.1 * Math.sin(y * 29 - z * 21); return 1 - smoothstep(0.84, 1.25, Math.min(q(-0.36, 2.72, 0, 0.17), q(-0.27, 2.56, 0, 0.18), q(-0.29, 2.32, 0, 0.16), q(-0.31, 2.1, 0, 0.12), q(-0.12, 2.84, 0, 0.09)) + w); },
   // his holes: how far inside the torn edge (1 in, 0 out)
   holeB(x, y, z) { return z > 0.02 ? 0 : 1 - smoothstep(0.85, 1.2, Math.hypot((x + 0.12) / 0.15, (y - 2.19) / 0.155) + 0.1 * Math.sin(x * 50 + y * 33)); },
   // the bands each of them wears: y along the axis, half width, and which part (0 the trunk, -1 and 1 a leg)
@@ -149,11 +150,11 @@ const BigSculpt = {
   const body = hg => {
     const F = -1, n = B.bodyCore(); for (const o of n) o.n = [0.008, 24];
     if (!hg) {
-      n.push({ t: 'sph', c: [-0.335, 2.7, 0], r: 0.1, m: F, k: 0.04 }, { t: 'sph', c: [-0.2, 2.5, 0], r: 0.13, m: F, k: 0.06 });
+      n.push({ t: 'sph', c: [-0.335, 2.7, 0], r: 0.1, m: F, k: 0.04 }, { t: 'sph', c: [-0.215, 2.52, 0], r: 0.13, m: F, k: 0.07 });
     } else {
       // what is left of his arm: nearly down to where the elbow was
       n.push({ t: 'cap', a: [0.34, 2.72, 0], b: [0.5, 2.2, -0.01], r: 0.086, r2: 0.082, m: F, k: 0.06, n: [0.008, 24] }, { t: 'sph', c: [0.525, 2.125, -0.012], r: 0.066, op: 's', k: 0.01, sm: MAT.clothWine });
-      n.push({ t: 'ell', c: [-0.13, 2.2, -0.2], r: [0.13, 0.14, 0.08], op: 's', k: 0.02, sm: MAT.clothWine, n: [0.02, 30] }, { t: 'ell', c: [0.12, 2.24, -0.185], r: [0.075, 0.016, 0.04], rot: [0, 0, -0.35], op: 's', k: 0.008, sm: MAT.clothWine });
+      n.push({ t: 'ell', c: [-0.13, 2.2, -0.225], r: [0.13, 0.14, 0.08], op: 's', k: 0.02, sm: MAT.clothWine, n: [0.02, 30] }, { t: 'ell', c: [0.13, 2.24, -0.205], r: [0.085, 0.018, 0.04], rot: [0, 0, -0.35], op: 's', k: 0.008, sm: MAT.clothWine });
       // and where he has worn through: shins, a thigh
       for (const [x, y, z, r] of [[0.19, 1.16, -0.09, 0.05], [-0.2, 0.6, -0.08, 0.06], [-0.16, 1.62, -0.11, 0.05], [0.2, 0.72, 0.08, 0.05]]) n.push({ t: 'ell', c: [x, y, z], r: [r * 0.8, r * 1.5, r], op: 'c', on: F, m: MAT.clothWine, n: [0.03, 40] });
     }
@@ -186,14 +187,14 @@ const BigSculpt = {
       patch(7, 7, (u, v) => Q(u, 1 - v, 1), MAT.furLight);
       for (let i = 0; i < 16; i++) { const e = i % 4, t = (Math.floor(i / 4) + 0.5) / 4, u = e === 0 ? t : e === 1 ? 1 : e === 2 ? t : 0, v = e === 0 ? 0 : e === 1 ? t : e === 2 ? 1 : t, a = Q(u, v, 0.84), b = Q(u, v, 1.2); B.stitch(g, on(a[0], a[1], 0.03), on(b[0], b[1], 0.022), 0.0042, K); }
       // the stuffing in his belly, soaked, tied in with cord
-      const W = MAT.handRose, st = [{ t: 'ell', c: [-0.12, 2.19, -0.16], r: [0.125, 0.13, 0.08], m: W, n: [0.01, 18] }, { t: 'ell', c: [-0.215, 2.2, -0.195], r: [0.062, 0.07, 0.06], m: W, k: 0.008, n: [0.012, 18] }, { t: 'ell', c: [-0.1, 2.235, -0.215], r: [0.078, 0.085, 0.066], m: W, k: 0.008, n: [0.012, 18] }, { t: 'ell', c: [-0.02, 2.19, -0.19], r: [0.055, 0.08, 0.055], m: W, k: 0.008, n: [0.012, 18] }, { t: 'ell', c: [-0.135, 2.1, -0.21], r: [0.082, 0.07, 0.062], m: W, k: 0.008, n: [0.012, 18] }];
-      for (const [x, y, r] of [[-0.1, 2.27, 0.05], [-0.22, 2.17, 0.04], [-0.15, 2.07, 0.04], [0, 2.16, 0.035]]) st.push({ t: 'sph', c: [x, y, -0.27], r, op: 'c', m: MAT.clothCream, n: [0.05, 30] });
-      for (const [x, y, r, q] of [[-0.245, 2.245, 0.034, 0], [-0.065, 2.2, 0.034, 1], [-0.18, 2.12, 0.036, 0], [-0.13, 2.3, 0.03, 1], [-0.085, 2.08, 0.034, 1], [-0.16, 2.21, 0.03, 0], [-0.005, 2.24, 0.03, 0]]) st.push({ t: 'sph', c: [x, y, -0.255], r, op: 'c', m: q ? MAT.lining : MAT.clothWine, n: [0.045, 36] });
+      const W = MAT.handRose, st = [{ t: 'ell', c: [-0.12, 2.19, -0.19], r: [0.125, 0.13, 0.08], m: W, n: [0.01, 18] }, { t: 'ell', c: [-0.215, 2.2, -0.215], r: [0.062, 0.07, 0.06], m: W, k: 0.008, n: [0.012, 18] }, { t: 'ell', c: [-0.1, 2.235, -0.25], r: [0.078, 0.085, 0.066], m: W, k: 0.008, n: [0.012, 18] }, { t: 'ell', c: [-0.02, 2.19, -0.225], r: [0.055, 0.08, 0.055], m: W, k: 0.008, n: [0.012, 18] }, { t: 'ell', c: [-0.135, 2.1, -0.245], r: [0.082, 0.07, 0.062], m: W, k: 0.008, n: [0.012, 18] }];
+      for (const [x, y, r] of [[-0.1, 2.27, 0.05], [-0.22, 2.17, 0.04], [-0.15, 2.07, 0.04], [0, 2.16, 0.035]]) st.push({ t: 'sph', c: [x, y, -0.3], r, op: 'c', m: MAT.clothCream, n: [0.05, 30] });
+      for (const [x, y, r, q] of [[-0.245, 2.245, 0.034, 0], [-0.065, 2.2, 0.034, 1], [-0.18, 2.12, 0.036, 0], [-0.13, 2.3, 0.03, 1], [-0.085, 2.08, 0.034, 1], [-0.16, 2.21, 0.03, 0], [-0.005, 2.24, 0.03, 0]]) st.push({ t: 'sph', c: [x, y, -0.29], r, op: 'c', m: q ? MAT.lining : MAT.clothWine, n: [0.045, 36] });
       st.push({ t: 'sph', c: [0.505, 2.19, -0.01], r: 0.062, m: W, n: [0.016, 30] }, { t: 'sph', c: [0.53, 2.16, -0.03], r: 0.035, op: 'c', m: MAT.lining, n: [0.03, 30] });
-      const sm = SDF.mesh(st, [-0.3, 2.0, -0.32], [0.62, 2.36, 0.08], 100); if (sm) g.add(sm); const sp = st.filter(o => !o.op).slice(0, 5); SDF.prepare(sp);
+      const sm = SDF.mesh(st, [-0.3, 2.0, -0.35], [0.62, 2.36, 0.08], 100); if (sm) g.add(sm); const sp = st.filter(o => !o.op).slice(0, 5); SDF.prepare(sp);
       const bl = (x, y) => { let z = -0.5; for (let i = 0; i < 20; i++) { const e = SDF.eval(sp, x, y, z); z += e; if (e < 0.001 || z > -0.1) break; } const c = on(x, y, 0.014)[2]; return [x, y, Math.min(z, c) - 0.004]; };
       for (const L of [[-0.28, 2.31, 0.02, 2.1], [0.02, 2.31, -0.27, 2.06], [-0.11, 2.36, -0.135, 2.0]]) g.tube(Array.from({ length: 11 }, (_, i) => bl(lerp(L[0], L[2], i / 10), lerp(L[1], L[3], i / 10))), 0.0065, MAT.furTan, false, 5);
-      g.tube([bl(-0.135, 2.02), [-0.13, 1.98, -0.26], [-0.15, 1.91, -0.25], [-0.14, 1.84, -0.24]], 0.0055, MAT.furTan, false, 5);
+      g.tube([bl(-0.135, 2.02), [-0.13, 1.98, -0.29], [-0.15, 1.91, -0.28], [-0.14, 1.84, -0.265]], 0.0055, MAT.furTan, false, 5);
       for (let i = 0; i < 4; i++) { const x = 0.065 + i * 0.037, y = 2.262 - i * 0.0135; B.stitch(g, on(x - 0.006, y + 0.034, 0.02), on(x + 0.006, y - 0.034, 0.02), 0.0042, MAT.furTan); }
       // a strip over one shoulder, down across his chest to the others
       patch(16, 3, (u, v) => { const w = (v - 0.5) * 0.052 + 0.004 * Math.sin(u * 17); return [lerp(-0.13, 0.19, u) + w * 0.6, lerp(2.84, 2.5, u) + w * 0.8]; }, MAT.clothCream);
@@ -223,6 +224,9 @@ const BigSculpt = {
     const q = g.mesh(), V = q.vertices, k = BIG_HAND; for (let i = 0; i < V.length; i += 7) { V[i] *= k; V[i + 1] = -1.66 + (V[i + 1] + 1.66) * k; V[i + 2] = -0.035 + (V[i + 2] + 0.035) * k; } return q;
   };
   SCULPT_ORDER.push('lv_body', 'hg_body', 'lv_trim', 'hg_trim', 'lv_head', 'hg_head', 'lv_face', 'hg_face', 'lv_jaw', 'hg_jaw', 'lv_lipu', 'hg_lipu', 'lv_lipl', 'hg_lipl', 'lv_arm', 'hg_armt', 'lv_hand');
+  // (they were drawn the wrong way round: in the sheets it is her right side that is burnt, and his left arm that is gone.
+  // So everything but the arms is turned over when it is done)
+  for (const k of ['lv', 'hg']) for (const q of ['body', 'trim', 'head', 'face', 'jaw', 'lipu', 'lipl']) { const n = k + '_' + q, f = SCULPTS[n]; SCULPTS[n] = () => { const m = f(); return m && Bones.mirror(m); }; }
   // the head's own two bones: the skull, and the chin that goes with the lower lip
   SKINS.lv_head = SKINS.hg_head = (x, y, z, w) => { const u = B.lipAt(B.UP, x), l = Math.min(u - 0.05, B.lipAt(B.LO, x)), q = S(0, 1, clamp((u - y) / (u - l), 0, 1)) * S(0.1, -0.02, z); w(1, q); w(0, 1 - q); };
 }
