@@ -337,7 +337,7 @@ Object.assign(FinaleArt, {
   // of them torn off, its chest sprung open to the ceiling, its head turned to you. A along him (toward his head), up, C
   // toward you, in metres from the middle of his chest
   wreck() {
-    const R = RenderQueue, T = Game.time, M = Monster, k = 1.765, O = WRECK.at, H = WRECK.h, N = WRECK.n, q0 = R.count, V = this.wv || (this.wv = Array.from({ length: 8 }, () => V3.create())), [a, b, c, d, e, f, g, u] = V; let it;
+    const R = RenderQueue, T = Game.time, M = Monster, k = Monster.BURNT, O = WRECK.at, H = WRECK.h, N = WRECK.n, q0 = R.count, V = this.wv || (this.wv = Array.from({ length: 8 }, () => V3.create())), [a, b, c, d, e, f, g, u] = V; let it;
     const P = (o, x, y, z) => V3.set(o, O[0] + H[0] * x + N[0] * z, O[1] + y, O[2] + H[2] * x + N[2] * z), D = (o, x, y, z) => V3.normalize(V3.set(o, H[0] * x + N[0] * z, y, H[2] * x + N[2] * z), o), UP = WRECK.up, DN = WRECK.down;
     const rod = (p, q, w, mat, l) => this.tint(R.seg('box', mat || MAT.steel, p, q, w), l || 0.35);
     it = R.push('wk_chest', MAT.steel); if (it) basisMatrix(it.model, P(a, 0, 0, 0), H, UP, N, 1, 1, 1); this.tint(it, 0.46, 0.42, 0.4);
