@@ -277,7 +277,8 @@ const Cast = {
   followPlayer(dt) {
     const P = this.plush, b = Player.body.pos;
     if (this.plushRides(P, dt)) return;
-    const sp = Walker.follow(P, dt);
+    // (once his bat is gone he limps: he keeps up, but slower)
+    const sp = Walker.follow(P, dt, typeof Bat !== 'undefined' && Bat.broken && typeof BatWork !== 'undefined' ? BatWork.LIMP : undefined);
     if (sp < 0.2 && !(P.asideT > 0)) P.yaw = P.yaw + wrapAngle(Math.atan2(-(b[0] - P.pos[0]), -(b[2] - P.pos[2])) - P.yaw) * Math.min(1, dt * 3);
     // bump into him and he steps out of your way (he can't be walked through)
     CharPhys.shove(P, P.pos, 0.32, dt);

@@ -10,22 +10,37 @@
 // Both use the same charge, so after one you are on your own until it is back. The charge shows on Starby's wrist
 // screen as a short hint when it is full again; the first time it is full Morsel tells you what it is for.
 // Once the bat is broken (Bat.broken) it does neither.
+// THE BAT BREAKS (the Lower Lab): the overcharge that burns Oliver black runs back up through every wire on the floor,
+//   the bat's too. Once that is over and Morsel is with you again, the battery on its side splits, the barrel tears
+//   open and the prongs fall off. He limps from then on (he took the jolt through his arms) and the bat is a stub he
+//   still swings. He pulls the battery's core out and clips it onto your pack:
+// THE SALVAGED CORE: five sparks. With the CONDUIT on your wrist, empty, and a dead ELECTRIC SCANNER or POWER SOCKET
+//   within a few steps, the core tops the CONDUIT up with ELECTRIC by itself, one spark each time.
+// Both are kept in checkpoints (flags.bat, flags.cells). Starting at the Core or later: the bat is already broken.
 // =====================================================================================
 const BAT_RECHARGE = 95;          // seconds for a spent bat to charge again
 const BAT_COVER_NEAR = 9;         // how close Morsel has to be to you to cover you (m)
 const BAT_WAKE_NEAR = 14;         // and how close, to bring you back
+const BAT_CELLS = 5;              // sparks in the salvaged core
 const BAT_LINES = {
   ready: ['Feel that? The bat\'s humming again. If that big lug gets his claws near you, I\'ll be there. Once.'],
   intro: ['This old thing? One good swing and it\'ll light up anything with wires in it. Him included. Only one, mind. Then it needs a rest.'],
   cover: ['(swinging with everything he has) GET - OFF - HIM!', 'Not today, you overgrown pincushion!', '(yelling) RUN, BUD! It won\'t hold him long!'],
   wake: ['(shaking you) Come on, come on... CLEAR! ...There you are. Don\'t do that to me again.', '(breathless) Bud! Bud. Breathe. Good. That was the last of the battery, so... careful, okay?'],
-  empty: ['Bat\'s flat, bud. Give it a minute. Maybe two.']
+  empty: ['Bat\'s flat, bud. Give it a minute. Maybe two.'],
+  breaks: [
+    ['THIMBLE', '(his paws shaking) Ow. Ow ow ow. That jolt went right up my arms, bud. And the bat... oh no. No no no.'],
+    ['THIMBLE', '(quietly) It\'s cooked. The whole battery split right open. I made this thing out of a baseball and a fire alarm, you know.'],
+    ['THIMBLE', 'Here. The core\'s still warm. I\'ll clip it on your pack. Five good sparks in it, maybe. It\'ll wake up a dead scanner for that hand of yours.'],
+    ['THIMBLE', '(trying to smile) And I\'ve still got the handle. I can still hit things with a handle.']
+  ],
+  spark: ['Go on, the core\'s got a spark for that.', 'That\'s my battery in there. Make it count.']
 };
 const BatWork = {
-  charge: 1, said: {}, coverT: 0, wake: null, safe: [], safeT: 0, lastHp: 100, hurtAgo: 99, prevInv: false, emptyCool: 0,
+  charge: 1, cells: 0, pre: 0, sparkCool: 0, breakT: -1, LIMP: { top: 4.4 }, said: {}, coverT: 0, wake: null, safe: [], safeT: 0, lastHp: 100, hurtAgo: 99, prevInv: false, emptyCool: 0,
   tmp: V3.create(), tmp2: V3.create(),
   reset() {
-    this.charge = 1; this.said = {}; this.coverT = 0; this.wake = null; this.safe.length = 0; this.safeT = 0; this.lastHp = 100; this.hurtAgo = 99; this.emptyCool = 0;
+    const pre = !!this.pre; this.charge = 1; this.cells = pre ? BAT_CELLS : 0; this.sparkCool = 0; this.breakT = pre ? 99 : -1; Bat.broken = pre; this.said = {}; this.coverT = 0; this.wake = null; this.safe.length = 0; this.safeT = 0; this.lastHp = 100; this.hurtAgo = 99; this.emptyCool = 0;
   },
   // Morsel, if he is walking with you, whole and close enough
   morsel(near) {
@@ -126,6 +141,51 @@ const BatWork = {
       }
     }
     if (this.wake) this.waking(dt);
+    this.breaking(dt);
+    this.topUp(dt);
+  },
+  // the overcharge has been through the Lower Lab: the bat goes, once Morsel is back by you and nothing is going on
+  breaking(dt) {
+    if (Bat.broken && (this.breakT < 0 || this.breakT > 6.5)) return;
+    if (this.breakT < 0) {
+      const over = Game.stage > 3 || (Game.stage === 3 && typeof LowerLab !== 'undefined' && LowerLab.hurt());
+      if (!over || this.wake) return;
+      if (Game.cutsceneActive() || Cine.holding() || Game.chaseActive || Game.threat > 0.3 || Dialogue.busy() || !this.morsel(6) || Cast.plush.hidden) return;
+      this.breakT = 0;
+    }
+    const t0 = this.breakT; this.breakT += dt; const t = this.breakT, at = k => t0 < k && t >= k, P = Cast.plush;
+    if (!P) return;
+    V3.set(this.tmp, P.pos[0], P.pos[1] + 1.0, P.pos[2]);
+    // it crackles, it spits, the battery splits with a bang and a flash
+    if (at(0.05)) { sfx('cableArc', this.tmp); if (P.bat) P.bat.lit = 1; Particles.burst(this.tmp, 10, 'spark'); }
+    if (at(0.6)) { sfx('cableArc', this.tmp); if (P.bat) P.bat.lit = 1; Particles.burst(this.tmp, 14, 'spark'); }
+    if (at(1.1)) {
+      Bat.broken = true; if (P.bat) P.bat.lit = 1;
+      sfx('shock', this.tmp); sfx('metalHit', this.tmp); sfx('batRoll', P.pos);
+      Particles.burst(this.tmp, 40, 'spark'); Particles.burst(this.tmp, 16, 'ember'); Particles.burst(this.tmp, 10, 'steam');
+      Lights.pulse(this.tmp, 0.5, 0.85, 1.0, 6, 3, 0.5);
+      const F = Renderer.post; F.flash = 0.35; F.flashTint[0] = 0.5; F.flashTint[1] = 0.85; F.flashTint[2] = 1.0;
+      Player.addTrauma(0.25); Pip.react('scared', 2);
+      for (const [who, line] of BAT_LINES.breaks) Dialogue.say(who, line, DLG_FORCE);
+    }
+    if (at(6)) { this.cells = BAT_CELLS; sfx('clamp', Player.body.pos); GrabPack.showHint('MORSEL\'S BATTERY CORE - clipped to your pack: ' + BAT_CELLS + ' sparks for an empty CONDUIT at a dead scanner or socket'); }
+  },
+  // the salvaged core: an empty CONDUIT, a dead scanner or socket close by, and it gives the hand a spark
+  topUp(dt) {
+    this.sparkCool = Math.max(0, this.sparkCool - dt);
+    if (!Bat.broken || this.cells <= 0 || this.sparkCool > 0 || state !== STATE.GAMEPLAY_ACTIVE) return;
+    const H = HAND_TYPES[Gear.cur]; if (!H || H.id !== 'CONDUIT' || Gear.charge > 0) return;
+    const b = Player.body.pos, S = Streaming.current; let near = null;
+    for (const r of Level.receptacles) {
+      if (r.powered || r.sector !== S || !(r.charge || (r.requiresPower && !r.cellKey))) continue;
+      if (Math.hypot(r.pos[0] - b[0], r.pos[2] - b[2]) < 6.5 && Math.abs(r.pos[1] - b[1] - 1.2) < 2.5) { near = r; break; }
+    }
+    if (!near) return;
+    this.cells--; this.sparkCool = 4;
+    V3.set(this.tmp, b[0], b[1] + 1.1, b[2]);
+    Gear.absorb('SHOCK', this.tmp);
+    GrabPack.showHint('BATTERY CORE: the CONDUIT holds ELECTRIC - ' + this.cells + (this.cells === 1 ? ' spark' : ' sparks') + ' left');
+    if (!this.said.spark && this.morsel(12)) { this.said.spark = true; this.say('spark'); }
   },
   // black, your heart, the shock, and you come round
   waking(dt) {
@@ -153,6 +213,29 @@ const BatWork = {
 (() => {
   const canCatch = Monster.canCatch;
   Monster.canCatch = function () { if (!canCatch.call(this)) return false; return !BatWork.guard(); };
+  // the broken bat and the core's sparks ride along in the checkpoint
+  const save = Game.saveCheckpoint;
+  Game.saveCheckpoint = function (stage) { const f = this.checkpoint.flags; f.bat = Bat.broken ? 1 : 0; f.cells = BatWork.cells; return save.call(this, stage); };
+  const ser = Game.serialize;
+  Game.serialize = function () { const o = ser.call(this); if (o && o.flags) { o.flags.bat = this.checkpoint.flags.bat | 0; o.flags.cells = this.checkpoint.flags.cells | 0; } return o; };
+  const apply = Game.applySerialized;
+  Game.applySerialized = function (o) {
+    const r = apply.call(this, o), fl = o && o.flags && typeof o.flags === 'object' ? o.flags : {}, f = this.checkpoint.flags;
+    // (a save from before the bat could break: at the Core or later it has already gone, with a full core)
+    const old = typeof fl.bat !== 'number';
+    f.bat = old ? (this.checkpoint.stage >= 4 ? 1 : 0) : (fl.bat ? 1 : 0);
+    f.cells = old ? (f.bat ? BAT_CELLS : 0) : clamp(Math.round(Number(fl.cells) || 0), 0, BAT_CELLS);
+    return r;
+  };
+  const restore = Game.restoreCheckpoint;
+  Game.restoreCheckpoint = function () {
+    const r = restore.apply(this, arguments), f = this.checkpoint.flags;
+    if (this.checkpoint.valid) { Bat.broken = !!f.bat; BatWork.cells = f.cells | 0; BatWork.breakT = Bat.broken ? 99 : -1; }
+    return r;
+  };
+  // starting at a level from the level list: at the Core or later the bat is already broken
+  const start = Game.startAtStage;
+  Game.startAtStage = function (st) { BatWork.pre = (st | 0) >= 4 ? 1 : 0; try { return start.call(this, st); } finally { BatWork.pre = 0; } };
   const died = Game.onPlayerDied;
   Game.onPlayerDied = function (reason) { if (BatWork.rescue(reason)) return; return died.call(this, reason); };
 })();
