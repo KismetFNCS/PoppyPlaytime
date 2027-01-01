@@ -16,7 +16,7 @@
 //   (teal-green iris instead of blue, cog casing instead of a star, green/violet LED moods).
 // Lovey's fur: a touch of light on her own magenta fur material (MAT.furMagenta); the Prototype wears one of
 // her arms, and she is back in Sunnyside Home at the end
-const LOVEY_TINT = [1.15, 1.0, 1.12];
+const LOVEY_TINT = [0.82, 0.92, 0.84];
 const CAST_COLORS = {
   screenBg: '#04121a', sclera: '#e8eef2', iris: '#3fd4a8', pupil: '#050608', static: '#c8d2dc', vein: '#a3172a',
   pipCase: '#d9a63a', pipShade: '#8a6420', pipScreen: '#07090c', led: '#f2f4f0', ledHappy: '#7dff6a',

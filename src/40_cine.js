@@ -27,13 +27,15 @@ const Cine = {
   key: 2.0, rim: 2.3, lum: 0,
   lamps: [0, 1].map(i => ({ pos: V3.create(), color: new Float32Array(i ? [0.55, 0.72, 1.0] : [1.0, 0.86, 0.7]), current: 0, base: 0, radius: i ? 4 : 5, scatter: 0, fixture: 'none', sector: 0, own: true })),
   own: [[1.0, 0.86, 0.7], [0.55, 0.72, 1.0]],
-  setLight(key, rim, tint, rtint) { this.key = 2.0 * (key === undefined ? 1 : key); this.rim = 2.3 * (rim === undefined ? 1 : rim); this.lamps[0].color.set(tint || this.own[0]); this.lamps[1].color.set(rtint || this.own[1]); },
+  // face: 1 holds the key beside the lens instead of up over the subject (somebody leaning right down over you)
+  face: 0,
+  setLight(key, rim, tint, rtint, face) { this.face = face || 0; this.key = 2.0 * (key === undefined ? 1 : key); this.rim = 2.3 * (rim === undefined ? 1 : rim); this.lamps[0].color.set(tint || this.own[0]); this.lamps[1].color.set(rtint || this.own[1]); },
   // (called by Lights: they come first in its list, so a crowded room can't push them out)
   light(list, dt) {
     const on = this.on && this.wTarget > 0 ? 1 : 0; this.lum = damp(this.lum, on, on ? 14 : 5, dt); if (this.lum < 0.02) return;
     const e = this.eye, f = this.focus, d = this.d || (this.d = V3.create()), A = this.lamps[0], B = this.lamps[1]; V3.sub(d, f, e); const L = V3.len(d) || 1; V3.scale(d, d, 1 / L);
     const h = Math.hypot(d[0], d[2]) || 1, rx = -d[2] / h, rz = d[0] / h, s = this.keySide || -1, n = Math.min(1.5, L * 0.6);
-    V3.set(A.pos, f[0] - d[0] * n + rx * 0.95 * s, f[1] - d[1] * n + 0.75, f[2] - d[2] * n + rz * 0.95 * s); V3.set(B.pos, f[0] + d[0] * 0.95 - rx * 0.85 * s, f[1] + d[1] * 0.95 + 0.95, f[2] + d[2] * 0.95 - rz * 0.85 * s);
+    V3.set(A.pos, f[0] - d[0] * n + rx * 0.95 * s, f[1] - d[1] * n + 0.75, f[2] - d[2] * n + rz * 0.95 * s); if (this.face) V3.set(A.pos, e[0] + rx * 0.3 * s, e[1] + 0.06, e[2] + rz * 0.3 * s); V3.set(B.pos, f[0] + d[0] * 0.95 - rx * 0.85 * s, f[1] + d[1] * 0.95 + 0.95, f[2] + d[2] * 0.95 - rz * 0.85 * s);
     const k = this.lum * (1 - Lights.blackout) * Lights.globalDim; A.current = this.key * k; B.current = this.rim * k;
     for (const q of this.lamps) { if (q.current <= 0.01) continue; q.sector = Streaming.current; if (list.count >= list.items.length) list.items.push(null); list.items[list.count++] = q; }
   },

@@ -1,7 +1,7 @@
 const init=`Admin.god=true;Admin.hideHud=true;Voices.enabled=()=>false;__TEST__.setStepRender(false);Game.startAtStage(5);__TEST__.step(1/30,20);Dialogue.clear(true);
 (()=>{const M=Monster; M.active=false; M.visible=true; M.ruined=false; M.state=MSTATE.LINE_OF_SIGHT_CHASE; M.groundAt=()=>0; M.lookAt=null;
  M.cine={}; M.vel[0]=0;M.vel[1]=0;M.vel[2]=0; M.speed=6; M.lean=0.3; M.hunch=-0.1; M.armReach=1;
- M.pos[0]=0;M.pos[1]=0;M.pos[2]=600; M.yaw=-Math.PI/2;
+ M.sizeTo=1; M.ruinAs=false; M.pos[0]=0;M.pos[1]=0;M.pos[2]=600; M.yaw=-Math.PI/2;
  const sx=typeof sfx; const ss=Game.submitScene;
  window.RBph=0;
  window.RBpose=(k,dt)=>{ // k = 0..1 through the stride

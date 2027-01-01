@@ -16,10 +16,10 @@ const CAGES = {
   S: 5,
   // each cage: x, z, its floor's height, radius, wall height, bar count, the way its padlock faces
   cages: {
-    lovey: [-18.06, -358.61, 0.0, 1.05, 3.95, 20, 2.4],
+    lovey: [-18.06, -358.61, 0.0, 1.1, 4.35, 20, 2.4],
     morsel: [-11.94, -358.61, 2.6, 0.62, 1.45, 16, 3.5],
     posie: [-22.39, -362.94, 4.6, 0.46, 1.3, 14, 0.6],
-    hugsley: [-7.61, -362.94, 3.3, 1.1, 3.95, 20, 2.0]
+    hugsley: [-7.61, -362.94, 3.3, 1.12, 4.35, 20, 2.0]
   },
   top: 19.8,                      // the chains meet the dome's ribs up here
   proto: [-16.35, -360.25],       // Oliver at Lovey's cage

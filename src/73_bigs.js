@@ -5,7 +5,10 @@
 // they are and what they are doing; the walking, the weight and the breathing are here.
 // Their own units: hips 1.62, neck 2.94, facing -z, their left -x; BIG_K makes that metres.
 // =====================================================================================
-const BIG_K = 0.86;
+const BIG_K = 0.95;
+// how much bigger the hand is drawn than it is sewn (about the wrist), and the rig of one arm with that hand on it
+const BIG_HAND = 1.4;
+const bigArm = m => { const h = (b, x, y, z) => [b, x * BIG_HAND, -1.66 + (y + 1.66) * BIG_HAND, -0.035 + (z + 0.035) * BIG_HAND]; return Bones.make([[-1, 0, 0, 0], [-1, 0, -0.82, -0.015], [-1, 0, -0.82, -0.015], [-1, 0, -1.66, -0.035], ...[0, 1, 2, 3].map(i => h(3, 0, -1.93, -0.115 + i * 0.05)), ...[0, 1, 2, 3].map(i => h(4 + i, -m * 0.014, -2.02, -0.12 + i * 0.052)), h(3, -m * 0.01, -1.79, -0.14)]); };
 (() => {
   const S = smoothstep;
   SKINS.lv_body = SKINS.hg_body = (x, y, z, w) => {
@@ -21,7 +24,7 @@ const BIG_K = 0.86;
   SKINS.lv_arm = arm(1); SKINS.lv_arm_l = arm(-1);
   // the hand: palm, four fingers in two pieces each (told apart front to back), a thumb
   const hand = m => (x, y, z, w) => {
-    x *= m; const th = S(-0.12, -0.155, z) * S(-1.99, -1.93, y) * S(-1.72, -1.78, y), f = S(-1.89, -1.97, y) * (1 - th); w(12, th); w(3, (1 - f) * (1 - th)); if (f <= 0) return;
+    x = x * m / BIG_HAND; y = -1.66 + (y + 1.66) / BIG_HAND; z = -0.035 + (z + 0.035) / BIG_HAND; const th = S(-0.12, -0.155, z) * S(-1.99, -1.93, y) * S(-1.72, -1.78, y), f = S(-1.89, -1.97, y) * (1 - th); w(12, th); w(3, (1 - f) * (1 - th)); if (f <= 0) return;
     const q = (z + 0.115) / 0.05, i = clamp(Math.floor(q), 0, 3), j = clamp(i + 1, 0, 3), u = i === j ? 0 : S(0.35, 0.65, clamp(q - i, 0, 1)), d = S(-1.99, -2.06, y);
     w(4 + i, f * (1 - u) * (1 - d)); w(8 + i, f * (1 - u) * d); if (u > 0) { w(4 + j, f * u * (1 - d)); w(8 + j, f * u * d); }
   };
@@ -29,9 +32,12 @@ const BIG_K = 0.86;
   SCULPTS.lv_arm_l = () => Bones.mirror(PRIM.lv_arm); SCULPTS.lv_hand_l = () => Bones.mirror(PRIM.lv_hand); SCULPT_ORDER.push('lv_arm_l', 'lv_hand_l');
   // their coats, hair by hair, on the same bones as the skin under them (which is drawn darker, as the roots)
   { const F = (n, src, o) => { SCULPTS[n] = () => Tailor.fluff(src(), o); SKINS[n] = SKINS[n.slice(0, -2)]; SCULPT_ORDER.push(n); };
-    F('lv_arm_f', () => PRIM.lv_arm, { n: 3400, len: 0.115, w: 0.0135, seed: 3, lift: 0.42, mess: 0.4 }); F('lv_arm_l_f', () => PRIM.lv_arm_l, { n: 3400, len: 0.115, w: 0.0135, seed: 4, lift: 0.42, mess: 0.4 });
-    F('lv_body_f', () => PRIM.lv_body, { n: 9500, len: 0.115, w: 0.0145, seed: 5, lift: 0.42, mess: 0.4 }); F('hg_body_f', () => PRIM.hg_body, { n: 9500, len: 0.115, w: 0.0145, seed: 6, lift: 0.42, mess: 0.4 });
-    for (const k of ['lv', 'hg']) F(k + '_head_f', () => PRIM[k + '_head'], { n: 4200, len: 0.09, w: 0.013, seed: 7, lift: 0.4, mess: 0.4, k: (p, n) => (n[2] < -0.45 ? 0.32 : 1) }); }
+    // (it lies down the arm and gets longer toward the wrist, sweeps up and back off the face into the two tufts, and hangs
+    // over the feet)
+    const ak = p => 0.72 + 0.62 * S(-0.9, -1.55, p[1]), hk = (p, n) => (n[2] < -0.45 && p[1] < 0.46 ? 0.28 : 0.8 + 0.5 * S(0.35, 0.6, p[1])), hd = [0, 0, 0], dir = p => { const u = S(0.08, 0.4, p[1]); hd[0] = p[0] * 2.4 * u; hd[1] = -0.8 + 1.9 * u; hd[2] = 0.55; return V3.normalize(hd, hd); }, bk = p => (p[1] < 0.5 ? 1.35 : p[1] < 1.5 ? 0.9 : p[1] < 1.75 ? 1.3 : p[1] > 2.7 ? 0.7 : 1);
+    F('lv_arm_f', () => PRIM.lv_arm, { n: 5200, len: 0.15, w: 0.0165, seed: 3, lift: 0.5, mess: 0.34, k: ak }); F('lv_arm_l_f', () => PRIM.lv_arm_l, { n: 5200, len: 0.15, w: 0.0165, seed: 4, lift: 0.5, mess: 0.34, k: ak });
+    F('lv_body_f', () => PRIM.lv_body, { n: 12500, len: 0.145, w: 0.0175, seed: 5, lift: 0.46, mess: 0.34, k: bk }); F('hg_body_f', () => PRIM.hg_body, { n: 12500, len: 0.145, w: 0.0175, seed: 6, lift: 0.46, mess: 0.34, k: bk });
+    for (const k of ['lv', 'hg']) F(k + '_head_f', () => PRIM[k + '_head'], { n: 6500, len: 0.105, w: 0.0125, seed: 7, lift: 0.42, mess: 0.3, dir, k: hk }); }
 })();
 
 const Bigs = {
@@ -42,13 +48,13 @@ const Bigs = {
     const m = k === 'lv' ? 1 : -1, legs = s => [[0, s * 0.13, 1.6, 0], [0, s * 0.145, 0.86, 0], [0, s * 0.145, 0.86, 0], [0, s * 0.15, 0.12, 0.02], [0, s * 0.15, 0.05, -0.24]];
     const B = {
       k, m, S: BIG_K, low: 0, st: {}, rig: Bones.make([[-1, 0, 1.62, 0], [0, 0, 1.95, 0], [1, 0, 2.35, 0], [2, 0, 2.84, 0], ...legs(-1), ...legs(1)]),
-      arm: Bones.make([[-1, 0, 0, 0], [-1, 0, -0.82, -0.015], [-1, 0, -0.82, -0.015], [-1, 0, -1.66, -0.035], ...[0, 1, 2, 3].map(i => [3, 0, -1.93, -0.115 + i * 0.05]), ...[0, 1, 2, 3].map(i => [4 + i, -m * 0.014, -2.02, -0.12 + i * 0.052]), [3, -m * 0.01, -1.79, -0.14]]),
+      arm: bigArm(m),
       sp: { hy: Spring.make(), hp: Spring.make(), hr: Spring.make(), lean: Spring.make(), roll: Spring.make(), side: Spring.make(), low: Spring.make() }, curl: 0.2, reach: 0, hand: V3.create(), T: 0
     };
     B.G = Gait.make({ w: 0.15, hip: 1.36, travel: 1.0, s0: 0.42, s1: 0.2, smax: 1.7, lift: 0.13, run: 3.6, slack: 0.17, toe: k === 'lv' ? 0.05 : 0.2, feel: true, step: p => sfx('bigStep', p, 0.12) });
     return B;
   },
-  mat(B) { return B.k === 'lv' ? MAT.furMagenta : MAT.clothTeal; }, tint(B) { return B.k === 'lv' ? LOVEY_TINT : this.HG; }, HG: [1.22, 1.22, 1.18],
+  mat(B) { return B.k === 'lv' ? MAT.furMagenta : MAT.clothTeal; }, tint(B) { return B.k === 'lv' ? LOVEY_TINT : this.HG; }, HG: [1.7, 1.1, 1.36],
   // o: p (metres), yaw, stand (feet just under them: a cage) or ride (the floor carries them) or air (feet hang), lean
   // (forward -), roll, twist, low (knees giving, own units), side, look {yaw, pitch, roll} from the body, hand: a world
   // point or null, grip: a bar's direction there (or null: an open hand on it), at: the hand's own-space place when it
@@ -107,8 +113,8 @@ const Bigs = {
       const G = o.grip, M = this.M, q = 1 / BIG_K; V3.set(u, (G[0] * M[0] + G[1] * M[1] + G[2] * M[2]) * q, (G[0] * M[4] + G[1] * M[5] + G[2] * M[6]) * q, (G[0] * M[8] + G[1] * M[9] + G[2] * M[10]) * q);
       const e = V3.dot(F, u); V3.addScaled(F, F, u, -e); V3.normalize(F, F); V3.cross(n, u, F);
       // (thumb up the bar: palm = bar x fingers for a right hand, the other way for a left)
-      if (m < 0) V3.scale(n, n, -1); V3.set(wr, t[0] - F[0] * 0.28 - n[0] * 0.085, t[1] - F[1] * 0.28 - n[1] * 0.085, t[2] - F[2] * 0.28 - n[2] * 0.085);
-    } else { V3.addScaled(wr, t, F, -Math.min(0.24, D * 0.3)); V3.set(n, -m, -0.15, -0.2 * k); if (o.palm) V3.copy(n, o.palm); }
+      if (m < 0) V3.scale(n, n, -1); V3.set(wr, t[0] - F[0] * 0.37 - n[0] * 0.11, t[1] - F[1] * 0.37 - n[1] * 0.11, t[2] - F[2] * 0.37 - n[2] * 0.11);
+    } else { V3.addScaled(wr, t, F, -Math.min(0.32, D * 0.3)); V3.set(n, -m, -0.15, -0.2 * k); if (o.palm) V3.copy(n, o.palm); }
     Bones.knee(el, sh, wr, 0.82, 0.84, pole);
     V3.set(u, 0, -1, 0); V3.set(pole, -m, 0, 0); const N = this.e, w = this.k; V3.sub(w, el, sh); V3.set(N, -m, -0.1, -0.1); R3.align(R, u, pole, w, N); Bones.put(r, 0, R, sh[0], sh[1], sh[2]);
     V3.sub(w, wr, el); R3.align(this.Q, u, pole, w, n); Bones.put(r, 2, this.Q, el[0], el[1], el[2]); R3.mix(this.N, R, this.Q, 0.5); Bones.put(r, 1, this.N, el[0], el[1], el[2], 1.02, 1, 1.02);

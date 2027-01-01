@@ -154,11 +154,17 @@
       for (const [A, b, c, d, m] of [[P(64, 22, 0.95), [0.27, 0.11, -0.12], [0.285, 0.05, -0.1], P(88, 2, 1.0), MAT.copper], [P(60, 28, 0.95), [0.26, 0.15, -0.1], [0.28, 0.1, -0.05], P(98, 24, 1), DK], [P(46, -46, 0.94), [0.16, -0.23, -0.16], [0.2, -0.25, -0.08], P(66, -64, 0.95), MAT.copper], [P(40, -47, 0.94), [0.12, -0.25, -0.16], [0.14, -0.27, -0.09], P(52, -72, 0.95), MAT.lining], [P(36, 30, 0.95), [0.17, 0.13, -0.21], [0.19, 0.09, -0.2], P(58, 16, 0.96), MAT.copper]]) g.tube(line(12, t => { const u = 1 - t; return [0, 1, 2].map(i => A[i] * u * u * u + 3 * b[i] * u * u * t + 3 * c[i] * u * t * t + d[i] * t * t * t); }), 0.0018, m, false, 4);
       return g.mesh();
     },
-    // the glass eye: a pale blue-grey iris built of fibres, dark at its rim, a wide pupil, the white gone blood-red
+    // the glass eye, in two parts so only the iris has any light in it: a dark ball, red toward the lids, with a clean
+    // black pupil (no white to it: what there was only caught the light in patches); and the iris, one soft colour, its fibres only a fine relief you see when it turns
     po_eye: () => {
-      const g = Tailor.make(), R = 0.0545, NV = 28, h = (i, s) => { const v = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return v - Math.floor(v); };
-      sheet(g, { nu: 80, nv: NV, wrap: true, thick: 0.002, at: (u, v, o) => { const a = u * 2 * PI, e = v * 1.7, d = v < 0.4 ? R * (0.96 + 0.075 * smoothstep(0.4, 0.12, v)) : R; o[0] = Math.cos(a) * Math.sin(e) * d; o[1] = Math.sin(a) * Math.sin(e) * d; o[2] = -Math.cos(e) * d; return o; },
-        mat: (u, v) => { const i = Math.floor(u * 80), j = Math.floor(v * NV), q = h(i, 1); return j < 4 ? MAT.screen : j < 5 ? (q < 0.5 ? MAT.screen : MAT.handTeal) : j < 9 ? (h(i, j >> 1) < 0.3 ? MAT.panelWhite : q < 0.62 ? MAT.handTeal : MAT.steel) : j < 10 ? (q < 0.6 ? MAT.vest : MAT.handTeal) : j < 12 ? MAT.rubber : j < 15 ? MAT.tileWhite : MAT.rubberRed; } }, [0, 0, 0], 0.5, 0.2);
+      const g = Tailor.make(), R = 0.0545, NV = 40;
+      sheet(g, { nu: 72, nv: NV, wrap: true, thick: 0.002, at: (u, v, o) => { const a = u * 2 * PI, e = v * 1.7, d = R * (1 + 0.012 * smoothstep(0.46, 0.14, v)); o[0] = Math.cos(a) * Math.sin(e) * d; o[1] = Math.sin(a) * Math.sin(e) * d; o[2] = -Math.cos(e) * d; return o; },
+        mat: (u, v) => v < 0.5 ? MAT.rubber : MAT.rubberRed }, [0, 0, 0], 0.5, 0.2);
+      return g.mesh();
+    },
+    po_iris: () => {
+      const g = Tailor.make(), R = 0.0545;
+      sheet(g, { nu: 144, nv: 12, wrap: true, thick: 0.001, at: (u, v, o) => { const a = u * 2 * PI, e = (0.165 + v * 0.285) * 1.7, q = Math.sin(v * PI), d = R * (1.0165 + 0.005 * q * (0.5 + 0.5 * Math.sin(u * 2 * PI * 36 + 2 * Math.sin(u * 2 * PI * 5))) - 0.006 * (1 - q)); o[0] = Math.cos(a) * Math.sin(e) * d; o[1] = Math.sin(a) * Math.sin(e) * d; o[2] = -Math.cos(e) * d; return o; }, mat: () => MAT.enamel }, [0, 0, 0], 0.5, 0.2);
       return g.mesh();
     },
     // the upper lid, heavy, painted dark along its edge, and its lashes. It turns about the eye to close
@@ -317,7 +323,7 @@ const Posie = {
   play(name) { const A = this.ACTS[name]; if (A) this.act = { name, t: 0, d: A[0], f: A[1] }; },
   tick(dt) {
     const D = Cast.doll, M = Monster, c = Dialogue.current, mine = c && c.speaker === 'MARIGOLD', talk = mine && Dialogue.chars < c.text.length;
-    const danger = !!(M && M.active && M.visible && !M.inVent && V3.dist(M.pos, Player.pos) < 16), o = this.o;
+    const danger = !!(M && M.active && M.visible && !M.inVent && V3.dist(M.pos, Player.body.pos) < 16), o = this.o;
     this.t += dt; if (this.act) { this.act.t += dt; if (this.act.t > this.act.d) this.act = null; }
     // ---- the words choose the hands
     if (danger) { if (!this.act || this.act.name !== 'cower') this.play('cower'); } else if (this.act && this.act.name === 'cower') this.act = null;
@@ -379,7 +385,9 @@ const Posie = {
     const E = V3.set(this.a, -0.0776, -0.044, -0.151); M4.transformPoint(this.b, hm, E); V3.copy(D.eyePos, this.b); let ex = this.sx, ey = this.sy;
     if (!loose) { const c = Player.cam.eye, dx = c[0] - this.b[0], dy = c[1] - this.b[1], dz = c[2] - this.b[2], lx = dx * hm[0] + dy * hm[1] + dz * hm[2], ly = dx * hm[4] + dy * hm[5] + dz * hm[6], lz = dx * hm[8] + dy * hm[9] + dz * hm[10]; if (lz < 0) { ex += clamp(Math.atan2(-lx, -lz), -0.42, 0.42); ey += clamp(Math.atan2(ly, Math.hypot(lx, lz)), -0.3, 0.3); } }
     this.ex = damp(this.ex, clamp(ex, -0.45, 0.45), 18, 1 / 60); this.ey = damp(this.ey, clamp(ey, -0.32, 0.32), 18, 1 / 60);
-    M4.compose(n, E[0], E[1], E[2], this.ex, this.ey, 0, 1, 1, 1); M4.multiply(n, hm, n); let it = push('po_eye', MAT.lens, n, 0.86, 0.74, 0.96); if (it) { const g = up ? 1 : 0.35; it.emis[0] = 0.03 * g; it.emis[1] = 0.08 * g; it.emis[2] = 0.13 * g; }
+    M4.compose(n, E[0], E[1], E[2], this.ex, this.ey, 0, 1, 1, 1); M4.multiply(n, hm, n); let it = push('po_eye', MAT.tileWhite, n, 0.86, 0.8, 0.78); it = push('po_iris', MAT.enamel, n, 0.1, 0.33, 0.4); if (it) { const g = up ? 1 : 0.5; it.castShadow = false; it.emis[0] = 0.014 * g; it.emis[1] = 0.1 * g; it.emis[2] = 0.13 * g; }
+    // one small round glint, high on the glass, that stays put while the eye moves under it
+    V3.set(this.a, E[0] - 0.0165, E[1] + 0.021, E[2] - 0.0495); M4.transformPoint(this.b, hm, this.a); it = RenderQueue.trs('sphereLow', MAT.screen, this.b[0], this.b[1], this.b[2], 0, 0, 0, 0.0052, 0.0052, 0.0052, false); if (it) { it.tint[0] = it.tint[1] = it.tint[2] = 1; it.emis[0] = 0.5; it.emis[1] = 0.56; it.emis[2] = 0.6; }
     const own = this.t % 4.7, bl = Math.max(D.blink || 0, own < 0.17 ? 1 - Math.abs(own - 0.085) / 0.085 : 0, h > 0 && h < 1 ? 0.35 : 0); M4.compose(n, E[0], E[1], E[2], 0, this.ey * 0.55 - 0.86 * bl - 0.05, 0, 1, 1, 1); M4.multiply(n, hm, n); push('po_lid', MAT.dollSkin, n);
     // ---- hair and hood. Up: only what is tucked in shows. On its way: the hood turns back about her ears, and the hair
     // springs out as it clears her crown

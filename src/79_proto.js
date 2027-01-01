@@ -384,7 +384,7 @@ const Proto = {
   },
   // Lovey's right arm and Hugsley's left, torn off at the shoulder and hung on him: nothing in them. They swing late,
   // give at the elbow, and drag their fingers when he goes low. k: which; S: where from (world); s: how big
-  A: [0, 1].map(i => ({ m: i ? -1 : 1, rig: Bones.make([[-1, 0, 0, 0], [-1, 0, -0.82, -0.015], [-1, 0, -0.82, -0.015], [-1, 0, -1.66, -0.035], ...[0, 1, 2, 3].map(j => [3, 0, -1.93, -0.115 + j * 0.05]), ...[0, 1, 2, 3].map(j => [4 + j, (i ? 0.014 : -0.014), -2.02, -0.12 + j * 0.052]), [3, (i ? 0.01 : -0.01), -1.79, -0.14]]), x: Spring.make(), z: Spring.make(), h: Spring.make(), last: V3.create(), v: V3.create(), T: -9, M: M4.create() })),
+  A: [0, 1].map(i => ({ m: i ? -1 : 1, rig: bigArm(i ? -1 : 1), x: Spring.make(), z: Spring.make(), h: Spring.make(), last: V3.create(), v: V3.create(), T: -9, M: M4.create() })),
   R0: R3.make(), R1: R3.make(), R2: R3.make(), R4: R3.make(),
   limp(k, S, yaw, s, floor, fade) {
     const q = this.A[k], m = q.m, r = q.rig, T = Game.time, dt = clamp(T - q.T, 0, 0.1), c = Math.cos(yaw), n = Math.sin(yaw), a = this.a, b = this.b, e = this.c, F = this.d, pole = this.e, N = this.f, u = this.X, v0 = this.Y;
@@ -405,8 +405,10 @@ const Proto = {
   },
   BLUE: [0.8, 1.22, 1.75],
   floor(M) { const fl = M.groundAt ? M.groundAt(M.pos[0], M.pos[2]) : M.pos[1]; return M.pos[1] + ((Number.isFinite(fl) ? fl : M.pos[1]) - M.pos[1]) / M.kd; },
+  // (brighter than on the two of them: what the fire left of them is clean)
+  PK: [1.15, 1.0, 1.12], TL: [1.3, 1.2, 1.26],
   fur(k, fade) {
-    const q = this.A[k], r = q.rig, lv = k === 0, t = lv ? LOVEY_TINT : Bigs.HG, x0 = lv ? '' : '_l', A = Bones.draw('lv_arm' + x0, lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t), W = Settings.values.textureQuality !== 'LOW' && V3.dist(Renderer.eyeAt, Monster.pos) < 17 ? Bones.draw('lv_arm' + x0 + '_f', lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t, false) : null, H = Bones.draw('lv_hand' + x0, lv ? MAT.paint : MAT.furLight, r, q.M, lv ? Bigs.HL : Bigs.HH);
+    const q = this.A[k], r = q.rig, lv = k === 0, t = lv ? this.PK : this.TL, x0 = lv ? '' : '_l', A = Bones.draw('lv_arm' + x0, lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t), W = Settings.values.textureQuality !== 'LOW' && V3.dist(Renderer.eyeAt, Monster.pos) < 17 ? Bones.draw('lv_arm' + x0 + '_f', lv ? MAT.furMagenta : MAT.clothTeal, r, q.M, t, false) : null, H = Bones.draw('lv_hand' + x0, lv ? MAT.paint : MAT.furLight, r, q.M, lv ? Bigs.HL : Bigs.HH);
     if (fade) for (const it of [A, W, H]) if (it) for (let i = 0; i < 3; i++) it.tint[i] *= fade[i];
   },
   // one of them on the ground, from its shoulder at a to its fingers at b

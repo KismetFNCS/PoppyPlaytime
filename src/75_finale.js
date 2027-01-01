@@ -166,7 +166,7 @@ const Ending = {
     if (b === 'dark') { this.black(1, dt); this.pov(lx, 0.24, lz, V3.set(L, lx + 0.55, 0.72, lz - 0.55), 1, 0.7); return; }
     if (b === 'wake') {
       this.black(1 - k / 1.6, dt); const s = smoothstep(0, 5, k);
-      this.pov(lx, 0.24 + 0.05 * s, lz, V3.set(L, lx + 0.55, 0.72, lz - 0.55), 1, 0.62 - 0.2 * s + Math.sin(k * 1.3) * 0.03); Cine.fov = 64;
+      this.pov(lx, 0.24 + 0.05 * s, lz, V3.set(L, lx + 0.55, 0.72, lz - 0.55), 1, 0.62 - 0.2 * s + Math.sin(k * 1.3) * 0.03); Cine.fov = 64; Cine.setLight(0.42, 0.9, [1, 0.84, 0.68], [1, 0.45, 0.16], 1);
     } else if (b === 'rise') {
       const s = smoothstep(0.1, 2.2, k); this.pov(lx - 0.5 * s, 0.29 + 1.37 * s + Math.sin(s * Math.PI) * 0.06, lz - 0.6 * s, V3.set(L, 6.9, 1.9, FIN.hole + 0.1), Math.min(1, dt * 3.2), 0.42 * (1 - s) + Math.sin(k * 2.1) * 0.03 * (1 - s)); Cine.fov = 72;
     } else if (b === 'voice') this.pov(lx - 0.5, 1.66, lz - 0.6, V3.set(L, -16, 13 + Math.min(6, k * 1.2), -291), Math.min(1, dt * 2.4));

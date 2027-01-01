@@ -43,21 +43,23 @@
         n.push({ t: 'box', c: [0, y, -0.2], h: [w * 0.72, h * 0.72, 0.4], rot: [0, 0, Math.PI / 4 + y], op: 's', k: 0.002, sm: D });
       for (const P of [[[0.05, 0.34], [0.12, 0.305], [0.17, 0.34], [0.24, 0.29]], [[0.02, -0.03], [0.07, -0.075], [0.12, -0.06], [0.17, -0.095]], [[0.26, 0.1], [0.3, 0.07], [0.31, 0.02]]])
         for (let i = 1; i < P.length; i++) n.push({ t: 'cap', a: [P[i - 1][0], P[i - 1][1], -0.33], b: [P[i][0], P[i][1], -0.33 + P[i][0] * 0.35], r: 0.0085, op: 's', k: 0.002, sm: D });
-      return SDF.mesh(n, a, b, r);
+      return PLATE.press(SDF.mesh(n, a, b, r), 0.055);
     },
     // the hood goes right round what is left of his head, mask and skull alike: scorched, with holes burnt through it and
     // its edge eaten away in bites
     rn_hood: () => {
       const [all, a, b, r] = nodesOf('sp_hood'), T = MAT.clothTeal, G = MAT.paint, W = MAT.clothWine, D = MAT.burnt;
       // (his old hood without its flat patches and its thin rim: this one has a thick padded rim, drawn up close round the bone)
-      const n = all.filter(q => !(q.t === 'box' && q.h[2] < 0.02) && !(q.t === 'cap' && q.r === 0.0405));
-      n.push({ t: 'tor', c: [0, 0.0, -0.1], R: 0.39, r: 0.085, rot: [0, Math.PI / 2, 0], m: W, k: 0.08, n: [0.014, 16] });
-      const SEG = 30, at = q => [Math.cos(q) * 0.385, 0.01 + Math.sin(q) * 0.435, -0.2 - 0.03 * Math.sin(q)];
-      for (let i = 0; i < SEG; i++) { const q = i / SEG * 2 * Math.PI, d = q / Math.PI; n.push({ t: 'cap', a: at(q), b: at((i + 1) / SEG * 2 * Math.PI), r: 0.064 + 0.006 * Math.sin(i * 2.4), m: d > 0.3 && d < 0.7 ? T : d >= 0.7 && d < 1.5 ? G : W, k: 0.03, n: [0.009, 30] }); }
-      for (const q of [0.3, 0.7, 1.5]) for (const w of [-0.05, 0, 0.05]) { const v = at((q + w * 0.6) * Math.PI), c = Math.cos(q * Math.PI), e = Math.sin(q * Math.PI); n.push({ t: 'cap', a: [v[0] - c * 0.05, v[1] - e * 0.05, v[2] - 0.05], b: [v[0] + c * 0.045, v[1] + e * 0.045, v[2] - 0.045], r: 0.007, m: MAT.canvas, k: 0.002 }); }
+      const n = all.filter(q => !q.rim);
+      n.push({ t: 'tor', c: [0, 0.0, -0.115], R: 0.41, r: 0.05, rot: [0, Math.PI / 2, 0], m: W, k: 0.05, n: [0.01, 16] });
+      const SEG = 30, at = q => [Math.cos(q) * 0.412, Math.sin(q) * 0.428, -0.185 - 0.02 * Math.sin(q)];
+      for (let i = 0; i < SEG; i++) { const q = i / SEG * 2 * Math.PI, d = q / Math.PI; n.push({ t: 'cap', a: at(q), b: at((i + 1) / SEG * 2 * Math.PI), r: 0.032 + 0.004 * Math.sin(i * 2.4), m: d > 0.3 && d < 0.7 ? T : d >= 0.7 && d < 1.5 ? G : W, k: 0.022, n: [0.007, 30] }); }
+      for (const q of [0.3, 0.7, 1.5]) for (const w of [-0.05, 0, 0.05]) { const v = at((q + w * 0.6) * Math.PI), c = Math.cos(q * Math.PI), e = Math.sin(q * Math.PI); n.push({ t: 'cap', a: [v[0] - c * 0.025, v[1] - e * 0.025, v[2] - 0.028], b: [v[0] + c * 0.026, v[1] + e * 0.026, v[2] - 0.024], r: 0.006, m: MAT.canvas, k: 0.002 }); }
       for (const [x, y, z, q] of [[-0.4, 0.3, 0.12, 0.09], [-0.3, -0.16, 0.36, 0.12], [0.12, 0.34, 0.42, 0.1], [0.42, -0.1, 0.22, 0.09], [0.1, -0.32, 0.5, 0.11]]) n.push({ t: 'sph', c: [x, y, z], r: q, op: 's', k: 0.004, sm: MAT.rubber, n: [0.045, 14] });
+      // (the cloth of his throat burnt away to a ragged edge)
+      n.push({ t: 'box', c: [0, -0.9, 0.2], h: [0.7, 0.44, 0.7], op: 's', k: 0.006, sm: D, n: [0.05, 9] });
       // bites burnt out of the rim's outer edge
-      for (const [q, w] of [[2.35, 0.05], [3.3, 0.04], [4.1, 0.05], [0.35, 0.04], [5.5, 0.05]]) n.push({ t: 'sph', c: [Math.cos(q) * 0.46, 0.01 + Math.sin(q) * 0.51, -0.23], r: w, op: 's', k: 0.004, sm: D, n: [0.03, 18] });
+      for (const [q, w] of [[2.35, 0.05], [3.3, 0.04], [4.1, 0.05], [0.35, 0.04], [5.5, 0.05]]) n.push({ t: 'sph', c: [Math.cos(q) * 0.455, Math.sin(q) * 0.47, -0.2], r: w * 0.72, op: 's', k: 0.004, sm: D, n: [0.03, 18] });
       return SDF.mesh(n, [Math.min(a[0], -0.56), a[1], Math.min(a[2], -0.36)], [Math.max(b[0], 0.56), Math.max(b[1], 0.62), b[2]], r);
     },
     // the skull behind it, where the mask has gone: a real skull, with its own round socket, the hole of its nose, a
@@ -490,11 +492,11 @@ const Ruin = {
     const put = (x, y, z) => { V3.set(_mh.local, x, y, z); return M4.transformPoint(this.d, m, _mh.local); };
     // the mask's eye, on your left as you face him: set where it always was (Monster.submitHead), but what was a dull yellow
     // ring burns orange now, round a black pupil. And here the iris can run about in its socket
-    let q = put(0.144, 0.11, -0.19); R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.1 * s, 0.13 * s, 0.03 * s, false);
+    const zq = PLATE.z(-0.236) - 0.055; let q = put(0.144, 0.11, PLATE.z(-0.17) - 0.055); R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.1 * s, 0.13 * s, 0.03 * s, false);
     const ex = Math.cos(this.eyeA) * this.eyeK * 0.052, ey = Math.sin(this.eyeA) * this.eyeK * 0.06, on = 1 - this.dark, fl = 0.92 + 0.08 * Math.sin(Game.time * 31);
-    q = put(0.137 + ex, 0.1 + ey, -0.236 + this.eyeK * 0.012); V3.copy(this.eyeAt, q);
+    q = put(0.137 + ex, 0.1 + ey, zq + this.eyeK * 0.008); V3.copy(this.eyeAt, q);
     it = R.trs('sphere', MAT.screen, q[0], q[1], q[2], yaw, pitch, roll, 0.035 * s, 0.035 * s, 0.014 * s, false); this.tint(it, 1, 0.24, 0.02); this.glow(it, 1.5 * on * fl, 0.2 * on * fl, 0);
-    q = put(0.137 + ex * 1.04, 0.1 + ey * 1.04, -0.244 + this.eyeK * 0.012); it = R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.0155 * s, 0.0155 * s, 0.01 * s, false); this.tint(it, 0.02);
+    q = put(0.137 + ex * 1.04, 0.1 + ey * 1.04, zq - 0.008 + this.eyeK * 0.008); it = R.trs('sphere', MAT.rubber, q[0], q[1], q[2], yaw, pitch, roll, 0.0155 * s, 0.0155 * s, 0.01 * s, false); this.tint(it, 0.02);
     if (this.veins[0] > 0.01) this.faceVeins(m, this.veins[0]);
     // the rag of the hood still caught behind the crown, and what is left of the hat's tails
     it = R.push('rn_hood', MAT.clothWine); if (it) it.model.set(m); this.tint(it, 0.34, 0.3, 0.27);

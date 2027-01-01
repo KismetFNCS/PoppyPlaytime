@@ -985,12 +985,12 @@ const Monster = {
     }
     // both sockets are dark; the one on the viewer's left holds one small yellow ring of an iris round a dead grey
     // pupil (the same eye he still has at the end: Ruin.drawHead)
-    for (const q of [0.144, -0.144]) { this.headLocal(m, q, 0.11, -0.19, this.tmp3); R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.1 * s, 0.13 * s, 0.03 * s, false); }
-    this.headLocal(m, 0.137, 0.1, -0.236, this.eye);
+    for (const q of [0.144, -0.144]) { this.headLocal(m, q, 0.11, PLATE.z(-0.17), this.tmp3); R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, 0.09 * s, 0.12 * s, 0.02 * s, false); }
+    this.headLocal(m, 0.137, 0.1, PLATE.z(-0.236), this.eye);
     it = R.trs('sphere', MAT.screen, this.eye[0], this.eye[1], this.eye[2], maskYaw, maskPitch, maskRoll, 0.031 * s, 0.031 * s, 0.013 * s, false);
     if (it) { const fl = 0.92 + 0.08 * Math.sin(Game.time * 31); it.tint[0] = 1; it.tint[1] = 0.6; it.tint[2] = 0.04; it.emis[0] = 1.15 * fl; it.emis[1] = 0.55 * fl; it.emis[2] = 0.02; }
     for (const [z, q, l] of [[-0.244, 0.0185, 0.3], [-0.2535, 0.0075, 0.02]]) {
-      this.headLocal(m, 0.137, 0.1, z, this.tmp3); it = R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, q * s, q * s, q * 0.55 * s, false);
+      this.headLocal(m, 0.137, 0.1, PLATE.z(-0.236) + 0.236 + z, this.tmp3); it = R.trs('sphere', MAT.rubber, this.tmp3[0], this.tmp3[1], this.tmp3[2], maskYaw, maskPitch, maskRoll, q * s, q * s, q * 0.55 * s, false);
       if (it) it.tint[0] = it.tint[1] = it.tint[2] = l;
     }
     // the hood and its hat as one piece: rose / teal / gold patchwork with the battered harlequin top hat sewn on
