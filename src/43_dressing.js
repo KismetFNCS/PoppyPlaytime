@@ -68,6 +68,7 @@ const Dress = {
   },
   // a box with its edges taken off (e): they catch the light
   v(x0, y0, z0, x1, y1, z1, mat, e, m) {
+    if (this.lo) { this.B.box(Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1), Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1), mat, m || this.m); return this; }   // (small things far off: no bevels)
     const M = m || this.m, lo = [Math.min(x0, x1), Math.min(y0, y1), Math.min(z0, z1)], hi = [Math.max(x0, x1), Math.max(y0, y1), Math.max(z0, z1)];
     e = Math.min(e || 0.015, (hi[0] - lo[0]) * 0.45, (hi[1] - lo[1]) * 0.45, (hi[2] - lo[2]) * 0.45);
     const P = (ax, sx, sy, sz) => { const s = [sx, sy, sz], o = [0, 0, 0]; for (let k = 0; k < 3; k++) o[k] = s[k] > 0 ? hi[k] - (k === ax ? 0 : e) : lo[k] + (k === ax ? 0 : e); return o; };
@@ -98,12 +99,12 @@ const Dress = {
   run(pts, r, mat, seg) { for (let i = 0; i < pts.length - 1; i++) { this.rod(...pts[i], ...pts[i + 1], r, mat, seg || 8); if (i) this.s(...pts[i], r * 1.02, mat, 1, 1, 1, 8, 5); } return this; },
   // a hanging cable: from a to b, sagging
   sag(a, b, d, r, mat, n) { n = n || 8; const P = i => { const t = i / n; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - d * 4 * t * (1 - t), a[2] + (b[2] - a[2]) * t]; }; for (let i = 0; i < n; i++) this.rod(...P(i), ...P(i + 1), r, mat, 5); return this; },
-  s(x, y, z, r, mat, sx, sy, sz, u, v) { this.B.sphere(x, y, z, r, u || 10, v || 7, mat, sx || 1, sy || 1, sz || 1, this.m); return this; },
+  s(x, y, z, r, mat, sx, sy, sz, u, v) { if (this.lo) { u = Math.min(u || 7, 7); v = Math.min(v || 4, 4); } this.B.sphere(x, y, z, r, u || 10, v || 7, mat, sx || 1, sy || 1, sz || 1, this.m); return this; },
   // a ring round the y axis (axis 'x' or 'z' to stand it up)
-  o(x, y, z, R, r, mat, axis, u, v) { this.B.torus(0, 0, 0, R, r, u || 18, v || 6, mat, this.sub(x, y, z, 0, axis === 'z' ? Math.PI / 2 : 0, axis === 'x' ? Math.PI / 2 : 0)); return this; },
+  o(x, y, z, R, r, mat, axis, u, v) { if (this.lo) { u = Math.min(u || 10, 10); v = Math.min(v || 4, 4); } this.B.torus(0, 0, 0, R, r, u || 18, v || 6, mat, this.sub(x, y, z, 0, axis === 'z' ? Math.PI / 2 : 0, axis === 'x' ? Math.PI / 2 : 0)); return this; },
   // a turned shape: [[radius, height], ...] from the bottom up, round the y axis at (x, z); m: another space
   turn(x, z, P, mat, seg, m) {
-    seg = seg || 14; const B = this.B, M = m || this.m, N = []; const p = this.q0, n = this.q1, a3 = this.p;
+    seg = this.lo ? Math.min(seg || 10, 10) : seg || 14; const B = this.B, M = m || this.m, N = []; const p = this.q0, n = this.q1, a3 = this.p;
     for (let i = 0; i < P.length - 1; i++) { const dr = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], l = Math.hypot(dr, dy) || 1; N.push([dy / l, -dr / l]); }
     for (let i = 0; i < P.length - 1; i++) {
       const base = B.vertCount();

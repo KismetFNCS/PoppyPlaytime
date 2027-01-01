@@ -171,9 +171,8 @@ const Layouts = {
       else { const wz = z + nz * a; if (!door) L.solid(S, x - a, 0, Math.min(wz, wz - nz * t), x + a, h, Math.max(wz, wz - nz * t), wall); else { L.solid(S, x - a, 0, Math.min(wz, wz - nz * t), x - 0.45, h, Math.max(wz, wz - nz * t), wall); L.solid(S, x + 0.45, 0, Math.min(wz, wz - nz * t), x + a, h, Math.max(wz, wz - nz * t), wall); L.solid(S, x - 0.45, 1.6, Math.min(wz, wz - nz * t), x + 0.45, h, Math.max(wz, wz - nz * t), wall); } }
     };
     side(1, 0); side(-1, 0); side(0, 1); side(0, -1);
-    const m = M4.create(); M4.compose(m, x, 0, z, Math.PI / 4, 0, 0, 1, 1, 1);
-    L.builders[S].cone(0, 0, h, h + 1.4, a * 1.414 + 0.25, 4, roof, m);
-    L.geom(S, x - a - 0.02, h - 0.12, z - a - 0.02, x + a + 0.02, h, z + a + 0.02, MAT.wood);
+    L.geom(S, x - a + t, 0, z - a + t, x + a - t, 0.03, z + a - t, MAT.wood);
+    Dress.on(L, S, x * 11 + z).at(x, z, Math.atan2(fx, fz)).playhut(a, h, wall, roof);
   },
 
   // ---------------------------------------------------------------- 2: THE PRODUCTION FLOOR
@@ -546,16 +545,10 @@ const Layouts = {
   L5(L, S) {
     const B = L.builders[S], CX = -15, CZ = -366, CRAD = 12, HOME = [MAT.toyMint, MAT.plaster, 1.3, MAT.clothCream, MAT.wood], ROOM = [MAT.toyBlue, MAT.plaster, 1.3, MAT.clothCream, MAT.wood];
     // THE ENTRY: cubbies along the north wall, coat pegs with little coats, benches, the welcome arch
-    for (let x = -34; x < -20.5; x += 0.7) for (const y of [0.1, 0.8]) {
-      L.geom(S, x, y, -340.6, x + 0.66, y + 0.66, -340.0, MAT.wood);
-      L.geom(S, x + 0.06, y + 0.06, -340.62, x + 0.6, y + 0.6, -340.58, [MAT.toyRed, MAT.toyBlue, MAT.toyYellow, MAT.toyMint, MAT.toyPurple][((x * 10 | 0) + (y > 0.5 ? 2 : 0)) % 5]);
-    }
+    Dress.on(L, S, 601).face(-27.25, -340.02, 0, -1).cubbies(13.5, 1.5, 0.56);
     L.solid(S, -34, 0, -340.6, -20.5, 1.5, -340.0, MAT.wood, SURFACE.WOOD, LAYER.WORLD_STATIC, true);
-    for (let x = -10, k = 0; x < -1; x += 0.9, k++) {
-      L.geom(S, x - 0.03, 1.5, -340.2, x + 0.03, 1.56, -340.0, MAT.steel);
-      if (k % 3 !== 2) L.geom(S, x - 0.22, 0.85, -340.34, x + 0.22, 1.5, -340.08, [MAT.toyRed, MAT.clothTeal, MAT.toyYellow, MAT.clothWine][k % 4]);
-    }
-    for (const x of [-30, -25, -6]) { L.solid(S, x - 1.2, 0, -344.6, x + 1.2, 0.42, -344.1, MAT.wood, SURFACE.WOOD); }
+    Dress.on(L, S, 602).face(-5.9, -340.02, 0, -1).pegs(8.6, 1.5, 14);
+    for (const x of [-30, -25, -6]) { L.solid(S, x - 1.2, 0, -344.6, x + 1.2, 0.42, -344.1, MAT.wood, SURFACE.WOOD, LAYER.WORLD_STATIC, true); Dress.on(L, S, x).at(x, -344.35, x < -20 ? 0 : 0).parkbench(2.4); }
     for (const x of [-19.5, -10.5]) { L.solid(S, x - 0.35, 0, -348.35, x + 0.35, 4.6, -347.65, MAT.toyYellow); L.geom(S, x - 0.4, 0, -348.4, x + 0.4, 0.3, -347.6, MAT.wood); }
     L.geom(S, -19.85, 4.6, -348.35, -10.15, 5.4, -347.65, MAT.toyYellow);
     L.geom(S, -18.6, 4.72, -348.42, -11.4, 5.28, -348.35, MAT.clothCream);
@@ -587,56 +580,46 @@ const Layouts = {
     // the swings
     {
       const sz = -359.5, xa = -10.5, xb = -5.5, top = 2.7;
-      for (const x of [xa, xb]) for (const dz of [-1, 1]) this.beam(L, S, x, 0, sz + dz * 0.95, x, top, sz, 0.06, MAT.toyBlue);
-      this.beam(L, S, xa, top, sz, xb, top, sz, 0.07, MAT.toyBlue);
-      for (const x of [-9.2, -6.8]) { for (const dx of [-0.24, 0.24]) L.pipeY(S, x + dx, sz, 0.52, top, 0.012, MAT.steel); L.geom(S, x - 0.28, 0.46, sz - 0.13, x + 0.28, 0.52, sz + 0.13, MAT.rubber); }
+      Dress.on(L, S, 603).at(-8, sz, 0).swings(5, top, [-1.25, 1.25], { broken: 1 });
       for (const x of [xa, xb]) L.solid(S, x - 0.1, 0, sz - 1.0, x + 0.1, top, sz + 1.0, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
     }
     // the slide: a platform on four legs, a ladder up its back, the chute down to the east
     {
       const px = -23.4, pz = -361.5, ph = 1.8;
-      L.geom(S, px - 0.6, ph - 0.08, pz - 0.5, px + 0.6, ph, pz + 0.5, MAT.toyRed);
-      for (const dx of [-0.55, 0.5]) for (const dz of [-0.45, 0.4]) L.geom(S, px + dx, 0, pz + dz, px + dx + 0.05, ph + 0.9, pz + dz + 0.05, MAT.toyYellow);
-      for (let y = 0.35; y < ph; y += 0.35) L.geom(S, px - 0.62, y, pz - 0.45, px - 0.56, y + 0.04, pz + 0.45, MAT.steel);
-      this.slab(L, S, px + 0.6, ph - 0.04, pz, px + 3.8, 0.35, pz, 0.7, 0.06, MAT.toyMint);
-      for (const dz of [-0.36, 0.36]) this.beam(L, S, px + 0.6, ph + 0.3, pz + dz, px + 3.8, 0.6, pz + dz, 0.03, MAT.toyMint);
+      Dress.on(L, S, 604).at(px, pz, 0).slide(ph, 3.8);
       L.solid(S, px - 0.65, 0, pz - 0.55, px + 0.65, ph + 0.9, pz + 0.55, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
       L.solid(S, px + 0.65, 0, pz - 0.4, px + 2.3, 1.2, pz + 0.4, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
     }
     // the roundabout
     {
       const x = -9, z = -372.5;
-      B.cylinder(x, z, 0, 0.14, 0.3, 12, MAT.steel); B.cylinder(x, z, 0.14, 0.3, 1.6, 28, MAT.toyBlue); B.cylinder(x, z, 0.3, 0.32, 1.55, 28, MAT.toyYellow);
-      for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; L.pipeY(S, x + Math.cos(a) * 1.25, z + Math.sin(a) * 1.25, 0.3, 1.05, 0.03, MAT.toyRed); this.beam(L, S, x + Math.cos(a) * 1.25, 1.05, z + Math.sin(a) * 1.25, x, 1.15, z, 0.03, MAT.toyRed); }
+      Dress.on(L, S, 605).at(x, z, 0.5).roundabout(1.55);
       L.solid(S, x - 1.2, 0, z - 1.2, x + 1.2, 0.3, z + 1.2, MAT.steel, SURFACE.METAL, LAYER.WORLD_STATIC, true);
     }
     // the sandbox, a bucket and spade, blocks spilled out of it
     {
       const x = -21, z = -372.5, a = 1.6;
-      for (const [x0, z0, x1, z1] of [[x - a, z - a, x + a, z - a + 0.15], [x - a, z + a - 0.15, x + a, z + a], [x - a, z - a, x - a + 0.15, z + a], [x + a - 0.15, z - a, x + a, z + a]]) L.solid(S, x0, 0, z0, x1, 0.3, z1, MAT.wood, SURFACE.WOOD);
-      L.geom(S, x - a + 0.15, 0, z - a + 0.15, x + a - 0.15, 0.2, z + a - 0.15, MAT.paint);
-      B.cylinder(x + 0.5, z - 0.4, 0.2, 0.42, 0.14, 10, MAT.toyRed);
-      L.geom(S, x - 0.6, 0.2, z + 0.3, x - 0.1, 0.23, z + 0.42, MAT.toyBlue);
-      for (const [bx, bz, k] of [[x + 2.0, z + 0.6, 0], [x + 2.3, z + 1.1, 1], [x + 1.9, z + 1.4, 2], [x + 2.6, z + 0.2, 3]]) L.geom(S, bx - 0.13, 0, bz - 0.13, bx + 0.13, 0.26, bz + 0.13, [MAT.toyRed, MAT.toyBlue, MAT.toyYellow, MAT.toyMint][k]);
-      B.sphere(x + 2.8, 0.22, z - 1.2, 0.22, 12, 8, MAT.toyRed);
+      for (const [x0, z0, x1, z1] of [[x - a, z - a, x + a, z - a + 0.15], [x - a, z + a - 0.15, x + a, z + a], [x - a, z - a, x - a + 0.15, z + a], [x + a - 0.15, z - a, x + a, z + a]]) { L.solid(S, x0, 0, z0, x1, 0.3, z1, MAT.wood, SURFACE.WOOD, LAYER.WORLD_STATIC, true); Dress.on(L, S, x0).at(0, 0, 0).v(x0 - 0.02, 0, z0 - 0.02, x1 + 0.02, 0.27, z1 + 0.02, (x1 - x0 > 1) ? MAT.toyBlue : MAT.toyRed, 0.02).v(x0 - 0.05, 0.265, z0 - 0.05, x1 + 0.05, 0.305, z1 + 0.05, MAT.wood, 0.012); }
+      Dress.on(L, S, 606).at(x, z, 0).sand(2 * a - 0.28, 2 * a - 0.28, 0.17);
+      for (const [bx, bz, k] of [[x + 2.0, z + 0.6, 0], [x + 2.3, z + 1.1, 1], [x + 1.95, z + 1.5, 2], [x + 2.6, z + 0.2, 3]]) Dress.at(0, 0, 0).block(bx, 0, bz, 0.24, k, bx * 7);
+      Dress.at(x + 2.6, z - 1.2, 0).greatball(0, 0.24, 0, 0.24, 0);
     }
     // two playhouses on the edge of the boards, their doors to the pillar
     this.playhouse(L, S, -25.2, -357.2, 1, 0, MAT.toyBlue, MAT.toyRed);
     this.playhouse(L, S, -4.8, -357.2, -1, 0, MAT.toyRed, MAT.toyBlue);
-    // benches round the plaza and four planted trees
+    // benches round the plaza and four trees in tubs (kept clear of the slide, the sandbox, the roundabout and the cages)
     for (const [dx, dz] of [[0, 4.2], [0, -4.2], [4.2, 0], [-4.2, 0]]) {
       const x = CX + dx, z = CZ + dz, alongX = dx === 0;
-      if (alongX) L.solid(S, x - 1.1, 0, z - 0.25, x + 1.1, 0.42, z + 0.25, MAT.wood, SURFACE.WOOD); else L.solid(S, x - 0.25, 0, z - 1.1, x + 0.25, 0.42, z + 1.1, MAT.wood, SURFACE.WOOD);
+      if (alongX) L.solid(S, x - 1.1, 0, z - 0.25, x + 1.1, 0.42, z + 0.25, MAT.wood, SURFACE.WOOD, LAYER.WORLD_STATIC, true); else L.solid(S, x - 0.25, 0, z - 1.1, x + 0.25, 0.42, z + 1.1, MAT.wood, SURFACE.WOOD, LAYER.WORLD_STATIC, true);
+      Dress.on(L, S, x * 3 + z).face(x, z, Math.sign(dx), Math.sign(dz)).parkbench(2.2);
     }
-    for (let i = 0; i < 4; i++) {
-      const a = i / 4 * Math.PI * 2 + Math.PI / 4, x = CX + Math.cos(a) * 7.5, z = CZ + Math.sin(a) * 7.5;
-      B.cylinder(x, z, 0, 0.6, 0.6, 14, MAT.wood); B.cylinder(x, z, 0.6, 2.4, 0.11, 8, MAT.wood);
-      B.sphere(x, 2.8, z, 0.95, 12, 8, MAT.clothGreen); B.sphere(x + 0.4, 2.4, z + 0.2, 0.6, 10, 6, MAT.clothGreen);
+    for (const [x, z, k] of [[-10.0, -354.4, 0], [-5.0, -369.7, 1], [-22.8, -376.8, 2], [-24.5, -366.9, 3]]) {
+      Dress.on(L, S, 610 + k).at(x, z, k).tree(3.9 + k * 0.2, 1.2, { planter: 0.55 });
       L.solid(S, x - 0.6, 0, z - 0.6, x + 0.6, 0.6, z + 0.6, MAT.wood, SURFACE.WOOD, LAYER.WORLD_STATIC, true);
     }
     for (let i = 0; i < 4; i++) {
       const a = i / 4 * Math.PI * 2, x = CX + Math.cos(a) * (CRAD + 0.6), z = CZ + Math.sin(a) * (CRAD + 0.6);
-      L.pipeY(S, x, z, 0, 3.6, 0.06, MAT.steel); B.cylinder(x, z, 3.6, 3.9, 0.22, 10, MAT.toyYellow);
+      Dress.on(L, S, 620 + i).at(x, z, 0).lamppost(3.7);
       L.light(S, x, 3.4, z, [1.0, 0.8, 0.52], 2.4, 11, i === 2 ? 1 : 0, 'none', 0.3);
     }
 

@@ -86,12 +86,12 @@ const BetterPlace = {
       for (let i = 0; i < n; i++) {
         const r = 0.55 + R() * 0.55, a = R() * 6.28, d = R() * spread, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
         const y = r * 0.92 + (i > n * 0.6 ? r * 1.1 : 0);
-        B.sphere(x, y, z, r, 14, 10, pick(TOY));
+        Dress.on(L, S, x * 5 + z).at(0, 0, 0).greatball(x, y, z, r, Math.floor(R() * 6));
         if (y < r * 1.5) block(x - r * 0.75, 0, z - r * 0.75, x + r * 0.75, y + r * 0.6, z + r * 0.75);
       }
     };
     balls(131.5, -252.5, 11, 2.7); balls(136.5, -231.5, 10, 2.5);
-    balls(126.5, -276, 14, 3.6); balls(127.5, -208, 12, 3.2); balls(144.5, -262, 9, 2.4); balls(145, -222, 9, 2.4); balls(176, -207, 8, 2.6);
+    balls(126.5, -276, 14, 3.6); balls(127.5, -208, 12, 3.2); balls(144.5, -262, 9, 2.4); balls(145, -222, 9, 2.4); balls(181.8, -206.6, 7, 1.9);
 
     // ---- the village wall: toy-block houses stacked two and three high, either side of the gate
     const W0 = BP.wx, W1 = BP.wx + BP.wd;
@@ -350,7 +350,7 @@ const BetterPlace = {
     // a TV on a low cabinet, the managers' desk with the rota on it, plants, two framed paintings
     sol(170.5, 0, -270.6, 171.2, 0.7, -267.6, MAT.wood); L.screen(S, 170.95, 1.2, -269.1, Math.PI / 2, 0.9, 1);
     L.desk(S, 176.4, -270.6, false);
-    for (const [x, z] of [[170.9, -254.2], [179.9, -254.1], [176.2, -266.6]]) { B.cylinder(x, z, 0, 0.5, 0.28, 10, MAT.porcelain); B.sphere(x, 0.95, z, 0.45, 10, 8, MAT.clothGreen, 1, 1.1, 1); }
+    for (const [x, z] of [[170.9, -254.2], [179.9, -254.1], [176.2, -266.6]]) Dress.on(L, S, x + z).at(x, z, 0).tree(1.75, 0.5, { planter: 0.24, size: 0.1, leaves: 26 });
     this.paintings = [];
     for (const [x, z, k] of [[173.4, LZ0 + 0.31, 0], [177.6, LZ0 + 0.31, 1]]) { g(x - 0.8, 1.7, z, x + 0.8, 2.8, z + 0.05, MAT.wood); this.paintings.push({ x, y: 2.25, z: z + 0.06, w: 1.4, h: 0.9, k }); }
     for (const [x, z, k] of [[174, -261.5, 2.2], [182, -261.0, 1.8]]) {
@@ -461,16 +461,13 @@ const BetterPlace = {
 
     // ---- the yard: a little merry-go-round, a swing frame, a sandpit, lamps; the FIRE and ICE stores
     const MX = 164.0, MZ = -210.5;
-    B.cylinder(MX, MZ, 0, 0.35, 3.0, 24, MAT.wood); B.cylinder(MX, MZ, 0.35, 0.42, 3.05, 24, MAT.toyRed);
-    B.cylinder(MX, MZ, 0.42, 2.6, 0.12, 8, MAT.steel); B.cone(MX, MZ, 2.6, 3.4, 3.2, 16, MAT.toyYellow);
-    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2; g(MX + Math.cos(a) * 2.4 - 0.04, 0.42, MZ + Math.sin(a) * 2.4 - 0.04, MX + Math.cos(a) * 2.4 + 0.04, 2.7, MZ + Math.sin(a) * 2.4 + 0.04, MAT.steel); B.sphere(MX + Math.cos(a) * 2.0, 0.85, MZ + Math.sin(a) * 2.0, 0.35, 10, 8, TOY[k % 5], 1.3, 0.9, 1.3); }
+    Dress.on(L, S, 501).at(MX, MZ, 0).carousel(3.0);
     block(MX - 3.0, 0, MZ - 3.0, MX + 3.0, 0.42, MZ + 3.0);
-    for (const x of [172, 176]) { rod(V3.create(x, 0, -205.0), V3.create(x, 2.8, -206.0), 0.06, MAT.steel); rod(V3.create(x, 0, -207.0), V3.create(x, 2.8, -206.0), 0.06, MAT.steel); }
-    rod(V3.create(172, 2.8, -206), V3.create(176, 2.8, -206), 0.07, MAT.steel);
-    for (const x of [173.3, 174.7]) { rod(V3.create(x - 0.25, 2.8, -206), V3.create(x - 0.25, 0.55, -206), 0.01, MAT.steel); rod(V3.create(x + 0.25, 2.8, -206), V3.create(x + 0.25, 0.55, -206), 0.01, MAT.steel); g(x - 0.3, 0.5, -206.15, x + 0.3, 0.56, -205.85, MAT.wood); }
-    g(156.5, 0, -213.5, 160.5, 0.25, -209.5, MAT.wood); g(156.8, 0, -213.2, 160.2, 0.2, -209.8, MAT.paint);
+    Dress.on(L, S, 502).at(174, -206, 0).swings(4, 2.7, [-0.75, 0.75], { broken: 1, mat: MAT.toyRed });
+    Dress.on(L, S, 503).at(158.5, -211.5, 0); for (const [x0, z0, x1, z1] of [[-2, -2, 2, -1.84], [-2, 1.84, 2, 2], [-2, -1.84, -1.84, 1.84], [1.84, -1.84, 2, 1.84]]) Dress.v(x0, 0, z0, x1, 0.24, z1, x1 - x0 > 1 ? MAT.toyBlue : MAT.toyYellow, 0.02).v(x0 - 0.04, 0.235, z0 - 0.04, x1 + 0.04, 0.275, z1 + 0.04, MAT.wood, 0.012);
+    Dress.sand(3.7, 3.7, 0.15);
     for (const x of [161, 180]) { g(x - 0.3, 2.9, -224.2, x + 0.3, 3.15, -223.8, MAT.steel); L.light(S, x, 2.8, -223.6, [1.0, 0.8, 0.55], 2.6, 14, 0, 'cage', 0.35); }
-    for (const [x, z] of [[160, -219], [178, -219], [163.5, -202]]) { g(x - 0.07, 0, z - 0.07, x + 0.07, 3.4, z + 0.07, MAT.steel); L.light(S, x, 3.3, z, [1.0, 0.76, 0.46], 1.8, 10, 0, 'bulb', 0.3); }
+    for (const [x, z] of [[160, -219], [178, -219], [163.5, -202]]) { Dress.on(L, S, x).at(x, z, 0).lamppost(3.55); L.light(S, x, 3.3, z, [1.0, 0.76, 0.46], 1.8, 10, 0, 'bulb', 0.3); }
     // bulbs and pennants strung between the yard's lamps, and from them to the merry-go-round's crown
     strand(V3.create(160, 3.3, -219), V3.create(178, 3.3, -219), 0.6, true, true);
     strand(V3.create(160, 3.3, -219), V3.create(163.5, 3.3, -202), 0.6, true, true);

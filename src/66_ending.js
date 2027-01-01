@@ -222,95 +222,18 @@
       return SDF.mesh(n, [-0.15, -0.17, -0.14], [0.15, 0.13, 0.15], 72);
     }
   };
-  // THE TOYS IN HIM: everything he tore up to mend himself with, still more or less whole. Each is modelled life size
-  // about its own middle, looking along -z (Ruin.toys says where they are stuck in him)
-  const btn = (n, x, y, z, r, m) => { n.push({ t: 'cyl', c: [x, y, z], r, h: 0.007, rr: 0.003, rot: [0, Math.PI / 2, 0], m: m || MAT.rubber, k: 0.002 }); for (const [a, b] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) n.push({ t: 'sph', c: [x + a * r * 0.3, y + b * r * 0.3, z - 0.008], r: r * 0.13, op: 's', k: 0.001, sm: MAT.steel }); };
-  const wheel = (n, x, y, z, r, m) => n.push({ t: 'cyl', c: [x, y, z], r, h: 0.014, rr: 0.005, rot: [0, 0, Math.PI / 2], m, k: 0.001 }, { t: 'cyl', c: [x, y, z], r: r * 0.4, h: 0.019, rr: 0.004, rot: [0, 0, Math.PI / 2], m: MAT.toyYellow, k: 0.001 });
+  // THE TOYS IN HIM: everything he tore up to mend himself with, still more or less whole. They are the works' own toys
+  // (43_toys.js), life size, torn off at the waist, each about its own middle and looking along -z (RUIN_TOYS says where
+  // they are stuck in him); what fur they have left is singed
+  const grown = (kind, y, k, o, seed, singe) => () => Dress.mould(function () { this.inside(this.sub(0, 0, 0, Math.PI, 0, 0, k), () => this.plaything(kind, 0, -y, 0, 0, 0, 0, 1, o)); }, seed, singe);
   Object.assign(parts, {
-    // a teddy bear's head: one button eye, the other torn out with the stuffing showing
-    rt_bear: () => {
-      const F = MAT.furTan, C = MAT.clothCream, D = MAT.rubber, n = [
-        { t: 'ell', c: [0, 0, 0], r: [0.15, 0.138, 0.128], m: F, n: [0.006, 34] },
-        { t: 'ell', c: [0, -0.042, -0.1], r: [0.068, 0.052, 0.055], m: C, k: 0.012, n: [0.004, 40] }, { t: 'ell', c: [0, -0.016, -0.152], r: [0.024, 0.017, 0.014], m: D, k: 0.003 },
-        { t: 'cap', a: [0, -0.03, -0.158], b: [0, -0.062, -0.152], r: 0.0045, m: D, k: 0.001 }, { t: 'cap', a: [0, -0.062, -0.152], b: [0.026, -0.072, -0.143], r: 0.0045, m: D, k: 0.001 }, { t: 'cap', a: [0, -0.062, -0.152], b: [-0.026, -0.072, -0.143], r: 0.0045, m: D, k: 0.001 },
-        { t: 'cap', a: [0, 0.138, -0.03], b: [0, 0.03, -0.124], r: 0.004, op: 's', k: 0.002, sm: D },
-        { t: 'ell', c: [0.056, 0.034, -0.118], r: [0.03, 0.026, 0.04], op: 's', k: 0.006, sm: C, n: [0.01, 40] }, { t: 'sph', c: [0.058, 0.03, -0.096], r: 0.026, m: C, k: 0.01, n: [0.012, 40] }, { t: 'sph', c: [0.044, 0.05, -0.102], r: 0.016, m: C, k: 0.008, n: [0.01, 44] }
-      ];
-      btn(n, -0.056, 0.034, -0.117, 0.021);
-      for (const q of [-1, 1]) n.push({ t: 'sph', c: [q * 0.115, 0.112, 0.01], r: 0.052, m: F, k: 0.014, n: [0.005, 36] }, { t: 'sph', c: [q * 0.117, 0.113, -0.036], r: 0.03, op: 's', k: 0.008, sm: C });
-      return SDF.mesh(n, [-0.19, -0.17, -0.19], [0.19, 0.19, 0.15], 72);
-    },
-    // a rabbit's: one long ear up, one snapped over
-    rt_rabbit: () => {
-      const F = MAT.furBlue, C = MAT.clothCream, D = MAT.rubber, n = [
-        { t: 'ell', c: [0, 0, 0], r: [0.112, 0.12, 0.108], m: F, n: [0.005, 36] }, { t: 'ell', c: [0.034, -0.034, -0.088], r: [0.042, 0.034, 0.03], m: C, k: 0.012 }, { t: 'ell', c: [-0.034, -0.034, -0.088], r: [0.042, 0.034, 0.03], m: C, k: 0.012 },
-        { t: 'ell', c: [0, -0.008, -0.118], r: [0.014, 0.01, 0.01], m: MAT.toyRed, k: 0.002 }, { t: 'box', c: [0, -0.07, -0.104], h: [0.014, 0.018, 0.006], rr: 0.003, m: C, k: 0.001 }, { t: 'cap', a: [0, -0.052, -0.114], b: [0, -0.09, -0.112], r: 0.0025, op: 's', k: 0.001, sm: D },
-        { t: 'cap', a: [-0.045, 0.09, 0], b: [-0.075, 0.3, 0.015], r: 0.032, r2: 0.022, m: F, k: 0.014, n: [0.004, 36] }, { t: 'cap', a: [-0.048, 0.12, -0.032], b: [-0.074, 0.28, -0.01], r: 0.013, r2: 0.009, m: C, k: 0.004 },
-        { t: 'cap', a: [0.045, 0.09, 0], b: [0.09, 0.2, 0.0], r: 0.032, r2: 0.026, m: F, k: 0.014, n: [0.004, 36] }, { t: 'cap', a: [0.09, 0.2, 0], b: [0.18, 0.13, -0.03], r: 0.027, r2: 0.02, m: F, k: 0.01, n: [0.004, 36] }
-      ];
-      btn(n, 0.046, 0.026, -0.1, 0.019); n.push({ t: 'sph', c: [-0.046, 0.026, -0.108], r: 0.024, op: 's', k: 0.004, sm: D });
-      for (const a of [0.8, -0.8]) n.push({ t: 'cap', a: [-0.046 - 0.018, 0.026 - 0.018 * a, -0.092], b: [-0.046 + 0.018, 0.026 + 0.018 * a, -0.092], r: 0.0045, m: MAT.toyRed, k: 0.001 });
-      return SDF.mesh(n, [-0.15, -0.15, -0.15], [0.23, 0.35, 0.14], 76);
-    },
-    // a china doll's head, bald at the crown, one eye asleep and one gone
-    rt_doll: () => {
-      const P = MAT.porcelain, D = MAT.rubber, H = MAT.hairDark, n = [
-        { t: 'ell', c: [0, 0, 0], r: [0.092, 0.11, 0.094], m: P }, { t: 'ell', c: [0, -0.05, -0.02], r: [0.07, 0.062, 0.072], m: P, k: 0.03 }, { t: 'cyl', c: [0, -0.12, 0.01], r: 0.036, h: 0.03, m: P, k: 0.02 },
-        { t: 'ell', c: [0, 0.03, 0.03], r: [0.104, 0.112, 0.094], m: H, n: [0.009, 40] }, { t: 'box', c: [0, -0.02, -0.12], h: [0.076, 0.085, 0.09], rr: 0.03, op: 's', k: 0.004, sm: P },
-        { t: 'ell', c: [0, -0.004, -0.018], r: [0.084, 0.1, 0.08], m: P, k: 0.002 }, { t: 'sph', c: [0, -0.024, -0.099], r: 0.011, m: P, k: 0.012 },
-        { t: 'ell', c: [0.036, 0.006, -0.098], r: [0.02, 0.017, 0.03], op: 's', k: 0.003, sm: D }, { t: 'cap', a: [-0.054, 0.004, -0.086], b: [-0.018, 0.002, -0.097], r: 0.0045, m: D, k: 0.001 },
-        { t: 'ell', c: [0, -0.058, -0.088], r: [0.018, 0.008, 0.01], m: MAT.toyRed, k: 0.003 }, { t: 'sph', c: [0.03, 0.085, -0.05], r: 0.045, op: 's', k: 0.003, sm: D, n: [0.016, 30] }
-      ];
-      for (const a of [[0.036, 0.02, 0.05, 0.07], [0.05, 0.0, 0.082, -0.03], [0.03, -0.012, 0.04, -0.075]]) n.push({ t: 'cap', a: [a[0], a[1], -0.1], b: [a[2], a[3], -0.075], r: 0.0035, op: 's', k: 0.001, sm: D });
-      return SDF.mesh(n, [-0.13, -0.16, -0.13], [0.13, 0.16, 0.14], 76);
-    },
-    // a jointed doll's arm, shoulder at the top (0), hand at the bottom, fingers spread; and a leg in a red shoe
-    rt_arm: () => {
-      const P = MAT.porcelain, S = MAT.steel, n = [{ t: 'sph', c: [0, 0, 0], r: 0.036, m: S }, { t: 'cap', a: [0, -0.035, 0], b: [0.012, -0.17, 0], r: 0.032, r2: 0.026, m: P, k: 0.002 }, { t: 'sph', c: [0.014, -0.2, 0], r: 0.026, m: S, k: 0.001 }, { t: 'cap', a: [0.014, -0.228, -0.004], b: [0.01, -0.36, -0.045], r: 0.026, r2: 0.018, m: P, k: 0.002 }, { t: 'ell', c: [0.01, -0.4, -0.058], r: [0.026, 0.032, 0.015], m: P, k: 0.012 }];
-      for (let i = 0; i < 4; i++) n.push({ t: 'cap', a: [-0.01 + i * 0.013, -0.42, -0.062], b: [-0.024 + i * 0.024, -0.475 + Math.abs(i - 1.5) * 0.008, -0.085], r: 0.0075, r2: 0.0055, m: P, k: 0.004 });
-      n.push({ t: 'cap', a: [-0.012, -0.392, -0.06], b: [-0.05, -0.42, -0.08], r: 0.008, r2: 0.006, m: P, k: 0.005 });
-      return SDF.mesh(n, [-0.07, -0.5, -0.11], [0.07, 0.05, 0.05], 92);
-    },
-    rt_leg: () => {
-      const P = MAT.porcelain, S = MAT.steel, R = MAT.toyRed, C = MAT.clothCream, n = [{ t: 'sph', c: [0, 0, 0], r: 0.042, m: S }, { t: 'cap', a: [0, -0.04, 0], b: [0, -0.2, 0], r: 0.044, r2: 0.034, m: P, k: 0.002 }, { t: 'sph', c: [0, -0.232, 0], r: 0.031, m: S, k: 0.001 }, { t: 'cap', a: [0, -0.262, 0], b: [0, -0.42, 0.012], r: 0.034, r2: 0.024, m: P, k: 0.002 },
-        { t: 'cyl', c: [0, -0.4, 0.011], r: 0.031, h: 0.04, rr: 0.008, m: C, k: 0.004 }, { t: 'ell', c: [0, -0.465, -0.028], r: [0.036, 0.03, 0.07], m: R, k: 0.01 }, { t: 'box', c: [0, -0.49, -0.026], h: [0.034, 0.008, 0.064], rr: 0.006, m: MAT.rubber, k: 0.002 }, { t: 'cap', a: [-0.03, -0.443, -0.01], b: [0.03, -0.443, -0.01], r: 0.007, m: R, k: 0.002 }];
-      return SDF.mesh(n, [-0.07, -0.52, -0.12], [0.07, 0.05, 0.08], 92);
-    },
-    // a tin robot's head: dial eyes, a grille of a mouth, one aerial left
-    rt_robot: () => {
-      const T = MAT.toyMint, S = MAT.steel, C = MAT.copper, D = MAT.rubber, n = [{ t: 'box', c: [0, 0, 0], h: [0.12, 0.1, 0.092], rr: 0.02, m: T }, { t: 'box', c: [0, -0.114, 0], h: [0.06, 0.02, 0.05], rr: 0.006, m: S, k: 0.002 }, { t: 'box', c: [0, -0.054, -0.09], h: [0.066, 0.02, 0.012], rr: 0.004, op: 's', k: 0.002, sm: D }];
-      for (let i = 0; i < 6; i++) n.push({ t: 'box', c: [-0.055 + i * 0.022, -0.054, -0.088], h: [0.004, 0.022, 0.006], m: S, k: 0.001 });
-      for (const q of [-1, 1]) n.push({ t: 'cyl', c: [q * 0.05, 0.03, -0.094], r: 0.034, h: 0.012, rr: 0.003, rot: [0, Math.PI / 2, 0], m: S, k: 0.001 }, { t: 'cyl', c: [q * 0.05, 0.03, -0.108], r: 0.025, h: 0.012, rot: [0, Math.PI / 2, 0], op: 's', k: 0.001, sm: q > 0 ? D : MAT.toyYellow }, { t: 'cyl', c: [q * 0.13, 0, 0], r: 0.034, h: 0.016, rr: 0.004, rot: [0, 0, Math.PI / 2], m: C, k: 0.002 });
-      n.push({ t: 'cap', a: [-0.05, 0.03, -0.1], b: [-0.04, 0.046, -0.1], r: 0.004, m: MAT.toyRed, k: 0.001 }, { t: 'cap', a: [0.06, 0.1, 0], b: [0.075, 0.2, 0.0], r: 0.005, m: S, k: 0.002 }, { t: 'sph', c: [0.075, 0.206, 0], r: 0.015, m: MAT.toyRed, k: 0.001 }, { t: 'sph', c: [-0.08, 0.095, -0.05], r: 0.038, op: 's', k: 0.003, sm: D, n: [0.02, 26] });
-      for (const [x, y] of [[-0.1, 0.08], [0.1, 0.08], [-0.1, -0.082], [0.1, -0.082]]) n.push({ t: 'sph', c: [x, y, -0.09], r: 0.007, m: S, k: 0.001 });
-      return SDF.mesh(n, [-0.17, -0.15, -0.13], [0.17, 0.24, 0.11], 78);
-    },
-    // a pull-along duck
-    rt_duck: () => {
-      const Y = MAT.toyYellow, R = MAT.toyRed, D = MAT.rubber, n = [{ t: 'ell', c: [0, 0, 0.02], r: [0.078, 0.07, 0.12], m: Y }, { t: 'cap', a: [0, 0.03, 0.12], b: [0, 0.075, 0.16], r: 0.03, r2: 0.012, m: Y, k: 0.03 }, { t: 'sph', c: [0, 0.11, -0.065], r: 0.062, m: Y, k: 0.03 }, { t: 'ell', c: [0, 0.1, -0.135], r: [0.034, 0.012, 0.03], m: R, k: 0.004 }, { t: 'box', c: [0, -0.078, 0.02], h: [0.05, 0.012, 0.12], rr: 0.006, m: R, k: 0.002 }];
-      for (const q of [-1, 1]) { n.push({ t: 'sph', c: [q * 0.034, 0.126, -0.115], r: 0.0105, m: D, k: 0.001 }, { t: 'ell', c: [q * 0.076, 0.004, 0.035], r: [0.016, 0.04, 0.07], rot: [0, 0.2, 0], m: Y, k: 0.006 }); for (const z of [-0.055, 0.1]) wheel(n, q * 0.064, -0.092, z, 0.034, MAT.toyBlue); }
-      return SDF.mesh(n, [-0.12, -0.14, -0.18], [0.12, 0.19, 0.19], 72);
-    },
-    // a wooden engine from a nursery floor
-    rt_train: () => {
-      const B = MAT.toyBlue, R = MAT.toyRed, Y = MAT.toyYellow, n = [{ t: 'box', c: [0, -0.03, 0.01], h: [0.055, 0.014, 0.16], rr: 0.005, m: R }, { t: 'cyl', c: [0, 0.035, -0.05], r: 0.05, h: 0.09, rr: 0.008, rot: [0, Math.PI / 2, 0], m: B, k: 0.002 }, { t: 'box', c: [0, 0.06, 0.1], h: [0.055, 0.076, 0.055], rr: 0.006, m: R, k: 0.002 }, { t: 'box', c: [0, 0.144, 0.1], h: [0.07, 0.01, 0.07], rr: 0.005, m: Y, k: 0.002 }, { t: 'box', c: [0, 0.085, 0.1], h: [0.09, 0.028, 0.03], rr: 0.004, op: 's', k: 0.002, sm: MAT.rubber },
-        { t: 'cap', a: [0, 0.07, -0.1], b: [0, 0.13, -0.1], r: 0.016, r2: 0.024, m: Y, k: 0.003 }, { t: 'sph', c: [0, 0.088, -0.03], r: 0.018, m: Y, k: 0.004 }, { t: 'cyl', c: [0, 0.035, -0.145], r: 0.03, h: 0.008, rot: [0, Math.PI / 2, 0], m: Y, k: 0.001 }];
-      for (const q of [-1, 1]) for (const z of [-0.1, -0.015, 0.1]) wheel(n, q * 0.066, -0.045, z, z > 0.05 ? 0.045 : 0.034, B);
-      return SDF.mesh(n, [-0.11, -0.11, -0.18], [0.11, 0.18, 0.19], 72);
-    },
-    // an alphabet block, a P cut into every face
-    rt_block: () => {
-      const W = MAT.toyYellow, R = MAT.toyRed, n = [{ t: 'box', c: [0, 0, 0], h: [0.07, 0.07, 0.07], rr: 0.008, m: W }];
-      const P = (f) => { for (const [x, y, w, h] of [[-0.02, 0, 0.008, 0.036], [0.002, 0.028, 0.018, 0.008], [0.002, -0.002, 0.018, 0.008], [0.02, 0.013, 0.008, 0.016]]) n.push(f(x, y, w, h)); };
-      for (const s of [-1, 1]) { P((x, y, w, h) => ({ t: 'box', c: [x * s, y, s * 0.07], h: [w, h, 0.006], op: 's', k: 0.001, sm: R })); P((x, y, w, h) => ({ t: 'box', c: [s * 0.07, y, x * -s], h: [0.006, h, w], op: 's', k: 0.001, sm: MAT.toyBlue })); P((x, y, w, h) => ({ t: 'box', c: [x, s * 0.07, y], h: [w, 0.006, h], op: 's', k: 0.001, sm: R })); }
-      return SDF.mesh(n, [-0.085, -0.085, -0.085], [0.085, 0.085, 0.085], 56);
-    },
-    // a great wind-up key: the shaft along z, its two loops at +z
-    rt_key: () => {
-      const C = MAT.copper, n = [{ t: 'cyl', c: [0, 0, 0.12], r: 0.022, h: 0.13, rot: [0, Math.PI / 2, 0], m: C }, { t: 'box', c: [0, 0, 0.255], h: [0.05, 0.026, 0.018], rr: 0.01, m: C, k: 0.01 }];
-      for (const q of [-1, 1]) n.push({ t: 'tor', c: [q * 0.1, 0, 0.27], R: 0.062, r: 0.02, rot: [0, Math.PI / 2, 0], m: C, k: 0.014 });
-      return SDF.mesh(n, [-0.2, -0.11, -0.03], [0.2, 0.11, 0.31], 72);
-    }
+    rt_bear: grown('bear', 0.286, 1.7, { fur: MAT.furTan, blind: true, torn: true, bust: true, ribbon: MAT.ragWine, hair: 620 }, 5, [[0.1, 0.06, 0, 0.11], [-0.14, -0.22, -0.04, 0.12], [0.05, -0.3, 0.05, 0.12]]),
+    rt_rabbit: grown('rabbit', 0.262, 1.75, { fur: MAT.furBlue, bent: true, bust: true }, 6, [[-0.07, 0.24, 0, 0.1], [0.08, -0.04, 0.02, 0.07], [0.1, -0.22, 0, 0.12]]),
+    rt_monkey: grown('monkey', 0.232, 1.9, { bust: true }, 7), rt_soldier: grown('soldier', 0.3, 1.5, {}, 8),
+    rt_doll: grown('doll', 0.312, 1.9, { cloth: MAT.dollDress, blind: 1, bald: true, bust: true }, 9), rt_jack: () => Dress.mould(function () { this.inside(this.sub(0, 0, 0, Math.PI, 0, 0, 1.7), () => this.plaything('jack', -0.04, -0.33, 0)); }, 10),
+    rt_arm: () => Dress.mould(function () { this.inside(this.sub(0, 0, 0, Math.PI), () => this.chinaArm(2.05, 0.35)); }, 11), rt_leg: () => Dress.mould(function () { this.inside(this.sub(0, 0, 0, Math.PI), () => this.chinaLeg(2, MAT.toyRed)); }, 12),
+    rt_robot: grown('robot', 0.238, 2.0, { tin: MAT.toyMint, blind: true, bust: true }, 13), rt_duck: grown('duck', 0.1, 1.25, {}, 14), rt_train: grown('train', 0.085, 1.25, { tin: MAT.toyBlue, alone: true }, 15),
+    rt_block: () => Dress.mould(function () { this.inside(this.sub(0, -0.07, 0), () => this.ty_block({ w: 0.14, k: 0 })); }, 16), rt_key: () => Dress.mould(function () { this.keyOn(0, 0, 0, 0, 0.3); }, 17)
   });
   for (const k in parts) { SCULPTS[k] = parts[k]; SCULPT_ORDER.push(k); }
 })();
@@ -319,10 +242,10 @@
 const RUIN_TOYS = [
   ['rt_bear', 0, -0.44, 1.52, -0.42, 0.45, 0.05, 0.25, 1.35, [0.86, 0.72, 0.6]], ['rt_rabbit', 0, 0.46, 1.5, -0.38, -0.5, 0.1, -0.3, 1.3, [0.72, 0.8, 1.0]], ['rt_doll', 0, 0.02, 1.02, -0.62, 0.1, -0.18, 0.16, 1.35, [0.82, 0.78, 0.72]],
   ['rt_robot', 0, 0.56, 1.42, 0.42, -1.35, 0, 0.2, 1.3, [0.75, 0.8, 0.78]], ['rt_duck', 0, -0.56, 1.36, 0.5, 1.2, 0.1, -0.35, 1.3, [0.9, 0.8, 0.62]], ['rt_train', 0, 0.06, 1.86, 0.52, 2.8, 0.25, 0.2, 1.35, [0.8, 0.78, 0.76]],
-  ['rt_bear', 0, 0.2, 1.62, 0.98, 2.7, 0.25, -0.35, 1.2, [0.62, 0.42, 0.44]], ['rt_block', 0, -0.26, 1.02, 0.02, 0.5, 0.4, 0.3, 1.2, [0.86, 0.8, 0.7]], ['rt_block', 0, 0.3, 1.02, 0.7, 0.9, -0.3, 0.7, 1.1, [0.7, 0.74, 0.8]], ['rt_doll', 0, -0.36, 1.66, 0.86, 2.0, 0.3, 0.6, 1.1, [0.74, 0.7, 0.66]],
+  ['rt_monkey', 0, 0.2, 1.62, 0.98, 2.7, 0.25, -0.35, 1.2, [0.62, 0.42, 0.44]], ['rt_block', 0, -0.26, 1.02, 0.02, 0.5, 0.4, 0.3, 1.2, [0.86, 0.8, 0.7]], ['rt_block', 0, 0.3, 1.02, 0.7, 0.9, -0.3, 0.7, 1.1, [0.7, 0.74, 0.8]], ['rt_soldier', 0, -0.36, 1.66, 0.86, 2.0, 0.3, 0.6, 1.1, [0.74, 0.7, 0.66]],
   ['rt_arm', 0, -0.3, 1.08, -0.3, 0.3, 0.5, -0.35, 1.25, [0.8, 0.76, 0.7], 1], ['rt_arm', 0, 0.34, 1.04, -0.16, -0.4, 0.75, 0.4, 1.2, [0.78, 0.74, 0.68], 2], ['rt_leg', 0, 0.1, 0.98, 0.62, 0.7, -0.4, 0.3, 1.3, [0.8, 0.74, 0.7], 3], ['rt_leg', 0, -0.2, 1.0, 1.0, 2.8, 0.5, -0.2, 1.2, [0.76, 0.7, 0.66], 4], ['rt_arm', 0, -0.16, 1.9, 0.22, 2.4, 2.5, 0.3, 1.2, [0.78, 0.74, 0.7], 5],
   ['rt_rabbit', 1, -0.4, 2.52, -0.36, 0.55, 0.05, 0.35, 0.95, [0.95, 0.62, 0.7]], ['rt_robot', 1, 0.42, 2.5, -0.3, -0.35, 0.05, -0.2, 0.8, [0.8, 0.78, 0.7]], ['rt_duck', 1, 0.24, 2.6, 0.02, -2.4, 0.1, -0.2, 0.9, [0.88, 0.78, 0.6]],
-  ['rt_arm', 1, -0.36, 2.06, -0.3, 0.4, 0.35, -0.45, 1.05, [0.8, 0.76, 0.7], 6], ['rt_block', 1, 0.3, 2.06, -0.56, 0.3, 0.1, 0.5, 0.8, [0.84, 0.78, 0.7]], ['rt_doll', 1, -0.26, 2.08, 0.12, 2.6, 0.1, -0.3, 1.0, [0.8, 0.76, 0.7]]
+  ['rt_arm', 1, -0.36, 2.06, -0.3, 0.4, 0.35, -0.45, 1.05, [0.8, 0.76, 0.7], 6], ['rt_block', 1, 0.3, 2.06, -0.56, 0.3, 0.1, 0.5, 0.8, [0.84, 0.78, 0.7]], ['rt_jack', 1, -0.26, 2.08, 0.12, 2.6, 0.1, -0.3, 1.0, [0.8, 0.76, 0.7]]
 ];
 
 // the wrecked machine's state and drawing (Monster.ruined turns it on; Monster.submit hands over to it)
@@ -449,13 +372,13 @@ const Ruin = {
   // a bear hugging one, blocks and a doll's shoe jammed in the others. And a wind-up key in his back, still turning
   toys(M) {
     const R = RenderQueue, t = Game.time, m = this.tm || (this.tm = M4.create()), q = this.a, jerk = Math.min(1, M.speed / 5) + Math.abs(M.spineJerk || 0) * 0.6;
-    const put = (nm, x, y, z, yw, pt, rl, s, c) => { if (!Sculpt.ready(nm)) return; const it = R.push(nm, MAT.porcelain); if (!it) return; M4.compose(it.model, x, y, z, yw, pt, rl, s, s, s); this.tint(it, c[0], c[1], c[2]); };
+    const put = (nm, x, y, z, yw, pt, rl, s, c) => { if (!Sculpt.ready(nm)) return; const it = R.push(nm, MAT.porcelain); if (!it) return; M4.compose(it.model, x, y, z, yw, pt, rl, s, s, s); const u = nm === 'rt_jack' || nm === 'rt_arm' || nm === 'rt_leg' ? 0.58 : 0.8; this.tint(it, c[0] * u, c[1] * u * 0.97, c[2] * u * 0.92); };
     for (const T of RUIN_TOYS) {
       if (T[1]) M.bodyPoint(q, T[2], T[3] + M.riseNow, T[4]); else M.low(q, T[2], T[3], T[4]); const w = T[10] ? Math.sin(t * (2.1 + T[10] * 0.23) + T[10] * 1.7) * (0.07 + 0.3 * jerk) : Math.sin(t * 1.3 + T[2] * 9) * 0.015;
       put(T[0], q[0], q[1], q[2], M.yaw + T[5], M.lean * (T[1] ? 1 : 0.32) + T[6] + w, T[7] + w * 0.5, T[8], T[9]);
     }
     M.bodyPoint(q, 0, 2.18 + M.riseNow, -0.2); put('rt_key', q[0], q[1], q[2], M.yaw, M.lean, t * 1.4 + (M.spineJerk || 0) * 2, 1.5, [0.95, 0.8, 0.55]);
-    const L = this.legs; for (let i = 0; i < L.length; i++) { const o = L[i], T = [['rt_bear', 1.05, [0.8, 0.6, 0.5]], ['rt_block', 1.05, [0.84, 0.76, 0.66]], ['rt_robot', 0.85, [0.72, 0.76, 0.74]], ['rt_doll', 1.0, [0.8, 0.75, 0.68]], ['rt_rabbit', 0.95, [0.7, 0.8, 0.95]], ['rt_block', 1.1, [0.7, 0.74, 0.82]]][i]; V3.lerp(q, o.h, o.k, 0.5 + 0.08 * (i % 3)); q[1] += 0.13; put(T[0], q[0], q[1], q[2], M.yaw + (i % 2 ? -0.6 : 0.6) + i * 0.3, -0.15, (i % 2 ? -1 : 1) * 0.35, T[1], T[2]); }
+    const L = this.legs; for (let i = 0; i < L.length; i++) { const o = L[i], T = [['rt_bear', 1.05, [0.8, 0.6, 0.5]], ['rt_block', 1.05, [0.84, 0.76, 0.66]], ['rt_monkey', 0.85, [0.72, 0.72, 0.7]], ['rt_doll', 1.0, [0.8, 0.75, 0.68]], ['rt_rabbit', 0.95, [0.7, 0.8, 0.95]], ['rt_block', 1.1, [0.7, 0.74, 0.82]]][i]; V3.lerp(q, o.h, o.k, 0.5 + 0.08 * (i % 3)); q[1] += 0.13; put(T[0], q[0], q[1], q[2], M.yaw + (i % 2 ? -0.6 : 0.6) + i * 0.3, -0.15, (i % 2 ? -1 : 1) * 0.35, T[1], T[2]); }
   },
   legs: [],
   vein(p, k, seed) {

@@ -566,6 +566,7 @@ const Level = {
     for (let i = 0; i < this.builders.length; i++) {
       if (!this.builders[i]) continue;
       const data = this.builders[i].finish();
+      this.builders[i].v = []; this.builders[i].idx = [];   // (the loose numbers it was built from are a hundred megabytes: let them go)
       const s = this.sectors[i];
       this.batches.push({ sector: i, data, mesh: null, min: V3.create(s.min[0] - 1, s.min[1] - 1, s.min[2] - 1), max: V3.create(s.max[0] + 1, s.max[1] + 1, s.max[2] + 1) });
     }
