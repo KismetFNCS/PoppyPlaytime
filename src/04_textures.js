@@ -530,7 +530,7 @@ const TexSynth = {
       const lip = ax < 0.165 ? -0.116 : ax < 0.265 ? lerp(-0.108, -0.043, (ax - 0.165) / 0.1) : lerp(-0.043, 0.07, clamp((ax - 0.265) / 0.07, 0, 1)), teeth = (1 - smoothstep(lip - 0.006, lip, y)) * (1 - smoothstep(0.332, 0.339, rr)), chin = smoothstep(0.332, 0.342, rr) * (1 - smoothstep(-0.12, 0.16, y));
       let d = 0.53 + big * 1.15 + mid * 0.95 + 0.26 * smoothstep(-0.25, 0.42, x * 0.9 + y * 0.45);
       d += blob(0.31, 0.13, 0.13, 0.24, 0.2, 1.3) * 0.5 + blob(0.09, 0.32, 0.28, 0.085, 0.2, 1.6) * 0.27 + sock * 0.15 + smoothstep(0.335, 0.39, rr) * (1 - chin) * 0.14;
-      d -= blob(-0.3, 0.06, 0.11, 0.24, 0.2, 1.7) * 0.3 + blob(-0.02, -0.06, 0.2, 0.06, 0.2, 1.7) * 0.3 + blob(-0.15, 0.31, 0.1, 0.05, 0.1, 1.7) * 0.18;
+      d -= blob(-0.3, 0.06, 0.11, 0.24, 0.2, 1.7) * 0.3 + blob(-0.22, 0.23, 0.09, 0.08, 0.3, 1.6) * 0.34 + blob(-0.02, -0.06, 0.2, 0.06, 0.2, 1.7) * 0.3 + blob(-0.15, 0.31, 0.1, 0.05, 0.1, 1.7) * 0.18;
       d = lerp(d, 0.36 + big * 0.9 + mid * 0.7 + 0.24 * smoothstep(-0.02, 0.3, x), chin);
       // one dirty ramp, no edges in it: glaze, smoke, brown, char
       const h = clamp(d + grit * 0.26 + dust * 0.06, 0, 1.1), a1 = smoothstep(0.06, 0.48, h), a2 = smoothstep(0.38, 0.8, h), a3 = smoothstep(0.7, 1.02, h);
