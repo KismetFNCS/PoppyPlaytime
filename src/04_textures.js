@@ -436,8 +436,8 @@ const TexSynth = {
     // cardboard: the flutes showing faintly through the liner, scuffs, damp spots
     card(s, t, out) {
       const fl = 0.5 + 0.5 * Math.sin(t * 64 * Math.PI * 2), c = TexSynth.fbm(s, t, 5, 4, 641), fib = TexSynth.fbmA(s, t, 90, 6, 3, 642), sp = smoothstep(0.62, 0.74, TexSynth.fbm(s, t, 8, 4, 643));
-      const g = (0.8 + (c - 0.5) * 0.2 + (fib - 0.5) * 0.16 + fl * 0.03) * (1 - sp * 0.26);
-      out[0] = g; out[1] = g * 0.985; out[2] = g * 0.95; out[3] = 0.5 + fl * 0.05 + fib * 0.05; out[4] = 1; out[5] = 1 - sp * 0.1;
+      const g = (0.8 + (c - 0.5) * 0.2 + (fib - 0.5) * 0.16 + fl * 0.008) * (1 - sp * 0.26);
+      out[0] = g; out[1] = g * 0.985; out[2] = g * 0.95; out[3] = 0.5 + fl * 0.01 + fib * 0.05 + (c - 0.5) * 0.3; out[4] = 1; out[5] = 1 - sp * 0.1;
     },
     // moulded plastic: almost smooth, a faint swirl from the mould, a few light scuffs; very glossy
     plastic(s, t, out) {
