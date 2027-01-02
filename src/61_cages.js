@@ -4,9 +4,10 @@
 //     instead when Harlan's body never loaded: the entry lights die, and in the strobe of the bulbs a long bony arm
 //     reaches past you and lifts Mr. Morsel up into the dark.)
 //   THE CAGES: four bird cages hang on chains from the dome's ribs round the courtyard. Posie's is small and
-//     high, Hugsley's is big; Lovey's has been let down onto the lawn; Mr. Morsel's hangs low beside it.
+//     high, Hugsley's is big; Lovey's hangs just off the lawn with her face level with his, and Mr. Morsel's hangs
+//     beside it at the same height (his eyes are about 3.7 m up).
 //   THE SCENE (step through the arch): Lovey tore the lock off Posie's cage trying to get her out, and Oliver
-//     caught her. Her cage is on the grass and his claw is up. Mr. Morsel draws him off her - shouting first,
+//     caught her. Her cage hangs in front of him and his claw is up. Mr. Morsel draws him off her - shouting first,
 //     then the one thing nobody should ever say to him - and Oliver turns on him instead. We see it through
 //     Oliver's own eyes: the lunge, the claw through the bars, again and again. Then the view drops out of his
 //     head onto the lawn, and the stabbing goes on above it until Mr. Morsel stops moving.
@@ -16,7 +17,7 @@ const CAGES = {
   S: 5,
   // each cage: x, z, its floor's height, radius, wall height, bar count, the way its padlock faces
   cages: {
-    lovey: [-18.06, -358.61, 0.0, 1.1, 4.35, 20, 2.4],
+    lovey: [-18.06, -358.61, 0.7, 1.1, 4.35, 20, 2.4],
     morsel: [-11.94, -358.61, 2.6, 0.62, 1.45, 16, 3.5],
     posie: [-22.39, -362.94, 4.6, 0.46, 1.3, 14, 0.6],
     hugsley: [-7.61, -362.94, 3.3, 1.12, 4.35, 20, 2.0]
@@ -44,7 +45,8 @@ const Cages = {
       this.list.push(c);
       // a ring bolted to the rib overhead, and (for the one on the grass) a dent in the lawn round its foot
       L.geom(S, c.x - 0.12, CAGES.top - 0.1, c.z - 0.12, c.x + 0.12, CAGES.top + 0.05, c.z + 0.12, MAT.rustIron);
-      if (c.floor) L.solid(S, c.x - c.r * 0.72, 0, c.z - c.r * 0.72, c.x + c.r * 0.72, 3.0, c.z + c.r * 0.72, MAT.rustIron, SURFACE.METAL, LAYER.WORLD_STATIC, true);
+      // (a cage on the grass, or hanging low enough to walk into, can't be walked through)
+      if (c.floor || c.y < 2.2) L.solid(S, c.x - c.r * 0.72, 0, c.z - c.r * 0.72, c.x + c.r * 0.72, c.y + 3.0, c.z + c.r * 0.72, MAT.rustIron, SURFACE.METAL, LAYER.WORLD_STATIC, true);
     }
     // a cold work lamp somebody has hung low over the cages (off until the scene)
     this.lamp = L.light(S, -14.4, 7.4, -357.4, [0.72, 0.8, 1.0], 0, 12, 0, 'none', 0.45);
@@ -448,14 +450,14 @@ const Cages = {
       start() { this.film({ eye: [-20.7, 4.55, -361.35], eye2: [-20.95, 4.75, -361.6], look: o => this.headOf('posie', o), d: 4, fov: 48, side: 1 }); }, tick() { this.poseLoveyBars(0.25); } },
     // him, over Lovey's shoulder
     { n: 'mine', d: 2.4, talk: true, say: [['SPOOLWRIGHT', 'She opened your door. She put her hands on what is mine.'], ['SPOOLWRIGHT', 'Let me show you what happens to toys that touch my things.']],
-      start() { const M = Monster; M.lookAt = this.headOf('lovey', this.look); this.film({ eye: [-19.35, 2.35, -357.15], eye2: [-18.95, 2.5, -357.45], look: o => this.protoEye(o), d: 7, fov: 60, fov2: 50 }); },
+      start() { const M = Monster; M.lookAt = this.headOf('lovey', this.look); this.film({ eye: [-19.35, 3.05, -357.15], eye2: [-18.95, 3.2, -357.45], look: o => this.protoEye(o), d: 7, fov: 60, fov2: 50 }); },
       tick(t) { this.poseLoveyBars(0.3 + Math.min(0.3, t * 0.04)); this.lv.up = 0; } },
     // Mr. Morsel, banging on his bars
     { n: 'bang', d: 3.0, talk: true, say: [['THIMBLE', 'HEY! Hey, Oliver! Over here, you walking junk drawer!'], ['THIMBLE', 'Yeah, you! Big hat! I\'m talking to YOU!']],
       start() { this.film({ eye: [-13.75, 3.35, -358.35], eye2: [-13.5, 3.55, -358.45], look: o => this.headOf('morsel', o), d: 5, fov: 58, hand: 1.8 }); this.mPose = 'bang'; },
       tick(t, t0) { this.poseLoveyBars(0.6); if (Math.floor(t * 2.6) !== Math.floor(t0 * 2.6)) { const c = this.c.morsel; sfx('clamp', c.o); Cine.shake = Math.max(Cine.shake, 0.25); this.knock(c, (gameRng() - 0.5) * 0.004, (gameRng() - 0.5) * 0.004, 0.05); } } },
     // he doesn't even look round: the claw goes back - and Lovey comes up off the floor, snarling
-    { n: 'rise', d: 3.4, start() { this.film({ eye: [-20.9, 1.25, -355.6], eye2: [-20.5, 1.15, -356.0], look: [-17.9, 2.2, -358.9], look2: [-17.7, 2.9, -358.9], d: 3.4, fov: 66 }); this.mPose = 'grip'; },
+    { n: 'rise', d: 3.4, start() { this.film({ eye: [-20.9, 1.95, -355.6], eye2: [-20.5, 1.85, -356.0], look: [-17.9, 2.9, -358.9], look2: [-17.7, 3.6, -358.9], d: 3.4, fov: 66 }); this.mPose = 'grip'; },
       tick(t, t0) {
         this.poseLoveyBars(Math.min(1, 0.6 + t * 0.35));
         if (t0 < 0.7 && t >= 0.7) { sfx('loveySnarl', this.headOf('lovey', this.a)); this.lv.snarl = 1; Cine.shake = 0.5; }

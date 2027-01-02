@@ -6,7 +6,7 @@
 //     herself - and up onto your shoulder, where she rides from now on.
 //   HUGSLEY: his winch has no handle (somebody took it to bed: it is in the dormitory). With his cage on the grass,
 //     hold Posie up to the padlock and she picks it: three pins, [E] as the mark crosses the gap.
-//   LOVEY: Hugsley bends her bars apart with his one arm.
+//   LOVEY: Posie's winch lets her cage down onto the grass, and Hugsley bends her bars apart with his one arm.
 //   GOODBYE: the four of you stand under Mr. Morsel's cage. Then Oliver, on the speakers: he has let go of the rods
 //     in the Core, and he is taking the whole factory home with him. There is one way up fast enough.
 //   THE SUNNYSIDE EXPRESS (sector 7, through the shutter in the east wall): the children's wind-up train, a red
@@ -229,7 +229,7 @@ const Escape = {
   // everybody is out of their cage
   allFree(quiet) {
     this.pos = 4; this.sh = 1; this.hug = 4; this.lov = 3; this.bars = 1; this.pin = null;
-    const c = Cages.c; c.posie.empty = c.hugsley.empty = c.lovey.empty = true; c.posie.y = c.hugsley.y = 0.02; c.lovey.open = 1; c.hugsley.open = 0.6;
+    const c = Cages.c; c.posie.empty = c.hugsley.empty = c.lovey.empty = true; c.posie.y = c.hugsley.y = c.lovey.y = 0.02; c.lovey.open = 1; c.hugsley.open = 0.6;
     this.put(this.hugP, -10.0, -355.9, 2.2); this.put(this.lovP, -13.2, -355.4, -2.6);
     if (quiet) { this.st = 5; this.toDoor(true); }
   },
@@ -270,6 +270,8 @@ const Escape = {
     if (this.hug === 1) this.lower(c.hugsley, CAGES.cages.hugsley[2], 5.0, dt, () => { this.hug = 2; Cine.shake = Math.max(Cine.shake || 0, 0.4); Player.addTrauma(0.25); Dialogue.say('MARIGOLD', 'His lock\'s still on. Hold me up to it. I\'ve had a hairpin in my shoe since I was made.', DLG_FORCE); this.objective(); });
     if (this.pos === 3) { this.sh = Math.min(1, this.sh + dt / 1.5); if (this.sh >= 1) { this.pos = 4; this.objective(); Game.saveCheckpoint(CAGES.S); } }
     if (this.pin) this.pinTick(dt);
+    // Lovey's cage comes down while Hugsley walks over to it (the same winch, its chain paying out)
+    if (this.hug === 3 && c.lovey.y > 0.02) { const y0 = c.lovey.y; c.lovey.y = Math.max(0.02, y0 - dt * 0.25); if (Math.floor(y0 * 20) !== Math.floor(c.lovey.y * 20)) sfx('gearRatchet', c.lovey.o); if (c.lovey.y <= 0.02) { sfx('thump', c.lovey.o); sfx('clamp', c.lovey.o); Particles.burst(c.lovey.o, 10, 'debris'); } }
     if (this.hug === 3) this.hugWalk(dt);
     this.move(this.hugP, dt); this.move(this.lovP, dt);
     if (this.st === 4) this.goodbye(dt);
@@ -325,7 +327,7 @@ const Escape = {
   // his walk to her cage, and the bars
   hugWalk(dt) {
     const H = this.hugP, c = Cages.c.lovey;
-    if (this.lov === 0 && !H.path) {
+    if (this.lov === 0 && !H.path && c.y <= 0.02) {
       this.lov = 1; this.t = 0; H.face = [c.x, c.z]; H.snarl = true; sfx('loveyGrowl', c.o);
       Dialogue.say('MARIGOLD', '(softly, close to your ear) Watch.', DLG_FORCE);
     }
